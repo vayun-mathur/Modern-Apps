@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailOutboxEffectTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -66,7 +65,11 @@ class EmailOutboxEffectTest {
             "failed send was not queued in the outbox store",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getOutbox().any { it.subject == OUTBOX_SUBJECT }
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getOutbox()
+                        .any { it.subject == OUTBOX_SUBJECT }
                 }
             },
         )
@@ -100,14 +103,22 @@ class EmailOutboxEffectTest {
             "deleted mail still in the outbox store",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getOutbox().none { it.subject == OUTBOX_SUBJECT }
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getOutbox()
+                        .none { it.subject == OUTBOX_SUBJECT }
                 }
             },
         )
         runBlocking {
             assertFalse(
                 "outbox store still contains deleted entry",
-                EmailRepository.get(targetContext).outbox.getOutbox().any { it.subject == OUTBOX_SUBJECT },
+                EmailRepository
+                    .get(targetContext)
+                    .outbox
+                    .getOutbox()
+                    .any { it.subject == OUTBOX_SUBJECT },
             )
         }
         assertEquals(packageName, device.currentPackageName)

@@ -5,12 +5,16 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
+import android.view.inputmethod.InputMethodManager
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.email.data.Attachment
 import com.vayunmathur.email.data.BlockedSender
 import com.vayunmathur.email.data.DraftEntry
@@ -20,12 +24,12 @@ import com.vayunmathur.email.data.EmailMessage
 import com.vayunmathur.email.data.EmailRepository
 import com.vayunmathur.email.data.EmailSettings
 import com.vayunmathur.email.platform.IntentState
-import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
 
 /**
  * Shared deterministic harness for `:email` UiAutomator E2E tests.
@@ -35,7 +39,6 @@ import org.junit.Assert.assertTrue
  * polling deadlines, scrolling, drawer navigation, and row swipe gestures.
  */
 internal object EmailTestHarness {
-
     const val CONTENT_TIMEOUT_MS = 20_000L
     const val GATE_TIMEOUT_MS = 5_000L
     const val SHORT_TIMEOUT_MS = 3_000L
@@ -79,10 +82,11 @@ internal object EmailTestHarness {
     private const val SCROLL_STEPS = 20
     private const val SWIPE_STEPS = 20
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     fun grantAllRequestedPermissions(
         instrumentation: Instrumentation,
@@ -91,11 +95,12 @@ internal object EmailTestHarness {
         val uiAutomation: UiAutomation = instrumentation.uiAutomation
         val pm = context.packageManager
         val packageName = context.packageName
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -148,19 +153,20 @@ internal object EmailTestHarness {
         allowInsecureCertificates: Boolean = false,
         provider: String = "custom",
     ): EmailAccount {
-        val account = EmailAccount(
-            email = email,
-            provider = provider,
-            imapHost = "127.0.0.1",
-            imapPort = 10993,
-            imapUseSsl = false,
-            smtpHost = "127.0.0.1",
-            smtpPort = 11025,
-            smtpUseSsl = false,
-            authType = "password",
-            signature = signature,
-            allowInsecureCertificates = allowInsecureCertificates,
-        )
+        val account =
+            EmailAccount(
+                email = email,
+                provider = provider,
+                imapHost = "127.0.0.1",
+                imapPort = 10993,
+                imapUseSsl = false,
+                smtpHost = "127.0.0.1",
+                smtpPort = 11025,
+                smtpUseSsl = false,
+                authType = "password",
+                signature = signature,
+                allowInsecureCertificates = allowInsecureCertificates,
+            )
         runBlocking {
             EmailRepository.get(context).accounts.insertAccount(account)
         }
@@ -197,9 +203,10 @@ internal object EmailTestHarness {
     fun seedDraft(
         context: Context,
         draft: DraftEntry,
-    ): Long = runBlocking {
-        EmailRepository.get(context).outbox.insertDraft(draft)
-    }
+    ): Long =
+        runBlocking {
+            EmailRepository.get(context).outbox.insertDraft(draft)
+        }
 
     fun seedBlockedSender(
         context: Context,
@@ -227,25 +234,62 @@ internal object EmailTestHarness {
         listUnsubscribe: String? = null,
         listUnsubscribePost: String? = null,
         serverId: String? = "<msg-$uid@example.com>",
-    ): EmailMessage = EmailMessage(
-        accountEmail = accountEmail,
-        folderName = folderName,
-        id = uid,
-        serverId = serverId,
-        threadId = threadId,
-        subject = subject,
-        from = from,
-        to = accountEmail,
-        date = date,
-        dateMillis = dateMillis,
-        body = body,
-        isHtml = isHtml,
-        isRead = isRead,
-        hasAttachments = hasAttachments,
-        snoozedUntil = snoozedUntil,
-        listUnsubscribe = listUnsubscribe,
-        listUnsubscribePost = listUnsubscribePost,
-    )
+    ): EmailMessage =
+        EmailMessage(
+            accountEmail = accountEmail,
+            folderName = folderName,
+            id = uid,
+            serverId = serverId,
+            threadId = threadId,
+            subject = subject,
+            from = from,
+            to = accountEmail,
+            date = date,
+            dateMillis = dateMillis,
+            body = body,
+            isHtml = isHtml,
+            isRead = isRead,
+            hasAttachments = hasAttachments,
+            snoozedUntil = snoozedUntil,
+            listUnsubscribe = listUnsubscribe,
+            listUnsubscribePost = listUnsubscribePost,
+        )
+
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    fun findFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearA11yCache()
+        return device.findObject(selector)
+    }
+
+    fun hideSoftKeyboard() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val resumed = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+            for (activity in resumed) {
+                val imm = activity.getSystemService(InputMethodManager::class.java) ?: continue
+                val token = activity.currentFocus?.windowToken ?: activity.window?.decorView?.windowToken
+                if (token != null) {
+                    imm.hideSoftInputFromWindow(token, 0)
+                }
+            }
+        }
+        SystemClock.sleep(SETTLE_MS)
+    }
 
     fun launchApp(
         device: UiDevice,
@@ -258,7 +302,7 @@ internal object EmailTestHarness {
         context.startActivity(intent)
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            findFresh(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
     }
 
@@ -270,7 +314,7 @@ internal object EmailTestHarness {
         launchApp(device, context)
         assertNotNull(
             "inbox title '$expectedTitle' never appeared",
-            device.wait(Until.findObject(By.text(expectedTitle)), CONTENT_TIMEOUT_MS),
+            findFresh(device, By.text(expectedTitle), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -281,7 +325,7 @@ internal object EmailTestHarness {
         launchApp(device, context)
         assertNotNull(
             "add-account gate never appeared",
-            device.wait(Until.findObject(By.text(ADD_ACCOUNT_TITLE)), CONTENT_TIMEOUT_MS),
+            findFresh(device, By.text(ADD_ACCOUNT_TITLE), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -291,9 +335,11 @@ internal object EmailTestHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
@@ -317,7 +363,7 @@ internal object EmailTestHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = findFresh(device, By.text(text), timeoutMs)
         assertNotNull("text never appeared: '$text'", obj)
         clickCenter(device, obj!!)
     }
@@ -327,26 +373,36 @@ internal object EmailTestHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        val obj = findFresh(device, By.pkg(pkg).desc(desc), timeoutMs)
         assertNotNull("contentDescription never appeared: '$desc'", obj)
         clickCenter(device, obj!!)
     }
 
-    /** Scrolls vertically down in the main content area until [selector] appears. */
+    /** Scrolls vertically in the main content area (down, then back up) until [selector] appears. */
     fun scrollToAndFind(
         device: UiDevice,
         selector: BySelector,
         maxScrolls: Int = MAX_SCROLL_ATTEMPTS,
     ): UiObject2? {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        hideSoftKeyboard()
+        findFresh(device, selector, SHORT_TIMEOUT_MS)?.let { return it }
         val x = device.displayWidth / 2
-        val startY = (device.displayHeight * 0.75f).toInt()
-        val endY = (device.displayHeight * 0.25f).toInt()
+        val bottomY = (device.displayHeight * 0.75f).toInt()
+        val topY = (device.displayHeight * 0.25f).toInt()
         repeat(maxScrolls) {
-            device.swipe(x, startY, x, endY, SCROLL_STEPS)
+            device.swipe(x, bottomY, x, topY, SCROLL_STEPS)
             SystemClock.sleep(SETTLE_MS)
+            clearA11yCache()
             device.findObject(selector)?.let { return it }
         }
+        repeat(maxScrolls) {
+            device.swipe(x, topY, x, bottomY, SCROLL_STEPS)
+            SystemClock.sleep(SETTLE_MS)
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+        }
+        clearA11yCache()
         return device.findObject(selector)
     }
 
@@ -356,24 +412,29 @@ internal object EmailTestHarness {
         selector: BySelector,
         maxScrolls: Int = MAX_SCROLL_ATTEMPTS,
     ): UiObject2? {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        hideSoftKeyboard()
+        findFresh(device, selector, SHORT_TIMEOUT_MS)?.let { return it }
         val x = (device.displayWidth * 0.30f).toInt()
         val startY = (device.displayHeight * 0.75f).toInt()
         val endY = (device.displayHeight * 0.25f).toInt()
         repeat(maxScrolls) {
             device.swipe(x, startY, x, endY, SCROLL_STEPS)
             SystemClock.sleep(SETTLE_MS)
+            clearA11yCache()
             device.findObject(selector)?.let { return it }
         }
+        clearA11yCache()
         return device.findObject(selector)
     }
 
     fun openDrawer(device: UiDevice) {
+        hideSoftKeyboard()
         clickDesc(device, MENU_DESC)
         assertNotNull(
             "navigation drawer never opened",
-            device.wait(Until.findObject(By.text(ALL_ACCOUNTS_LABEL)), CONTENT_TIMEOUT_MS),
+            findFresh(device, By.text(ALL_ACCOUNTS_LABEL), CONTENT_TIMEOUT_MS),
         )
+        SystemClock.sleep(SETTLE_MS)
     }
 
     fun openDrawerItem(
@@ -396,7 +457,7 @@ internal object EmailTestHarness {
         clickCenter(device, item!!)
     }
 
-    /** Taps the labelled Compose text field and assigns [value] to the focused EditText. */
+    /** Taps the labelled Compose text field and assigns [value] to its EditText. */
     fun fillLabeledField(
         device: UiDevice,
         label: String,
@@ -404,10 +465,21 @@ internal object EmailTestHarness {
     ) {
         val labelled = scrollToAndFind(device, By.text(label))
         assertNotNull("field '$label' never appeared", labelled)
-        labelled!!.click()
-        val focused = device.wait(Until.findObject(By.focused(true)), CONTENT_TIMEOUT_MS)
-        assertNotNull("field '$label' never took focus", focused)
-        focused!!.text = value
+        var editText: UiObject2? = labelled
+        while (editText != null && editText.className != EDIT_TEXT_CLASS) {
+            editText = editText.parent
+        }
+        if (editText != null) {
+            editText.click()
+            SystemClock.sleep(SETTLE_MS)
+            editText.text = value
+        } else {
+            labelled!!.click()
+            SystemClock.sleep(SETTLE_MS)
+            val focused = findFresh(device, By.focused(true), CONTENT_TIMEOUT_MS)
+            assertNotNull("field '$label' never took focus", focused)
+            focused!!.text = value
+        }
         SystemClock.sleep(SETTLE_MS)
     }
 
@@ -416,10 +488,12 @@ internal object EmailTestHarness {
         device: UiDevice,
         value: String,
     ) {
-        val bodyField = device.wait(Until.findObject(By.hint("Body")), SHORT_TIMEOUT_MS)
-            ?: device.findObjects(By.clazz(EDIT_TEXT_CLASS))
-                .orEmpty()
-                .maxByOrNull { it.visibleBounds.bottom }
+        val bodyField =
+            findFresh(device, By.hint("Body"), SHORT_TIMEOUT_MS)
+                ?: device
+                    .findObjects(By.clazz(EDIT_TEXT_CLASS))
+                    .orEmpty()
+                    .maxByOrNull { it.visibleBounds.bottom }
         assertNotNull("composer body EditText never appeared", bodyField)
         bodyField!!.click()
         bodyField.text = value
@@ -450,17 +524,33 @@ internal object EmailTestHarness {
         SystemClock.sleep(SETTLE_MS)
     }
 
+    /**
+     * Material3 `Button`/`TextButton`/`IconButton` puts `enabled=false` on the clickable or
+     * `android.widget.Button` container rather than on an inner `TextView` or icon child.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        val buttonChild = node.findObject(By.clazz("android.widget.Button"))
+        if (buttonChild != null && !buttonChild.isEnabled) return false
+        return node.isEnabled
+    }
+
     fun assertButtonEnabled(
         button: UiObject2,
         message: String,
     ) {
-        assertTrue(message, button.isEnabled && button.isClickable)
+        assertTrue(message, isControlEnabled(button))
     }
 
     fun assertButtonDisabled(
         button: UiObject2,
         message: String,
     ) {
-        assertTrue(message, !button.isEnabled || !button.isClickable)
+        assertTrue(message, !isControlEnabled(button))
     }
 }

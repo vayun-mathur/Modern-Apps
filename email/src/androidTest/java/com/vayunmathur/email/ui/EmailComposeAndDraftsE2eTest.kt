@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailComposeAndDraftsE2eTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -53,10 +52,11 @@ class EmailComposeAndDraftsE2eTest {
         )
 
         // Initially empty: both Later and Send are disabled.
-        val initialSend = device.wait(
-            Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val initialSend =
+            device.wait(
+                Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         val initialLater = device.wait(Until.findObject(By.text("Later")), EmailTestHarness.CONTENT_TIMEOUT_MS)
         assertNotNull("Send button missing", initialSend)
         assertNotNull("Later button missing", initialLater)
@@ -65,30 +65,33 @@ class EmailComposeAndDraftsE2eTest {
 
         // To only: both Later and Send stay disabled.
         EmailTestHarness.fillLabeledField(device, "To", "recipient@example.com")
-        val sendToOnly = device.wait(
-            Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val sendToOnly =
+            device.wait(
+                Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         val laterToOnly = device.wait(Until.findObject(By.text("Later")), EmailTestHarness.CONTENT_TIMEOUT_MS)
         EmailTestHarness.assertButtonDisabled(sendToOnly!!, "Send must stay disabled with To only")
         EmailTestHarness.assertButtonDisabled(laterToOnly!!, "Later must stay disabled with To only")
 
         // To + Subject (blank body): Later becomes enabled while Send stays disabled.
         EmailTestHarness.fillLabeledField(device, "Subject", "Validation Gate Subject")
-        val sendNoBody = device.wait(
-            Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val sendNoBody =
+            device.wait(
+                Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         val laterWithSubject = device.wait(Until.findObject(By.text("Later")), EmailTestHarness.CONTENT_TIMEOUT_MS)
         EmailTestHarness.assertButtonDisabled(sendNoBody!!, "Send must stay disabled while body is blank")
         EmailTestHarness.assertButtonEnabled(laterWithSubject!!, "Later must enable once To + Subject are set")
 
         // Filling Body enables Send.
         EmailTestHarness.fillComposerBody(device, "Body text unlocks Send.")
-        val sendEnabled = device.wait(
-            Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val sendEnabled =
+            device.wait(
+                Until.findObject(By.desc(EmailTestHarness.SEND_DESC)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         EmailTestHarness.assertButtonEnabled(sendEnabled!!, "Send must enable once recipient and body are set")
 
         // Toggle Cc/Bcc reveals both fields.
@@ -201,7 +204,11 @@ class EmailComposeAndDraftsE2eTest {
             "autosaved draft never persisted to Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getDraftsFlow().first()
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getDraftsFlow()
+                        .first()
                         .any { it.subject == DRAFT_SUBJECT && it.to == DRAFT_TO }
                 }
             },
@@ -212,11 +219,11 @@ class EmailComposeAndDraftsE2eTest {
         EmailTestHarness.openDrawerItem(device, EmailTestHarness.DRAFTS_LABEL)
         assertNotNull(
             "Drafts screen did not display saved draft subject",
-            device.wait(Until.findObject(By.text(DRAFT_SUBJECT)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(DRAFT_SUBJECT)),
         )
         assertNotNull(
             "Drafts row missing To recipient summary",
-            device.wait(Until.findObject(By.textContains("To: $DRAFT_TO")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.textContains("To: $DRAFT_TO")),
         )
 
         // Tap draft row -> resumes in Composer with saved fields intact.
@@ -257,7 +264,12 @@ class EmailComposeAndDraftsE2eTest {
             "deleted draft remained in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getDraftsFlow().first().isEmpty()
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getDraftsFlow()
+                        .first()
+                        .isEmpty()
                 }
             },
         )
@@ -293,7 +305,10 @@ class EmailComposeAndDraftsE2eTest {
             "scheduled message not persisted in Outbox with scheduledAt > 0",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getOutbox()
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getOutbox()
                         .any { it.subject == SCHEDULED_SUBJECT && it.scheduledAt > 0L }
                 }
             },

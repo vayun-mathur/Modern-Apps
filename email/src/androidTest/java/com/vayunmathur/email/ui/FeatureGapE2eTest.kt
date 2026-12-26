@@ -31,7 +31,6 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class FeatureGapE2eTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -67,7 +66,11 @@ class FeatureGapE2eTest {
             "autosaved draft never persisted to Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).outbox.getDraftsFlow().first()
+                    EmailRepository
+                        .get(targetContext)
+                        .outbox
+                        .getDraftsFlow()
+                        .first()
                         .any { it.subject == DRAFT_SUBJECT }
                 }
             },
@@ -81,11 +84,11 @@ class FeatureGapE2eTest {
         EmailTestHarness.openDrawerItem(device, EmailTestHarness.DRAFTS_LABEL)
         assertNotNull(
             "Drafts screen never opened",
-            device.wait(Until.findObject(By.text(EmailTestHarness.DRAFTS_LABEL)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(EmailTestHarness.DRAFTS_LABEL)),
         )
         assertNotNull(
             "autosaved draft subject never appeared in Drafts",
-            device.wait(Until.findObject(By.text(DRAFT_SUBJECT)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(DRAFT_SUBJECT)),
         )
         assertNull(
             "Drafts claimed to be empty while the draft row shows",
@@ -122,10 +125,11 @@ class FeatureGapE2eTest {
         )
 
         EmailTestHarness.clickDesc(device, EmailTestHarness.SEARCH_DESC)
-        val field = device.wait(
-            Until.findObject(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("search field never opened", field)
         field!!.click()
         field.text = SEARCH_QUERY

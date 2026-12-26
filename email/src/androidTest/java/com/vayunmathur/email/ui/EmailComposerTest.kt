@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.File
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -18,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * EML viewer E2E journey:
@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailComposerTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -106,7 +105,8 @@ class EmailComposerTest {
 
     @Test
     fun viewEml_ownFileProviderUri_isRejectedByIntentContract() {
-        val internalEml = File(targetContext.cacheDir, "blocked_internal.eml")
+        val dir = File(targetContext.cacheDir, "eml_attachments").apply { mkdirs() }
+        val internalEml = File(dir, "blocked_internal.eml")
         internalEml.writeText(TEST_EML)
         val ownUri = FileProvider.getUriForFile(targetContext, "$packageName.fileprovider", internalEml)
         launchEmlView(ownUri)
@@ -128,15 +128,17 @@ class EmailComposerTest {
     }
 
     private fun insertExternalEml(content: String): Uri {
-        val values = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, "e2e_journey.eml")
-            put(MediaStore.Downloads.MIME_TYPE, "message/rfc822")
-            put(MediaStore.Downloads.IS_PENDING, 1)
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, "e2e_journey.eml")
+                put(MediaStore.Downloads.MIME_TYPE, "message/rfc822")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
         val resolver = targetContext.contentResolver
-        val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
-            "failed to insert EML into MediaStore.Downloads"
-        }
+        val uri =
+            requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)) {
+                "failed to insert EML into MediaStore.Downloads"
+            }
         insertedEmlUri = uri
         resolver.openOutputStream(uri)?.use { out ->
             out.write(content.toByteArray(Charsets.UTF_8))
@@ -147,11 +149,12 @@ class EmailComposerTest {
     }
 
     private fun launchEmlView(uri: Uri) {
-        val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "message/rfc822")
-            .setClassName(packageName, "$packageName.MainActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        val intent =
+            Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, "message/rfc822")
+                .setClassName(packageName, "$packageName.MainActivity")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         targetContext.startActivity(intent)
         assertNull(
             "permission gate is showing; grants did not clear it",
@@ -167,12 +170,13 @@ class EmailComposerTest {
         private const val EML_FROM = "journey@example.com"
         private const val EML_SUBJECT = "Journey hello"
         private const val EML_BODY_SNIPPET = "Hello from the journey test"
-        private const val TEST_EML = "From: journey@example.com\n" +
-            "To: me@example.com\n" +
-            "Subject: Journey hello\n" +
-            "Date: Wed, 21 Oct 2026 12:00:00 +0000\n" +
-            "Content-Type: text/plain; charset=utf-8\n" +
-            "\n" +
-            "Hello from the journey test.\n"
+        private const val TEST_EML =
+            "From: journey@example.com\n" +
+                "To: me@example.com\n" +
+                "Subject: Journey hello\n" +
+                "Date: Wed, 21 Oct 2026 12:00:00 +0000\n" +
+                "Content-Type: text/plain; charset=utf-8\n" +
+                "\n" +
+                "Hello from the journey test.\n"
     }
 }

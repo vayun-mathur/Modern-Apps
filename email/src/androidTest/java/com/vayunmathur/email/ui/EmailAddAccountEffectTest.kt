@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailAddAccountEffectTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -51,10 +50,11 @@ class EmailAddAccountEffectTest {
             device.wait(Until.findObject(By.text(EMAIL_FIELD_LABEL)), EmailTestHarness.CONTENT_TIMEOUT_MS),
         )
 
-        val fields = device.wait(
-            Until.findObjects(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val fields =
+            device.wait(
+                Until.findObjects(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("account form fields never appeared", fields)
         assertTrue("expected at least email and password fields", fields!!.size >= 2)
 
@@ -86,17 +86,17 @@ class EmailAddAccountEffectTest {
         EmailTestHarness.clickText(device, SHOW_LABEL)
         assertNotNull(
             "password toggle did not switch to Hide",
-            device.wait(Until.findObject(By.text(HIDE_LABEL)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(HIDE_LABEL)),
         )
         EmailTestHarness.clickText(device, HIDE_LABEL)
         assertNotNull(
             "password toggle did not switch back to Show",
-            device.wait(Until.findObject(By.text(SHOW_LABEL)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(SHOW_LABEL)),
         )
 
         // Both email and password populated -> Save becomes enabled.
-        fields[0].text = "e2efx.user@example.com"
-        val validSave = device.wait(Until.findObject(By.text(SAVE_BUTTON)), EmailTestHarness.CONTENT_TIMEOUT_MS)
+        EmailTestHarness.fillLabeledField(device, EMAIL_FIELD_LABEL, "e2efx.user@example.com")
+        val validSave = EmailTestHarness.findFresh(device, By.text(SAVE_BUTTON))
         assertNotNull("save action vanished after valid input", validSave)
         EmailTestHarness.assertButtonEnabled(
             validSave!!,
@@ -161,8 +161,7 @@ class EmailAddAccountEffectTest {
         )
 
         // Fill SMTP host & port now (visible above the toggle/save button).
-        val smtpHeaderAgain = device.findObject(By.text(SMTP_SECTION_LABEL))
-            ?: EmailTestHarness.scrollToAndFind(device, By.text(SMTP_SECTION_LABEL))
+        val smtpHeaderAgain = EmailTestHarness.scrollToAndFind(device, By.text(SMTP_SECTION_LABEL))
         assertNotNull("SMTP section header disappeared", smtpHeaderAgain)
         fillFieldBelow(smtpHeaderAgain!!.visibleBounds.top, HOST_LABEL, "127.0.0.1")
         EmailTestHarness.fillLabeledField(device, DEFAULT_SMTP_PORT, "11025")
@@ -192,14 +191,30 @@ class EmailAddAccountEffectTest {
         label: String,
         value: String,
     ) {
-        val candidate = device.findObjects(By.text(label)).orEmpty()
-            .filter { it.visibleBounds.top >= anchorTopPx }
-            .minByOrNull { it.visibleBounds.top }
+        EmailTestHarness.clearA11yCache()
+        val candidate =
+            device
+                .findObjects(By.text(label))
+                .orEmpty()
+                .filter { it.visibleBounds.top >= anchorTopPx }
+                .minByOrNull { it.visibleBounds.top }
         assertNotNull("field '$label' below anchor $anchorTopPx not found", candidate)
-        candidate!!.click()
-        val focused = device.wait(Until.findObject(By.focused(true)), EmailTestHarness.CONTENT_TIMEOUT_MS)
-        assertNotNull("field '$label' never took focus", focused)
-        focused!!.text = value
+        var editText = candidate
+        while (editText != null && editText.className != EmailTestHarness.EDIT_TEXT_CLASS) {
+            editText = editText.parent
+        }
+        if (editText != null) {
+            editText.click()
+            android.os.SystemClock.sleep(EmailTestHarness.SETTLE_MS)
+            editText.text = value
+        } else {
+            candidate!!.click()
+            android.os.SystemClock.sleep(EmailTestHarness.SETTLE_MS)
+            val focused = EmailTestHarness.findFresh(device, By.focused(true))
+            assertNotNull("field '$label' never took focus", focused)
+            focused!!.text = value
+        }
+        android.os.SystemClock.sleep(EmailTestHarness.SETTLE_MS)
     }
 
     private companion object {

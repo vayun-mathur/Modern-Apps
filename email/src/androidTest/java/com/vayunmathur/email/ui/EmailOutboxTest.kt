@@ -26,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailOutboxTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -60,7 +59,10 @@ class EmailOutboxTest {
         EmailTestHarness.launchToInbox(device, targetContext, expectedTitle = EmailTestHarness.INBOX_FOLDER)
         assertNull(
             "add-account gate showing despite seeded account",
-            device.wait(Until.findObject(By.text(EmailTestHarness.ADD_ACCOUNT_TITLE)), EmailTestHarness.GATE_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(EmailTestHarness.ADD_ACCOUNT_TITLE)),
+                EmailTestHarness.GATE_TIMEOUT_MS,
+            ),
         )
 
         // Drawer badge reflects the 1 queued entry and opens OutboxScreen.

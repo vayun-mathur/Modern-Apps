@@ -29,7 +29,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailSettingsAndAccountsE2eTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -79,7 +78,12 @@ class EmailSettingsAndAccountsE2eTest {
             "signature was not persisted in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getAccountByEmail(ACCOUNT_ALPHA)?.signature == SIGNATURE_TEXT
+                    EmailRepository
+                        .get(targetContext)
+                        .accounts
+                        .getAccountByEmail(ACCOUNT_ALPHA)
+                        ?.signature ==
+                        SIGNATURE_TEXT
                 }
             },
         )
@@ -92,7 +96,13 @@ class EmailSettingsAndAccountsE2eTest {
             "allowInsecureCertificates did not persist true in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getAccountByEmail(ACCOUNT_ALPHA)?.allowInsecureCertificates == true
+                    EmailRepository
+                        .get(
+                            targetContext,
+                        ).accounts
+                        .getAccountByEmail(ACCOUNT_ALPHA)
+                        ?.allowInsecureCertificates ==
+                        true
                 }
             },
         )
@@ -178,7 +188,12 @@ class EmailSettingsAndAccountsE2eTest {
             "unblocked sender remained in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getBlockedSendersFlow().first().isEmpty()
+                    EmailRepository
+                        .get(targetContext)
+                        .accounts
+                        .getBlockedSendersFlow()
+                        .first()
+                        .isEmpty()
                 }
             },
         )
@@ -240,7 +255,11 @@ class EmailSettingsAndAccountsE2eTest {
             "Beta account was not deleted on logout",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getAccounts().isEmpty()
+                    EmailRepository
+                        .get(targetContext)
+                        .accounts
+                        .getAccounts()
+                        .isEmpty()
                 }
             },
         )

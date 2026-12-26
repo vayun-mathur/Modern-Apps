@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailAddAccountTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -65,7 +64,11 @@ class EmailAddAccountTest {
 
         // Email filled without password: save must stay disabled.
         EmailTestHarness.fillLabeledField(device, EMAIL_FIELD_LABEL, "user@example.com")
-        val saveAfterEmailOnly = device.wait(Until.findObject(By.text(SAVE_BUTTON)), EmailTestHarness.CONTENT_TIMEOUT_MS)
+        val saveAfterEmailOnly =
+            device.wait(
+                Until.findObject(By.text(SAVE_BUTTON)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("save action disappeared after email input", saveAfterEmailOnly)
         EmailTestHarness.assertButtonDisabled(
             saveAfterEmailOnly!!,
@@ -83,13 +86,14 @@ class EmailAddAccountTest {
         EmailTestHarness.launchToAddAccountGate(device, targetContext)
 
         // App-password presets: verify each opens its own form and pops back to the picker.
-        val appPasswordPresets = listOf(
-            GMAIL_PRESET to "Open Gmail app-password help",
-            YAHOO_PRESET to "Open Yahoo Mail app-password help",
-            AOL_PRESET to "Open AOL Mail app-password help",
-            ICLOUD_PRESET to "Open iCloud Mail app-password help",
-            FASTMAIL_PRESET to "Open Fastmail app-password help",
-        )
+        val appPasswordPresets =
+            listOf(
+                GMAIL_PRESET to "Open Gmail app-password help",
+                YAHOO_PRESET to "Open Yahoo Mail app-password help",
+                AOL_PRESET to "Open AOL Mail app-password help",
+                ICLOUD_PRESET to "Open iCloud Mail app-password help",
+                FASTMAIL_PRESET to "Open Fastmail app-password help",
+            )
         for ((presetName, helpLabel) in appPasswordPresets) {
             val row = EmailTestHarness.scrollToAndFind(device, By.text(presetName))
             assertNotNull("provider preset '$presetName' missing from picker", row)

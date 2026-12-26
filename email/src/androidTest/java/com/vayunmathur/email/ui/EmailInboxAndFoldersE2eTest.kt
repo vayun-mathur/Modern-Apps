@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailInboxAndFoldersE2eTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -337,10 +336,11 @@ class EmailInboxAndFoldersE2eTest {
 
         // Open search via top-bar Search icon and filter by matching term.
         EmailTestHarness.clickDesc(device, EmailTestHarness.SEARCH_DESC)
-        val searchField = device.wait(
-            Until.findObject(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val searchField =
+            device.wait(
+                Until.findObject(By.clazz(EmailTestHarness.EDIT_TEXT_CLASS)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("search EditText never opened", searchField)
         searchField!!.click()
         searchField.text = "Quarterly"

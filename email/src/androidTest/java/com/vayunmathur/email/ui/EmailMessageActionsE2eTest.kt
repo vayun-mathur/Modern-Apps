@@ -31,7 +31,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EmailMessageActionsE2eTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -75,7 +74,13 @@ class EmailMessageActionsE2eTest {
             "swipe right did not mark message as read in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).messages.getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 401L)?.isRead == true
+                    EmailRepository
+                        .get(
+                            targetContext,
+                        ).messages
+                        .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 401L)
+                        ?.isRead ==
+                        true
                 }
             },
         )
@@ -94,7 +99,13 @@ class EmailMessageActionsE2eTest {
             "second swipe right did not mark message back to unread in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).messages.getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 401L)?.isRead == false
+                    EmailRepository
+                        .get(
+                            targetContext,
+                        ).messages
+                        .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 401L)
+                        ?.isRead ==
+                        false
                 }
             },
         )
@@ -145,15 +156,20 @@ class EmailMessageActionsE2eTest {
 
         // Tapping Undo restores the row and leaves Room untouched.
         EmailTestHarness.clickCenter(device, undoButton!!)
-        val restoredRow = device.wait(
-            Until.findObject(By.text(DELETE_TARGET_SUBJECT)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val restoredRow =
+            device.wait(
+                Until.findObject(By.text(DELETE_TARGET_SUBJECT)),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Undo did not restore deleted row", restoredRow)
         runBlocking {
             assertNotNull(
                 "Undo should keep message in Room",
-                EmailRepository.get(targetContext).messages.getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 411L),
+                EmailRepository
+                    .get(
+                        targetContext,
+                    ).messages
+                    .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 411L),
             )
         }
 
@@ -242,17 +258,17 @@ class EmailMessageActionsE2eTest {
         )
 
         // Re-select both rows and bulk mark as read.
-        val firstAgain = device.wait(Until.findObject(By.text(BULK_FIRST_SUBJECT)), EmailTestHarness.CONTENT_TIMEOUT_MS)
+        val firstAgain = EmailTestHarness.findFresh(device, By.text(BULK_FIRST_SUBJECT))
         assertNotNull("first row missing before bulk read", firstAgain)
         firstAgain!!.longClick()
         assertNotNull(
             "1 selected missing before bulk read",
-            device.wait(Until.findObject(By.text("1 selected")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text("1 selected")),
         )
         EmailTestHarness.clickText(device, BULK_SECOND_SUBJECT)
         assertNotNull(
             "2 selected missing before bulk read",
-            device.wait(Until.findObject(By.text("2 selected")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text("2 selected")),
         )
         EmailTestHarness.clickDesc(device, EmailTestHarness.BULK_MARK_READ_DESC)
 
@@ -269,24 +285,21 @@ class EmailMessageActionsE2eTest {
         )
         assertNotNull(
             "selection mode did not clear after bulk mark read",
-            device.wait(Until.findObject(By.text(EmailTestHarness.INBOX_FOLDER)), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text(EmailTestHarness.INBOX_FOLDER)),
         )
 
         // Re-select both rows and bulk mark as unread.
-        val firstForUnread = device.wait(
-            Until.findObject(By.text(BULK_FIRST_SUBJECT)),
-            EmailTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val firstForUnread = EmailTestHarness.findFresh(device, By.text(BULK_FIRST_SUBJECT))
         assertNotNull("first row missing before bulk unread", firstForUnread)
         firstForUnread!!.longClick()
         assertNotNull(
             "1 selected missing before bulk unread",
-            device.wait(Until.findObject(By.text("1 selected")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text("1 selected")),
         )
         EmailTestHarness.clickText(device, BULK_SECOND_SUBJECT)
         assertNotNull(
             "2 selected missing before bulk unread",
-            device.wait(Until.findObject(By.text("2 selected")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text("2 selected")),
         )
         EmailTestHarness.clickDesc(device, EmailTestHarness.BULK_MARK_UNREAD_DESC)
 
@@ -339,13 +352,22 @@ class EmailMessageActionsE2eTest {
         // Thread opens on the unread reply and automatically marks it read in Room.
         assertNotNull(
             "newer unread message body did not open by default",
-            device.wait(Until.findObject(By.textContains("Newer unread reply body marker")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.textContains("Newer unread reply body marker")),
+                EmailTestHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
         assertTrue(
             "opening thread did not mark unread message read in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).messages.getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 432L)?.isRead == true
+                    EmailRepository
+                        .get(
+                            targetContext,
+                        ).messages
+                        .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 432L)
+                        ?.isRead ==
+                        true
                 }
             },
         )
@@ -353,22 +375,25 @@ class EmailMessageActionsE2eTest {
         // Tap older sender in ThreadMessageStrip -> switches open message and shows quote toggle.
         EmailTestHarness.clickText(device, "Alice Older")
         assertNotNull(
-            "switching strip row did not render older message body",
-            device.wait(Until.findObject(By.textContains("Older message main text")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            "switching strip row did not render collapsed older message body",
+            EmailTestHarness.findFresh(device, By.text("Older message main text.")),
         )
-        assertNull(
-            "quoted line should start collapsed",
-            device.findObject(By.textContains("Hidden quoted line marker")),
+        assertNotNull(
+            "Show quoted text toggle missing when quotes start collapsed",
+            EmailTestHarness.findFresh(device, By.text("Show quoted text")),
         )
         EmailTestHarness.clickText(device, "Show quoted text")
         assertNotNull(
-            "expanding quotes did not reveal quoted line",
-            device.wait(Until.findObject(By.textContains("Hidden quoted line marker")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            "expanding quotes did not reveal quoted line in message body",
+            EmailTestHarness.findFresh(
+                device,
+                By.text("Older message main text.\nOn Mon, Alice wrote:\n> Hidden quoted line marker"),
+            ),
         )
         EmailTestHarness.clickText(device, "Hide quoted text")
         assertNotNull(
             "collapsing quotes did not restore Show quoted text button",
-            device.wait(Until.findObject(By.text("Show quoted text")), EmailTestHarness.CONTENT_TIMEOUT_MS),
+            EmailTestHarness.findFresh(device, By.text("Show quoted text")),
         )
 
         // Tap header "to me" -> opens MessageDetailsDialog bottom sheet.
@@ -409,7 +434,13 @@ class EmailMessageActionsE2eTest {
             "header Mark Unread did not persist isRead=false in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).messages.getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 431L)?.isRead == false
+                    EmailRepository
+                        .get(
+                            targetContext,
+                        ).messages
+                        .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 431L)
+                        ?.isRead ==
+                        false
                 }
             },
         )
@@ -427,7 +458,9 @@ class EmailMessageActionsE2eTest {
                     uid = 441L,
                     subject = HTML_REMOTE_SUBJECT,
                     from = "Digest <digest@example.com>",
-                    body = "<html><body><p>Weekly digest</p><img src=\"https://example.com/pixel.png\" /></body></html>",
+                    body =
+                        "<html><body><p>Weekly digest</p>" +
+                            "<img src=\"https://example.com/pixel.png\" /></body></html>",
                     isHtml = true,
                     isRead = true,
                 ),
@@ -491,8 +524,12 @@ class EmailMessageActionsE2eTest {
             "snoozedUntil was not persisted in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    val until = EmailRepository.get(targetContext).messages
-                        .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 451L)?.snoozedUntil ?: 0L
+                    val until =
+                        EmailRepository
+                            .get(targetContext)
+                            .messages
+                            .getMessage(ACCOUNT_EMAIL, EmailTestHarness.INBOX_FOLDER, 451L)
+                            ?.snoozedUntil ?: 0L
                     until > 0L
                 }
             },
@@ -572,7 +609,11 @@ class EmailMessageActionsE2eTest {
             "blocked sender not persisted in Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getBlockedSendersFlow().first()
+                    EmailRepository
+                        .get(targetContext)
+                        .accounts
+                        .getBlockedSendersFlow()
+                        .first()
                         .any { it.address == "promo@example.com" }
                 }
             },
@@ -589,7 +630,12 @@ class EmailMessageActionsE2eTest {
             "Unblock did not delete sender from Room",
             EmailTestHarness.waitUntil {
                 runBlocking {
-                    EmailRepository.get(targetContext).accounts.getBlockedSendersFlow().first().isEmpty()
+                    EmailRepository
+                        .get(targetContext)
+                        .accounts
+                        .getBlockedSendersFlow()
+                        .first()
+                        .isEmpty()
                 }
             },
         )
@@ -605,7 +651,12 @@ class EmailMessageActionsE2eTest {
         runBlocking {
             assertFalse(
                 "blocked sender list should remain empty",
-                EmailRepository.get(targetContext).accounts.getBlockedSendersFlow().first().isNotEmpty(),
+                EmailRepository
+                    .get(targetContext)
+                    .accounts
+                    .getBlockedSendersFlow()
+                    .first()
+                    .isNotEmpty(),
             )
         }
         assertEquals(packageName, device.currentPackageName)
