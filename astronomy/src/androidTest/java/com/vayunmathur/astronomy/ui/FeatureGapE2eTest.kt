@@ -75,8 +75,13 @@ class FeatureGapE2eTest {
         assertText(device, "OK")
 
         val dayPicked =
-            clickText(device, targetDay, SHORT_TIMEOUT_MS) ||
-                device.findObject(By.descContains(" $targetDay,"))?.let {
+            clickText(device, targetDay, 1_500L) ||
+                AstronomyE2eHarness.waitTextContains(device, " $targetDay,", SHORT_TIMEOUT_MS)?.let {
+                    it.click()
+                    SystemClock.sleep(300L)
+                    true
+                } == true ||
+                AstronomyE2eHarness.waitDescContains(device, " $targetDay,", 1_500L)?.let {
                     it.click()
                     SystemClock.sleep(300L)
                     true

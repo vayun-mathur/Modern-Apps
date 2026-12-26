@@ -3,7 +3,9 @@ package com.vayunmathur.astronomy.ui
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
@@ -53,8 +55,13 @@ internal object AstronomyE2eHarness {
             "appops set %s SCHEDULE_EXACT_ALARM allow",
             "appops set %s USE_FULL_SCREEN_INTENT allow",
             "appops set %s GET_USAGE_STATS allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
         )
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
 
     fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
@@ -159,7 +166,12 @@ internal object AstronomyE2eHarness {
     }
 
     fun navigateBackToSkyMap(device: UiDevice) {
-        if (!clickDesc(device, DESC_BACK)) {
+        clearAccessibilityCache()
+        val back = device.wait(Until.findObject(By.pkg(pkg()).desc(DESC_BACK)), SHORT_TIMEOUT_MS)
+        if (back != null) {
+            back.click()
+            SystemClock.sleep(CLICK_SETTLE_MS)
+        } else {
             device.pressBack()
         }
         assertNotNull("sky map must return after back", waitDesc(device, DESC_SEARCH))
@@ -171,6 +183,7 @@ internal object AstronomyE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             val matched =
                 try {
                     condition()
@@ -187,25 +200,61 @@ internal object AstronomyE2eHarness {
         device: UiDevice,
         text: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeout)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text))
+    }
 
     fun waitTextContains(
         device: UiDevice,
         part: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.textContains(part)), timeout)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.textContains(part))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.textContains(part))
+    }
 
     fun waitDesc(
         device: UiDevice,
         desc: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.desc(desc)), timeout)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.desc(desc))
+    }
 
     fun waitDescContains(
         device: UiDevice,
         part: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.descContains(part)), timeout)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.descContains(part))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.descContains(part))
+    }
 
     fun assertText(
         device: UiDevice,
@@ -228,7 +277,11 @@ internal object AstronomyE2eHarness {
         text: String,
         timeout: Long = 1_500L,
     ) {
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), timeout))
+        val gone =
+            waitUntil(timeout) {
+                !device.hasObject(By.text(text))
+            }
+        assertTrue("unexpected text '$text'", gone)
     }
 
     fun clickText(
@@ -268,7 +321,14 @@ internal object AstronomyE2eHarness {
         device: UiDevice,
         timeout: Long = CONTENT_TIMEOUT_MS,
     ): List<UiObject2> {
-        val found = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), timeout).orEmpty()
+        val deadline = SystemClock.uptimeMillis() + timeout
+        var found: List<UiObject2> = emptyList()
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            found = device.findObjects(By.clazz("android.widget.EditText"))
+            if (found.isNotEmpty()) break
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
         return found.sortedBy {
             try {
                 it.visibleBounds.top
@@ -292,6 +352,17 @@ internal object AstronomyE2eHarness {
         return true
     }
 
+    fun dismissImeIfOpen(device: UiDevice) {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val imeOpen =
+            uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        if (imeOpen) {
+            device.pressBack()
+            SystemClock.sleep(CLICK_SETTLE_MS)
+            clearAccessibilityCache()
+        }
+    }
+
     fun setSettingsCoordinateField(
         device: UiDevice,
         index: Int,
@@ -301,11 +372,12 @@ internal object AstronomyE2eHarness {
         if (index >= fields.size) return false
         val field = fields[index]
         field.click()
-        SystemClock.sleep(150L)
+        SystemClock.sleep(250L)
         val refreshed = editTextsSorted(device)
         if (index >= refreshed.size) return false
         refreshed[index].setText(value)
         SystemClock.sleep(CLICK_SETTLE_MS)
+        dismissImeIfOpen(device)
         return true
     }
 
@@ -320,6 +392,7 @@ internal object AstronomyE2eHarness {
     ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             try {
                 device.findObject(By.checkable(true).text(label))?.let { return it }
                 device.findObject(By.checkable(true).hasDescendant(By.text(label)))?.let { return it }
@@ -374,6 +447,7 @@ internal object AstronomyE2eHarness {
     ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             try {
                 val byDesc = device.findObject(By.descContains(labelPrefix))
                 if (byDesc != null && byDesc.visibleBounds.width() > 0) {
@@ -428,17 +502,30 @@ internal object AstronomyE2eHarness {
         SystemClock.sleep(SCROLL_SETTLE_MS)
     }
 
+    private fun isInSafeViewport(
+        device: UiDevice,
+        node: UiObject2,
+    ): Boolean {
+        val b = node.visibleBounds
+        val minY = (device.displayHeight * 0.14f).toInt()
+        val maxY = (device.displayHeight * 0.82f).toInt()
+        return b.height() > 0 && b.centerY() in minY..maxY
+    }
+
     fun scrollDownUntilText(
         device: UiDevice,
         text: String,
         maxSwipes: Int = 6,
     ): Boolean {
-        if (device.hasObject(By.text(text))) return true
+        clearAccessibilityCache()
+        device.findObject(By.text(text))?.takeIf { isInSafeViewport(device, it) }?.let { return true }
         repeat(maxSwipes) {
             scrollDown(device)
-            if (device.hasObject(By.text(text))) return true
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.takeIf { isInSafeViewport(device, it) }?.let { return true }
         }
-        return false
+        clearAccessibilityCache()
+        return device.hasObject(By.text(text))
     }
 
     fun scrollUpUntilText(
@@ -446,12 +533,15 @@ internal object AstronomyE2eHarness {
         text: String,
         maxSwipes: Int = 6,
     ): Boolean {
-        if (device.hasObject(By.text(text))) return true
+        clearAccessibilityCache()
+        device.findObject(By.text(text))?.takeIf { isInSafeViewport(device, it) }?.let { return true }
         repeat(maxSwipes) {
             scrollUp(device)
-            if (device.hasObject(By.text(text))) return true
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.takeIf { isInSafeViewport(device, it) }?.let { return true }
         }
-        return false
+        clearAccessibilityCache()
+        return device.hasObject(By.text(text))
     }
 
     /**
@@ -466,6 +556,7 @@ internal object AstronomyE2eHarness {
         val minY = device.displayHeight / 2
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             try {
                 val match =
                     device
@@ -491,6 +582,7 @@ internal object AstronomyE2eHarness {
         val minY = device.displayHeight / 2
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             try {
                 val match =
                     device
@@ -512,6 +604,7 @@ internal object AstronomyE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeout
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) {
                 if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) {
                     return t

@@ -2,12 +2,14 @@ package com.vayunmathur.astronomy.platform
 
 import android.app.Application
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.astronomy.domain.engine.RaDec
 import com.vayunmathur.library.sensor.DeviceOrientation
 import com.vayunmathur.testsupport.awaitWithMainIdle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -26,12 +28,18 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 class AstronomyViewModelTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
+    private val createdViewModels = mutableListOf<AstronomyViewModel>()
+
+    private fun createVm(handle: SavedStateHandle = SavedStateHandle()): AstronomyViewModel =
+        AstronomyViewModel(app, handle).also { createdViewModels += it }
 
     @BeforeTest fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
     }
 
     @AfterTest fun tearDown() {
+        createdViewModels.forEach { it.viewModelScope.cancel() }
+        createdViewModels.clear()
         Dispatchers.resetMain()
     }
 
@@ -41,7 +49,7 @@ class AstronomyViewModelTest {
     ) = awaitWithMainIdle(desc) { cond() }
 
     @Test fun `catalog loads and visible sky computes for a manual location`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         await("catalog ready") { vm.catalogReady.value }
         assertTrue(vm.catalog.stars.isNotEmpty())
         vm.setManualLocation(37.0, -122.0)
@@ -58,7 +66,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `settings setters clamp and persist state`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         vm.setFov(500f)
         assertEquals(120f, vm.fovDeg.value)
         vm.setFov(1f)
@@ -103,7 +111,7 @@ class AstronomyViewModelTest {
     )
 
     @Test fun `zoom only while device pointing keeps tracking and changes fov`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
         // The zoom entry point (pinch while tracking, Settings slider):
         // field of view changes, the center keeps following the device.
@@ -120,7 +128,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `zoom in manual mode keeps the manual center and changes fov`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 70f)
         assertTrue(vm.viewCenter.value is CenterOption.Manual)
         vm.setFov(25f)
@@ -137,7 +145,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `reengagement after pan takeover survives zoom before and after`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         val anchor = orientation()
         vm.onOrientationSample(anchor)
         // Zoom before the takeover: still tracking, no anchor taken.
@@ -160,7 +168,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `manual pan takes the view off sensor tracking`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         assertTrue(vm.viewCenter.value is CenterOption.DevicePointing)
         vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 25f)
         val manual = vm.viewCenter.value as CenterOption.Manual
@@ -175,7 +183,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `selection computes trajectory and rise-set, clear resets`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         await("catalog") { vm.catalogReady.value }
         vm.setManualLocation(37.0, -122.0)
         vm.selectObject("SUN")
@@ -190,7 +198,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `search finds planets deep sky and stars, blank is empty`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         await("catalog") { vm.catalogReady.value }
         assertTrue(vm.search("").isEmpty())
         assertTrue(vm.search("   ").isEmpty())
@@ -208,7 +216,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `magnitude limit change recomputes the sky while time is paused`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         await("catalog ready") { vm.catalogReady.value }
         vm.setManualLocation(37.0, -122.0)
         // Pause time so the one-second live ticker cannot mask a missing
@@ -227,7 +235,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `rise-set recomputes when the observer moves`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         await("catalog ready") { vm.catalogReady.value }
         vm.setManualLocation(37.0, -122.0)
         vm.selectObject("SUN")
@@ -243,7 +251,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `manual location outside valid ranges is rejected`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         vm.setManualLocation(37.0, -122.0)
         vm.setManualLocation(999.0, 0.0)
         assertEquals(37.0, vm.observer.value?.latDeg)
@@ -256,7 +264,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `time scrubbing leaves live mode and live-now restores it`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         val fixed = Instant.fromEpochMilliseconds(1_700_000_000_000)
         vm.setTime(fixed, live = false)
         assertEquals(fixed, vm.simTime.value)
@@ -281,7 +289,7 @@ class AstronomyViewModelTest {
         }
 
     @Test fun `lifecycle resume retries sensor registration that failed at start`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         // No sensors in the Robolectric environment at init: the first
         // start() must not latch as running.
         assertEquals(false, vm.orientationMgr.isRunning.value)
@@ -307,7 +315,7 @@ class AstronomyViewModelTest {
     }
 
     @Test fun `manual view taken with no sensor sample reengages on first sample`() {
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         // Sensors delivered nothing, so the pan captures a null anchor.
         vm.setView(centerAzRad = 1.0, centerAltRad = 0.5, fovDeg = 70f)
         assertTrue(vm.viewCenter.value is CenterOption.Manual)
@@ -341,7 +349,7 @@ class AstronomyViewModelTest {
         org.robolectric.Shadows
             .shadowOf(sensorManager)
             .addSensor(rv)
-        val vm = AstronomyViewModel(app)
+        val vm = createVm()
         assertEquals(true, vm.orientationMgr.isRunning.value)
         vm.onLifecyclePause()
         assertEquals(false, vm.orientationMgr.isRunning.value)
@@ -351,13 +359,13 @@ class AstronomyViewModelTest {
 
     @Test fun `saved state handle restores selected object time and ar mode`() {
         val handle = SavedStateHandle()
-        val first = AstronomyViewModel(app, handle)
+        val first = createVm(handle)
         val fixedTime = Instant.fromEpochMilliseconds(1_710_000_000_000L)
         first.selectObject("PLANET_MARS")
         first.setTime(fixedTime, live = false)
         first.enableAr(true)
 
-        val restored = AstronomyViewModel(app, handle)
+        val restored = createVm(handle)
         assertEquals("PLANET_MARS", restored.selectedObjectId.value)
         assertEquals(false, restored.isLive.value)
         assertEquals(fixedTime, restored.simTime.value)
