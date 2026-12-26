@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
     @Test
     fun sttTestMicrophone_reachesRealOrHonestState_andCanRetrigger() {
         val device = SpeechE2eHarness.device()

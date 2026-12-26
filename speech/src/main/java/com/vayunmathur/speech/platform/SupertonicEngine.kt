@@ -143,6 +143,15 @@ open class SupertonicEngine(
     }
 
     /**
+     * Marks this engine closed without blocking on [lock], so an in-flight synthesis stops between
+     * sentences and a racing [preload] refuses to allocate new native state while teardown waits
+     * off the main thread.
+     */
+    open fun markClosed() {
+        closed = true
+    }
+
+    /**
      * Free the four networks. Idempotent, and **terminal**.
      *
      * Marks [closed] before acquiring [lock] so an in-flight synthesis stops between sentences and

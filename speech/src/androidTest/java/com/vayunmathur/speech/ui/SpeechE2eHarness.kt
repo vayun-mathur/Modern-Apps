@@ -5,6 +5,7 @@ import android.app.Instrumentation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,17 +61,18 @@ internal object SpeechE2eHarness {
     const val TEST_MICROPHONE_BUTTON = "Test microphone"
     const val HEARD_PREFIX = "Heard:"
 
-    val STT_HONEST_UNAVAILABLE_OR_ACTIVE_STATUSES = listOf(
-        "Listening…",
-        "Transcribing…",
-        "Select a recognizer in step 2.",
-        "No speech heard.",
-        "Audio error.",
-        "Recognizer busy.",
-        "Microphone permission needed.",
-        "Speech recognizer failed to start.",
-        "Error (",
-    )
+    val STT_HONEST_UNAVAILABLE_OR_ACTIVE_STATUSES =
+        listOf(
+            "Listening…",
+            "Transcribing…",
+            "Select a recognizer in step 2.",
+            "No speech heard.",
+            "Audio error.",
+            "Recognizer busy.",
+            "Microphone permission needed.",
+            "Speech recognizer failed to start.",
+            "Error (",
+        )
 
     val STT_ALL_VALID_STATUSES = STT_HONEST_UNAVAILABLE_OR_ACTIVE_STATUSES + HEARD_PREFIX
 
@@ -84,12 +86,13 @@ internal object SpeechE2eHarness {
     const val SPANISH_TTS_DISPLAY = "Español (Spanish)"
     const val SPANISH_TTS_MENU = "Español · Spanish (es)"
 
-    val TTS_ALL_VALID_STATUSES = listOf(
-        "Loading…",
-        "Voices unavailable.",
-        "Engine failed to start.",
-        "Unable to speak sample.",
-    )
+    val TTS_ALL_VALID_STATUSES =
+        listOf(
+            "Loading…",
+            "Voices unavailable.",
+            "Engine failed to start.",
+            "Unable to speak sample.",
+        )
 
     // Settings fallback snackbar
     const val SETTINGS_UNAVAILABLE_MESSAGE = "Unable to open system settings."
@@ -119,7 +122,8 @@ internal object SpeechE2eHarness {
         try {
             val pfd = instrumentation().uiAutomation.executeShellCommand(command)
             pfd.use { descriptor ->
-                android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor)
+                android.os.ParcelFileDescriptor
+                    .AutoCloseInputStream(descriptor)
                     .bufferedReader()
                     .use { it.readText() }
             }
@@ -180,9 +184,22 @@ internal object SpeechE2eHarness {
         )
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation().uiAutomation.clearCache() }
+        }
+    }
+
     fun backgroundAndResume(device: UiDevice) {
         device.pressHome()
-        device.wait(Until.gone(By.pkg(pkg())), SHORT_TIMEOUT_MS)
+        if (!device.wait(Until.gone(By.pkg(pkg())), SHORT_TIMEOUT_MS)) {
+            val homeIntent =
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            targetContext().startActivity(homeIntent)
+            device.wait(Until.gone(By.pkg(pkg())), SHORT_TIMEOUT_MS)
+        }
         resumeExisting(device)
     }
 
@@ -190,13 +207,27 @@ internal object SpeechE2eHarness {
         device: UiDevice,
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    ): UiObject2? {
+        var found: UiObject2? = null
+        waitUntil(timeoutMs) {
+            found = device.findObject(By.text(text))
+            found != null
+        }
+        return found
+    }
 
     fun waitTextContains(
         device: UiDevice,
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+    ): UiObject2? {
+        var found: UiObject2? = null
+        waitUntil(timeoutMs) {
+            found = device.findObject(By.textContains(part))
+            found != null
+        }
+        return found
+    }
 
     fun findOrScrollText(
         device: UiDevice,
@@ -280,6 +311,7 @@ internal object SpeechE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (device.hasObject(By.text(text)) || device.hasObject(By.textContains(text))) {
                     return text
@@ -296,9 +328,11 @@ internal object SpeechE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
@@ -327,7 +361,9 @@ internal object SpeechE2eHarness {
         if (value.isNullOrEmpty()) {
             shell("settings delete secure $key")
         } else {
-            shell("settings put secure $key '$value'")
+            // UiAutomation.executeShellCommand does not invoke a POSIX shell, so single quotes
+            // would be stored literally in Settings.Secure.
+            shell("settings put secure $key $value")
         }
     }
 

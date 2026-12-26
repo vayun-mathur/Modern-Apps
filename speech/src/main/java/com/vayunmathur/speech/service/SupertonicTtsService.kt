@@ -55,7 +55,10 @@ open class SupertonicTtsService : TextToSpeechService() {
                 @Suppress("TooGenericExceptionCaught")
                 try {
                     SupertonicBundle.deleteOrphanedPiperVoices(applicationContext)
-                    if (!destroyed) engine.preload()
+                    if (!destroyed) {
+                        engine.preload()
+                        if (destroyed) engine.close()
+                    }
                 } catch (e: Exception) {
                     Log.error(TAG, "Supertonic preload thread failed", e)
                 }
@@ -68,7 +71,20 @@ open class SupertonicTtsService : TextToSpeechService() {
         destroyed = true
         stopped = true
         if (engineLazy.isInitialized()) {
-            engine.close()
+            val engineToClose = engine
+            engineToClose.markClosed()
+            // Never block the main thread on an in-flight preload or synthesis holding engine lock.
+            Thread(
+                {
+                    @Suppress("TooGenericExceptionCaught")
+                    try {
+                        engineToClose.close()
+                    } catch (e: Exception) {
+                        Log.error(TAG, "Supertonic close thread failed", e)
+                    }
+                },
+                "supertonic-close",
+            ).start()
         }
         super.onDestroy()
     }

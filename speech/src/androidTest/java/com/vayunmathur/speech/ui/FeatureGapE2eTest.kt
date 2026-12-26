@@ -39,7 +39,6 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun settingsButtons_openSystemSettingsOrReportHonestFallback_andReturn() {
         val device = SpeechE2eHarness.device()
@@ -253,7 +252,11 @@ class FeatureGapE2eTest {
                 tts.isLanguageAvailable(Locale.forLanguageTag("th-TH")),
             )
 
-            val voiceNames = tts.voices.orEmpty().map { it.name }.toSet()
+            val voiceNames =
+                tts.voices
+                    .orEmpty()
+                    .map { it.name }
+                    .toSet()
             val expectedMinimum = SupertonicVoices.ALL.size * SupertonicVoices.VOICES.size
             assertTrue(
                 "expected at least $expectedMinimum advertised voices, got ${voiceNames.size}",

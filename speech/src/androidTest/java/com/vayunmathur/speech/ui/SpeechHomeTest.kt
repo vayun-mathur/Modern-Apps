@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class SpeechHomeTest {
-
     @Test
     fun launch_showsFullSpeechHomeAndBundledModelsReady() {
         val context = SpeechE2eHarness.targetContext()

@@ -70,7 +70,7 @@ class SupertonicTtsServiceTest {
         override fun hasFinished(): Boolean = doneCalls > 0 || errorCalls > 0
     }
 
-    class FakeEngine(context: Context) : SupertonicEngine(context) {
+    open class FakeEngine(context: Context) : SupertonicEngine(context) {
         var preloadOk = true
         var voiceOk = true
         var chunks: List<FloatArray> = listOf(FloatArray(0))
@@ -514,5 +514,39 @@ class SupertonicTtsServiceTest {
         val s = controller.get()
         // Language queries still answer from the catalog after destroy.
         assertEquals(TextToSpeech.LANG_AVAILABLE, s.isLanguageAvailable("en", null, null))
+    }
+
+    @Test
+    fun destroyDoesNotBlockMainThreadWhileEngineCloseWaits() {
+        val releaseClose = java.util.concurrent.CountDownLatch(1)
+        val closeCompleted = java.util.concurrent.CountDownLatch(1)
+        var markedClosed = false
+        Harness.engineFactory = { ctx ->
+            object : FakeEngine(ctx) {
+                override fun markClosed() {
+                    markedClosed = true
+                }
+
+                override fun close() {
+                    releaseClose.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                    super.close()
+                    closeCompleted.countDown()
+                }
+            }
+        }
+        try {
+            val controller = Robolectric.buildService(Harness::class.java).create()
+            controller.get().synthesize(SynthesisRequest("warm up", Bundle()), RecordingCallback())
+            controller.destroy()
+            assertTrue(markedClosed, "onDestroy must mark engine closed synchronously")
+            releaseClose.countDown()
+            assertTrue(
+                closeCompleted.await(5, java.util.concurrent.TimeUnit.SECONDS),
+                "background close thread must still release engine resources",
+            )
+        } finally {
+            releaseClose.countDown()
+            Harness.engineFactory = null
+        }
     }
 }
