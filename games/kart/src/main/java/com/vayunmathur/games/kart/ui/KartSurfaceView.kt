@@ -23,9 +23,32 @@ class KartSurfaceView
     ) : SurfaceView(context, attrs),
         SurfaceHolder.Callback {
         private var ready = false
+        private var surfacePassScheduled = false
 
         init {
             holder.addCallback(this)
+        }
+
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            scheduleSurfacePassOnce()
+        }
+
+        override fun onDetachedFromWindow() {
+            surfacePassScheduled = false
+            super.onDetachedFromWindow()
+        }
+
+        private fun scheduleSurfacePassOnce() {
+            if (ready || surfacePassScheduled) return
+            surfacePassScheduled = true
+            postOnAnimation {
+                if (!ready && isAttachedToWindow) {
+                    requestLayout()
+                    invalidate()
+                    rootView?.invalidate()
+                }
+            }
         }
 
         // JNI boundary: native throws unchecked exceptions, all logged here.

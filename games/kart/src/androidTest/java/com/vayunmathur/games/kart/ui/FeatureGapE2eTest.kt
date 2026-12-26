@@ -42,7 +42,6 @@ import java.io.IOException
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun garage_startRace_showsCountdownThenRacingChrome() {
         val device = launch()
@@ -91,8 +90,7 @@ class FeatureGapE2eTest {
 
     // -- Journey helpers (UiAutomator pattern copied from FullE2eTest) --
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launch(): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -120,13 +118,16 @@ class FeatureGapE2eTest {
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
-        assertNotNull("never appeared: $text", obj)
-        return obj!!
-    }
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 = KartE2eHarness.waitText(device, text, timeoutMs)
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         waitText(device, text).click()
         device.waitForIdle()
     }

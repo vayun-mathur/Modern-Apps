@@ -4,7 +4,9 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -116,6 +118,35 @@ internal object KartE2eHarness {
         targetContext.startActivity(intent)
     }
 
+    /**
+     * Sends the app to the background via Home. On fresh headless AVDs where
+     * `user_setup_complete=0`, `device.pressHome()` can be ignored by WindowManager,
+     * so fall back to launching `ACTION_MAIN`/`CATEGORY_HOME` explicitly.
+     */
+    fun pressHomeWithFallback(
+        device: UiDevice,
+        targetContext: Context,
+        packageName: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): Boolean {
+        device.pressHome()
+        if (waitUntil(3_000L) { device.currentPackageName != packageName }) {
+            return true
+        }
+        val homeIntent =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        targetContext.startActivity(homeIntent)
+        return waitUntil(timeoutMs) { device.currentPackageName != packageName }
+    }
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
     fun startRaceToRacingHud(device: UiDevice) {
         val start = waitText(device, START_RACE_LABEL)
         start.click()
@@ -134,7 +165,13 @@ internal object KartE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        val node = device.wait(Until.findObject(By.text(text)), 500L)
         assertNotNull("never appeared: $text", node)
         return node!!
     }
@@ -194,9 +231,11 @@ internal object KartE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         return condition()
     }
 

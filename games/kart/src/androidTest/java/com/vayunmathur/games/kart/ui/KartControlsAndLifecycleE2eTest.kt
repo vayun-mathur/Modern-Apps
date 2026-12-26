@@ -175,10 +175,9 @@ class KartControlsAndLifecycleE2eTest {
         KartE2eHarness.launchToGarage(device, targetContext, packageName, instrumentation.uiAutomation)
 
         // Background from Lobby and resume existing task.
-        device.pressHome()
         assertTrue(
             "app never left foreground on pressHome from lobby",
-            device.wait(Until.gone(By.pkg(packageName)), KartE2eHarness.CONTENT_TIMEOUT_MS),
+            KartE2eHarness.pressHomeWithFallback(device, targetContext, packageName),
         )
         KartE2eHarness.bringAppToFront(targetContext, packageName)
         KartE2eHarness.waitText(device, KartE2eHarness.START_RACE_LABEL)
@@ -190,10 +189,9 @@ class KartControlsAndLifecycleE2eTest {
 
         // Start a race, background mid-race, and resume existing task.
         KartE2eHarness.startRaceToRacingHud(device)
-        device.pressHome()
         assertTrue(
             "app never left foreground on pressHome from race",
-            device.wait(Until.gone(By.pkg(packageName)), KartE2eHarness.CONTENT_TIMEOUT_MS),
+            KartE2eHarness.pressHomeWithFallback(device, targetContext, packageName),
         )
         KartE2eHarness.bringAppToFront(targetContext, packageName)
 

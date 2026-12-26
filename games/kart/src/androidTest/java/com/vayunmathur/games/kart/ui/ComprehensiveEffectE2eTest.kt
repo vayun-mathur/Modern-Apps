@@ -30,7 +30,6 @@ import java.io.IOException
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun startRace_countdownBurnsDown_hudTakesOver() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -108,9 +107,10 @@ class ComprehensiveEffectE2eTest {
         uiAutomation: UiAutomation,
     ) {
         grantAllRequestedPermissions(uiAutomation, targetContext.packageManager, packageName)
-        val intent = requireNotNull(
-            targetContext.packageManager.getLaunchIntentForPackage(packageName),
-        ) { "no launcher intent for $packageName" }
+        val intent =
+            requireNotNull(
+                targetContext.packageManager.getLaunchIntentForPackage(packageName),
+            ) { "no launcher intent for $packageName" }
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
         assertNull(
@@ -125,11 +125,16 @@ class ComprehensiveEffectE2eTest {
 
     /** All visible text + descriptions owned by the app: the HUD as TalkBack sees it. */
     private fun hudSnapshot(device: UiDevice): List<String> =
-        device.findObjects(By.pkg(device.currentPackageName)).flatMap { node ->
-            listOfNotNull(node.text, node.contentDescription)
-        }.filter { it.isNotBlank() }
+        device
+            .findObjects(By.pkg(device.currentPackageName))
+            .flatMap { node ->
+                listOfNotNull(node.text, node.contentDescription)
+            }.filter { it.isNotBlank() }
 
-    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
@@ -143,11 +148,12 @@ class ComprehensiveEffectE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -180,9 +186,10 @@ class ComprehensiveEffectE2eTest {
         private const val GAS_DESC = "Accelerate"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
