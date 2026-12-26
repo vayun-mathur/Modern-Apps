@@ -580,14 +580,10 @@ class PhotosSlice3ScreensTest {
                 thumbnail = stubThumbnail(),
             )
         }
-        // Locked vault hides the count line; the tile Box (parent of the
-        // title) carries the click action and navigates.
-        composeRule.onNodeWithText(str(R.string.label_secure_folder)).assertIsDisplayed()
-        // The tile Box (with the click action) contains the lock icon.
-        composeRule.onNode(
-            hasClickAction() and hasAnyChild(hasContentDescription("Lock")),
-            useUnmergedTree = true,
-        ).performClick()
+        // Locked vault hides the count line; the whole tile Column carries the click action.
+        composeRule.onNodeWithText(str(R.string.label_secure_folder))
+            .assertIsDisplayed()
+            .performClick()
         val last = stack.backStack.last()
         assertTrue(last is Route.SecureFolder)
     }
@@ -604,11 +600,8 @@ class PhotosSlice3ScreensTest {
                 thumbnail = stubThumbnail(),
             )
         }
-        // The tile Box (with the click action) contains the trash icon.
-        composeRule.onNode(
-            hasClickAction() and hasAnyChild(hasContentDescription("Delete")),
-            useUnmergedTree = true,
-        ).performClick()
+        // The whole tile Column carries the click action and navigates.
+        composeRule.onNodeWithText(str(R.string.label_trash)).performClick()
         val last = stack.backStack.last()
         assertTrue(last is Route.Trash)
     }

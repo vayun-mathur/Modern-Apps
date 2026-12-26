@@ -6,11 +6,15 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,7 +36,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     private val seededUris = mutableListOf<Uri>()
 
     @After
@@ -86,15 +89,20 @@ class FeatureGapE2eTest {
             Thread.sleep(400)
         }
 
-        // Open photo viewer (tap centre of grid) and verify controls.
-        device.click(device.displayWidth / 2, device.displayHeight / 2)
+        // Open photo viewer (tap the seeded photo tile) and verify controls.
+        val seededTile = waitDesc(device, SEEDED_FILENAME, CONTENT_TIMEOUT_MS)
+        if (seededTile != null) {
+            seededTile.click()
+        } else {
+            device.click(device.displayWidth / 2, device.displayHeight / 2)
+        }
         assertNotNull(
             "photo viewer metadata 'Taken on:' never appeared",
-            device.wait(Until.findObject(By.textStartsWith("Taken on:")), CONTENT_TIMEOUT_MS),
+            waitSelector(device, By.textStartsWith("Taken on:"), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "photo viewer Resolution metadata missing",
-            device.wait(Until.findObject(By.textStartsWith("Resolution:")), SHORT_TIMEOUT_MS),
+            waitSelector(device, By.textStartsWith("Resolution:"), SHORT_TIMEOUT_MS),
         )
 
         // Toggle favorite via real content descriptions ("Add to favorites" / "Remove from favorites").
@@ -168,18 +176,19 @@ class FeatureGapE2eTest {
 
         // Secure Folder (inside Albums): biometric/password gate OR unlocked Secure Folder + settings dialog.
         assertTrue("Secure Folder tile click", clickText(device, "Secure Folder"))
-        val secureMarker = anyOfTexts(
-            device,
-            listOf(
-                "Secure Folder",
-                "Secure Folder is empty",
-                "Unlock",
-                "Password",
-                "password",
-                "Set up",
-                "fingerprint",
-            ),
-        )
+        val secureMarker =
+            anyOfTexts(
+                device,
+                listOf(
+                    "Secure Folder",
+                    "Secure Folder is empty",
+                    "Unlock",
+                    "Password",
+                    "password",
+                    "Set up",
+                    "fingerprint",
+                ),
+            )
         assertTrue("Secure Folder gate or unlocked vault must appear", secureMarker != null)
         // If unlocked, also verify Secure Folder settings dialog ("Lock when leaving").
         val settingsBtn = waitDesc(device, "Settings", 2_000L)
@@ -215,11 +224,12 @@ class FeatureGapE2eTest {
         launch(device)
         assertNotNull("Gallery missing", waitText(device, "Gallery"))
 
-        // Long-press the first grid tile to enter multi-select mode.
-        val cx = device.displayWidth / 4
-        val cy = (device.displayHeight * 0.35).toInt()
+        // Long-press the seeded grid tile to enter multi-select mode.
+        val tile = waitDesc(device, "E2EGAP_select.jpg", CONTENT_TIMEOUT_MS)
+        val cx = tile?.visibleBounds?.centerX() ?: (device.displayWidth / 4)
+        val cy = tile?.visibleBounds?.centerY() ?: (device.displayHeight * 0.35).toInt()
         device.swipe(cx, cy, cx, cy, 100)
-        val selectedTitle = device.wait(Until.findObject(By.textContains("selected")), CONTENT_TIMEOUT_MS)
+        val selectedTitle = waitSelector(device, By.textContains("selected"), CONTENT_TIMEOUT_MS)
         if (selectedTitle != null) {
             val addToAlbumBtn = waitDesc(device, "Album", SHORT_TIMEOUT_MS)
             assertNotNull("Add to album selection icon missing", addToAlbumBtn)
@@ -233,14 +243,18 @@ class FeatureGapE2eTest {
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    private fun seedImage(displayName: String, relativePath: String): Uri {
+    private fun seedImage(
+        displayName: String,
+        relativePath: String,
+    ): Uri {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, relativePath)
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, relativePath)
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         assertNotNull("seed insert must return a MediaStore uri", uri)
         resolver.openOutputStream(uri!!).use { out ->
@@ -272,15 +286,52 @@ class FeatureGapE2eTest {
     }
 
     private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
 
-    private fun clickText(device: UiDevice, text: String): Boolean {
+    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitSelector(
+        device: UiDevice,
+        selector: BySelector,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = waitSelector(device, By.text(text), timeout)
+
+    private fun waitTextContains(
+        device: UiDevice,
+        part: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = waitSelector(device, By.textContains(part), timeout)
+
+    private fun waitDesc(
+        device: UiDevice,
+        desc: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = waitSelector(device, By.desc(desc), timeout)
+
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
         val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
         o.click()
         device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS)
@@ -288,14 +339,27 @@ class FeatureGapE2eTest {
         return true
     }
 
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
+    private fun editTexts(device: UiDevice): List<UiObject2> {
+        val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val found = device.findObjects(By.clazz("android.widget.EditText"))
+            if (found.isNotEmpty()) return found
+            SystemClock.sleep(150L)
+        }
+        return emptyList()
+    }
 
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
+    private fun anyOfTexts(
+        device: UiDevice,
+        texts: List<String>,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): String? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
+            SystemClock.sleep(200L)
         }
         return null
     }
@@ -305,11 +369,12 @@ class FeatureGapE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -332,12 +397,11 @@ class FeatureGapE2eTest {
         private const val SEEDED_ALBUM_NAME = "E2eAlbum"
         private const val SEEDED_ALBUM_FOLDER = "Pictures/$SEEDED_ALBUM_NAME"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set %s MANAGE_MEDIA allow",
-            "appops set %s GET_USAGE_STATS allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+                "appops set %s MANAGE_MEDIA allow",
+            )
     }
 }

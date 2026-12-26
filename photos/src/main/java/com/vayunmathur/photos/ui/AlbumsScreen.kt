@@ -109,13 +109,14 @@ fun AlbumsScreen(
                 items(state.albums, key = { it.name }) { album ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.semantics(mergeDescendants = true) {},
+                        modifier = Modifier
+                            .invisibleClickable { backStack.add(Route.AlbumDetail(album.name)) }
+                            .semantics(mergeDescendants = true) {},
                     ) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .invisibleClickable { backStack.add(Route.AlbumDetail(album.name)) },
+                                .aspectRatio(1f),
                         ) {
                             thumbnail(album.coverPhoto, Modifier.fillMaxSize())
                         }
@@ -158,15 +159,16 @@ private fun DefaultAlbumTile(
     }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier
+            .invisibleClickable(onClick = onClick)
+            .semantics(mergeDescendants = true) {},
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f)
                 .clip(MaterialTheme.shapes.medium)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                .invisibleClickable(onClick = onClick),
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
             val cover = album.cover

@@ -167,6 +167,7 @@ fun EditPhotoPage(
         val layoutDirection = LocalLayoutDirection.current
         val isWide = isExpandedWidth()
         val topPaddingDp = paddingValues.calculateTopPadding()
+        val bottomPaddingDp = paddingValues.calculateBottomPadding()
         val bodyModifier = Modifier
             .fillMaxSize()
             .padding(
@@ -223,6 +224,7 @@ fun EditPhotoPage(
                     modifier = Modifier.width(360.dp).fillMaxHeight(),
                     sidePanel = true,
                     topPaddingDp = topPaddingDp,
+                    bottomPaddingDp = bottomPaddingDp,
                 )
             }
         } else {
@@ -232,7 +234,11 @@ fun EditPhotoPage(
                     topPaddingDp = topPaddingDp,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                 )
-                EditPhotoBottomControls(state, backStack)
+                EditPhotoBottomControls(
+                    state = state,
+                    backStack = backStack,
+                    bottomPaddingDp = bottomPaddingDp,
+                )
             }
         }
     }

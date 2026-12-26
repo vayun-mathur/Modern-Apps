@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +34,8 @@ import kotlinx.coroutines.launch
 // Editor controls: bottom bar on compact/medium windows or a scrollable side panel on
 // expanded windows. Placed beside or below the image so opening a panel shrinks the image
 // instead of covering it. The Surface fills to the screen edge while its content is inset
-// above the nav bar via navigationBarsPadding.
+// above the nav bar via bottomPaddingDp from AppScaffold (whose Scaffold already consumes
+// WindowInsets.navigationBars).
 @Composable
 internal fun EditPhotoBottomControls(
     state: EditPhotoEditorState,
@@ -43,6 +43,7 @@ internal fun EditPhotoBottomControls(
     modifier: Modifier = Modifier.fillMaxWidth(),
     sidePanel: Boolean = false,
     topPaddingDp: Dp = 0.dp,
+    bottomPaddingDp: Dp = 0.dp,
 ) {
     val cat = state.activeCategory
     Surface(
@@ -50,7 +51,7 @@ internal fun EditPhotoBottomControls(
         color = MaterialTheme.colorScheme.surface,
     ) {
         val contentModifier = Modifier
-            .navigationBarsPadding()
+            .padding(bottom = bottomPaddingDp)
             .then(
                 if (sidePanel) {
                     Modifier.padding(top = topPaddingDp).verticalScroll(rememberScrollState())

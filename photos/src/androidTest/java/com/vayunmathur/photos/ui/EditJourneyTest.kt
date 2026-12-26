@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EditJourneyTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -32,24 +31,28 @@ class EditJourneyTest {
     @Test
     fun editPhoto_opensEditorWithCanvas() {
         val resolver = targetContext.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, "edit-journey-fixture.jpg")
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EditJourney")
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, "edit-journey-fixture.jpg")
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/EditJourney")
+            }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         assertNotNull("could not insert fixture image", uri)
         resolver.openOutputStream(uri!!)!!.use { out ->
-            Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).apply {
-                eraseColor(0xFF336699.toInt())
-            }.compress(Bitmap.CompressFormat.JPEG, 90, out)
+            Bitmap
+                .createBitmap(320, 240, Bitmap.Config.ARGB_8888)
+                .apply {
+                    eraseColor(0xFF336699.toInt())
+                }.compress(Bitmap.CompressFormat.JPEG, 90, out)
         }
 
-        val intent = Intent(Intent.ACTION_EDIT).apply {
-            setDataAndType(uri, "image/jpeg")
-            setPackage(packageName)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val intent =
+            Intent(Intent.ACTION_EDIT).apply {
+                setDataAndType(uri, "image/jpeg")
+                setPackage(packageName)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         targetContext.startActivity(intent)
 
         // The editor scaffold titles itself "Edit photo" once composed.

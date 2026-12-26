@@ -8,19 +8,21 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import androidx.test.uiautomator.UiObject2
 import com.vayunmathur.photos.data.FaceRepository
 import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.data.PhotoFace
 import com.vayunmathur.photos.data.PhotosRepository
 import com.vayunmathur.photos.data.ResolvedPersonRow
 import com.vayunmathur.photos.platform.FaceRecognizer
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +31,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * End-to-end tests for `#950` People grid:
@@ -41,7 +44,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PeopleGridE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -125,7 +127,7 @@ class PeopleGridE2eTest {
         val bobId = ids[1]
 
         launchGallery()
-        val peopleTab = device.wait(Until.findObject(By.text("People")), CONTENT_TIMEOUT_MS)
+        val peopleTab = waitSelector(By.text("People"), CONTENT_TIMEOUT_MS)
         assertNotNull("People bottom tab missing", peopleTab)
         peopleTab!!.click()
 
@@ -133,19 +135,20 @@ class PeopleGridE2eTest {
             // Honest GPU-unavailable state on software emulators without Vulkan fp16.
             assertNotNull(
                 "People screen must show honest 'Face grouping unavailable' when Vulkan fp16 is absent",
-                device.wait(Until.findObject(By.text("Face grouping unavailable")), CONTENT_TIMEOUT_MS),
+                waitSelector(By.text("Face grouping unavailable"), CONTENT_TIMEOUT_MS),
             )
             assertEquals(packageName, device.currentPackageName)
             return
         }
 
         // Unmerged clusters render with NO 3-dot overflow menu and NO hide/delete actions (#950).
-        val aliceTile = device.wait(Until.findObject(By.text("Alice")), CONTENT_TIMEOUT_MS)
-        val bobTile = device.wait(Until.findObject(By.text("Bob")), CONTENT_TIMEOUT_MS)
-        val carolTile = device.wait(Until.findObject(By.text("Carol")), CONTENT_TIMEOUT_MS)
+        val aliceTile = waitSelector(By.text("Alice"), CONTENT_TIMEOUT_MS)
+        val bobTile = waitSelector(By.text("Bob"), CONTENT_TIMEOUT_MS)
+        val carolTile = waitSelector(By.text("Carol"), CONTENT_TIMEOUT_MS)
         assertNotNull("Alice tile missing", aliceTile)
         assertNotNull("Bob tile missing", bobTile)
         assertNotNull("Carol tile missing", carolTile)
+        clearAccessibilityCache()
         assertNull(
             "unmerged People clusters must NOT show a 3-dot 'More' menu",
             device.findObject(By.desc("More")),
@@ -153,25 +156,27 @@ class PeopleGridE2eTest {
         assertNull("People grid must not expose a Hide action", device.findObject(By.textContains("Hide")))
 
         // Drag-to-merge: drag Alice's avatar onto Bob's avatar centre.
-        val aliceAvatar = device.wait(Until.findObject(By.desc("Alice")), SHORT_TIMEOUT_MS) ?: aliceTile!!
-        val bobAvatar = device.wait(Until.findObject(By.desc("Bob")), SHORT_TIMEOUT_MS) ?: bobTile!!
+        val aliceAvatar = waitSelector(By.desc("Alice"), SHORT_TIMEOUT_MS) ?: aliceTile!!
+        val bobAvatar = waitSelector(By.desc("Bob"), SHORT_TIMEOUT_MS) ?: bobTile!!
         val aBounds = aliceAvatar.visibleBounds
         val bBounds = bobAvatar.visibleBounds
         device.swipe(aBounds.centerX(), aBounds.centerY(), bBounds.centerX(), bBounds.centerY(), 80)
-        Thread.sleep(1_000)
+        SystemClock.sleep(1_000L)
 
         // If the gesture fell short of long-press threshold on emulator, seed the merge directly
         // so the merged-group Ungroup menu assertion always executes end to end.
+        clearAccessibilityCache()
         if (device.findObject(By.desc("More")) == null) {
             runBlocking { FaceRepository.get(targetContext).mergePersons(aliceId, bobId) }
         }
 
         // Merged group shows 3-dot "More" menu with ONLY "Ungroup" (no Hide / Delete).
-        val overflowBtn = device.wait(Until.findObject(By.desc("More")), CONTENT_TIMEOUT_MS)
+        val overflowBtn = waitSelector(By.desc("More"), CONTENT_TIMEOUT_MS)
         assertNotNull("merged face group must expose 3-dot 'More' overflow button", overflowBtn)
         overflowBtn!!.click()
-        val ungroupItem = device.wait(Until.findObject(By.text("Ungroup")), SHORT_TIMEOUT_MS)
+        val ungroupItem = waitSelector(By.text("Ungroup"), SHORT_TIMEOUT_MS)
         assertNotNull("merged group menu must offer 'Ungroup'", ungroupItem)
+        clearAccessibilityCache()
         assertNull("merged group menu must not offer Hide", device.findObject(By.textContains("Hide")))
         assertNull("merged group menu must not offer Delete", device.findObject(By.text("Delete")))
         ungroupItem!!.click()
@@ -179,26 +184,27 @@ class PeopleGridE2eTest {
         // After Ungroup, all 3 individual clusters return and the 3-dot menu disappears.
         assertNotNull(
             "Alice must reappear after Ungroup",
-            device.wait(Until.findObject(By.text("Alice")), CONTENT_TIMEOUT_MS),
+            waitSelector(By.text("Alice"), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "Bob must reappear after Ungroup",
-            device.wait(Until.findObject(By.text("Bob")), CONTENT_TIMEOUT_MS),
+            waitSelector(By.text("Bob"), CONTENT_TIMEOUT_MS),
         )
         assertNull(
             "3-dot 'More' menu must vanish after ungrouping back to unmerged clusters",
-            device.wait(Until.findObject(By.desc("More")), 2_000L),
+            waitSelector(By.desc("More"), 2_000L),
         )
 
         // Drag-to-reorder: drag Carol's avatar past the leading edge of Alice's tile.
-        val carolAvatar = device.wait(Until.findObject(By.desc("Carol")), SHORT_TIMEOUT_MS)
-        val aliceAfter = device.wait(Until.findObject(By.desc("Alice")), SHORT_TIMEOUT_MS)
+        val carolAvatar = waitSelector(By.desc("Carol"), SHORT_TIMEOUT_MS)
+        val aliceAfter = waitSelector(By.desc("Alice"), SHORT_TIMEOUT_MS)
         if (carolAvatar != null && aliceAfter != null) {
             val cBounds = carolAvatar.visibleBounds
             val alBounds = aliceAfter.visibleBounds
             device.swipe(cBounds.centerX(), cBounds.centerY(), alBounds.left + 2, alBounds.centerY(), 80)
-            Thread.sleep(800)
+            SystemClock.sleep(800L)
         }
+        clearAccessibilityCache()
         assertTrue(
             "all 3 person tiles must stay visible after reorder drag",
             device.findObject(By.text("Carol")) != null && device.findObject(By.text("Alice")) != null,
@@ -219,25 +225,26 @@ class PeopleGridE2eTest {
             val uri = seedMediaStoreImage("e2e_person_${personName.lowercase()}.jpg", colors[index])
             val id = ContentUris.parseId(uri)
             seededPhotoIds += id
-            photos += Photo(
-                id = id,
-                name = "e2e_person_${personName.lowercase()}.jpg",
-                uri = uri.toString(),
-                date = FIXED_PHOTO_DATE_MS + index * 1000L,
-                width = 160,
-                height = 160,
-                dateModified = (FIXED_PHOTO_DATE_MS / 1000L) + index,
-                exifSet = true,
-                lat = null,
-                long = null,
-                videoData = null,
-                panoData = null,
-                faceScanned = true,
-                ocrScanned = true,
-                clipScanned = true,
-                mimeType = "image/jpeg",
-                album = "E2ePeople",
-            )
+            photos +=
+                Photo(
+                    id = id,
+                    name = "e2e_person_${personName.lowercase()}.jpg",
+                    uri = uri.toString(),
+                    date = FIXED_PHOTO_DATE_MS + index * 1000L,
+                    width = 160,
+                    height = 160,
+                    dateModified = (FIXED_PHOTO_DATE_MS / 1000L) + index,
+                    exifSet = true,
+                    lat = null,
+                    long = null,
+                    videoData = null,
+                    panoData = null,
+                    faceScanned = true,
+                    ocrScanned = true,
+                    clipScanned = true,
+                    mimeType = "image/jpeg",
+                    album = "E2ePeople",
+                )
         }
 
         return runBlocking {
@@ -248,25 +255,27 @@ class PeopleGridE2eTest {
             faceRepo.clearPersons()
 
             val dummyEmbedding = ByteArray(16) { it.toByte() }
-            val faces = photos.map { photo ->
-                PhotoFace(
-                    photoId = photo.id,
-                    clusterId = null,
-                    embedding = dummyEmbedding,
-                    clusterable = true,
-                    left = 0.2f,
-                    top = 0.2f,
-                    right = 0.8f,
-                    bottom = 0.8f,
-                    srcWidth = 160,
-                    srcHeight = 160,
-                )
-            }
+            val faces =
+                photos.map { photo ->
+                    PhotoFace(
+                        photoId = photo.id,
+                        clusterId = null,
+                        embedding = dummyEmbedding,
+                        clusterable = true,
+                        left = 0.2f,
+                        top = 0.2f,
+                        right = 0.8f,
+                        bottom = 0.8f,
+                        srcWidth = 160,
+                        srcHeight = 160,
+                    )
+                }
             faceRepo.commitFaceScan(photos.map { it.id }, faces)
             val insertedFaceRows = faceRepo.getClusterRows()
-            val resolved = insertedFaceRows.map { row ->
-                ResolvedPersonRow(personId = null, centroid = dummyEmbedding, faceIds = listOf(row.id))
-            }
+            val resolved =
+                insertedFaceRows.map { row ->
+                    ResolvedPersonRow(personId = null, centroid = dummyEmbedding, faceIds = listOf(row.id))
+                }
             faceRepo.applyClustering(resolved, deletedPersonIds = emptyList())
             val persons = faceRepo.getPersons().sortedBy { it.id }
             assertEquals("expected 3 seeded person clusters", 3, persons.size)
@@ -277,14 +286,18 @@ class PeopleGridE2eTest {
         }
     }
 
-    private fun seedMediaStoreImage(displayName: String, color: Int): Uri {
+    private fun seedMediaStoreImage(
+        displayName: String,
+        color: Int,
+    ): Uri {
         val resolver = targetContext.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-            put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/E2ePeople")
-            put(MediaStore.Images.Media.IS_PENDING, 1)
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
+                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/E2ePeople")
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
         assertNotNull("failed to insert MediaStore fixture $displayName", uri)
         resolver.openOutputStream(uri!!)!!.use { out ->
@@ -303,6 +316,26 @@ class PeopleGridE2eTest {
         return uri
     }
 
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitSelector(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
     private fun launchGallery() {
         val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
         assertNotNull("no launcher intent for $packageName", intent)
@@ -310,18 +343,19 @@ class PeopleGridE2eTest {
         targetContext.startActivity(intent)
         assertNotNull(
             "gallery never appeared",
-            device.wait(Until.findObject(By.text("Gallery")), CONTENT_TIMEOUT_MS),
+            waitSelector(By.text("Gallery"), CONTENT_TIMEOUT_MS),
         )
     }
 
     private fun grantAllRequestedPermissions() {
         val uiAutomation: UiAutomation = instrumentation.uiAutomation
         val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -341,12 +375,14 @@ class PeopleGridE2eTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
+
         // Fixed deterministic UTC timestamp (2025-01-15T12:00:00Z).
         private const val FIXED_PHOTO_DATE_MS = 1_736_942_400_000L
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set %s MANAGE_MEDIA allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+                "appops set %s MANAGE_MEDIA allow",
+            )
     }
 }
