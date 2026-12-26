@@ -29,7 +29,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Before
     fun setUp() {
         KeyboardE2eHarness.resetDefaults(clearSystemClipboard = true)
@@ -101,8 +100,9 @@ class FeatureGapE2eTest {
             )
 
             // Caps lock: rapid double-tap on Shift latches Caps lock, next tap turns it off.
-            val shiftKey = KeyboardE2eHarness.findImeObject(device, By.desc("Shift on"))
-                ?: KeyboardE2eHarness.findImeObject(device, By.desc("Shift off"))
+            val shiftKey =
+                KeyboardE2eHarness.findImeObject(device, By.desc("Shift on"))
+                    ?: KeyboardE2eHarness.findImeObject(device, By.desc("Shift off"))
             assertNotNull("Shift key missing", shiftKey)
             if (shiftKey!!.contentDescription == "Shift off") {
                 shiftKey.click()
@@ -124,15 +124,17 @@ class FeatureGapE2eTest {
             }
 
             // Suggestion strip: typing "hel" offers "hello" / "help"; tapping commits the word.
-            val firstH = KeyboardE2eHarness.findImeObject(device, By.text("H"))
-                ?: KeyboardE2eHarness.findImeObject(device, By.text("h"))
+            val firstH =
+                KeyboardE2eHarness.findImeObject(device, By.text("H"))
+                    ?: KeyboardE2eHarness.findImeObject(device, By.text("h"))
             assertNotNull("H/h key missing", firstH)
             firstH!!.click()
             SystemClock.sleep(180L)
             assertTrue("tap e key", KeyboardE2eHarness.tapImeKey(device, "e"))
             assertTrue("tap l key", KeyboardE2eHarness.tapImeKey(device, "l"))
-            val suggestion = KeyboardE2eHarness.waitFor(device, By.text("hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
-                ?: KeyboardE2eHarness.waitFor(device, By.text("Hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+            val suggestion =
+                KeyboardE2eHarness.waitFor(device, By.text("hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+                    ?: KeyboardE2eHarness.waitFor(device, By.text("Hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
             if (suggestion != null) {
                 suggestion.click()
                 SystemClock.sleep(300L)
@@ -284,11 +286,12 @@ class FeatureGapE2eTest {
             )
 
             // Sensitive clip shows reveal eye toggle; tap to reveal, tap again to hide.
-            val revealBtn = KeyboardE2eHarness.waitFor(
-                device,
-                By.desc("Show sensitive clip"),
-                KeyboardE2eHarness.SHORT_TIMEOUT_MS,
-            )
+            val revealBtn =
+                KeyboardE2eHarness.waitFor(
+                    device,
+                    By.desc("Show sensitive clip"),
+                    KeyboardE2eHarness.SHORT_TIMEOUT_MS,
+                )
             assertNotNull("sensitive clip must expose 'Show sensitive clip' toggle", revealBtn)
             revealBtn!!.click()
             assertNotNull(
@@ -350,7 +353,10 @@ class FeatureGapE2eTest {
         }
     }
 
-    private fun assertHonestFallback(device: androidx.test.uiautomator.UiDevice, sample: String) {
+    private fun assertHonestFallback(
+        device: androidx.test.uiautomator.UiDevice,
+        sample: String,
+    ) {
         assertNotNull(
             "setup surface honest state",
             KeyboardE2eHarness.scrollToText(device, "Try the keyboard here"),

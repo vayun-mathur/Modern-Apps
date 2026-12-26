@@ -9,7 +9,6 @@ import com.vayunmathur.keyboard.domain.KeyboardLayouts
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
     @Before
     fun setUp() {
         KeyboardE2eHarness.resetDefaults()
@@ -113,16 +111,17 @@ class ComprehensiveE2eTest {
         val device = KeyboardE2eHarness.device()
         KeyboardE2eHarness.launch(device)
 
-        val expectedDefaults = linkedMapOf(
-            "Haptic feedback" to true,
-            "Key sound" to false,
-            "Auto-capitalize" to true,
-            "Double-space inserts period" to true,
-            "Show suggestions" to true,
-            "Auto-correct" to false,
-            "Number row" to true,
-            "Clipboard history" to true,
-        )
+        val expectedDefaults =
+            linkedMapOf(
+                "Haptic feedback" to true,
+                "Key sound" to false,
+                "Auto-capitalize" to true,
+                "Double-space inserts period" to true,
+                "Show suggestions" to true,
+                "Auto-correct" to false,
+                "Number row" to true,
+                "Clipboard history" to true,
+            )
 
         val flippedStates = LinkedHashMap<String, Boolean>()
         for ((label, defaultChecked) in expectedDefaults) {
@@ -187,10 +186,11 @@ class ComprehensiveE2eTest {
             KeyboardE2eHarness.waitFor(device, By.text("Cleared"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
         )
 
-        val bumped = KeyboardE2eHarness.waitCondition(KeyboardE2eHarness.SHORT_TIMEOUT_MS) {
-            val current = runBlocking { ds.getLongAwait(KeyboardSettings.Keys.CLIPS_WIPE) ?: 0L }
-            current == wipeBefore + 1L
-        }
+        val bumped =
+            KeyboardE2eHarness.waitCondition(KeyboardE2eHarness.SHORT_TIMEOUT_MS) {
+                val current = runBlocking { ds.getLongAwait(KeyboardSettings.Keys.CLIPS_WIPE) ?: 0L }
+                current == wipeBefore + 1L
+            }
         assertTrue("CLIPS_WIPE counter did not increment after tapping Clear clipboard history", bumped)
 
         // Transient confirmation clears on ON_RESUME / relaunch.
@@ -216,8 +216,9 @@ class ComprehensiveE2eTest {
             KeyboardE2eHarness.waitFor(device, By.text("100%"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
         )
 
-        val slider = KeyboardE2eHarness.scrollTo(device, By.desc("Key height"))
-            ?: KeyboardE2eHarness.scrollTo(device, By.clazz(KeyboardE2eHarness.SEEK_BAR_CLASS))
+        val slider =
+            KeyboardE2eHarness.scrollTo(device, By.desc("Key height"))
+                ?: KeyboardE2eHarness.scrollTo(device, By.clazz(KeyboardE2eHarness.SEEK_BAR_CLASS))
         assertNotNull("Key height slider missing", slider)
 
         val bounds = slider!!.visibleBounds
@@ -275,7 +276,8 @@ class ComprehensiveE2eTest {
     }
 
     private fun findPercentLabel(device: androidx.test.uiautomator.UiDevice): String? =
-        device.findObjects(By.textContains("%"))
+        device
+            .findObjects(By.textContains("%"))
             .mapNotNull { it.text?.trim() }
             .firstOrNull { PERCENT_REGEX.matches(it) }
 

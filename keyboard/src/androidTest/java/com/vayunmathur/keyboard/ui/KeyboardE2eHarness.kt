@@ -21,12 +21,12 @@ import com.vayunmathur.keyboard.data.KeyboardPrefs
 import com.vayunmathur.keyboard.data.KeyboardSettings
 import com.vayunmathur.keyboard.domain.KeyboardLayouts
 import com.vayunmathur.keyboard.platform.ime.KeyboardService
-import java.io.File
-import java.io.FileInputStream
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import java.io.File
+import java.io.FileInputStream
+import java.io.IOException
 
 /**
  * Shared UiAutomator harness for `:keyboard` instrumented E2E suites.
@@ -47,12 +47,18 @@ internal object KeyboardE2eHarness {
     private const val SETTLE_MS = 400L
     private const val MAX_SCROLL_SWIPES = 7
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-        "appops set %s GET_USAGE_STATS allow",
-        "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+            "appops set %s GET_USAGE_STATS allow",
+        )
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
 
     fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
@@ -98,11 +104,12 @@ internal object KeyboardE2eHarness {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -140,19 +147,39 @@ internal object KeyboardE2eHarness {
 
     fun relaunch(device: UiDevice) = launch(device)
 
-    fun waitFor(device: UiDevice, selector: BySelector, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2? =
-        device.wait(Until.findObject(selector), timeoutMs)
-
-    fun waitCondition(timeoutMs: Long = SHORT_TIMEOUT_MS, predicate: () -> Boolean): Boolean {
+    fun waitFor(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
+    fun waitCondition(
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+        predicate: () -> Boolean,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (predicate()) return true
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         return predicate()
     }
 
-    fun isInSafeViewport(device: UiDevice, obj: UiObject2): Boolean {
+    fun isInSafeViewport(
+        device: UiDevice,
+        obj: UiObject2,
+    ): Boolean {
         val bounds = obj.visibleBounds
         val minY = (device.displayHeight * 0.12f).toInt()
         val maxY = (device.displayHeight * 0.85f).toInt()
@@ -184,22 +211,33 @@ internal object KeyboardE2eHarness {
     }
 
     /** Scroll vertically until [selector] is visible inside the safe clickable viewport. */
-    fun scrollTo(device: UiDevice, selector: BySelector): UiObject2? {
+    fun scrollTo(
+        device: UiDevice,
+        selector: BySelector,
+    ): UiObject2? {
+        clearAccessibilityCache()
         device.findObject(selector)?.takeIf { isInSafeViewport(device, it) }?.let { return it }
         repeat(MAX_SCROLL_SWIPES) {
             swipeScrollDown(device)
+            clearAccessibilityCache()
             device.findObject(selector)?.takeIf { isInSafeViewport(device, it) }?.let { return it }
         }
         scrollToTop(device)
+        clearAccessibilityCache()
         device.findObject(selector)?.takeIf { isInSafeViewport(device, it) }?.let { return it }
         repeat(MAX_SCROLL_SWIPES) {
             swipeScrollDown(device)
+            clearAccessibilityCache()
             device.findObject(selector)?.takeIf { isInSafeViewport(device, it) }?.let { return it }
         }
+        clearAccessibilityCache()
         return device.findObject(selector)
     }
 
-    fun scrollToText(device: UiDevice, text: String): UiObject2? = scrollTo(device, By.text(text))
+    fun scrollToText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2? = scrollTo(device, By.text(text))
 
     fun scrollToEditText(device: UiDevice): UiObject2? {
         scrollToText(device, "Try the keyboard here")
@@ -207,7 +245,10 @@ internal object KeyboardE2eHarness {
     }
 
     /** Find the checkable `SettingsSwitchRow` node for [title]. */
-    fun findSwitchRow(device: UiDevice, title: String): UiObject2? {
+    fun findSwitchRow(
+        device: UiDevice,
+        title: String,
+    ): UiObject2? {
         device.findObject(By.checkable(true).text(title))?.let { return it }
         device.findObject(By.checkable(true).textContains(title))?.let { return it }
         device.findObject(By.checkable(true).hasDescendant(By.text(title)))?.let { return it }
@@ -220,22 +261,29 @@ internal object KeyboardE2eHarness {
         return null
     }
 
-    fun isSwitchChecked(device: UiDevice, title: String): Boolean {
+    fun isSwitchChecked(
+        device: UiDevice,
+        title: String,
+    ): Boolean {
         assertNotNull("switch '$title' not found on setup screen", scrollToText(device, title))
         val row = findSwitchRow(device, title)
         assertNotNull("checkable switch node not found for '$title'", row)
         return row!!.isChecked
     }
 
-    fun toggleSwitch(device: UiDevice, title: String): Boolean {
+    fun toggleSwitch(
+        device: UiDevice,
+        title: String,
+    ): Boolean {
         assertNotNull("switch '$title' not found on setup screen", scrollToText(device, title))
         val row = findSwitchRow(device, title)
         assertNotNull("checkable switch node not found for '$title'", row)
         val before = row!!.isChecked
         row.click()
-        val flipped = waitCondition(SHORT_TIMEOUT_MS) {
-            findSwitchRow(device, title)?.isChecked == !before
-        }
+        val flipped =
+            waitCondition(SHORT_TIMEOUT_MS) {
+                findSwitchRow(device, title)?.isChecked == !before
+            }
         assertTrue("switch '$title' did not flip from $before", flipped)
         return !before
     }
@@ -253,10 +301,11 @@ internal object KeyboardE2eHarness {
     /** Resolve this package's IME id even when not yet enabled (`ime list -a -s`). */
     fun resolveImeId(): String {
         val pkg = packageName()
-        val listed = shell("ime list -a -s")
-            .lineSequence()
-            .map { it.trim() }
-            .firstOrNull { it.startsWith("$pkg/") }
+        val listed =
+            shell("ime list -a -s")
+                .lineSequence()
+                .map { it.trim() }
+                .firstOrNull { it.startsWith("$pkg/") }
         return listed ?: ComponentName(targetContext(), KeyboardService::class.java).flattenToShortString()
     }
 
@@ -264,13 +313,20 @@ internal object KeyboardE2eHarness {
         shell("settings get secure default_input_method").takeUnless { it == "null" }.orEmpty()
 
     fun enabledImeIds(): Set<String> =
-        shell("ime list -s").lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        shell("ime list -s")
+            .lineSequence()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .toSet()
 
     /**
      * Enable and select this IME via shell for the duration of [block], restoring the
      * host's previous default IME on exit.
      */
-    fun withSelectedIme(device: UiDevice, block: (imeId: String) -> Unit) {
+    fun withSelectedIme(
+        device: UiDevice,
+        block: (imeId: String) -> Unit,
+    ) {
         val imeId = resolveImeId()
         val previousDefault = currentDefaultIme()
         try {
@@ -309,44 +365,62 @@ internal object KeyboardE2eHarness {
     }
 
     /** Find an object located in the IME region (lower portion of the display). */
-    fun findImeObject(device: UiDevice, selector: BySelector): UiObject2? {
+    fun findImeObject(
+        device: UiDevice,
+        selector: BySelector,
+    ): UiObject2? {
+        clearAccessibilityCache()
         val minTop = (device.displayHeight * 0.30f).toInt()
-        return device.findObjects(selector)
+        return device
+            .findObjects(selector)
             .filter { it.visibleBounds.top >= minTop }
             .maxByOrNull { it.visibleBounds.top }
             ?: device.findObject(selector)
     }
 
-    fun tapImeKey(device: UiDevice, label: String): Boolean {
+    fun tapImeKey(
+        device: UiDevice,
+        label: String,
+    ): Boolean {
         val key = findImeObject(device, By.text(label)) ?: return false
         key.click()
         SystemClock.sleep(180L)
         return true
     }
 
-    fun tapImeDesc(device: UiDevice, desc: String): Boolean {
+    fun tapImeDesc(
+        device: UiDevice,
+        desc: String,
+    ): Boolean {
         val key = findImeObject(device, By.desc(desc)) ?: return false
         key.click()
         SystemClock.sleep(220L)
         return true
     }
 
-    fun longPressObject(device: UiDevice, obj: UiObject2) {
+    fun longPressObject(
+        device: UiDevice,
+        obj: UiObject2,
+    ) {
         val b = obj.visibleBounds
         device.swipe(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 120)
         SystemClock.sleep(500L)
     }
 
-    fun setClipboardText(text: String, sensitive: Boolean = false) {
+    fun setClipboardText(
+        text: String,
+        sensitive: Boolean = false,
+    ) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val ctx = instrumentation.targetContext
         instrumentation.runOnMainSync {
             val cm = ctx.getSystemService(ClipboardManager::class.java) ?: return@runOnMainSync
             val clip = ClipData.newPlainText("e2e", text)
             if (sensitive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                clip.description.extras = PersistableBundle().apply {
-                    putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-                }
+                clip.description.extras =
+                    PersistableBundle().apply {
+                        putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                    }
             }
             cm.setPrimaryClip(clip)
         }
@@ -362,8 +436,14 @@ internal object KeyboardE2eHarness {
         }
     }
 
-    fun readTryFieldText(device: UiDevice): String =
-        device.findObjects(By.clazz(EDIT_TEXT_CLASS)).firstOrNull()?.text.orEmpty()
+    fun readTryFieldText(device: UiDevice): String {
+        clearAccessibilityCache()
+        return device
+            .findObjects(By.clazz(EDIT_TEXT_CLASS))
+            .firstOrNull()
+            ?.text
+            .orEmpty()
+    }
 
     fun returnToApp(device: UiDevice) {
         val pkg = packageName()

@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class KeyboardHomeTest {
-
     @Before
     fun setUp() {
         KeyboardE2eHarness.resetDefaults()
