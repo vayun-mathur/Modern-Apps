@@ -143,7 +143,7 @@ class ComprehensiveE2eTest {
         assertNotNull(TunerE2eHarness.waitAnyText(TunerE2eHarness.noteIdleStates()))
 
         // Background via Home (triggers onStop -> viewModel.onBackground) then return to app.
-        device.pressHome()
+        TunerE2eHarness.pressHomeOrLaunchHome()
         SystemClock.sleep(500L)
         TunerE2eHarness.launchMainActivity(grantPermissions = true)
         assertNotNull(TunerE2eHarness.waitAnyText(TunerE2eHarness.noteIdleStates()))

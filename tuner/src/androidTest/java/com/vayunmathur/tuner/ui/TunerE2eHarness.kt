@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
@@ -19,6 +20,7 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.tuner.MainActivity
 import com.vayunmathur.tuner.R
 import com.vayunmathur.tuner.data.Instrument
 import com.vayunmathur.tuner.data.InstrumentCatalog
@@ -139,6 +141,24 @@ internal object TunerE2eHarness {
 
     fun piano(catalog: InstrumentCatalog = loadCatalog()): Instrument = catalog.byId("piano")
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+        }
+    }
+
+    fun pressHomeOrLaunchHome() {
+        device.pressHome()
+        if (!device.wait(Until.gone(By.pkg(packageName)), SHORT_TIMEOUT_MS)) {
+            val homeIntent =
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            targetContext.startActivity(homeIntent)
+            device.wait(Until.gone(By.pkg(packageName)), SHORT_TIMEOUT_MS)
+        }
+    }
+
     fun launchMainActivity(grantPermissions: Boolean = true) {
         if (grantPermissions) grantAllRequestedPermissions()
         val intent =
@@ -146,11 +166,29 @@ internal object TunerE2eHarness {
                 "no launcher intent for $packageName"
             }
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+        val monitor = instrumentation.addMonitor(MainActivity::class.java.name, null, false)
+        try {
+            targetContext.startActivity(intent)
+            val started = instrumentation.waitForMonitorWithTimeout(monitor, CONTENT_TIMEOUT_MS)
+            assertNotNull("fresh MainActivity instance never started", started)
+            val focusDeadline = SystemClock.uptimeMillis() + SHORT_TIMEOUT_MS
+            while (SystemClock.uptimeMillis() < focusDeadline) {
+                var focused = false
+                instrumentation.runOnMainSync {
+                    focused = started!!.hasWindowFocus()
+                }
+                if (focused) break
+                SystemClock.sleep(50L)
+            }
+        } finally {
+            instrumentation.removeMonitor(monitor)
+        }
+        clearAccessibilityCache()
         assertNotNull(
             "package $packageName never appeared in foreground",
             device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS),
         )
+        device.waitForIdle()
     }
 
     /**
@@ -187,17 +225,44 @@ internal object TunerE2eHarness {
     fun waitText(
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text))
+    }
 
     fun waitDesc(
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.desc(desc))
+    }
 
     fun waitDescContains(
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.descContains(part)), timeoutMs)
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.descContains(part))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.descContains(part))
+    }
 
     fun waitAnyText(
         texts: List<String>,
@@ -205,6 +270,7 @@ internal object TunerE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (candidate in texts) {
                 if (device.findObject(By.text(candidate)) != null) return candidate
             }
@@ -219,9 +285,11 @@ internal object TunerE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.text(text)) == null) return true
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         return device.findObject(By.text(text)) == null
     }
 

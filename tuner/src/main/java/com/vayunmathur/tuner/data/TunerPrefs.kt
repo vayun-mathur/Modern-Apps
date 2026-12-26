@@ -5,6 +5,7 @@ import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.vayunmathur.library.log.Log as MaLog
@@ -49,11 +50,16 @@ class TunerPrefs(
             defaultId
         }
 
-    /** Persists the selected instrument ID off the main thread. */
+    /**
+     * Persists the selected instrument ID off the main thread.
+     *
+     * Runs under [NonCancellable] so closing or recreating the Activity right after a selection
+     * (which cancels the ViewModel's scope) cannot abort the in-flight DataStore write.
+     */
     fun saveInstrumentId(id: String) {
         val cleaned = id.trim()
         if (cleaned.isEmpty()) return
-        scope.launch(Dispatchers.IO) {
+        scope.launch(Dispatchers.IO + NonCancellable) {
             try {
                 ds.setString(KEY_INSTRUMENT, cleaned)
             } catch (e: CancellationException) {

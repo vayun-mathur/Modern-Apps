@@ -61,6 +61,24 @@ class TunerPrefsTest {
         }
 
     @Test
+    fun saveInstrumentIdCompletesEvenIfCallerScopeCancelsImmediately() =
+        runBlocking {
+            val ds = DataStoreUtils.getInstance(context)
+            ds.removeKeys(listOf(TunerPrefs.KEY_INSTRUMENT))
+            val ephemeralScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val prefs = TunerPrefs(ds, ephemeralScope)
+
+            prefs.saveInstrumentId("ukulele-gcea")
+            ephemeralScope.cancel()
+
+            val reader = TunerPrefs(ds, scope)
+            waitUntil { reader.loadInstrumentIdAwait(validIds) == "ukulele-gcea" }
+            assertEquals("ukulele-gcea", reader.loadInstrumentIdAwait(validIds))
+
+            ds.removeKeys(listOf(TunerPrefs.KEY_INSTRUMENT))
+        }
+
+    @Test
     fun parseOrNullHandlesMalformedAndEmptyCatalogs() {
         assertNull(InstrumentCatalog.parseOrNull("not json at all"))
         assertNull(InstrumentCatalog.parseOrNull("""{"instruments":[]}"""))
