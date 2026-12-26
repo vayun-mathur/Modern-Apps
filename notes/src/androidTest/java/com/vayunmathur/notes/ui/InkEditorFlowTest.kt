@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class InkEditorFlowTest {
-
     @Test
     fun addDrawing_drawStroke_confirmAndReopen() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -36,10 +35,11 @@ class InkEditorFlowTest {
             "notes list never appeared",
             device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), TIMEOUT_MS),
         )
-        val fab = device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.desc("Add"))),
-            TIMEOUT_MS,
-        )
+        val fab =
+            device.wait(
+                Until.findObject(By.clickable(true).hasDescendant(By.desc("Add"))),
+                TIMEOUT_MS,
+            )
         assertNotNull("create-note FAB never appeared", fab)
         fab!!.click()
         assertNotNull(
@@ -47,13 +47,14 @@ class InkEditorFlowTest {
             device.wait(Until.findObject(By.text("Title")), TIMEOUT_MS),
         )
 
-        val addDrawing = device.wait(
-            Until.findObject(By.desc("Add drawing")),
-            TIMEOUT_MS,
-        ) ?: device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.desc("Add drawing"))),
-            SHORT_TIMEOUT_MS,
-        )
+        val addDrawing =
+            device.wait(
+                Until.findObject(By.desc("Add drawing")),
+                TIMEOUT_MS,
+            ) ?: device.wait(
+                Until.findObject(By.clickable(true).hasDescendant(By.desc("Add drawing"))),
+                SHORT_TIMEOUT_MS,
+            )
         assertNotNull("Add drawing button never appeared", addDrawing)
         addDrawing!!.click()
         assertNotNull(
@@ -78,11 +79,12 @@ class InkEditorFlowTest {
         clickDesc(device, "Redo")
 
         // Confirm the drawing back into the note (IconButton desc "Done" wrapping IconCheck).
-        val done = device.wait(Until.findObject(By.desc("Done")), TIMEOUT_MS)
-            ?: device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc("Check"))),
-                SHORT_TIMEOUT_MS,
-            )
+        val done =
+            device.wait(Until.findObject(By.desc("Done")), TIMEOUT_MS)
+                ?: device.wait(
+                    Until.findObject(By.clickable(true).hasDescendant(By.desc("Check"))),
+                    SHORT_TIMEOUT_MS,
+                )
         assertNotNull("ink editor Done button never appeared", done)
         done!!.click()
         assertNotNull(
@@ -101,12 +103,16 @@ class InkEditorFlowTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun clickDesc(device: UiDevice, desc: String) {
-        val node = device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)
-            ?: device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
-                SHORT_TIMEOUT_MS,
-            )
+    private fun clickDesc(
+        device: UiDevice,
+        desc: String,
+    ) {
+        val node =
+            device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)
+                ?: device.wait(
+                    Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
+                    SHORT_TIMEOUT_MS,
+                )
         node?.click()
         device.waitForIdle()
     }
