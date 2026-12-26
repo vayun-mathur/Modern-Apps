@@ -68,12 +68,24 @@ fun PairingScreen(
                 override fun onReceive(
                     context: Context,
                     intent: Intent,
-                ) = WifiDirectConnector.onConnectionChanged(intent)
+                ) {
+                    when (intent.action) {
+                        WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION ->
+                            WifiDirectConnector.onConnectionChanged(intent)
+                        WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION ->
+                            WifiDirectConnector.onPeersChanged()
+                    }
+                }
+            }
+        val filter =
+            IntentFilter().apply {
+                addAction(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION)
+                addAction(WifiP2pManager.WIFI_P2P_PEERS_CHANGED_ACTION)
             }
         ContextCompat.registerReceiver(
             context,
             receiver,
-            IntentFilter(WifiP2pManager.WIFI_P2P_CONNECTION_CHANGED_ACTION),
+            filter,
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
         onDispose { runCatching { context.unregisterReceiver(receiver) } }

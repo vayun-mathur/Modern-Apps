@@ -4,6 +4,7 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
@@ -148,34 +149,61 @@ object AutoE2eHarness {
         )
     }
 
+    /**
+     * Flushes UiAutomation's AccessibilityNodeInfo cache (API 33+) so in-place
+     * Compose recompositions are observed immediately rather than waiting on
+     * cached accessibility snapshots.
+     */
+    fun refreshAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            }
+        }
+    }
+
+    /**
+     * Checks enabled state across both the matched semantics node and its
+     * clickable container parent (Material3 IconButton places `enabled=false`
+     * on the outer 48dp touch-target node while `contentDescription` lives on
+     * an inner semantics child).
+     */
+    fun isActionEnabled(node: UiObject2): Boolean = node.isEnabled && (node.parent?.isEnabled != false)
+
     fun waitText(
         device: UiDevice,
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
-    ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
-        assertNotNull("never appeared: $text", obj)
-        return obj!!
-    }
+    ): UiObject2 = waitSelector(device, By.text(text), "never appeared: $text", timeoutMs)
 
     fun waitTextContains(
         device: UiDevice,
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
-    ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
-        assertNotNull("never appeared (contains): $substring", obj)
-        return obj!!
-    }
+    ): UiObject2 = waitSelector(device, By.textContains(substring), "never appeared (contains): $substring", timeoutMs)
 
     fun waitDesc(
         device: UiDevice,
         description: String,
         timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 = waitSelector(device, By.desc(description), "never appeared (desc): $description", timeoutMs)
+
+    private fun waitSelector(
+        device: UiDevice,
+        selector: BySelector,
+        failureMessage: String,
+        timeoutMs: Long,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(description)), timeoutMs)
-        assertNotNull("never appeared (desc): $description", obj)
-        return obj!!
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            refreshAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150)
+        }
+        refreshAccessibilityCache()
+        val last = device.findObject(selector)
+        assertNotNull(failureMessage, last)
+        return last!!
     }
 
     fun waitAnyText(
@@ -185,13 +213,14 @@ object AutoE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            refreshAccessibilityCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
             for (t in texts) {
                 if (device.findObject(By.textContains(t)) != null) return t
             }
-            SystemClock.sleep(200)
+            SystemClock.sleep(150)
         }
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
@@ -203,8 +232,9 @@ object AutoE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            refreshAccessibilityCache()
             if (device.findObject(By.textContains(substring)) == null) return
-            SystemClock.sleep(200)
+            SystemClock.sleep(150)
         }
         throw AssertionError("still present: $substring")
     }
@@ -321,7 +351,7 @@ object AutoE2eHarness {
     /**
      * Scrolls to [label] and verifies [expectedValue] is displayed for that row,
      * supporting both merged Compose semantics nodes (`"$label, $expectedValue"`)
-     * and separate child Text nodes.
+     * and separate sibling Text nodes inside the same row container.
      */
     fun assertRowContains(
         device: UiDevice,
@@ -332,14 +362,18 @@ object AutoE2eHarness {
         scrollToTextContains(device, label, maxSwipes = maxSwipes)
         val deadline = SystemClock.uptimeMillis() + SHORT_MS
         while (SystemClock.uptimeMillis() < deadline) {
-            val labelNodes = device.findObjects(By.textContains(label))
-            val mergedMatch = labelNodes.any { it.text?.contains(expectedValue) == true }
-            if (mergedMatch) return
-            val valueVisible =
-                device.findObject(By.text(expectedValue)) != null ||
-                    device.findObject(By.textContains(expectedValue)) != null
-            if (labelNodes.isNotEmpty() && valueVisible) return
-            SystemClock.sleep(200)
+            refreshAccessibilityCache()
+            val exactNodes = device.findObjects(By.text(label))
+            val labelNodes = exactNodes.ifEmpty { device.findObjects(By.textContains(label)) }
+            val matched =
+                labelNodes.any { node ->
+                    if (node.text?.contains(expectedValue) == true) return@any true
+                    val container = node.parent ?: return@any false
+                    container.findObject(By.text(expectedValue)) != null ||
+                        container.findObject(By.textContains(expectedValue)) != null
+                }
+            if (matched) return
+            SystemClock.sleep(150)
         }
         throw AssertionError("row '$label' did not show expected value '$expectedValue'")
     }
@@ -348,6 +382,7 @@ object AutoE2eHarness {
         device: UiDevice,
         selector: BySelector,
     ): UiObject2? {
+        refreshAccessibilityCache()
         val marginTop = (device.displayHeight * 0.10f).toInt()
         val marginBottom = (device.displayHeight * 0.88f).toInt()
         val obj = device.findObject(selector) ?: return null
@@ -359,6 +394,7 @@ object AutoE2eHarness {
             val x = device.displayWidth / 2
             device.swipe(x, (device.displayHeight * 0.65f).toInt(), x, (device.displayHeight * 0.40f).toInt(), 14)
             SystemClock.sleep(200)
+            refreshAccessibilityCache()
             return device.findObject(selector)
         }
         return obj

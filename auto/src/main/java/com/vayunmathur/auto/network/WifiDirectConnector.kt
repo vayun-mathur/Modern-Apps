@@ -12,6 +12,7 @@ import android.net.NetworkInfo
 import android.net.NetworkRequest
 import android.net.wifi.WifiNetworkSpecifier
 import android.net.wifi.p2p.WifiP2pConfig
+import android.net.wifi.p2p.WifiP2pDevice
 import android.net.wifi.p2p.WifiP2pManager
 import android.os.Looper
 import com.vayunmathur.auto.platform.TransportState
@@ -53,6 +54,8 @@ object WifiDirectConnector {
     @Volatile private var pendingSocket: Socket? = null
 
     @Volatile private var cancelled = false
+
+    @Volatile private var connectInFlight = false
 
     private var appContext: Context? = null
     private var manager: WifiP2pManager? = null
@@ -118,6 +121,7 @@ object WifiDirectConnector {
         closeP2pChannel()
         unregisterNetworkCallbacks()
         cancelled = false
+        connectInFlight = false
         appContext = context.applicationContext
         btPeerAddress = btAddress
         huNetwork = null
@@ -136,6 +140,7 @@ object WifiDirectConnector {
     /** Cancels an in-flight bring-up; safe to call when idle. */
     fun cancel() {
         cancelled = true
+        connectInFlight = false
         runCatching { pendingSocket?.close() }
         pendingSocket = null
         worker?.interrupt()
@@ -154,6 +159,7 @@ object WifiDirectConnector {
     }
 
     private fun closeP2pChannel() {
+        connectInFlight = false
         runCatching { channel?.close() }
         channel = null
         manager = null
@@ -211,6 +217,7 @@ object WifiDirectConnector {
         val networkInfo: NetworkInfo? =
             intent.getParcelableExtra(WifiP2pManager.EXTRA_NETWORK_INFO)
         if (networkInfo?.isConnected != true) return
+        connectInFlight = false
         val manager = manager
         val channel = channel
         if (manager == null || channel == null) return
@@ -223,6 +230,20 @@ object WifiDirectConnector {
         } catch (e: SecurityException) {
             fail("WiFi Direct permission missing: ${e.message}")
         }
+    }
+
+    /**
+     * Handles `WIFI_P2P_PEERS_CHANGED_ACTION` from the pairing screen's
+     * listener: retries peer selection once discovery surfaces a peer address.
+     */
+    fun onPeersChanged() {
+        if (cancelled || connectInFlight) return
+        val negotiating = synchronized(sessionLock) { session.state == WirelessSessionState.NEGOTIATING_WIFI }
+        if (!negotiating) return
+        val manager = manager
+        val channel = channel
+        if (manager == null || channel == null) return
+        requestPeersAndConnect(manager, channel)
     }
 
     @SuppressLint("MissingPermission")
@@ -275,13 +296,17 @@ object WifiDirectConnector {
                 // resolve the group owner's IP via requestConnectionInfo (owner.deviceAddress
                 // is a MAC address, never a socket host). Otherwise form/join the group.
                 if (group == null || group.isGroupOwner) {
-                    connect(manager, channel)
+                    requestPeersAndConnect(manager, channel)
                 } else {
                     try {
                         manager.requestConnectionInfo(channel) { info ->
                             if (cancelled) return@requestConnectionInfo
                             val host = info?.groupOwnerAddress?.hostAddress
-                            if (host != null) onGroupAddress(host) else connect(manager, channel)
+                            if (host != null) {
+                                onGroupAddress(host)
+                            } else {
+                                requestPeersAndConnect(manager, channel)
+                            }
                         }
                     } catch (e: SecurityException) {
                         fail("WiFi Direct permission missing: ${e.message}")
@@ -294,29 +319,100 @@ object WifiDirectConnector {
     }
 
     @SuppressLint("MissingPermission")
-    private fun connect(
+    private fun requestPeersAndConnect(
         manager: WifiP2pManager,
         channel: WifiP2pManager.Channel,
     ) {
-        // Group owner unknown yet: connect to the associated peer and let the group form.
-        // The head unit drives the persistent-group invitation on its side after the
-        // Bluetooth association; an empty config joins whatever it offers.
+        if (cancelled || connectInFlight) return
+        try {
+            manager.requestPeers(channel) { peerList ->
+                if (cancelled || connectInFlight) return@requestPeers
+                val peerAddress = pickPeerAddress(peerList?.deviceList.orEmpty(), btPeerAddress)
+                if (peerAddress == null) {
+                    Log.status(TAG, "no WiFi Direct peers discovered yet; awaiting peer discovery")
+                    return@requestPeers
+                }
+                connect(manager, channel, peerAddress)
+            }
+        } catch (e: SecurityException) {
+            fail("WiFi Direct permission missing: ${e.message}")
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connect(
+        manager: WifiP2pManager,
+        channel: WifiP2pManager.Channel,
+        deviceAddress: String,
+    ) {
+        val config = buildConnectConfig(deviceAddress) ?: return
+        connectInFlight = true
         try {
             manager.connect(
                 channel,
-                WifiP2pConfig(),
+                config,
                 object : WifiP2pManager.ActionListener {
                     override fun onSuccess() {
                         // Connection info arrives via the framework broadcast, which the
                         // pairing screen forwards to onConnectionChanged above.
                     }
 
-                    override fun onFailure(reason: Int) = fail("WiFi Direct connect failed: $reason")
+                    override fun onFailure(reason: Int) {
+                        connectInFlight = false
+                        fail("WiFi Direct connect failed: $reason")
+                    }
                 },
             )
         } catch (e: SecurityException) {
+            connectInFlight = false
             fail("WiFi Direct permission missing: ${e.message}")
+        } catch (e: IllegalArgumentException) {
+            connectInFlight = false
+            fail("invalid WiFi Direct peer config: ${e.message}")
         }
+    }
+
+    /**
+     * Builds a [WifiP2pConfig] for [deviceAddress], returning null when blank so
+     * [WifiP2pManager.connect] never receives an empty address (which throws
+     * `IllegalArgumentException: deviceAddress cannot be empty` inside
+     * `WifiP2pManager.checkP2pConfig`).
+     */
+    internal fun buildConnectConfig(deviceAddress: String?): WifiP2pConfig? {
+        val clean = deviceAddress?.trim().orEmpty()
+        if (clean.isEmpty()) return null
+        return WifiP2pConfig().apply {
+            this.deviceAddress = clean
+        }
+    }
+
+    /**
+     * Picks the best discovered peer address to connect to: prefers an exact
+     * (case-insensitive) match against [preferredAddress], then an available or
+     * invited peer, skipping blank addresses and unavailable/failed peers.
+     */
+    internal fun pickPeerAddress(
+        peers: Collection<WifiP2pDevice>,
+        preferredAddress: String?,
+    ): String? {
+        val eligible =
+            peers.filter { peer ->
+                !peer.deviceAddress.isNullOrBlank() &&
+                    peer.status != WifiP2pDevice.UNAVAILABLE &&
+                    peer.status != WifiP2pDevice.FAILED
+            }
+        if (eligible.isEmpty()) return null
+        val target = preferredAddress?.trim()?.takeIf { it.isNotEmpty() }
+        if (target != null) {
+            eligible
+                .firstOrNull { it.deviceAddress.trim().equals(target, ignoreCase = true) }
+                ?.let { return it.deviceAddress.trim() }
+        }
+        val ready =
+            eligible.firstOrNull {
+                it.status == WifiP2pDevice.AVAILABLE || it.status == WifiP2pDevice.INVITED
+            } ?: eligible.first()
+        return ready.deviceAddress.trim()
     }
 
     /**

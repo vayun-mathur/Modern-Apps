@@ -15,6 +15,7 @@ import com.vayunmathur.library.ui.SpecialAccess
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -140,9 +141,9 @@ class SettingsConsentAndPermissionsE2eTest {
             SystemClock.sleep(600)
         }
         if (device.currentPackageName != pkg) {
-            AutoE2eHarness.relaunchHome()
+            assertNotNull(AutoE2eHarness.relaunchHome())
         } else {
-            AutoE2eHarness.waitTextContains(device, "Messages in the car")
+            assertNotNull(AutoE2eHarness.waitTextContains(device, "Messages in the car"))
         }
         assertEquals(pkg, device.currentPackageName)
     }

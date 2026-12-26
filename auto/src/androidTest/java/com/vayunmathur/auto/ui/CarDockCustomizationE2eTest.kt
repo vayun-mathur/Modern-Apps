@@ -61,8 +61,8 @@ class CarDockCustomizationE2eTest {
         AutoE2eHarness.waitTextContains(device, "Pinned 1")
         val moveUp = AutoE2eHarness.waitDesc(device, "Move Phone up")
         val moveDown = AutoE2eHarness.waitDesc(device, "Move Phone down")
-        assertFalse("only pinned item cannot move up", moveUp.isEnabled)
-        assertFalse("only pinned item cannot move down", moveDown.isEnabled)
+        assertFalse("only pinned item cannot move up", AutoE2eHarness.isActionEnabled(moveUp))
+        assertFalse("only pinned item cannot move down", AutoE2eHarness.isActionEnabled(moveDown))
         assertEquals(listOf(CarAppDiscovery.BUILT_IN_PHONE_ID), PinnedAppsPrefs.pinnedNow(ctx))
 
         // Cold activity relaunch preserves the pinned dock rank.
@@ -122,11 +122,11 @@ class CarDockCustomizationE2eTest {
             AutoE2eHarness.waitTextContains(device, "Pinned 2")
             // Move the second pinned app up into slot 1, then back down.
             val upSecond = AutoE2eHarness.waitDesc(device, "Move $secondLabel up")
-            assertTrue("second pinned row must be able to move up", upSecond.isEnabled)
+            assertTrue("second pinned row must be able to move up", AutoE2eHarness.isActionEnabled(upSecond))
             AutoE2eHarness.tapObject(device, upSecond)
             assertEquals(discovered[1].id, PinnedAppsPrefs.pinnedNow(ctx).firstOrNull())
             val downSecond = AutoE2eHarness.waitDesc(device, "Move $secondLabel down")
-            assertTrue("promoted row must be able to move down", downSecond.isEnabled)
+            assertTrue("promoted row must be able to move down", AutoE2eHarness.isActionEnabled(downSecond))
             AutoE2eHarness.tapObject(device, downSecond)
             assertEquals(discovered[0].id, PinnedAppsPrefs.pinnedNow(ctx).firstOrNull())
         }
