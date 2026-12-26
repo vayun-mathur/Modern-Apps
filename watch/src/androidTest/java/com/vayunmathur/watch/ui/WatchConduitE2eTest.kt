@@ -1,217 +1,187 @@
 package com.vayunmathur.watch.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
+import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
+import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Watch (phone) comprehensive e2e (this module's first instrumented tests):
- * conduit status, the faces catalogue, and face push/select requests.
+ * Watch (phone) end-to-end tests on real [com.vayunmathur.watch.MainActivity]:
+ * conduit status, full route navigation (`Status` <-> `Faces`, `Status` <->
+ * `Media`), live [ConduitRuntime] snapshot transitions, the watch-face
+ * catalogue, and face push/select/picker actions under the
+ * `WATCH_PAIR_REQUIRED` contract.
  *
- * The phone Watch app is the conduit host: without a paired watch the
- * link honestly reports a non-connected state, the catalogue falls back
- * to "Open Watch on your watch to sync faces.", and the push-face list
- * (bundled Watch Face Push faces, always rendered) keeps its actions
- * disabled. Those disabled actions are the WATCH_PAIR_REQUIRED contract:
- * this test asserts the pending/unavailable state rather than tapping
- * through to a fake "sent". When a watch IS connected the same taps send
- * and the messenger confirms ("Confirm on your watch" /
- * "Adding face to watch"); that branch is asserted only when the
- * actions are actually enabled, never assumed.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync
- * reflects on hidden InputManager APIs that no longer exist on current
- * releases. Text polling works for Compose screens alike.
+ * Uses [WatchE2eHarness] to grant all runtime and special permissions (Overlay
+ * + NotificationListener) and mark setup complete so `Route.Loading` resolves
+ * deterministically to `Route.Status` on headless `Medium_Phone`.
  */
 @RunWith(AndroidJUnit4::class)
 class WatchConduitE2eTest {
-
     @Test
     fun launch_showsConduitStatus() {
-        val device = launchWatch()
-        // Status: a "Link: <state>" line is always rendered (the state
-        // itself depends on hardware and is not asserted beyond existing).
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
         assertTrue(
             "conduit status never showed a link state",
-            pollUntil(CONTENT_TIMEOUT_MS) {
-                device.findObjects(By.textStartsWith(LINK_PREFIX)).isNotEmpty()
+            WatchE2eHarness.pollUntil {
+                device.findObjects(By.textStartsWith(WatchE2eHarness.LINK_PREFIX)).isNotEmpty()
             },
         )
-        assertNotNull(
-            "registered-apps section missing from conduit status",
-            device.wait(Until.findObject(By.text(REGISTERED_APPS)), CONTENT_TIMEOUT_MS),
+        WatchE2eHarness.waitText(device, WatchE2eHarness.REGISTERED_APPS)
+        assertTrue(
+            "cached items counter missing from conduit status",
+            WatchE2eHarness.pollUntil {
+                device.findObjects(By.textStartsWith(WatchE2eHarness.CACHED_ITEMS_PREFIX)).isNotEmpty()
+            },
         )
-        assertNotNull(
-            "watch-faces entry missing from conduit status",
-            device.wait(Until.findObject(By.text(WATCH_FACES)), CONTENT_TIMEOUT_MS),
-        )
-        assertEquals(packageName(), device.currentPackageName)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.WATCH_FACES)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun status_navigatesToFacesAndBack_andToMediaAndBack() {
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+
+        // Status -> Faces -> Back arrow -> Status
+        WatchE2eHarness.clickText(device, WatchE2eHarness.WATCH_FACES)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.FACE_OPEN_PICKER)
+        WatchE2eHarness.waitDesc(device, WatchE2eHarness.BACK_DESC)
+        WatchE2eHarness.clickDesc(device, WatchE2eHarness.BACK_DESC)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.REGISTERED_APPS)
+
+        // Status -> Media -> system Back -> Status
+        WatchE2eHarness.clickText(device, WatchE2eHarness.MEDIA_CONTROLS)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
+        WatchE2eHarness.waitDesc(device, WatchE2eHarness.BACK_DESC)
+        device.pressBack()
+        WatchE2eHarness.waitText(device, WatchE2eHarness.REGISTERED_APPS)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
     }
 
     @Test
     fun facesCatalogue_showsWatchFacesOrHonestEmptyPlusPushList() {
-        val device = launchWatch()
-        device.findObject(By.text(WATCH_FACES))!!.click()
-        assertNotNull(
-            "faces screen never appeared",
-            device.wait(Until.findObject(By.text(WATCH_FACES)), CONTENT_TIMEOUT_MS),
-        )
-        // Catalogue half: real faces from the watch, or the honest empty
-        // line when no watch has synced a catalogue yet.
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+        WatchE2eHarness.clickText(device, WatchE2eHarness.WATCH_FACES)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.FACE_OPEN_PICKER)
+
+        // Catalogue half: real faces from the watch, or the honest empty line
+        // when no watch has synced a catalogue yet.
         assertTrue(
             "faces catalogue showed neither faces nor its honest empty state",
-            pollUntil(CONTENT_TIMEOUT_MS) {
-                device.findObject(By.text(FACES_NONE)) != null ||
-                    device.findObjects(By.descStartsWith(SELECT_PREFIX)).isNotEmpty()
+            WatchE2eHarness.pollUntil {
+                device.findObject(By.text(WatchE2eHarness.FACES_NONE)) != null ||
+                    device.findObjects(By.descStartsWith(WatchE2eHarness.SELECT_PREFIX)).isNotEmpty()
             },
         )
-        // Push half: the bundled add-a-face list always renders below.
-        assertTrue(
-            "push-face catalogue (Add watch face) never rendered",
-            pollUntil(CONTENT_TIMEOUT_MS) {
-                scrollToObject(device, By.text(ADD_FACE_HEADER)) != null ||
-                    scrollToObject(device, By.descStartsWith(ADD_PREFIX)) != null
-            },
-        )
+        // Push half: the bundled add-a-face section always renders below.
+        val addHeader = WatchE2eHarness.scrollToObject(device, By.text(WatchE2eHarness.ADD_FACE_HEADER))
+        assertNotNull("push-face header (Add watch face) never rendered", addHeader)
+        val addAction = WatchE2eHarness.scrollToObject(device, By.descStartsWith(WatchE2eHarness.ADD_PREFIX))
+        assertNotNull("no push-face action rendered in the catalogue", addAction)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
     }
 
     @Test
     fun pushAndSelectFace_watchPairRequired_pendingOrUnavailableState() {
-        val device = launchWatch()
-        device.findObject(By.text(WATCH_FACES))!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(WATCH_FACES)), CONTENT_TIMEOUT_MS))
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+        WatchE2eHarness.clickText(device, WatchE2eHarness.WATCH_FACES)
+        val openPicker = WatchE2eHarness.waitText(device, WatchE2eHarness.FACE_OPEN_PICKER)
+        val pickerButton =
+            device.findObject(By.clickable(true).hasDescendant(By.text(WatchE2eHarness.FACE_OPEN_PICKER)))
+                ?: openPicker
 
-        val addAction = scrollToObject(device, By.descStartsWith(ADD_PREFIX))
+        val addAction = WatchE2eHarness.scrollToObject(device, By.descStartsWith(WatchE2eHarness.ADD_PREFIX))
         assertNotNull("no push-face action rendered in the catalogue", addAction)
-        if (addAction!!.isEnabled) {
-            // A watch is connected: the tap really sends, and the pending
-            // state is the confirm-on-watch messenger line.
-            addAction.click()
+        val action = requireNotNull(addAction)
+        if (action.isEnabled) {
+            // A watch is connected: the tap really sends, and the messenger
+            // confirms or reports send failure.
+            action.click()
             assertTrue(
                 "push request showed neither its pending nor its failure state",
-                pollUntil(CONTENT_TIMEOUT_MS) {
-                    device.findObject(By.text(PUSH_SENT)) != null ||
-                        device.findObject(By.text(CONFIRM_ON_WATCH)) != null ||
-                        device.findObject(By.text(SEND_FAILED)) != null ||
-                        device.findObject(By.text(NOT_CONNECTED)) != null
+                WatchE2eHarness.pollUntil {
+                    device.findObject(By.text(WatchE2eHarness.PUSH_SENT)) != null ||
+                        device.findObject(By.text(WatchE2eHarness.CONFIRM_ON_WATCH)) != null ||
+                        device.findObject(By.text(WatchE2eHarness.SEND_FAILED)) != null ||
+                        device.findObject(By.text(WatchE2eHarness.NOT_CONNECTED)) != null
                 },
             )
         } else {
             // WATCH_PAIR_REQUIRED (explicit): no paired watch, so the app
-            // honestly disables push/select instead of claiming a send.
-            assertTrue(
-                "push action must stay disabled without a connected watch",
-                !addAction.isEnabled,
-            )
-            val selectAction = scrollToObject(device, By.descStartsWith(SELECT_PREFIX))
+            // shows the disconnected banner and honestly disables picker/push/select.
+            assertFalse("push action must stay disabled without a connected watch", action.isEnabled)
+            val banner = WatchE2eHarness.scrollUpToObject(device, By.text(WatchE2eHarness.NOT_CONNECTED))
+            assertNotNull("disconnected banner missing when watch is unpaired", banner)
+            assertFalse("open face picker must stay disabled while disconnected", pickerButton.isEnabled)
+            val selectAction = device.findObject(By.descStartsWith(WatchE2eHarness.SELECT_PREFIX))
             if (selectAction != null) {
-                assertTrue(
-                    "select action must stay disabled without a connected watch",
-                    !selectAction.isEnabled,
+                assertFalse("select action must stay disabled without a connected watch", selectAction.isEnabled)
+            }
+        }
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun status_liveConduitRuntimeUpdate_rendersPairedFailedAndPermissionMissingStates() {
+        val originalSnapshot = ConduitRuntime.state.value
+        try {
+            val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+
+            // Paired / connected snapshot with registered apps and traffic counters.
+            ConduitRuntime.update(WatchE2eHarness.SAMPLE_PAIRED_SNAPSHOT)
+            WatchE2eHarness.waitText(device, "Link: Connected")
+            WatchE2eHarness.waitText(device, "Watch: Pixel Watch")
+            WatchE2eHarness.waitText(device, "clock")
+            WatchE2eHarness.waitText(device, "notes")
+            WatchE2eHarness.waitText(device, "Cached items: 3")
+            val traffic =
+                WatchE2eHarness.scrollToObject(
+                    device,
+                    By.text("Msgs 12↑ 8↓ · Data 4↑ 6↓ · Streams 1↑ 2↓"),
                 )
-            }
-        }
-        assertEquals(packageName(), device.currentPackageName)
-    }
+            assertNotNull("per-app traffic counter card did not render", traffic)
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launchWatch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        grantAllRequestedPermissions(
-            instrumentation.uiAutomation,
-            targetContext.packageManager,
-            targetContext.packageName,
-        )
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(targetContext.packageName)
-        assertNotNull("no launcher intent for ${targetContext.packageName}", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNotNull(
-            "conduit status never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(WATCH_FACES)), CONTENT_TIMEOUT_MS),
-        )
-        return device
-    }
-
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
-        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
-        while (System.nanoTime() < deadline) {
-            if (condition()) return true
-            Thread.sleep(POLL_MS)
-        }
-        return condition()
-    }
-
-    private fun scrollToObject(device: UiDevice, selector: androidx.test.uiautomator.BySelector): UiObject2? {
-        repeat(MAX_SCROLLS) {
-            device.findObject(selector)?.let { return it }
-            device.swipe(
-                device.displayWidth / 2,
-                device.displayHeight * 3 / 4,
-                device.displayWidth / 2,
-                device.displayHeight / 4,
-                SCROLL_STEPS,
+            // Failed snapshot with diagnostic reason.
+            ConduitRuntime.update(
+                ConduitSnapshot(
+                    linkState = ConduitProtocol.STATUS_FAILED,
+                    reason = "RFCOMM handshake timed out",
+                    registeredApps = emptySet(),
+                    cachedDataItems = 0,
+                ),
             )
-            Thread.sleep(SCROLL_SETTLE_MS)
-        }
-        return device.findObject(selector)
-    }
+            assertNotNull(
+                "failed link state did not render",
+                WatchE2eHarness.scrollUpToObject(device, By.text("Link: Failed")),
+            )
+            WatchE2eHarness.waitText(device, "RFCOMM handshake timed out")
+            WatchE2eHarness.waitText(device, WatchE2eHarness.NO_APPS)
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
+            // Permission-missing snapshot shows Allow Bluetooth button.
+            ConduitRuntime.update(
+                ConduitSnapshot(
+                    linkState = ConduitProtocol.STATUS_PERMISSION_MISSING,
+                    registeredApps = emptySet(),
+                    cachedDataItems = 0,
+                ),
+            )
+            WatchE2eHarness.waitText(device, "Link: Bluetooth permission needed")
+            assertNotNull(
+                "Allow Bluetooth button missing on STATUS_PERMISSION_MISSING",
+                device.wait(Until.findObject(By.text(WatchE2eHarness.GRANT_BLUETOOTH)), WatchE2eHarness.TIMEOUT_MS),
+            )
+            assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
+        } finally {
+            ConduitRuntime.update(originalSnapshot)
         }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not headlessly grantable; the content assertions report it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed; the content assertions report it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 20_000L
-        private const val POLL_MS = 250L
-        private const val NANOS_PER_MS = 1_000_000L
-        private const val MAX_SCROLLS = 8
-        private const val SCROLL_STEPS = 12
-        private const val SCROLL_SETTLE_MS = 400L
-
-        private const val LINK_PREFIX = "Link:"
-        private const val REGISTERED_APPS = "Registered apps"
-        private const val WATCH_FACES = "Watch faces"
-        private const val FACES_NONE = "Open Watch on your watch to sync faces."
-        private const val ADD_FACE_HEADER = "Add watch face"
-        private const val SELECT_PREFIX = "Select on watch:"
-        private const val ADD_PREFIX = "Add to watch:"
-        private const val PUSH_SENT = "Adding face to watch"
-        private const val CONFIRM_ON_WATCH = "Confirm on your watch"
-        private const val SEND_FAILED = "Could not send request to watch"
-        private const val NOT_CONNECTED = "Watch not connected"
     }
 }

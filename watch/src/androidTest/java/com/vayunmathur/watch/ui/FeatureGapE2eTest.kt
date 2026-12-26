@@ -1,149 +1,219 @@
 package com.vayunmathur.watch.ui
 
-import android.app.UiAutomation
+import android.app.NotificationManager
 import android.content.Intent
-import android.content.pm.PackageManager
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.library.wearlink.mediacontrols.MediaControlsState
+import com.vayunmathur.watch.MainActivity
+import com.vayunmathur.watch.platform.OpenOnPhoneNotifier
+import com.vayunmathur.watch.platform.WatchRageshakeNotifier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Feature-gap e2e for Watch (phone): the Media screen (Route.Media).
+ * Feature-gap E2E for Watch (phone): the Media screen (`Route.Media`), all
+ * [MediaControlsContent] UI states, notification channels/delivery, and the
+ * watch rageshake dialog (Cancel & Save/Share actions).
  *
- * WatchConduitE2eTest covers conduit status and faces; Media was not
- * driven. The Media screen has exactly two honest states: the
- * notification-listener grant is missing ("Allow notification access…"
- * with its grant action), or it is granted and the bridged sessions list
- * shows ("Nothing playing" without sessions, or a live session row).
- * Both are asserted by name; no media session is fabricated.
- *
- * UiDevice polling, not compose-test (see WatchConduitE2eTest for why).
+ * Uses [WatchE2eHarness] (`UiDevice` polling, deterministic fixtures, full
+ * permission + setup preconditions).
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun mediaScreen_opensFromStatus_showsGrantOrSessions() {
-        val device = launchWatch()
-        clickText(device, MEDIA_CONTROLS)
-        waitText(device, MEDIA_CONTROLS)
-        val state = waitAny(device, LISTENER_NEEDED, NOTHING_PLAYING, PLAYING, PAUSED)
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+        WatchE2eHarness.clickText(device, WatchE2eHarness.MEDIA_CONTROLS)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
+
+        val state =
+            WatchE2eHarness.waitAnySelector(
+                device,
+                WatchE2eHarness.TIMEOUT_MS,
+                "listener_needed" to By.text(WatchE2eHarness.LISTENER_NEEDED),
+                "nothing_playing" to By.text(WatchE2eHarness.NOTHING_PLAYING),
+                "playing" to By.textContains(WatchE2eHarness.PLAYING),
+                "paused" to By.textContains(WatchE2eHarness.PAUSED),
+            )
         assertTrue(
             "media screen showed neither its grant state nor a session state: $state",
-            state == LISTENER_NEEDED || state == NOTHING_PLAYING ||
-                state == PLAYING || state == PAUSED,
+            state in setOf("listener_needed", "nothing_playing", "playing", "paused"),
         )
-        if (state == LISTENER_NEEDED) {
-            waitText(device, GRANT_LISTENER)
+        if (state == "listener_needed") {
+            WatchE2eHarness.waitText(device, WatchE2eHarness.GRANT_LISTENER)
         }
-        assertEquals(packageName(), device.currentPackageName)
+        WatchE2eHarness.clickDesc(device, WatchE2eHarness.BACK_DESC)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.REGISTERED_APPS)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
     }
 
     @Test
     fun mediaGrant_opensListenerSettingsOrHonestUnavailable() {
-        val device = launchWatch()
-        clickText(device, MEDIA_CONTROLS)
-        waitText(device, MEDIA_CONTROLS)
-        val grant = device.wait(Until.findObject(By.text(GRANT_LISTENER)), SHORT_MS)
+        val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+        WatchE2eHarness.clickText(device, WatchE2eHarness.MEDIA_CONTROLS)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
+
+        val grant = device.wait(Until.findObject(By.text(WatchE2eHarness.GRANT_LISTENER)), WatchE2eHarness.SHORT_MS)
         if (grant == null) {
-            // Already granted: the session state is the honest outcome, and
-            // there is no grant trampoline to tap.
-            waitAny(device, NOTHING_PLAYING, PLAYING, PAUSED)
-            assertEquals(packageName(), device.currentPackageName)
+            // Already granted via AppPermissionsGate: the session state is the
+            // honest outcome and no grant trampoline is rendered.
+            WatchE2eHarness.waitAnySelector(
+                device,
+                WatchE2eHarness.TIMEOUT_MS,
+                "nothing_playing" to By.text(WatchE2eHarness.NOTHING_PLAYING),
+                "playing" to By.textContains(WatchE2eHarness.PLAYING),
+                "paused" to By.textContains(WatchE2eHarness.PAUSED),
+            )
+            assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
             return
         }
-        requireNotNull(grant).click()
-        Thread.sleep(CLICK_SETTLE_MS)
-        if (device.currentPackageName == packageName()) {
-            // The trampoline could not open settings on this image.
-            waitAny(device, SETTINGS_UNAVAILABLE, MEDIA_CONTROLS)
+        grant.click()
+        Thread.sleep(WatchE2eHarness.CLICK_SETTLE_MS)
+        if (device.currentPackageName == WatchE2eHarness.packageName) {
+            WatchE2eHarness.waitAnySelector(
+                device,
+                WatchE2eHarness.TIMEOUT_MS,
+                "unavailable" to By.text(WatchE2eHarness.SETTINGS_UNAVAILABLE),
+                "media_controls" to By.text(WatchE2eHarness.MEDIA_CONTROLS),
+            )
         } else {
-            // System notification-listener settings own the screen.
-            assertNotEquals(packageName(), device.currentPackageName)
+            assertNotEquals(WatchE2eHarness.packageName, device.currentPackageName)
             device.pressBack()
-            waitText(device, MEDIA_CONTROLS)
+            WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
         }
-        assertEquals(packageName(), device.currentPackageName)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
     }
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launchWatch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, targetContext.packageName)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(targetContext.packageName)
-        assertNotNull("no launcher intent for ${targetContext.packageName}", intent)
-        requireNotNull(intent).addFlags(
-            Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK,
+    @Test
+    fun mediaControls_deterministicStates_ungrantedEmptyAndActiveSessions() {
+        var currentState by mutableStateOf(
+            MediaControlsState(
+                sessions = emptyList(),
+                activeSessionId = "",
+                listenerGranted = false,
+                volume = 0,
+                maxVolume = 0,
+            ),
         )
-        targetContext.startActivity(intent)
+        val grantClicked = AtomicBoolean(false)
+        val backClicked = AtomicBoolean(false)
+
+        WatchE2eHarness.withComposeHost(
+            content = {
+                MediaControlsContent(
+                    state = currentState,
+                    onGrantListener = { grantClicked.set(true) },
+                    onNavigateBack = { backClicked.set(true) },
+                )
+            },
+        ) { device ->
+            // 1) Missing listener access + empty sessions + maxVolume == 0 (no volume line).
+            WatchE2eHarness.waitText(device, WatchE2eHarness.MEDIA_CONTROLS)
+            WatchE2eHarness.waitText(device, WatchE2eHarness.LISTENER_NEEDED)
+            WatchE2eHarness.waitText(device, WatchE2eHarness.NOTHING_PLAYING)
+            assertNull(
+                "volume line should be hidden when maxVolume == 0",
+                device.findObject(By.textStartsWith(WatchE2eHarness.VOLUME_PREFIX)),
+            )
+            WatchE2eHarness.clickText(device, WatchE2eHarness.GRANT_LISTENER)
+            assertTrue("Allow notification access button did not invoke onGrantListener", grantClicked.get())
+
+            // 2) Listener granted + Playing, Paused, and title-less fallback sessions + Volume line.
+            WatchE2eHarness.instrumentation.runOnMainSync {
+                currentState = WatchE2eHarness.SAMPLE_MEDIA_PLAYING_STATE
+            }
+            WatchE2eHarness.waitText(device, "Starlight")
+            WatchE2eHarness.waitText(device, "Synthwave Trio")
+            WatchE2eHarness.waitText(device, "Music · Playing")
+            WatchE2eHarness.waitText(device, "Daily Brief")
+            WatchE2eHarness.waitText(device, "News Desk")
+            WatchE2eHarness.waitText(device, "Podcasts · Paused")
+            WatchE2eHarness.waitText(device, "Radio")
+            WatchE2eHarness.waitText(device, WatchE2eHarness.PLAYING)
+            WatchE2eHarness.waitText(device, "Volume 7 of 15")
+            assertNull(
+                "listener-needed card should disappear once listenerGranted is true",
+                device.findObject(By.text(WatchE2eHarness.LISTENER_NEEDED)),
+            )
+
+            // 3) Back navigation callback.
+            WatchE2eHarness.clickDesc(device, WatchE2eHarness.BACK_DESC)
+            assertTrue("Back button did not invoke onNavigateBack", backClicked.get())
+        }
+    }
+
+    @Test
+    fun notifications_andRageshakeDialog_cancelDismissAndActionControls() {
+        WatchE2eHarness.grantAllPermissions()
+        val ctx = WatchE2eHarness.targetContext
+        val notificationManager = ctx.getSystemService(NotificationManager::class.java)
+        assertNotNull("NotificationManager unavailable", notificationManager)
+
+        // 1) Open-on-phone fallback notification posts cleanly with POST_NOTIFICATIONS granted.
+        val launchSelf =
+            Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val posted =
+            OpenOnPhoneNotifier.post(
+                context = ctx,
+                targetPackage = WatchE2eHarness.packageName,
+                entityId = "e2e-entity-1",
+                launchIntent = launchSelf,
+            )
+        assertTrue("OpenOnPhoneNotifier.post failed despite POST_NOTIFICATIONS grant", posted)
         assertNotNull(
-            "conduit status never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(WATCH_FACES)), TIMEOUT_MS),
+            "watch_open_on_phone notification channel was not created",
+            requireNotNull(notificationManager).getNotificationChannel(OpenOnPhoneNotifier.CHANNEL_ID),
         )
-        return device
-    }
 
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o)
-        return requireNotNull(o)
-    }
+        // 2) Watch rageshake relay notification posts cleanly.
+        WatchRageshakeNotifier.post(ctx)
+        assertNotNull(
+            "watch_rageshake notification channel was not created",
+            notificationManager.getNotificationChannel("watch_rageshake"),
+        )
+        notificationManager.cancelAll()
 
-    fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) {
-                device.findObject(By.text(t))?.let { return t }
-            }
-            Thread.sleep(POLL_MS)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
+        // 3) Launching MainActivity with EXTRA_OPEN_RAGESHAKE opens the Rageshake dialog;
+        // verify description input, Save/Share/Add-media actions, and Cancel dismiss.
+        val device =
+            WatchE2eHarness.launchMainActivity(
+                setupComplete = true,
+                configureIntent = { intent ->
+                    intent.putExtra(WatchRageshakeNotifier.EXTRA_OPEN_RAGESHAKE, true)
+                },
+            )
+        WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_TITLE)
+        val descField = WatchE2eHarness.findEditField(device, WatchE2eHarness.RAGESHAKE_DESCRIPTION_LABEL)
+        descField.click()
+        descField.setText("Watch sync stalled after reconnect")
+        WatchE2eHarness.waitText(device, "Watch sync stalled after reconnect")
+        WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_ATTACHMENTS)
+        WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_ADD_MEDIA)
+        val shareBtn = WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_SHARE)
+        val saveBtn = WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_SAVE)
+        assertTrue("Share button should be enabled", shareBtn.isEnabled)
+        assertTrue("Save button should be enabled", saveBtn.isEnabled)
 
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
-    }
-
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (_: SecurityException) {
-            } catch (_: IOException) {
-            }
-        }
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val SHORT_MS = 5_000L
-        const val POLL_MS = 250L
-        const val CLICK_SETTLE_MS = 600L
-        const val WATCH_FACES = "Watch faces"
-        const val MEDIA_CONTROLS = "Media controls"
-        const val LISTENER_NEEDED = "Allow notification access to control media on your watch."
-        const val GRANT_LISTENER = "Allow notification access"
-        const val SETTINGS_UNAVAILABLE = "Notification settings unavailable"
-        const val NOTHING_PLAYING = "Nothing playing"
-        const val PLAYING = "Playing"
-        const val PAUSED = "Paused"
+        // Dialog Cancel dismisses the sheet and leaves Watch status visible.
+        WatchE2eHarness.clickText(device, WatchE2eHarness.RAGESHAKE_CANCEL)
+        assertTrue(
+            "Rageshake dialog did not dismiss on Cancel",
+            WatchE2eHarness.pollUntil(WatchE2eHarness.SHORT_MS) {
+                device.findObject(By.text(WatchE2eHarness.RAGESHAKE_TITLE)) == null
+            },
+        )
+        WatchE2eHarness.waitText(device, WatchE2eHarness.WATCH_FACES)
+        assertEquals(WatchE2eHarness.packageName, device.currentPackageName)
     }
 }
