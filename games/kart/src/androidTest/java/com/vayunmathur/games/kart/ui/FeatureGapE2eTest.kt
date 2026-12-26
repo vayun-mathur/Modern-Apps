@@ -9,12 +9,15 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.games.kart.data.KartDataStore
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e for games/kart: the Results screen after a race finishes.
@@ -57,22 +60,33 @@ class FeatureGapE2eTest {
 
     @Test
     fun results_afterRaceFinishes_showsFinalStandings() {
-        val device = launch()
+        val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
+        val dataStore = KartDataStore(targetContext)
+        val originalCup = runBlocking { dataStore.currentCup.first() }
+        try {
+            runBlocking { dataStore.saveCup(0) }
+            val device = launch()
+            waitText(device, KartE2eHarness.CUP_NAMES[0])
 
-        clickText(device, START_RACE_LABEL)
-        assertNotNull(
-            "racing chrome never appeared after Start Race",
-            device.wait(Until.findObject(By.text(FIRST_LAP_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // No seam to finish faster (see class doc): poll for the Results
-        // destination replacing Race while the AI field completes 3 laps.
-        waitText(device, RESULTS_TITLE, RESULTS_TIMEOUT_MS)
-        waitText(device, BACK_TO_LOBBY_LABEL, RESULTS_TIMEOUT_MS)
+            clickText(device, START_RACE_LABEL)
+            assertNotNull(
+                "racing chrome never appeared after Start Race",
+                device.wait(Until.findObject(By.text(FIRST_LAP_LABEL)), CONTENT_TIMEOUT_MS),
+            )
+            // No seam to finish faster (see class doc): poll for the Results
+            // destination replacing Race while the AI field completes 3 laps.
+            waitText(device, RESULTS_TITLE, RESULTS_TIMEOUT_MS)
+            waitText(device, BACK_TO_LOBBY_LABEL, RESULTS_TIMEOUT_MS)
+            KartE2eHarness.assertStandingsGridPresent(device)
 
-        clickText(device, BACK_TO_LOBBY_LABEL)
-        // Back from Results lands on the garage, not the finished race.
-        waitText(device, START_RACE_LABEL)
-        assertEquals(packageName(), device.currentPackageName)
+            clickText(device, BACK_TO_LOBBY_LABEL)
+            // Back from Results lands on the garage with the next cup banked.
+            waitText(device, START_RACE_LABEL)
+            waitText(device, KartE2eHarness.CUP_NAMES[1])
+            assertEquals(packageName(), device.currentPackageName)
+        } finally {
+            runBlocking { dataStore.saveCup(originalCup) }
+        }
     }
 
     // -- Journey helpers (UiAutomator pattern copied from FullE2eTest) --
