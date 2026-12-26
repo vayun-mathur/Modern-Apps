@@ -7,7 +7,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
@@ -301,15 +303,23 @@ internal object WalletE2eSupport {
         context.startActivity(intent)
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() }
+        }
+    }
+
     fun pollUntil(
         timeoutMs: Long = TIMEOUT_MS,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
@@ -318,7 +328,11 @@ internal object WalletE2eSupport {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        var obj: UiObject2? = null
+        pollUntil(timeoutMs) {
+            obj = device.findObject(By.text(text))
+            obj != null
+        }
         assertNotNull("never appeared: '$text'", obj)
         return requireNotNull(obj)
     }
@@ -328,7 +342,17 @@ internal object WalletE2eSupport {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val selector =
+            if (desc == BACK_DESC) {
+                By.pkg(InstrumentationRegistry.getInstrumentation().targetContext.packageName).desc(desc)
+            } else {
+                By.desc(desc)
+            }
+        var obj: UiObject2? = null
+        pollUntil(timeoutMs) {
+            obj = device.findObject(selector)
+            obj != null
+        }
         assertNotNull("contentDescription never appeared: '$desc'", obj)
         return requireNotNull(obj)
     }

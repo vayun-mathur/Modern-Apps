@@ -584,13 +584,12 @@ class WalletComprehensiveE2eTest {
         // ("Pass not found" with Share/Delete hidden) and allows navigating back cleanly.
         runBlocking { WalletRepository.get(targetContext).deletePass(pass.id) }
         WalletE2eSupport.waitText(device, WalletE2eSupport.PASS_NOT_FOUND)
-        assertNull(
-            "Delete action should be hidden when pass is not found",
-            device.findObject(By.desc(WalletE2eSupport.DELETE_DESC)),
-        )
-        assertNull(
-            "Share action should be hidden when pass is not found",
-            device.findObject(By.desc(WalletE2eSupport.SHARE_DESC)),
+        assertTrue(
+            "Delete and Share actions should be hidden when pass is not found",
+            WalletE2eSupport.pollUntil(WalletE2eSupport.SHORT_TIMEOUT_MS) {
+                device.findObject(By.desc(WalletE2eSupport.DELETE_DESC)) == null &&
+                    device.findObject(By.desc(WalletE2eSupport.SHARE_DESC)) == null
+            },
         )
         WalletE2eSupport.clickDesc(device, WalletE2eSupport.BACK_DESC)
         WalletE2eSupport.waitText(device, WalletE2eSupport.EMPTY_LIST)
