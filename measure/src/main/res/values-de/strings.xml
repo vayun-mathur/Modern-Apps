@@ -91,4 +91,6 @@
     <string name="diagnostics_scale_confidence">Richtigkeits-Wahrscheinlichkeit</string>
     <string name="diagnostics_section_engine">Engine</string>
     <string name="ar_tracking_lost">Nachverfolgung verloren — auf texturierte Oberfläche richten</string>
+    <string name="settings_fractional_inches_summary">Zeige 3/16\" statt 0.19\"</string>
+    <string name="settings_tracking_diagnostics_summary">Bildeigenschaften-Zählungen, IMU-Rate und Takt-Versatz</string>
 </resources>
