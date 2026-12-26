@@ -88,6 +88,15 @@ class NewsRepository internal constructor(
         bookmarked: Boolean,
     ) = dao.setBookmarked(url, bookmarked)
 
+    /** Clears all cached articles, bodies, and server-feed validators (used by tests for clean isolation). */
+    internal suspend fun clearCache() {
+        dao.deleteAllArticles()
+        dao.deleteAllBodies()
+        mergedFeedMeta = null
+        writePersistedFeedCacheMeta(ServerFeedCacheMeta())
+        _feedRevision.value++
+    }
+
     /**
      * Fetches the static server feed (`news.bin` conditional GET, falling back
      * to the static `news.json` snapshot) and merges it into Room. Every source

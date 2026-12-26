@@ -145,6 +145,12 @@ interface NewsDao {
             "(SELECT url FROM CachedArticle ORDER BY publishedAtMillis DESC LIMIT :keep)",
     )
     suspend fun pruneArticles(keep: Int)
+
+    @Query("DELETE FROM CachedArticle")
+    suspend fun deleteAllArticles()
+
+    @Query("DELETE FROM CachedBody")
+    suspend fun deleteAllBodies()
 }
 
 /** Encrypted Room database holding the news feed stub and extracted body cache. */

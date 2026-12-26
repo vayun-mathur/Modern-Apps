@@ -30,22 +30,38 @@ class CoreJourneyTest {
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
+        kotlinx.coroutines.runBlocking {
+            com.vayunmathur.news.data.NewsRepository
+                .get(targetContext)
+                .clearCache()
+            com.vayunmathur.news.data
+                .NewsPrefs(targetContext)
+                .setLocalLocation(null)
+        }
         grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
         launch(packageName, device, targetContext)
         waitAny(device, "Search", "No articles yet. Pull to refresh.")
         // Try to open the first story: story rows are clickable cards below the chips.
         Thread.sleep(3000)
         val rows = device.findObjects(By.clickable(true))
-        val storyRow = rows.firstOrNull { it.visibleBounds.top > 300 && it.visibleBounds.height() > 60 }
+        val storyRow =
+            rows.firstOrNull {
+                !it.isCheckable &&
+                    it.visibleBounds.top > 500 &&
+                    it.visibleBounds.width() > 400 &&
+                    it.visibleBounds.height() > 60
+            }
         if (storyRow != null) {
             val b = storyRow.visibleBounds
             device.click(b.centerX(), b.centerY())
             val landed =
                 waitAny(device, "Summary", "How it developed", "1 source", "Story no longer available.", "Search")
             if (landed == "Summary" || landed == "How it developed" || landed == "1 source") {
-                // Open the first article in the reader.
+                // Open the first article in the reader (wide clickable row, not the narrow bookmark icon).
                 val arts = device.findObjects(By.clickable(true))
-                val art = arts.firstOrNull { it.visibleBounds.top > 400 }
+                val art =
+                    arts.firstOrNull { it.visibleBounds.top > 400 && it.visibleBounds.width() > 300 }
+                        ?: arts.firstOrNull { it.visibleBounds.top > 400 }
                 if (art !=
                     null
                 ) {
@@ -111,6 +127,9 @@ class CoreJourneyTest {
     ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            }
             for (t in texts) {
                 device.findObject(By.text(t))?.let { return t }
             }

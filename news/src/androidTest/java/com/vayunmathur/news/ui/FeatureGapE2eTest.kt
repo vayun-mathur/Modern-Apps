@@ -127,7 +127,7 @@ class FeatureGapE2eTest {
         field.setText(LOCATION_QUERY)
         clickText(FULL_LOCATION)
 
-        clickText(LOCAL_CHIP_WITH_LOCATION)
+        clickChip(LOCAL_CHIP_WITH_LOCATION)
         assertNotNull(
             "honest Local empty state never appeared for the set location",
             device.wait(Until.findObject(By.text(LOCAL_EMPTY_TEXT)), CONTENT_TIMEOUT_MS),
@@ -152,10 +152,8 @@ class FeatureGapE2eTest {
         launch()
 
         openSeededStory(TECH_HEADLINE)
-        // The story lists the seeded article; tapping it opens the reader.
-        val article = device.wait(Until.findObject(By.text(TECH_HEADLINE)), CONTENT_TIMEOUT_MS)
-        assertNotNull("seeded article row missing on the story screen", article)
-        clickCenter(article!!)
+        // The story header and the clickable article row both display TECH_HEADLINE; tap the clickable article row.
+        clickStoryArticleRow(TECH_HEADLINE)
         assertNotNull(
             "reader never showed the seeded tech body",
             device.wait(Until.findObject(By.textContains(TECH_BODY_MARKER)), CONTENT_TIMEOUT_MS),
@@ -192,14 +190,17 @@ class FeatureGapE2eTest {
     // ------------------------------------------------------------------
 
     private fun seedFeedAndBodies() {
+        val prefs = NewsPrefs(targetContext)
         val repo =
             NewsRepository(
                 targetContext,
                 fetch = { url -> if (url == TECH_URL) TECH_ARTICLE_HTML else WORLD_ARTICLE_HTML },
                 serverFeedFetch = { SEEDED_FEED_JSON },
-                prefs = NewsPrefs(targetContext),
+                prefs = prefs,
             )
         runBlocking {
+            NewsRepository.get(targetContext).clearCache()
+            prefs.setLocalLocation(null)
             repo.refresh()
             repo.articleBody(TECH_URL)
             repo.articleBody(WORLD_URL)
@@ -261,9 +262,71 @@ class FeatureGapE2eTest {
         clickCenter(obj!!)
     }
 
+    private fun clickChip(label: String) {
+        clearA11yCache()
+        var chip = device.wait(Until.findObject(By.text(label)), 2_500L)
+        if (chip == null) {
+            val rowAnchor = device.findObject(By.text("All")) ?: device.findObject(By.text("World"))
+            if (rowAnchor != null) {
+                val y = rowAnchor.visibleBounds.centerY()
+                val w = device.displayWidth
+                for (attempt in 0 until 4) {
+                    device.swipe((w * 0.85).toInt(), y, (w * 0.15).toInt(), y, 12)
+                    Thread.sleep(350L)
+                    clearA11yCache()
+                    chip = device.findObject(By.text(label))
+                    if (chip != null) break
+                }
+                if (chip == null) {
+                    for (attempt in 0 until 4) {
+                        device.swipe((w * 0.15).toInt(), y, (w * 0.85).toInt(), y, 12)
+                        Thread.sleep(350L)
+                        clearA11yCache()
+                        chip = device.findObject(By.text(label))
+                        if (chip != null) break
+                    }
+                }
+            }
+        }
+        assertNotNull("never appeared: $label", chip)
+        clickCenter(chip!!)
+    }
+
+    private fun clickStoryArticleRow(headline: String) {
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        var target: UiObject2? = null
+        while (System.currentTimeMillis() < deadline && target == null) {
+            clearA11yCache()
+            val matches = device.findObjects(By.text(headline)).orEmpty()
+            target =
+                matches.firstOrNull { hasClickableAncestor(it) }
+                    ?: matches.takeIf { it.size >= 2 }?.maxByOrNull { it.visibleBounds.top }
+            if (target == null) Thread.sleep(POLL_MS)
+        }
+        assertNotNull("seeded article row missing on the story screen: $headline", target)
+        clickCenter(target!!)
+    }
+
+    private fun hasClickableAncestor(node: UiObject2): Boolean {
+        var cur: UiObject2? = node
+        repeat(4) {
+            val current = cur ?: return false
+            if (current.isClickable) return true
+            cur = current.parent
+        }
+        return false
+    }
+
+    private fun clearA11yCache() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
     private fun waitAnyText(vararg texts: String): UiObject2? {
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             for (text in texts) device.findObject(By.text(text))?.let { return it }
             Thread.sleep(POLL_MS)
         }

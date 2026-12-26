@@ -210,7 +210,7 @@ class NewsComprehensiveE2eTest {
 
         clickCenter(waitText(TECH_HEADLINE))
         waitText("1 source")
-        clickCenter(waitText(TECH_HEADLINE))
+        clickStoryArticleRow(TECH_HEADLINE)
 
         // Extracted content renders title, byline, heading, and body.
         waitTextContains(TECH_BODY_TOKEN)
@@ -326,7 +326,7 @@ class NewsComprehensiveE2eTest {
         setSearchFieldText("")
         waitText(CHIP_ALL)
         waitText(WORLD_HEADLINE_A)
-        waitText(TECH_HEADLINE)
+        waitTextOrScroll(TECH_HEADLINE)
         assertEquals(packageName, device.currentPackageName)
     }
 
@@ -350,14 +350,16 @@ class NewsComprehensiveE2eTest {
     // ------------------------------------------------------------------
 
     private fun seedFullCorpus() {
+        val prefs = NewsPrefs(targetContext)
         val repo =
             NewsRepository(
                 targetContext,
                 fetch = { url -> ARTICLE_HTML_BY_URL[url] ?: WORLD_ARTICLE_A_HTML },
                 serverFeedFetch = { SEEDED_FEED_JSON },
-                prefs = NewsPrefs(targetContext),
+                prefs = prefs,
             )
         runBlocking {
+            NewsRepository.get(targetContext).clearCache()
             repo.refresh()
             for (url in ARTICLE_HTML_BY_URL.keys) {
                 repo.articleBody(url)
@@ -416,25 +418,31 @@ class NewsComprehensiveE2eTest {
     }
 
     private fun clickChip(label: String) {
+        clearA11yCache()
         var chip = device.wait(Until.findObject(By.text(label)), 2_500L)
         if (chip == null) {
             // Scroll the category LazyRow horizontally if the chip is off-screen.
-            val rowAnchor = device.findObject(By.text(CHIP_ALL)) ?: device.findObject(By.text(CHIP_WORLD))
+            val rowAnchor =
+                device.findObject(By.text(CHIP_ALL))
+                    ?: device.findObject(By.text(CHIP_WORLD))
+                    ?: device.findObject(By.text(CHIP_TECHNOLOGY))
             if (rowAnchor != null) {
                 val y = rowAnchor.visibleBounds.centerY()
                 val w = device.displayWidth
-                repeat(3) {
+                for (attempt in 0 until 4) {
                     device.swipe((w * 0.85).toInt(), y, (w * 0.15).toInt(), y, 12)
                     Thread.sleep(350L)
+                    clearA11yCache()
                     chip = device.findObject(By.text(label))
-                    if (chip != null) return@repeat
+                    if (chip != null) break
                 }
                 if (chip == null) {
-                    repeat(3) {
+                    for (attempt in 0 until 4) {
                         device.swipe((w * 0.15).toInt(), y, (w * 0.85).toInt(), y, 12)
                         Thread.sleep(350L)
+                        clearA11yCache()
                         chip = device.findObject(By.text(label))
-                        if (chip != null) return@repeat
+                        if (chip != null) break
                     }
                 }
             }
@@ -451,19 +459,67 @@ class NewsComprehensiveE2eTest {
         Thread.sleep(SETTLE_MS)
     }
 
+    private fun clickStoryArticleRow(headline: String) {
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        var target: UiObject2? = null
+        while (System.currentTimeMillis() < deadline && target == null) {
+            clearA11yCache()
+            val matches = device.findObjects(By.text(headline)).orEmpty()
+            target =
+                matches.firstOrNull { hasClickableAncestor(it) }
+                    ?: matches.takeIf { it.size >= 2 }?.maxByOrNull { it.visibleBounds.top }
+            if (target == null) Thread.sleep(POLL_MS)
+        }
+        assertNotNull("article row missing on story screen: $headline", target)
+        clickCenter(target!!)
+    }
+
+    private fun hasClickableAncestor(node: UiObject2): Boolean {
+        var cur: UiObject2? = node
+        repeat(4) {
+            val current = cur ?: return false
+            if (current.isClickable) return true
+            cur = current.parent
+        }
+        return false
+    }
+
+    private fun clearA11yCache() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
     private fun waitText(text: String): UiObject2 {
+        clearA11yCache()
         val obj = device.wait(Until.findObject(By.text(text)), CONTENT_TIMEOUT_MS)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
+    private fun waitTextOrScroll(text: String): UiObject2 {
+        clearA11yCache()
+        device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
+        val w = device.displayWidth
+        val h = device.displayHeight
+        repeat(4) {
+            device.swipe(w / 2, (h * 0.72).toInt(), w / 2, (h * 0.28).toInt(), 12)
+            Thread.sleep(400L)
+            clearA11yCache()
+            device.findObject(By.text(text))?.let { return it }
+        }
+        return waitText(text)
+    }
+
     private fun waitTextContains(snippet: String): UiObject2 {
+        clearA11yCache()
         val obj = device.wait(Until.findObject(By.textContains(snippet)), CONTENT_TIMEOUT_MS)
         assertNotNull("never appeared (contains): $snippet", obj)
         return obj!!
     }
 
     private fun waitDesc(desc: String): UiObject2 {
+        clearA11yCache()
         val obj = device.wait(Until.findObject(By.desc(desc)), CONTENT_TIMEOUT_MS)
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
@@ -476,6 +532,7 @@ class NewsComprehensiveE2eTest {
     private fun waitAnyText(vararg texts: String): String? {
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -584,10 +641,10 @@ class NewsComprehensiveE2eTest {
         const val SEEDED_FEED_JSON =
             """{"generated_at":"2026-12-20T12:00:00Z","articles":[""" +
                 """{"title":"$WORLD_HEADLINE_A","url":"$WORLD_URL_A","source":"bbc",""" +
-                """"published_at":"2026-12-20T11:30:00Z","story_id":"comp-story-world",""" +
+                """"published_at":"2026-12-20T11:00:00Z","story_id":"comp-story-world",""" +
                 """"story_one_liner":"$WORLD_SUMMARY"},""" +
                 """{"title":"$WORLD_HEADLINE_B","url":"$WORLD_URL_B","source":"guardian",""" +
-                """"published_at":"2026-12-20T11:00:00Z","story_id":"comp-story-world",""" +
+                """"published_at":"2026-12-20T11:30:00Z","story_id":"comp-story-world",""" +
                 """"story_one_liner":"$WORLD_SUMMARY"},""" +
                 """{"title":"$US_HEADLINE","url":"$US_URL","source":"npr",""" +
                 """"published_at":"2026-12-20T10:30:00Z","story_id":"comp-story-us",""" +

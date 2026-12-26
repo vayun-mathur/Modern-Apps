@@ -80,10 +80,8 @@ class SeededE2eTest {
         val storyMarker = waitAnyText("1 source", "Summary", "How it developed")
         assertNotNull("story screen never opened for the seeded story", storyMarker)
 
-        // The story lists the seeded article; tapping it opens the reader.
-        val article = device.wait(Until.findObject(By.text(SEEDED_HEADLINE)), CONTENT_TIMEOUT_MS)
-        assertNotNull("seeded article row missing on the story screen", article)
-        clickCenter(article!!)
+        // The story header and clickable article row both display SEEDED_HEADLINE; tap the clickable row.
+        clickStoryArticleRow(SEEDED_HEADLINE)
 
         assertNotNull(
             "reader never showed the seeded body text",
@@ -97,14 +95,17 @@ class SeededE2eTest {
     // ------------------------------------------------------------------
 
     private fun seedFeedAndBody() {
+        val prefs = NewsPrefs(targetContext)
         val repo =
             NewsRepository(
                 targetContext,
                 fetch = { SEEDED_ARTICLE_HTML },
                 serverFeedFetch = { SEEDED_FEED_JSON },
-                prefs = NewsPrefs(targetContext),
+                prefs = prefs,
             )
         runBlocking {
+            NewsRepository.get(targetContext).clearCache()
+            prefs.setLocalLocation(null)
             repo.refresh()
             repo.articleBody(SEEDED_URL)
             val merged =
@@ -161,9 +162,41 @@ class SeededE2eTest {
         Thread.sleep(SETTLE_MS)
     }
 
+    private fun clickStoryArticleRow(headline: String) {
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        var target: UiObject2? = null
+        while (System.currentTimeMillis() < deadline && target == null) {
+            clearA11yCache()
+            val matches = device.findObjects(By.text(headline)).orEmpty()
+            target =
+                matches.firstOrNull { hasClickableAncestor(it) }
+                    ?: matches.takeIf { it.size >= 2 }?.maxByOrNull { it.visibleBounds.top }
+            if (target == null) Thread.sleep(POLL_MS)
+        }
+        assertNotNull("seeded article row missing on the story screen", target)
+        clickCenter(target!!)
+    }
+
+    private fun hasClickableAncestor(node: UiObject2): Boolean {
+        var cur: UiObject2? = node
+        repeat(4) {
+            val current = cur ?: return false
+            if (current.isClickable) return true
+            cur = current.parent
+        }
+        return false
+    }
+
+    private fun clearA11yCache() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
     private fun waitAnyText(vararg texts: String): UiObject2? {
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             for (text in texts) device.findObject(By.text(text))?.let { return it }
             Thread.sleep(POLL_MS)
         }
@@ -190,9 +223,9 @@ class SeededE2eTest {
         // no catalog language, so the device-language filter always shows
         // the story (unknown language always shows) on any emulator.
         private const val SEEDED_FEED_JSON =
-            """{"generated_at":"2026-06-15T12:00:00Z","articles":[""" +
+            """{"generated_at":"2026-12-25T12:00:00Z","articles":[""" +
                 """{"title":"Seeded E2E Headline Alpha","url":"https://e2e.example/alpha",""" +
-                """"source":"e2e-seed","published_at":"2026-06-15T10:00:00Z",""" +
+                """"source":"e2e-seed","published_at":"2026-12-25T10:00:00Z",""" +
                 """"story_id":"e2e-story-1","story_one_liner":"Seeded summary line"}]}"""
 
         private const val SEEDED_ARTICLE_HTML =
