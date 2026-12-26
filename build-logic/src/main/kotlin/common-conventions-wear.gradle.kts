@@ -206,7 +206,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         ndk {
             abiFilters.add(ABI_ARM64)
             abiFilters.add(ABI_ARMV7)
-            if (providers.gradleProperty("emulatorAbi").orNull == ABI_X86_64) {
+            if (providers.gradleProperty("emulatorAbi").orNull?.trim() == ABI_X86_64) {
                 abiFilters.add(ABI_X86_64)
             }
         }
@@ -314,6 +314,12 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
 }
 
 dependencies {
+    // Kotlin Coroutines — align main/runtime classpaths with kotlinx-coroutines-test
+    // so devRuntimeClasspath, releaseRuntimeClasspath, and test classpaths all
+    // resolve the catalog's kotlinxCoroutines version without version skew.
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
     // AndroidX Core & Lifecycle
     implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.core.ktx)

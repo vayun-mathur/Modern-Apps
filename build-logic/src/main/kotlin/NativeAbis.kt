@@ -13,8 +13,9 @@ const val ABI_ARMV7 = "armeabi-v7a"
  * No app should package this: `arm64-v8a` covers every phone and tablet, and on Apple
  * Silicon the emulator is arm64 too. It exists so a native module can be *tested* in an
  * emulator on an x86_64 host, where the alternative is a full-system QEMU translation of an
- * arm64 image. Opt in per module through `rustNativeLib`'s `extraAbis`, and gate it on a
- * Gradle property so release builds never carry it.
+ * arm64 image. Enabled across apps and libraries via `-PemulatorAbi=x86_64` (which adds
+ * [ABI_X86_64] to both `ndk.abiFilters` and `rustNativeLib` builds), so release builds
+ * without that property never build or carry it.
  */
 const val ABI_X86_64 = "x86_64"
 

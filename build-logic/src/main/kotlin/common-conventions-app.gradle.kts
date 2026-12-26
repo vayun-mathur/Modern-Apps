@@ -145,6 +145,8 @@ if (formFactor == "phone" || formFactor == "watch" || formFactor == "tv") {
     }
 }
 
+val emulatorX86_64: Boolean = providers.gradleProperty("emulatorAbi").orNull?.trim() == ABI_X86_64
+
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     // Only `dev` and `release` ship. AGP always creates a `debug` build type and
     // forbids removing it, so disable its variants instead — no debug variant means
@@ -178,6 +180,10 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
                 ext.defaultConfig.ndk.abiFilters.add(ABI_ARMV7)
                 ext.buildTypes.getByName("dev").ndk.abiFilters.clear()
                 ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_ARMV7)
+                if (emulatorX86_64) {
+                    ext.defaultConfig.ndk.abiFilters.add(ABI_X86_64)
+                    ext.buildTypes.getByName("dev").ndk.abiFilters.add(ABI_X86_64)
+                }
             }
         }
     }
@@ -395,9 +401,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             abiFilters.add(ABI_ARM64)
             // `-PemulatorAbi=x86_64` additionally packages x86_64, so a native module can
             // be run in an emulator on an x86_64 host. Off unless asked for, so no release
-            // build is affected. abiFilters only filters what was built, so the module
-            // must also opt in via `rustNativeLib(extraAbis = ...)`.
-            if (providers.gradleProperty("emulatorAbi").orNull == ABI_X86_64) {
+            // build is affected. `rustNativeLib` automatically builds x86_64 alongside the
+            // form-factor ABI whenever this property is set.
+            if (emulatorX86_64) {
                 abiFilters.add(ABI_X86_64)
             }
         }
@@ -489,7 +495,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             ndk {
                 abiFilters.clear()
                 abiFilters.add(ABI_ARM64)
-                if (providers.gradleProperty("emulatorAbi").orNull == ABI_X86_64) {
+                if (emulatorX86_64) {
                     abiFilters.add(ABI_X86_64)
                 }
             }
@@ -572,6 +578,12 @@ if (missingReleaseSigningProperties.isNotEmpty()) {
 }
 
 dependencies {
+    // Kotlin Coroutines — align main/runtime classpaths with kotlinx-coroutines-test
+    // so devRuntimeClasspath, releaseRuntimeClasspath, and androidTest classpaths all
+    // resolve the catalog's kotlinxCoroutines version without AGP strict-downgrade skew.
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
     // AndroidX Core & Lifecycle
     implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.core.ktx)

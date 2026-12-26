@@ -179,6 +179,12 @@ dependencies {
         implementation(project(":library:log"))
     }
 
+    // Kotlin Coroutines — align main/runtime classpaths with kotlinx-coroutines-test
+    // so devRuntimeClasspath, releaseRuntimeClasspath, and androidTest classpaths all
+    // resolve the catalog's kotlinxCoroutines version without AGP strict-downgrade skew.
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.android)
+
     // AndroidX Core & Lifecycle
     implementation(libs.kotlinx.datetime)
     implementation(libs.androidx.core.ktx)

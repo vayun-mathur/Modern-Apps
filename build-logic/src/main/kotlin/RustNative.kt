@@ -590,12 +590,23 @@ fun Project.rustNativeLib(
     // Filter built ABIs to match `-PformFactor` so phone/spatial builds never
     // waste time cross-compiling unused armeabi-v7a .so libraries (and watch
     // builds skip arm64-v8a when armeabi-v7a is declared).
+    // When `-PemulatorAbi=x86_64` is explicitly set (emulator runs on an x86_64
+    // host), always build x86_64 alongside the form-factor ABI(s) for both app
+    // and library crates so x86_64 APKs package matching Rust .so files instead
+    // of running as x86_64 processes with only AndroidX .so files. When unset
+    // (including all release builds), the built ABI set is unchanged.
     val requestedFormFactor = providers.gradleProperty("formFactor").orNull?.trim()
+    val requestedEmulatorAbi = providers.gradleProperty("emulatorAbi").orNull?.trim()
     val declaredAbis = (listOf(ABI_ARM64) + extraAbis).distinct()
-    val activeAbiDirs = when (requestedFormFactor) {
+    val formFactorAbiDirs = when (requestedFormFactor) {
         "phone", "spatial" -> declaredAbis.filter { it == ABI_ARM64 }.ifEmpty { declaredAbis }
         "watch" -> declaredAbis.filter { it == ABI_ARMV7 }.ifEmpty { declaredAbis }
         else -> declaredAbis
+    }
+    val activeAbiDirs = if (requestedEmulatorAbi == ABI_X86_64) {
+        (formFactorAbiDirs + ABI_X86_64).distinct()
+    } else {
+        formFactorAbiDirs
     }
     val rustAbis = activeAbiDirs.map { abiDir ->
         KNOWN_RUST_ABIS.firstOrNull { it.abiDir == abiDir }
