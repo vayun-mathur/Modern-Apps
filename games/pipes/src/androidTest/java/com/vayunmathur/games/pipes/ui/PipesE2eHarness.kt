@@ -8,7 +8,10 @@ import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -328,8 +331,9 @@ internal object PipesE2eHarness {
         pack!!.click()
         assertNotNull(
             "Level Select never appeared after tapping '$packName'",
-            device.wait(Until.findObject(By.text(LEVEL_SELECT_TITLE)), CONTENT_TIMEOUT_MS),
+            waitObject(device, By.text(LEVEL_SELECT_TITLE), CONTENT_TIMEOUT_MS),
         )
+        device.waitForIdle(500L)
     }
 
     /** Opens 1-based [levelNumber] from `Level Select` and waits for the board cells. */
@@ -338,13 +342,69 @@ internal object PipesE2eHarness {
         levelNumber: Int,
     ) {
         val pattern = Pattern.compile("^Level $levelNumber(, .*)?$")
-        val tile = device.wait(Until.findObject(By.desc(pattern)), CONTENT_TIMEOUT_MS)
+        val tile = waitObject(device, By.desc(pattern), CONTENT_TIMEOUT_MS)
         assertNotNull("level $levelNumber tile never appeared in Level Select", tile)
-        tile!!.click()
+        // Re-fetch after transition settles so the click hits the final laid-out tile bounds.
+        Thread.sleep(300L)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        (device.findObject(By.desc(pattern)) ?: tile)!!.click()
         assertNotNull(
             "pipes board cells never appeared after opening level $levelNumber",
-            device.wait(Until.findObject(By.descStartsWith(CELL_DESC_PREFIX)), CONTENT_TIMEOUT_MS),
+            waitObject(device, By.descStartsWith(CELL_DESC_PREFIX), CONTENT_TIMEOUT_MS),
         )
+    }
+
+    /** Polls for [selector] while clearing Android 16's UiAutomation node cache on each tick. */
+    fun waitObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            Thread.sleep(POLL_MS)
+        }
+        uiAutomation.clearCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    /** Dismisses any top-of-screen AchievementNotification toast overlapping the TopAppBar. */
+    fun dismissAchievementToasts(device: UiDevice) {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        repeat(8) {
+            uiAutomation.clearCache()
+            val toast = device.findObject(By.text("Achievement Unlocked!")) ?: return
+            try {
+                toast.click()
+            } catch (_: StaleObjectException) {
+                // Toast already exited.
+            }
+            Thread.sleep(450L)
+        }
+    }
+
+    /** Dismisses any overlapping achievement toast and clicks the TopAppBar Back button. */
+    fun clickTopBarBack(device: UiDevice) {
+        dismissAchievementToasts(device)
+        val back =
+            waitUntil(CONTENT_TIMEOUT_MS) {
+                findTopBarBackButton(device) != null
+            }
+        assertNotNull("TopAppBar Back button missing", if (back) findTopBarBackButton(device) else null)
+        findTopBarBackButton(device)!!.click()
     }
 
     /** Reads the board-level TalkBack summary ("Board, R by C. Pairs connected: ..."). */
@@ -461,6 +521,21 @@ internal object PipesE2eHarness {
     }
 
     /**
+     * Checks enabled state on the control's clickable ancestor container (or [node] itself),
+     * because Material3 Button/IconButton exposes `enabled=false` on the clickable wrapper
+     * rather than the inner TextView or contentDescription child.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(6) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return cur.isEnabled
+        }
+        return true
+    }
+
+    /**
      * Reads the numeric value directly underneath a `GameInfoBox` title ("Level" or "Moves"),
      * keeping the two side-by-side boxes strictly separated by horizontal geometry.
      */
@@ -468,38 +543,59 @@ internal object PipesE2eHarness {
         device: UiDevice,
         title: String,
     ): String? {
-        val titleNode = device.findObject(By.text(title)) ?: return null
-        val tb = titleNode.visibleBounds
-        val maxDx = device.displayWidth / 4
-        val maxDy = device.displayHeight / 6
-        return device
-            .findObjects(By.text(NUMBER_PATTERN))
-            .filter { node ->
-                val nb = node.visibleBounds
-                val dy = nb.top - tb.bottom
-                abs(nb.centerX() - tb.centerX()) <= maxDx && dy in -12..maxDy
-            }.minByOrNull { node ->
-                val nb = node.visibleBounds
-                abs(nb.centerX() - tb.centerX()) + abs(nb.top - tb.bottom)
-            }?.text
+        repeat(3) {
+            try {
+                val titleNode = device.findObject(By.text(title)) ?: return null
+                val tb = titleNode.visibleBounds
+                val maxDx = device.displayWidth / 4
+                val maxDy = device.displayHeight / 6
+                return device
+                    .findObjects(By.text(NUMBER_PATTERN))
+                    .mapNotNull { node ->
+                        try {
+                            val nb = node.visibleBounds
+                            val text = node.text ?: return@mapNotNull null
+                            val dy = nb.top - tb.bottom
+                            if (abs(nb.centerX() - tb.centerX()) <= maxDx && dy in -12..maxDy) {
+                                (abs(nb.centerX() - tb.centerX()) + abs(nb.top - tb.bottom)) to text
+                            } else {
+                                null
+                            }
+                        } catch (_: StaleObjectException) {
+                            null
+                        }
+                    }.minByOrNull { it.first }
+                    ?.second
+            } catch (_: StaleObjectException) {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+                Thread.sleep(50L)
+            }
+        }
+        return null
     }
 
     /** Topmost `Back` icon button on screen (the TopAppBar navigation icon). */
-    fun findTopBarBackButton(device: UiDevice): UiObject2? =
-        device.findObjects(By.desc(BACK_DESC)).minByOrNull { it.visibleBounds.top }
+    fun findTopBarBackButton(device: UiDevice): UiObject2? {
+        val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        return device.findObjects(By.pkg(pkg).desc(BACK_DESC)).minByOrNull { it.visibleBounds.top }
+    }
 
     /** `LevelPickerBox`'s previous-level arrow, aligned horizontally with `Forward`. */
     fun findPrevLevelButton(device: UiDevice): UiObject2? {
-        val forward = device.findObject(By.desc(FORWARD_DESC)) ?: return null
+        val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        val forward = device.findObject(By.pkg(pkg).desc(FORWARD_DESC)) ?: return null
         val fb = forward.visibleBounds
         return device
-            .findObjects(By.desc(BACK_DESC))
+            .findObjects(By.pkg(pkg).desc(BACK_DESC))
             .filter { it.visibleBounds.left < fb.left }
             .minByOrNull { abs(it.visibleBounds.centerY() - fb.centerY()) }
     }
 
     /** `LevelPickerBox`'s next-level arrow (`Forward`). */
-    fun findNextLevelButton(device: UiDevice): UiObject2? = device.findObject(By.desc(FORWARD_DESC))
+    fun findNextLevelButton(device: UiDevice): UiObject2? {
+        val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+        return device.findObject(By.pkg(pkg).desc(FORWARD_DESC))
+    }
 
     /** Finds the confirm `Restart` button inside `RestartConfirmDialog` (same row as `Cancel`). */
     fun findDialogConfirmRestart(device: UiDevice): UiObject2? {
@@ -521,11 +617,24 @@ internal object PipesE2eHarness {
         timeoutMs: Long,
         condition: () -> Boolean,
     ): Boolean {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return true
+            uiAutomation.clearCache()
+            val met =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (met) return true
             Thread.sleep(POLL_MS)
         }
-        return condition()
+        uiAutomation.clearCache()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 }

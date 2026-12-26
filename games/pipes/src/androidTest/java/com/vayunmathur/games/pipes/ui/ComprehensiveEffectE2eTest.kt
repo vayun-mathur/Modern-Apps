@@ -31,7 +31,6 @@ import java.util.regex.Pattern
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun drawPipe_cellStateFlipsToPipe_undoFlipsBack() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -59,10 +58,11 @@ class ComprehensiveEffectE2eTest {
         val to = neighbour.visibleBounds
         device.swipe(from.centerX(), from.centerY(), to.centerX(), to.centerY(), SWIPE_STEPS)
 
-        val flipped = waitUntil(EFFECT_TIMEOUT_MS) {
-            val now = cellAt(device, neighbourRow, neighbourCol)?.contentDescription
-            now != null && now.contains(PIPE_MARK)
-        }
+        val flipped =
+            waitUntil(EFFECT_TIMEOUT_MS) {
+                val now = cellAt(device, neighbourRow, neighbourCol)?.contentDescription
+                now != null && now.contains(PIPE_MARK)
+            }
         assertTrue(
             "drawing from the dot changed no cell state; before=$neighbourDescBefore " +
                 "cells after=${cellDescriptions(device)}",
@@ -73,10 +73,11 @@ class ComprehensiveEffectE2eTest {
         val undo = device.wait(Until.findObject(By.text(BOARD_UNDO)), CONTENT_TIMEOUT_MS)
         assertNotNull("undo button never appeared on the board", undo)
         undo!!.click()
-        val reverted = waitUntil(EFFECT_TIMEOUT_MS) {
-            cellDescriptions(device) == cellsBefore ||
-                cellAt(device, neighbourRow, neighbourCol)?.contentDescription?.contains(EMPTY_MARK) == true
-        }
+        val reverted =
+            waitUntil(EFFECT_TIMEOUT_MS) {
+                cellDescriptions(device) == cellsBefore ||
+                    cellAt(device, neighbourRow, neighbourCol)?.contentDescription?.contains(EMPTY_MARK) == true
+            }
         assertTrue(
             "undo did not revert the drawn pipe; cells=${cellDescriptions(device)}",
             reverted,
@@ -119,13 +120,15 @@ class ComprehensiveEffectE2eTest {
         )
     }
 
-    private fun cells(device: UiDevice): List<UiObject2> =
-        device.findObjects(By.descStartsWith(CELL_DESC_PREFIX))
+    private fun cells(device: UiDevice): List<UiObject2> = device.findObjects(By.descStartsWith(CELL_DESC_PREFIX))
 
-    private fun cellDescriptions(device: UiDevice): List<String> =
-        cells(device).mapNotNull { it.contentDescription }
+    private fun cellDescriptions(device: UiDevice): List<String> = cells(device).mapNotNull { it.contentDescription }
 
-    private fun cellAt(device: UiDevice, row: Int, col: Int): UiObject2? =
+    private fun cellAt(
+        device: UiDevice,
+        row: Int,
+        col: Int,
+    ): UiObject2? =
         cells(device).firstOrNull { node ->
             val desc = node.contentDescription ?: return@firstOrNull false
             val (r, c) = rowCol(desc)
@@ -136,7 +139,11 @@ class ComprehensiveEffectE2eTest {
         cells(device).firstOrNull { it.contentDescription?.contains(DOT_MARK) == true }
 
     /** The first orthogonally adjacent empty cell of the dot at ([row], [col]), if any. */
-    private fun emptyNeighbour(device: UiDevice, row: Int, col: Int): UiObject2? {
+    private fun emptyNeighbour(
+        device: UiDevice,
+        row: Int,
+        col: Int,
+    ): UiObject2? {
         val all = cells(device)
         val byPos = all.associateBy { node -> rowCol(node.contentDescription!!) }
         for ((dr, dc) in NEIGHBOUR_OFFSETS) {
@@ -152,7 +159,10 @@ class ComprehensiveEffectE2eTest {
         return match.group(1)!!.toInt() to match.group(2)!!.toInt()
     }
 
-    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
@@ -166,11 +176,12 @@ class ComprehensiveEffectE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -211,9 +222,10 @@ class ComprehensiveEffectE2eTest {
         private val CELL_PATTERN: Pattern = Pattern.compile("Row (\\d+), column (\\d+)")
         private val NEIGHBOUR_OFFSETS = listOf(0 to 1, 1 to 0, 0 to -1, -1 to 0)
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

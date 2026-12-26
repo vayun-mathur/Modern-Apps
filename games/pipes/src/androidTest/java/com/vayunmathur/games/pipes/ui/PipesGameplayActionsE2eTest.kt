@@ -94,31 +94,39 @@ class PipesGameplayActionsE2eTest {
         )
         assertEquals("0", PipesE2eHarness.readInfoBoxNumber(device, BOARD_MOVES))
         assertEquals("1", PipesE2eHarness.readInfoBoxNumber(device, BOARD_LEVEL))
-        assertFalse("Undo should be disabled on fresh board", device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
-        assertFalse("Restart should be disabled on fresh board", device.findObject(By.text(BOARD_RESTART))!!.isEnabled)
+        assertFalse(
+            "Undo should be disabled on fresh board",
+            PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_UNDO))),
+        )
+        assertFalse(
+            "Restart should be disabled on fresh board",
+            PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_RESTART))),
+        )
 
         // Back to Level Select -> Back to Pack Select.
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(LEVEL_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(LEVEL_SELECT_TITLE), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(PACK_SELECT_TITLE), CONTENT_TIMEOUT_MS))
 
         // 6×6 pack -> Level 1 -> 6x6 grid with 4 pairs, 36 cells.
         PipesE2eHarness.openPack(device, PACK_6X6)
         PipesE2eHarness.openLevel(device, 1)
-        assertTrue(
-            "expected 6x6 board summary, got: ${PipesE2eHarness.boardSummary(device)}",
+        val matched6x6 =
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
                 PipesE2eHarness.boardSummary(device) ==
                     "Board, 6 by 6. Pairs connected: 0 of 4. Cells filled: 0 of 36."
-            },
+            }
+        assertTrue(
+            "expected 6x6 board summary, got: ${PipesE2eHarness.boardSummary(device)}",
+            matched6x6,
         )
 
         // Back to Pack Select -> scroll to Bridges custom topology pack -> Level 1 exposes bridge cell.
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(LEVEL_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(LEVEL_SELECT_TITLE), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(PACK_SELECT_TITLE), CONTENT_TIMEOUT_MS))
 
         PipesE2eHarness.openPack(device, PACK_BRIDGES)
         PipesE2eHarness.openLevel(device, 1)
@@ -148,7 +156,7 @@ class PipesGameplayActionsE2eTest {
         PipesE2eHarness.tapCell(device, 0, 1)
         PipesE2eHarness.tapCell(device, 0, 0)
         assertEquals("0", PipesE2eHarness.readInfoBoxNumber(device, BOARD_MOVES))
-        assertFalse(device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
+        assertFalse(PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_UNDO))))
         assertTrue(PipesE2eHarness.cellAt(device, 0, 0)!!.contentDescription!!.contains(EMPTY_MARK))
 
         // Move 1: draw pipe A along the left edge.
@@ -165,8 +173,8 @@ class PipesGameplayActionsE2eTest {
                     PipesE2eHarness.cellAt(device, 2, 0)?.contentDescription?.contains("${PIPE_MARK}A") == true
             },
         )
-        assertTrue(device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
-        assertTrue(device.findObject(By.text(BOARD_RESTART))!!.isEnabled)
+        assertTrue(PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_UNDO))))
+        assertTrue(PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_RESTART))))
 
         // Move 2: draw pipe B into (0,3) -> (1,3).
         PipesE2eHarness.drawStroke(
@@ -219,9 +227,11 @@ class PipesGameplayActionsE2eTest {
         assertTrue(
             "final undo did not reset board to 0 moves",
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
+                val undoBtn = device.findObject(By.text(BOARD_UNDO))
                 PipesE2eHarness.readInfoBoxNumber(device, BOARD_MOVES) == "0" &&
                     PipesE2eHarness.cellAt(device, 0, 0)?.contentDescription?.contains(EMPTY_MARK) == true &&
-                    device.findObject(By.text(BOARD_UNDO))?.isEnabled == false
+                    undoBtn != null &&
+                    !PipesE2eHarness.isControlEnabled(undoBtn)
             },
         )
         assertEquals(packageName, device.currentPackageName)
@@ -242,7 +252,7 @@ class PipesGameplayActionsE2eTest {
         assertTrue(
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
                 PipesE2eHarness.readInfoBoxNumber(device, BOARD_MOVES) == "1" &&
-                    device.findObject(By.text(BOARD_RESTART))?.isEnabled == true
+                    PipesE2eHarness.isControlEnabled(device.findObject(By.text(BOARD_RESTART)))
             },
         )
 
@@ -284,11 +294,15 @@ class PipesGameplayActionsE2eTest {
         assertTrue(
             "Confirm Restart did not clear the board",
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
+                val undoBtn = device.findObject(By.text(BOARD_UNDO))
+                val restartBtn = device.findObject(By.text(BOARD_RESTART))
                 device.findObject(By.text(RESTART_DIALOG_TITLE)) == null &&
                     PipesE2eHarness.readInfoBoxNumber(device, BOARD_MOVES) == "0" &&
                     PipesE2eHarness.cellAt(device, 0, 0)?.contentDescription?.contains(EMPTY_MARK) == true &&
-                    device.findObject(By.text(BOARD_UNDO))?.isEnabled == false &&
-                    device.findObject(By.text(BOARD_RESTART))?.isEnabled == false
+                    undoBtn != null &&
+                    !PipesE2eHarness.isControlEnabled(undoBtn) &&
+                    restartBtn != null &&
+                    !PipesE2eHarness.isControlEnabled(restartBtn)
             },
         )
         assertEquals(packageName, device.currentPackageName)
@@ -305,8 +319,8 @@ class PipesGameplayActionsE2eTest {
         val nextOnLevel1 = PipesE2eHarness.findNextLevelButton(device)
         assertNotNull("prev arrow missing", prevOnLevel1)
         assertNotNull("next arrow missing", nextOnLevel1)
-        assertFalse("prev arrow must be disabled on level 1", prevOnLevel1!!.isEnabled)
-        assertTrue("next arrow must be enabled on level 1", nextOnLevel1!!.isEnabled)
+        assertFalse("prev arrow must be disabled on level 1", PipesE2eHarness.isControlEnabled(prevOnLevel1))
+        assertTrue("next arrow must be enabled on level 1", PipesE2eHarness.isControlEnabled(nextOnLevel1))
 
         // Draw a stroke on Level 1.
         PipesE2eHarness.drawStroke(
@@ -321,7 +335,7 @@ class PipesGameplayActionsE2eTest {
         )
 
         // Step forward to Level 2 -> fresh 0-move board, prev arrow enabled.
-        nextOnLevel1.click()
+        nextOnLevel1!!.click()
         assertTrue(
             "Forward arrow did not open level 2",
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
@@ -331,10 +345,10 @@ class PipesGameplayActionsE2eTest {
         )
         val prevOnLevel2 = PipesE2eHarness.findPrevLevelButton(device)
         assertNotNull(prevOnLevel2)
-        assertTrue("prev arrow must be enabled on level 2", prevOnLevel2!!.isEnabled)
+        assertTrue("prev arrow must be enabled on level 2", PipesE2eHarness.isControlEnabled(prevOnLevel2))
 
         // Step back to Level 1 -> saved progress is restored automatically.
-        prevOnLevel2.click()
+        prevOnLevel2!!.click()
         assertTrue(
             "returning via prev arrow did not restore Level 1 progress",
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
@@ -427,8 +441,10 @@ class PipesGameplayActionsE2eTest {
         PipesE2eHarness.findNextLevelButton(device)!!.click()
         assertTrue(
             PipesE2eHarness.waitUntil(EFFECT_TIMEOUT_MS) {
+                val nextBtn = PipesE2eHarness.findNextLevelButton(device)
                 PipesE2eHarness.readInfoBoxNumber(device, BOARD_LEVEL) == "3" &&
-                    PipesE2eHarness.findNextLevelButton(device)?.isEnabled == false
+                    nextBtn != null &&
+                    !PipesE2eHarness.isControlEnabled(nextBtn)
             },
         )
 
@@ -445,19 +461,19 @@ class PipesGameplayActionsE2eTest {
         )
         assertNotNull(
             "Best 4 moves, par 3 readout missing",
-            device.wait(Until.findObject(By.desc("Best 4 moves, par 3")), CONTENT_TIMEOUT_MS),
+            PipesE2eHarness.waitObject(device, By.desc("Best 4 moves, par 3"), CONTENT_TIMEOUT_MS),
         )
-        val backToPacks = device.wait(Until.findObject(By.text(BOARD_BACK_TO_PACKS)), CONTENT_TIMEOUT_MS)
+        val backToPacks = PipesE2eHarness.waitObject(device, By.text(BOARD_BACK_TO_PACKS), CONTENT_TIMEOUT_MS)
         assertNotNull("Back to packs button missing on last level win", backToPacks)
         assertNull("Next Level must not appear on pack's last level", device.findObject(By.text(BOARD_NEXT_LEVEL)))
         assertNull("Undo must disappear after win", device.findObject(By.text(BOARD_UNDO)))
         assertNull("Restart must disappear after win", device.findObject(By.text(BOARD_RESTART)))
 
         // Tapping "Back to packs" returns straight to Pack Select with Portals updated to 1/3.
-        backToPacks!!.click()
+        PipesE2eHarness.waitObject(device, By.text(BOARD_BACK_TO_PACKS), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Back to packs did not return to Pack Select",
-            device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS),
+            PipesE2eHarness.waitObject(device, By.text(PACK_SELECT_TITLE), CONTENT_TIMEOUT_MS),
         )
         PipesE2eHarness.scrollToText(device, PACK_PORTALS)
         assertNotNull(
@@ -494,7 +510,7 @@ class PipesGameplayActionsE2eTest {
         )
         assertNotNull(
             "Best 3 moves, par 3 readout never appeared",
-            device.wait(Until.findObject(By.desc("Best 3 moves, par 3")), CONTENT_TIMEOUT_MS),
+            PipesE2eHarness.waitObject(device, By.desc("Best 3 moves, par 3"), CONTENT_TIMEOUT_MS),
         )
         val nextLevel = device.wait(Until.findObject(By.text(BOARD_NEXT_LEVEL)), CONTENT_TIMEOUT_MS)
         assertNotNull("Next Level button missing after solving Level 1", nextLevel)
@@ -519,23 +535,24 @@ class PipesGameplayActionsE2eTest {
         )
 
         // Back to Level Select: Level 1 carries the optimal-score accessibility badge.
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(LEVEL_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(LEVEL_SELECT_TITLE), CONTENT_TIMEOUT_MS))
         assertNotNull(
             "Level 1 optimal score badge missing on Level Select",
-            device.wait(Until.findObject(By.desc("Level 1, optimal score")), CONTENT_TIMEOUT_MS),
+            PipesE2eHarness.waitObject(device, By.desc("Level 1, optimal score"), CONTENT_TIMEOUT_MS),
         )
 
         // Back to Pack Select: 5×5 shows 1 of 30 completed.
-        PipesE2eHarness.findTopBarBackButton(device)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
+        PipesE2eHarness.clickTopBarBack(device)
+        assertNotNull(PipesE2eHarness.waitObject(device, By.text(PACK_SELECT_TITLE), CONTENT_TIMEOUT_MS))
         assertNotNull(
             "5×5 pack progress did not update to 1 of 30",
-            device.wait(Until.findObject(By.desc("1 of 30 levels completed")), CONTENT_TIMEOUT_MS),
+            PipesE2eHarness.waitObject(device, By.desc("1 of 30 levels completed"), CONTENT_TIMEOUT_MS),
         )
 
         // Open Game Center -> verify unlocked achievements and updated Pipe Master progress.
-        val badgesButton = device.wait(Until.findObject(By.desc(BADGES_DESC)), CONTENT_TIMEOUT_MS)
+        PipesE2eHarness.dismissAchievementToasts(device)
+        val badgesButton = PipesE2eHarness.waitObject(device, By.desc(BADGES_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("Game Center badges action missing from Pack Select top bar", badgesButton)
         badgesButton!!.click()
         assertNotNull(
@@ -551,7 +568,7 @@ class PipesGameplayActionsE2eTest {
         )
 
         // Back from Game Center returns to Pack Select.
-        device.wait(Until.findObject(By.desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.pkg(packageName).desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
         assertEquals(packageName, device.currentPackageName)
     }

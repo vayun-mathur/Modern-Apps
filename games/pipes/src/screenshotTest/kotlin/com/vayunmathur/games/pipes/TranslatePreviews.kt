@@ -98,7 +98,14 @@ class TranslatePreviews {
                             maxLevelIndex = 29,
                             gameState =
                                 stateWithPaths(
-                                    0 to listOf(CellPos(0, 0), CellPos(0, 1), CellPos(0, 2), CellPos(0, 3), CellPos(0, 4)),
+                                    0 to
+                                        listOf(
+                                            CellPos(0, 0),
+                                            CellPos(0, 1),
+                                            CellPos(0, 2),
+                                            CellPos(0, 3),
+                                            CellPos(0, 4),
+                                        ),
                                 ),
                             moves = 1,
                             canUndo = true,
@@ -127,8 +134,22 @@ class TranslatePreviews {
                             maxLevelIndex = 29,
                             gameState =
                                 stateWithPaths(
-                                    0 to listOf(CellPos(0, 0), CellPos(0, 1), CellPos(0, 2), CellPos(0, 3), CellPos(0, 4)),
-                                    1 to listOf(CellPos(4, 0), CellPos(4, 1), CellPos(4, 2), CellPos(4, 3), CellPos(4, 4)),
+                                    0 to
+                                        listOf(
+                                            CellPos(0, 0),
+                                            CellPos(0, 1),
+                                            CellPos(0, 2),
+                                            CellPos(0, 3),
+                                            CellPos(0, 4),
+                                        ),
+                                    1 to
+                                        listOf(
+                                            CellPos(4, 0),
+                                            CellPos(4, 1),
+                                            CellPos(4, 2),
+                                            CellPos(4, 3),
+                                            CellPos(4, 4),
+                                        ),
                                 ),
                             isLevelWon = true,
                             isCompleted = true,
@@ -161,8 +182,22 @@ class TranslatePreviews {
                             maxLevelIndex = 29,
                             gameState =
                                 stateWithPaths(
-                                    0 to listOf(CellPos(0, 0), CellPos(0, 1), CellPos(0, 2), CellPos(0, 3), CellPos(0, 4)),
-                                    1 to listOf(CellPos(4, 0), CellPos(4, 1), CellPos(4, 2), CellPos(4, 3), CellPos(4, 4)),
+                                    0 to
+                                        listOf(
+                                            CellPos(0, 0),
+                                            CellPos(0, 1),
+                                            CellPos(0, 2),
+                                            CellPos(0, 3),
+                                            CellPos(0, 4),
+                                        ),
+                                    1 to
+                                        listOf(
+                                            CellPos(4, 0),
+                                            CellPos(4, 1),
+                                            CellPos(4, 2),
+                                            CellPos(4, 3),
+                                            CellPos(4, 4),
+                                        ),
                                 ),
                             moves = 2,
                             canUndo = true,

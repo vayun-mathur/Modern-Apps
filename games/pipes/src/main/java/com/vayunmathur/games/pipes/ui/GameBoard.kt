@@ -3,6 +3,7 @@ package com.vayunmathur.games.pipes.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.systemGestureExclusion
@@ -77,155 +78,166 @@ fun GameBoard(
                 levelData.cells.size,
             )
 
-        Canvas(
+        // Place the board summary on the container wrapping Canvas + BoardCellSemantics rather than
+        // on Canvas itself: when per-cell overlay nodes tile 100% of the Canvas bounds (e.g. 6x6),
+        // Compose's accessibility sibling-occlusion check otherwise culls Canvas from TalkBack.
+        Box(
             modifier =
                 Modifier
                     .size(boardSize)
-                    .testTag(GAME_BOARD_TAG)
-                    // Strokes start at the board's edge cells, which on a full-width board sit in
-                    // the system back-gesture zone; claim the board so they draw instead of exiting.
-                    .systemGestureExclusion()
-                    .semantics { contentDescription = summary }
-                    .pointerInput(geometry, isLevelWon) {
-                        if (isLevelWon) return@pointerInput
-                        // One stroke per gesture, driven only by the first finger: a second finger
-                        // used to restart the stroke mid-drag (and re-snapshot undo); now it is ignored.
-                        awaitEachGesture {
-                            val down = awaitFirstDown()
-                            down.consume()
-                            val start = geometry.hitTest(down.position) ?: return@awaitEachGesture
-                            currentStartDraw(start)
-                            var last = down.position
-                            try {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id }
-                                    event.changes.forEach { it.consume() }
-                                    if (change == null || !change.pressed) break
-                                    // Walk every sample since the last event (batched historical
-                                    // points too), cell by cell, so fast strokes never skip cells.
-                                    for (p in change.historical.map { it.position } + change.position) {
-                                        geometry.cellsAlong(last, p).forEach { currentExtendPath(it) }
-                                        last = p
-                                    }
-                                }
-                            } finally {
-                                // Also on cancellation (the board resized mid-stroke): never leave a
-                                // stroke open in the ViewModel.
-                                currentCommitDraw()
-                            }
-                        }
-                    },
+                    .semantics { contentDescription = summary },
         ) {
-            for (cell in levelData.cells) {
-                val rect = cellRects[cell] ?: continue
-                if (isHex) {
-                    drawHexCell(rect.center, cellSizePx * 0.52f)
-                } else {
-                    drawEmptyCell(rect)
-                }
-            }
-
-            // Portal pads sit under any pipe.
-            for (portalCell in levelData.portals.keys) {
-                val rect = cellRects[portalCell] ?: continue
-                drawPortalRing(rect)
-            }
-
-            val displayPaths =
-                if (activeColor !=
-                    null
-                ) {
-                    gameState.paths + (activeColor to activePath)
-                } else {
-                    gameState.paths
-                }
-
-            val jumpExits = mutableListOf<Triple<CellPos, Direction, androidx.compose.ui.graphics.Color>>()
-            // Colour-blind mode letters every other inner cell of each pipe, not just the dots,
-            // so two similar colours can be told apart anywhere along their lines.
-            val pipeLabels = mutableListOf<Triple<Rect, Offset, Int>>()
-
-            for ((colorIndex, path) in displayPaths) {
-                if (path.isEmpty()) continue
-                val color = PIPE_COLORS[colorIndex.mod(PIPE_COLORS.size)]
-
-                for (i in path.indices) {
-                    val cell = path[i]
+            Canvas(
+                modifier =
+                    Modifier
+                        .size(boardSize)
+                        .testTag(GAME_BOARD_TAG)
+                        // Strokes start at the board's edge cells, which on a full-width board sit in
+                        // the system back-gesture zone; claim the board so they draw instead of exiting.
+                        .systemGestureExclusion()
+                        .pointerInput(geometry, isLevelWon) {
+                            if (isLevelWon) return@pointerInput
+                            // One stroke per gesture, driven only by the first finger: a second finger
+                            // used to restart the stroke mid-drag (and re-snapshot undo); now it is ignored.
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                val start = geometry.hitTest(down.position) ?: return@awaitEachGesture
+                                currentStartDraw(start)
+                                var last = down.position
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                        event.changes.forEach { it.consume() }
+                                        if (change == null || !change.pressed) break
+                                        // Walk every sample since the last event (batched historical
+                                        // points too), cell by cell, so fast strokes never skip cells.
+                                        for (p in change.historical.map { it.position } + change.position) {
+                                            geometry.cellsAlong(last, p).forEach { currentExtendPath(it) }
+                                            last = p
+                                        }
+                                    }
+                                } finally {
+                                    // Also on cancellation (the board resized mid-stroke): never leave a
+                                    // stroke open in the ViewModel.
+                                    currentCommitDraw()
+                                }
+                            }
+                        },
+            ) {
+                for (cell in levelData.cells) {
                     val rect = cellRects[cell] ?: continue
                     if (isHex) {
-                        val connections =
-                            buildSet {
-                                if (i > 0) hexDirOrNull(cellRects, cell, path[i - 1])?.let { add(it) }
-                                if (i < path.lastIndex) hexDirOrNull(cellRects, cell, path[i + 1])?.let { add(it) }
-                            }
-                        drawHexPipeSegment(rect.center, cellSizePx * 0.5f, connections, color)
-                        if (colorblind && i % 2 == 1 && i < path.lastIndex) {
-                            pipeLabels += Triple(rect, rect.center, colorIndex)
-                        }
+                        drawHexCell(rect.center, cellSizePx * 0.52f)
                     } else {
-                        val connections =
-                            buildSet {
-                                if (i > 0) stepOrJump(levelData, cell, path[i - 1], color, jumpExits)?.let { add(it) }
-                                if (i <
-                                    path.lastIndex
-                                ) {
-                                    stepOrJump(levelData, cell, path[i + 1], color, jumpExits)?.let { add(it) }
+                        drawEmptyCell(rect)
+                    }
+                }
+
+                // Portal pads sit under any pipe.
+                for (portalCell in levelData.portals.keys) {
+                    val rect = cellRects[portalCell] ?: continue
+                    drawPortalRing(rect)
+                }
+
+                val displayPaths =
+                    if (activeColor !=
+                        null
+                    ) {
+                        gameState.paths + (activeColor to activePath)
+                    } else {
+                        gameState.paths
+                    }
+
+                val jumpExits = mutableListOf<Triple<CellPos, Direction, androidx.compose.ui.graphics.Color>>()
+                // Colour-blind mode letters every other inner cell of each pipe, not just the dots,
+                // so two similar colours can be told apart anywhere along their lines.
+                val pipeLabels = mutableListOf<Triple<Rect, Offset, Int>>()
+
+                for ((colorIndex, path) in displayPaths) {
+                    if (path.isEmpty()) continue
+                    val color = PIPE_COLORS[colorIndex.mod(PIPE_COLORS.size)]
+
+                    for (i in path.indices) {
+                        val cell = path[i]
+                        val rect = cellRects[cell] ?: continue
+                        if (isHex) {
+                            val connections =
+                                buildSet {
+                                    if (i > 0) hexDirOrNull(cellRects, cell, path[i - 1])?.let { add(it) }
+                                    if (i < path.lastIndex) hexDirOrNull(cellRects, cell, path[i + 1])?.let { add(it) }
                                 }
+                            drawHexPipeSegment(rect.center, cellSizePx * 0.5f, connections, color)
+                            if (colorblind && i % 2 == 1 && i < path.lastIndex) {
+                                pipeLabels += Triple(rect, rect.center, colorIndex)
                             }
-                        drawPipeSegment(rect, connections, color)
-                        if (colorblind && i % 2 == 1 && i < path.lastIndex) {
-                            pipeLabels += Triple(rect, pipeLabelAnchor(rect, connections), colorIndex)
+                        } else {
+                            val connections =
+                                buildSet {
+                                    if (i > 0) {
+                                        stepOrJump(levelData, cell, path[i - 1], color, jumpExits)
+                                            ?.let { add(it) }
+                                    }
+                                    if (i < path.lastIndex) {
+                                        stepOrJump(levelData, cell, path[i + 1], color, jumpExits)
+                                            ?.let { add(it) }
+                                    }
+                                }
+                            drawPipeSegment(rect, connections, color)
+                            if (colorblind && i % 2 == 1 && i < path.lastIndex) {
+                                pipeLabels += Triple(rect, pipeLabelAnchor(rect, connections), colorIndex)
+                            }
                         }
                     }
                 }
-            }
 
-            // Wrap jumps: dot at the board edge the pipe exits through. Portal jumps get no
-            // marker — the ring above already explains the teleport.
-            for ((cell, side, color) in jumpExits) {
-                if (cell in levelData.portals) continue
-                val rect = cellRects[cell] ?: continue
-                drawWrapMarker(rect, side, color)
-            }
-
-            // Bridges: the second crosser humps over the first owner's pipe.
-            for (bridge in levelData.bridges) {
-                val rect = cellRects[bridge] ?: continue
-                val owner = gameState.cellOwner[bridge]
-                val over =
-                    displayPaths.entries
-                        .firstOrNull { (c, path) ->
-                            bridge in path && (owner == null || c != owner)
-                        }?.key
-                if (over != null) {
-                    drawBridgeHump(rect, PIPE_COLORS[over.mod(PIPE_COLORS.size)])
-                }
-            }
-
-            for ((rect, anchor, colorIndex) in pipeLabels) {
-                drawColorLabel(rect, colorIndex, labelPaint, center = anchor, textScale = PIPE_LABEL_SCALE)
-            }
-
-            for (ep in levelData.endpoints) {
-                val color = PIPE_COLORS[ep.colorIndex.mod(PIPE_COLORS.size)]
-                for (cell in ep.cells) {
+                // Wrap jumps: dot at the board edge the pipe exits through. Portal jumps get no
+                // marker — the ring above already explains the teleport.
+                for ((cell, side, color) in jumpExits) {
+                    if (cell in levelData.portals) continue
                     val rect = cellRects[cell] ?: continue
-                    drawEndpointBall(rect, color)
-                    if (colorblind) drawColorLabel(rect, ep.colorIndex, labelPaint)
+                    drawWrapMarker(rect, side, color)
+                }
+
+                // Bridges: the second crosser humps over the first owner's pipe.
+                for (bridge in levelData.bridges) {
+                    val rect = cellRects[bridge] ?: continue
+                    val owner = gameState.cellOwner[bridge]
+                    val over =
+                        displayPaths.entries
+                            .firstOrNull { (c, path) ->
+                                bridge in path && (owner == null || c != owner)
+                            }?.key
+                    if (over != null) {
+                        drawBridgeHump(rect, PIPE_COLORS[over.mod(PIPE_COLORS.size)])
+                    }
+                }
+
+                for ((rect, anchor, colorIndex) in pipeLabels) {
+                    drawColorLabel(rect, colorIndex, labelPaint, center = anchor, textScale = PIPE_LABEL_SCALE)
+                }
+
+                for (ep in levelData.endpoints) {
+                    val color = PIPE_COLORS[ep.colorIndex.mod(PIPE_COLORS.size)]
+                    for (cell in ep.cells) {
+                        val rect = cellRects[cell] ?: continue
+                        drawEndpointBall(rect, color)
+                        if (colorblind) drawColorLabel(rect, ep.colorIndex, labelPaint)
+                    }
                 }
             }
+            BoardCellSemantics(
+                geometry,
+                gameState,
+                boardSize,
+                activeColor = activeColor,
+                isLevelWon = isLevelWon,
+                onStartDraw = onStartDraw,
+                onExtendPath = onExtendPath,
+                onCommitDraw = onCommitDraw,
+            )
         }
-        BoardCellSemantics(
-            geometry,
-            gameState,
-            boardSize,
-            activeColor = activeColor,
-            isLevelWon = isLevelWon,
-            onStartDraw = onStartDraw,
-            onExtendPath = onExtendPath,
-            onCommitDraw = onCommitDraw,
-        )
     }
 }
 

@@ -192,7 +192,7 @@ class PipesDailyAndSettingsE2eTest {
         )
 
         // Navigate back, open a game board with colorblind labels enabled, draw a stroke, and return.
-        device.wait(Until.findObject(By.desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.pkg(packageName).desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
         PipesE2eHarness.openPack(device, PACK_5X5)
         PipesE2eHarness.openLevel(device, 1)
@@ -289,7 +289,7 @@ class PipesDailyAndSettingsE2eTest {
         )
 
         // Back returns to Pack Select.
-        device.wait(Until.findObject(By.desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.pkg(packageName).desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
         assertEquals(packageName, device.currentPackageName)
     }
@@ -314,7 +314,7 @@ class PipesDailyAndSettingsE2eTest {
             PipesE2eHarness.scrollToText(device, "0 / 50", maxSwipes = 4),
         )
 
-        device.wait(Until.findObject(By.desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.pkg(packageName).desc(BACK_DESC)), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(device.wait(Until.findObject(By.text(PACK_SELECT_TITLE)), CONTENT_TIMEOUT_MS))
         assertEquals(packageName, device.currentPackageName)
     }
