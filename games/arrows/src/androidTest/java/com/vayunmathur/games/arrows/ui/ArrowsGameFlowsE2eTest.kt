@@ -113,7 +113,13 @@ class ArrowsGameFlowsE2eTest {
                 device.findObject(By.text(ArrowsE2eHarness.RESTART_CONFIRM_TITLE)) == null
             },
         )
-        assertEquals("2 hearts left", ArrowsE2eHarness.heartsDescription(device))
+        assertTrue(
+            "hearts should remain at 2 after canceling Restart",
+            ArrowsE2eHarness.waitUntil(ArrowsE2eHarness.EFFECT_TIMEOUT_MS) {
+                ArrowsE2eHarness.dismissAchievementBanners(device)
+                ArrowsE2eHarness.heartsDescription(device) == "2 hearts left"
+            },
+        )
 
         // Confirm Restart restores all 3 hearts.
         requireNotNull(

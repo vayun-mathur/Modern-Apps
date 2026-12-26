@@ -191,9 +191,12 @@ class ArrowsDailyStatsSettingsE2eTest {
             "Next Level button must not appear on cleared Daily board",
             device.findObject(By.text(ArrowsE2eHarness.NEXT_LEVEL_BUTTON)),
         )
-        assertNotNull(
+        assertTrue(
             "Daily streak did not advance to 1 day streak after clearing today's board",
-            device.wait(Until.findObject(By.text("1 day streak")), ArrowsE2eHarness.CONTENT_TIMEOUT_MS),
+            ArrowsE2eHarness.waitUntil(ArrowsE2eHarness.CONTENT_TIMEOUT_MS) {
+                ArrowsE2eHarness.dismissAchievementBanners(device)
+                device.findObject(By.text("1 day streak")) != null
+            },
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -256,7 +259,11 @@ class ArrowsDailyStatsSettingsE2eTest {
         )
         val clearedNow = runBlocking { ArrowsDataStore(targetContext).boardsCleared.first() }
 
-        ArrowsE2eHarness.clickTopBarAction(device, ArrowsE2eHarness.BADGES_DESC)
+        ArrowsE2eHarness.clickTopBarAction(
+            device,
+            ArrowsE2eHarness.BADGES_DESC,
+            expected = By.text(ArrowsE2eHarness.GAME_CENTER_TITLE),
+        )
         assertNotNull(
             "Game Center screen did not reopen after clearing Level 3",
             device.wait(

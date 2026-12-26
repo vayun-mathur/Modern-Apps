@@ -123,6 +123,11 @@ class ArrowsDataStore(
         }
     }
 
+    /** Clears every persisted preference key back to its default value. */
+    suspend fun clearAll() {
+        editSafely { it.clear() }
+    }
+
     /** Records the outcome of a tap: which arrows have gone, and what the hearts stand at. */
     suspend fun saveProgress(
         removed: Set<Int>,

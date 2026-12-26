@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -110,6 +112,7 @@ internal object ArrowsE2eHarness {
     fun resetAppState(targetContext: Context) {
         runBlocking {
             val dataStore = ArrowsDataStore(targetContext)
+            dataStore.clearAll()
             dataStore.setGameMode(GameMode.CASUAL)
             dataStore.saveLevel(1)
             dataStore.resetBoard(daily = true)
@@ -259,17 +262,31 @@ internal object ArrowsE2eHarness {
     }
 
     fun arrowDescriptions(device: UiDevice): List<String> =
-        device.findObjects(By.descContains(ARROW_DESC_PREFIX)).mapNotNull { it.contentDescription }
+        device.findObjects(By.descContains(ARROW_DESC_PREFIX)).mapNotNull {
+            try {
+                it.contentDescription
+            } catch (_: StaleObjectException) {
+                null
+            }
+        }
 
     fun redirectorCount(device: UiDevice): Int = device.findObjects(By.desc(REDIRECTOR_DESC)).size
 
     fun heartsDescription(device: UiDevice): String? =
-        device.findObject(By.descContains(HEARTS_DESC_FRAGMENT))?.contentDescription
+        try {
+            device.findObject(By.descContains(HEARTS_DESC_FRAGMENT))?.contentDescription
+        } catch (_: StaleObjectException) {
+            null
+        }
 
     fun dismissAchievementBanners(device: UiDevice) {
         repeat(MAX_ACHIEVEMENT_BANNERS) {
             val banner = device.findObject(By.textContains(ACHIEVEMENT_UNLOCKED_TITLE)) ?: return
-            banner.click()
+            try {
+                banner.click()
+            } catch (_: StaleObjectException) {
+                // Banner exited on its own between find and click.
+            }
             waitUntil(SHORT_TIMEOUT_MS) {
                 device.findObject(By.textContains(ACHIEVEMENT_UNLOCKED_TITLE)) == null
             }
@@ -280,15 +297,30 @@ internal object ArrowsE2eHarness {
         device: UiDevice,
         currentTitlePrefix: String,
     ) {
-        dismissAchievementBanners(device)
-        val chooser =
-            requireNotNull(device.wait(Until.findObject(By.textStartsWith(currentTitlePrefix)), CONTENT_TIMEOUT_MS)) {
-                "mode chooser starting with '$currentTitlePrefix' never appeared"
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            dismissAchievementBanners(device)
+            if (device.findObject(By.text(MODE_LEVELS_LABEL)) != null) return
+            val chooser = device.wait(Until.findObject(By.textStartsWith(currentTitlePrefix)), SHORT_TIMEOUT_MS)
+            if (chooser != null) {
+                try {
+                    chooser.click()
+                } catch (_: StaleObjectException) {
+                    continue
+                }
+                if (waitUntil(SHORT_TIMEOUT_MS) {
+                        device.findObject(By.text(MODE_LEVELS_LABEL)) != null ||
+                            device.findObject(By.textContains(ACHIEVEMENT_UNLOCKED_TITLE)) != null
+                    } &&
+                    device.findObject(By.text(MODE_LEVELS_LABEL)) != null
+                ) {
+                    return
+                }
             }
-        chooser.click()
+        }
         assertNotNull(
             "mode menu never opened",
-            device.wait(Until.findObject(By.text(MODE_DAILY_LABEL)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.text(MODE_LEVELS_LABEL)), SHORT_TIMEOUT_MS),
         )
     }
 
@@ -308,12 +340,37 @@ internal object ArrowsE2eHarness {
     fun clickTopBarAction(
         device: UiDevice,
         contentDesc: String,
+        expected: BySelector? = null,
     ) {
-        dismissAchievementBanners(device)
-        val node =
-            device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc(contentDesc))), CONTENT_TIMEOUT_MS)
-                ?: device.wait(Until.findObject(By.desc(contentDesc)), CONTENT_TIMEOUT_MS)
-        requireNotNull(node) { "top-bar action '$contentDesc' never appeared" }.click()
+        val clickableAction = By.clickable(true).hasDescendant(By.desc(contentDesc))
+        if (expected == null) {
+            dismissAchievementBanners(device)
+            val node =
+                device.wait(Until.findObject(clickableAction), CONTENT_TIMEOUT_MS)
+                    ?: device.wait(Until.findObject(By.desc(contentDesc)), CONTENT_TIMEOUT_MS)
+            requireNotNull(node) { "top-bar action '$contentDesc' never appeared" }.click()
+            return
+        }
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            dismissAchievementBanners(device)
+            if (device.findObject(expected) != null) return
+            val node =
+                device.wait(Until.findObject(clickableAction), SHORT_TIMEOUT_MS)
+                    ?: device.findObject(By.desc(contentDesc))
+            if (node != null) {
+                try {
+                    node.click()
+                } catch (_: StaleObjectException) {
+                    continue
+                }
+                waitUntil(SHORT_TIMEOUT_MS) {
+                    device.findObject(expected) != null ||
+                        device.findObject(By.textContains(ACHIEVEMENT_UNLOCKED_TITLE)) != null
+                }
+                if (device.findObject(expected) != null) return
+            }
+        }
     }
 
     fun findSwitchRow(
@@ -402,10 +459,20 @@ internal object ArrowsE2eHarness {
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (condition()) return true
+            val matched =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (matched) return true
             Thread.sleep(POLL_MS)
         }
-        return condition()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     fun grantAllRequestedPermissions(
