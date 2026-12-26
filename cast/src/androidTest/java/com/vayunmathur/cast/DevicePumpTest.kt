@@ -58,23 +58,39 @@ class DevicePumpTest {
 
     @Test fun pumpWaitsForAv1CodecConfigThenFailsNamed() {
         runSuspend {
-        val (tvChannel, _) = channelPair()
-        ReceiverController.attachSurface(Surface(SurfaceTexture(0)))
-        ReceiverController.videoCodecConfig = null
-        val keys = SessionKeys.of(ByteArray(32) { 5 })
-        val config = StreamConfig(width = 320, height = 240, frameRate = 30f, bitRate = 100_000, audio = false, video = true, audioSsrc = 0, videoSsrc = 2222, videoCodec = VideoCodec.Av1)
-        val negotiation = Negotiation.of(config, StreamReady(0, 0, 4444), keys)
-        val start = System.currentTimeMillis()
-        // No codec config ever arrives: the pump must fail with MissingCodecConfig after its timeout,
-        // not sit on a black screen forever.
-        ReceiverController.pump(DatagramSocket(0), negotiation, config, tvChannel)
-        assertTrue("pump should time out waiting for codec config", System.currentTimeMillis() - start >= 4_000)
-        assertEquals(
-            com.vayunmathur.cast.platform.ReceiverFailure.MissingCodecConfig,
-            (ReceiverController.state.value.phase as? com.vayunmathur.cast.platform.ReceiverPhase.Failed)?.reason,
-        )
-        ReceiverController.detachSurface()
-        tvChannel.close()
+            val (tvChannel, _) = channelPair()
+            val socket = DatagramSocket(0)
+            try {
+                ReceiverController.attachSurface(Surface(SurfaceTexture(0)))
+                ReceiverController.videoCodecConfig = null
+                val keys = SessionKeys.of(ByteArray(32) { 5 })
+                val config = StreamConfig(
+                    width = 320,
+                    height = 240,
+                    frameRate = 30f,
+                    bitRate = 100_000,
+                    audio = false,
+                    video = true,
+                    audioSsrc = 0,
+                    videoSsrc = 2222,
+                    videoCodec = VideoCodec.Av1,
+                )
+                val negotiation = Negotiation.of(config, StreamReady(0, 0, 4444), keys)
+                val start = System.currentTimeMillis()
+                // No codec config ever arrives: the pump must fail with MissingCodecConfig after its timeout,
+                // not sit on a black screen forever.
+                ReceiverController.pump(socket, negotiation, config, tvChannel)
+                assertTrue("pump should time out waiting for codec config", System.currentTimeMillis() - start >= 4_000)
+                assertEquals(
+                    com.vayunmathur.cast.platform.ReceiverFailure.MissingCodecConfig,
+                    (ReceiverController.state.value.phase as? com.vayunmathur.cast.platform.ReceiverPhase.Failed)?.reason,
+                )
+            } finally {
+                ReceiverController.detachSurface()
+                ReceiverController.mutableState.value = com.vayunmathur.cast.platform.ReceiverUiState()
+                runCatching { socket.close() }
+                runCatching { tvChannel.close() }
+            }
         }
     }
 

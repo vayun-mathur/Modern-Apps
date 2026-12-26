@@ -39,7 +39,7 @@ internal const val DEVICE_STALE_MS = 45_000L
  *
  * Browse-only - nothing is advertised, because a phone is not itself castable. Retargeted from
  * `_googlecast._tcp` to [MACAST_SERVICE_TYPE] rather than rewritten, because the shape was the part
- * that was hard: the `callbackFlow` + `DiscoveryListener` pairing, `_devices.update {}` because resolve
+ * that was hard: the `callbackFlow` + `DiscoveryListener` pairing, `devicesMutable.update {}` because resolve
  * callbacks land on several threads, and above all [localNetworkBlocked] - on Android 16 a missing
  * `ACCESS_LOCAL_NETWORK` grant makes `discoverServices` throw `SecurityException`, and that is
  * otherwise indistinguishable from an empty network.
@@ -61,12 +61,12 @@ class CastDiscoveryManager(context: Context) {
     /** Monotonic clock for stale/resolve bookkeeping; replaced in tests. */
     internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
 
-    private val _devices = MutableStateFlow<List<CastDevice>>(emptyList())
-    val devices: StateFlow<List<CastDevice>> = _devices.asStateFlow()
+    internal val devicesMutable = MutableStateFlow<List<CastDevice>>(emptyList())
+    val devices: StateFlow<List<CastDevice>> = devicesMutable.asStateFlow()
 
     /** True when the platform refused the browse, not when the network is simply empty. */
-    private val _localNetworkBlocked = MutableStateFlow(false)
-    val localNetworkBlocked: StateFlow<Boolean> = _localNetworkBlocked.asStateFlow()
+    internal val localNetworkBlockedMutable = MutableStateFlow(false)
+    val localNetworkBlocked: StateFlow<Boolean> = localNetworkBlockedMutable.asStateFlow()
 
     private val resolveLock = Any()
     private val pendingResolves = HashMap<String, Long>()
@@ -97,7 +97,7 @@ class CastDiscoveryManager(context: Context) {
         var listener: NsdManager.DiscoveryListener? = null
         fun newListener(): NsdManager.DiscoveryListener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) {
-                _localNetworkBlocked.value = false
+                localNetworkBlockedMutable.value = false
             }
 
             override fun onServiceFound(service: NsdServiceInfo) {
@@ -115,7 +115,7 @@ class CastDiscoveryManager(context: Context) {
                             val device = toCastDevice(info) ?: return
                             noteSeen(device)
                             trySend(device)
-                            _devices.update { merge(prune(it), device) }
+                            devicesMutable.update { merge(prune(it), device) }
                         }
                     })
                 } catch (e: SecurityException) {
@@ -131,10 +131,10 @@ class CastDiscoveryManager(context: Context) {
                 val name = service.serviceName ?: return
                 synchronized(resolveLock) {
                     pendingResolves.remove(name)
-                    val lost = _devices.value.firstOrNull { it.instanceName == name }
+                    val lost = devicesMutable.value.firstOrNull { it.instanceName == name }
                     if (lost != null) lastSeen.remove(lost.id)
                 }
-                _devices.update { devices -> devices.filterNot { it.instanceName == name } }
+                devicesMutable.update { devices -> devices.filterNot { it.instanceName == name } }
             }
 
             override fun onDiscoveryStopped(serviceType: String) = Unit
@@ -163,7 +163,7 @@ class CastDiscoveryManager(context: Context) {
                 closed = true
                 listener = null
                 Log.error(TAG, "mDNS browse blocked - ACCESS_LOCAL_NETWORK not granted", e)
-                _localNetworkBlocked.value = true
+                localNetworkBlockedMutable.value = true
                 close()
                 false
             } catch (e: IllegalArgumentException) {
@@ -264,7 +264,7 @@ class CastDiscoveryManager(context: Context) {
     /** Drop devices not re-resolved within [DEVICE_STALE_MS]; returns the survivors. */
     internal fun pruneStale(now: Long = clock()): List<CastDevice> {
         var survivors: List<CastDevice> = emptyList()
-        _devices.update { current ->
+        devicesMutable.update { current ->
             synchronized(resolveLock) {
                 val kept = current.filter { device ->
                     val seen = lastSeen[device.id]
@@ -296,7 +296,7 @@ class CastDiscoveryManager(context: Context) {
             pendingResolves.clear()
             lastSeen.clear()
         }
-        _devices.value = emptyList()
+        devicesMutable.value = emptyList()
     }
 
     private fun textAttribute(info: NsdServiceInfo, key: String): String? =
