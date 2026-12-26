@@ -162,4 +162,52 @@
     <string name="retry">Retry</string>
     <!-- Pricing: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
+
+    <!-- ApnSetupCard: Expandable helper card title on the Purchase tab. Noun phrase. "title" here means a heading/title text, not a job title or title deed. -->
+    <string name="apn_setup_title">Connection &amp; APN setup</string>
+    <!-- ApnSetupCard: Subtitle under apn_setup_title. -->
+    <string name="apn_setup_subtitle">Manual APN values and connection tips</string>
+    <!-- ApnSetupCard: Brief instruction above the APN fields explaining where to enter them in Android settings. -->
+    <string name="apn_setup_intro">If data doesn\'t start automatically, add a new APN in Android SIM → Access Point Names:</string>
+    <!-- ApnSetupCard: Label for the Android APN "Name" field. Noun. -->
+    <string name="apn_field_name">Name</string>
+    <!-- ApnSetupCard: Label for the Android "APN" (Access Point Name) field. Keep APN uppercase. -->
+    <string name="apn_field_apn">APN</string>
+    <!-- ApnSetupCard: Label for the Android "APN type" field. Keep APN uppercase. -->
+    <string name="apn_field_type">APN type</string>
+    <!-- ApnSetupCard: Label for the Android "APN protocol" field. Keep APN uppercase. -->
+    <string name="apn_field_protocol">APN protocol</string>
+    <!-- ApnSetupCard: Label for the Android "APN roaming protocol" field. Keep APN uppercase. -->
+    <string name="apn_field_roaming_protocol">APN roaming protocol</string>
+    <!-- ApnSetupCard: Label for the Android "Network type" field. -->
+    <string name="apn_field_network_type">Network type</string>
+    <!-- ApnSetupCard: Button that launches Android's APN settings screen. Verb phrase. -->
+    <string name="apn_open_settings">Open APN settings</string>
+    <!-- ApnSetupCard: Heading above the connection troubleshooting tips. "title" here means a heading/title text, not a job title or title deed. -->
+    <string name="apn_tips_title">Connection tips</string>
+    <!-- ApnSetupCard: Connection tip advising the user to enable Data Roaming, select the eSIM for mobile data, and toggle Airplane mode or restart if needed. -->
+    <string name="apn_tip_roaming">Turn on Data Roaming for the eSIM and set it as your mobile data SIM. Restart or toggle Airplane mode if needed.</string>
+    <!-- ApnSetupCard: Connection tip advising the user to keep enough credit for 1 GB for the country they are in. GB is gigabyte, do not translate the unit abbreviation. -->
+    <string name="apn_tip_credit">Keep at least enough credit for 1 GB for the country you\'re in so data stays active smoothly.</string>
+    <!-- ApnSetupCard: Messenger confirmation after copying an APN field value. {field} is the field label, e.g. APN. -->
+    <string name="apn_value_copied"><xliff:g id="field" example="APN">%1$s</xliff:g> copied</string>
+    <!-- ApnSetupCard: Messenger error when an APN field value could not be copied to the clipboard. -->
+    <string name="apn_copy_failed">Couldn\'t copy value.</string>
+    <!-- ApnSetupCard: Messenger error when no Android APN, roaming, or wireless settings screen could be opened. -->
+    <string name="apn_settings_unavailable">Couldn\'t open APN settings.</string>
+    <!-- ApnSetupCard: Accessibility label for the copy control on an APN field row. {field} is the field label, e.g. APN. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="apn_copy_field">Copy <xliff:g id="field" example="APN">%1$s</xliff:g></string>
+    <!-- ApnSetupCard: Accessibility state description when the Connection & APN setup card is expanded. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="apn_setup_expanded">Expanded</string>
+    <!-- ApnSetupCard: Accessibility state description when the Connection & APN setup card is collapsed. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="apn_setup_collapsed">Collapsed</string>
+    <!-- ApnSetupCard: Accessibility action label to expand the Connection & APN setup card. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="apn_setup_expand">Show connection setup</string>
+    <!-- ApnSetupCard: Accessibility action label to collapse the Connection & APN setup card. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="apn_setup_collapse">Hide connection setup</string>
 </resources>

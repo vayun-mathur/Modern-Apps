@@ -369,6 +369,35 @@ class TranslatePreviews {
     }
 
     @PreviewTest
+    @Preview(name = "98b-apn-setup", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98bApnSetup() {
+        DynamicTheme(darkTheme = true) {
+            val expandedLabel = stringResource(R.string.apn_setup_expanded)
+            val collapsedLabel = stringResource(R.string.apn_setup_collapsed)
+            val expandAction = stringResource(R.string.apn_setup_expand)
+            val collapseAction = stringResource(R.string.apn_setup_collapse)
+            AppScaffold(title = stringResource(R.string.purchase_title)) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(Modifier.semantics { contentDescription = expandedLabel }) {
+                        Box(Modifier.semantics { contentDescription = collapseAction }) {
+                            ApnSetupCard(initialExpanded = true)
+                        }
+                    }
+                    Box(Modifier.semantics { contentDescription = collapsedLabel }) {
+                        Box(Modifier.semantics { contentDescription = expandAction }) {
+                            ApnSetupCard(initialExpanded = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "99a-payment-snackbars", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview99aPaymentSnackbars() {
@@ -409,6 +438,23 @@ class TranslatePreviews {
                         stringResource(R.string.invalid_sim_id),
                         stringResource(R.string.sim_id_not_found),
                         stringResource(R.string.esim_already_on_phone),
+                    ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99c-apn-snackbars", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99cApnSnackbars() {
+        DynamicTheme(darkTheme = true) {
+            HomeWithSnackbars(
+                state = EsimUiState(statusLoaded = true, simId = "demo", profile = demoProfile),
+                messages =
+                    listOf(
+                        stringResource(R.string.apn_value_copied, stringResource(R.string.apn_field_apn)),
+                        stringResource(R.string.apn_copy_failed),
+                        stringResource(R.string.apn_settings_unavailable),
                     ),
             )
         }

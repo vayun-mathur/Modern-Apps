@@ -17,7 +17,8 @@ _Install: ./install globalesim (dev by default)._
 - Anonymous account (client-minted UUIDv4, no PII). The account id is the only credential and is shown as the "SIM ID": Copy SIM ID on the old phone (sensitive clipboard), Claim on a phone without an eSIM
 - Rate catalog (server-scaled to the wallet's face value), Stripe card and NOWPayments crypto (+5%) top-ups, $10–$20 first purchase / $5–$20 refills
 - One-tap install via the standard `https://esimsetup.android.com/esim_qrcode_provisioning?carddata=LPA:1$<smdp>$<code>` link (unpinned `ACTION_VIEW`, raw carddata validated against whitespace/control/query-injection characters and guarded against `ActivityNotFoundException` / `SecurityException`)
-**Architecture / data-flow:** `ui/` screens → `platform/EsimViewModel` (single `EsimUiState`) → `network/EsimApi` (own `/esim/v1/*` on api.maproj.org, `TrustBundle.FIRST_PARTY`) with pure `domain/QuoteMath`, `domain/CheckoutUrls`, `domain/EsimActivationCode`, and `data/GlobalEsimPrefs` (sole preferences owner for the `esim_account` DataStore and Stripe key cache, with corruption recovery). The reseller vendor is server-only (`location_share_server/src/handlers/esim*.rs`) and never named here.
+- Expandable Connection & APN setup helper on Purchase showing the exact manual APN fields (`Globaldata` / `globaldata` / `default, supl, ia, xcap` / `IPv4/IPv6` / `unspecified`) with 1-tap copy actions, a 1-tap Open APN settings button (`Settings.ACTION_APN_SETTINGS` → `ACTION_DATA_ROAMING_SETTINGS` → `ACTION_WIRELESS_SETTINGS` fallback), and Data Roaming + 1 GB credit tips
+**Architecture / data-flow:** `ui/` screens → `platform/EsimViewModel` (single `EsimUiState`) → `network/EsimApi` (own `/esim/v1/*` on api.maproj.org, `TrustBundle.FIRST_PARTY`) with pure `domain/QuoteMath`, `domain/CheckoutUrls`, `domain/EsimActivationCode`, `domain/ApnConfig`, and `data/GlobalEsimPrefs` (sole preferences owner for the `esim_account` DataStore and Stripe key cache, with corruption recovery). The reseller vendor is server-only (`location_share_server/src/handlers/esim*.rs`) and never named here.
 **Entry points + reading order:** `Route.Loading` (startup hold via `rememberLoadingNavBackStack` + `TabbedPagerScaffold(..., loadingRoute = Route.Loading)` until `EsimViewModel.hasLoaded` flips true after initial `GlobalEsimPrefs` load) → `Route.Purchase` / `Route.Pricing` (sibling tab routes) → `MainActivity.kt` → `Navigation.kt` → `platform/EsimViewModel.kt` → `network/EsimApi.kt`.
 **Adaptive layouts & security:**
 - `HomeScreen` constrains content with `DesktopMaxWidthContainer` on compact/medium windows and switches to a two-column layout (`960dp` max width) on expanded tablet/desktop windows. `PricingScreen` renders a single-column `LazyListScaffold` on phones and an adaptive multi-column `LazyVerticalGrid` (`280dp` minimum cell) on medium/expanded windows. `CardPaymentSheet` caps form width at `560dp`.
@@ -45,15 +46,18 @@ _Install: ./install globalesim (dev by default)._
 - com/vayunmathur/globalesim/domain/CardValidation.kt — pure PAN/expiry/CVC validation (`ValidCard` redacts `toString()`)
 - com/vayunmathur/globalesim/domain/CheckoutUrls.kt — HTTPS upgrade and web-URL validation (`sanitizeCheckoutUrl`)
 - com/vayunmathur/globalesim/domain/EsimActivationCode.kt — SGP.22 LPA code normalization and character validation
+- com/vayunmathur/globalesim/domain/ApnConfig.kt — canonical manual APN field keys and exact values
 ### network/ — storefront API client
 - com/vayunmathur/globalesim/network/EsimApi.kt — BASE_URL + url(path) + NetworkClient calls
 - com/vayunmathur/globalesim/network/EsimDtos.kt — generic DTOs only, no vendor strings, sensitive fields redacted in `toString()`
 ### platform/ — ViewModel & launchers
 - com/vayunmathur/globalesim/platform/EsimViewModel.kt
 - com/vayunmathur/globalesim/platform/CheckoutLauncher.kt — validated HTTPS checkout launch guarded against ActivityNotFoundException/SecurityException
+- com/vayunmathur/globalesim/platform/ApnSettingsLauncher.kt — launches Android APN settings with Data Roaming and Wireless settings fallbacks
 ### ui/ — one public @Composable per file
 - com/vayunmathur/globalesim/ui/GlobalEsimLoadingScreen.kt — startup `Route.Loading` screen keeping the Purchase top app bar inside `AppScaffold(isRefreshing = true, refreshEnabled = false)` over a clean empty body
-- com/vayunmathur/globalesim/ui/HomeScreen.kt — Purchase tab (adaptive single/two-column layout, balance, top-up, install, Copy SIM ID / Claim)
+- com/vayunmathur/globalesim/ui/HomeScreen.kt — Purchase tab (adaptive single/two-column layout, balance, top-up, install, Copy SIM ID / Claim, Connection & APN setup helper)
+- com/vayunmathur/globalesim/ui/ApnSetupCard.kt — expandable Connection & APN setup helper (exact 6 APN fields with 1-tap copy actions, Open APN settings launcher, Data Roaming + 1 GB credit tips)
 - com/vayunmathur/globalesim/ui/ProfileStatusCard.kt — status card for setup terms, provisioning progress, and live balance summary
 - com/vayunmathur/globalesim/ui/PricingScreen.kt — Pricing tab (searchable rate catalog: phone list + medium/expanded adaptive grid with pull-to-refresh)
 - com/vayunmathur/globalesim/ui/CountryRateCard.kt — expandable per-country rate and carrier breakdown card

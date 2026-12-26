@@ -144,6 +144,7 @@ fun HomeScreen(
                                         onCopySimId = onCopySimId,
                                     )
                                 }
+                                ApnSetupCard(modifier = Modifier.padding(top = 12.dp))
                             }
                             Column(Modifier.weight(1f)) {
                                 PurchaseActionsSection(
@@ -174,6 +175,7 @@ fun HomeScreen(
                                 onCopySimId = onCopySimId,
                             )
                         }
+                        ApnSetupCard(modifier = Modifier.padding(top = 12.dp))
                     }
                 }
             }
