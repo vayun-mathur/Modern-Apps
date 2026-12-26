@@ -11,10 +11,12 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -30,6 +32,19 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EffectJourneyTest {
+    @Before
+    fun setUp() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        NonogramE2eHarness.finishAllActivities(instrumentation)
+        NonogramE2eHarness.resetAppState(instrumentation.targetContext)
+    }
+
+    @After
+    fun tearDown() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        NonogramE2eHarness.finishAllActivities(instrumentation)
+        NonogramE2eHarness.resetAppState(instrumentation.targetContext)
+    }
 
     @Test
     fun fillCell_crossCell_cellStatesChange() {
@@ -83,14 +98,14 @@ class EffectJourneyTest {
         return null
     }
 
-    private fun stateOf(instrumentation: android.app.Instrumentation, descPrefix: String): String? {
+    private fun stateOf(instrumentation: android.app.Instrumentation, exactDesc: String): String? {
         val rootNode = instrumentation.uiAutomation.rootInActiveWindow ?: return null
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(rootNode)
         while (queue.isNotEmpty()) {
             val node = queue.removeFirst()
             val desc = node.contentDescription?.toString()
-            if (desc != null && desc.startsWith(descPrefix)) return node.stateDescription?.toString()
+            if (desc == exactDesc) return node.stateDescription?.toString()
             for (i in 0 until node.childCount) node.getChild(i)?.let { queue.add(it) }
         }
         return null

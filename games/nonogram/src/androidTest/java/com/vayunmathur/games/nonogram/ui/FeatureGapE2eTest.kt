@@ -9,9 +9,11 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,6 +36,19 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    @Before
+    fun setUp() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        NonogramE2eHarness.finishAllActivities(instrumentation)
+        NonogramE2eHarness.resetAppState(instrumentation.targetContext)
+    }
+
+    @After
+    fun tearDown() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        NonogramE2eHarness.finishAllActivities(instrumentation)
+        NonogramE2eHarness.resetAppState(instrumentation.targetContext)
+    }
 
     @Test
     fun dailyReminderDialog_toggle_isPresentAndTappable_checkedStateNotObservable() {
