@@ -5,14 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.library.network.SimpleResponse
 import com.vayunmathur.taxi.data.LatLng
@@ -254,11 +255,30 @@ class TaxiE2eRule : TestWatcher() {
         )
     }
 
+    private fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    private fun pollObject(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = pollObject(By.text(text), timeoutMs)
         assertNotNull("expected text never appeared: '$text'", obj)
         return obj!!
     }
@@ -267,7 +287,7 @@ class TaxiE2eRule : TestWatcher() {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = pollObject(By.textContains(substring), timeoutMs)
         assertNotNull("expected substring never appeared: '$substring'", obj)
         return obj!!
     }
@@ -276,7 +296,7 @@ class TaxiE2eRule : TestWatcher() {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = pollObject(By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("expected contentDescription never appeared: '$desc'", obj)
         return obj!!
     }
@@ -285,7 +305,17 @@ class TaxiE2eRule : TestWatcher() {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(By.text(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var gone = false
+        while (true) {
+            clearA11yCache()
+            if (device.findObject(By.text(text)) == null) {
+                gone = true
+                break
+            }
+            if (SystemClock.uptimeMillis() >= deadline) break
+            SystemClock.sleep(POLL_MS)
+        }
         assertTrue("expected text to disappear: '$text'", gone)
     }
 
@@ -296,9 +326,11 @@ class TaxiE2eRule : TestWatcher() {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (predicate()) return
             SystemClock.sleep(POLL_MS)
         }
+        clearA11yCache()
         assertTrue(message, predicate())
     }
 
