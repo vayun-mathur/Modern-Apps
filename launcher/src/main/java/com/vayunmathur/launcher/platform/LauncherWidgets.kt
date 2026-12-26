@@ -67,12 +67,15 @@ internal fun LauncherViewModel.loadWidgetPicker() {
                 .map { (appLabel, entries) -> WidgetGroup(appLabel, entries.sortedBy { it.label }) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.appLabel })
         }
-        widgetPickerState.value = widgetPickerState.value.copy(loading = false)
-        applyWidgetQuery(widgetPickerState.value.query, groups)
+        applyWidgetQuery(widgetPickerState.value.query, groups, loading = false)
     }
 }
 
-internal fun LauncherViewModel.applyWidgetQuery(query: String, source: List<WidgetGroup>? = null) {
+internal fun LauncherViewModel.applyWidgetQuery(
+    query: String,
+    source: List<WidgetGroup>? = null,
+    loading: Boolean? = null,
+) {
     if (source != null) allWidgetGroups = source
     val trimmed = query.trim()
     val filtered = if (trimmed.isEmpty()) {
@@ -84,7 +87,11 @@ internal fun LauncherViewModel.applyWidgetQuery(query: String, source: List<Widg
             if (matches.isEmpty()) null else group.copy(widgets = matches)
         }
     }
-    widgetPickerState.value = widgetPickerState.value.copy(query = query, groups = filtered)
+    widgetPickerState.value = widgetPickerState.value.copy(
+        query = query,
+        groups = filtered,
+        loading = loading ?: widgetPickerState.value.loading,
+    )
 }
 
 internal fun LauncherViewModel.addWidgetEntry(entry: WidgetEntry) {

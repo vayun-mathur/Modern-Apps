@@ -95,10 +95,9 @@ class FeatureGapE2eTest {
             "widget picker empty state did not appear",
             LauncherE2eHarness.waitText(device, "No matching widgets"),
         )
-        device.pressBack()
         assertTrue(
             "widget picker did not close on Back",
-            LauncherE2eHarness.waitTextGone(device, "No matching widgets"),
+            LauncherE2eHarness.dismissWithBack(device, By.text("No matching widgets")),
         )
 
         // 3. Workspace item long-press menu on removable app -> Uninstall -> Cancel dialog.

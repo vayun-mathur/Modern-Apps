@@ -151,14 +151,15 @@ class AppDrawerE2eTest {
         val width = device.displayWidth
         val height = device.displayHeight
 
-        // Scroll drawer list down and back up.
+        // Scroll drawer list down and gently back up (without flinging the drawer closed).
         device.swipe(width / 2, (height * 0.75).toInt(), width / 2, (height * 0.25).toInt(), 20)
         SystemClock.sleep(400L)
-        device.swipe(width / 2, (height * 0.30).toInt(), width / 2, (height * 0.75).toInt(), 20)
+        device.swipe(width / 2, (height * 0.42).toInt(), width / 2, (height * 0.58).toInt(), 35)
         SystemClock.sleep(400L)
 
-        // Scrub down the right-edge fast scroll strip (within right 58dp touch strip).
-        val stripX = width - 24
+        // Scrub down the right-edge fast scroll strip (inside the 58dp touch strip, clear of the
+        // 24dp Android edge-back gesture zone).
+        val stripX = width - 80
         device.swipe(stripX, (height * 0.25).toInt(), stripX, (height * 0.75).toInt(), 30)
         SystemClock.sleep(400L)
         device.swipe(stripX, (height * 0.75).toInt(), stripX, (height * 0.25).toInt(), 30)

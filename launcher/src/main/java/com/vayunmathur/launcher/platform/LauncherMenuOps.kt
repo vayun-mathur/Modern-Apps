@@ -13,6 +13,7 @@ import com.vayunmathur.launcher.domain.toRaw
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -171,38 +172,38 @@ internal fun LauncherViewModel.changeGridImpl(transform: (GridSpec) -> GridSpec)
 
 internal fun LauncherViewModel.setShowLabelsImpl(show: Boolean) {
     mutatedPrefKeys += KEY_SHOW_LABELS
-    settingsState.value = settingsState.value.copy(showLabels = show)
-    homeState.value = homeState.value.copy(showLabels = show)
-    drawerState.value = drawerState.value.copy(showLabels = show)
+    settingsState.update { it.copy(showLabels = show) }
+    homeState.update { it.copy(showLabels = show) }
+    drawerState.update { it.copy(showLabels = show) }
     viewModelScope.launch { ds.setBoolean(KEY_SHOW_LABELS, show) }
 }
 
 internal fun LauncherViewModel.setIconScaleImpl(scale: Float) {
     mutatedPrefKeys += KEY_ICON_SCALE
     val clamped = scale.coerceIn(LauncherViewModel.MIN_ICON_SCALE, LauncherViewModel.MAX_ICON_SCALE)
-    settingsState.value = settingsState.value.copy(iconScale = clamped)
-    homeState.value = homeState.value.copy(iconScale = clamped)
-    drawerState.value = drawerState.value.copy(iconScale = clamped)
+    settingsState.update { it.copy(iconScale = clamped) }
+    homeState.update { it.copy(iconScale = clamped) }
+    drawerState.update { it.copy(iconScale = clamped) }
     viewModelScope.launch { ds.setDouble(KEY_ICON_SCALE, clamped.toDouble()) }
 }
 
 internal fun LauncherViewModel.setDrawerListLayoutImpl(list: Boolean) {
     mutatedPrefKeys += KEY_DRAWER_LIST_LAYOUT
-    settingsState.value = settingsState.value.copy(drawerListLayout = list)
-    drawerState.value = drawerState.value.copy(listLayout = list)
+    settingsState.update { it.copy(drawerListLayout = list) }
+    drawerState.update { it.copy(listLayout = list) }
     viewModelScope.launch { ds.setBoolean(KEY_DRAWER_LIST_LAYOUT, list) }
 }
 
 internal fun LauncherViewModel.setDrawerTwoLineLabelsImpl(twoLine: Boolean) {
     mutatedPrefKeys += KEY_DRAWER_TWO_LINE
-    settingsState.value = settingsState.value.copy(drawerTwoLineLabels = twoLine)
-    drawerState.value = drawerState.value.copy(twoLineLabels = twoLine)
+    settingsState.update { it.copy(drawerTwoLineLabels = twoLine) }
+    drawerState.update { it.copy(twoLineLabels = twoLine) }
     viewModelScope.launch { ds.setBoolean(KEY_DRAWER_TWO_LINE, twoLine) }
 }
 
 internal fun LauncherViewModel.setAddAppsToHomeImpl(enabled: Boolean) {
     mutatedPrefKeys += KEY_ADD_APPS_TO_HOME
-    settingsState.value = settingsState.value.copy(addAppsToHome = enabled)
+    settingsState.update { it.copy(addAppsToHome = enabled) }
     viewModelScope.launch { ds.setBoolean(KEY_ADD_APPS_TO_HOME, enabled) }
 }
 

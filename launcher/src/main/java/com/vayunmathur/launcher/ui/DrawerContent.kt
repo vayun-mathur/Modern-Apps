@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -108,6 +109,14 @@ fun DrawerContent(
     val hasWork = !searching && state.apps.any { it.isWorkProfile }
     val work = hasWork && showWork
     val apps = if (hasWork) state.apps.filter { it.isWorkProfile == work } else state.apps
+
+    // Reset scroll position when the query or profile tab changes so clearing a search does not
+    // leave the keyed LazyVerticalGrid anchored partway down the full app list.
+    LaunchedEffect(state.query, work) {
+        if (gridState.firstVisibleItemIndex != 0 || gridState.firstVisibleItemScrollOffset != 0) {
+            gridState.scrollToItem(0)
+        }
+    }
 
     Box(
         modifier = modifier

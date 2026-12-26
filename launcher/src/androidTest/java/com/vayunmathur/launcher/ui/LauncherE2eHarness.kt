@@ -7,11 +7,13 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Process
 import android.os.SystemClock
 import android.os.UserManager
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -104,9 +106,13 @@ internal object LauncherE2eHarness {
         arrayOf(
             "appops set %s SCHEDULE_EXACT_ALARM allow",
             "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set %s GET_USAGE_STATS allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
         )
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation().uiAutomation.clearCache()
+        }
+    }
 
     fun instrumentation() = InstrumentationRegistry.getInstrumentation()
 
@@ -369,34 +375,51 @@ internal object LauncherE2eHarness {
         repeat(maxSwipes) {
             device.swipe(width / 2, (height * 0.78).toInt(), width / 2, (height * 0.25).toInt(), 20)
             SystemClock.sleep(300L)
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
         }
         // Try scrolling back up in case we started partway down.
         repeat(maxSwipes) {
             device.swipe(width / 2, (height * 0.28).toInt(), width / 2, (height * 0.80).toInt(), 20)
             SystemClock.sleep(300L)
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
         }
         return null
+    }
+
+    fun waitSelector(
+        device: UiDevice,
+        selector: BySelector,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
     }
 
     fun waitText(
         device: UiDevice,
         text: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeout)
+    ): UiObject2? = waitSelector(device, By.text(text), timeout)
 
     fun waitTextContains(
         device: UiDevice,
         part: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.textContains(part)), timeout)
+    ): UiObject2? = waitSelector(device, By.textContains(part), timeout)
 
     fun waitDesc(
         device: UiDevice,
         desc: String,
         timeout: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.desc(desc)), timeout)
+    ): UiObject2? = waitSelector(device, By.desc(desc), timeout)
 
     fun waitTextGone(
         device: UiDevice,
@@ -408,19 +431,50 @@ internal object LauncherE2eHarness {
         device: UiDevice,
         timeout: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2? =
-        waitDesc(device, SEARCH_PLACEHOLDER, timeout)
-            ?: device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), timeout)?.firstOrNull()
+        waitSelector(device, By.clazz(EDIT_TEXT_CLASS), timeout)
+            ?: waitDesc(device, SEARCH_PLACEHOLDER, timeout)
 
     fun setSearchQuery(
         device: UiDevice,
         query: String,
     ): Boolean {
+        if (query.isEmpty()) {
+            clearAccessibilityCache()
+            val clearButton =
+                device.findObject(By.clickable(true).hasDescendant(By.desc("Close")))
+                    ?: device.findObject(By.desc("Close"))
+            if (clearButton != null) {
+                clearButton.click()
+                SystemClock.sleep(400L)
+                return true
+            }
+        }
         val field = findSearchEditText(device) ?: return false
         field.click()
         SystemClock.sleep(200L)
-        field.setText(query)
+        if (query.isEmpty()) {
+            field.clear()
+        } else {
+            field.setText(query)
+        }
         SystemClock.sleep(400L)
         return true
+    }
+
+    /**
+     * Presses Back to dismiss a sheet or overlay. When a search field had focus, the first Back
+     * press may dismiss only the IME, so retries once if [goneSelector] is still present.
+     */
+    fun dismissWithBack(
+        device: UiDevice,
+        goneSelector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean {
+        repeat(2) {
+            device.pressBack()
+            if (waitUntil(timeoutMs) { !device.hasObject(goneSelector) }) return true
+        }
+        return false
     }
 
     /** Finds a SettingsSwitchRow node by its title text (merged toggleable semantics node). */
@@ -429,6 +483,7 @@ internal object LauncherE2eHarness {
         title: String,
     ): UiObject2? {
         scrollToText(device, title) ?: return null
+        clearAccessibilityCache()
         return device.findObject(By.checkable(true).hasDescendant(By.text(title)))
             ?: device.findObjects(By.checkable(true)).firstOrNull { node ->
                 node.text?.contains(title) == true || node.findObject(By.text(title)) != null
@@ -443,9 +498,11 @@ internal object LauncherE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (predicate()) return true
             SystemClock.sleep(stepMs)
         }
+        clearAccessibilityCache()
         return predicate()
     }
 }

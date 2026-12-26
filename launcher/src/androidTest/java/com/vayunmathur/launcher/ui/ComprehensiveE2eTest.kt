@@ -76,11 +76,10 @@ class ComprehensiveE2eTest {
             LauncherE2eHarness.waitText(device, targetApp.label, LauncherE2eHarness.QUICK_TIMEOUT_MS),
         )
 
-        // Close drawer via Back and confirm return to home workspace.
-        device.pressBack()
+        // Close drawer via Back (first Back may close IME after typing) and confirm return to home.
         assertTrue(
             "drawer did not dismiss on Back",
-            LauncherE2eHarness.waitTextGone(device, LauncherE2eHarness.SEARCH_PLACEHOLDER),
+            LauncherE2eHarness.dismissWithBack(device, By.clazz(LauncherE2eHarness.EDIT_TEXT_CLASS)),
         )
         assertNotNull(LauncherE2eHarness.waitText(device, targetApp.label))
 

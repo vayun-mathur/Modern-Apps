@@ -6,6 +6,8 @@
 
 package com.vayunmathur.library.ui
 
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,11 +22,17 @@ import androidx.compose.material3.FloatingActionButtonMenuItem as Material3Float
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 // --- Theme function (distinct from the MaterialTheme object alias) ---
 @Composable
@@ -134,14 +142,38 @@ fun ModalBottomSheet(
     sheetState: SheetState = rememberBottomSheetState(),
     containerColor: Color = BottomSheetDefaults.ContainerColor,
     content: @Composable ColumnScope.() -> Unit,
-) = androidx.compose.material3.ModalBottomSheet(
-    onDismissRequest = onDismissRequest, modifier = modifier, sheetState = sheetState,
-    containerColor = containerColor,
-    content = {
-        PreviewStringCapturePopupEffect()
-        content()
-    },
-)
+) {
+    val scope = rememberCoroutineScope()
+    val currentOnDismissRequest by rememberUpdatedState(onDismissRequest)
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        sheetState = sheetState,
+        containerColor = containerColor,
+        content = {
+            // Material3 1.5.0-beta01's ModalBottomSheetDialogLayout inherits the parent Activity's
+            // LocalNavigationEventDispatcherOwner instead of binding to the Dialog's own window, so
+            // Back presses on API 33+ land on the Dialog window with no active handler. Register
+            // directly on the Dialog view-tree OnBackPressedDispatcherOwner so Back dismisses.
+            val dialogView = LocalView.current
+            DisposableEffect(dialogView, sheetState) {
+                val owner = dialogView.findViewTreeOnBackPressedDispatcherOwner()
+                val callback =
+                    object : OnBackPressedCallback(true) {
+                        override fun handleOnBackPressed() {
+                            scope.launch { sheetState.hide() }.invokeOnCompletion {
+                                currentOnDismissRequest()
+                            }
+                        }
+                    }
+                owner?.onBackPressedDispatcher?.addCallback(callback)
+                onDispose { callback.remove() }
+            }
+            PreviewStringCapturePopupEffect()
+            content()
+        },
+    )
+}
 
 @Composable
 fun BottomSheetScaffold(

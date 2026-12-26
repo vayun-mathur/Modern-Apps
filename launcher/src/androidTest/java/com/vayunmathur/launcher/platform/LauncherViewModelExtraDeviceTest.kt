@@ -148,7 +148,7 @@ class LauncherViewModelExtraDeviceTest {
             vm.changeGridForSettings { it.copy(columns = 4, rows = 4) }
             val deadline = android.os.SystemClock.uptimeMillis() + 10000
             while (android.os.SystemClock.uptimeMillis() < deadline) {
-                if (vm.home.value.grid.columns == 4) break
+                if (vm.home.value.grid.columns == 4 && vm.settings.value.columns == 4) break
                 delay(100)
             }
             assertEquals(4, vm.home.value.grid.columns)

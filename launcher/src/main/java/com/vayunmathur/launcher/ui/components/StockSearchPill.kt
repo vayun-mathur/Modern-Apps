@@ -54,16 +54,10 @@ fun StockSearchPill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconSearch()
-        Box(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-            if (value.isEmpty()) {
-                Text(
-                    placeholder,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        Box(
+            modifier = Modifier.weight(1f).padding(start = 8.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -76,6 +70,15 @@ fun StockSearchPill(
                     .fillMaxWidth()
                     .semantics { contentDescription = placeholder },
             )
+            if (value.isEmpty()) {
+                Text(
+                    placeholder,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (value.isNotEmpty()) {
             IconButton(

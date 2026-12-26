@@ -98,11 +98,10 @@ class WidgetsAndSettingsE2eTest {
         assertTrue(LauncherE2eHarness.setSearchQuery(device, ""))
         assertTrue(LauncherE2eHarness.waitTextGone(device, "No matching widgets"))
 
-        // Cancel/dismiss widget picker via Back.
-        device.pressBack()
+        // Cancel/dismiss widget picker via Back (first Back may dismiss IME if still open).
         assertTrue(
             "widget picker sheet did not dismiss on Back",
-            LauncherE2eHarness.waitTextGone(device, "Widgets"),
+            LauncherE2eHarness.dismissWithBack(device, By.text("Widgets")),
         )
 
         // 2. Open widget picker from Home settings -> Widgets (verifies Settings pops & sheet opens).

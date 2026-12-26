@@ -18,6 +18,7 @@ import com.vayunmathur.library.util.DataStoreUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -88,6 +89,18 @@ internal fun LauncherViewModel.onAppsChangedImpl(stale: PackageKey?) {
         )
     }
     applyDrawerQuery(drawerState.value.query)
+    val currentSaved = savedItems
+    if (currentSaved.isNotEmpty()) {
+        viewModelScope.launch {
+            val next = withContext(Dispatchers.Default) { workspaceFromImpl(currentSaved) }
+            if (savedItems === currentSaved) {
+                homeState.value = homeState.value.copy(
+                    pages = next.first,
+                    hotseat = next.second,
+                )
+            }
+        }
+    }
     refreshWorkProfileImpl()
     seedIfEmptyImpl()
     reconcileNowImpl()
@@ -250,24 +263,46 @@ internal suspend fun LauncherViewModel.applyHydratedPreferencesImpl(
     snapshotProvider: suspend () -> DataStoreSnapshot = { ds.snapshot() },
 ) {
     val snap = snapshotProvider()
-    // Read current state after the snapshot read resumes so any in-session mutation
-    // recorded in mutatedPrefKeys while DataStore was reading from disk is preserved.
-    val c = settingsState.value
-    val themed = hydrateBool(snap, KEY_THEMED_ICONS, false, c.themedIcons)
-    applyPreferencesSnapshot(
-        columns = hydrateInt(snap, KEY_COLUMNS, c.columns),
-        rows = hydrateInt(snap, KEY_ROWS, c.rows),
-        hotseat = hydrateInt(snap, KEY_HOTSEAT, c.hotseatSlots),
-        showLabels = hydrateBool(snap, KEY_SHOW_LABELS, true, c.showLabels),
-        iconScale = hydrateIconScale(snap, c.iconScale),
-        drawerListLayout = hydrateBool(snap, KEY_DRAWER_LIST_LAYOUT, false, c.drawerListLayout),
-        drawerTwoLine = hydrateBool(snap, KEY_DRAWER_TWO_LINE, false, c.drawerTwoLineLabels),
-        addAppsToHome = hydrateBool(snap, KEY_ADD_APPS_TO_HOME, true, c.addAppsToHome),
-        notifDots = hydrateBool(snap, KEY_NOTIFICATION_DOTS, true, c.notificationDots),
-        granted = c.notificationListenerGranted,
-        themed = themed,
-    )
-    if (themed != c.themedIcons) {
+    var themedChanged = false
+    // Atomic CAS updates: check mutatedPrefKeys inside each update lambda so a concurrent
+    // in-session setter can never be overwritten between reading state and writing it back.
+    settingsState.update { c ->
+        val themed = hydrateBool(snap, KEY_THEMED_ICONS, false, c.themedIcons)
+        themedChanged = themed != c.themedIcons
+        c.copy(
+            columns = hydrateInt(snap, KEY_COLUMNS, c.columns),
+            rows = hydrateInt(snap, KEY_ROWS, c.rows),
+            hotseatSlots = hydrateInt(snap, KEY_HOTSEAT, c.hotseatSlots),
+            showLabels = hydrateBool(snap, KEY_SHOW_LABELS, true, c.showLabels),
+            iconScale = hydrateIconScale(snap, c.iconScale),
+            drawerListLayout = hydrateBool(snap, KEY_DRAWER_LIST_LAYOUT, false, c.drawerListLayout),
+            drawerTwoLineLabels = hydrateBool(snap, KEY_DRAWER_TWO_LINE, false, c.drawerTwoLineLabels),
+            addAppsToHome = hydrateBool(snap, KEY_ADD_APPS_TO_HOME, true, c.addAppsToHome),
+            notificationDots = hydrateBool(snap, KEY_NOTIFICATION_DOTS, true, c.notificationDots),
+            themedIcons = themed,
+        )
+    }
+    homeState.update { h ->
+        h.copy(
+            grid = GridSpec(
+                columns = hydrateInt(snap, KEY_COLUMNS, h.grid.columns),
+                rows = hydrateInt(snap, KEY_ROWS, h.grid.rows),
+                hotseatSlots = hydrateInt(snap, KEY_HOTSEAT, h.grid.hotseatSlots),
+            ),
+            showLabels = hydrateBool(snap, KEY_SHOW_LABELS, true, h.showLabels),
+            iconScale = hydrateIconScale(snap, h.iconScale),
+        )
+    }
+    drawerState.update { d ->
+        d.copy(
+            showLabels = hydrateBool(snap, KEY_SHOW_LABELS, true, d.showLabels),
+            iconScale = hydrateIconScale(snap, d.iconScale),
+            listLayout = hydrateBool(snap, KEY_DRAWER_LIST_LAYOUT, false, d.listLayout),
+            twoLineLabels = hydrateBool(snap, KEY_DRAWER_TWO_LINE, false, d.twoLineLabels),
+            columns = hydrateInt(snap, KEY_COLUMNS, d.columns),
+        )
+    }
+    if (themedChanged) {
         iconCache.clear()
         iconRevisionState.intValue += 1
     }

@@ -91,10 +91,46 @@ class TvHomeViewModelDeviceTest {
                 kotlinx.coroutines.delay(200)
             }
             assertEquals(true, v.home.value.showAddMenu)
-            val candidate =
+            var removedToMakeRoom = false
+            var candidate =
                 v.home.value.addCandidates
                     .firstOrNull()
                     ?.packageName
+            if (candidate == null) {
+                // Every installed app is already on the TV row on a clean emulator; remove the
+                // last tile first so the Add menu has a real candidate to pick back onto the row.
+                val victim =
+                    v.home.value.rowApps
+                        .lastOrNull()
+                        ?.packageName
+                assertEquals(true, victim != null)
+                v.removeTile(victim!!)
+                val removeDeadline = android.os.SystemClock.uptimeMillis() + 8000
+                while (android.os.SystemClock.uptimeMillis() < removeDeadline) {
+                    if (v.home.value.rowApps
+                            .none { it.packageName == victim }
+                    ) {
+                        break
+                    }
+                    kotlinx.coroutines.delay(200)
+                }
+                v.openAddMenu()
+                val reopenDeadline = android.os.SystemClock.uptimeMillis() + 8000
+                while (android.os.SystemClock.uptimeMillis() < reopenDeadline) {
+                    if (v.home.value.showAddMenu &&
+                        v.home.value.addCandidates
+                            .isNotEmpty()
+                    ) {
+                        break
+                    }
+                    kotlinx.coroutines.delay(200)
+                }
+                candidate =
+                    v.home.value.addCandidates
+                        .firstOrNull()
+                        ?.packageName
+                removedToMakeRoom = true
+            }
             assertEquals(true, candidate != null)
             v.pickAddCandidate(candidate!!)
             val deadline2 = android.os.SystemClock.uptimeMillis() + 10000
@@ -112,22 +148,24 @@ class TvHomeViewModelDeviceTest {
                 v.home.value.rowApps
                     .any { it.packageName == candidate },
             )
-            // Clean up: remove the added tile again.
-            v.removeTile(candidate)
-            val deadline3 = android.os.SystemClock.uptimeMillis() + 8000
-            while (android.os.SystemClock.uptimeMillis() < deadline3) {
-                if (v.home.value.rowApps
-                        .none { it.packageName == candidate }
-                ) {
-                    break
+            if (!removedToMakeRoom) {
+                // Clean up: remove the added tile again.
+                v.removeTile(candidate)
+                val deadline3 = android.os.SystemClock.uptimeMillis() + 8000
+                while (android.os.SystemClock.uptimeMillis() < deadline3) {
+                    if (v.home.value.rowApps
+                            .none { it.packageName == candidate }
+                    ) {
+                        break
+                    }
+                    kotlinx.coroutines.delay(200)
                 }
-                kotlinx.coroutines.delay(200)
+                assertEquals(
+                    true,
+                    v.home.value.rowApps
+                        .none { it.packageName == candidate },
+                )
             }
-            assertEquals(
-                true,
-                v.home.value.rowApps
-                    .none { it.packageName == candidate },
-            )
         }
 
     private suspend fun waitIdle(v: TvHomeViewModel) {
