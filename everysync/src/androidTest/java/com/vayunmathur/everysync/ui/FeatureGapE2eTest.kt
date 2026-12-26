@@ -79,14 +79,14 @@ class FeatureGapE2eTest {
 
             harness.scrollToText(ACTIVE_ACCOUNT)
             harness.waitText("Syncing…")
-            val activeSyncBtn = harness.waitDesc("Sync $ACTIVE_ACCOUNT")
+            val activeSyncBtn = harness.waitButtonByDesc("Sync $ACTIVE_ACCOUNT")
             assertFalse("sync button must be disabled while account is syncing", activeSyncBtn.isEnabled)
 
             // Finishing sync transitions the row out of Syncing… and re-enables the button.
             SyncStatus.finish(ACTIVE_ACCOUNT)
             assertTrue("Syncing… status never cleared", harness.waitGoneText("Syncing…"))
             harness.waitCondition("sync button re-enabled after finish") {
-                harness.device.findObject(By.desc("Sync $ACTIVE_ACCOUNT"))?.isEnabled == true
+                harness.findButtonByDesc("Sync $ACTIVE_ACCOUNT")?.isEnabled == true
             }
 
             // All four stable VaultSyncAbort error codes map to user-facing copy.

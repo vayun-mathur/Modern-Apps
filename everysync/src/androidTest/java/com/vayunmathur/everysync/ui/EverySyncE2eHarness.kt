@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -232,11 +234,28 @@ internal class EverySyncE2eHarness {
         }
     }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -245,7 +264,7 @@ internal class EverySyncE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
+        val obj = waitForObject(By.textContains(text), timeoutMs)
         assertNotNull("never appeared (contains): $text", obj)
         return obj!!
     }
@@ -254,15 +273,81 @@ internal class EverySyncE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitForObject(By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
+    }
+
+    fun findButtonByText(text: String): UiObject2? =
+        try {
+            clearAccessibilityCache()
+            val containers =
+                device.findObjects(By.pkg(packageName).clickable(true).hasDescendant(By.text(text))).orEmpty()
+            containers.minByOrNull { node ->
+                val b = node.visibleBounds
+                b.width().toLong() * b.height().toLong()
+            } ?: device.findObject(By.pkg(packageName).text(text).clickable(true))
+        } catch (_: StaleObjectException) {
+            null
+        }
+
+    fun waitButtonByText(
+        text: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findButtonByText(text)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        val label = waitText(text, CLICK_WAIT_MS)
+        return label.parent ?: label
+    }
+
+    fun findButtonByDesc(desc: String): UiObject2? =
+        try {
+            clearAccessibilityCache()
+            val containers =
+                device.findObjects(By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc))).orEmpty()
+            val innermost =
+                containers.minByOrNull { node ->
+                    val b = node.visibleBounds
+                    b.width().toLong() * b.height().toLong()
+                }
+            innermost
+                ?: device.findObject(By.pkg(packageName).desc(desc).clickable(true))
+                ?: device.findObject(By.pkg(packageName).desc(desc))?.let { labelled ->
+                    labelled.findObject(By.clickable(true)) ?: labelled
+                }
+        } catch (_: StaleObjectException) {
+            null
+        }
+
+    fun waitButtonByDesc(
+        desc: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findButtonByDesc(desc)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        return waitDesc(desc, CLICK_WAIT_MS)
     }
 
     fun waitGoneText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
-    ): Boolean = device.wait(Until.gone(By.text(text)), timeoutMs)
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (device.findObject(By.text(text)) == null) return true
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text)) == null
+    }
 
     fun waitAny(
         vararg texts: String,
@@ -270,6 +355,7 @@ internal class EverySyncE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (device.findObject(By.text(text)) != null) return text
             }
@@ -285,15 +371,17 @@ internal class EverySyncE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return
             SystemClock.sleep(POLL_MS)
         }
+        clearAccessibilityCache()
         assertTrue("condition never met: $description", condition())
     }
 
     fun clickText(text: String) {
         val obj = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), CLICK_WAIT_MS)
+        val clickable = waitForObject(By.pkg(packageName).clickable(true).hasDescendant(By.text(text)), CLICK_WAIT_MS)
         if (clickable != null) {
             clickable.click()
         } else {
@@ -304,7 +392,7 @@ internal class EverySyncE2eHarness {
     }
 
     fun clickDesc(desc: String) {
-        waitDesc(desc).click()
+        waitButtonByDesc(desc).click()
         SystemClock.sleep(SETTLE_MS)
     }
 
@@ -385,25 +473,49 @@ internal class EverySyncE2eHarness {
     }
 
     fun scrollToText(text: String): UiObject2 {
+        clearAccessibilityCache()
+        device.findObject(By.text(text))?.let { return it }
         repeat(MAX_SCROLLS) {
-            device.findObject(By.text(text))?.let { return it }
             swipeUp()
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+        }
+        repeat(MAX_SCROLLS) {
+            swipeDown()
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
         }
         return waitText(text, CLICK_WAIT_MS)
     }
 
     fun scrollToTextContains(text: String): UiObject2 {
+        clearAccessibilityCache()
+        device.findObject(By.textContains(text))?.let { return it }
         repeat(MAX_SCROLLS) {
-            device.findObject(By.textContains(text))?.let { return it }
             swipeUp()
+            clearAccessibilityCache()
+            device.findObject(By.textContains(text))?.let { return it }
+        }
+        repeat(MAX_SCROLLS) {
+            swipeDown()
+            clearAccessibilityCache()
+            device.findObject(By.textContains(text))?.let { return it }
         }
         return waitTextContains(text, CLICK_WAIT_MS)
     }
 
     fun scrollToDesc(desc: String): UiObject2 {
+        clearAccessibilityCache()
+        device.findObject(By.pkg(packageName).desc(desc))?.let { return it }
         repeat(MAX_SCROLLS) {
-            device.findObject(By.desc(desc))?.let { return it }
             swipeUp()
+            clearAccessibilityCache()
+            device.findObject(By.pkg(packageName).desc(desc))?.let { return it }
+        }
+        repeat(MAX_SCROLLS) {
+            swipeDown()
+            clearAccessibilityCache()
+            device.findObject(By.pkg(packageName).desc(desc))?.let { return it }
         }
         return waitDesc(desc, CLICK_WAIT_MS)
     }

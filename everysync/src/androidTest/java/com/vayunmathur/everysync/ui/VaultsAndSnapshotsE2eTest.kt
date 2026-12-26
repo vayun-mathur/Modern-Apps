@@ -63,8 +63,9 @@ class VaultsAndSnapshotsE2eTest {
         harness.waitText("No vaults yet")
 
         // Both create buttons are disabled while the new-vault title is blank.
-        val contactsBtnBefore = harness.scrollToText("Contacts vault")
-        val calendarBtnBefore = harness.waitText("Calendar vault")
+        harness.scrollToText("Contacts vault")
+        val contactsBtnBefore = harness.waitButtonByText("Contacts vault")
+        val calendarBtnBefore = harness.waitButtonByText("Calendar vault")
         assertFalse("Contacts vault button should be disabled when title is blank", contactsBtnBefore.isEnabled)
         assertFalse("Calendar vault button should be disabled when title is blank", calendarBtnBefore.isEnabled)
         assertNull(
@@ -75,7 +76,7 @@ class VaultsAndSnapshotsE2eTest {
         // Create a Contacts vault via the UI.
         harness.fillFieldBelow("Personal vaults", "Family Contacts")
         harness.waitCondition("Contacts vault button enabled") {
-            harness.device.findObject(By.text("Contacts vault"))?.isEnabled == true
+            harness.findButtonByText("Contacts vault")?.isEnabled == true
         }
         harness.clickText("Contacts vault")
 
@@ -93,7 +94,7 @@ class VaultsAndSnapshotsE2eTest {
         harness.scrollToText("Personal vaults")
         harness.fillFieldBelow("Personal vaults", "Work Calendar")
         harness.waitCondition("Calendar vault button enabled") {
-            harness.device.findObject(By.text("Calendar vault"))?.isEnabled == true
+            harness.findButtonByText("Calendar vault")?.isEnabled == true
         }
         harness.clickText("Calendar vault")
         harness.scrollToText("Work Calendar")
@@ -143,9 +144,11 @@ class VaultsAndSnapshotsE2eTest {
         harness.waitText("Share vault")
 
         // Send invite + Show safety code stay disabled while recipient is blank.
-        val sendInviteBlank = harness.scrollToText("Send invite")
+        harness.scrollToText("Send invite")
+        val sendInviteBlank = harness.waitButtonByText("Send invite")
         assertFalse("Send invite must be disabled for blank recipient", sendInviteBlank.isEnabled)
-        val safetyCodeBlank = harness.scrollToText("Show safety code")
+        harness.scrollToText("Show safety code")
+        val safetyCodeBlank = harness.waitButtonByText("Show safety code")
         assertFalse("Show safety code must be disabled for blank recipient", safetyCodeBlank.isEnabled)
 
         // Contacts vault offers owner, editor, and viewer roles.
@@ -157,7 +160,7 @@ class VaultsAndSnapshotsE2eTest {
         // Valid registered peer enables both safety code computation and invite sending.
         harness.fillFieldBelow("Invite by device ID.", EverySyncE2eHarness.PEER_DEVICE_ID)
         harness.waitCondition("Send invite enabled for non-blank recipient") {
-            harness.device.findObject(By.text("Send invite"))?.isEnabled == true
+            harness.findButtonByText("Send invite")?.isEnabled == true
         }
         harness.scrollToText("Show safety code")
         harness.clickText("Show safety code")
@@ -239,9 +242,16 @@ class VaultsAndSnapshotsE2eTest {
                 )
             assertTrue("failed to seed inbox join request", sent)
         }
-        harness.scrollToDesc("Refresh Team Contacts").click()
-        harness.waitCondition("inbox join request ingested") {
-            relay.channel("inbox:${harness.localDeviceId()}").isNotEmpty()
+        harness.scrollToDesc("Refresh Team Contacts")
+        harness.clickDesc("Refresh Team Contacts")
+        harness.waitCondition("inbox join request ingested into DataStore") {
+            runBlocking {
+                com.vayunmathur.library.util.DataStoreUtils
+                    .getInstance(harness.targetContext)
+                    .getStringAwait("everysync_requests:$REQUESTS_VAULT_ID")
+                    .orEmpty()
+                    .contains("Alice Peer")
+            }
         }
 
         // Re-open Share dialog: pulled request appears; Approve seals invite and updates Members.
