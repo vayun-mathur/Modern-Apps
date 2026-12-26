@@ -10,6 +10,7 @@ internal object WebHidJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebHidInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -61,7 +62,29 @@ internal object WebHidJs {
     return new DataView(bytes.buffer);
   }
 
+  var initSent = false;
+  var initScheduled = false;
+
+  function sendInit() {
+    if (initSent) return;
+    initSent = true;
+    try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
+  }
+
+  function scheduleInit() {
+    if (initSent || initScheduled) return;
+    initScheduled = true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(sendInit, 0);
+      }, { once: true });
+    } else {
+      setTimeout(sendInit, 0);
+    }
+  }
+
   function rpc(op, payload) {
+    initSent = true;
     return new Promise(function(resolve, reject) {
       var id = nextId++;
       pending.set(id, { resolve: resolve, reject: reject });
@@ -208,6 +231,11 @@ internal object WebHidJs {
   HID.prototype = Object.create(EventTarget.prototype);
   HID.prototype.constructor = HID;
 
+  HID.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'connect' || type === 'disconnect') scheduleInit();
+    return EventTarget.prototype.addEventListener.apply(this, arguments);
+  };
+
   ['connect', 'disconnect'].forEach(function(evName) {
     Object.defineProperty(HID.prototype, 'on' + evName, {
       get: function() { return this['_on' + evName]; },
@@ -295,8 +323,6 @@ internal object WebHidJs {
   window.HIDDevice = HIDDevice;
   window.HIDConnectionEvent = HIDConnectionEvent;
   window.HIDInputReportEvent = HIDInputReportEvent;
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }

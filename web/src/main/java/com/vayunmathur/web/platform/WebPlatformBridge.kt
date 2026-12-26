@@ -6,6 +6,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
@@ -27,6 +29,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.lang.ref.WeakReference
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
 
 private const val TAG = "WebPlatformBridge"
@@ -150,6 +154,9 @@ internal class WebPlatformBridge(
         ioDispatcher = ioDispatcher,
     )
 
+    private val navigationGeneration = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     @Volatile
     private var disposed = false
 
@@ -160,12 +167,14 @@ internal class WebPlatformBridge(
     private var eventSender: ((String) -> Unit)? = null
 
     private var activeClipboardConsent: CompletableDeferred<Boolean>? = null
+    private var attachedWebView: WeakReference<WebView>? = null
     private var scriptHandle: ScriptHandler? = null
     private var messageListenerInstalled = false
     private var documentStartInstalled = false
 
     fun attach(webView: WebView) {
         if (disposed) return
+        attachedWebView = WeakReference(webView)
         notificationsBridge.registerReceiver()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && !messageListenerInstalled) {
             runCatching {
@@ -185,6 +194,7 @@ internal class WebPlatformBridge(
         ) {
             runCatching {
                 scriptHandle?.remove()
+                scriptHandle = null
                 scriptHandle = WebViewCompat.addDocumentStartJavaScript(webView, WebPlatformJs.SCRIPT, setOf("*"))
                 documentStartInstalled = true
             }.onFailure { Log.status(TAG, "WebPlatform document-start script rejected", it) }
@@ -193,14 +203,13 @@ internal class WebPlatformBridge(
 
     fun onNavigationStarted(view: WebView?, url: String?) {
         if (disposed) return
+        navigationGeneration.incrementAndGet()
+        eventSender = null
+        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
+        currentOrigin = nextOrigin
         cancelClipboardConsent()
         wakeLockManager.releaseAllForOwner(sessionId)
         fsBridge.clearAll()
-        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
-        if (nextOrigin != currentOrigin) {
-            eventSender = null
-            currentOrigin = nextOrigin
-        }
         if (view != null && messageListenerInstalled && !documentStartInstalled && nextOrigin != null) {
             runCatching { view.evaluateJavascript(WebPlatformJs.SCRIPT, null) }
                 .onFailure { Log.status(TAG, "WebPlatform fallback injection failed", it) }
@@ -215,14 +224,21 @@ internal class WebPlatformBridge(
     fun dispose() {
         if (disposed) return
         disposed = true
+        navigationGeneration.incrementAndGet()
+        eventSender = null
         cancelClipboardConsent()
         wakeLockManager.releaseAllForOwner(sessionId)
         fsBridge.clearAll()
         notificationsBridge.dispose()
-        eventSender = null
         if (isPrivate) permissionStore.clearPrivateSession(sessionId)
         runCatching { scriptHandle?.remove() }
         scriptHandle = null
+        documentStartInstalled = false
+        if (messageListenerInstalled) {
+            removeWebMessageListenerSafely(attachedWebView?.get(), WebPlatformJs.CHANNEL_NAME)
+            messageListenerInstalled = false
+        }
+        attachedWebView = null
         scope.cancel()
     }
 
@@ -233,12 +249,16 @@ internal class WebPlatformBridge(
         replyProxy: JavaScriptReplyProxy,
     ) {
         val raw = message.data ?: return
-        val send: (String) -> Unit = { payload ->
-            if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-                runCatching { replyProxy.postMessage(payload) }
+        handleRawMessageInternal(raw, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                postWebMessageReplyOnMain(
+                    mainHandler = mainHandler,
+                    replyProxy = replyProxy,
+                    isStillValid = { !disposed && navigationGeneration.get() == gen },
+                    payload = payload,
+                )
             }
         }
-        handleRawMessage(raw, sourceOrigin, isMainFrame, send)
     }
 
     internal fun handleRawMessage(
@@ -247,22 +267,45 @@ internal class WebPlatformBridge(
         isMainFrame: Boolean,
         send: (String) -> Unit,
     ) {
+        handleRawMessageInternal(rawJson, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                if (!disposed && navigationGeneration.get() == gen) {
+                    send(payload)
+                }
+            }
+        }
+    }
+
+    private fun handleRawMessageInternal(
+        rawJson: String,
+        sourceOrigin: String,
+        isMainFrame: Boolean,
+        makeSend: (Int) -> (String) -> Unit,
+    ) {
         if (disposed) return
         val req = runCatching { json.decodeFromString<WebPlatformRpcRequest>(rawJson) }.getOrNull() ?: return
+        val initialGen = navigationGeneration.get()
+        val initialSend = makeSend(initialGen)
         if (!isMainFrame) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "Platform Web APIs are only available in top-level frames")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "Platform Web APIs are only available in top-level frames")
             return
         }
         val origin = WebUsbPolicy.normalizeWebUsbOrigin(sourceOrigin)
         if (origin == null) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "This Web API requires a secure context")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "This Web API requires a secure context")
             return
         }
-        if (currentOrigin != null && currentOrigin != origin) {
+        val gen = if (currentOrigin != null && currentOrigin != origin) {
+            val nextGen = navigationGeneration.incrementAndGet()
+            eventSender = null
             cancelClipboardConsent()
             wakeLockManager.releaseAllForOwner(sessionId)
             fsBridge.clearAll()
+            nextGen
+        } else {
+            initialGen
         }
+        val send = if (gen == initialGen) initialSend else makeSend(gen)
         currentOrigin = origin
         eventSender = send
 

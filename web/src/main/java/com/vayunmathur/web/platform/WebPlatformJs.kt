@@ -18,6 +18,7 @@ internal object WebPlatformJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebPlatformInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -78,6 +79,27 @@ internal object WebPlatformJs {
       r.onerror = function() { reject(new DOMException('Failed to read blob', 'NotReadableError')); };
       r.readAsArrayBuffer(blob);
     });
+  }
+
+  var initSent = false;
+  var initScheduled = false;
+
+  function sendInit() {
+    if (initSent) return;
+    initSent = true;
+    try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
+  }
+
+  function scheduleInit() {
+    if (initSent || initScheduled) return;
+    initScheduled = true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(sendInit, 0);
+      }, { once: true });
+    } else {
+      setTimeout(sendInit, 0);
+    }
   }
 
   function rpc(op, payload) {
@@ -451,12 +473,16 @@ internal object WebPlatformJs {
       rpc('notifClose', { clientId: this._id }).catch(function() {});
     };
     Object.defineProperty(Notification, 'permission', {
-      get: function() { return notifPermission; },
+      get: function() {
+        scheduleInit();
+        return notifPermission;
+      },
       configurable: true,
       enumerable: true
     });
     Notification.requestPermission = function(callback) {
       return rpc('notifRequestPermission', {}).then(function(res) {
+        initSent = true;
         notifPermission = (res && res.permission) || 'denied';
         if (typeof callback === 'function') {
           try { callback(notifPermission); } catch (_) {}
@@ -627,8 +653,6 @@ internal object WebPlatformJs {
     if (msg.error) entry.reject(makeError(msg.error));
     else entry.resolve(msg.result || {});
   };
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }

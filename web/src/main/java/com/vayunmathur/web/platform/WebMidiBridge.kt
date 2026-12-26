@@ -35,7 +35,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
 
 private const val TAG = "WebMidiBridge"
@@ -262,6 +264,9 @@ internal class WebMidiBridge(
     private val scope = CoroutineScope(SupervisorJob() + mainDispatcher)
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; explicitNulls = false }
 
+    private val navigationGeneration = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     @Volatile
     private var disposed = false
 
@@ -276,12 +281,14 @@ internal class WebMidiBridge(
 
     private var unregisterListener: (() -> Unit)? = null
     private var activeConsent: CompletableDeferred<Boolean>? = null
+    private var attachedWebView: WeakReference<WebView>? = null
     private var scriptHandle: ScriptHandler? = null
     private var messageListenerInstalled = false
     private var documentStartInstalled = false
 
     fun attach(webView: WebView) {
         if (disposed) return
+        attachedWebView = WeakReference(webView)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && !messageListenerInstalled) {
             runCatching {
                 WebViewCompat.addWebMessageListener(
@@ -300,6 +307,7 @@ internal class WebMidiBridge(
         ) {
             runCatching {
                 scriptHandle?.remove()
+                scriptHandle = null
                 scriptHandle = WebViewCompat.addDocumentStartJavaScript(webView, WebMidiJs.SCRIPT, setOf("*"))
                 documentStartInstalled = true
             }.onFailure { Log.status(TAG, "WebMIDI document-start script rejected", it) }
@@ -308,12 +316,11 @@ internal class WebMidiBridge(
 
     fun onNavigationStarted(view: WebView?, url: String?) {
         if (disposed) return
-        releaseMidiSession()
+        navigationGeneration.incrementAndGet()
+        eventSender = null
         val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
-        if (nextOrigin != currentOrigin) {
-            eventSender = null
-            currentOrigin = nextOrigin
-        }
+        currentOrigin = nextOrigin
+        releaseMidiSession()
         if (view != null && messageListenerInstalled && !documentStartInstalled && nextOrigin != null) {
             runCatching { view.evaluateJavascript(WebMidiJs.SCRIPT, null) }
                 .onFailure { Log.status(TAG, "WebMIDI fallback injection failed", it) }
@@ -323,11 +330,18 @@ internal class WebMidiBridge(
     fun dispose() {
         if (disposed) return
         disposed = true
-        releaseMidiSession()
+        navigationGeneration.incrementAndGet()
         eventSender = null
+        releaseMidiSession()
         if (isPrivate) permissionStore.clearPrivateSession(sessionId)
         runCatching { scriptHandle?.remove() }
         scriptHandle = null
+        documentStartInstalled = false
+        if (messageListenerInstalled) {
+            removeWebMessageListenerSafely(attachedWebView?.get(), WebMidiJs.CHANNEL_NAME)
+            messageListenerInstalled = false
+        }
+        attachedWebView = null
         scope.cancel()
     }
 
@@ -338,12 +352,16 @@ internal class WebMidiBridge(
         replyProxy: JavaScriptReplyProxy,
     ) {
         val raw = message.data ?: return
-        val send: (String) -> Unit = { payload ->
-            if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-                runCatching { replyProxy.postMessage(payload) }
+        handleRawMessageInternal(raw, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                postWebMessageReplyOnMain(
+                    mainHandler = mainHandler,
+                    replyProxy = replyProxy,
+                    isStillValid = { !disposed && navigationGeneration.get() == gen },
+                    payload = payload,
+                )
             }
         }
-        handleRawMessage(raw, sourceOrigin, isMainFrame, send)
     }
 
     internal fun handleRawMessage(
@@ -352,20 +370,43 @@ internal class WebMidiBridge(
         isMainFrame: Boolean,
         send: (String) -> Unit,
     ) {
+        handleRawMessageInternal(rawJson, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                if (!disposed && navigationGeneration.get() == gen) {
+                    send(payload)
+                }
+            }
+        }
+    }
+
+    private fun handleRawMessageInternal(
+        rawJson: String,
+        sourceOrigin: String,
+        isMainFrame: Boolean,
+        makeSend: (Int) -> (String) -> Unit,
+    ) {
         if (disposed) return
         val req = runCatching { json.decodeFromString<WebMidiRpcRequest>(rawJson) }.getOrNull() ?: return
+        val initialGen = navigationGeneration.get()
+        val initialSend = makeSend(initialGen)
         if (!isMainFrame) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "Web MIDI is only available in top-level frames")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "Web MIDI is only available in top-level frames")
             return
         }
         val origin = WebUsbPolicy.normalizeWebUsbOrigin(sourceOrigin)
         if (origin == null) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "Web MIDI requires a secure context")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "Web MIDI requires a secure context")
             return
         }
-        if (currentOrigin != null && currentOrigin != origin) {
+        val gen = if (currentOrigin != null && currentOrigin != origin) {
+            val nextGen = navigationGeneration.incrementAndGet()
+            eventSender = null
             releaseMidiSession()
+            nextGen
+        } else {
+            initialGen
         }
+        val send = if (gen == initialGen) initialSend else makeSend(gen)
         currentOrigin = origin
         eventSender = send
         if (req.op == "init") return

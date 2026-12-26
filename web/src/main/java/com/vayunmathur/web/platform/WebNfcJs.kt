@@ -10,6 +10,7 @@ internal object WebNfcJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebNfcInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -246,8 +247,6 @@ internal object WebNfcJs {
   window.NDEFMessage = NDEFMessage;
   window.NDEFRecord = NDEFRecord;
   window.NDEFReadingEvent = NDEFReadingEvent;
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }

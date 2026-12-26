@@ -10,6 +10,7 @@ internal object WebBluetoothJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebBluetoothInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -414,8 +415,6 @@ internal object WebBluetoothJs {
   window.BluetoothRemoteGATTService = BluetoothRemoteGATTService;
   window.BluetoothRemoteGATTCharacteristic = BluetoothRemoteGATTCharacteristic;
   window.BluetoothCharacteristicProperties = BluetoothCharacteristicProperties;
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }

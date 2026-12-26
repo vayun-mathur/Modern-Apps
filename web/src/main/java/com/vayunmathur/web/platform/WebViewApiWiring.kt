@@ -2,6 +2,8 @@ package com.vayunmathur.web.platform
 
 import android.Manifest
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -9,7 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import com.vayunmathur.web.R
+import com.vayunmathur.web.platform.shields.ShieldsWebViewClient
 import kotlinx.coroutines.CompletableDeferred
 
 /**
@@ -127,4 +133,36 @@ internal fun disposeWebViewApis(webView: WebView) {
     webView.setTag(R.id.web_hardware_host_tag, null)
     (webView.getTag(R.id.web_platform_host_tag) as? WebPlatformBridge)?.dispose()
     webView.setTag(R.id.web_platform_host_tag, null)
+    (webView.webViewClient as? ShieldsWebViewClient)?.dispose(webView)
+}
+
+/**
+ * Posts [payload] to [replyProxy] on the main thread iff [isStillValid] holds both before
+ * dispatch and immediately before invoking [JavaScriptReplyProxy.postMessage].
+ */
+internal fun postWebMessageReplyOnMain(
+    mainHandler: Handler,
+    replyProxy: JavaScriptReplyProxy,
+    isStillValid: () -> Boolean,
+    payload: String,
+) {
+    if (!isStillValid()) return
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+    val sendTask = Runnable {
+        if (isStillValid()) {
+            runCatching { replyProxy.postMessage(payload) }
+        }
+    }
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+        sendTask.run()
+    } else {
+        mainHandler.post(sendTask)
+    }
+}
+
+/** Safely unregisters [channelName] from [webView] when `WEB_MESSAGE_LISTENER` is supported. */
+internal fun removeWebMessageListenerSafely(webView: WebView?, channelName: String) {
+    if (webView == null) return
+    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
+    runCatching { WebViewCompat.removeWebMessageListener(webView, channelName) }
 }

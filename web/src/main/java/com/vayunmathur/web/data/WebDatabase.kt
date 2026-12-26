@@ -3,6 +3,8 @@ package com.vayunmathur.web.data
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Delete
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
@@ -132,7 +134,7 @@ interface StorageInfoDao {
     @Query("SELECT * FROM StorageInfo WHERE origin = :origin LIMIT 1")
     suspend fun byOrigin(origin: String): StorageInfo?
 
-    @Upsert
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(info: StorageInfo): Long
 
     @Delete

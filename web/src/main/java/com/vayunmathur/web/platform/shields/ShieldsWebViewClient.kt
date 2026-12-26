@@ -104,9 +104,25 @@ open class ShieldsWebViewClient(
         if (script == installedFarbling) return
         runCatching {
             farbleHandle?.remove()
+            farbleHandle = null
             farbleHandle = WebViewCompat.addDocumentStartJavaScript(view, script, setOf("*"))
             installedFarbling = script
         }.onFailure { Log.status(TAG, "farbling script rejected", it) }
+    }
+
+    /** Removes the document-start farbling script and cosmetic WebMessageListener from [view]. */
+    fun dispose(view: WebView) {
+        runCatching { farbleHandle?.remove() }
+        farbleHandle = null
+        installedFarbling = null
+        if (cosmeticChannelInstalled) {
+            cosmeticChannelInstalled = false
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+                runCatching {
+                    WebViewCompat.removeWebMessageListener(view, ShieldsInjection.COSMETIC_CHANNEL)
+                }
+            }
+        }
     }
 
     // ---------------------------------------------------------------- network

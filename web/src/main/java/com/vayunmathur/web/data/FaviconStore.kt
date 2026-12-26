@@ -88,15 +88,26 @@ object FaviconStore {
             if (scaled !== icon) withContext(Dispatchers.Main) { putInMemoryCache(host, scaled) }
             if (isPrivate) return@launch
             val file = fileFor(host) ?: return@launch
-            runCatching {
-                file.parentFile?.mkdirs()
-                val tmp = File(file.parentFile, "${file.name}.tmp")
-                tmp.outputStream().use { scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
-                if (!tmp.renameTo(file)) {
-                    tmp.copyTo(file, overwrite = true)
-                    tmp.delete()
-                }
-            }.onFailure { Log.status(TAG, "favicon write failed", it) }
+            runCatching { writeBitmapAtomically(file, scaled) }
+                .onFailure { Log.status(TAG, "favicon write failed", it) }
+        }
+    }
+
+    /**
+     * Atomically writes [bitmap] to [file] via a unique temporary file in [file]'s directory so
+     * concurrent writes for the same host never collide on a shared `.tmp` path.
+     */
+    internal fun writeBitmapAtomically(file: File, bitmap: Bitmap) {
+        val parent = file.parentFile
+        parent?.mkdirs()
+        val tmp = File.createTempFile("${file.name}.", ".tmp", parent)
+        try {
+            tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, QUALITY, it) }
+            if (!tmp.renameTo(file)) {
+                tmp.copyTo(file, overwrite = true)
+            }
+        } finally {
+            if (tmp.exists()) tmp.delete()
         }
     }
 

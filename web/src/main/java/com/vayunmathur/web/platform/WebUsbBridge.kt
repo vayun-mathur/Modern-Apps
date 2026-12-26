@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
@@ -34,6 +36,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
@@ -136,6 +139,8 @@ internal class WebUsbBridge(
     private val pendingOsPermissions = ConcurrentHashMap<Int, CompletableDeferred<Boolean>>()
     private val lastKnownDeviceKeys = ConcurrentHashMap<Int, String>()
     private val requestCodeGen = AtomicInteger(1000)
+    private val navigationGeneration = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var disposed = false
@@ -146,6 +151,7 @@ internal class WebUsbBridge(
     @Volatile
     private var eventSender: ((String) -> Unit)? = null
 
+    private var attachedWebView: WeakReference<WebView>? = null
     private var scriptHandle: ScriptHandler? = null
     private var messageListenerInstalled = false
     private var documentStartInstalled = false
@@ -174,6 +180,7 @@ internal class WebUsbBridge(
     /** Attaches the document-start JS polyfill, WebMessageListener, and USB receiver to [webView]. */
     fun attach(webView: WebView) {
         if (disposed) return
+        attachedWebView = WeakReference(webView)
         registerUsbReceiver()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && !messageListenerInstalled) {
             runCatching {
@@ -193,6 +200,7 @@ internal class WebUsbBridge(
         ) {
             runCatching {
                 scriptHandle?.remove()
+                scriptHandle = null
                 scriptHandle = WebViewCompat.addDocumentStartJavaScript(
                     webView,
                     WebUsbJs.SCRIPT,
@@ -205,18 +213,18 @@ internal class WebUsbBridge(
 
     /**
      * Called on every main-frame navigation or reload (`onPageStarted`).
-     * Closes open USB connections, cancels any pending picker for the previous document,
+     * Invalidates all previous-document reply proxies (including on same-origin navigation),
+     * closes open USB connections, cancels any pending picker for the previous document,
      * and injects the polyfill fallback if `DOCUMENT_START_SCRIPT` was unavailable.
      */
     fun onNavigationStarted(view: WebView?, url: String?) {
         if (disposed) return
+        navigationGeneration.incrementAndGet()
+        eventSender = null
+        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
+        currentOrigin = nextOrigin
         cancelActivePicker()
         session.closeAll()
-        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
-        if (nextOrigin != currentOrigin) {
-            eventSender = null
-            currentOrigin = nextOrigin
-        }
         if (view != null && messageListenerInstalled && !documentStartInstalled && nextOrigin != null) {
             runCatching { view.evaluateJavascript(WebUsbJs.SCRIPT, null) }
                 .onFailure { Log.status(TAG, "WebUSB fallback injection failed", it) }
@@ -227,16 +235,23 @@ internal class WebUsbBridge(
     fun dispose() {
         if (disposed) return
         disposed = true
+        navigationGeneration.incrementAndGet()
+        eventSender = null
         cancelActivePicker()
         pendingOsPermissions.values.forEach { it.complete(false) }
         pendingOsPermissions.clear()
-        eventSender = null
         session.closeAll()
         if (isPrivate) {
             permissionStore.clearPrivateSession(sessionId)
         }
         runCatching { scriptHandle?.remove() }
         scriptHandle = null
+        documentStartInstalled = false
+        if (messageListenerInstalled) {
+            removeWebMessageListenerSafely(attachedWebView?.get(), WebUsbJs.CHANNEL_NAME)
+            messageListenerInstalled = false
+        }
+        attachedWebView = null
         unregisterUsbReceiver()
         scope.cancel()
     }
@@ -275,12 +290,16 @@ internal class WebUsbBridge(
         replyProxy: JavaScriptReplyProxy,
     ) {
         val raw = message.data ?: return
-        val send: (String) -> Unit = { payload ->
-            if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-                runCatching { replyProxy.postMessage(payload) }
+        handleRawMessageInternal(raw, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                postWebMessageReplyOnMain(
+                    mainHandler = mainHandler,
+                    replyProxy = replyProxy,
+                    isStillValid = { !disposed && navigationGeneration.get() == gen },
+                    payload = payload,
+                )
             }
         }
-        handleRawMessage(raw, sourceOrigin, isMainFrame, send)
     }
 
     /** Entry point for RPC messages; also directly testable without a live WebView. */
@@ -290,22 +309,45 @@ internal class WebUsbBridge(
         isMainFrame: Boolean,
         send: (String) -> Unit,
     ) {
+        handleRawMessageInternal(rawJson, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                if (!disposed && navigationGeneration.get() == gen) {
+                    send(payload)
+                }
+            }
+        }
+    }
+
+    private fun handleRawMessageInternal(
+        rawJson: String,
+        sourceOrigin: String,
+        isMainFrame: Boolean,
+        makeSend: (Int) -> (String) -> Unit,
+    ) {
         if (disposed) return
         val req = runCatching { json.decodeFromString<WebUsbRpcRequest>(rawJson) }.getOrNull() ?: return
+        val initialGen = navigationGeneration.get()
+        val initialSend = makeSend(initialGen)
         if (!isMainFrame) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "WebUSB is only available in top-level frames")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "WebUSB is only available in top-level frames")
             return
         }
         val origin = WebUsbPolicy.normalizeWebUsbOrigin(sourceOrigin)
         if (origin == null) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "WebUSB requires a secure context")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "WebUSB requires a secure context")
             return
         }
 
-        if (currentOrigin != null && currentOrigin != origin) {
+        val gen = if (currentOrigin != null && currentOrigin != origin) {
+            val nextGen = navigationGeneration.incrementAndGet()
+            eventSender = null
             session.closeAll()
             cancelActivePicker()
+            nextGen
+        } else {
+            initialGen
         }
+        val send = if (gen == initialGen) initialSend else makeSend(gen)
         currentOrigin = origin
         eventSender = send
 

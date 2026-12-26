@@ -10,6 +10,7 @@ internal object WebMidiJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebMidiInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -59,7 +60,29 @@ internal object WebMidiJs {
     return bytes;
   }
 
+  var initSent = false;
+  var initScheduled = false;
+
+  function sendInit() {
+    if (initSent) return;
+    initSent = true;
+    try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
+  }
+
+  function scheduleInit() {
+    if (initSent || initScheduled) return;
+    initScheduled = true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(sendInit, 0);
+      }, { once: true });
+    } else {
+      setTimeout(sendInit, 0);
+    }
+  }
+
   function rpc(op, payload) {
+    initSent = true;
     return new Promise(function(resolve, reject) {
       var id = nextId++;
       pending.set(id, { resolve: resolve, reject: reject });
@@ -199,6 +222,11 @@ internal object WebMidiJs {
   MIDIAccess.prototype = Object.create(EventTarget.prototype);
   MIDIAccess.prototype.constructor = MIDIAccess;
 
+  MIDIAccess.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'statechange') scheduleInit();
+    return EventTarget.prototype.addEventListener.apply(this, arguments);
+  };
+
   Object.defineProperty(MIDIAccess.prototype, 'onstatechange', {
     get: function() { return this._onstatechange; },
     set: function(fn) {
@@ -277,8 +305,6 @@ internal object WebMidiJs {
   window.MIDIOutput = MIDIOutput;
   window.MIDIConnectionEvent = MIDIConnectionEvent;
   window.MIDIMessageEvent = MIDIMessageEvent;
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }

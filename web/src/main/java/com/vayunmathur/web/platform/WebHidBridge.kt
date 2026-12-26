@@ -9,6 +9,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.os.Handler
+import android.os.Looper
 import android.util.Base64
 import android.webkit.WebView
 import androidx.core.content.ContextCompat
@@ -37,6 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.lang.ref.WeakReference
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.uuid.Uuid
@@ -125,6 +128,8 @@ internal class WebHidBridge(
     private val pendingOsPermissions = ConcurrentHashMap<Int, CompletableDeferred<Boolean>>()
     private val knownDevices = ConcurrentHashMap<String, WebHidDeviceInfo>()
     private val requestCodeGen = AtomicInteger(3000)
+    private val navigationGeneration = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     private var disposed = false
@@ -135,6 +140,7 @@ internal class WebHidBridge(
     @Volatile
     private var eventSender: ((String) -> Unit)? = null
 
+    private var attachedWebView: WeakReference<WebView>? = null
     private var scriptHandle: ScriptHandler? = null
     private var messageListenerInstalled = false
     private var documentStartInstalled = false
@@ -162,6 +168,7 @@ internal class WebHidBridge(
 
     fun attach(webView: WebView) {
         if (disposed) return
+        attachedWebView = WeakReference(webView)
         registerUsbReceiver()
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) && !messageListenerInstalled) {
             runCatching {
@@ -181,6 +188,7 @@ internal class WebHidBridge(
         ) {
             runCatching {
                 scriptHandle?.remove()
+                scriptHandle = null
                 scriptHandle = WebViewCompat.addDocumentStartJavaScript(webView, WebHidJs.SCRIPT, setOf("*"))
                 documentStartInstalled = true
             }.onFailure { Log.status(TAG, "WebHID document-start script rejected", it) }
@@ -189,13 +197,12 @@ internal class WebHidBridge(
 
     fun onNavigationStarted(view: WebView?, url: String?) {
         if (disposed) return
+        navigationGeneration.incrementAndGet()
+        eventSender = null
+        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
+        currentOrigin = nextOrigin
         cancelActivePicker()
         closeAllSessions()
-        val nextOrigin = WebUsbPolicy.normalizeWebUsbOrigin(url)
-        if (nextOrigin != currentOrigin) {
-            eventSender = null
-            currentOrigin = nextOrigin
-        }
         if (view != null && messageListenerInstalled && !documentStartInstalled && nextOrigin != null) {
             runCatching { view.evaluateJavascript(WebHidJs.SCRIPT, null) }
                 .onFailure { Log.status(TAG, "WebHID fallback injection failed", it) }
@@ -205,14 +212,21 @@ internal class WebHidBridge(
     fun dispose() {
         if (disposed) return
         disposed = true
+        navigationGeneration.incrementAndGet()
+        eventSender = null
         cancelActivePicker()
         pendingOsPermissions.values.forEach { it.complete(false) }
         pendingOsPermissions.clear()
-        eventSender = null
         closeAllSessions()
         if (isPrivate) permissionStore.clearPrivateSession(sessionId)
         runCatching { scriptHandle?.remove() }
         scriptHandle = null
+        documentStartInstalled = false
+        if (messageListenerInstalled) {
+            removeWebMessageListenerSafely(attachedWebView?.get(), WebHidJs.CHANNEL_NAME)
+            messageListenerInstalled = false
+        }
+        attachedWebView = null
         unregisterUsbReceiver()
         scope.cancel()
     }
@@ -226,12 +240,16 @@ internal class WebHidBridge(
         replyProxy: JavaScriptReplyProxy,
     ) {
         val raw = message.data ?: return
-        val send: (String) -> Unit = { payload ->
-            if (!disposed && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-                runCatching { replyProxy.postMessage(payload) }
+        handleRawMessageInternal(raw, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                postWebMessageReplyOnMain(
+                    mainHandler = mainHandler,
+                    replyProxy = replyProxy,
+                    isStillValid = { !disposed && navigationGeneration.get() == gen },
+                    payload = payload,
+                )
             }
         }
-        handleRawMessage(raw, sourceOrigin, isMainFrame, send)
     }
 
     internal fun handleRawMessage(
@@ -240,21 +258,44 @@ internal class WebHidBridge(
         isMainFrame: Boolean,
         send: (String) -> Unit,
     ) {
+        handleRawMessageInternal(rawJson, sourceOrigin, isMainFrame) { gen ->
+            { payload ->
+                if (!disposed && navigationGeneration.get() == gen) {
+                    send(payload)
+                }
+            }
+        }
+    }
+
+    private fun handleRawMessageInternal(
+        rawJson: String,
+        sourceOrigin: String,
+        isMainFrame: Boolean,
+        makeSend: (Int) -> (String) -> Unit,
+    ) {
         if (disposed) return
         val req = runCatching { json.decodeFromString<WebHidRpcRequest>(rawJson) }.getOrNull() ?: return
+        val initialGen = navigationGeneration.get()
+        val initialSend = makeSend(initialGen)
         if (!isMainFrame) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "WebHID is only available in top-level frames")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "WebHID is only available in top-level frames")
             return
         }
         val origin = WebUsbPolicy.normalizeWebUsbOrigin(sourceOrigin)
         if (origin == null) {
-            if (req.id != 0) sendError(send, req.id, "SecurityError", "WebHID requires a secure context")
+            if (req.id != 0) sendError(initialSend, req.id, "SecurityError", "WebHID requires a secure context")
             return
         }
-        if (currentOrigin != null && currentOrigin != origin) {
+        val gen = if (currentOrigin != null && currentOrigin != origin) {
+            val nextGen = navigationGeneration.incrementAndGet()
+            eventSender = null
             closeAllSessions()
             cancelActivePicker()
+            nextGen
+        } else {
+            initialGen
         }
+        val send = if (gen == initialGen) initialSend else makeSend(gen)
         currentOrigin = origin
         eventSender = send
         if (req.op == "init") return

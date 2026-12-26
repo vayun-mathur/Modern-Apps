@@ -14,6 +14,7 @@ internal object WebUsbJs {
 
     val SCRIPT: String = """
 (function() {
+  if (window !== window.top) return;
   if (window.__maWebUsbInstalled) return;
   var ch = window.$CHANNEL_NAME;
   if (!ch || typeof ch.postMessage !== 'function') return;
@@ -70,7 +71,29 @@ internal object WebUsbJs {
     return new DataView(bytes.buffer);
   }
 
+  var initSent = false;
+  var initScheduled = false;
+
+  function sendInit() {
+    if (initSent) return;
+    initSent = true;
+    try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
+  }
+
+  function scheduleInit() {
+    if (initSent || initScheduled) return;
+    initScheduled = true;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(sendInit, 0);
+      }, { once: true });
+    } else {
+      setTimeout(sendInit, 0);
+    }
+  }
+
   function rpc(op, payload) {
+    initSent = true;
     return new Promise(function(resolve, reject) {
       var id = nextId++;
       pending.set(id, { resolve: resolve, reject: reject });
@@ -360,6 +383,11 @@ internal object WebUsbJs {
   USB.prototype = Object.create(EventTarget.prototype);
   USB.prototype.constructor = USB;
 
+  USB.prototype.addEventListener = function(type, listener, options) {
+    if (type === 'connect' || type === 'disconnect') scheduleInit();
+    return EventTarget.prototype.addEventListener.apply(this, arguments);
+  };
+
   Object.defineProperty(USB.prototype, 'onconnect', {
     get: function() { return this._onconnect; },
     set: function(fn) {
@@ -469,8 +497,6 @@ internal object WebUsbJs {
   window.USBIsochronousOutTransferPacket = USBIsochronousOutTransferPacket;
   window.USBIsochronousOutTransferResult = USBIsochronousOutTransferResult;
   window.USBConnectionEvent = USBConnectionEvent;
-
-  try { ch.postMessage(JSON.stringify({ id: 0, op: 'init' })); } catch (_) {}
 })();
 """.trimIndent()
 }
