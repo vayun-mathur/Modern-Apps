@@ -58,6 +58,7 @@ internal class DocumentChrome(
     val canRedo: Boolean,
     val nightMode: Boolean,
     val documentDarkMode: Boolean,
+    val documentDarkModeEnabled: Boolean = documentDarkMode,
     val isTextDoc: Boolean,
     val isSpreadsheet: Boolean,
     val isPresentation: Boolean,
@@ -82,6 +83,7 @@ internal fun rememberDocumentChrome(viewModel: OfficeViewModel, document: OdfDoc
     val canRedo by viewModel.canRedo.collectAsState()
     val nightMode by viewModel.nightMode.collectAsState()
     val documentThemeMode by viewModel.documentThemeMode.collectAsState()
+    val documentDarkModeEnabled = documentThemeMode == OfficeViewModel.DocumentThemeMode.FOLLOW_SYSTEM
     val documentDarkMode = when (documentThemeMode) {
         OfficeViewModel.DocumentThemeMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
         OfficeViewModel.DocumentThemeMode.UNCHANGED -> false
@@ -101,6 +103,7 @@ internal fun rememberDocumentChrome(viewModel: OfficeViewModel, document: OdfDoc
         canRedo = canRedo,
         nightMode = nightMode,
         documentDarkMode = documentDarkMode,
+        documentDarkModeEnabled = documentDarkModeEnabled,
         isTextDoc = isTextDoc,
         isSpreadsheet = isSpreadsheet,
         isPresentation = isPresentation,

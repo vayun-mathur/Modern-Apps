@@ -54,7 +54,7 @@ class ComprehensiveE2eTest : OfficeE2eHarness() {
             )
         try {
             launchWithFile(fixture, "text/markdown")
-            waitText("Meeting Summary")
+            waitTextContains("Meeting Summary")
             waitTextContains("Action items confirmed.")
             // Opening a local document records it in OfficePrefs (the sole recents store).
             waitUntil("recent entry persisted") {
@@ -383,19 +383,19 @@ class ComprehensiveE2eTest : OfficeE2eHarness() {
         waitGoneText("Open Document")
 
         // Fresh new document starts with Undo & Redo disabled.
-        assertFalse("Undo should start disabled", waitDesc("Undo").isEnabled)
-        assertFalse("Redo should start disabled", waitDesc("Redo").isEnabled)
+        assertFalse("Undo should start disabled", isControlEnabled(waitDesc("Undo")))
+        assertFalse("Redo should start disabled", isControlEnabled(waitDesc("Redo")))
 
         // Edit text -> Undo enables; Undo reverts & enables Redo; Redo restores.
         setFieldAtRank(0, UNDO_SAMPLE_TEXT)
         waitTextContains(UNDO_SAMPLE_TEXT)
-        waitUntil("Undo enabled after edit") { waitDesc("Undo").isEnabled }
+        waitUntil("Undo enabled after edit") { isControlEnabled(waitDesc("Undo")) }
 
         clickDesc("Undo")
         waitUntil("Undo cleared typed text") {
             device.findObject(By.textContains(UNDO_SAMPLE_TEXT)) == null
         }
-        waitUntil("Redo enabled after Undo") { waitDesc("Redo").isEnabled }
+        waitUntil("Redo enabled after Undo") { isControlEnabled(waitDesc("Redo")) }
 
         clickDesc("Redo")
         waitTextContains(UNDO_SAMPLE_TEXT)
@@ -427,14 +427,14 @@ class ComprehensiveE2eTest : OfficeE2eHarness() {
         try {
             launchWithFile(fixture, "application/vnd.oasis.opendocument.text")
             waitTextContains("Initial paragraph")
-            assertFalse("Save should start disabled on unmodified file", waitDesc("Save").isEnabled)
+            assertFalse("Save should start disabled on unmodified file", isControlEnabled(waitDesc("Save")))
 
             setFieldAtRank(0, "Updated persisted paragraph")
             waitTextContains("Updated persisted paragraph")
-            waitUntil("Save enabled after edit") { waitDesc("Save").isEnabled }
+            waitUntil("Save enabled after edit") { isControlEnabled(waitDesc("Save")) }
 
             clickDesc("Save")
-            waitUntil("Save disabled once write finishes") { !waitDesc("Save").isEnabled }
+            waitUntil("Save disabled once write finishes") { !isControlEnabled(waitDesc("Save")) }
 
             // Re-parse the ODT file on disk to prove the edit was saved atomically.
             val reloaded =

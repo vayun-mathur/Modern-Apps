@@ -177,11 +177,38 @@ abstract class OfficeE2eHarness {
         }
     }
 
+    protected fun clearA11yCache() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Checks enabled state on a Material3 button/icon-button control, walking up to its
+     * clickable ancestor (which carries `enabled=false` while inner icon/text nodes stay enabled).
+     */
+    protected fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(4) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return true
+        }
+        return true
+    }
+
     protected fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.text(text))
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -190,7 +217,14 @@ abstract class OfficeE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.textContains(text))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.textContains(text))
         assertNotNull("never appeared (contains): $text", obj)
         return obj!!
     }
@@ -199,7 +233,15 @@ abstract class OfficeE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val selector = if (desc == "Back") By.pkg(packageName).desc(desc) else By.desc(desc)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val obj = device.findObject(selector)
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
     }
@@ -208,7 +250,14 @@ abstract class OfficeE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descContains(desc)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.descContains(desc))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val obj = device.findObject(By.descContains(desc))
         assertNotNull("never appeared desc (contains): $desc", obj)
         return obj!!
     }
@@ -217,14 +266,28 @@ abstract class OfficeE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
-        assertTrue("still present: $text", device.wait(Until.gone(By.text(text)), timeoutMs))
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            if (device.findObject(By.text(text)) == null) return
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        assertTrue("still present: $text", device.findObject(By.text(text)) == null)
     }
 
     protected fun waitGoneTextContains(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
-        assertTrue("still present (contains): $text", device.wait(Until.gone(By.textContains(text)), timeoutMs))
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            if (device.findObject(By.textContains(text)) == null) return
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        assertTrue("still present (contains): $text", device.findObject(By.textContains(text)) == null)
     }
 
     protected fun waitAny(
@@ -233,6 +296,7 @@ abstract class OfficeE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -248,9 +312,12 @@ abstract class OfficeE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (predicate()) return
             SystemClock.sleep(POLL_MS)
         }
+        clearA11yCache()
+        if (predicate()) return
         throw AssertionError("condition never became true: $message")
     }
 
@@ -312,6 +379,7 @@ abstract class OfficeE2eHarness {
      * menu if the item sits below the fold on a phone viewport.
      */
     protected fun clickMenuItem(text: String) {
+        clearA11yCache()
         val immediate = device.wait(Until.findObject(By.text(text)), 1_500L)
         if (immediate != null) {
             clickText(text)
@@ -323,6 +391,7 @@ abstract class OfficeE2eHarness {
         repeat(6) {
             device.swipe(x, startY, x, endY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             if (device.findObject(By.text(text)) != null) {
                 clickText(text)
                 return
@@ -339,17 +408,20 @@ abstract class OfficeE2eHarness {
         barY: Int,
         targetDesc: String,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.desc(targetDesc))?.let { return it }
         val leftX = (device.displayWidth * 0.15f).toInt()
         val rightX = (device.displayWidth * 0.85f).toInt()
         repeat(6) {
             device.swipe(rightX, barY, leftX, barY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             device.findObject(By.desc(targetDesc))?.let { return it }
         }
         repeat(6) {
             device.swipe(leftX, barY, rightX, barY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             device.findObject(By.desc(targetDesc))?.let { return it }
         }
         return waitDesc(targetDesc, 3_000L)
@@ -363,23 +435,27 @@ abstract class OfficeE2eHarness {
         barY: Int,
         targetText: String,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.text(targetText))?.let { return it }
         val leftX = (device.displayWidth * 0.15f).toInt()
         val rightX = (device.displayWidth * 0.85f).toInt()
         repeat(6) {
             device.swipe(rightX, barY, leftX, barY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             device.findObject(By.text(targetText))?.let { return it }
         }
         repeat(6) {
             device.swipe(leftX, barY, rightX, barY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             device.findObject(By.text(targetText))?.let { return it }
         }
         return waitText(targetText, 3_000L)
     }
 
     protected fun scrollVerticallyToText(text: String): UiObject2 {
+        clearA11yCache()
         device.findObject(By.text(text))?.let { return it }
         val x = device.displayWidth / 2
         val startY = (device.displayHeight * 0.65f).toInt()
@@ -387,6 +463,7 @@ abstract class OfficeE2eHarness {
         repeat(6) {
             device.swipe(x, startY, x, endY, 18)
             SystemClock.sleep(300L)
+            clearA11yCache()
             device.findObject(By.text(text))?.let { return it }
         }
         return waitText(text, 3_000L)
@@ -434,14 +511,30 @@ abstract class OfficeE2eHarness {
     ) {
         val label = waitText(labelOrPlaceholder)
         val labelBounds = label.visibleBounds
+        clearA11yCache()
+        val directMatch =
+            device.findObject(By.clazz(EDIT_TEXT).hasDescendant(By.text(labelOrPlaceholder)))
+                ?: device
+                    .findObjects(By.clazz(EDIT_TEXT))
+                    .orEmpty()
+                    .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - labelBounds.centerY()) }
+        if (directMatch != null) {
+            val b = directMatch.visibleBounds
+            device.click(b.centerX(), b.centerY())
+            SystemClock.sleep(300L)
+            directMatch.setText(value)
+            SystemClock.sleep(400L)
+            return
+        }
         device.click(labelBounds.centerX(), labelBounds.centerY())
         SystemClock.sleep(350L)
-        val focused = device.wait(Until.findObject(By.clazz(EDIT_TEXT).focused(true)), 3_000L)
+        clearA11yCache()
         val target =
-            focused ?: device
+            device
                 .findObjects(By.clazz(EDIT_TEXT))
                 .orEmpty()
                 .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - labelBounds.centerY()) }
+                ?: device.wait(Until.findObject(By.clazz(EDIT_TEXT).focused(true)), 3_000L)
         assertNotNull("no EditText found for label '$labelOrPlaceholder'", target)
         target!!.setText(value)
         SystemClock.sleep(400L)

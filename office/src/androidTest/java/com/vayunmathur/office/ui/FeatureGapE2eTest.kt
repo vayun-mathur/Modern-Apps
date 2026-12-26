@@ -279,7 +279,7 @@ class FeatureGapE2eTest : OfficeE2eHarness() {
         waitText("Speaker notes")
         setFieldByLabel("Notes for this slide", "Presenter talking points")
         clickDialogAction("Save")
-        waitGoneText("Speaker notes")
+        waitGoneText("Notes for this slide")
 
         clickObject(scrollVerticallyToText("Speaker notes"))
         waitText("Presenter talking points")

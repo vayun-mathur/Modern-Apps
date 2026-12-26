@@ -127,7 +127,7 @@ internal fun ScaffoldMenuBars(
         charCount = chrome.charCount,
         readingTime = chrome.readingTime,
         nightMode = chrome.nightMode,
-        documentDarkMode = chrome.documentDarkMode,
+        documentDarkMode = chrome.documentDarkModeEnabled,
         launchers = launchers,
         scope = scope,
         drawerState = drawerState,
