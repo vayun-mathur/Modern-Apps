@@ -20,19 +20,39 @@ import com.vayunmathur.rewind.ui.WatchLogsScreen
 fun Navigation(vm: RewindViewModel) {
     val context = LocalContext.current
     val loaded by vm.hasLoaded.collectAsStateWithLifecycle()
-    val segs by vm.segments.collectAsStateWithLifecycle()
-    val query by vm.query.collectAsStateWithLifecycle()
-    val listening by vm.captureEnabled.collectAsStateWithLifecycle()
-    val filtered = remember(segs, query) {
-        if (query.isBlank()) segs else segs.filter { it.text.contains(query, true) || it.speaker.contains(query, true) }
-    }
     val stack = rememberLoadingNavBackStack<Route>(Route.Loading, loaded, { Route.Journal })
     MainNavigation(stack) {
-        entry<Route.Loading>(metadata = LoadingPage()) { JournalScreen(emptyList(), "", {}, listening, vm::setCapture, {}, {}) }
-        entry<Route.Journal>(metadata = ListPage()) {
-            JournalScreen(filtered, query, vm::setQuery, listening, vm::setCapture, { stack.add(Route.Day(it)) }, { stack.add(Route.WatchLogs) })
+        entry<Route.Loading>(metadata = LoadingPage()) {
+            val listening by vm.captureEnabled.collectAsStateWithLifecycle()
+            JournalScreen(emptyList(), "", {}, listening, vm::setCapture, {}, {})
         }
-        entry<Route.Day>(metadata = DetailPage()) { DayScreen(it.epochDay, segs) { stack.pop() } }
-        entry<Route.WatchLogs>(metadata = DetailPage()) { WatchLogsScreen(WearRewindBridge.readWatchLogs(context)) }
+        entry<Route.Journal>(metadata = ListPage()) {
+            val segs by vm.segments.collectAsStateWithLifecycle()
+            val query by vm.query.collectAsStateWithLifecycle()
+            val listening by vm.captureEnabled.collectAsStateWithLifecycle()
+            val filtered = remember(segs, query) {
+                if (query.isBlank()) {
+                    segs
+                } else {
+                    segs.filter { it.text.contains(query, true) || it.speaker.contains(query, true) }
+                }
+            }
+            JournalScreen(
+                filtered,
+                query,
+                vm::setQuery,
+                listening,
+                vm::setCapture,
+                { stack.add(Route.Day(it)) },
+                { stack.add(Route.WatchLogs) },
+            )
+        }
+        entry<Route.Day>(metadata = DetailPage()) {
+            val segs by vm.segments.collectAsStateWithLifecycle()
+            DayScreen(it.epochDay, segs) { stack.pop() }
+        }
+        entry<Route.WatchLogs>(metadata = DetailPage()) {
+            WatchLogsScreen(WearRewindBridge.readWatchLogs(context))
+        }
     }
 }

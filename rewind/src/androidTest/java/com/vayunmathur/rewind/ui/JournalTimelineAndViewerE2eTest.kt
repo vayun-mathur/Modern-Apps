@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class JournalTimelineAndViewerE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -77,8 +76,14 @@ class JournalTimelineAndViewerE2eTest {
         RewindTestHarness.waitText(device, "Speaker 3")
 
         assertTrue("Conversation 1 must appear above Conversation 2", conv1.visibleBounds.top < conv2.visibleBounds.top)
-        assertTrue("earlier utterance must appear above later utterance", seg1.visibleBounds.top < seg2.visibleBounds.top)
-        assertTrue("Conversation 2 utterance must appear below Conversation 2 header", conv2.visibleBounds.top < seg3.visibleBounds.top)
+        assertTrue(
+            "earlier utterance must appear above later utterance",
+            seg1.visibleBounds.top < seg2.visibleBounds.top,
+        )
+        assertTrue(
+            "Conversation 2 utterance must appear below Conversation 2 header",
+            conv2.visibleBounds.top < seg3.visibleBounds.top,
+        )
         assertNull(
             "segments from another day must not appear on ${RewindTestHarness.DATE_NEWER}",
             device.findObject(By.text(RewindTestHarness.SEG_OLDER_C1_S1_TEXT)),

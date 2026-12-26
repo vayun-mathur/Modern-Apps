@@ -2,11 +2,20 @@ package com.vayunmathur.rewind.ui
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModelProvider
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.rewind.MainActivity
+import com.vayunmathur.rewind.Navigation
+import com.vayunmathur.rewind.platform.RewindViewModel
+import com.vayunmathur.rewind.platform.RewindViewModelFactory
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +34,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -38,7 +46,6 @@ class FullE2eTest {
 
     @After
     fun tearDown() {
-        RewindTestHarness.grantAllRequestedPermissions(instrumentation, targetContext)
         RewindTestHarness.resetState(targetContext)
     }
 
@@ -48,19 +55,19 @@ class FullE2eTest {
 
         assertNotNull(
             "search placeholder never appeared",
-            device.wait(Until.findObject(By.text(RewindTestHarness.SEARCH_PLACEHOLDER)), RewindTestHarness.CONTENT_TIMEOUT_MS),
+            RewindTestHarness.pollObject(device, By.text(RewindTestHarness.SEARCH_PLACEHOLDER)),
         )
         assertNotNull(
             "empty journal title never appeared",
-            device.wait(Until.findObject(By.text(RewindTestHarness.EMPTY_TITLE)), RewindTestHarness.CONTENT_TIMEOUT_MS),
+            RewindTestHarness.pollObject(device, By.text(RewindTestHarness.EMPTY_TITLE)),
         )
         assertNotNull(
             "empty journal hint never appeared",
-            device.wait(Until.findObject(By.text(RewindTestHarness.EMPTY_HINT)), RewindTestHarness.CONTENT_TIMEOUT_MS),
+            RewindTestHarness.pollObject(device, By.text(RewindTestHarness.EMPTY_HINT)),
         )
         assertNotNull(
             "watch logs action never appeared",
-            device.wait(Until.findObject(By.text(RewindTestHarness.WATCH_LOGS_LABEL)), RewindTestHarness.CONTENT_TIMEOUT_MS),
+            RewindTestHarness.pollObject(device, By.text(RewindTestHarness.WATCH_LOGS_LABEL)),
         )
         assertNull(
             "no-matching state must not appear on blank query",
@@ -78,21 +85,55 @@ class FullE2eTest {
             Manifest.permission.INTERNET in requested,
         )
 
-        RewindTestHarness.revokeRuntimePermissions(instrumentation, targetContext)
-        RewindTestHarness.launchJournal(instrumentation, device, targetContext, grantPermissions = false)
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val deniedContext = RewindTestHarness.deniedRuntimePermissionsContext(activity)
+                assertEquals(
+                    PackageManager.PERMISSION_DENIED,
+                    deniedContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO),
+                )
+                assertEquals(
+                    PackageManager.PERMISSION_DENIED,
+                    deniedContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
+                )
+                val vm =
+                    ViewModelProvider(activity, RewindViewModelFactory(activity.application))[
+                        RewindViewModel::class.java,
+                    ]
+                activity.setContent {
+                    DynamicTheme {
+                        CompositionLocalProvider(LocalContext provides deniedContext) {
+                            Navigation(vm)
+                        }
+                    }
+                }
+            }
 
-        assertNull(
-            "phone Rewind must not show a microphone permission error",
-            device.wait(Until.findObject(By.text(RewindTestHarness.MIC_PERMISSION_TEXT)), RewindTestHarness.SHORT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "journal empty state never appeared without runtime permissions",
-            device.wait(Until.findObject(By.text(RewindTestHarness.EMPTY_TITLE)), RewindTestHarness.CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "search bar never appeared without runtime permissions",
-            device.wait(Until.findObject(By.text(RewindTestHarness.SEARCH_PLACEHOLDER)), RewindTestHarness.CONTENT_TIMEOUT_MS),
-        )
-        assertEquals(packageName, device.currentPackageName)
+            assertNull(
+                "phone Rewind must not show a permission gate",
+                RewindTestHarness.pollObject(
+                    device,
+                    By.text(RewindTestHarness.PERMISSION_GATE_TITLE),
+                    RewindTestHarness.SHORT_TIMEOUT_MS,
+                ),
+            )
+            assertNull(
+                "phone Rewind must not show a microphone permission error",
+                RewindTestHarness.pollObject(
+                    device,
+                    By.text(RewindTestHarness.MIC_PERMISSION_TEXT),
+                    RewindTestHarness.SHORT_TIMEOUT_MS,
+                ),
+            )
+            assertNotNull(
+                "journal empty state never appeared without runtime permissions",
+                RewindTestHarness.pollObject(device, By.text(RewindTestHarness.EMPTY_TITLE)),
+            )
+            assertNotNull(
+                "search bar never appeared without runtime permissions",
+                RewindTestHarness.pollObject(device, By.text(RewindTestHarness.SEARCH_PLACEHOLDER)),
+            )
+            assertEquals(packageName, device.currentPackageName)
+        }
     }
 }

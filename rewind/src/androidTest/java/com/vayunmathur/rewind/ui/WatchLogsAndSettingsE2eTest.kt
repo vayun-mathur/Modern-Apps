@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class WatchLogsAndSettingsE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -99,41 +98,52 @@ class WatchLogsAndSettingsE2eTest {
     }
 
     @Test
-    fun settingsAndWearStore_persistAndDeduplicateInProcess() = runBlocking {
-        val prefs = RewindPrefs.get(targetContext)
-        assertFalse("captureEnabled must default to false after reset", prefs.captureEnabled.first())
-        prefs.setEnabled(true)
-        assertTrue("captureEnabled did not persist true", prefs.captureEnabled.first())
-        prefs.setEnabled(false)
-        assertFalse("captureEnabled did not persist false", prefs.captureEnabled.first())
+    fun settingsAndWearStore_persistAndDeduplicateInProcess() =
+        runBlocking {
+            val prefs = RewindPrefs.get(targetContext)
+            assertFalse("captureEnabled must default to false after reset", prefs.captureEnabled.first())
+            prefs.setEnabled(true)
+            assertTrue("captureEnabled did not persist true", prefs.captureEnabled.first())
+            prefs.setEnabled(false)
+            assertFalse("captureEnabled did not persist false", prefs.captureEnabled.first())
 
-        val store = WearRewindStore.get(targetContext)
-        assertTrue("WearRewindStore must start empty after reset", store.segments.value.isEmpty())
-        store.add(
-            WearRewindSegment(
-                syncId = "wear-1",
-                startedAt = RewindTestHarness.DAY_NEWER_BASE_MS + 10_000L,
-                text = "Initial wear utterance",
-                speaker = "Speaker 1",
-                conversationId = "conversation-wear-0",
-            ),
-        )
-        store.add(
-            WearRewindSegment(
-                syncId = "wear-1",
-                startedAt = RewindTestHarness.DAY_NEWER_BASE_MS + 10_000L,
-                text = "Updated wear utterance",
-                speaker = "Speaker 2",
-                conversationId = "conversation-wear-0",
-            ),
-        )
-        assertEquals(1, store.segments.value.size)
-        assertEquals("Updated wear utterance", store.segments.value.single().text)
-        assertEquals("Speaker 2", store.segments.value.single().speaker)
+            val store = WearRewindStore.get(targetContext)
+            assertTrue("WearRewindStore must start empty after reset", store.segments.value.isEmpty())
+            store.add(
+                WearRewindSegment(
+                    syncId = "wear-1",
+                    startedAt = RewindTestHarness.DAY_NEWER_BASE_MS + 10_000L,
+                    text = "Initial wear utterance",
+                    speaker = "Speaker 1",
+                    conversationId = "conversation-wear-0",
+                ),
+            )
+            store.add(
+                WearRewindSegment(
+                    syncId = "wear-1",
+                    startedAt = RewindTestHarness.DAY_NEWER_BASE_MS + 10_000L,
+                    text = "Updated wear utterance",
+                    speaker = "Speaker 2",
+                    conversationId = "conversation-wear-0",
+                ),
+            )
+            assertEquals(1, store.segments.value.size)
+            assertEquals(
+                "Updated wear utterance",
+                store.segments.value
+                    .single()
+                    .text,
+            )
+            assertEquals(
+                "Speaker 2",
+                store.segments.value
+                    .single()
+                    .speaker,
+            )
 
-        store.clear()
-        assertTrue("WearRewindStore must be empty after clear", store.segments.value.isEmpty())
-    }
+            store.clear()
+            assertTrue("WearRewindStore must be empty after clear", store.segments.value.isEmpty())
+        }
 
     /**
      * Taps "Watch logs" once Route.Loading has settled on Route.Journal; retries if the first tap

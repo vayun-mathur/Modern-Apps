@@ -3,21 +3,21 @@ package com.vayunmathur.rewind.ui
 import android.app.Instrumentation
 import android.app.UiAutomation
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.library.wearlink.rewind.WearRewindLog
 import com.vayunmathur.rewind.data.RewindPrefs
 import com.vayunmathur.rewind.data.RewindRepository
 import com.vayunmathur.rewind.data.Segment
 import com.vayunmathur.rewind.data.WearRewindStore
-import java.io.File
-import java.io.IOException
-import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
@@ -26,6 +26,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.File
+import java.io.IOException
+import java.time.LocalDate
 
 /**
  * Shared deterministic fixtures and UiAutomator helpers for Rewind instrumented E2E tests.
@@ -159,7 +162,10 @@ internal object RewindTestHarness {
         File(app.filesDir, WATCH_LOGS_FILE).delete()
     }
 
-    fun seedSegments(context: Context, segments: List<Segment>) {
+    fun seedSegments(
+        context: Context,
+        segments: List<Segment>,
+    ) {
         val app = context.applicationContext
         val repo = RewindRepository.get(app)
         runBlocking {
@@ -174,17 +180,26 @@ internal object RewindTestHarness {
         }
     }
 
-    fun writeWatchLogs(context: Context, logs: List<WearRewindLog>) {
+    fun writeWatchLogs(
+        context: Context,
+        logs: List<WearRewindLog>,
+    ) {
         val file = File(context.applicationContext.filesDir, WATCH_LOGS_FILE)
         file.writeText(json.encodeToString(logs))
     }
 
-    fun writeRawWatchLogs(context: Context, rawContent: String) {
+    fun writeRawWatchLogs(
+        context: Context,
+        rawContent: String,
+    ) {
         val file = File(context.applicationContext.filesDir, WATCH_LOGS_FILE)
         file.writeText(rawContent)
     }
 
-    fun grantAllRequestedPermissions(instrumentation: Instrumentation, context: Context) {
+    fun grantAllRequestedPermissions(
+        instrumentation: Instrumentation,
+        context: Context,
+    ) {
         val uiAutomation = instrumentation.uiAutomation
         val packageManager = context.packageManager
         val packageName = context.packageName
@@ -202,11 +217,64 @@ internal object RewindTestHarness {
         }
     }
 
-    fun revokeRuntimePermissions(instrumentation: Instrumentation, context: Context) {
-        val uiAutomation = instrumentation.uiAutomation
-        val packageName = context.packageName
-        for (permission in RUNTIME_PERMISSIONS) {
-            execShellQuietly(uiAutomation, "pm revoke $packageName $permission")
+    /**
+     * Wraps [base] so every runtime permission check returns [PackageManager.PERMISSION_DENIED]
+     * without invoking `pm revoke` (which triggers Android's `killUid` and kills the shared
+     * instrumentation process).
+     */
+    fun deniedRuntimePermissionsContext(base: Context): Context =
+        object : ContextWrapper(base) {
+            override fun checkPermission(
+                permission: String,
+                pid: Int,
+                uid: Int,
+            ): Int =
+                if (permission in RUNTIME_PERMISSIONS) {
+                    PackageManager.PERMISSION_DENIED
+                } else {
+                    super.checkPermission(permission, pid, uid)
+                }
+
+            override fun checkSelfPermission(permission: String): Int =
+                if (permission in RUNTIME_PERMISSIONS) {
+                    PackageManager.PERMISSION_DENIED
+                } else {
+                    super.checkSelfPermission(permission)
+                }
+        }
+
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    fun pollObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.elapsedRealtime() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
+    fun pollObjects(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): List<UiObject2> {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            val found = device.findObjects(selector)
+            if (found.isNotEmpty()) return found
+            if (SystemClock.elapsedRealtime() >= deadline) return emptyList()
+            SystemClock.sleep(POLL_MS)
         }
     }
 
@@ -227,34 +295,42 @@ internal object RewindTestHarness {
 
         assertNull(
             "permission gate is showing; phone Rewind must not gate on permissions",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            pollObject(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
         assertNotNull(
             "journal screen never appeared; app may have crashed or stayed on Loading",
-            device.wait(Until.findObject(By.text(WATCH_LOGS_LABEL)), CONTENT_TIMEOUT_MS),
+            pollObject(device, By.text(WATCH_LOGS_LABEL), CONTENT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
 
-    fun waitText(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    fun waitText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = pollObject(device, By.text(text), timeoutMs)
         assertNotNull("text never appeared: $text", obj)
         return obj!!
     }
 
-    fun waitTextContains(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
+    fun waitTextContains(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = pollObject(device, By.textContains(text), timeoutMs)
         assertNotNull("text (contains) never appeared: $text", obj)
         return obj!!
     }
 
-    fun clickText(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun clickText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         val obj = waitText(device, text, timeoutMs)
-        val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-                2_000L,
-            )
+        val clickable = pollObject(device, By.clickable(true).hasDescendant(By.text(text)), 2_000L)
         if (clickable != null) {
             clickable.click()
         } else {
@@ -263,20 +339,20 @@ internal object RewindTestHarness {
         }
     }
 
-    fun setSearchQuery(device: UiDevice, query: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("search input field never appeared", fields)
-        assertTrue("expected at least one search EditText", fields!!.isNotEmpty())
+    fun setSearchQuery(
+        device: UiDevice,
+        query: String,
+    ) {
+        val fields = pollObjects(device, By.clazz(EDIT_TEXT_CLASS), CONTENT_TIMEOUT_MS)
+        assertTrue("expected at least one search EditText", fields.isNotEmpty())
         fields[0].click()
         fields[0].setText(query)
     }
 
     fun clearSearchQuery(device: UiDevice) {
         val closeButton =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc(CLOSE_DESCRIPTION))),
-                SHORT_TIMEOUT_MS,
-            ) ?: device.wait(Until.findObject(By.desc(CLOSE_DESCRIPTION)), SHORT_TIMEOUT_MS)
+            pollObject(device, By.clickable(true).hasDescendant(By.desc(CLOSE_DESCRIPTION)), SHORT_TIMEOUT_MS)
+                ?: pollObject(device, By.desc(CLOSE_DESCRIPTION), SHORT_TIMEOUT_MS)
         if (closeButton != null) {
             closeButton.click()
         } else {
@@ -287,16 +363,24 @@ internal object RewindTestHarness {
         }
     }
 
-    fun pollUntil(timeoutMs: Long = CONTENT_TIMEOUT_MS, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = SystemClock.elapsedRealtime() + timeoutMs
         while (SystemClock.elapsedRealtime() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             SystemClock.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
-    private fun execShellQuietly(uiAutomation: UiAutomation, command: String) {
+    private fun execShellQuietly(
+        uiAutomation: UiAutomation,
+        command: String,
+    ) {
         try {
             uiAutomation.executeShellCommand(command).close()
         } catch (_: SecurityException) {
