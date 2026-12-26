@@ -1,8 +1,10 @@
 package com.vayunmathur.emergency.ui
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -264,9 +266,18 @@ class SosAndContractsE2eTest {
         assertNull(OwnerIdentityReader(ctx).read(nonContactsUri))
 
         // GestureProvider is guarded by CALL_PRIVILEGED externally; when invoked from the app's own
-        // UID without WRITE_SECURE_SETTINGS, Secure writes must honestly report SETTING_OFF and
-        // override writes must sanitize via EmergencyPrefs.
+        // UID, Secure writes succeed when WRITE_SECURE_SETTINGS is granted (returning an empty
+        // Bundle and persisting the value) and honestly report SETTING_OFF otherwise, while
+        // override writes sanitize via EmergencyPrefs.
         val gestureUri = "content://com.vayunmathur.emergency.gesture".toUri()
+        val hasWriteSecure =
+            ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
+                PackageManager.PERMISSION_GRANTED
+        val previousGestureSetting =
+            EmergencyE2eHarness.readSecureSetting(
+                EmergencyE2eHarness.instrumentation().uiAutomation,
+                EmergencyE2eHarness.SECURE_KEY_GESTURE_ENABLED,
+            )
         try {
             val setGestureResult =
                 ctx.contentResolver.call(
@@ -275,10 +286,36 @@ class SosAndContractsE2eTest {
                     null,
                     Bundle().apply { putInt(GestureProvider.EXTRA_VALUE, GestureProvider.SETTING_ON) },
                 )
-            assertEquals(
-                GestureProvider.SETTING_OFF,
-                setGestureResult?.getInt(GestureProvider.EXTRA_VALUE, -1),
-            )
+            if (hasWriteSecure) {
+                assertTrue(
+                    "privileged SET_EMERGENCY_GESTURE should return an empty acknowledgement bundle",
+                    setGestureResult != null && !setGestureResult.containsKey(GestureProvider.EXTRA_VALUE),
+                )
+                assertEquals(
+                    "1",
+                    EmergencyE2eHarness.readSecureSetting(
+                        EmergencyE2eHarness.instrumentation().uiAutomation,
+                        EmergencyE2eHarness.SECURE_KEY_GESTURE_ENABLED,
+                    ),
+                )
+                val getGesture =
+                    ctx.contentResolver.call(
+                        gestureUri,
+                        GestureProvider.METHOD_GET_GESTURE_ENABLED,
+                        null,
+                        null,
+                    )
+                val readValue = getGesture?.getInt(GestureProvider.EXTRA_VALUE, -1)
+                assertTrue(
+                    "GET_EMERGENCY_GESTURE must return a valid binary setting (0 fallback for non-system @hide key, 1 on system app); got $readValue",
+                    readValue == GestureProvider.SETTING_OFF || readValue == GestureProvider.SETTING_ON,
+                )
+            } else {
+                assertEquals(
+                    GestureProvider.SETTING_OFF,
+                    setGestureResult?.getInt(GestureProvider.EXTRA_VALUE, -1),
+                )
+            }
             ctx.contentResolver.call(
                 gestureUri,
                 GestureProvider.METHOD_SET_NUMBER_OVERRIDE,
@@ -296,6 +333,17 @@ class SosAndContractsE2eTest {
             assertNull(ctx.contentResolver.call(gestureUri, "UNKNOWN_METHOD", null, null))
         } catch (_: SecurityException) {
             // Also valid if the platform enforces CALL_PRIVILEGED on same-UID calls.
+        } finally {
+            if (hasWriteSecure) {
+                val uiAutomation = EmergencyE2eHarness.instrumentation().uiAutomation
+                val restoreCmd =
+                    if (previousGestureSetting == null || previousGestureSetting == "null") {
+                        "settings delete secure ${EmergencyE2eHarness.SECURE_KEY_GESTURE_ENABLED}"
+                    } else {
+                        "settings put secure ${EmergencyE2eHarness.SECURE_KEY_GESTURE_ENABLED} $previousGestureSetting"
+                    }
+                runCatching { uiAutomation.executeShellCommand(restoreCmd).close() }
+            }
         }
     }
 

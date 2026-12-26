@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
@@ -18,7 +19,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.UiScrollable
 import androidx.test.uiautomator.UiSelector
-import androidx.test.uiautomator.Until
 import com.vayunmathur.emergency.data.EmergencyPrefs
 import com.vayunmathur.emergency.data.EmergencyRepository
 import com.vayunmathur.emergency.intents.EmergencyIntents
@@ -110,6 +110,40 @@ internal object EmergencyE2eHarness {
         }
     }
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    fun pollObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+    }
+
+    fun pollGone(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            if (device.findObject(selector) == null) return true
+            if (SystemClock.uptimeMillis() >= deadline) return false
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+    }
+
     fun launchMainActivity(
         device: UiDevice = device(),
         context: Context = targetContext(),
@@ -128,7 +162,7 @@ internal object EmergencyE2eHarness {
                 .setComponent(ComponentName(context.packageName, componentClass))
                 .addFlags(flags)
         context.startActivity(intent)
-        device.wait(Until.hasObject(By.pkg(context.packageName)), CONTENT_TIMEOUT_MS)
+        pollObject(device, By.pkg(context.packageName), CONTENT_TIMEOUT_MS)
         device.waitForIdle()
     }
 
@@ -139,14 +173,14 @@ internal object EmergencyE2eHarness {
     ) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        device.wait(Until.hasObject(By.pkg(context.packageName)), CONTENT_TIMEOUT_MS)
+        pollObject(device, By.pkg(context.packageName), CONTENT_TIMEOUT_MS)
         device.waitForIdle()
     }
 
     fun assertGateAbsent(device: UiDevice) {
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            pollObject(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
     }
 
@@ -174,7 +208,7 @@ internal object EmergencyE2eHarness {
                     }
                 }
             }
-            device.wait(Until.hasObject(By.pkg(ctx.packageName)), CONTENT_TIMEOUT_MS)
+            pollObject(device, By.pkg(ctx.packageName), CONTENT_TIMEOUT_MS)
             device.waitForIdle()
             block(device, activity)
         } finally {
@@ -201,7 +235,7 @@ internal object EmergencyE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = pollObject(device, By.text(text), timeoutMs)
         assertNotNull("expected text '$text' to appear", obj)
         return requireNotNull(obj)
     }
@@ -211,7 +245,7 @@ internal object EmergencyE2eHarness {
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+        val obj = pollObject(device, By.textContains(part), timeoutMs)
         assertNotNull("expected text containing '$part' to appear", obj)
         return requireNotNull(obj)
     }
@@ -221,7 +255,7 @@ internal object EmergencyE2eHarness {
         token: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(tokenSelector(token)), timeoutMs)
+        val obj = pollObject(device, tokenSelector(token), timeoutMs)
         assertNotNull("expected token '$token' to appear", obj)
         return requireNotNull(obj)
     }
@@ -231,7 +265,7 @@ internal object EmergencyE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = pollObject(device, By.pkg(packageName()).desc(desc), timeoutMs)
         assertNotNull("expected contentDescription '$desc' to appear", obj)
         return requireNotNull(obj)
     }
@@ -241,8 +275,8 @@ internal object EmergencyE2eHarness {
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(By.text(text)), timeoutMs)
-        assertNotNull("expected text '$text' to disappear", if (gone == true) true else null)
+        val gone = pollGone(device, By.text(text), timeoutMs)
+        assertNotNull("expected text '$text' to disappear", if (gone) true else null)
     }
 
     fun waitGoneToken(
@@ -250,8 +284,8 @@ internal object EmergencyE2eHarness {
         token: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(tokenSelector(token)), timeoutMs)
-        assertNotNull("expected token '$token' to disappear", if (gone == true) true else null)
+        val gone = pollGone(device, tokenSelector(token), timeoutMs)
+        assertNotNull("expected token '$token' to disappear", if (gone) true else null)
     }
 
     fun waitGoneDesc(
@@ -259,8 +293,8 @@ internal object EmergencyE2eHarness {
         desc: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(By.desc(desc)), timeoutMs)
-        assertNotNull("expected contentDescription '$desc' to disappear", if (gone == true) true else null)
+        val gone = pollGone(device, By.pkg(packageName()).desc(desc), timeoutMs)
+        assertNotNull("expected contentDescription '$desc' to disappear", if (gone) true else null)
     }
 
     fun assertAbsentText(
@@ -270,7 +304,7 @@ internal object EmergencyE2eHarness {
     ) {
         assertNull(
             "unexpected text '$text' was visible",
-            device.wait(Until.findObject(By.text(text)), timeoutMs),
+            pollObject(device, By.text(text), timeoutMs),
         )
     }
 
@@ -281,7 +315,7 @@ internal object EmergencyE2eHarness {
     ) {
         assertNull(
             "unexpected token '$token' was visible",
-            device.wait(Until.findObject(tokenSelector(token)), timeoutMs),
+            pollObject(device, tokenSelector(token), timeoutMs),
         )
     }
 
@@ -295,22 +329,25 @@ internal object EmergencyE2eHarness {
         description: String,
         maxScrollSteps: Int = 8,
     ): UiObject2 {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        pollObject(device, selector, SHORT_TIMEOUT_MS)?.let { return it }
         val scrollable = UiScrollable(UiSelector().scrollable(true))
         if (scrollable.exists()) {
             repeat(maxScrollSteps) {
+                clearA11yCache()
                 device.findObject(selector)?.let { return it }
                 if (!scrollable.scrollForward()) return@repeat
                 device.waitForIdle()
             }
+            clearA11yCache()
             device.findObject(selector)?.let { return it }
             repeat(maxScrollSteps) {
+                clearA11yCache()
                 device.findObject(selector)?.let { return it }
                 if (!scrollable.scrollBackward()) return@repeat
                 device.waitForIdle()
             }
         }
-        val found = device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)
+        val found = pollObject(device, selector, SHORT_TIMEOUT_MS)
         assertNotNull("could not find '$description' even after scrolling", found)
         return requireNotNull(found)
     }
@@ -328,7 +365,7 @@ internal object EmergencyE2eHarness {
     fun findOrScrollToDesc(
         device: UiDevice,
         desc: String,
-    ): UiObject2 = findOrScrollTo(device, By.desc(desc), desc)
+    ): UiObject2 = findOrScrollTo(device, By.pkg(packageName()).desc(desc), desc)
 
     fun clickObject(
         device: UiDevice,
@@ -367,9 +404,12 @@ internal object EmergencyE2eHarness {
     ): T {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             check()?.let { return it }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearA11yCache()
+        check()?.let { return it }
         throw AssertionError("timed out waiting for: $description")
     }
 
@@ -380,9 +420,12 @@ internal object EmergencyE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (check()) return
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearA11yCache()
+        if (check()) return
         throw AssertionError("timed out waiting for: $description")
     }
 

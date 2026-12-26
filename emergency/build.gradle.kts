@@ -11,6 +11,20 @@ android {
     defaultConfig {
         applicationId = "com.vayunmathur.emergency"
     }
+    buildTypes {
+        getByName("release") {
+            // MAOS system builds remove stock com.android.emergency and serve both our
+            // own authority and stock SettingsLib's com.android.emergency.gesture.
+            manifestPlaceholders["gestureProviderAuthorities"] =
+                "com.vayunmathur.emergency.gesture;com.android.emergency.gesture"
+        }
+        getByName("dev") {
+            // Dev / E2E builds install alongside stock Android's com.android.emergency
+            // on standard emulators and phones without INSTALL_FAILED_CONFLICTING_PROVIDER.
+            manifestPlaceholders["gestureProviderAuthorities"] =
+                "com.vayunmathur.emergency.gesture"
+        }
+    }
 }
 
 dependencies {

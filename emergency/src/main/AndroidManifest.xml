@@ -322,7 +322,7 @@
         -->
         <provider
             android:name=".platform.GestureProvider"
-            android:authorities="com.vayunmathur.emergency.gesture;com.android.emergency.gesture"
+            android:authorities="${gestureProviderAuthorities}"
             android:exported="true"
             android:permission="android.permission.CALL_PRIVILEGED" />
 
