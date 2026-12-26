@@ -12,6 +12,8 @@ class ProfileRepository private constructor(context: Context) :
 
     suspend fun save(profile: ShopProfile) = db.profileDao().upsert(profile.copy(id = 0))
 
+    internal suspend fun clear() = db.profileDao().clear()
+
     /** Shared constants and helpers for ProfileRepository. */
     companion object {
         @Volatile private var instance: ProfileRepository? = null

@@ -17,6 +17,9 @@ interface ProfileDao {
 
     @Upsert
     suspend fun upsert(profile: ShopProfile)
+
+    @Query("DELETE FROM ShopProfile")
+    suspend fun clear()
 }
 
 /** Profile Database: a room database implementation for profile database. */
