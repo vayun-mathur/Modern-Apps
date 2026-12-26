@@ -1,180 +1,118 @@
 package com.vayunmathur.updater.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.updater.platform.UpdaterPreferences
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Comprehensive effect e2e for Updater.
+ * Comprehensive effect E2E for Updater.
  *
- * Real strings (UpdaterScreen.kt / strings.xml): headline cycles
- * "Not checked yet" -> "Checking for updates…" -> "Your system is up to date"
- * or "Could not check for updates" (failure reason shown verbatim underneath,
- * e.g. "could not reach <url>"). Entry has no launcher intent: it answers
- * android.settings.SYSTEM_UPDATE_SETTINGS (see FullE2eTest).
- * The airplane test ALWAYS restores airplane mode off, in finally and @After.
+ * Real strings (`UpdaterScreen.kt` / `strings.xml`): headline cycles
+ * `Not checked yet` -> `Checking for updates…` -> `Your system is up to date`,
+ * `Update available: <build>`, or `Could not check for updates` (with the
+ * verbatim failure reason shown underneath).
  *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Uses deterministic [UpdaterE2eFixture] HTTPS overrides instead of mutating
+ * global airplane-mode settings or sending protected `AIRPLANE_MODE`
+ * broadcasts, so tests are 100% offline-reliable on headless `Medium_Phone`.
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
+    @Before
+    fun setUp() {
+        UpdaterE2eFixture.resetState()
+    }
 
     @After
-    fun restoreAirplaneMode() {
-        setAirplaneMode(false)
+    fun tearDown() {
+        UpdaterE2eFixture.resetState()
     }
 
     @Test
     fun checkNow_statusChangesToTerminalState() {
-        val device = launchApp()
-        waitText(device, "Check now")
-        val before = waitAny(device, "Not checked yet", "Your system is up to date", "Could not check for updates")
-        clickText(device, "Check now")
-        // Effect: status leaves the pre-check state (checking, then terminal).
-        val after = waitAny(
-            device,
-            "Checking for updates…",
-            "Your system is up to date",
-            "Could not check for updates",
-            "Update available",
-        )
+        UpdaterE2eFixture.installBodyOverride(UpdaterE2eFixture.upToDateMetadataLine())
+        val device = UpdaterE2eFixture.launchUpdater()
+
+        val before =
+            UpdaterE2eFixture.waitAny(
+                device,
+                UpdaterE2eFixture.NOT_CHECKED,
+                UpdaterE2eFixture.UP_TO_DATE,
+                UpdaterE2eFixture.CHECK_FAILED,
+            )
+        assertEquals(UpdaterE2eFixture.NOT_CHECKED, before)
+
+        UpdaterE2eFixture.clickText(device, UpdaterE2eFixture.CHECK_NOW)
+        val after =
+            UpdaterE2eFixture.waitAny(
+                device,
+                UpdaterE2eFixture.CHECKING,
+                UpdaterE2eFixture.UP_TO_DATE,
+                UpdaterE2eFixture.CHECK_FAILED,
+                UpdaterE2eFixture.UPDATE_AVAILABLE_PREFIX,
+            )
         assertTrue(after.isNotEmpty())
-        // Wait for a terminal state if we only caught the checking headline.
-        if (after == "Checking for updates…") {
-            waitAny(device, "Your system is up to date", "Could not check for updates", "Update available")
-        }
-        assertTrue(before.isNotEmpty())
-        assertEquals(packageName(), device.currentPackageName)
+        val terminal =
+            if (after == UpdaterE2eFixture.CHECKING) {
+                UpdaterE2eFixture.waitAny(
+                    device,
+                    UpdaterE2eFixture.UP_TO_DATE,
+                    UpdaterE2eFixture.CHECK_FAILED,
+                    UpdaterE2eFixture.UPDATE_AVAILABLE_PREFIX,
+                )
+            } else {
+                after
+            }
+        assertTrue(
+            "expected a terminal headline, got: $terminal",
+            terminal == UpdaterE2eFixture.UP_TO_DATE ||
+                terminal == UpdaterE2eFixture.CHECK_FAILED ||
+                terminal == UpdaterE2eFixture.UPDATE_AVAILABLE_PREFIX,
+        )
+        assertNull(device.findObject(By.text(UpdaterE2eFixture.NOT_CHECKED)))
+        assertEquals(UpdaterE2eFixture.packageName(), device.currentPackageName)
     }
 
     @Test
-    fun checkNow_airplaneMode_showsHonestOfflineError_andRestores() {
-        val device = launchApp()
-        waitText(device, "Check now")
-        try {
-            setAirplaneMode(true)
-            Thread.sleep(1_500)
-            // Re-enter so the screen is foreground after the mode change.
-            launchApp()
-            waitText(device, "Check now")
-            clickText(device, "Check now")
-            val result = waitAny(
+    fun checkNow_offlineFailure_showsHonestVerbatimReason_andDoesNotClaimUpToDate() {
+        UpdaterE2eFixture.installOfflineOverride()
+        val device = UpdaterE2eFixture.launchUpdater()
+
+        UpdaterE2eFixture.waitText(device, UpdaterE2eFixture.NOT_CHECKED)
+        UpdaterE2eFixture.clickText(device, UpdaterE2eFixture.CHECK_NOW)
+
+        val result =
+            UpdaterE2eFixture.waitAny(
                 device,
-                "Could not check for updates",
-                "Checking for updates…",
+                UpdaterE2eFixture.CHECK_FAILED,
+                UpdaterE2eFixture.CHECKING,
             )
-            if (result == "Checking for updates…") {
-                waitAny(device, "Could not check for updates")
+        if (result == UpdaterE2eFixture.CHECKING) {
+            UpdaterE2eFixture.waitText(device, UpdaterE2eFixture.CHECK_FAILED)
+        }
+
+        // Assert the actual verbatim failure reason line (not the headline itself).
+        val expectedReason =
+            if (UpdaterE2eFixture.canReachNetworkCheck()) {
+                UpdaterE2eFixture.REASON_COULD_NOT_REACH_PREFIX
+            } else {
+                UpdaterE2eFixture.REASON_CANNOT_READ_BUILD
             }
-            // Verbatim failure reason is a live-region error under the headline.
-            val reason = device.wait(Until.findObject(By.textContains("could not reach")), SHORT_MS)
-                ?: device.findObject(By.textContains("Could not"))
-            assertNotNull("airplane-mode check must surface an honest offline/error state", reason)
-        } finally {
-            setAirplaneMode(false)
-        }
-        assertEquals(packageName(), device.currentPackageName)
-    }
+        UpdaterE2eFixture.waitTextContains(device, expectedReason)
+        UpdaterE2eFixture.waitText(device, UpdaterE2eFixture.CHECK_NOW)
 
-    private fun setAirplaneMode(on: Boolean) {
-        val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val value = if (on) "1" else "0"
-        val state = if (on) "true" else "false"
-        try {
-            ua.executeShellCommand("settings put global airplane_mode_on $value").close()
-        } catch (ignored: Exception) {
-        }
-        try {
-            ua.executeShellCommand(
-                "am broadcast -a android.intent.action.AIRPLANE_MODE --ez state $state",
-            ).close()
-        } catch (ignored: Exception) {
-        }
-    }
-
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launchApp(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val ctx = instrumentation.targetContext
-        val pkg = ctx.packageName
-        grantAll(instrumentation.uiAutomation, ctx.packageManager, pkg)
-        val intent = Intent("android.settings.SYSTEM_UPDATE_SETTINGS")
-            .setPackage(pkg)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-        return device
-    }
-
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o)
-        return o!!
-    }
-
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-
-    private fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(600)
-    }
-
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-        for (c in SPECIAL) {
-            try {
-                ua.executeShellCommand(c.format(pkg)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 25_000L
-        const val SHORT_MS = 5_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        // Failed check must not stamp LAST_CHECKED; relaunching returns to Not checked yet.
+        UpdaterE2eFixture.awaitDataStoreLong(UpdaterPreferences.LAST_CHECKED, { it == 0L }, "== 0")
+        val relaunched = UpdaterE2eFixture.launchUpdater()
+        UpdaterE2eFixture.waitText(relaunched, UpdaterE2eFixture.NOT_CHECKED)
+        assertNull(relaunched.findObject(By.text(UpdaterE2eFixture.UP_TO_DATE)))
+        assertEquals(UpdaterE2eFixture.packageName(), relaunched.currentPackageName)
     }
 }

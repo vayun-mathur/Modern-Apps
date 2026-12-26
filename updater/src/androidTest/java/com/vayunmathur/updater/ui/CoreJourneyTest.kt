@@ -1,106 +1,66 @@
 package com.vayunmathur.updater.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Core-journey e2e: drives the app's primary user flow with real
- * navigation/interaction assertions, beyond the launch-only FullE2eTest.
- * UiDevice polling, not compose-test (see FullE2eTest for why).
- * Core flow: tap Check now -> a terminal honest state (up to date / check failed on the emulator, which has no published update package).
+ * Core-journey E2E: drives the app's primary user flow with deterministic offline
+ * network fixtures and real terminal-state assertions, beyond the launch-only
+ * [FullE2eTest].
+ *
+ * Core flow: launch via `android.settings.SYSTEM_UPDATE_SETTINGS` -> tap `Check now` ->
+ * wait past any transient `Checking for updates…` state to a genuine terminal headline
+ * (`Your system is up to date`, `Could not check for updates`, or
+ * `Update available: <build>`).
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {
+    @Before
+    fun setUp() {
+        UpdaterE2eFixture.resetState()
+    }
+
+    @After
+    fun tearDown() {
+        UpdaterE2eFixture.resetState()
+    }
 
     @Test
     fun checkNowReportsHonestState_coreJourney() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        // No launcher intent (see FullE2eTest): enter via the Settings action.
-        val entry = Intent("android.settings.SYSTEM_UPDATE_SETTINGS").setPackage(packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(entry)
-        assertGateAbsent(device)
-        waitText(device, "Check now")
-        clickText(device, "Check now")
-        waitAny(device, "Your system is up to date", "Could not check for updates", "Checking for updates…", "Update available")
-        assertEquals(packageName, device.currentPackageName)
-    }
+        // Deterministic offline HTTP 404 (mirrors an emulator device with no published OTA).
+        UpdaterE2eFixture.installHttpStatusOverride(404)
+        val device = UpdaterE2eFixture.launchUpdater()
 
+        UpdaterE2eFixture.waitText(device, UpdaterE2eFixture.NOT_CHECKED)
+        UpdaterE2eFixture.clickText(device, UpdaterE2eFixture.CHECK_NOW)
 
-    fun launch(launcherPkg: String, device: UiDevice, ctx: android.content.Context) {
-        val intent = ctx.packageManager.getLaunchIntentForPackage(launcherPkg)
-        assertNotNull("no launcher intent for $launcherPkg", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun launchComponent(pkg: String, cls: String, device: UiDevice, ctx: android.content.Context, action: String? = null) {
-        val intent = Intent()
-        if (action != null) intent.action = action
-        intent.setComponent(ComponentName(pkg, cls))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun assertGateAbsent(device: UiDevice) {
-        org.junit.Assert.assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) { device.findObject(By.text(t))?.let { return t } }
-            Thread.sleep(250)
+        val first =
+            UpdaterE2eFixture.waitAny(
+                device,
+                UpdaterE2eFixture.CHECKING,
+                UpdaterE2eFixture.UP_TO_DATE,
+                UpdaterE2eFixture.CHECK_FAILED,
+                UpdaterE2eFixture.UPDATE_AVAILABLE_PREFIX,
+            )
+        if (first == UpdaterE2eFixture.CHECKING) {
+            UpdaterE2eFixture.waitAny(
+                device,
+                UpdaterE2eFixture.UP_TO_DATE,
+                UpdaterE2eFixture.CHECK_FAILED,
+                UpdaterE2eFixture.UPDATE_AVAILABLE_PREFIX,
+            )
         }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        // Text itself may not be the clickable node; click its centre hits the parent.
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY())
-        Thread.sleep(600)
-    }
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), 3000) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(600); return true
-    }
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index", fields!!.size > index)
-        fields[index].click(); fields[index].setText(value)
-    }
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $pkg $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(pkg)).close() } catch (e: Exception) {}
-    }
-
-
-    private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
+        assertNull(
+            "manual check should replace the initial Not checked yet headline",
+            device.findObject(By.text(UpdaterE2eFixture.NOT_CHECKED)),
+        )
+        UpdaterE2eFixture.waitText(device, UpdaterE2eFixture.CHECK_NOW)
+        assertEquals(UpdaterE2eFixture.packageName(), device.currentPackageName)
     }
 }
