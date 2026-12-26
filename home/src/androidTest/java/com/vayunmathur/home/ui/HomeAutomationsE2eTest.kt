@@ -171,19 +171,25 @@ class HomeAutomationsE2eTest {
         // Toggle Morning Arrive switch OFF and verify persistence across relaunch.
         val toggle = HomeE2eHarness.scrollUpToObject(device, By.desc("Enable Morning Arrive"))
         assertNotNull("Per-rule enable switch missing", toggle)
-        assertTrue("Morning Arrive switch should start checked", requireNotNull(toggle).isChecked)
+        assertTrue(
+            "Morning Arrive switch should start checked",
+            HomeE2eHarness.isSwitchChecked(requireNotNull(toggle)),
+        )
         HomeE2eHarness.clickObject(device, requireNotNull(toggle))
         assertTrue(
             "Morning Arrive switch did not uncheck",
             HomeE2eHarness.pollUntil {
-                device.findObject(By.desc("Enable Morning Arrive"))?.isChecked == false
+                device.findObject(By.desc("Enable Morning Arrive"))?.let { !HomeE2eHarness.isSwitchChecked(it) } == true
             },
         )
 
         val relaunched = launchAndOpenAutomations()
         val persistedToggle = HomeE2eHarness.scrollToObject(relaunched, By.desc("Enable Morning Arrive"))
         assertNotNull(persistedToggle)
-        assertFalse("Disabled rule state did not persist across relaunch", requireNotNull(persistedToggle).isChecked)
+        assertFalse(
+            "Disabled rule state did not persist across relaunch",
+            HomeE2eHarness.isSwitchChecked(requireNotNull(persistedToggle)),
+        )
         assertEquals(HomeE2eHarness.packageName(), relaunched.currentPackageName)
     }
 
@@ -196,7 +202,10 @@ class HomeAutomationsE2eTest {
         // Blank name keeps Save rule disabled.
         val saveInitially = HomeE2eHarness.scrollToObject(device, By.text(SAVE_RULE))
         assertNotNull(saveInitially)
-        assertFalse("Save rule must be disabled when name is blank", requireNotNull(saveInitially).isEnabled)
+        assertFalse(
+            "Save rule must be disabled when name is blank",
+            HomeE2eHarness.isButtonEnabled(requireNotNull(saveInitially)),
+        )
 
         // Control device with no connected hub shows honest empty state and keeps Save disabled even with name.
         val nameField = HomeE2eHarness.scrollUpToObject(device, By.clazz(HomeE2eHarness.EDIT_TEXT_CLASS))
@@ -209,7 +218,7 @@ class HomeAutomationsE2eTest {
         assertNotNull(saveForDevice)
         assertFalse(
             "Save rule must stay disabled for Control device with no device selected",
-            requireNotNull(saveForDevice).isEnabled,
+            HomeE2eHarness.isButtonEnabled(requireNotNull(saveForDevice)),
         )
 
         // Switch to Leave trigger + Add Todo task, enter text, save, verify listed, then delete.
@@ -223,7 +232,9 @@ class HomeAutomationsE2eTest {
         assertTrue(
             "Save rule did not enable for valid Todo rule",
             HomeE2eHarness.pollUntil {
-                HomeE2eHarness.scrollToObject(device, By.text(SAVE_RULE), maxScrolls = 3)?.isEnabled == true
+                HomeE2eHarness
+                    .scrollToObject(device, By.text(SAVE_RULE), maxScrolls = 3)
+                    ?.let { HomeE2eHarness.isButtonEnabled(it) } == true
             },
         )
         HomeE2eHarness.clickText(device, SAVE_RULE)

@@ -44,19 +44,8 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
     val prefs = remember(context) { HomePrefs(context) }
     val detector = remember(context) { WifiHomeDetector(context) }
     val hostScope = rememberCoroutineScope()
-    val messenger = rememberMessenger()
     val saveFailedText = stringResource(R.string.auto_save_failed)
     val wifiUnavailableText = stringResource(R.string.auto_current_wifi_unavailable)
-    val launchPrefsWrite: (suspend () -> Unit) -> Unit = { block ->
-        hostScope.launch {
-            try {
-                block()
-            } catch (e: IOException) {
-                Log.status(TAG, "failed to save automation preferences", e)
-                messenger.show(saveFailedText)
-            }
-        }
-    }
 
     val state by viewModel.state.collectAsState()
     val hasLoaded by viewModel.hasLoaded.collectAsState()
@@ -102,6 +91,17 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
             )
         }
         entry<Route.Automations> {
+            val messenger = rememberMessenger()
+            val launchPrefsWrite: (suspend () -> Unit) -> Unit = { block ->
+                hostScope.launch {
+                    try {
+                        block()
+                    } catch (e: IOException) {
+                        Log.status(TAG, "failed to save automation preferences", e)
+                        messenger.show(saveFailedText)
+                    }
+                }
+            }
             val lifecycleOwner = LocalLifecycleOwner.current
             val autoEnabled by prefs.automationsEnabled.collectAsState(initial = false)
             val homeNetworks by prefs.homeNetworks.collectAsState(initial = emptyList())
@@ -165,13 +165,21 @@ fun PhoneNavigation(viewModel: HomeViewModel) {
             )
         }
         entry<Route.AutomationEditor> { route ->
+            val messenger = rememberMessenger()
             val autoRules by prefs.automationRules.collectAsState(initial = emptyList())
             AutomationEditorScreen(
                 existing = autoRules.firstOrNull { it.id == route.ruleId },
                 snapshot = state.snapshot,
                 onNavigateBack = { backStack.pop() },
                 onSave = { rule ->
-                    launchPrefsWrite { prefs.upsertRule(rule) }
+                    hostScope.launch {
+                        try {
+                            prefs.upsertRule(rule)
+                        } catch (e: IOException) {
+                            Log.status(TAG, "failed to save automation preferences", e)
+                            messenger.show(saveFailedText)
+                        }
+                    }
                     backStack.pop()
                 },
             )

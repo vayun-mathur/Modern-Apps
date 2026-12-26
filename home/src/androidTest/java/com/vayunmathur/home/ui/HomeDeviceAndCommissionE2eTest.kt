@@ -210,7 +210,10 @@ class HomeDeviceAndCommissionE2eTest {
         // Save name starts disabled while unchanged.
         val saveNameBtn = HomeE2eHarness.scrollToObject(device, By.text(SAVE_NAME_BUTTON))
         assertNotNull("Save name button missing", saveNameBtn)
-        assertFalse("Save name should be disabled before editing", requireNotNull(saveNameBtn).isEnabled)
+        assertFalse(
+            "Save name should be disabled before editing",
+            HomeE2eHarness.isButtonEnabled(requireNotNull(saveNameBtn)),
+        )
 
         // Edit device name -> Save name enables -> rename persists via hub snapshot.
         val nameField = HomeE2eHarness.scrollToObject(device, By.clazz(HomeE2eHarness.EDIT_TEXT_CLASS))
@@ -219,7 +222,9 @@ class HomeDeviceAndCommissionE2eTest {
         assertTrue(
             "Save name did not enable after changing device name",
             HomeE2eHarness.pollUntil {
-                HomeE2eHarness.scrollToObject(device, By.text(SAVE_NAME_BUTTON), maxScrolls = 3)?.isEnabled == true
+                HomeE2eHarness
+                    .scrollToObject(device, By.text(SAVE_NAME_BUTTON), maxScrolls = 3)
+                    ?.let { HomeE2eHarness.isButtonEnabled(it) } == true
             },
         )
         HomeE2eHarness.clickText(device, SAVE_NAME_BUTTON)
@@ -238,8 +243,14 @@ class HomeDeviceAndCommissionE2eTest {
 
         // Multi-admin sharing opens commissioning window and displays manual + QR code.
         HomeE2eHarness.clickText(device, SHARE_DEVICE_BUTTON)
-        HomeE2eHarness.waitText(device, "Sharing code: ${LoopbackMatterHub.SHARE_MANUAL_CODE}")
-        HomeE2eHarness.waitText(device, LoopbackMatterHub.SHARE_QR_CODE)
+        assertNotNull(
+            "Sharing code card did not appear",
+            HomeE2eHarness.scrollToObject(device, By.text("Sharing code: ${LoopbackMatterHub.SHARE_MANUAL_CODE}")),
+        )
+        assertNotNull(
+            "Sharing QR code did not appear",
+            HomeE2eHarness.scrollToObject(device, By.text(LoopbackMatterHub.SHARE_QR_CODE)),
+        )
         assertTrue(seededHub.receivedShares.any { it.nodeId == LoopbackMatterHub.NODE_LIVING_LAMP })
 
         // Remove device pops back to HubScreen and removes the device from the list.

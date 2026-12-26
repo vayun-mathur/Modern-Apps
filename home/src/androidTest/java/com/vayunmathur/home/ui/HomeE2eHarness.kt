@@ -197,16 +197,66 @@ internal object HomeE2eHarness {
         )
     }
 
+    fun clearCache() {
+        runCatching { instrumentation().uiAutomation.clearCache() }
+    }
+
+    /**
+     * Material3 `Button` / `OutlinedButton` places `enabled = false` on the
+     * clickable ancestor container rather than on the inner `Text` node.
+     */
+    fun isButtonEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        repeat(4) {
+            val cur = current ?: return true
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return cur.isEnabled
+            current = cur.parent
+        }
+        return true
+    }
+
+    /**
+     * Walks up to the checkable Compose semantics ancestor of a `Switch` or
+     * toggleable row when a child carries the `contentDescription` or text.
+     */
+    fun isSwitchChecked(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        repeat(4) {
+            val cur = current ?: return false
+            if (cur.isCheckable) return cur.isChecked
+            current = cur.parent
+        }
+        return node.isChecked
+    }
+
     fun pollUntil(
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearCache()
         return condition()
+    }
+
+    fun waitObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
+        while (System.nanoTime() < deadline) {
+            clearCache()
+            device.findObject(selector)?.let { return it }
+            Thread.sleep(POLL_MS)
+        }
+        clearCache()
+        return device.findObject(selector)
     }
 
     fun waitText(
@@ -214,7 +264,7 @@ internal object HomeE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val found = waitObject(device, By.text(text), timeoutMs)
         assertNotNull("text never appeared: $text", found)
         return requireNotNull(found)
     }
@@ -224,7 +274,7 @@ internal object HomeE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val found = waitObject(device, By.textContains(substring), timeoutMs)
         assertNotNull("text containing '$substring' never appeared", found)
         return requireNotNull(found)
     }
@@ -250,6 +300,7 @@ internal object HomeE2eHarness {
         maxScrolls: Int = MAX_SCROLLS,
     ): UiObject2? {
         repeat(maxScrolls) {
+            clearCache()
             device.findObject(selector)?.let { return it }
             device.swipe(
                 device.displayWidth / 2,
@@ -260,6 +311,7 @@ internal object HomeE2eHarness {
             )
             Thread.sleep(SCROLL_SETTLE_MS)
         }
+        clearCache()
         return device.findObject(selector)
     }
 
@@ -269,6 +321,7 @@ internal object HomeE2eHarness {
         maxScrolls: Int = MAX_SCROLLS,
     ): UiObject2? {
         repeat(maxScrolls) {
+            clearCache()
             device.findObject(selector)?.let { return it }
             device.swipe(
                 device.displayWidth / 2,
@@ -279,6 +332,7 @@ internal object HomeE2eHarness {
             )
             Thread.sleep(SCROLL_SETTLE_MS)
         }
+        clearCache()
         return device.findObject(selector)
     }
 
@@ -310,7 +364,7 @@ internal object HomeE2eHarness {
     }
 
     fun navigateUp(device: UiDevice) {
-        val back = device.wait(Until.findObject(By.desc(BACK_DESC)), CONTENT_TIMEOUT_MS)
+        val back = waitObject(device, By.pkg(packageName()).desc(BACK_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("AppScaffold Back button not found", back)
         clickObject(device, requireNotNull(back))
     }
@@ -326,6 +380,8 @@ internal object HomeE2eHarness {
     }
 
     /** Returns all currently visible EditText nodes ordered top-to-bottom. */
-    fun visibleEditTextsTopToBottom(device: UiDevice): List<UiObject2> =
-        device.findObjects(By.clazz(EDIT_TEXT_CLASS)).sortedBy { it.visibleBounds.top }
+    fun visibleEditTextsTopToBottom(device: UiDevice): List<UiObject2> {
+        clearCache()
+        return device.findObjects(By.clazz(EDIT_TEXT_CLASS)).sortedBy { it.visibleBounds.top }
+    }
 }
