@@ -1,16 +1,10 @@
 package com.vayunmathur.education.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,290 +12,259 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e for education: VideoPlayer, a K-2 lesson, Badges, the
- * parent-area PIN gate, and the deadline picker.
- *
- * Honest-only notes:
- * - VideoPlayer streams an MP4 over the network (the app's only network
- *   use). This test asserts the player destination opened — its scaffold
- *   title plus its "Video progress" seek bar, or the honest
- *   "Couldn't load video" / Retry error chrome when the network fails. It
- *   never asserts decoded frames or playback position.
- * - Route.K2Lesson's big Watch/Play tiles have no live entry point today:
- *   K2HomePage is not wired into HomePage (which always shows the unified
- *   Scholar catalog) and UnitPage pushes Route.LessonScreen. So the K-2
- *   test opens the bundled K-2 lesson through the catalog and asserts the
- *   lesson chrome that actually opens (Watch section, its video row, and
- *   the exercise button), not the unreachable tile page.
- * - The deadline test opens the real date-picker dialog and cancels. It
- *   does not set a date: a Material date cell is identified only by its
- *   runtime month/day label, so no deterministic constant names a cell
- *   that exists in every run month.
- *
- * Deterministic constants below are the bundled content-pack titles in
- * `src/main/assets/content/math_k2.json` and fixed test inputs (PIN, seed
- * names). UiDevice polling mirrors FullE2eTest in this module.
+ * Feature-gap E2E for `:education`: VideoPlayer (offline-safe + Retry),
+ * K-2 lesson chrome, Badges gallery (empty & band-specific titles),
+ * ParentGate PIN lifecycle (short PIN, Cancel, wrong PIN, correct PIN, PIN change),
+ * and DeadlineDatePickerDialog lifecycle (Cancel, Confirm, Home Due-soon jump,
+ * Change + Cancel, and Delete).
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
 
     @Test
-    fun videoPlayer_fromK2Lesson_showsPlayerChrome() {
-        val device = launch()
+    fun videoPlayer_fromK2Lesson_showsPlayerChromeAndHandlesRetry() {
+        val device = EducationE2eHarness.launchClean()
         openK2Lesson(device)
 
-        clickText(device, VIDEO_TITLE)
-        // Player destination: the video title becomes the scaffold title.
-        waitText(device, VIDEO_TITLE)
-        val seekBar = device.wait(Until.findObject(By.desc(VIDEO_SEEK_DESC)), CONTENT_TIMEOUT_MS)
-        val retry = device.findObject(By.text(RETRY_LABEL))
-        assertNotNull(
+        EducationE2eHarness.clickText(device, VIDEO_TITLE)
+        EducationE2eHarness.waitText(device, VIDEO_TITLE)
+
+        // Offline-reliable check: poll for either the seek bar (if streaming)
+        // or the offline error chrome ("Couldn't load video" / Retry) without
+        // waiting out a full timeout on one branch first.
+        val resolved = waitForVideoChrome(device)
+        assertTrue(
             "video player showed neither its seek bar nor its load-error chrome",
-            seekBar ?: retry,
+            resolved,
         )
-        assertEquals(packageName(), device.currentPackageName)
+
+        val retry = device.findObject(By.text(RETRY_LABEL))
+        if (retry != null) {
+            EducationE2eHarness.waitText(device, VIDEO_ERROR_TITLE)
+            EducationE2eHarness.waitText(device, VIDEO_ERROR_SUBTITLE)
+            // Regression check: tapping Retry creates a fresh ExoPlayer without crashing.
+            retry.click()
+            device.waitForIdle()
+            EducationE2eHarness.waitText(device, VIDEO_TITLE)
+        }
+
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, WATCH_LABEL)
+        assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
     @Test
-    fun k2Lesson_fromCatalog_showsWatchAndExercise() {
-        val device = launch()
+    fun k2Lesson_fromCatalog_showsWatchAndExerciseAndNavigatesBack() {
+        val device = EducationE2eHarness.launchClean()
         openK2Lesson(device)
 
-        waitText(device, WATCH_LABEL)
-        waitText(device, VIDEO_TITLE)
-        waitText(device, EXERCISE_TITLE)
-        assertEquals(packageName(), device.currentPackageName)
+        EducationE2eHarness.waitText(device, WATCH_LABEL)
+        EducationE2eHarness.waitText(device, VIDEO_TITLE)
+        EducationE2eHarness.waitText(device, EXERCISE_TITLE)
+
+        // Back chain unwinds cleanly Lesson -> Unit -> Course -> Home.
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, UNIT_TITLE)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, COURSE_TITLE)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+        assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
     @Test
-    fun badges_fromHome_showsBadgeGallery() {
-        val device = launch()
-        clickBadges(device)
+    fun badges_fromHome_showsEmptyGalleryAndAdaptsTitleByBand() {
+        val device = EducationE2eHarness.launchClean()
+        EducationE2eHarness.openBadges(device)
 
-        // Title is band-dependent: "My Stickers" for K-2, "Badges" otherwise.
-        val stickers = device.wait(Until.findObject(By.text(STICKERS_TITLE)), CONTENT_TIMEOUT_MS)
-        val badges = device.findObject(By.text(BADGES_TITLE))
-        assertNotNull("badge gallery showed neither its K-2 nor its standard title", stickers ?: badges)
-        assertEquals(packageName(), device.currentPackageName)
+        // Fresh install defaults to Kindergarten (K-2 band) -> "My Stickers".
+        EducationE2eHarness.waitText(device, STICKERS_TITLE)
+        EducationE2eHarness.waitTextContains(device, BADGE_FIRST_STAR)
+        EducationE2eHarness.waitTextContains(device, BADGE_PERFECT)
+        EducationE2eHarness.waitDesc(device, BADGE_LOCKED_DESC)
+        EducationE2eHarness.scrollUntilVisibleContains(device, BADGE_COURSE_MASTER)
+        EducationE2eHarness.waitTextContains(device, BADGE_COURSE_MASTER)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+
+        // Switch to Scholar band in Parent settings -> gallery title becomes "Badges".
+        EducationE2eHarness.openParentSettings(device)
+        EducationE2eHarness.clickDesc(device, BAND_AUTO_DESC)
+        EducationE2eHarness.clickText(device, BAND_SCHOLAR_LABEL)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+
+        EducationE2eHarness.openBadges(device)
+        EducationE2eHarness.waitText(device, BADGES_TITLE)
+        EducationE2eHarness.waitTextContains(device, BADGE_FIRST_STAR)
+        assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
     @Test
-    fun parentPin_setThenGate_rejectsWrongAndAcceptsCorrect() {
-        val device = launch()
-        openParentSettings(device)
+    fun parentPin_setCancelRejectAcceptAndChange() {
+        val device = EducationE2eHarness.launchClean()
+        EducationE2eHarness.openParentSettings(device)
 
-        // Create (or reset) the fixed PIN in Parent settings, then re-enter
-        // so the PIN gate (Route.ParentGate) is what opens.
-        scrollUntilVisible(device, NEW_PIN_LABEL)
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("parent settings fields never appeared", fields)
-        assertTrue("parent settings has no text fields", fields!!.isNotEmpty())
-        val pinField = fields.lastOrNull { it.text.isNullOrEmpty() } ?: fields.last()
-        pinField.click()
-        pinField.setText(CORRECT_PIN)
-        clickText(device, SAVE_LABEL)
-        device.pressBack()
-        waitText(device, LEARN_TITLE)
+        // Too-short PIN (< 4 digits) keeps Save disabled; 4-digit PIN enables Save -> Saved.
+        EducationE2eHarness.scrollUntilVisible(device, EducationE2eHarness.NEW_PIN_LABEL)
+        EducationE2eHarness.scrollUntilVisible(device, EducationE2eHarness.SAVE_LABEL)
+        EducationE2eHarness.enterEditTextNear(device, EducationE2eHarness.SAVE_LABEL, SHORT_PIN)
+        assertFalse(
+            "Save should stay disabled for a 3-digit PIN",
+            EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL).isEnabled,
+        )
+        EducationE2eHarness.enterEditTextNear(device, EducationE2eHarness.SAVE_LABEL, CORRECT_PIN)
+        assertTrue(
+            "Save should enable for a 4-digit PIN",
+            EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL).isEnabled,
+        )
+        EducationE2eHarness.clickText(device, EducationE2eHarness.SAVE_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.SAVED_LABEL)
 
-        openParentArea(device)
-        waitText(device, GATE_TITLE)
-        enterPin(device, WRONG_PIN)
-        clickText(device, ENTER_LABEL)
-        waitText(device, INCORRECT_PIN_LABEL)
-        assertNotNull("gate dismissed after a wrong PIN", device.findObject(By.text(GATE_TITLE)))
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+
+        // Dialog Cancel: dismisses PIN gate without opening Parent settings.
+        EducationE2eHarness.openParentArea(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.GATE_TITLE)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.CANCEL_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+        assertNull(
+            "Parent settings opened after Cancel on PIN gate",
+            device.findObject(By.text(EducationE2eHarness.PARENT_TITLE)),
+        )
+
+        // Re-open gate: too-short PIN keeps Enter disabled, wrong PIN rejects, correct PIN unlocks.
+        EducationE2eHarness.openParentArea(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.GATE_TITLE)
+        EducationE2eHarness.enterSingleEditText(device, SHORT_PIN)
+        assertFalse(
+            "Enter should stay disabled for a 3-digit PIN",
+            EducationE2eHarness.waitText(device, EducationE2eHarness.ENTER_LABEL).isEnabled,
+        )
+
+        EducationE2eHarness.enterSingleEditText(device, WRONG_PIN)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.ENTER_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.INCORRECT_PIN_LABEL)
+        assertNotNull("gate dismissed after a wrong PIN", device.findObject(By.text(EducationE2eHarness.GATE_TITLE)))
         assertNull(
             "parent settings opened after a wrong PIN",
-            device.findObject(By.text(PARENT_TITLE)),
+            device.findObject(By.text(EducationE2eHarness.PARENT_TITLE)),
         )
 
-        enterPin(device, CORRECT_PIN)
-        clickText(device, ENTER_LABEL)
-        waitText(device, PARENT_TITLE)
-        assertEquals(packageName(), device.currentPackageName)
+        EducationE2eHarness.enterSingleEditText(device, CORRECT_PIN)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.ENTER_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.PARENT_TITLE)
+
+        // Change PIN to a new value and verify old PIN is rejected while new PIN works.
+        EducationE2eHarness.scrollUntilVisible(device, EducationE2eHarness.SAVE_LABEL)
+        EducationE2eHarness.enterEditTextNear(device, EducationE2eHarness.SAVE_LABEL, UPDATED_PIN)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.SAVE_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.SAVED_LABEL)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+
+        EducationE2eHarness.openParentArea(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.GATE_TITLE)
+        EducationE2eHarness.enterSingleEditText(device, CORRECT_PIN)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.ENTER_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.INCORRECT_PIN_LABEL)
+
+        EducationE2eHarness.enterSingleEditText(device, UPDATED_PIN)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.ENTER_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.PARENT_TITLE)
+        assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
     @Test
-    fun deadline_fromParent_opensDatePicker() {
-        val device = launch()
-        openParentSettings(device)
+    fun deadline_cancelConfirmNavigateChangeAndDelete() {
+        val device = EducationE2eHarness.launchClean()
+        // Empty state: no "Due soon" section on Home before any deadline is set.
+        assertNull("Due soon should not appear without deadlines", device.findObject(By.text(DUE_SOON_LABEL)))
 
-        scrollUntilVisible(device, DEADLINES_LABEL)
-        waitText(device, DEADLINES_LABEL)
-        scrollUntilVisible(device, SET_DATE_LABEL)
-        clickText(device, SET_DATE_LABEL)
+        EducationE2eHarness.openParentSettings(device)
+        EducationE2eHarness.scrollUntilVisible(device, DEADLINES_LABEL)
+        EducationE2eHarness.waitText(device, DEADLINES_LABEL)
 
-        // Route.DeadlineDatePickerDialog: a Material DatePickerDialog whose
-        // deterministic chrome is its OK / Cancel actions (see class doc
-        // for why no date is confirmed).
-        waitText(device, OK_LABEL)
-        waitText(device, CANCEL_LABEL)
-        clickText(device, CANCEL_LABEL)
-        waitText(device, PARENT_TITLE)
-        assertEquals(packageName(), device.currentPackageName)
-    }
-
-    // -- Journey helpers (UiAutomator pattern copied from FullE2eTest) --
-
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
+        // 1. Open dialog for the first bundled unit ("Cells") and Cancel.
+        EducationE2eHarness.clickButtonInRow(device, DEADLINE_UNIT_TITLE, SET_DATE_LABEL)
+        val initialOk = EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.CANCEL_LABEL)
+        assertFalse("OK should start disabled when no date is selected", initialOk.isEnabled)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.CANCEL_LABEL)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.PARENT_TITLE)
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "Delete action should not appear after Cancel",
+            device.findObject(By.desc(EducationE2eHarness.DELETE_DESC)),
         )
-        assertNotNull(
-            "learn catalog never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(LEARN_TITLE)), CONTENT_TIMEOUT_MS),
+
+        // 2. Open dialog again, pick next month's 15th, and Confirm.
+        EducationE2eHarness.clickButtonInRow(device, DEADLINE_UNIT_TITLE, SET_DATE_LABEL)
+        EducationE2eHarness.selectNextMonthDay15(device)
+        val enabledOk = EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL)
+        assertTrue("OK should enable after selecting a date", enabledOk.isEnabled)
+        EducationE2eHarness.clickText(device, EducationE2eHarness.OK_LABEL)
+
+        // Effect on ParentPage: row updates to "Due ...", button reads "Change", Delete appears.
+        EducationE2eHarness.waitText(device, EducationE2eHarness.PARENT_TITLE)
+        EducationE2eHarness.scrollUntilVisible(device, CHANGE_LABEL)
+        EducationE2eHarness.waitTextContains(device, DUE_PREFIX)
+        EducationE2eHarness.waitDesc(device, EducationE2eHarness.DELETE_DESC)
+
+        // 3. Navigate back to Home: "Due soon" appears and tapping the card opens the unit.
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+        EducationE2eHarness.waitText(device, DUE_SOON_LABEL)
+        EducationE2eHarness.waitTextContains(device, DUE_IN_PREFIX)
+        EducationE2eHarness.clickText(device, DEADLINE_UNIT_TITLE)
+        EducationE2eHarness.waitText(device, DEADLINE_UNIT_LESSON)
+        EducationE2eHarness.waitTextContains(device, DUE_IN_PREFIX)
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+
+        // 4. Re-open Parent settings: Change -> Cancel preserves the deadline, Delete removes it.
+        EducationE2eHarness.openParentSettings(device)
+        EducationE2eHarness.scrollUntilVisible(device, CHANGE_LABEL)
+        EducationE2eHarness.clickText(device, CHANGE_LABEL)
+        assertTrue(
+            "OK should already be enabled when editing an existing deadline",
+            EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL).isEnabled,
         )
-        return device
+        EducationE2eHarness.clickText(device, EducationE2eHarness.CANCEL_LABEL)
+        EducationE2eHarness.waitText(device, CHANGE_LABEL)
+
+        EducationE2eHarness.clickDesc(device, EducationE2eHarness.DELETE_DESC)
+        assertNull(
+            "Change button should revert to Set date after deleting deadline",
+            device.findObject(By.text(CHANGE_LABEL)),
+        )
+        EducationE2eHarness.navigateUp(device)
+        EducationE2eHarness.waitText(device, EducationE2eHarness.LEARN_TITLE)
+        assertNull(
+            "Due soon should disappear after deleting the only deadline",
+            device.findObject(By.text(DUE_SOON_LABEL)),
+        )
+        assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    /** Catalog -> K-2 course -> unit -> lesson (bundled math_k2.json titles). */
     private fun openK2Lesson(device: UiDevice) {
-        clickText(device, COURSE_TITLE)
-        clickText(device, UNIT_TITLE)
-        clickText(device, LESSON_TITLE)
-        waitText(device, LESSON_TITLE)
+        EducationE2eHarness.clickText(device, COURSE_TITLE)
+        EducationE2eHarness.clickText(device, UNIT_TITLE)
+        EducationE2eHarness.clickText(device, LESSON_TITLE)
+        EducationE2eHarness.waitText(device, LESSON_TITLE)
     }
 
-    private fun openParentArea(device: UiDevice) {
-        val settings = device.wait(Until.findObject(By.desc(SETTINGS_DESC)), CONTENT_TIMEOUT_MS)
-        assertNotNull("Settings action never appeared on the catalog", settings)
-        settings!!.click()
-        device.waitForIdle()
-    }
-
-    /**
-     * Opens Parent settings, passing the PIN gate with this test's fixed PIN
-     * when a previous run already set one. With no PIN set, Settings opens
-     * Parent settings directly (openParentArea in HomePage).
-     */
-    private fun openParentSettings(device: UiDevice) {
-        openParentArea(device)
-        val gate = device.wait(Until.findObject(By.text(GATE_TITLE)), SHORT_TIMEOUT_MS)
-        if (gate != null) {
-            enterPin(device, CORRECT_PIN)
-            clickText(device, ENTER_LABEL)
+    private fun waitForVideoChrome(device: UiDevice): Boolean {
+        val deadlineNanos = System.nanoTime() + EducationE2eHarness.CONTENT_TIMEOUT_MS * 1_000_000L
+        while (System.nanoTime() < deadlineNanos) {
+            if (device.findObject(By.desc(VIDEO_SEEK_DESC)) != null) return true
+            if (device.findObject(By.text(RETRY_LABEL)) != null) return true
+            device.waitForIdle(250L)
         }
-        waitText(device, PARENT_TITLE)
-    }
-
-    private fun enterPin(device: UiDevice, pin: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("PIN field never appeared", fields)
-        assertTrue("PIN field missing", fields!!.isNotEmpty())
-        fields[0].click()
-        fields[0].setText(pin)
-    }
-
-    /**
-     * The Scholar home's badges action is an icon with no content
-     * description, so it is reached as the top-bar clickable immediately
-     * left of the described Settings action. Fails honestly if that
-     * neighbouring clickable is not present.
-     */
-    private fun clickBadges(device: UiDevice) {
-        val settings = device.wait(Until.findObject(By.desc(SETTINGS_DESC)), CONTENT_TIMEOUT_MS)
-        assertNotNull("Settings action never appeared on the catalog", settings)
-        val settingsBounds = settings!!.visibleBounds
-        val centerY = settingsBounds.centerY()
-        val topBarRange = (centerY - TOP_BAR_TOLERANCE_PX)..(centerY + TOP_BAR_TOLERANCE_PX)
-        val neighbour = device.findObjects(By.clickable(true))
-            .filter { it.visibleBounds.centerY() in topBarRange }
-            .filter { it.visibleBounds.height() <= TOP_BAR_BUTTON_MAX_PX }
-            .filter { it.visibleBounds.centerX() < settingsBounds.centerX() }
-            .maxByOrNull { it.visibleBounds.centerX() }
-        assertNotNull("no top-bar clickable left of Settings; badges action not found", neighbour)
-        neighbour!!.click()
-        device.waitForIdle()
-    }
-
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), CONTENT_TIMEOUT_MS)
-        assertNotNull("never appeared: $text", obj)
-        return obj!!
-    }
-
-    private fun clickText(device: UiDevice, text: String) {
-        scrollUntilVisible(device, text)
-        val obj = waitText(device, text)
-        val clickable = device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-            SHORT_TIMEOUT_MS,
-        )
-        if (clickable != null) {
-            clickable.click()
-        } else {
-            val bounds = obj.visibleBounds
-            device.click(bounds.centerX(), bounds.centerY())
-        }
-        device.waitForIdle()
-    }
-
-    private fun scrollUntilVisible(device: UiDevice, text: String) {
-        repeat(MAX_SCROLLS) {
-            if (device.findObject(By.text(text)) != null) return
-            device.swipe(500, 1200, 500, 400, SCROLL_STEPS)
-            device.waitForIdle()
-        }
-    }
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+        return false
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 3_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val MAX_SCROLLS = 8
-        private const val SCROLL_STEPS = 20
-        private const val TOP_BAR_TOLERANCE_PX = 80
-        private const val TOP_BAR_BUTTON_MAX_PX = 200
-        private const val LEARN_TITLE = "Learn"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val SETTINGS_DESC = "Settings"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         // Bundled math_k2.json titles (fixed content pack).
         private const val COURSE_TITLE = "Counting and shapes"
         private const val UNIT_TITLE = "Counting"
@@ -310,30 +273,34 @@ class FeatureGapE2eTest {
         private const val EXERCISE_TITLE = "Count with me"
         private const val WATCH_LABEL = "Watch"
         private const val VIDEO_SEEK_DESC = "Video progress"
+        private const val VIDEO_ERROR_TITLE = "Couldn't load video"
+        private const val VIDEO_ERROR_SUBTITLE = "Check your connection and retry."
         private const val RETRY_LABEL = "Retry"
+
+        // Badges & band labels.
         private const val STICKERS_TITLE = "My Stickers"
         private const val BADGES_TITLE = "Badges"
-        private const val GATE_TITLE = "Grown-ups only"
-        private const val PARENT_TITLE = "Parent settings"
-        private const val NEW_PIN_LABEL = "New PIN"
-        private const val SAVE_LABEL = "Save"
-        private const val ENTER_LABEL = "Enter"
-        private const val INCORRECT_PIN_LABEL = "Incorrect PIN"
-        private const val DEADLINES_LABEL = "Module deadlines"
-        private const val SET_DATE_LABEL = "Set date"
-        private const val OK_LABEL = "OK"
-        private const val CANCEL_LABEL = "Cancel"
+        private const val BADGE_FIRST_STAR = "First Star"
+        private const val BADGE_PERFECT = "Perfect!"
+        private const val BADGE_COURSE_MASTER = "Course Master"
+        private const val BADGE_LOCKED_DESC = "Locked"
+        private const val BAND_AUTO_DESC = "Band override: Automatic (by grade)"
+        private const val BAND_SCHOLAR_LABEL = "6-12 · Scholar"
+
+        // PINs.
+        private const val SHORT_PIN = "123"
         private const val CORRECT_PIN = "2468"
         private const val WRONG_PIN = "0000"
+        private const val UPDATED_PIN = "1357"
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        // Deadlines (first unit in sorted assets/content/ is biology_scholar.json -> Cells).
+        private const val DEADLINES_LABEL = "Module deadlines"
+        private const val DEADLINE_UNIT_TITLE = "Cells"
+        private const val DEADLINE_UNIT_LESSON = "Cell theory"
+        private const val SET_DATE_LABEL = "Set date"
+        private const val CHANGE_LABEL = "Change"
+        private const val DUE_PREFIX = "Due "
+        private const val DUE_SOON_LABEL = "Due soon"
+        private const val DUE_IN_PREFIX = "Due in "
     }
 }
