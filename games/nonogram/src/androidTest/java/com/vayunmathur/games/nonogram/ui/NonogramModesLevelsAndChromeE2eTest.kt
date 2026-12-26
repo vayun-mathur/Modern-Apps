@@ -81,7 +81,12 @@ class NonogramModesLevelsAndChromeE2eTest {
         val casualPuzzle = NonogramE2eHarness.puzzleForLevel(1)
         val casualBlankIdx = NonogramE2eHarness.initialBlankIndices(casualPuzzle, GameMode.CASUAL, 1).first()
         val casualCellDesc = NonogramE2eHarness.cellDesc(casualPuzzle.size, casualBlankIdx)
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         NonogramE2eHarness.clickCell(device, casualCellDesc)
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -128,7 +133,12 @@ class NonogramModesLevelsAndChromeE2eTest {
         )
 
         // Switch back to Levels: 5x5 grid returns with Casual's cross still preserved.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MODE_DAILY_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MODE_DAILY_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.MODE_LEVELS_LABEL)
@@ -149,7 +159,8 @@ class NonogramModesLevelsAndChromeE2eTest {
                 NonogramE2eHarness.hasExactText(instrumentation, "Level 1") &&
                     NonogramE2eHarness.hasExactDesc(instrumentation, NonogramE2eHarness.cellDesc(5, 24)) &&
                     !NonogramE2eHarness.hasExactDesc(instrumentation, "Row 6, column 1") &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, casualCellDesc) == NonogramE2eHarness.CROSSED_STATE
+                    NonogramE2eHarness.stateOfExactDesc(instrumentation, casualCellDesc) ==
+                    NonogramE2eHarness.CROSSED_STATE
             },
         )
         assertEquals(packageName, device.currentPackageName)
@@ -227,7 +238,8 @@ class NonogramModesLevelsAndChromeE2eTest {
                 NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.MODE_DAILY_LABEL) &&
                     NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.dayStreakText(0)) &&
                     NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.MARK_MODE_FILL) &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, finalCellDesc) == NonogramE2eHarness.BLANK_STATE
+                    NonogramE2eHarness.stateOfExactDesc(instrumentation, finalCellDesc) ==
+                    NonogramE2eHarness.BLANK_STATE
             },
         )
 
@@ -271,7 +283,8 @@ class NonogramModesLevelsAndChromeE2eTest {
             "Seeded Level 1 did not appear",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.hasExactText(instrumentation, "Level 1") &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, finalCellDesc) == NonogramE2eHarness.BLANK_STATE
+                    NonogramE2eHarness.stateOfExactDesc(instrumentation, finalCellDesc) ==
+                    NonogramE2eHarness.BLANK_STATE
             },
         )
 
@@ -285,7 +298,13 @@ class NonogramModesLevelsAndChromeE2eTest {
         NonogramE2eHarness.dismissAchievementToastsIfPresent(instrumentation, device)
 
         // Open Game Center from top-bar Badges icon.
-        val badgesBtn = device.wait(Until.findObject(By.desc(NonogramE2eHarness.BADGES_CD)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val badgesBtn =
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.pkg(packageName).desc(NonogramE2eHarness.BADGES_CD),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Game Center Badges button missing from top bar", badgesBtn)
         badgesBtn!!.click()
 
@@ -299,7 +318,13 @@ class NonogramModesLevelsAndChromeE2eTest {
         )
 
         // Navigate Back to the board cleanly.
-        val backBtn = device.wait(Until.findObject(By.desc(NonogramE2eHarness.BACK_CD)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val backBtn =
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.pkg(packageName).desc(NonogramE2eHarness.BACK_CD),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Back button missing on Game Center screen", backBtn)
         backBtn!!.click()
 
@@ -318,11 +343,16 @@ class NonogramModesLevelsAndChromeE2eTest {
         val packageName = NonogramE2eHarness.launchApp(instrumentation, device)
         assertNotNull(
             "Board never appeared",
-            device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.MARK_MODE_FILL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
 
         // Open Daily Reminder dialog from top-bar bell button.
-        openReminderDialog()
+        openReminderDialog(packageName)
         assertTrue(
             "Reminder dialog did not show Reminders section, toggle, default 20:00 time, and Done",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -331,12 +361,23 @@ class NonogramModesLevelsAndChromeE2eTest {
                     NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.REMINDER_TIME_LABEL) &&
                     NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.DEFAULT_REMINDER_TIME) &&
                     NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.DONE_LABEL) &&
-                    NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) == false
+                    NonogramE2eHarness.isSwitchChecked(
+                        instrumentation,
+                        NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL,
+                    ) ==
+                    false
             },
         )
 
         // While reminder is disabled, tapping Reminder time must NOT open the time picker dialog.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.REMINDER_TIME_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        NonogramE2eHarness
+            .waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.REMINDER_TIME_LABEL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertFalse(
             "Time picker must stay closed when daily reminder is disabled",
             NonogramE2eHarness.pollUntil(1_500L) {
@@ -345,17 +386,31 @@ class NonogramModesLevelsAndChromeE2eTest {
         )
 
         // Enable daily reminder: switch becomes checked and Reminder time becomes clickable.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!
+        NonogramE2eHarness
+            .waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
             .click()
         assertTrue(
             "Daily puzzle reminder switch did not toggle ON",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
-                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) == true
+                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) ==
+                    true
             },
         )
 
         // Open TimePicker and tap Cancel: dismisses picker and returns to reminder dialog.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.REMINDER_TIME_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        NonogramE2eHarness
+            .waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.REMINDER_TIME_LABEL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Time picker dialog did not open when reminder is enabled",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -381,7 +436,14 @@ class NonogramModesLevelsAndChromeE2eTest {
         )
 
         // Re-open TimePicker and tap Save: commits cleanly and returns to reminder dialog.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.REMINDER_TIME_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        NonogramE2eHarness
+            .waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.REMINDER_TIME_LABEL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Time picker dialog did not reopen",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -407,37 +469,52 @@ class NonogramModesLevelsAndChromeE2eTest {
 
         // Dismiss via Done, reopen, and verify enabled state persisted.
         dismissReminderDialog()
-        openReminderDialog()
+        openReminderDialog(packageName)
         assertTrue(
             "Enabled reminder toggle did not persist after closing and reopening dialog",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
-                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) == true
+                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) ==
+                    true
             },
         )
 
         // Toggle OFF, dismiss via Done, reopen, and verify disabled state persisted.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!
+        NonogramE2eHarness
+            .waitForObject(
+                instrumentation,
+                device,
+                By.text(NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
             .click()
         assertTrue(
             "Daily puzzle reminder switch did not toggle OFF",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
-                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) == false
+                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) ==
+                    false
             },
         )
         dismissReminderDialog()
-        openReminderDialog()
+        openReminderDialog(packageName)
         assertTrue(
             "Disabled reminder toggle did not persist after closing and reopening dialog",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
-                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) == false
+                NonogramE2eHarness.isSwitchChecked(instrumentation, NonogramE2eHarness.DAILY_REMINDER_SWITCH_LABEL) ==
+                    false
             },
         )
         dismissReminderDialog()
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun openReminderDialog() {
-        val bell = device.wait(Until.findObject(By.desc(NonogramE2eHarness.REMINDER_TITLE)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+    private fun openReminderDialog(packageName: String) {
+        val bell =
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.pkg(packageName).desc(NonogramE2eHarness.REMINDER_TITLE),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Daily reminder bell button missing from top bar", bell)
         bell!!.click()
         assertTrue(

@@ -9,10 +9,14 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.games.nonogram.data.DAILY_SIZE
 import com.vayunmathur.games.nonogram.data.GameMode
@@ -266,6 +270,31 @@ internal object NonogramE2eHarness {
         return packageName
     }
 
+    fun clearAccessibilityCache(instrumentation: Instrumentation) {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        instrumentation: Instrumentation,
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache(instrumentation)
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     fun pollUntil(
         timeoutMs: Long,
         condition: () -> Boolean,
@@ -280,6 +309,7 @@ internal object NonogramE2eHarness {
 
     /** All accessible window roots, prioritizing the active window first. */
     private fun allWindowRoots(instrumentation: Instrumentation): List<AccessibilityNodeInfo> {
+        clearAccessibilityCache(instrumentation)
         val roots = mutableListOf<AccessibilityNodeInfo>()
         instrumentation.uiAutomation.rootInActiveWindow?.let { roots.add(it) }
         for (window in instrumentation.uiAutomation.windows) {
@@ -385,7 +415,11 @@ internal object NonogramE2eHarness {
         return null
     }
 
-    /** Returns the [AccessibilityNodeInfo.isSelected] state of the segment/item labelled [exactText]. */
+    /**
+     * Returns whether the segment/item labelled [exactText] is selected/checked.
+     * Material 3 `SegmentedButton` uses `Role.RadioButton`, which surfaces selection as
+     * `isCheckable && isChecked` rather than `isSelected` on Android `AccessibilityNodeInfo`.
+     */
     fun isSegmentSelected(
         instrumentation: Instrumentation,
         exactText: String,
@@ -397,17 +431,18 @@ internal object NonogramE2eHarness {
                     if (node.text?.toString() == exactText) {
                         var current: AccessibilityNodeInfo? = node
                         while (current != null) {
-                            if (current.isSelected) {
+                            val active = current.isSelected || (current.isCheckable && current.isChecked)
+                            if (active) {
                                 selected = true
                                 return@walkNodes true
                             }
-                            if (current.isClickable) {
-                                selected = current.isSelected
+                            if (current.isClickable || current.isCheckable) {
+                                selected = false
                                 return@walkNodes true
                             }
                             current = current.parent
                         }
-                        selected = node.isSelected
+                        selected = node.isSelected || (node.isCheckable && node.isChecked)
                         true
                     } else {
                         false
@@ -502,7 +537,8 @@ internal object NonogramE2eHarness {
         device: UiDevice,
         exactDesc: String,
     ) {
-        val cell = device.wait(Until.findObject(By.desc(exactDesc)), CONTENT_TIMEOUT_MS)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val cell = waitForObject(inst, device, By.desc(exactDesc), CONTENT_TIMEOUT_MS)
         assertNotNull("cell '$exactDesc' not found", cell)
         cell!!.click()
     }
@@ -511,7 +547,8 @@ internal object NonogramE2eHarness {
         device: UiDevice,
         exactDesc: String,
     ) {
-        val cell = device.wait(Until.findObject(By.desc(exactDesc)), CONTENT_TIMEOUT_MS)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val cell = waitForObject(inst, device, By.desc(exactDesc), CONTENT_TIMEOUT_MS)
         assertNotNull("cell '$exactDesc' not found for long click", cell)
         cell!!.longClick()
     }
@@ -522,13 +559,16 @@ internal object NonogramE2eHarness {
         toDesc: String,
         steps: Int = 12,
     ) {
-        val start = device.wait(Until.findObject(By.desc(fromDesc)), CONTENT_TIMEOUT_MS)
-        val end = device.wait(Until.findObject(By.desc(toDesc)), CONTENT_TIMEOUT_MS)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val start = waitForObject(inst, device, By.desc(fromDesc), CONTENT_TIMEOUT_MS)
+        val end = waitForObject(inst, device, By.desc(toDesc), CONTENT_TIMEOUT_MS)
         assertNotNull("start cell '$fromDesc' not found", start)
         assertNotNull("end cell '$toDesc' not found", end)
         val startCenter = start!!.visibleCenter
         val endCenter = end!!.visibleCenter
-        device.drag(startCenter.x, startCenter.y, endCenter.x, endCenter.y, steps)
+        // Use swipe (immediate drag) rather than UiDevice.drag, which holds a long-press
+        // before moving and would trigger BoardGestures' long-press alternate-mark path.
+        device.swipe(startCenter.x, startCenter.y, endCenter.x, endCenter.y, steps)
     }
 
     /** Dismisses any floating achievement unlock banners so top-bar actions remain unobstructed. */

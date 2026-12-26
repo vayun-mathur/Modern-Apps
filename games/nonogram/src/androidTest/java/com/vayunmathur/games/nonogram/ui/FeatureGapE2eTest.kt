@@ -8,7 +8,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -16,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e: Settings and the Daily mode, which the sibling tests never
@@ -52,22 +52,30 @@ class FeatureGapE2eTest {
 
     @Test
     fun dailyReminderDialog_toggle_isPresentAndTappable_checkedStateNotObservable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val (device, packageName) = launchApp()
 
         assertNotNull(
             "nonogram board never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(MARK_MODE_FILL), CONTENT_TIMEOUT_MS),
         )
 
-        val reminderButton = device.wait(Until.findObject(By.desc(REMINDER_TITLE)), CONTENT_TIMEOUT_MS)
+        val reminderButton =
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.pkg(packageName).desc(REMINDER_TITLE),
+                CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("reminder button never appeared on the nonogram board", reminderButton)
         reminderButton!!.click()
 
         assertNotNull(
             "reminder dialog never appeared",
-            device.wait(Until.findObject(By.text(REMINDER_TITLE)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(REMINDER_TITLE), CONTENT_TIMEOUT_MS),
         )
-        val toggleRow = device.wait(Until.findObject(By.text(DAILY_REMINDER_LABEL)), CONTENT_TIMEOUT_MS)
+        val toggleRow =
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(DAILY_REMINDER_LABEL), CONTENT_TIMEOUT_MS)
         assertNotNull("daily reminder toggle never appeared in dialog", toggleRow)
 
         // Flip it. Its checked state is not text-observable, so the honest
@@ -75,36 +83,49 @@ class FeatureGapE2eTest {
         toggleRow!!.click()
         assertNotNull(
             "daily reminder toggle vanished after tapping it",
-            device.wait(Until.findObject(By.text(DAILY_REMINDER_LABEL)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.text(DAILY_REMINDER_LABEL),
+                CONTENT_TIMEOUT_MS,
+            ),
         )
         assertEquals(packageName, device.currentPackageName)
     }
 
     @Test
     fun dailyMode_openDailyBoard_showsDailyTitleAndFillChrome_solutionNotObservable() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
         val (device, packageName) = launchApp()
 
         assertNotNull(
             "nonogram board never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(MARK_MODE_FILL), CONTENT_TIMEOUT_MS),
         )
 
         // Open the mode chooser from its top-bar button ("Level N" title).
-        val chooser = device.wait(Until.findObject(By.textStartsWith(LEVEL_TITLE_PREFIX)), CONTENT_TIMEOUT_MS)
+        val chooser =
+            NonogramE2eHarness.waitForObject(
+                instrumentation,
+                device,
+                By.textStartsWith(LEVEL_TITLE_PREFIX),
+                CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("mode chooser never appeared on the nonogram board", chooser)
         chooser!!.click()
 
-        val dailyOption = device.wait(Until.findObject(By.text(MODE_DAILY_LABEL)), CONTENT_TIMEOUT_MS)
+        val dailyOption =
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(MODE_DAILY_LABEL), CONTENT_TIMEOUT_MS)
         assertNotNull("daily mode option never appeared in the mode menu", dailyOption)
         dailyOption!!.click()
 
         assertNotNull(
             "daily title never appeared after switching to Daily",
-            device.wait(Until.findObject(By.text(MODE_DAILY_LABEL)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(MODE_DAILY_LABEL), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "fill mode toggle never appeared on the daily board",
-            device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS),
+            NonogramE2eHarness.waitForObject(instrumentation, device, By.text(MARK_MODE_FILL), CONTENT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -134,11 +155,12 @@ class FeatureGapE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -175,9 +197,10 @@ class FeatureGapE2eTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

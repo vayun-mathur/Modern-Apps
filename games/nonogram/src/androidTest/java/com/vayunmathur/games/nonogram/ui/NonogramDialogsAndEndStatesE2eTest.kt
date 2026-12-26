@@ -48,7 +48,11 @@ class NonogramDialogsAndEndStatesE2eTest {
         val packageName = NonogramE2eHarness.launchApp(instrumentation, device)
         awaitFreshLevel1Board()
 
-        val restartBtn = device.wait(Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val restartBtn =
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Restart button missing", restartBtn)
         restartBtn!!.click()
 
@@ -97,7 +101,12 @@ class NonogramDialogsAndEndStatesE2eTest {
         )
 
         // Open Restart dialog and tap Cancel: board state and hearts must remain untouched.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Restart confirmation dialog did not appear",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -136,7 +145,12 @@ class NonogramDialogsAndEndStatesE2eTest {
         )
 
         // Open Restart dialog again and confirm Restart: clears all marks, restores 3 hearts, disables Undo, restores hint.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.RESTART_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Restart confirmation dialog did not reopen",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -156,7 +170,10 @@ class NonogramDialogsAndEndStatesE2eTest {
             "Confirming Restart did not clear marks and restore 3 hearts",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 !NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.RESTART_DIALOG_TITLE) &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, pictureDesc) == NonogramE2eHarness.BLANK_STATE &&
+                    NonogramE2eHarness.stateOfExactDesc(
+                        instrumentation,
+                        pictureDesc,
+                    ) == NonogramE2eHarness.BLANK_STATE &&
                     NonogramE2eHarness.stateOfExactDesc(instrumentation, wrongDesc) == NonogramE2eHarness.BLANK_STATE &&
                     NonogramE2eHarness.hasExactDesc(instrumentation, NonogramE2eHarness.heartsDesc(3)) &&
                     NonogramE2eHarness.isButtonEnabled(instrumentation, NonogramE2eHarness.UNDO_LABEL) == false &&
@@ -202,7 +219,12 @@ class NonogramDialogsAndEndStatesE2eTest {
         )
 
         // Tap Try Again: restores 3 hearts, clears revealed blanks, and brings Fill/Cross controls back.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.TRY_AGAIN_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.TRY_AGAIN_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Try Again did not reset failed board back to fresh Level 1",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -252,7 +274,12 @@ class NonogramDialogsAndEndStatesE2eTest {
         NonogramE2eHarness.dismissAchievementToastsIfPresent(instrumentation, device)
 
         // Tap Next Level: advances cleanly to Level 2 with fresh 3 hearts and play controls.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.NEXT_LEVEL_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.NEXT_LEVEL_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Next Level did not transition to fresh Level 2",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -290,7 +317,12 @@ class NonogramDialogsAndEndStatesE2eTest {
             },
         )
 
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.isSegmentSelected(instrumentation, NonogramE2eHarness.MARK_MODE_CROSS) == true
@@ -312,8 +344,14 @@ class NonogramDialogsAndEndStatesE2eTest {
             "Board marks and Cross mark mode did not persist across relaunch",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.hasExactText(instrumentation, "Level 1") &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, pictureDesc) == NonogramE2eHarness.FILLED_STATE &&
-                    NonogramE2eHarness.stateOfExactDesc(instrumentation, crossDesc) == NonogramE2eHarness.CROSSED_STATE &&
+                    NonogramE2eHarness.stateOfExactDesc(
+                        instrumentation,
+                        pictureDesc,
+                    ) == NonogramE2eHarness.FILLED_STATE &&
+                    NonogramE2eHarness.stateOfExactDesc(
+                        instrumentation,
+                        crossDesc,
+                    ) == NonogramE2eHarness.CROSSED_STATE &&
                     NonogramE2eHarness.isSegmentSelected(instrumentation, NonogramE2eHarness.MARK_MODE_CROSS) == true &&
                     NonogramE2eHarness.isButtonEnabled(instrumentation, NonogramE2eHarness.UNDO_LABEL) == false &&
                     !NonogramE2eHarness.hasExactText(instrumentation, NonogramE2eHarness.HINT_CROSS)
@@ -326,7 +364,10 @@ class NonogramDialogsAndEndStatesE2eTest {
         val size = sizeForLevel(1)
         assertNotNull(
             "Fill mode toggle never appeared",
-            device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
         assertTrue(
             "Fresh Level 1 board did not settle",

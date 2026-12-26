@@ -1,16 +1,15 @@
 package com.vayunmathur.games.nonogram.ui
 
-import android.view.accessibility.AccessibilityNodeInfo
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -19,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Effect journey: filling and crossing change a cell's spoken state.
@@ -57,14 +57,20 @@ class EffectJourneyTest {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        assertNull("permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS))
-        assertNotNull("nonogram board never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS))
+        assertNull(
+            "permission gate is showing; grants did not clear it",
+            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "nonogram board never appeared; the app may have crashed on launch",
+            device.wait(Until.findObject(By.text(MARK_MODE_FILL)), CONTENT_TIMEOUT_MS),
+        )
 
         // Effect 1 (Fill mode): the top-left cell leaves Blank.
-        assertTrue("first cell did not start Blank",
-            pollUntil(CONTENT_TIMEOUT_MS) { stateOf(instrumentation, FIRST_CELL) == BLANK_STATE })
+        assertTrue(
+            "first cell did not start Blank",
+            pollUntil(CONTENT_TIMEOUT_MS) { stateOf(instrumentation, FIRST_CELL) == BLANK_STATE },
+        )
         device.findObject(By.desc(FIRST_CELL))!!.click()
         assertTrue(
             "fill-mode tap left the first cell Blank (no Filled/revealed effect)",
@@ -90,7 +96,10 @@ class EffectJourneyTest {
     }
 
     /** First cell (row-major) whose spoken state is still Blank, or null when the board is full. */
-    private fun firstBlankCell(instrumentation: android.app.Instrumentation, device: UiDevice): UiObject2? {
+    private fun firstBlankCell(
+        instrumentation: android.app.Instrumentation,
+        device: UiDevice,
+    ): UiObject2? {
         for (obj in device.findObjects(By.descContains(CELL_DESC_PREFIX))) {
             val desc = obj.contentDescription ?: continue
             if (stateOf(instrumentation, desc) == BLANK_STATE) return obj
@@ -98,7 +107,10 @@ class EffectJourneyTest {
         return null
     }
 
-    private fun stateOf(instrumentation: android.app.Instrumentation, exactDesc: String): String? {
+    private fun stateOf(
+        instrumentation: android.app.Instrumentation,
+        exactDesc: String,
+    ): String? {
         val rootNode = instrumentation.uiAutomation.rootInActiveWindow ?: return null
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(rootNode)
@@ -111,8 +123,10 @@ class EffectJourneyTest {
         return null
     }
 
-
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
@@ -120,7 +134,6 @@ class EffectJourneyTest {
         }
         return condition()
     }
-
 
     private fun grantAllRequestedPermissions(
         uiAutomation: UiAutomation,
@@ -168,6 +181,5 @@ class EffectJourneyTest {
                 "appops set %s SCHEDULE_EXACT_ALARM allow",
                 "appops set %s USE_FULL_SCREEN_INTENT allow",
             )
-
     }
 }

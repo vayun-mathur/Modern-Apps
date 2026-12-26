@@ -69,7 +69,11 @@ class NonogramGameplayActionsE2eTest {
         )
 
         // Switch to Cross mode: selection and gesture hint update together.
-        val crossBtn = device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val crossBtn =
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Cross toggle missing", crossBtn)
         crossBtn!!.click()
 
@@ -91,7 +95,11 @@ class NonogramGameplayActionsE2eTest {
         )
 
         // Switch back to Fill mode: gesture hint flips back.
-        val fillBtn = device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val fillBtn =
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Fill toggle missing", fillBtn)
         fillBtn!!.click()
         assertTrue(
@@ -203,7 +211,12 @@ class NonogramGameplayActionsE2eTest {
         val pictureIdx = blankIndices.first { puzzle.solution[it] }
         val cellDesc = NonogramE2eHarness.cellDesc(puzzle.size, pictureIdx)
 
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.isSegmentSelected(instrumentation, NonogramE2eHarness.MARK_MODE_CROSS) == true
@@ -258,7 +271,12 @@ class NonogramGameplayActionsE2eTest {
         assertTrue(NonogramE2eHarness.hasExactDesc(instrumentation, NonogramE2eHarness.heartsDesc(3)))
 
         // Switch to Cross mode: long press fills a picture cell instead of crossing it.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.isSegmentSelected(instrumentation, NonogramE2eHarness.MARK_MODE_CROSS) == true
@@ -297,7 +315,12 @@ class NonogramGameplayActionsE2eTest {
         val secondDesc = NonogramE2eHarness.cellDesc(size, secondIdx)
 
         // Switch to Cross mode so dragging crosses both cells safely regardless of solution.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_CROSS)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
                 NonogramE2eHarness.isSegmentSelected(instrumentation, NonogramE2eHarness.MARK_MODE_CROSS) == true
@@ -314,7 +337,11 @@ class NonogramGameplayActionsE2eTest {
         )
 
         // One Undo tap reverts the entire two-cell drag stroke back to Blank.
-        val undoBtn = device.wait(Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)
+        val undoBtn =
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("Undo button missing", undoBtn)
         undoBtn!!.click()
         assertTrue(
@@ -369,7 +396,12 @@ class NonogramGameplayActionsE2eTest {
         )
 
         // Step 3: Tap Undo -> reverts the valid fill, while revealed blank & 2 hearts stay intact.
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Undo did not revert the valid fill back to Blank",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -407,7 +439,11 @@ class NonogramGameplayActionsE2eTest {
         val targetRow =
             (0 until size).firstOrNull { row ->
                 val fills = (0 until size).map { row * size + it }.filter { puzzle.solution[it] }
-                val blanks = (0 until size).map { row * size + it }.filter { !puzzle.solution[it] && it in blankIndices }
+                val blanks =
+                    (0 until size)
+                        .map {
+                            row * size + it
+                        }.filter { !puzzle.solution[it] && it in blankIndices }
                 fills.isNotEmpty() && fills.size < puzzle.filledCount && blanks.isNotEmpty()
             }
         assertNotNull("Expected a mixed row on Level 1", targetRow)
@@ -454,7 +490,12 @@ class NonogramGameplayActionsE2eTest {
 
         // Undoing the final fill removes the fill and retracts the derived auto-crosses back to Blank.
         val lastFillDesc = NonogramE2eHarness.cellDesc(size, rowFills.last())
-        device.wait(Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        device
+            .wait(
+                Until.findObject(By.text(NonogramE2eHarness.UNDO_LABEL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            )!!
+            .click()
         assertTrue(
             "Undo did not revert $lastFillDesc and clear derived auto-crosses",
             NonogramE2eHarness.pollUntil(NonogramE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -472,7 +513,10 @@ class NonogramGameplayActionsE2eTest {
         val size = sizeForLevel(1)
         assertNotNull(
             "Fill mode toggle never appeared",
-            device.wait(Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)), NonogramE2eHarness.CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(NonogramE2eHarness.MARK_MODE_FILL)),
+                NonogramE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
         assertTrue(
             "Fresh Level 1 board did not settle with 3 hearts and ${size}x$size grid",
