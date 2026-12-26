@@ -22,4 +22,20 @@
     <string name="mic_error">Aufnahme konnte nicht gestartet werden</string>
     <string name="mic_permission_denied">Mikrofon-Berechtigung erforderlich</string>
     <string name="error_open_app_failed">App konnte nicht geöffnet wrrden</string>
+    <string name="cd_wear_mic">Assistent fragen</string>
+    <string name="cd_wear_stop">Sprechen stoppen</string>
+    <string name="cd_attach_image">Bild anfügen</string>
+    <string name="cd_copy_message">Nachricht kopieren</string>
+    <string name="cd_increase">Erhöhen</string>
+    <string name="cd_decrease">Absenken</string>
+    <string name="cd_cancel_recording">Aufnahme abbrechen</string>
+    <string name="cd_new_conversation">Neue Konversation</string>
+    <string name="cd_open_conversations">Konversationen öffnen</string>
+    <string name="cd_delete_conversation">Konversation löschen</string>
+    <string name="cd_delete_memory">Speicher löschen</string>
+    <string name="cd_open_settings">Einstellungen</string>
+    <string name="cd_send_message">Nachricht enden</string>
+    <string name="cd_attached_image">Anlage</string>
+    <string name="cd_record_voice">Sprachnachricht aufnehmen</string>
+    <string name="cd_remove_image">Anliegendes Bild entfernen</string>
 </resources>
