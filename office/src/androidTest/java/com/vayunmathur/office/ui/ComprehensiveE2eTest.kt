@@ -1,132 +1,468 @@
 package com.vayunmathur.office.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.library.ui.odf.OdfContentBlock
+import com.vayunmathur.library.ui.odf.OdfDocument
 import com.vayunmathur.office.data.OfficePrefs
-
-import org.junit.Assert.assertEquals
+import com.vayunmathur.office.data.odf.DocumentImporter
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Comprehensive e2e: new text document + recents persistence.
- * UI: New Doc opens the text editor (home CTA gone). Persistence is asserted
- * at the device level through OfficePrefs (the sole recents owner): a saved
- * recent survives a fresh read, which is exactly what reopening from Recents
- * renders. Typing into the canvas editor is not forced where no EditText is
- * exposed; the recent-entry assert is the documented device-level fallback. */
+/**
+ * Comprehensive E2E coverage for Office home/recents, local file opening,
+ * text editing & formatting, Insert/View menus & overlays, Find & Replace,
+ * Undo/Redo, Save, and Unsaved Changes dialog flows.
+ */
 @RunWith(AndroidJUnit4::class)
-class ComprehensiveE2eTest {
-
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
-
-    private fun launch() {
-        grantAll()
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    private fun grantAll() {
-        val ua = instrumentation.uiAutomation; val pm = targetContext.packageManager
-        val info = try { pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) } catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package not installed", e) }
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $packageName $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(packageName)).close() } catch (e: Exception) {}
-    }
-    private fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), timeout)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    private fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(text)), timeout)
-        assertNotNull("never appeared (contains): $text", o); return o!!
-    }
-    private fun waitDesc(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(text)), timeout)
-        assertNotNull("never appeared desc: $text", o); return o!!
-    }
-    private fun waitAny(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    private fun clickText(text: String) {
-        val o = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), 3000)
-        if (clickable != null) clickable.click() else { val b = o.visibleBounds; device.click(b.centerX(), b.centerY()) }
-        Thread.sleep(700)
-    }
-    private fun clickDesc(text: String) { waitDesc(text).click(); Thread.sleep(700) }
-    private fun clickTextIfPresent(text: String, waitMs: Long = 3000): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700); return true
-    }
-    private fun fillField(index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400)
-    }
-    private fun fillFieldIfPresent(index: Int, value: String): Boolean {
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        if (fields.size <= index) return false
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400); return true
-    }
-    private fun swipeUp() { device.swipe(device.displayWidth/2, (device.displayHeight*0.75).toInt(), device.displayWidth/2, (device.displayHeight*0.35).toInt(), 20); Thread.sleep(400) }
-    private fun scrollToText(text: String): UiObject2 {
-        repeat(8) { device.findObject(By.text(text))?.let { return it }; swipeUp() }
-        return waitText(text, 3000)
+class ComprehensiveE2eTest : OfficeE2eHarness() {
+    @Test
+    fun home_offlineEmptyStateAndTabSwitching() {
+        clearOnlineState()
+        resetPreferences()
+        launch()
+        // OfflineHome chrome and all creation/open CTAs render cleanly.
+        waitText("Office")
+        waitText("Open Document Format Viewer & Editor")
+        waitText("Open Document")
+        waitText("ODF, DOCX/XLSX/PPTX, CSV, Markdown & text")
+        waitText("New Doc")
+        waitText("New Sheet")
+        waitText("New Slides")
+        // Sibling tab switching: Offline -> Online -> Offline.
+        clickText("Online")
+        waitText("Online sharing is off")
+        clickText("Offline")
+        waitText("Open Document")
+        assertInForeground()
     }
 
-    @Test fun newDoc_typeText_opensTextEditor() {
-        launch(); waitText("Open Document"); clickText("New Doc")
-        assertTrue("editor never replaced home", device.wait(Until.gone(By.text("Open Document")), TIMEOUT_MS))
-        // If the editor exposes a text field, type into it and assert the text stuck.
-        if (fillFieldIfPresent(0, SEEDED_TEXT)) {
-            assertNotNull("typed text not in editor", device.wait(Until.findObject(By.textContains(SEEDED_TEXT)), 8000))
-        }
-        assertEquals(packageName, device.currentPackageName)
-    }
-    @Test fun recents_seededRecent_persistsAndReopensFromHome() {
-        OfficePrefs.saveRecentFiles(targetContext, listOf(SEEDED_URI to SEEDED_NAME))
+    @Test
+    fun recents_emptyThenPopulated_viaDocumentOpen() {
+        resetPreferences()
+        assertTrue("expected empty recents before open", OfficePrefs.getRecentFiles(targetContext).isEmpty())
+        val fixture =
+            createTextFixture(
+                "e2e_recent_notes.md",
+                "# Meeting Summary\n\nAction items confirmed.",
+            )
         try {
-            val read = OfficePrefs.getRecentFiles(targetContext)
-            assertTrue("seeded recent did not persist: $read", read.any { it.second == SEEDED_NAME })
-            launch(); waitText("Open Document")
-            // Recents are rendered on home when present; if the row is shown, open it.
-            if (clickTextIfPresent(SEEDED_NAME, 5000)) {
-                assertTrue("reopened doc did not leave home or stay in app", device.currentPackageName == packageName)
+            launchWithFile(fixture, "text/markdown")
+            waitText("Meeting Summary")
+            waitTextContains("Action items confirmed.")
+            // Opening a local document records it in OfficePrefs (the sole recents store).
+            waitUntil("recent entry persisted") {
+                OfficePrefs.getRecentFiles(targetContext).any { it.second == fixture.name }
             }
-            assertEquals(packageName, device.currentPackageName)
-        } finally { OfficePrefs.clearRecentFiles(targetContext) }
+            val persisted = OfficePrefs.getRecentFiles(targetContext)
+            assertTrue("expected ${fixture.name} in recents: $persisted", persisted.any { it.second == fixture.name })
+            assertInForeground()
+        } finally {
+            fixture.delete()
+            OfficePrefs.clearRecentFiles(targetContext)
+        }
+    }
+
+    @Test
+    fun unsupportedLegacyDocument_showsErrorState() {
+        val fixture = createTextFixture("e2e_legacy.doc", "unsupported legacy binary placeholder")
+        try {
+            launchWithFile(fixture, "application/msword")
+            waitTextContains("Legacy .doc/.xls/.ppt files aren't supported.")
+            waitText("Open Document")
+            assertInForeground()
+        } finally {
+            fixture.delete()
+            OfficePrefs.clearRecentFiles(targetContext)
+        }
+    }
+
+    @Test
+    fun newDoc_typeTextAndFormatControls() {
+        launch()
+        waitText("Open Document")
+        clickText("New Doc")
+        waitGoneText("Open Document")
+        waitText("Untitled Document")
+
+        // Type into ContinuousParagraphEditor (exposes EditText) so activeRunStart >= 0.
+        setFieldAtRank(0, SEEDED_TEXT)
+        waitTextContains(SEEDED_TEXT)
+
+        val boldBtn = waitDesc("Bold")
+        val barY = boldBtn.visibleBounds.centerY()
+
+        // Paragraph style dropdown: Normal -> Heading 1 -> H1 -> Heading 2 -> H2.
+        clickText("Normal")
+        clickMenuItem("Heading 1")
+        waitText("H1")
+        clickText("H1")
+        clickMenuItem("Heading 2")
+        waitText("H2")
+
+        // Inline format toggles.
+        clickDesc("Bold")
+        clickDesc("Italic")
+        clickDesc("Underline")
+        clickDesc("Strikethrough")
+
+        // Text color picker dialog: open and select a swatch.
+        clickObject(scrollRowToDesc(barY, "Text color"))
+        waitText("Text Color")
+        clickDesc("Red")
+        waitGoneText("Text Color")
+
+        // Alignment dropdown: Left -> Center -> icon updates to Align center.
+        clickObject(scrollRowToDesc(barY, "Align left"))
+        clickMenuItem("Center")
+        waitDesc("Align center")
+
+        // List toggles: bulleted, numbered, checkbox.
+        clickObject(scrollRowToDesc(barY, "Bulleted list"))
+        clickObject(scrollRowToDesc(barY, "Numbered list"))
+        clickObject(scrollRowToDesc(barY, "Checkbox"))
+
+        // Overflow formatting menu: Font size picker dialog.
+        clickObject(scrollRowToDesc(barY, "More"))
+        clickMenuItem("Font size…")
+        waitText("Font Size")
+        clickDesc("20 pt")
+        waitGoneText("Font Size")
+
+        // Table menu: Insert Table dialog Cancel then Confirm.
+        val fieldsBeforeTable = findEditTextsSortedByTop().size
+        clickObject(scrollRowToText(barY, "Table"))
+        clickMenuItem("Insert Table")
+        waitText("Insert Table")
+        waitText("Rows")
+        waitText("Columns")
+        clickDialogAction("Cancel")
+        waitGoneText("Insert Table")
+        assertTrue(
+            "Cancel should not insert table",
+            findEditTextsSortedByTop().size == fieldsBeforeTable,
+        )
+
+        clickObject(scrollRowToText(barY, "Table"))
+        clickMenuItem("Insert Table")
+        waitText("Insert Table")
+        clickDialogAction("Insert")
+        waitGoneText("Insert Table")
+        waitUntil("table cells rendered as EditTexts") {
+            device.findObjects(By.clazz(EDIT_TEXT)).orEmpty().size > fieldsBeforeTable
+        }
+        assertInForeground()
+    }
+
+    @Test
+    fun textEditor_insertAndViewMenus_dialogsAndOverlays() {
+        resetPreferences()
+        try {
+            launch()
+            waitText("Open Document")
+            clickText("New Doc")
+            waitGoneText("Open Document")
+            setFieldAtRank(0, "Quarterly report overview")
+            waitTextContains("Quarterly report overview")
+
+            // Insert -> Special character…
+            clickText("Insert")
+            clickMenuItem("Special character…")
+            waitText("Special Character")
+            clickText("©")
+            waitGoneText("Special Character")
+            waitTextContains("©")
+
+            // Insert -> Bookmark (Cancel then Add) + View -> Outline drawer.
+            clickText("Insert")
+            clickMenuItem("Bookmark")
+            waitText("Add Bookmark")
+            setFieldByLabel("Name", "TempMark")
+            clickDialogAction("Cancel")
+            waitGoneText("Add Bookmark")
+
+            clickText("Insert")
+            clickMenuItem("Bookmark")
+            waitText("Add Bookmark")
+            setFieldByLabel("Name", "Intro")
+            clickDialogAction("Add")
+            waitGoneText("Add Bookmark")
+
+            clickText("View")
+            clickMenuItem("Outline")
+            waitText("Outline")
+            waitText("Bookmarks")
+            waitTextContains("Intro")
+            clickText("🔖 Intro")
+            waitGoneText("Bookmarks")
+
+            // Insert -> Comment… -> View -> Comments… -> Resolve -> Empty state.
+            clickText("Insert")
+            clickMenuItem("Comment…")
+            waitText("Insert Comment")
+            setFieldByLabel("Author", "Reviewer")
+            setFieldByLabel("Comment", "Verify totals")
+            clickDialogAction("Insert")
+            waitGoneText("Insert Comment")
+
+            clickText("View")
+            clickMenuItem("Comments…")
+            waitText("Comments (1)")
+            waitTextContains("Reviewer")
+            waitText("Verify totals")
+            clickDialogAction("Resolve")
+            waitText("Comments (0)")
+            waitText("No comments yet.")
+            clickDialogAction("Close")
+            waitGoneText("Comments (0)")
+
+            // Insert -> Footnote… (Cancel then Insert).
+            clickText("Insert")
+            clickMenuItem("Footnote…")
+            waitText("Insert Footnote")
+            clickDialogAction("Cancel")
+            waitGoneText("Insert Footnote")
+
+            clickText("Insert")
+            clickMenuItem("Footnote…")
+            waitText("Insert Footnote")
+            setFieldByLabel("Footnote text", "Source appendix")
+            clickDialogAction("Insert")
+            waitGoneText("Insert Footnote")
+            waitTextContains("Source appendix")
+
+            // Insert -> Header & footer… -> Save -> Header renders in document.
+            clickText("Insert")
+            clickMenuItem("Header & footer…")
+            waitText("Header & Footer")
+            setFieldByLabel("Header", "Doc Header")
+            setFieldByLabel("Footer", "Doc Footer")
+            clickDialogAction("Save")
+            waitGoneText("Header & Footer")
+            waitText("Doc Header")
+
+            // View -> Zoom text (font scale bar) toggle on/off.
+            clickText("View")
+            clickMenuItem("Zoom text")
+            waitText("Reset")
+            clickText("Reset")
+            clickText("View")
+            clickMenuItem("Zoom text")
+            waitGoneText("Reset")
+
+            // View -> Word count bar toggle on/off.
+            clickText("View")
+            clickMenuItem("Word count bar")
+            waitTextContains("words ·")
+            waitTextContains("min read")
+            clickText("View")
+            clickMenuItem("✓ Word count bar")
+            waitGoneTextContains("min read")
+
+            // View -> Night reading mode & Document dark mode checkmarks.
+            clickText("View")
+            clickMenuItem("Night reading mode")
+            clickText("View")
+            waitText("✓ Night reading mode")
+            clickMenuItem("✓ Night reading mode")
+
+            clickText("View")
+            clickMenuItem("Document dark mode")
+            clickText("View")
+            waitText("✓ Document dark mode")
+            clickMenuItem("✓ Document dark mode")
+
+            // View -> Track changes… empty state.
+            clickText("View")
+            clickMenuItem("Track changes…")
+            waitText("Tracked changes (0)")
+            waitText("No tracked changes.")
+            clickDialogAction("Close")
+            waitGoneText("Tracked changes (0)")
+
+            // View -> Page setup… apply Letter / Landscape / Wide and verify persisted in doc.
+            clickText("View")
+            clickMenuItem("Page setup…")
+            waitText("Page setup")
+            clickText("Letter")
+            clickText("Landscape")
+            clickText("Wide")
+            clickDialogAction("Apply")
+            waitGoneText("Page setup")
+
+            clickText("View")
+            clickMenuItem("Page setup…")
+            waitText("● Letter")
+            waitText("● Landscape")
+            waitText("● Wide")
+            clickDialogAction("Cancel")
+            waitGoneText("Page setup")
+            assertInForeground()
+        } finally {
+            resetPreferences()
+        }
+    }
+
+    @Test
+    fun findAndReplace_navigationMatchOptionsAndReplacements() {
+        val fixture =
+            createTextFixture(
+                "e2e_find_replace.txt",
+                "apple first line\nApple mixed line\napplesauce third line",
+            )
+        try {
+            launchWithFile(fixture, "text/plain")
+            waitTextContains("apple first line")
+
+            // Open Find bar from top-bar Search action.
+            clickDesc("Search")
+            waitText("Search")
+
+            // Search "apple": case-insensitive, whole-word off matches all 3 paragraphs.
+            setFieldAtRank(0, "apple")
+            waitText("1/3")
+            clickText("Next ▶")
+            waitText("2/3")
+            clickText("◀ Prev")
+            waitText("1/3")
+
+            // Expand Replace bar and verify match-case & whole-word filters.
+            clickText("Replace")
+            waitText("One")
+            waitText("All")
+            waitText("☐ Case")
+            waitText("☐ Word")
+
+            clickText("☐ Case")
+            waitText("☑ Case")
+            waitText("1/2")
+
+            clickText("☐ Word")
+            waitText("☑ Word")
+            waitText("1/1")
+
+            // Turn filters back off -> back to 1/3.
+            clickText("☑ Word")
+            waitText("☐ Word")
+            clickText("☑ Case")
+            waitText("☐ Case")
+            waitText("1/3")
+
+            // Replace one occurrence, then replace all remaining occurrences.
+            setFieldAtRank(1, "orange")
+            clickText("One")
+            waitText("1/2")
+            waitTextContains("orange first line")
+
+            clickText("All")
+            waitTextContains("orange mixed line")
+            waitTextContains("orangesauce third line")
+            assertNull("apple should be fully replaced", device.findObject(By.textContains("apple")))
+
+            // Close Find bar.
+            clickDesc("Close")
+            waitGoneText("Replace")
+            assertInForeground()
+        } finally {
+            fixture.delete()
+            OfficePrefs.clearRecentFiles(targetContext)
+        }
+    }
+
+    @Test
+    fun undoRedo_andUnsavedChangesDialog_cancelAndDiscard() {
+        launch()
+        waitText("Open Document")
+        clickText("New Doc")
+        waitGoneText("Open Document")
+
+        // Fresh new document starts with Undo & Redo disabled.
+        assertFalse("Undo should start disabled", waitDesc("Undo").isEnabled)
+        assertFalse("Redo should start disabled", waitDesc("Redo").isEnabled)
+
+        // Edit text -> Undo enables; Undo reverts & enables Redo; Redo restores.
+        setFieldAtRank(0, UNDO_SAMPLE_TEXT)
+        waitTextContains(UNDO_SAMPLE_TEXT)
+        waitUntil("Undo enabled after edit") { waitDesc("Undo").isEnabled }
+
+        clickDesc("Undo")
+        waitUntil("Undo cleared typed text") {
+            device.findObject(By.textContains(UNDO_SAMPLE_TEXT)) == null
+        }
+        waitUntil("Redo enabled after Undo") { waitDesc("Redo").isEnabled }
+
+        clickDesc("Redo")
+        waitTextContains(UNDO_SAMPLE_TEXT)
+
+        // Back -> Unsaved Changes dialog -> Cancel keeps editor open.
+        clickDesc("Back")
+        waitText("Unsaved Changes")
+        waitText("Save changes before leaving?")
+        clickDialogAction("Cancel")
+        waitGoneText("Unsaved Changes")
+        waitTextContains(UNDO_SAMPLE_TEXT)
+
+        // Back -> Unsaved Changes dialog -> Discard returns to OfflineHome.
+        clickDesc("Back")
+        waitText("Unsaved Changes")
+        clickDialogAction("Discard")
+        waitText("Open Document")
+        assertInForeground()
+    }
+
+    @Test
+    fun saveWritableLocalDocument_persistsAndClearsUnsaved() {
+        val fixture =
+            createOdtFixture(
+                fileName = "e2e_writable.odt",
+                title = "Writable Sample",
+                lines = listOf("Initial paragraph"),
+            )
+        try {
+            launchWithFile(fixture, "application/vnd.oasis.opendocument.text")
+            waitTextContains("Initial paragraph")
+            assertFalse("Save should start disabled on unmodified file", waitDesc("Save").isEnabled)
+
+            setFieldAtRank(0, "Updated persisted paragraph")
+            waitTextContains("Updated persisted paragraph")
+            waitUntil("Save enabled after edit") { waitDesc("Save").isEnabled }
+
+            clickDesc("Save")
+            waitUntil("Save disabled once write finishes") { !waitDesc("Save").isEnabled }
+
+            // Re-parse the ODT file on disk to prove the edit was saved atomically.
+            val reloaded =
+                DocumentImporter.open(targetContext, Uri.fromFile(fixture), fixture.name)
+                    as OdfDocument.TextDocument
+            val plain =
+                reloaded.content
+                    .mapNotNull { block ->
+                        val para = (block as? OdfContentBlock.Paragraph)?.paragraph
+                        para?.spans?.joinToString("") { s -> s.text }
+                    }.joinToString("\n")
+            assertNotNull(reloaded)
+            assertTrue("saved file missing edited text: $plain", plain.contains("Updated persisted paragraph"))
+
+            // Leaving a saved document does not show the Unsaved Changes dialog.
+            clickDesc("Back")
+            assertNull(
+                "unsaved dialog should not show after save",
+                device.wait(Until.findObject(By.text("Unsaved Changes")), 2_000L),
+            )
+        } finally {
+            fixture.delete()
+            OfficePrefs.clearRecentFiles(targetContext)
+        }
     }
 
     private companion object {
-        const val TIMEOUT_MS = 30_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
         const val SEEDED_TEXT = "E2E office text"
-        const val SEEDED_URI = "content://e2e/seeded.odt"
-        const val SEEDED_NAME = "E2E Seeded.odt"
-
+        const val UNDO_SAMPLE_TEXT = "Undoable sentence"
     }
 }
