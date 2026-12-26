@@ -34,6 +34,7 @@ import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.REBOOT_TO_BOOTLOADER
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.RESTORE
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.RESTORE_DESC
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.RESTORE_TITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.SHORT_TIMEOUT_MS
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.SKIP
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.START
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.TRY_IT
@@ -51,6 +52,8 @@ import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.hostComposable
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.instrumentation
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.isEffectivelyChecked
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.isEffectivelyEnabled
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.waitButtonByText
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.waitForCondition
 import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.waitText
 import com.vayunmathur.setupwizard.ui.dialogs.LanguagePickerDialog
 import org.junit.Assert.assertEquals
@@ -434,7 +437,12 @@ class SetupScreensE2eTest {
             instrumentation().runOnMainSync {
                 uiState = uiState.copy(isFinishing = true)
             }
-            assertFalse("Start must be disabled while finishing", isEffectivelyEnabled(waitText(dev, START)))
+            assertTrue(
+                "Start must be disabled while finishing",
+                waitForCondition(SHORT_TIMEOUT_MS) {
+                    !waitButtonByText(dev, START, SHORT_TIMEOUT_MS).isEnabled
+                },
+            )
             clickText(dev, START)
             assertEquals(4, finishClicks.get())
         } finally {

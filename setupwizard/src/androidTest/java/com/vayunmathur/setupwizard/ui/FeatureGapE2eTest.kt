@@ -260,10 +260,14 @@ class FeatureGapE2eTest {
         assertTrue("Location Next never launched Security handoff or auto-skipped", leftLocation)
 
         if (device.currentPackageName != pkg) {
-            // System lock/biometric enrolment opened: try Skip or press Back to return cleanly.
-            if (!trySkipExternalHandoff(device)) {
-                device.pressBack()
-                Thread.sleep(CLICK_SETTLE_MS)
+            // System lock/biometric enrolment opened (may include a "Skip" -> "Skip anyway"
+            // confirmation dialog): dismiss external handoff screens cleanly until back in-app.
+            repeat(5) {
+                if (device.currentPackageName == pkg) return@repeat
+                if (!trySkipExternalHandoff(device)) {
+                    device.pressBack()
+                    Thread.sleep(CLICK_SETTLE_MS)
+                }
             }
             val recovered = waitAnyText(device, listOf(LOCATION_TITLE) + POST_SECURITY_MARKERS)
             assertTrue("expected Location or post-Security step after handoff, got $recovered", recovered != null)

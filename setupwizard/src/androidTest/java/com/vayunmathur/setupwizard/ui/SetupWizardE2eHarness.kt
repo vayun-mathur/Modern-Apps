@@ -5,11 +5,13 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -170,12 +172,30 @@ internal object SetupWizardE2eHarness {
         )
     }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation().uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        dev: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            dev.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+    }
+
     fun waitText(
         dev: UiDevice,
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = dev.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(dev, By.text(text), timeoutMs)
         assertNotNull("expected text '$text' never appeared", obj)
         return requireNotNull(obj)
     }
@@ -185,7 +205,7 @@ internal object SetupWizardE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = dev.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = waitForObject(dev, By.textContains(substring), timeoutMs)
         assertNotNull("expected text containing '$substring' never appeared", obj)
         return requireNotNull(obj)
     }
@@ -195,9 +215,16 @@ internal object SetupWizardE2eHarness {
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (dev.findObject(By.text(text)) == null) return
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
         assertNull(
             "unexpected text '$text' is visible",
-            dev.wait(Until.findObject(By.text(text)), timeoutMs),
+            dev.findObject(By.text(text)),
         )
     }
 
@@ -206,12 +233,13 @@ internal object SetupWizardE2eHarness {
         texts: List<String>,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): String? {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (dev.findObject(By.text(text)) != null) return text
             }
-            Thread.sleep(POLL_INTERVAL_MS)
+            SystemClock.sleep(POLL_INTERVAL_MS)
         }
         return null
     }
@@ -238,9 +266,46 @@ internal object SetupWizardE2eHarness {
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ): Boolean {
-        val obj = dev.wait(Until.findObject(By.text(text)), timeoutMs) ?: return false
+        val obj = waitForObject(dev, By.text(text), timeoutMs) ?: return false
         clickCenter(dev, obj)
         return true
+    }
+
+    fun waitButtonByText(
+        dev: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val containers = dev.findObjects(By.clickable(true).hasDescendant(By.text(text))).orEmpty()
+            val innermost =
+                containers.minByOrNull { node ->
+                    val b = node.visibleBounds
+                    b.width().toLong() * b.height().toLong()
+                }
+            if (innermost != null) return innermost
+            val direct = dev.findObject(By.text(text).clickable(true))
+            if (direct != null) return direct
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        val label = waitText(dev, text, SHORT_TIMEOUT_MS)
+        return label.parent ?: label
+    }
+
+    fun waitForCondition(
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+        predicate: () -> Boolean,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (predicate()) return true
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return predicate()
     }
 
     /**
