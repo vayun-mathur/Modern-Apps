@@ -38,4 +38,11 @@
     <string name="cd_attached_image">Anlage</string>
     <string name="cd_record_voice">Sprachnachricht aufnehmen</string>
     <string name="cd_remove_image">Anliegendes Bild entfernen</string>
+    <string name="error_open_link_failed">Link konnte nicht geöffnet werden</string>
+    <string name="wear_listening">Höre zu...</string>
+    <string name="wear_phone_unreachable">Telefon nicht erreichbar</string>
+    <string name="inference_service_label">Zugang auf den Inference-Dienst</string>
+    <string name="wear_thinking">Denke nach...</string>
+    <string name="wear_watch_app_missing">Uhr-App nicht installiert</string>
+    <string name="wear_tap_to_talk">Tippen Sie das Mikro und fragen Sie</string>
 </resources>
