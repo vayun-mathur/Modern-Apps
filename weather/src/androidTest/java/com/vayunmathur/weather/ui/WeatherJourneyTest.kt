@@ -1,79 +1,138 @@
 package com.vayunmathur.weather.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.weather.data.WeatherRepository
+import com.vayunmathur.weather.ui.WeatherE2eSupport.ADD_LOCATION_BUTTON
+import com.vayunmathur.weather.ui.WeatherE2eSupport.CATALOGUE_TIMEOUT_MS
+import com.vayunmathur.weather.ui.WeatherE2eSupport.CONTENT_TIMEOUT_MS
+import com.vayunmathur.weather.ui.WeatherE2eSupport.EDIT_TEXT_CLASS
+import com.vayunmathur.weather.ui.WeatherE2eSupport.EMPTY_STATE_HEADLINE
+import com.vayunmathur.weather.ui.WeatherE2eSupport.SEARCH_LOCATION_TITLE
+import com.vayunmathur.weather.ui.WeatherE2eSupport.SEARCH_PLACEHOLDER
+import com.vayunmathur.weather.ui.WeatherE2eSupport.SHORT_TIMEOUT_MS
+import com.vayunmathur.weather.ui.WeatherE2eSupport.clearAllLocations
+import com.vayunmathur.weather.ui.WeatherE2eSupport.grantAllPermissions
+import com.vayunmathur.weather.ui.WeatherE2eSupport.launchApp
+import com.vayunmathur.weather.ui.WeatherE2eSupport.openLocationsDrawer
+import com.vayunmathur.weather.ui.WeatherE2eSupport.preparePlacesCatalogue
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitAnyText
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitSearchResultRow
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitUntil
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * On-device journey that needs the real stack Robolectric cannot provide:
- * the bundled places catalogue unpacks (GeoDatabase), city search returns a
- * real row, and picking it inserts the location through the real
- * SQLCipher-backed repository and returns home.
+ * On-device journey exercising the real bundled `places.db.br` catalogue
+ * ([com.vayunmathur.weather.data.GeoDatabase]) completely offline: unpacks the
+ * catalogue, searches "Berlin", picks the result row (excluding the query
+ * EditText), persists the location through the SQLCipher-backed
+ * [WeatherRepository], verifies Home shows it with an honest offline state,
+ * and confirms re-picking the same city does not insert a duplicate row.
  */
 @RunWith(AndroidJUnit4::class)
 class WeatherJourneyTest {
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val device get() = UiDevice.getInstance(instrumentation)
+    private val targetContext get() = instrumentation.targetContext
+    private val packageName get() = targetContext.packageName
+
+    @Before
+    fun setUp() {
+        clearAllLocations(targetContext)
+        preparePlacesCatalogue(targetContext)
+    }
+
+    @After
+    fun tearDown() {
+        clearAllLocations(targetContext)
+    }
 
     @Test
-    fun searchBerlin_pickResult_returnsHomeWithLocation() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+    fun searchBerlin_pickResult_returnsHomeAndPreventsDuplicate() {
+        grantAllPermissions(instrumentation)
+        launchApp(instrumentation, device)
 
         assertNotNull(
             "empty state never appeared",
-            device.wait(Until.findObject(By.text("No locations yet")), 20_000),
+            device.wait(Until.findObject(By.text(EMPTY_STATE_HEADLINE)), CONTENT_TIMEOUT_MS),
         )
-        device.wait(Until.findObject(By.text("Add a location")), 10_000)!!.click()
+        device.wait(Until.findObject(By.text(ADD_LOCATION_BUTTON)), SHORT_TIMEOUT_MS)!!.click()
+        pickPlaceFromOpenSearch(QUERY_CITY, EXPECTED_COUNTRY)
+
+        // Back home with Berlin as the active location in MainSearchBar.
         assertNotNull(
-            "search never opened",
-            device.wait(Until.findObject(By.text("Search")), 15_000),
+            "home did not show $QUERY_CITY after picking it",
+            device.wait(Until.findObject(By.textContains(QUERY_CITY)), CONTENT_TIMEOUT_MS),
         )
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 10_000)
-        val field = fields!!.first()
-        field.click()
-        field.setText("Berlin")
-        // Real catalogue search: a Berlin result row appears (name + region).
-        val result = device.wait(Until.findObject(By.text("Berlin")), 30_000)
-        assertNotNull("Berlin result never appeared (places catalogue search failed)", result)
-        result!!.click()
-        // Back home with Berlin as the active location in the search bar.
+        // Honest offline-or-online forecast area: either fetched content, loading, or error with Retry.
         assertNotNull(
-            "home did not show Berlin after picking it",
-            device.wait(Until.findObject(By.textContains("Berlin")), 20_000),
+            "forecast area showed neither forecast nor honest offline state",
+            waitAnyText(
+                device,
+                "Hourly forecast",
+                "Could not load forecast",
+                "Loading…",
+                timeoutMs = CONTENT_TIMEOUT_MS,
+            ),
         )
+        val repo = WeatherRepository.get(targetContext)
+        val inserted =
+            waitUntil(SHORT_TIMEOUT_MS) {
+                runBlocking { repo.getLocations().firstOrNull { it.name == QUERY_CITY } }
+            }
+        assertNotNull("$QUERY_CITY was not persisted to WeatherRepository", inserted)
+
+        // Re-adding the exact same place from the Locations drawer must re-select, not duplicate.
+        openLocationsDrawer(device)
+        device.wait(Until.findObject(By.text(SEARCH_LOCATION_TITLE)), SHORT_TIMEOUT_MS)!!.click()
+        pickPlaceFromOpenSearch(QUERY_CITY, EXPECTED_COUNTRY)
+
+        assertNotNull(
+            "home did not return to $QUERY_CITY after duplicate pick",
+            device.wait(Until.findObject(By.textContains(QUERY_CITY)), CONTENT_TIMEOUT_MS),
+        )
+        val count = runBlocking { repo.getLocations().count { it.name == QUERY_CITY } }
+        assertEquals("picking the same city twice should not create a duplicate row", 1, count)
+        assertTrue("location list should still be non-empty", count == 1)
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun grantAll(uiAutomation: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $pkg $permission").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
+    private fun pickPlaceFromOpenSearch(
+        query: String,
+        expectedSupporting: String,
+    ) {
+        assertNotNull(
+            "search dialog never opened",
+            device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), CONTENT_TIMEOUT_MS),
+        )
+        val field = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)
+        assertNotNull("search EditText never appeared", field)
+        val fieldBottom = field!!.visibleBounds.bottom
+        field.click()
+        field.setText(query)
+
+        val row = waitSearchResultRow(device, query, fieldBottom, CATALOGUE_TIMEOUT_MS)
+        assertNotNull("catalogue search returned no row for $query", row)
+        assertNotNull(
+            "expected supporting region/country '$expectedSupporting' for $query",
+            device.wait(Until.findObject(By.textContains(expectedSupporting)), SHORT_TIMEOUT_MS),
+        )
+        val bounds = row!!.visibleBounds
+        device.click(bounds.centerX(), bounds.centerY())
+    }
+
+    private companion object {
+        private const val QUERY_CITY = "Berlin"
+        private const val EXPECTED_COUNTRY = "Germany"
     }
 }
