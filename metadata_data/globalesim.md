@@ -1,4 +1,4 @@
-Global data eSIM, pay as you go, unexpiring, no KYC, ~$1/GB US, ~€0.6/GB EU
+Global data eSIM, pay as you go, unexpiring, no KYC, $0.92/GB US, $0.45/GB EU
 
 Features:
 - One global eSIM that works in 200+ countries
