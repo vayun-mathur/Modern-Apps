@@ -1,129 +1,177 @@
 package com.vayunmathur.measure.ui
-import android.app.UiAutomation
-import android.content.ComponentName
+
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import org.junit.Assert.assertEquals
+import org.junit.After
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+
 /**
- * Comprehensive effect-based e2e (UiAutomator polling, grant+launch per FullE2eTest).
- * Asserts visible effects/persistence, not just launch. Where a flow needs a
- * physical device, microphone, IME in another app, or a real emergency call,
- * the test asserts the honest unavailable/denied state instead of faking a pass.
+ * Comprehensive live-activity E2E tests for `:measure`:
+ * - Bottom-bar navigation across all four tools (Compass, Level, Ruler, AR Measure)
+ * - State preservation across tab switches (Compass held bearing, Level calibration)
+ * - Ruler drag gesture interaction in metric units
+ * - AR Measure honest emulator state (unavailable + Open ruler fallback or active banner)
+ * - Settings -> Saved measurements navigation and top-bar Back stack unwinding
+ * - Exported `ACTION_APPLICATION_PREFERENCES` intent routing directly to Settings
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
+    private val harness = MeasureE2eHarness()
 
-    @Test fun levelRulerSavedFlow() {
-        val device = device(); launch(device)
-        assertText(device, "Compass")
-        clickText(device, "Level"); assertTextContains(device, "Surface level")
-        clickText(device, "Ruler")
-        assertTrue("ruler surface", anyOfTexts(device, listOf("Ruler", "On-screen ruler", "Use the ruler")) != null)
-        // Saved flow where UI allows: open Saved, assert honest empty or list.
-        clickText(device, "Saved"); clickTextContains(device, "Saved measurements")
-        assertTrue("saved honest state", anyOfTexts(device, listOf("No saved measurements", "Saved measurements", "Measure something in AR")) != null)
-        assertEquals(pkg(), device.currentPackageName)
+    @Before
+    fun setUp() {
+        harness.resetPreferences()
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
-    }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
-        }
+    @After
+    fun tearDown() {
+        harness.resetPreferences()
     }
 
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+    @Test
+    fun bottomBarNavigation_allFourTabsAndStatePreservation() {
+        harness.launch()
+
+        // 1. Compass: default tab, dial semantics, and hold/release bearing.
+        harness.assertText("Compass")
+        harness.assertDescContains("Compass dial pointing")
+        assertNotNull(
+            "expected compass north caption",
+            harness.anyOfTexts(listOf("True north", "Magnetic north")),
+        )
+        harness.clickText("Hold bearing")
+        harness.assertText("Release bearing")
+        harness.assertDescContains("held bearing")
+
+        // 2. Level: orientation caption is honest for whichever posture the emulator reports
+        //    (e.g. upright "Portrait" on headless Medium_Phone or "Surface level" when flat).
+        harness.clickBottomTab("Level")
+        assertNotNull(
+            "expected a valid Level orientation caption",
+            harness.anyOfTexts(LEVEL_ORIENTATION_CAPTIONS),
+        )
+        assertNotNull(
+            "expected Level bubble accessibility description",
+            harness.anyOfDescs(listOf("Surface level bubble", "Edge level bubble")),
+        )
+        harness.clickText("Set zero here")
+        harness.assertText("Clear calibration")
+        harness.assertText("Zeroed to reference surface")
+
+        // 3. Ruler: hint, scale semantics, metric readout, and vertical drag gesture.
+        harness.clickBottomTab("Ruler")
+        harness.assertText("Drag the line; read against either edge")
+        val scale = harness.assertDesc("On-screen ruler, drag vertically to measure")
+        assertNotNull(
+            "expected metric ruler reading (mm or m)",
+            harness.anyOfTexts(listOf(" mm", " m")),
+        )
+        val bounds = scale.visibleBounds
+        harness.device.swipe(
+            bounds.centerX(),
+            bounds.top + bounds.height() / 2,
+            bounds.centerX(),
+            bounds.top + bounds.height() / 4,
+            16,
+        )
+        harness.device.waitForIdle(MeasureE2eHarness.IDLE_TIMEOUT_MS)
+        assertNotNull(
+            "ruler metric reading missing after drag",
+            harness.anyOfTexts(listOf(" mm", " m")),
+        )
+
+        // 4. AR Measure: honest emulator behaviour (unavailable notice with Open ruler
+        //    exit, or live tracking coaching banner when camera + native VIO are present).
+        harness.clickBottomTab("Measure")
+        val arSurface = harness.anyOfTexts(AR_HONEST_STATES)
+        assertNotNull("expected AR unavailable notice or tracking coaching banner", arSurface)
+        if (harness.waitText("Open ruler", timeoutMs = 1_500L) != null) {
+            harness.clickText("Open ruler")
+            harness.assertText("Drag the line; read against either edge")
+        }
+
+        // 5. Return to Compass: held bearing survived tab switches; release it cleanly.
+        harness.clickBottomTab("Compass")
+        harness.assertText("Release bearing")
+        harness.clickText("Release bearing")
+        harness.assertText("Hold bearing")
+
+        // 6. Return to Level: zero calibration survived tab switches; clear it cleanly.
+        harness.clickBottomTab("Level")
+        harness.assertText("Clear calibration")
+        harness.assertText("Zeroed to reference surface")
+        harness.clickText("Clear calibration")
+        harness.assertText("Set zero here")
+        harness.assertNoText("Zeroed to reference surface")
+        harness.assertInForeground()
     }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+
+    @Test
+    fun settingsSavedAndBackNavigationFlow() {
+        harness.launch()
+        harness.assertText("Compass")
+
+        // Saved measurements lives inside Settings (there is no Saved bottom-bar tab).
+        harness.openSettingsFromTopBar()
+        harness.scrollToText("Saved measurements").click()
+        harness.device.waitForIdle(MeasureE2eHarness.IDLE_TIMEOUT_MS)
+
+        harness.assertText("Saved")
+        harness.assertText("No saved measurements")
+        harness.assertText("Measure something in AR and tap save")
+
+        // Top-bar Back pops Saved -> Settings -> Compass cleanly.
+        harness.pressTopBarBack()
+        harness.assertText("Settings")
+        harness.pressTopBarBack()
+        harness.assertText("Compass")
+        harness.assertDescContains("Compass dial pointing")
+        harness.assertInForeground()
+    }
+
+    @Test
+    fun applicationPreferencesIntent_opensSettingsDirectly() {
+        harness.launchAction(Intent.ACTION_APPLICATION_PREFERENCES)
+
+        harness.assertText("Settings")
+        harness.assertText("Units")
+        harness.assertText("Imperial units")
+
+        harness.pressTopBarBack()
+        assertTrue(
+            "expected back navigation from Settings to land on Compass",
+            harness.waitText("Compass") != null,
+        )
+        harness.assertInForeground()
+    }
+
+    private companion object {
+        val LEVEL_ORIENTATION_CAPTIONS =
+            listOf(
+                "Surface level",
+                "Portrait",
+                "Portrait, upside down",
+                "Landscape, left edge down",
+                "Landscape, right edge down",
+                "Flat",
+            )
+
+        val AR_HONEST_STATES =
+            listOf(
+                "AR measure unavailable",
+                "Move sideways to start tracking",
+                "Move slowly sideways to scan",
+                "Weak tracking — move slowly",
+                "Point at a surface",
+                "Tap to place a point",
+                "Ready — tap to place points",
+                "Ready — no surface found yet",
+                "Tracking lost — point at a textured surface",
+                "No tracking — check light and texture",
             )
     }
 }
