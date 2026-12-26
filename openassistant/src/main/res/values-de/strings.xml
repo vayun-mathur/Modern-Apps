@@ -45,4 +45,8 @@
     <string name="wear_thinking">Denke nach...</string>
     <string name="wear_watch_app_missing">Uhr-App nicht installiert</string>
     <string name="wear_tap_to_talk">Tippen Sie das Mikro und fragen Sie</string>
+    <string name="error_inference_timeout">Inference mit Zeitüberschreitung</string>
+    <string name="error_request_expired">Anfrage in Warteschlange abgelaufen</string>
+    <string name="processing_ai_inference">Verarbeite AI-Inference</string>
+    <string name="inference_service">AI-Inference-Dienst</string>
 </resources>
