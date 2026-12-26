@@ -5,13 +5,11 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import com.vayunmathur.logviewer.R
 import com.vayunmathur.logviewer.domain.LogKind
 import com.vayunmathur.logviewer.intents.LogcatActivity
 import com.vayunmathur.logviewer.platform.LogViewerViewModel
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -197,22 +195,21 @@ class ComprehensiveE2eTest {
                 SystemClock.sleep(800L)
                 LogViewerE2eHarness.waitText(device, "$systemLogTitle | W+ | $PERSIST_REGEX")
 
+                val filtersHeading = LogViewerE2eHarness.str(R.string.filters_heading)
                 val sidePanelHeading =
-                    device.wait(
-                        Until.findObject(By.text(LogViewerE2eHarness.str(R.string.filters_heading))),
+                    LogViewerE2eHarness.findTextOrNull(
+                        device,
+                        filtersHeading,
                         LogViewerE2eHarness.SHORT_TIMEOUT_MS,
                     )
                 if (sidePanelHeading != null) {
-                    exerciseExpandedFilterSidePanel(device, systemLogTitle)
+                    exerciseExpandedFilterSidePanel(device, systemLogTitle, filtersHeading)
                 }
 
                 // Rotate back to portrait and verify the Activity remains healthy.
                 device.setOrientationNatural()
                 SystemClock.sleep(800L)
-                assertNotNull(
-                    "system log title missing after returning to portrait",
-                    device.wait(Until.findObject(By.textContains(systemLogTitle)), LogViewerE2eHarness.TIMEOUT_MS),
-                )
+                LogViewerE2eHarness.waitTextContains(device, systemLogTitle)
                 assertEquals(packageName, device.currentPackageName)
             }
         } finally {
@@ -224,19 +221,21 @@ class ComprehensiveE2eTest {
     private fun exerciseExpandedFilterSidePanel(
         device: androidx.test.uiautomator.UiDevice,
         systemLogTitle: String,
+        filtersHeading: String,
     ) {
         // Scroll the left side panel down so the Text size +/- row is visible on short landscape screens.
         val textSizeHeading = LogViewerE2eHarness.str(R.string.text_size_heading)
-        val panelX = device.displayWidth / 8
-        repeat(4) {
-            if (device.hasObject(By.text(textSizeHeading))) return@repeat
-            device.swipe(
-                panelX,
-                (device.displayHeight * 0.8).toInt(),
-                panelX,
-                (device.displayHeight * 0.2).toInt(),
-                15,
-            )
+        val panelBounds =
+            device.findObject(By.scrollable(true).hasDescendant(By.text(filtersHeading)))?.visibleBounds
+        val panelX = panelBounds?.centerX() ?: (device.displayWidth / 8)
+        val lowY = panelBounds?.let { it.top + (it.height() * 3) / 4 } ?: (device.displayHeight * 0.65).toInt()
+        val highY = panelBounds?.let { it.top + it.height() / 4 } ?: (device.displayHeight * 0.30).toInt()
+        repeat(8) {
+            LogViewerE2eHarness.clearAccessibilityCache()
+            if (device.hasObject(By.text(textSizeHeading)) && device.hasObject(By.textContains(" sp"))) {
+                return@repeat
+            }
+            device.swipe(panelX, lowY, panelX, highY, 15)
             SystemClock.sleep(LogViewerE2eHarness.SETTLE_MS)
         }
         LogViewerE2eHarness.waitText(device, textSizeHeading)
@@ -251,15 +250,14 @@ class ComprehensiveE2eTest {
         LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_ZOOM_OUT)
 
         // Scroll back to top of side panel and clear the active regex filter via IconClear.
-        repeat(4) {
-            if (device.hasObject(By.desc(LogViewerE2eHarness.DESC_CLEAR))) return@repeat
-            device.swipe(
-                panelX,
-                (device.displayHeight * 0.2).toInt(),
-                panelX,
-                (device.displayHeight * 0.8).toInt(),
-                15,
-            )
+        repeat(8) {
+            LogViewerE2eHarness.clearAccessibilityCache()
+            if (device.hasObject(By.text(filtersHeading)) &&
+                device.hasObject(By.desc(LogViewerE2eHarness.DESC_CLEAR))
+            ) {
+                return@repeat
+            }
+            device.swipe(panelX, highY, panelX, lowY, 15)
             SystemClock.sleep(LogViewerE2eHarness.SETTLE_MS)
         }
         LogViewerE2eHarness.clickDesc(device, LogViewerE2eHarness.DESC_CLEAR)
@@ -268,9 +266,10 @@ class ComprehensiveE2eTest {
     }
 
     private companion object {
-        const val LEVEL_TEST_REGEX = "LvLevel71"
-        const val BUFFER_TEST_REGEX = "LvBuf72"
-        const val PKG_TEST_REGEX = "LvPkg73"
-        const val PERSIST_REGEX = "LvPersist77"
+        // Bracketed character classes whose matched text is never emitted anywhere in logs.
+        const val LEVEL_TEST_REGEX = "LvZ9[Q]Lvl"
+        const val BUFFER_TEST_REGEX = "LvZ9[Q]Buf"
+        const val PKG_TEST_REGEX = "LvZ9[Q]Pkg"
+        const val PERSIST_REGEX = "LvZ9[Q]Per"
     }
 }

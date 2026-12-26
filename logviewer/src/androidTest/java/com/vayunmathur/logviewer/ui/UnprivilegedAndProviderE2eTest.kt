@@ -4,9 +4,7 @@ import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
-import android.os.SystemClock
 import android.provider.OpenableColumns
-import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -15,6 +13,7 @@ import com.vayunmathur.logviewer.domain.LogDocument
 import com.vayunmathur.logviewer.intents.ErrorReportActivity
 import com.vayunmathur.logviewer.intents.LogViewerIntents
 import com.vayunmathur.logviewer.intents.LogcatActivity
+import com.vayunmathur.logviewer.platform.LogcatReader
 import com.vayunmathur.logviewer.provider.BlobProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -45,42 +44,32 @@ class UnprivilegedAndProviderE2eTest {
         val packageName = LogViewerE2eHarness.packageName()
         val systemLogTitle = LogViewerE2eHarness.str(R.string.system_log_title)
 
-        // Revoke READ_LOGS so we exercise the unprivileged path honestly.
-        LogViewerE2eHarness.revokeReadLogsBestEffort()
+        // Never call `pm revoke READ_LOGS` on our own package inside an `am instrument` process
+        // (Android's killUid kills the shared instrumentation runner). Exercise both unprivileged
+        // logcat outcomes honestly via LogcatReader.executeCommand instead:
+        // 1) restricted logcat returning empty/own-process lines (exit 0) -> interactive viewer
+        // 2) denied logcat exiting non-zero (IOException) -> clean finish with no crash/gate.
+        val originalExecutor = LogcatReader.executeCommand
         try {
+            LogcatReader.executeCommand = { emptySequence() }
+            ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use {
+                LogViewerE2eHarness.assertGateAbsent(device)
+                LogViewerE2eHarness.waitText(device, systemLogTitle)
+                LogViewerE2eHarness.waitTextContains(device, "type: logcat")
+                LogViewerE2eHarness.waitDesc(device, LogViewerE2eHarness.DESC_SHARE)
+                assertEquals(packageName, device.currentPackageName)
+            }
+
+            LogcatReader.executeCommand = { throw IOException("logcat exited with code 1") }
             ActivityScenario.launch<LogcatActivity>(LogViewerE2eHarness.logcatIntent()).use { scenario ->
-                val deadline = SystemClock.uptimeMillis() + LogViewerE2eHarness.TIMEOUT_MS
-                var settledToViewer = false
-                var settledToFinished = false
-                while (SystemClock.uptimeMillis() < deadline) {
-                    assertNull(
-                        "unexpected permission gate under unprivileged logcat",
-                        device.findObject(By.text(LogViewerE2eHarness.PERMISSION_GATE_TITLE)),
-                    )
-                    if (scenario.state == Lifecycle.State.DESTROYED) {
-                        settledToFinished = true
-                        break
-                    }
-                    if (device.hasObject(By.text(systemLogTitle))) {
-                        settledToViewer = true
-                        break
-                    }
-                    SystemClock.sleep(200L)
-                }
-                assertTrue(
-                    "unprivileged LogcatActivity neither rendered '$systemLogTitle' nor finished cleanly " +
-                        "(state=${scenario.state})",
-                    settledToViewer || settledToFinished,
+                LogViewerE2eHarness.waitDestroyed(scenario)
+                assertNull(
+                    "unexpected permission gate under denied logcat",
+                    device.findObject(By.text(LogViewerE2eHarness.PERMISSION_GATE_TITLE)),
                 )
-                if (settledToViewer) {
-                    // On emulators where unprivileged logcat exits 0 with app-own/empty lines,
-                    // the viewer stays interactive without assuming privileged system-wide rows.
-                    LogViewerE2eHarness.waitDesc(device, LogViewerE2eHarness.DESC_SHARE)
-                    assertEquals(packageName, device.currentPackageName)
-                }
             }
         } finally {
-            LogViewerE2eHarness.grantAllRequestedPermissions()
+            LogcatReader.executeCommand = originalExecutor
         }
     }
 

@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
@@ -89,10 +90,10 @@ internal object LogViewerE2eHarness {
         }
     }
 
-    fun revokeReadLogsBestEffort() {
-        val inst = instrumentation()
-        val pkg = inst.targetContext.packageName
-        runShellBestEffort(inst.uiAutomation, "pm revoke $pkg android.permission.READ_LOGS")
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation().uiAutomation.clearCache()
+        }
     }
 
     private fun runShellBestEffort(
@@ -159,8 +160,23 @@ internal object LogViewerE2eHarness {
     fun assertGateAbsent(device: UiDevice) {
         assertNull(
             "unexpected permission gate showing",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            findTextOrNull(device, PERMISSION_GATE_TITLE, GATE_TIMEOUT_MS),
         )
+    }
+
+    fun findTextOrNull(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text))
     }
 
     fun waitText(
@@ -168,7 +184,7 @@ internal object LogViewerE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val node = findTextOrNull(device, text, timeoutMs)
         assertNotNull("never appeared: '$text'", node)
         return requireNotNull(node)
     }
@@ -178,7 +194,14 @@ internal object LogViewerE2eHarness {
         part: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.textContains(part))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        val node = device.findObject(By.textContains(part))
         assertNotNull("never appeared (contains): '$part'", node)
         return requireNotNull(node)
     }
@@ -188,7 +211,14 @@ internal object LogViewerE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val node = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        val node = device.findObject(By.desc(desc))
         assertNotNull("never appeared (desc): '$desc'", node)
         return requireNotNull(node)
     }
@@ -198,8 +228,14 @@ internal object LogViewerE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(By.text(text)), timeoutMs)
-        assertTrue("expected '$text' to disappear", gone)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (!device.hasObject(By.text(text))) return
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        assertTrue("expected '$text' to disappear", !device.hasObject(By.text(text)))
     }
 
     fun findClickableWithText(
@@ -209,6 +245,7 @@ internal object LogViewerE2eHarness {
     ): UiObject2 {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             device.findObject(By.clickable(true).text(text))?.let { return it }
             device.findObject(By.clickable(true).hasDescendant(By.text(text)))?.let { return it }
             device.findObject(By.text(text))?.let { return it }
@@ -224,6 +261,7 @@ internal object LogViewerE2eHarness {
     ): UiObject2 {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             device.findObject(By.clickable(true).desc(desc))?.let { return it }
             device.findObject(By.clickable(true).hasDescendant(By.desc(desc)))?.let { return it }
             device.findObject(By.desc(desc))?.let { return it }
@@ -272,11 +310,17 @@ internal object LogViewerE2eHarness {
         device: UiDevice,
         value: String,
     ) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
-        assertNotNull("no EditText appeared", fields)
-        val field = requireNotNull(fields).first()
-        field.click()
-        field.setText(value)
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        var field: UiObject2? = null
+        while (SystemClock.uptimeMillis() < deadline && field == null) {
+            clearAccessibilityCache()
+            field = device.findObjects(By.clazz(EDIT_TEXT_CLASS)).firstOrNull()
+            if (field == null) SystemClock.sleep(150L)
+        }
+        assertNotNull("no EditText appeared", field)
+        val target = requireNotNull(field)
+        target.click()
+        target.setText(value)
         SystemClock.sleep(SETTLE_MS)
     }
 
@@ -343,6 +387,7 @@ internal object LogViewerE2eHarness {
         maxSwipes: Int = 10,
     ): UiObject2 {
         repeat(maxSwipes) {
+            clearAccessibilityCache()
             device.findObject(By.textContains(part))?.let { return it }
             swipeUp(device)
         }

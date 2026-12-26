@@ -170,7 +170,9 @@ class FeatureGapE2eTest {
 
     private companion object {
         const val INVALID_REGEX = "[unclosed"
-        const val UNMATCHED_REGEX = "LvGapNoMatch7f3a"
+
+        // Bracketed character class whose matched text is never emitted anywhere in logs.
+        const val UNMATCHED_REGEX = "LvZ9[Q]Gap"
         const val TOMBSTONE_TITLE = "FeatureGap Tombstone"
         const val TOMBSTONE_MARKER = "FEATURE_GAP_TOMBSTONE_MARKER"
         const val TOMBSTONE_BODY =

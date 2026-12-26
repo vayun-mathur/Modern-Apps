@@ -65,6 +65,7 @@ class CoreJourneyTest {
     }
 
     private companion object {
-        const val CORE_REGEX = "LvCoreJourney91"
+        // Bracketed character class whose matched text is never emitted anywhere in logs.
+        const val CORE_REGEX = "LvZ9[Q]Core"
     }
 }

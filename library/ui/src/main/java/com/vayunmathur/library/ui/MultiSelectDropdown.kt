@@ -3,6 +3,7 @@ package com.vayunmathur.library.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -25,16 +26,24 @@ fun <T> MultiSelectDropdown(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var stagedIndices by rememberSaveable { mutableStateOf(emptyList<Int>()) }
-    val staged = stagedIndices.mapNotNull { options.getOrNull(it) }.toSet()
+    val currentOptions by rememberUpdatedState(options)
+    val currentSelected by rememberUpdatedState(selected)
+    val currentOnApply by rememberUpdatedState(onApply)
     DropdownTrigger(
         label = label,
         expanded = expanded,
         onExpandedChange = { open ->
             if (open) {
-                val selSet = selected.toSet()
-                stagedIndices = options.indices.filter { options[it] in selSet }
-            } else if (staged.isNotEmpty() && staged != selected.toSet()) {
-                onApply(options.filter { it in staged })
+                val selSet = currentSelected.toSet()
+                stagedIndices = currentOptions.indices.filter { currentOptions[it] in selSet }
+            } else {
+                // Read stagedIndices live inside the callback: on API 33+, Compose's PopupLayout
+                // caches its initial OnBackInvokedCallback, so a value captured at open time would
+                // miss toggles made before dismissing with Back.
+                val staged = stagedIndices.mapNotNull { currentOptions.getOrNull(it) }.toSet()
+                if (staged.isNotEmpty() && staged != currentSelected.toSet()) {
+                    currentOnApply(currentOptions.filter { it in staged })
+                }
             }
             expanded = open
         },
