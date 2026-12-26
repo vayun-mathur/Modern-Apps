@@ -60,7 +60,7 @@
     <string name="add_bookmark">Lesezeichen hinzufügen</string>
     <string name="new_folder">Neuer Ordner</string>
     <string name="cat_audio">Audio</string>
-    <string name="recent_files">Kürzliche Dateien</string>
+    <string name="recent_files">Zuletzt verwendete Dateien</string>
     <string name="bookmarks">Lesezeichen</string>
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> genutzt von <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
     <string name="cat_downloads">Downloads</string>
