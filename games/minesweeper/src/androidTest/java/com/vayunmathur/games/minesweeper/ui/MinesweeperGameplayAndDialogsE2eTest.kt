@@ -40,6 +40,7 @@ import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.SHOW_RESULT_BU
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.SIZE_SMALL
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.VIEW_BOARD_BUTTON
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.cellByPosition
+import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clearCache
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clearPersistedState
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clickDialogButton
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.coveredCount
@@ -49,6 +50,7 @@ import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.launchFresh
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.parseCells
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.pollUntil
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.startFieldFromHome
+import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.waitObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -96,23 +98,23 @@ class MinesweeperGameplayAndDialogsE2eTest {
         assertNotNull(device.findObject(By.desc("8 mines remaining")))
 
         // Toggling to Flag mode updates the pre-start gesture hint.
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "flag-mode pre-start hint did not appear",
-            device.wait(Until.findObject(By.text(HINT_FLAG_MODE)), EFFECT_TIMEOUT_MS),
+            waitObject(device, By.text(HINT_FLAG_MODE), EFFECT_TIMEOUT_MS),
         )
 
         // Switching back to Dig mode restores the original hint.
-        device.wait(Until.findObject(By.text(DIG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.text(DIG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "dig-mode pre-start hint did not return",
-            device.wait(Until.findObject(By.text(HINT_DIG_MODE)), EFFECT_TIMEOUT_MS),
+            waitObject(device, By.text(HINT_DIG_MODE), EFFECT_TIMEOUT_MS),
         )
 
         // First tap ALWAYS opens safely even when Flag mode is selected.
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text(HINT_FLAG_MODE)), EFFECT_TIMEOUT_MS))
-        device.wait(Until.findObject(By.desc(FIRST_CELL_COVERED)), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(waitObject(device, By.text(HINT_FLAG_MODE), EFFECT_TIMEOUT_MS))
+        waitObject(device, By.desc(FIRST_CELL_COVERED), CONTENT_TIMEOUT_MS)!!.click()
 
         assertTrue(
             "opening tap in Flag mode did not open the board safely",
@@ -146,11 +148,14 @@ class MinesweeperGameplayAndDialogsE2eTest {
         val (device, _, packageName) = launchFresh(clearState = true)
         startStartedSmallMediumField(device)
 
-        val targetCell = device.findObjects(By.descContains(COVERED_SUFFIX)).first()
-        val pos = targetCell.contentDescription!!.removeSuffix(COVERED_SUFFIX)
-
         // 1. Flag mode tap flags the cell and decrements mines remaining (12 -> 11).
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        clearCache()
+        val targetCell =
+            device
+                .findObjects(By.descContains(COVERED_SUFFIX))
+                .first { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
+        val pos = targetCell.contentDescription!!.removeSuffix(COVERED_SUFFIX)
         targetCell.click()
         assertTrue(
             "Flag mode tap did not flag $pos",
@@ -161,17 +166,17 @@ class MinesweeperGameplayAndDialogsE2eTest {
         )
 
         // 2. Switching to Dig mode and tapping the flagged cell leaves it safely flagged.
-        device.wait(Until.findObject(By.text(DIG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        device.findObject(By.desc(pos + FLAGGED_SUFFIX))!!.click()
+        waitObject(device, By.text(DIG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.desc(pos + FLAGGED_SUFFIX), EFFECT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Dig tap should not uncover or unflag $pos",
             pollUntil(SHORT_WAIT_MS) { device.findObject(By.desc(pos + FLAGGED_SUFFIX)) != null },
         )
-        assertNotNull(device.findObject(By.desc("11 mines remaining")))
+        assertNotNull(waitObject(device, By.desc("11 mines remaining"), EFFECT_TIMEOUT_MS))
 
         // 3. Flag mode tap on the flagged cell unflags it (11 -> 12).
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        device.findObject(By.desc(pos + FLAGGED_SUFFIX))!!.click()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.desc(pos + FLAGGED_SUFFIX), EFFECT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Flag mode second tap did not unflag $pos",
             pollUntil(EFFECT_TIMEOUT_MS) {
@@ -181,8 +186,8 @@ class MinesweeperGameplayAndDialogsE2eTest {
         )
 
         // 4. In Dig mode, long-press flags and long-press again unflags.
-        device.wait(Until.findObject(By.text(DIG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        device.findObject(By.desc(pos + COVERED_SUFFIX))!!.longClick()
+        waitObject(device, By.text(DIG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.desc(pos + COVERED_SUFFIX), EFFECT_TIMEOUT_MS)!!.longClick()
         assertTrue(
             "Dig-mode long-press did not flag $pos",
             pollUntil(EFFECT_TIMEOUT_MS) {
@@ -190,7 +195,7 @@ class MinesweeperGameplayAndDialogsE2eTest {
                     device.findObject(By.desc("11 mines remaining")) != null
             },
         )
-        device.findObject(By.desc(pos + FLAGGED_SUFFIX))!!.longClick()
+        waitObject(device, By.desc(pos + FLAGGED_SUFFIX), EFFECT_TIMEOUT_MS)!!.longClick()
         assertTrue(
             "Dig-mode second long-press did not unflag $pos",
             pollUntil(EFFECT_TIMEOUT_MS) {
@@ -201,10 +206,12 @@ class MinesweeperGameplayAndDialogsE2eTest {
 
         // 5. Over-flagging past the 12-mine total turns the counter negative ("Over-flagged by 1 mine", "-1").
         // Every non-over game has at least mineCount + 1 = 13 covered cells.
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        clearCache()
         val positionsToFlag =
             device
                 .findObjects(By.descContains(COVERED_SUFFIX))
+                .filter { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
                 .take(SMALL_MEDIUM_MINES + 1)
                 .map { it.contentDescription!!.removeSuffix(COVERED_SUFFIX) }
         assertEquals(
@@ -213,22 +220,25 @@ class MinesweeperGameplayAndDialogsE2eTest {
             positionsToFlag.size,
         )
         for (p in positionsToFlag) {
-            device.findObject(By.desc(p + COVERED_SUFFIX))!!.click()
+            waitObject(device, By.desc(p + COVERED_SUFFIX), EFFECT_TIMEOUT_MS)!!.click()
             assertTrue(
                 "cell $p failed to flag during over-flag check",
                 pollUntil(EFFECT_TIMEOUT_MS) { device.findObject(By.desc(p + FLAGGED_SUFFIX)) != null },
             )
         }
-        val overFlaggedCounter = device.wait(Until.findObject(By.desc("Over-flagged by 1 mine")), EFFECT_TIMEOUT_MS)
+        val overFlaggedCounter = waitObject(device, By.desc("Over-flagged by 1 mine"), EFFECT_TIMEOUT_MS)
         assertNotNull("over-flagged counter description did not appear", overFlaggedCounter)
-        assertEquals("-1", overFlaggedCounter!!.text)
+        assertNotNull(
+            "over-flagged counter '-1' text did not appear",
+            waitObject(device, By.text("-1"), EFFECT_TIMEOUT_MS),
+        )
 
         // Unflagging one cell returns counter to 0 mines remaining.
         val lastFlagged = positionsToFlag.last()
-        device.findObject(By.desc(lastFlagged + FLAGGED_SUFFIX))!!.click()
+        waitObject(device, By.desc(lastFlagged + FLAGGED_SUFFIX), EFFECT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "counter did not return to 0 mines remaining",
-            device.wait(Until.findObject(By.desc("0 mines remaining")), EFFECT_TIMEOUT_MS),
+            waitObject(device, By.desc("0 mines remaining"), EFFECT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -274,8 +284,12 @@ class MinesweeperGameplayAndDialogsE2eTest {
         startStartedSmallMediumField(device)
 
         // Flag one cell in Flag mode so we can verify both Cancel preservation and Confirm Dig-mode reset.
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        val target = device.findObjects(By.descContains(COVERED_SUFFIX)).first()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        clearCache()
+        val target =
+            device
+                .findObjects(By.descContains(COVERED_SUFFIX))
+                .first { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
         val flaggedPos = target.contentDescription!!.removeSuffix(COVERED_SUFFIX)
         target.click()
         assertTrue(
@@ -342,8 +356,12 @@ class MinesweeperGameplayAndDialogsE2eTest {
         val (device, targetContext, packageName) = launchFresh(clearState = true)
         startStartedSmallMediumField(device)
 
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        val target = device.findObjects(By.descContains(COVERED_SUFFIX)).first()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        clearCache()
+        val target =
+            device
+                .findObjects(By.descContains(COVERED_SUFFIX))
+                .first { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
         val flaggedPos = target.contentDescription!!.removeSuffix(COVERED_SUFFIX)
         target.click()
         assertTrue(

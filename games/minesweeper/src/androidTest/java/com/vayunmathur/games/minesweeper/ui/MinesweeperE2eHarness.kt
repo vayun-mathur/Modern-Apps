@@ -253,8 +253,28 @@ internal object MinesweeperE2eHarness {
         return results
     }
 
-    fun parseCells(device: UiDevice): List<ParsedCell> =
-        device.findObjects(By.descStartsWith(CELL_DESC_PREFIX)).mapNotNull { node ->
+    fun clearCache() {
+        runCatching { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() }
+    }
+
+    fun waitObject(
+        device: UiDevice,
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearCache()
+            device.findObject(selector)?.let { return it }
+            Thread.sleep(POLL_MS)
+        }
+        clearCache()
+        return device.findObject(selector)
+    }
+
+    fun parseCells(device: UiDevice): List<ParsedCell> {
+        clearCache()
+        return device.findObjects(By.descStartsWith(CELL_DESC_PREFIX)).mapNotNull { node ->
             val desc = node.contentDescription ?: return@mapNotNull null
             val matcher = CELL_PATTERN.matcher(desc)
             if (!matcher.matches()) return@mapNotNull null
@@ -265,20 +285,31 @@ internal object MinesweeperE2eHarness {
                 node = node,
             )
         }
+    }
 
-    fun coveredCount(device: UiDevice): Int = device.findObjects(By.descContains(COVERED_SUFFIX)).size
+    fun coveredCount(device: UiDevice): Int {
+        clearCache()
+        return device.findObjects(By.descContains(COVERED_SUFFIX)).size
+    }
 
     fun cellByPosition(
         device: UiDevice,
         row: Int,
         col: Int,
-    ): UiObject2? = device.findObject(By.descStartsWith("Row $row, column $col, "))
+    ): UiObject2? {
+        clearCache()
+        return device.findObject(By.descStartsWith("Row $row, column $col, "))
+    }
 
-    fun elapsedTimeDescription(device: UiDevice): String? =
-        device.findObject(By.descStartsWith(ELAPSED_PREFIX))?.contentDescription
+    fun elapsedTimeDescription(device: UiDevice): String? {
+        clearCache()
+        return device.findObject(By.descStartsWith(ELAPSED_PREFIX))?.contentDescription
+    }
 
-    fun isResultOverlayVisible(device: UiDevice): Boolean =
-        device.findObject(By.text(BOOM_TITLE)) != null || device.findObject(By.text(CLEARED_TITLE)) != null
+    fun isResultOverlayVisible(device: UiDevice): Boolean {
+        clearCache()
+        return device.findObject(By.text(BOOM_TITLE)) != null || device.findObject(By.text(CLEARED_TITLE)) != null
+    }
 
     fun pollUntil(
         timeoutMs: Long,
@@ -286,9 +317,11 @@ internal object MinesweeperE2eHarness {
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearCache()
         return condition()
     }
 

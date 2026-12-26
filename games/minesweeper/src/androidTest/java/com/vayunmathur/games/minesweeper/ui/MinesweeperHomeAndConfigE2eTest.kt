@@ -36,6 +36,7 @@ import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.SIZE_LARGE
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.SIZE_MEDIUM
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.SIZE_SMALL
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.STATS_HEADING
+import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clearCache
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clearPersistedState
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.clickDialogButton
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.coveredCount
@@ -45,6 +46,7 @@ import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.pollUntil
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.selectDialogDifficulty
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.selectDialogSize
 import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.startFieldFromHome
+import com.vayunmathur.games.minesweeper.ui.MinesweeperE2eHarness.waitObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -326,8 +328,12 @@ class MinesweeperHomeAndConfigE2eTest {
         )
 
         // Flag one covered cell so we can verify exact state preservation on Continue.
-        device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        val coveredTarget = device.findObjects(By.descContains(COVERED_SUFFIX)).first()
+        waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
+        clearCache()
+        val coveredTarget =
+            device
+                .findObjects(By.descContains(COVERED_SUFFIX))
+                .first { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
         val flaggedPos = coveredTarget.contentDescription!!.removeSuffix(COVERED_SUFFIX)
         coveredTarget.click()
         assertTrue(
@@ -336,7 +342,7 @@ class MinesweeperHomeAndConfigE2eTest {
         )
         assertNotNull(
             "mine counter did not decrement to 11",
-            device.wait(Until.findObject(By.desc("11 mines remaining")), EFFECT_TIMEOUT_MS),
+            waitObject(device, By.desc("11 mines remaining"), EFFECT_TIMEOUT_MS),
         )
         val coveredAfterFlag = coveredCount(device)
 

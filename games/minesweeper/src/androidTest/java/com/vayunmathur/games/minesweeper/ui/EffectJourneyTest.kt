@@ -9,13 +9,13 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Effect journey: digging uncovers cells, flag mode plants a flag — board state, not screen presence.
@@ -27,7 +27,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EffectJourneyTest {
-
     @Test
     fun dig_uncoversCells_flagMode_plantsFlag() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -39,14 +38,18 @@ class EffectJourneyTest {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        assertNull("permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS))
+        assertNull(
+            "permission gate is showing; grants did not clear it",
+            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        )
         val newGame = device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS)
         assertNotNull("minesweeper home never appeared; the app may have crashed on launch", newGame)
         newGame!!.click()
         clickDialogButton(device, NEW_FIELD_TITLE, NEW_GAME_BUTTON, CONTENT_TIMEOUT_MS)
-        assertNotNull("minesweeper field never appeared after dealing a new field",
-            device.wait(Until.findObject(By.text(DIG_BUTTON)), CONTENT_TIMEOUT_MS))
+        assertNotNull(
+            "minesweeper field never appeared after dealing a new field",
+            device.wait(Until.findObject(By.text(DIG_BUTTON)), CONTENT_TIMEOUT_MS),
+        )
 
         val coveredBefore = device.findObjects(By.descContains(COVERED_SUFFIX)).size
         assertTrue("field dealt with no covered cells", coveredBefore > 0)
@@ -60,16 +63,22 @@ class EffectJourneyTest {
             "digging uncovered nothing: covered count stayed $coveredBefore",
             pollUntil(CONTENT_TIMEOUT_MS) {
                 device.findObjects(By.descContains(COVERED_SUFFIX)).size < coveredBefore &&
-                    (device.findObject(By.descContains(EMPTY_STATE)) != null ||
-                        device.findObject(By.descContains(MINES_NEARBY)) != null)
+                    (
+                        device.findObject(By.descContains(EMPTY_STATE)) != null ||
+                            device.findObject(By.descContains(MINES_NEARBY)) != null
+                    )
             },
         )
 
         // Effect 2: flag mode — a still-covered cell gains the Flagged state.
-        val flagMode = device.wait(Until.findObject(By.text(FLAG_BUTTON)), CONTENT_TIMEOUT_MS)
+        val flagMode = MinesweeperE2eHarness.waitObject(device, By.text(FLAG_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("flag tap-mode never appeared on the field", flagMode)
         flagMode!!.click()
-        val covered = device.findObjects(By.descContains(COVERED_SUFFIX))
+        MinesweeperE2eHarness.clearCache()
+        val covered =
+            device
+                .findObjects(By.descContains(COVERED_SUFFIX))
+                .filter { it.contentDescription?.endsWith(COVERED_SUFFIX) == true }
         assertTrue("no covered cell left to flag", covered.isNotEmpty())
         val target = covered.first()
         val position = target.contentDescription.removeSuffix(COVERED_SUFFIX)
@@ -81,30 +90,45 @@ class EffectJourneyTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            MinesweeperE2eHarness.clearCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        MinesweeperE2eHarness.clearCache()
         return condition()
     }
 
-
-    private fun clickDialogButton(device: UiDevice, dialogTitle: String, buttonText: String, timeoutMs: Long) {
+    private fun clickDialogButton(
+        device: UiDevice,
+        dialogTitle: String,
+        buttonText: String,
+        timeoutMs: Long,
+    ) {
         val title = device.wait(Until.findObject(By.text(dialogTitle)), timeoutMs)
         assertNotNull("config dialog $dialogTitle never appeared", title)
         var node = title!!.parent
         repeat(DIALOG_PARENT_DEPTH) {
             val current = node ?: throw AssertionError("button $buttonText not inside $dialogTitle dialog")
             val match = findTextInTree(current, buttonText)
-            if (match != null) { match.click(); return }
+            if (match != null) {
+                match.click()
+                return
+            }
             node = current.parent
         }
         throw AssertionError("button $buttonText not inside $dialogTitle dialog")
     }
 
-    private fun findTextInTree(root: UiObject2, text: String): UiObject2? {
+    private fun findTextInTree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? {
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {
@@ -114,7 +138,6 @@ class EffectJourneyTest {
         }
         return null
     }
-
 
     private fun grantAllRequestedPermissions(
         uiAutomation: UiAutomation,
@@ -164,6 +187,5 @@ class EffectJourneyTest {
                 "appops set %s SCHEDULE_EXACT_ALARM allow",
                 "appops set %s USE_FULL_SCREEN_INTENT allow",
             )
-
     }
 }
