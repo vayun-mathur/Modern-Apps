@@ -63,4 +63,13 @@
         <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Notiz ausgewählt</item>
         <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Notizen ausgewählt</item>
     </plurals>
+    <string name="delete_note_named_message">\"<xliff:g id="note_title" example="Weekend plans">%1$s</xliff:g>\" wird dauerhaft gelöscht.</string>
+    <plurals name="delete_note_message">
+        <item quantity="one">Diese Notiz wird dauerhaft gelöscht.</item>
+        <item quantity="other"><xliff:g id="note_count" example="3">%1$d</xliff:g> Notizen werden dauerhaft gelöscht.</item>
+    </plurals>
+    <plurals name="delete_note_title">
+        <item quantity="one">Notiz löschen?</item>
+        <item quantity="other"><xliff:g id="note_count" example="3">%1$d</xliff:g> Notizen löschen?</item>
+    </plurals>
 </resources>
