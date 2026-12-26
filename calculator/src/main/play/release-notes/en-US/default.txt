@@ -1,0 +1,1 @@
+• add collapsible Simple Mode as default view (#974)

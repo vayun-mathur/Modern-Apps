@@ -1,0 +1,2 @@
+• scroll Haptic feedback row into view in MeasureContentsCoverageTest
+• fix inverted level bubble axes and orientation signs

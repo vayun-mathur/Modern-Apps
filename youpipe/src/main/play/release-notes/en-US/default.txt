@@ -1,0 +1,7 @@
+• wire v5 AI titles and cached labels across all phone and TV surfaces
+• upgrade clickbait title rewriter to v5 pretrained T5 model
+• upgrade on-device SponsorBlock AI to v5 neural sequence tagger
+• fix caption loading and long-session playback expiry (PipePipe parity)
+• keep underlying screen live behind VideoPage during swipe-down
+• animate video swipe-down into live mini-player
+• stop visually flagging or hiding clickbait; only generate honest titles

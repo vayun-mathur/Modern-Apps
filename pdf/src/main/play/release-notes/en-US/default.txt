@@ -1,0 +1,3 @@
+• use transparent overlay top app bar in viewer (#1020)
+• bundle metric-compatible Standard-14 substitute fonts (#1018)
+• fix multi-hundred-page layout crash and main-thread OCR ANR (#951)

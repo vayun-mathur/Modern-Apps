@@ -1,0 +1,1 @@
+• redesign location background service from the ground up (#991)

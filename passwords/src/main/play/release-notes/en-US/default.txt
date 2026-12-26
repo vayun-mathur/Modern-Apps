@@ -1,0 +1,1 @@
+• reset KDBX sync baseline when creating a new file (#1003)

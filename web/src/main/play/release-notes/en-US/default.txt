@@ -1,0 +1,5 @@
+• fix TrichromeWebView native SIGSEGV on navigation and FaviconStore temp race
+• add Web Share, Wake Lock, File System Access, Contact Picker, Notifications, Badging, and BarcodeDetector APIs
+• add WebSerial, WebHID, Web Bluetooth, Web NFC, and Web MIDI support
+• add WebUSB (navigator.usb) support backed by Android UsbManager
+• open system file picker directly and fix MIME type filtering

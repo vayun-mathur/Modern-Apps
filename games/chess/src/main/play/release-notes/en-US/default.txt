@@ -1,0 +1,1 @@
+• remove puzzle retry button and allow direct move retry

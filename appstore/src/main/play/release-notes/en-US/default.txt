@@ -1,0 +1,5 @@
+• populate sourceCounts in Library screenshot preview (#993)
+• move Sources from bottom tab to Library page FAB (#963)
+• prioritize Accrescent over F-Droid and IzzyOnDroid (#1004)
+• restore Library source-repo filter chip carousel with total counts
+• strictly enforce AppSource.PRIORITY ownership on updates

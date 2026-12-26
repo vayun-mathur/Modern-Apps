@@ -1,0 +1,5 @@
+• bypass software YUV-ring JPEG fallback and fix still color pipeline (#1014)
+• defer night-mode session rebinds while a still capture is in flight
+• hold shutter black flash overlay for at least 300ms
+• fix landscape/portrait aspect crop and Camera2 hardware + screen flash
+• redesign capture system from the ground up (#932)

@@ -1,0 +1,1 @@
+• drag-to-merge/reorder face groups and remove hide/delete faces (#950)

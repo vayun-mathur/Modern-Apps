@@ -1,0 +1,3 @@
+• suppress post-crash snackbar after install, update, or force stop
+• simplify report dialog UI to clickable upload link
+• implement v2 diagnostic zip, full-page sheet, media attachments, and watch relay

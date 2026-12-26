@@ -1,0 +1,4 @@
+• harden SIM and eSIM contact edge cases
+• preserve SIM contacts across refreshes to prevent list glitch
+• redesign contact storage and SIM/eSIM phonebook system (#1001)
+• preserve duplicate SIM entries when editing one (#1000)

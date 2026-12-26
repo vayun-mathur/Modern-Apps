@@ -1,0 +1,1 @@
+• require confirmation dialog before deleting notes (#1027)

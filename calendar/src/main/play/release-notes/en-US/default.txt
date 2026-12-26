@@ -1,0 +1,1 @@
+• span multi-day events continuously across days (#1009)

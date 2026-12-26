@@ -12,6 +12,8 @@ launcherIcon {
 
 android {
     defaultConfig {
+        versionCode = 20261226
+        versionName = "v2.7.1"
         applicationId = "com.vayunmathur.vpn"
         minSdk = 31 // required for VpnService with per-app config etc (keep same as others)
     }
