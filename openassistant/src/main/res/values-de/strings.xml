@@ -58,4 +58,10 @@
     <string name="system_prompt">System-Prompt</string>
     <string name="enrollment_progress">Aufnahme <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <string name="enrollment_title">Aktivierungswort trainieren</string>
+    <string name="enrollment_listening">Höre zu... sagen Sie jetzt die Phrase</string>
+    <string name="enrollment_mic_denied">Mikrofon-Berechtigung ist für das Training mit Ihrer Stimme erforderlich.</string>
+    <string name="enrollment_failed">Training fehlgeschlagen. Die Schlüsselphrase wurde nicht gespeichert.</string>
+    <string name="enrollment_done">Trainiert. Das Aktivierungswort wird jetzt erkannt.\n</string>
+    <string name="enrollment_storing">Speichere Ihr Stimmen-Modell...</string>
+    <string name="wake_word_enroll">\"Hey Assistant\" trainieren</string>
 </resources>
