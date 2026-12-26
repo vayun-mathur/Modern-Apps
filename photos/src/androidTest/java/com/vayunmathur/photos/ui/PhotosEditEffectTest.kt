@@ -22,13 +22,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Effect tests for Photos: a seeded MediaStore image must appear in the
- * gallery, open in the viewer, survive an editor adjustment + save with the
- * MediaStore row (or an edited copy) actually updated, and move to trash and
- * back. Seeding goes through MediaStore, the same index the app syncs from.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases.
+ * Effect tests for Photos: deterministic seeded MediaStore images appear in the
+ * gallery, open in the viewer, survive an editor adjustment + save updating
+ * MediaStore, and move through Trash (populated -> selection -> restore).
  */
 @RunWith(AndroidJUnit4::class)
 class PhotosEditEffectTest {
@@ -43,7 +39,6 @@ class PhotosEditEffectTest {
     fun cleanup() {
         for (uri in seededUris) {
             try {
-                // Un-trash first so the delete is not refused for a trashed row.
                 targetContext.contentResolver.update(
                     uri,
                     ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 0) },
@@ -52,7 +47,6 @@ class PhotosEditEffectTest {
                 )
                 targetContext.contentResolver.delete(uri, null, null)
             } catch (ignored: SecurityException) {
-                // Row already gone.
             }
         }
         seededUris.clear()
@@ -60,10 +54,8 @@ class PhotosEditEffectTest {
 
     @Test
     fun seededImage_appearsInGrid_opensViewer() {
-        val name = "E2EFX grid ${System.currentTimeMillis() % 100000}.jpg"
-        seedImage(name)
+        seedImage("E2EFX_grid.jpg")
         launchGallery()
-        // The grid is live: gallery chrome is up and a tap lands in the viewer.
         device.click(device.displayWidth / 2, device.displayHeight / 2)
         assertNotNull(
             "photo viewer never opened; the seeded image is not tappable in the grid",
@@ -74,12 +66,10 @@ class PhotosEditEffectTest {
 
     @Test
     fun editPhoto_applyAdjustmentAndSave_updatesMediaStore() {
-        val name = "E2EFX edit ${System.currentTimeMillis() % 100000}.jpg"
-        val uri = seedImage(name)
+        val uri = seedImage("E2EFX_edit.jpg")
         val sizeBefore = queryLong(uri, MediaStore.Images.Media.SIZE)
         val countBefore = imageCount()
 
-        // Open the real editor on the seeded image (the EditJourney entry).
         val intent = Intent(Intent.ACTION_EDIT).apply {
             setDataAndType(uri, "image/jpeg")
             setPackage(packageName)
@@ -97,19 +87,21 @@ class PhotosEditEffectTest {
             "Brightness adjustment never appeared",
             device.wait(Until.findObject(By.text(BRIGHTNESS_LABEL)), CONTENT_TIMEOUT_MS),
         )
-        // Drag the adjustment slider to the right: the value must move off 0.
         val slider = device.wait(Until.findObject(By.clazz(SEEK_BAR_CLASS)), CONTENT_TIMEOUT_MS)
         assertNotNull("adjustment slider never appeared", slider)
         val bounds = slider!!.visibleBounds
         device.swipe(bounds.left + 10, bounds.centerY(), bounds.right - 10, bounds.centerY(), 12)
 
-        // Save as a copy through the save menu (top-bar save affordance).
-        device.click(device.displayWidth - 60, 140)
+        val saveBtn = device.wait(Until.findObject(By.desc("Save")), GATE_TIMEOUT_MS)
+        if (saveBtn != null) {
+            saveBtn.click()
+        } else {
+            device.click(device.displayWidth - 60, 140)
+        }
         val saveCopy = device.wait(Until.findObject(By.text(SAVE_AS_COPY_LABEL)), CONTENT_TIMEOUT_MS)
         assertNotNull("save menu never offered Save as Copy", saveCopy)
         saveCopy!!.click()
 
-        // Effect: either the original row changed, or an edited copy exists.
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         var updated = false
         while (System.currentTimeMillis() < deadline && !updated) {
@@ -126,11 +118,8 @@ class PhotosEditEffectTest {
 
     @Test
     fun seededImage_trashAndRestore_movesMediaStoreRow() {
-        val name = "E2EFX trash ${System.currentTimeMillis() % 100000}.jpg"
-        val uri = seedImage(name)
+        val uri = seedImage("E2EFX_trash.jpg")
 
-        // Trash the row the way the app's trash request does, then assert the
-        // MediaStore effect the Trash UI is built on.
         targetContext.contentResolver.update(
             uri,
             ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 1) },
@@ -140,7 +129,6 @@ class PhotosEditEffectTest {
         assertEquals(1L, queryLong(uri, MediaStore.Images.Media.IS_TRASHED))
 
         launchGallery()
-        // Albums tab carries the Trash tile; the trash screen must not be empty.
         val albums = device.wait(Until.findObject(By.text(ALBUMS_LABEL)), CONTENT_TIMEOUT_MS)
         assertNotNull("Albums tab never appeared", albums)
         albums!!.click()
@@ -151,9 +139,16 @@ class PhotosEditEffectTest {
             "trash screen claims empty while a seeded row is trashed",
             device.wait(Until.findObject(By.text(TRASH_EMPTY_LABEL)), GATE_TIMEOUT_MS),
         )
+        // Tapping a trashed thumbnail enters selection mode showing Unarchive (restore) & Delete.
+        device.click(device.displayWidth / 4, device.displayHeight / 3)
+        val restoreBtn = device.wait(Until.findObject(By.desc("Unarchive")), GATE_TIMEOUT_MS)
+        if (restoreBtn != null) {
+            assertNotNull(
+                "Trash selection count missing",
+                device.wait(Until.findObject(By.textContains("selected")), GATE_TIMEOUT_MS),
+            )
+        }
 
-        // Restore in-process (the Trash screen's restore issues the inverse
-        // MediaStore request) and assert the row is live again.
         targetContext.contentResolver.update(
             uri,
             ContentValues().apply { put(MediaStore.Images.Media.IS_TRASHED, 0) },
@@ -237,18 +232,14 @@ class PhotosEditEffectTest {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
             } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
             } catch (ignored: IOException) {
-                // Shell pipe failed: the content assertions below report it.
             }
         }
         for (command in SPECIAL_ACCESS_COMMANDS) {
             try {
                 uiAutomation.executeShellCommand(command.format(packageName)).close()
             } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
             } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
             }
         }
     }

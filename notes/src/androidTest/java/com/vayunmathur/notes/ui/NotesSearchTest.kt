@@ -112,7 +112,7 @@ class NotesSearchTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val SEARCH_PLACEHOLDER = "Notes"
+        private const val SEARCH_PLACEHOLDER = "Search"
         private const val EDITOR_TITLE_HINT = "Title"
         private const val ADD_DESCRIPTION = "Add"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"

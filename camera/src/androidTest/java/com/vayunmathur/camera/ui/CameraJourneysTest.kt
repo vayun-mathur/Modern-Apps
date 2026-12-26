@@ -16,9 +16,8 @@ import org.junit.runner.RunWith
 
 /**
  * Emulator journeys through the capture modes: each mode switch rebinds a
- * CameraX session on the emulator's virtual camera, which is how the
- * session/capture code paths get exercised end to end. UiAutomator text
- * polling only (compose-test Espresso sync is broken on current Android).
+ * Camera2 session on the emulator's virtual camera, exercising the session
+ * and capture code paths end to end.
  */
 @RunWith(AndroidJUnit4::class)
 class CameraJourneysTest {
@@ -44,46 +43,56 @@ class CameraJourneysTest {
         return true
     }
 
-    private fun tapShutter(device: UiDevice) {
-        // The shutter sits centred in the bottom control cluster, above
-        // the mode strip; probe the two likely rows.
+    private fun tapShutter(device: UiDevice, vararg preferredDescs: String) {
+        for (desc in preferredDescs) {
+            val node = device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)
+            if (node != null) {
+                node.click()
+                return
+            }
+        }
         device.click(device.displayWidth / 2, (device.displayHeight * 0.82).toInt())
     }
 
-    @Test fun modeJourneyAcrossPhotoFamily() {
+    @Test
+    fun modeJourneyAcrossPhotoFamily() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val pkg = launch(device)
         tapText(device, "Portrait")
-        device.wait(Until.findObject(By.text("Portrait")), TIMEOUT_MS)
+        assertNotNull(device.wait(Until.findObject(By.text("Portrait")), TIMEOUT_MS))
         tapText(device, "Sphere")
-        tapText(device, "Panorama")
+        assertNotNull(device.wait(Until.findObject(By.text("Sphere")), TIMEOUT_MS))
+        tapText(device, "Pano")
+        assertNotNull(device.wait(Until.findObject(By.text("Pano")), TIMEOUT_MS))
         tapText(device, "Photo")
         assertNotNull(device.wait(Until.findObject(By.text("Photo")), TIMEOUT_MS))
         assertEquals(pkg, device.currentPackageName)
     }
 
-    @Test fun photoCaptureJourney() {
+    @Test
+    fun photoCaptureJourney() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val pkg = launch(device)
-        tapShutter(device)
-        // The viewfinder stays up after a capture (save is async).
+        tapShutter(device, "Take photo")
         assertNotNull(device.wait(Until.findObject(By.text("Photo")), TIMEOUT_MS))
         assertEquals(pkg, device.currentPackageName)
     }
 
-    @Test fun videoRecordJourney() {
+    @Test
+    fun videoRecordJourney() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val pkg = launch(device)
-        val picker = device.wait(Until.findObject(By.desc("Video")), TIMEOUT_MS)
+        val picker = device.wait(Until.findObject(By.desc("Video modes")), TIMEOUT_MS)
+            ?: device.wait(Until.findObject(By.desc("Video")), SHORT_TIMEOUT_MS)
         assertNotNull("video picker missing", picker)
         picker!!.click()
         assertNotNull(device.wait(Until.findObject(By.text("Video")), TIMEOUT_MS))
         tapText(device, "Timelapse")
         tapText(device, "Cinematic")
         tapText(device, "Video")
-        tapShutter(device)
+        tapShutter(device, "Start recording")
         Thread.sleep(2_000)
-        tapShutter(device)
+        tapShutter(device, "Stop recording")
         assertNotNull(device.wait(Until.findObject(By.text("Video")), TIMEOUT_MS))
         assertEquals(pkg, device.currentPackageName)
     }
@@ -105,5 +114,6 @@ class CameraJourneysTest {
 
     private companion object {
         private const val TIMEOUT_MS = 15_000L
+        private const val SHORT_TIMEOUT_MS = 5_000L
     }
 }

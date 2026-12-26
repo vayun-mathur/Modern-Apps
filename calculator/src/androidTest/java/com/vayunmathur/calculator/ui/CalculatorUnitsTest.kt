@@ -11,17 +11,18 @@ import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: Units tab, switch the category to Mass, the converter result shows.
- * UiDevice polling, not compose-test: Espresso idle-sync is broken on API 37.
+ * Journey: Units tab — switch categories through the Category dropdown, verify
+ * conversion result and unit swap.
  */
 @RunWith(AndroidJUnit4::class)
 class CalculatorUnitsTest {
     @Test
-    fun unitsTab_selectCategory_showsResult() {
+    fun unitsTab_selectCategoryAndSwap_showsResult() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
@@ -35,36 +36,38 @@ class CalculatorUnitsTest {
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
-        assertNotNull(
-            "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
-        )
         val unitsTab = device.wait(Until.findObject(By.text(UNITS_TAB)), CONTENT_TIMEOUT_MS)
         assertNotNull("Units tab never appeared", unitsTab)
         unitsTab!!.click()
-        assertNotNull(
-            "unit converter never opened",
-            device.wait(Until.findObject(By.text(RESULT_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // The converter remembers the last-used category across launches,
-        // so find whichever is showing and switch to the other one.
-        val current =
-            CATEGORIES.firstNotNullOfOrNull { name ->
-                device.wait(Until.findObject(By.text(name)), SHORT_TIMEOUT_MS)?.let { name to it }
-            }
-        assertNotNull("category selector never appeared", current)
-        current!!.second.click()
-        val target = if (current.first == "Mass") "Length" else "Mass"
+
+        // Open Category dropdown via its stable "Category: <name>" content description.
+        val categoryBtn = device.wait(Until.findObject(By.descStartsWith("Category:")), CONTENT_TIMEOUT_MS)
+        assertNotNull("category selector never appeared", categoryBtn)
+        val currentDesc = categoryBtn!!.contentDescription.orEmpty()
+        val target = if (currentDesc.endsWith("Mass")) "Length" else "Mass"
+        categoryBtn.click()
         val option = device.wait(Until.findObject(By.text(target)), CONTENT_TIMEOUT_MS)
         assertNotNull("$target category never appeared", option)
         option!!.click()
         assertNotNull(
             "$target category was not selected",
-            device.wait(Until.findObject(By.text(target)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.desc("Category: $target")), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "converter result never appeared",
             device.wait(Until.findObject(By.text(RESULT_LABEL)), CONTENT_TIMEOUT_MS),
+        )
+
+        // Swap units flips From and To descriptions.
+        val fromBefore = device.wait(Until.findObject(By.descStartsWith("From:")), SHORT_TIMEOUT_MS)?.contentDescription
+        val swap = device.wait(Until.findObject(By.desc("Swap units")), SHORT_TIMEOUT_MS)
+        assertNotNull("Swap units button never appeared", swap)
+        swap!!.click()
+        device.waitForIdle()
+        val fromAfter = device.wait(Until.findObject(By.descStartsWith("From:")), SHORT_TIMEOUT_MS)?.contentDescription
+        assertTrue(
+            "Swap units should change From unit (before=$fromBefore, after=$fromAfter)",
+            fromBefore != null && fromAfter != null && fromBefore != fromAfter,
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -74,20 +77,17 @@ class CalculatorUnitsTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        val commands =
-            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info = try {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        } catch (e: PackageManager.NameNotFoundException) {
+            throw AssertionError("package $packageName not installed", e)
+        }
+        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
             } catch (ignored: Exception) {
-                // Not grantable here; the gate assertion below reports it.
             }
         }
     }
@@ -96,37 +96,12 @@ class CalculatorUnitsTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "Equals"
         private const val UNITS_TAB = "Units"
-
-        // Candidate categories observed on device; the converter opens on
-        // whichever was last used, so the test switches away from it.
-        private val CATEGORIES =
-            arrayOf(
-                "Length",
-                "Mass",
-                "Temperature",
-                "Time",
-                "Speed",
-                "Area",
-                "Volume",
-                "Data",
-                "Energy",
-                "Power",
-                "Pressure",
-                "Force",
-                "Frequency",
-                "Charge",
-                "Current",
-                "Voltage",
-                "Resistance",
-            )
         private const val RESULT_LABEL = "Result"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
     }
 }

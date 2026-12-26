@@ -8,6 +8,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.calculator.data.CalculatorPrefs
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -15,12 +17,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: tap keys 2 + 3 x 4 = and the evaluated result is shown.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Journey: in Simple Mode default, tap keys 2 + 3 x 4 = -> 14, then verify
+ * backspace and AC clear cleanly.
  */
 @RunWith(AndroidJUnit4::class)
 class CalculatorEvaluateTest {
@@ -31,6 +29,7 @@ class CalculatorEvaluateTest {
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
 
+        runBlocking { CalculatorPrefs(targetContext).setScientificExpanded(false) }
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
         val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
@@ -38,13 +37,10 @@ class CalculatorEvaluateTest {
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
-        // Past the permission screen: the gate wall never appears (calculator
-        // has none; gated apps assert the same absence to prove they cleared it).
         assertNull(
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
-        // Main content is actually visible: the keypad equals key plus a tab label.
         assertNotNull(
             "calculator keypad never appeared; the app may have crashed on launch",
             device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
@@ -54,14 +50,12 @@ class CalculatorEvaluateTest {
             device.wait(Until.findObject(By.text(BOTTOM_TAB_LABEL)), SHORT_TIMEOUT_MS),
         )
 
-        // Standard precedence: 2 + 3 x 4 evaluates to 14. The keypad
-        // labels multiply as the proper sign (U+00D7), not ASCII x.
+        // Standard precedence: 2 + 3 x 4 evaluates to 14.
         for (key in arrayOf("2", "+", "3", "×", "4", EQUALS_KEY)) {
-            val button =
-                device.wait(
-                    Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
-                    SHORT_TIMEOUT_MS,
-                )
+            val button = device.wait(
+                Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
+                SHORT_TIMEOUT_MS,
+            )
             assertNotNull("keypad key $key never appeared", button)
             button!!.click()
         }
@@ -69,7 +63,23 @@ class CalculatorEvaluateTest {
             "evaluated result never appeared",
             device.wait(Until.findObject(By.text(EXPECTED_RESULT)), CONTENT_TIMEOUT_MS),
         )
-        // Still alive in front: the process did not crash after painting content.
+
+        // Backspace + AC on a fresh expression: 99 -> backspace -> 9 − 4 = 5 -> AC.
+        device.findObject(By.desc("All clear"))?.click()
+        for (key in arrayOf("9", "9")) {
+            device.wait(Until.findObject(By.text(key)), SHORT_TIMEOUT_MS)!!.click()
+        }
+        device.wait(Until.findObject(By.desc("Backspace")), SHORT_TIMEOUT_MS)!!.click()
+        for (key in arrayOf("−", "4", EQUALS_KEY)) {
+            device.wait(
+                Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
+                SHORT_TIMEOUT_MS,
+            )!!.click()
+        }
+        assertNotNull(
+            "9 - 4 after backspace must evaluate to 5",
+            device.wait(Until.findObject(By.text("5")), CONTENT_TIMEOUT_MS),
+        )
         assertEquals(packageName, device.currentPackageName)
     }
 
@@ -78,20 +88,17 @@ class CalculatorEvaluateTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        val commands =
-            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info = try {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        } catch (e: PackageManager.NameNotFoundException) {
+            throw AssertionError("package $packageName not installed", e)
+        }
+        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
             } catch (ignored: Exception) {
-                // Not grantable here; the gate assertion below reports it.
             }
         }
     }
@@ -105,15 +112,9 @@ class CalculatorEvaluateTest {
         private const val EXPECTED_RESULT = "14"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
     }
 }

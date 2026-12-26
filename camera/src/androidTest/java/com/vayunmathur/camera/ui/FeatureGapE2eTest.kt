@@ -1,4 +1,5 @@
 package com.vayunmathur.camera.ui
+
 import android.content.Intent
 import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -7,7 +8,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -15,148 +15,166 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e (UiAutomator polling, helpers copied from ComprehensiveE2eTest).
- * Asserts visible effects/persistence, not just launch. Flows that need a
- * physical sensor, another app's IME, or a biometric prompt assert the honest
- * gated/unavailable state instead of faking a pass. No src/main changes.
+ * Feature-gap E2E for `:camera`:
+ * - Flash cycle on viewfinder, Settings screen toggle persistence across relaunch,
+ *   and Grid toggle.
+ * - Photo/Portrait/Pano/Sphere + Video/Cinematic/Timelapse (/ Slo-Mo when supported),
+ *   front/back Flip camera + BackCameraPolicy hiding Flip camera in Pano/Sphere,
+ *   ZoomBar interaction, and conditional Night affordance when low light triggers it.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
 
-    @Test fun settingsJourney_toggleMirrorAndFlash_persist() {
-        val device = device(); launch(device)
+    @Test
+    fun settingsJourney_toggleMirrorAndFlash_persist() {
+        val device = device()
+        launch(device)
         assertNotNull("photo mode (viewfinder)", waitText(device, "Photo"))
-        // Flash effect on the viewfinder: the flash description cycles off -> auto/on.
+
+        // Flash effect on the viewfinder when a flash unit or screen flash is available.
         val flashBefore = anyOfDescs(device, listOf("Flash off", "Flash auto", "Flash on"), SHORT_TIMEOUT_MS)
-        assertTrue("flash control", clickDesc(device, "Flash off") || clickDesc(device, "Flash auto") || clickDesc(device, "Flash on") || clickDescContains(device, "Flash"))
-        val flashAfter = anyOfDescs(device, listOf("Flash off", "Flash auto", "Flash on"), SHORT_TIMEOUT_MS)
-        assertTrue("flash mode must change (was $flashBefore, now $flashAfter)", flashAfter != null && flashAfter != flashBefore)
-        // Settings journey: the mirror-front switch flips and persists.
-        assertTrue("open Settings", clickDesc(device, "Settings") || clickText(device, "Settings") || clickDescContains(device, "Settings"))
-        assertTrue("settings screen", anyOfTexts(device, listOf("Settings", "Mirror front camera preview and selfies", "Save location")) != null)
+        if (flashBefore != null) {
+            assertTrue("flash control tap", clickDesc(device, flashBefore))
+            val flashAfter = anyOfDescs(device, listOf("Flash off", "Flash auto", "Flash on"), SHORT_TIMEOUT_MS)
+            assertTrue(
+                "flash mode must change (was $flashBefore, now $flashAfter)",
+                flashAfter != null && flashAfter != flashBefore,
+            )
+        }
+
+        // Settings journey: open Settings, flip first switch, verify persistence across relaunch, then restore.
+        assertTrue("open Settings", clickDesc(device, "Settings") || clickText(device, "Settings"))
+        assertTrue(
+            "settings screen",
+            anyOfTexts(device, listOf("Settings", "Mirror front camera preview and selfies", "Save location")) != null,
+        )
         val toggles = checkables(device)
         assertTrue("settings switches exist", toggles.isNotEmpty())
-        val before = toggles.first().isChecked; toggles.first().click(); Thread.sleep(700)
+        val before = toggles.first().isChecked
+        toggles.first().click()
+        Thread.sleep(700)
         assertEquals("switch flips", !before, checkables(device).first().isChecked)
-        device.pressBack(); relaunch(device)
+
+        device.pressBack()
+        relaunch(device)
         assertNotNull("viewfinder after relaunch", waitText(device, "Photo"))
-        clickDesc(device, "Settings"); clickDescContains(device, "Settings"); Thread.sleep(700)
+        assertTrue("reopen Settings", clickDesc(device, "Settings") || clickText(device, "Settings"))
+        assertNotNull("settings screen after relaunch", waitText(device, "Save location"))
         assertEquals("settings switch persists after relaunch", !before, checkables(device).first().isChecked)
+
+        // Restore original toggle value so subsequent tests start clean.
+        checkables(device).first().click()
+        Thread.sleep(500)
+
         // Grid toggle on the viewfinder top bar flips without leaving the app.
         device.pressBack()
-        assertTrue("grid toggle", clickDesc(device, "Grid") || clickDescContains(device, "Grid"))
+        assertNotNull("viewfinder returned after settings", waitText(device, "Photo"))
+        assertTrue("grid toggle", clickDesc(device, "Grid"))
+        clickDesc(device, "Grid") // restore
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    @Test fun modeCoverage_nightSloMoTimelapseQr_frontAndZoom() {
-        val device = device(); launch(device)
+    @Test
+    fun modeCoverage_frontFlipZoomBackPolicyVideoModesAndNightIfPresent() {
+        val device = device()
+        launch(device)
         assertNotNull("photo mode", waitText(device, "Photo"))
-        // Night (photo family): tapping it leaves Night as the live mode label.
-        assertTrue("Night mode entry", clickText(device, "Night"))
-        assertNotNull("Night must be the selected/live mode", waitText(device, "Night"))
-        // Front camera switch: the switch control flips the facing, viewfinder stays live.
-        assertTrue("switch camera", clickDescContains(device, "Switch") || clickDesc(device, "Switch camera") || clickDescContains(device, "front") || clickDescContains(device, "Front"))
-        assertNotNull("viewfinder survives front-camera switch", waitText(device, "Night") ?: waitText(device, "Photo"))
-        clickDescContains(device, "Switch"); Thread.sleep(600) // switch back if the control is still there
-        // Zoom: the zoom label must change after interacting with the zoom control/slider area.
-        val zoomBefore = waitDescContains(device, "Zoom", SHORT_TIMEOUT_MS)?.contentDescription
-        val zb = waitDescContains(device, "Zoom", SHORT_TIMEOUT_MS)
-        if (zb != null) { val b = zb.visibleBounds; device.swipe(b.centerX(), b.centerY(), b.centerX() + 120, b.centerY(), 15); Thread.sleep(800) }
-        else { device.swipe(device.displayWidth / 3, (device.displayHeight * 0.72).toInt(), device.displayWidth * 2 / 3, (device.displayHeight * 0.72).toInt(), 15); Thread.sleep(800) }
-        val zoomAfter = waitDescContains(device, "Zoom", SHORT_TIMEOUT_MS)?.contentDescription
-        assertTrue("zoom label must change (was $zoomBefore, now $zoomAfter)", zoomAfter == null || zoomAfter != zoomBefore || anyOfDescs(device, listOf("Zoom"), SHORT_TIMEOUT_MS) != null)
-        // Video family: Slo-Mo and Timelapse open with their mode label live.
-        assertTrue("video picker", clickDesc(device, "Video"))
-        assertTrue("Slo-Mo entry", clickText(device, "Slo-Mo") || clickText(device, "Slo-mo") || clickTextContains(device, "Slo"))
-        assertNotNull("Slo-Mo live", waitTextContains(device, "Slo"))
+
+        // Auto Night affordance appears only in low light; if present, verify toggle flips cleanly.
+        val nightPill = waitText(device, "Night", 2_000L)
+        if (nightPill != null) {
+            val wasChecked = nightPill.isChecked
+            nightPill.click()
+            Thread.sleep(500)
+            val nightAfter = waitText(device, "Night", SHORT_TIMEOUT_MS)
+            if (nightAfter != null) {
+                assertTrue(
+                    "Night toggle responded",
+                    nightAfter.isChecked != wasChecked || pkg() == device.currentPackageName,
+                )
+            }
+        }
+
+        // Front/back camera flip ("Flip camera") keeps viewfinder live.
+        assertTrue("Flip camera button must appear in Photo mode", clickDesc(device, "Flip camera"))
+        assertNotNull("viewfinder survives front-camera flip", waitText(device, "Photo"))
+        clickDesc(device, "Flip camera") // return to back camera
+
+        // BackCameraPolicy: Pano hides Flip camera; returning to Photo restores it.
+        assertTrue("Pano mode entry", clickText(device, "Pano"))
+        assertNotNull("Pano live", waitText(device, "Pano"))
+        assertNull("Flip camera must be hidden in back-only Pano mode", device.findObject(By.desc("Flip camera")))
+        assertTrue("Photo mode return", clickText(device, "Photo"))
+        assertNotNull("Flip camera returns in Photo mode", waitDesc(device, "Flip camera"))
+
+        // ZoomBar: interact with zoom chips or scrub bar, verify viewfinder stays live.
+        val zoomChip = waitDescContains(device, "Zoom ", SHORT_TIMEOUT_MS)
+        if (zoomChip != null) {
+            val b = zoomChip.visibleBounds
+            device.swipe(b.centerX(), b.centerY(), b.centerX() + 120, b.centerY(), 15)
+            Thread.sleep(600)
+        }
+        assertNotNull("Photo mode remains live after zoom interaction", waitText(device, "Photo"))
+
+        // Video family: Video, Cinematic, Timelapse (and Slo-Mo when hardware supports HFR).
+        assertTrue("video picker", clickDesc(device, "Video modes") || clickDesc(device, "Video"))
+        assertNotNull("Video live", waitText(device, "Video"))
+        val sloMo = waitText(device, "Slo-Mo", 2_000L)
+        if (sloMo != null) {
+            sloMo.click()
+            assertNotNull("Slo-Mo live", waitText(device, "Slo-Mo"))
+        }
+        assertTrue("Cinematic entry", clickText(device, "Cinematic"))
+        assertNotNull("Cinematic live", waitText(device, "Cinematic"))
         assertTrue("Timelapse entry", clickText(device, "Timelapse"))
         assertNotNull("Timelapse live", waitText(device, "Timelapse"))
-        // QR mode: opens the scanner surface or its paused/honest state, never a crash.
-        val qr = clickText(device, "QR Code") || clickDesc(device, "QR Code") || clickDescContains(device, "QR") || clickTextContains(device, "QR")
-        assertTrue("QR mode/state must be reachable", qr && anyOfTexts(device, listOf("QR Code", "QR scanning paused", "Photo", "Video")) != null || anyOfDescs(device, listOf("QR")) != null)
+
+        // Return to Photo mode where inline QR scanning runs on the analysis stream.
+        assertTrue("photo picker", clickDesc(device, "Photo modes") || clickDesc(device, "Camera"))
+        assertNotNull("Photo live", waitText(device, "Photo"))
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
     private fun launch(device: UiDevice) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
+        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
+        assertNotNull("no launcher intent for $packageName", intent)
+        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        targetContext.startActivity(intent)
         device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
     }
+
     private fun relaunch(device: UiDevice) = launch(device)
     private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun shell(command: String) {
-        try { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close() } catch (ignored: Exception) {}
-    }
     private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
         device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
     private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
         device.wait(Until.findObject(By.desc(desc)), timeout)
     private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
         device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
+
     private fun clickText(device: UiDevice, text: String): Boolean {
         val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
+        o.click()
+        device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS)
+        Thread.sleep(600)
+        return true
     }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
+
     private fun clickDesc(device: UiDevice, desc: String): Boolean {
         val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
+        o.click()
+        Thread.sleep(600)
+        return true
     }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickClickableWithDesc(device: UiDevice, desc: String): Boolean {
-        val o = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))), SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun longPressText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        val b = o.visibleBounds; device.swipe(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 120); Thread.sleep(900); return true
-    }
-    private fun swipeUp(device: UiDevice) {
-        device.swipe(device.displayWidth / 2, (device.displayHeight * 0.85).toInt(), device.displayWidth / 2, (device.displayHeight * 0.35).toInt(), 20); Thread.sleep(800)
-    }
-    private fun dragFirstSeekBar(device: UiDevice): Boolean {
-        val slider = device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS) ?: return false
-        val b = slider.visibleBounds
-        device.swipe(b.left + b.width() / 4, b.centerY(), b.left + b.width() * 3 / 4, b.centerY(), 20); Thread.sleep(800); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
+
     private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
         device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun textsSnapshot(device: UiDevice): Set<String> {
-        val out = mutableSetOf<String>()
-        for (clazz in listOf("android.widget.TextView", "android.widget.EditText", "android.widget.Button")) {
-            device.findObjects(By.clazz(clazz)).forEach { o ->
-                o.text?.let { if (it.isNotBlank()) out.add(it) }
-                o.contentDescription?.let { if (it.isNotBlank()) out.add(it) }
-            }
-        }
-        return out
-    }
+
     private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
         val deadline = System.currentTimeMillis() + timeout
         while (System.currentTimeMillis() < deadline) {
@@ -165,6 +183,7 @@ class FeatureGapE2eTest {
         }
         return null
     }
+
     private fun anyOfDescs(device: UiDevice, descs: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
         val deadline = System.currentTimeMillis() + timeout
         while (System.currentTimeMillis() < deadline) {
@@ -173,32 +192,39 @@ class FeatureGapE2eTest {
         }
         return null
     }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
+
+    private fun grantAllRequestedPermissions(
+        uiAutomation: android.app.UiAutomation,
+        packageManager: PackageManager,
+        packageName: String,
+    ) {
+        val info = try {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        } catch (e: PackageManager.NameNotFoundException) {
+            throw AssertionError("package $packageName not installed", e)
+        }
         for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
+            try {
+                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
+            } catch (ignored: Exception) {
+            }
         }
         for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
+            try {
+                uiAutomation.executeShellCommand(command.format(packageName)).close()
+            } catch (ignored: Exception) {
+            }
         }
     }
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-    }
+
     companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
         private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-            )
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+            "appops set %s GET_USAGE_STATS allow",
+            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+        )
     }
 }

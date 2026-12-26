@@ -11,17 +11,18 @@ import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: Graph tab, tap Add function, a function row appears.
- * UiDevice polling, not compose-test: Espresso idle-sync is broken on API 37.
+ * Journey: Graph tab — add function, plot x^2-4, toggle curve visibility and
+ * polar/Cartesian mode, collapse/expand function list, and remove function.
  */
 @RunWith(AndroidJUnit4::class)
 class CalculatorGraphTest {
     @Test
-    fun graphTab_addFunction_showsFunctionRow() {
+    fun graphTab_addPlotToggleAndRemoveFunction() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
@@ -36,18 +37,68 @@ class CalculatorGraphTest {
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
         assertNotNull(
-            "calculator keypad never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.desc(EQUALS_KEY)), CONTENT_TIMEOUT_MS),
+            "calculator never appeared; the app may have crashed on launch",
+            device.wait(Until.findObject(By.text(GRAPH_TAB)), CONTENT_TIMEOUT_MS),
         )
-        val graphTab = device.wait(Until.findObject(By.text(GRAPH_TAB)), CONTENT_TIMEOUT_MS)
-        assertNotNull("Graph tab never appeared", graphTab)
-        graphTab!!.click()
+
+        device.findObject(By.text(GRAPH_TAB))!!.click()
         val add = device.wait(Until.findObject(By.text(ADD_FUNCTION)), CONTENT_TIMEOUT_MS)
         assertNotNull("graph screen never opened", add)
         add!!.click()
         assertNotNull(
             "function editor never appeared",
             device.wait(Until.findObject(By.text(FUNCTION_PLACEHOLDER)), CONTENT_TIMEOUT_MS),
+        )
+
+        // Plot x^2-4 into the newly added function field.
+        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+        assertNotNull("function input field missing", fields)
+        val targetField = fields!!.last()
+        targetField.click()
+        targetField.setText("x^2-4")
+        device.pressEnter()
+        device.waitForIdle()
+
+        // Toggle curve visibility swatch.
+        val visToggle = device.wait(Until.findObject(By.desc("Show or hide this curve")), SHORT_TIMEOUT_MS)
+        assertNotNull("curve visibility toggle missing", visToggle)
+        visToggle!!.click()
+        device.waitForIdle()
+        visToggle.click()
+        device.waitForIdle()
+
+        // Toggle Cartesian y= -> Polar r= -> back to y=.
+        val cartesianBtn = device.wait(Until.findObject(By.text("y=")), SHORT_TIMEOUT_MS)
+        assertNotNull("Cartesian y= toggle missing", cartesianBtn)
+        cartesianBtn!!.click()
+        assertNotNull(
+            "Polar r= toggle should appear",
+            device.wait(Until.findObject(By.text("r=")), SHORT_TIMEOUT_MS),
+        )
+        device.findObject(By.text("r="))?.click()
+        assertNotNull(
+            "Cartesian y= should return",
+            device.wait(Until.findObject(By.text("y=")), SHORT_TIMEOUT_MS),
+        )
+
+        // Collapse and re-expand the function list.
+        val collapse = device.wait(Until.findObject(By.desc("Collapse function list")), SHORT_TIMEOUT_MS)
+        assertNotNull("collapse button missing", collapse)
+        collapse!!.click()
+        val expand = device.wait(Until.findObject(By.desc("Expand function list")), SHORT_TIMEOUT_MS)
+        assertNotNull("expand button never appeared after collapse", expand)
+        expand!!.click()
+
+        // Remove all function rows via "Remove function" and verify the list clears.
+        val removeButtons = device.wait(Until.findObjects(By.desc("Remove function")), SHORT_TIMEOUT_MS).orEmpty()
+        assertTrue("expected at least one Remove function button", removeButtons.isNotEmpty())
+        repeat(removeButtons.size) {
+            device.wait(Until.findObject(By.desc("Remove function")), SHORT_TIMEOUT_MS)?.click()
+            device.waitForIdle()
+        }
+        assertNull(
+            "plotted function should be cleared after removing all rows",
+            device.wait(Until.findObject(By.text("x^2-4")), SHORT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -57,20 +108,17 @@ class CalculatorGraphTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        val commands =
-            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info = try {
+            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        } catch (e: PackageManager.NameNotFoundException) {
+            throw AssertionError("package $packageName not installed", e)
+        }
+        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
             } catch (ignored: Exception) {
-                // Not grantable here; the gate assertion below reports it.
             }
         }
     }
@@ -78,15 +126,15 @@ class CalculatorGraphTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EQUALS_KEY = "Equals"
+        private const val SHORT_TIMEOUT_MS = 5_000L
         private const val GRAPH_TAB = "Graph"
         private const val ADD_FUNCTION = "Add function"
         private const val FUNCTION_PLACEHOLDER = "f(x)"
+        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
     }
 }

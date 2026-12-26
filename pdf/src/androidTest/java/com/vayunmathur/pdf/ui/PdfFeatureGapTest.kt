@@ -21,6 +21,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -29,12 +30,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap journeys for PDF: the Capture route opens, Cut & Glue adds
- * pages and exports a real PDF at the device seam (the exporter pattern of
- * PdfExporterDeviceTest), and the Viewer opens a generated PDF. Viewer open
- * of a generated PDF already exists in PdfExporterDeviceTest, so here the
- * viewer journey asserts the generated file reopens through SafePdfDocument
- * and that the Home search/form affordances compose when the UI exposes them.
+ * Feature-gap journeys for PDF: Capture route (including Scan options menu when
+ * shown), Cut & Glue route + append menu + real multi-page export round-trip,
+ * and Viewer reopening exported PDFs.
  */
 @RunWith(AndroidJUnit4::class)
 class PdfFeatureGapTest {
@@ -43,27 +41,36 @@ class PdfFeatureGapTest {
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
     private val packageName: String = targetContext.packageName
-    private val suffix = System.currentTimeMillis() % 100000
+    private val tempFiles = mutableListOf<File>()
+
+    @After
+    fun cleanup() {
+        tempFiles.forEach { it.delete() }
+        tempFiles.clear()
+    }
 
     @Test
-    fun captureRoute_opens() {
+    fun captureRoute_opensAndShowsControls() {
         launchHome()
         val capture = device.wait(Until.findObject(By.text("Capture PDF")), CONTENT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.text("Capture")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Capture entry never appeared on the PDF home", capture)
+        assertNotNull("Capture PDF entry never appeared on the PDF home", capture)
         capture!!.click()
-        // Effect: the capture screen composes (its title or camera affordance).
-        val marker = waitAny("Capture PDF", "Take photo", "Capture new page")
-        assertTrue("capture screen never opened (saw: $marker)", marker != null)
+        val marker = waitAny("Capture PDF", "Take photo", "Allow camera", "Choose image")
+        assertNotNull("capture screen never opened", marker)
+        // Return cleanly to Home landing state.
+        device.pressBack()
+        assertNotNull(
+            "home screen did not return after leaving Capture",
+            device.wait(Until.findObject(By.text("Open PDF")), CONTENT_TIMEOUT_MS),
+        )
         assertEquals(packageName, device.currentPackageName)
     }
 
     @Test
-    fun cutGlue_addPages_exportDeviceAssert() {
-        // Build two pages and export through the app's exporter, as CutGlue does.
-        val pageA = pngFile("gap-a-$suffix.png", Color.WHITE)
-        val pageB = pngFile("gap-b-$suffix.png", Color.LTGRAY)
-        val out = File(targetContext.cacheDir, "gap-glue-$suffix.pdf")
+    fun cutGlue_addPages_exportDeviceAssert_andUiMenu() {
+        val pageA = pngFile("e2e-gap-a.png", Color.WHITE)
+        val pageB = pngFile("e2e-gap-b.png", Color.LTGRAY)
+        val out = trackFile(File(targetContext.cacheDir, "e2e-gap-glue.pdf"))
         val ok = sync {
             savePdfToUri(
                 targetContext,
@@ -74,39 +81,65 @@ class PdfFeatureGapTest {
         assertTrue("CutGlue export must succeed for two added pages", ok)
         assertTrue("exported PDF must be non-empty", out.length() > 100)
         assertEquals("%PDF", out.inputStream().use { String(it.readNBytes(4)) })
-        // Reopen: the glued document must have both pages.
         val doc = sync { SafePdfDocument.open(targetContext, Uri.fromFile(out)) }
         assertNotNull("glued PDF must reopen in the viewer engine", doc)
-        doc!!.close()
-        // UI: Home -> Cut & Glue composes.
+        assertEquals("glued PDF must have 2 pages", 2, doc!!.pageCount)
+        doc.close()
+
+        // UI: Home -> "PDF cut and glue" opens "Cut & Glue" with empty hint and + append menu.
         launchHome()
-        val glue = device.wait(Until.findObject(By.text("Cut & Glue")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Cut & Glue entry never appeared on the PDF home", glue)
+        val glue = device.wait(Until.findObject(By.text("PDF cut and glue")), CONTENT_TIMEOUT_MS)
+        assertNotNull("PDF cut and glue entry never appeared on the PDF home", glue)
         glue!!.click()
-        val marker = waitAny("PDF cut and glue", "Cut & Glue")
-        assertTrue("CutGlue screen never opened (saw: $marker)", marker != null)
+        assertNotNull(
+            "Cut & Glue screen title never appeared",
+            device.wait(Until.findObject(By.text("Cut & Glue")), CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Cut & Glue empty hint never appeared",
+            device.wait(Until.findObject(By.text("Tap + to append a PDF or image")), CONTENT_TIMEOUT_MS),
+        )
+        val addMenu = device.wait(Until.findObject(By.desc("Add PDF or image")), SHORT_TIMEOUT_MS)
+            ?: device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc("Add"))), SHORT_TIMEOUT_MS)
+        if (addMenu != null) {
+            addMenu.click()
+            assertNotNull(
+                "Append PDF menu item missing",
+                device.wait(Until.findObject(By.text("Append PDF")), SHORT_TIMEOUT_MS),
+            )
+            assertNotNull(
+                "Append image menu item missing",
+                device.wait(Until.findObject(By.text("Append image")), SHORT_TIMEOUT_MS),
+            )
+            device.pressBack()
+        }
         assertEquals(packageName, device.currentPackageName)
     }
 
     @Test
     fun viewer_generatedPdf_reopensAndHomeAffordancesCompose() {
-        val page = pngFile("gap-view-$suffix.png", Color.WHITE)
-        val out = File(targetContext.cacheDir, "gap-view-$suffix.pdf")
+        val page = pngFile("e2e-gap-view.png", Color.WHITE)
+        val out = trackFile(File(targetContext.cacheDir, "e2e-gap-view.pdf"))
         val ok = sync {
             savePdfToUri(targetContext, listOf(CapturedImage(Uri.fromFile(page))), Uri.fromFile(out))
         }
         assertTrue("generated PDF must export", ok)
         val doc = sync { SafePdfDocument.open(targetContext, Uri.fromFile(out)) }
         assertNotNull("generated PDF must reopen", doc)
-        // Form/search: only asserted where the viewer UI exposes them; the
-        // home screen must at least compose without crashing.
         doc!!.close()
         launchHome()
+        assertNotNull(device.wait(Until.findObject(By.text("Open PDF")), CONTENT_TIMEOUT_MS))
+        assertNotNull(device.wait(Until.findObject(By.text("PDF cut and glue")), CONTENT_TIMEOUT_MS))
         assertEquals(packageName, device.currentPackageName)
     }
 
+    private fun trackFile(f: File): File {
+        tempFiles += f
+        return f
+    }
+
     private fun pngFile(name: String, color: Int): File {
-        val f = File(targetContext.cacheDir, name)
+        val f = trackFile(File(targetContext.cacheDir, name))
         f.outputStream().use {
             Bitmap.createBitmap(60, 80, Bitmap.Config.ARGB_8888).apply {
                 eraseColor(color)
@@ -135,6 +168,7 @@ class PdfFeatureGapTest {
         val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) device.findObject(By.text(t))?.let { return t }
+            for (t in texts) device.findObject(By.desc(t))?.let { return t }
             Thread.sleep(POLL_MS)
         }
         return null
@@ -183,6 +217,7 @@ class PdfFeatureGapTest {
 
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
+        private const val SHORT_TIMEOUT_MS = 5_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val POLL_MS = 250L
         private val SPECIAL = arrayOf(
