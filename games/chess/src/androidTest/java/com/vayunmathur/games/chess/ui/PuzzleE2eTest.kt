@@ -22,19 +22,19 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class PuzzleE2eTest {
-
     @Test
     fun wrongMove_showsFailedAndShowSolution_noRetryButton_directMoveRetrySolves() {
-        val session = ChessE2eHarness.launch { ctx ->
-            ChessE2eHarness.seedPuzzle(
-                context = ctx,
-                startFen = MATE_IN_ONE_FEN,
-                solutionUcis = listOf("a7a6", "e2e8"),
-                solutionIndex = 1,
-                rating = 1050,
-                difficulty = PuzzleDifficulty.EASY,
-            )
-        }
+        val session =
+            ChessE2eHarness.launch { ctx ->
+                ChessE2eHarness.seedPuzzle(
+                    context = ctx,
+                    startFen = MATE_IN_ONE_FEN,
+                    solutionUcis = listOf("a7a6", "e2e8"),
+                    solutionIndex = 1,
+                    rating = 1050,
+                    difficulty = PuzzleDifficulty.EASY,
+                )
+            }
 
         session.tapText(ChessTestSession.PUZZLES_TAB_LABEL)
         session.waitText("Rating 1050")
@@ -70,16 +70,17 @@ class PuzzleE2eTest {
 
     @Test
     fun wrongMove_showSolution_replaysMovesToSolved_noRetryButton() {
-        val session = ChessE2eHarness.launch { ctx ->
-            ChessE2eHarness.seedPuzzle(
-                context = ctx,
-                startFen = MATE_IN_ONE_FEN,
-                solutionUcis = listOf("a7a6", "e2e8"),
-                solutionIndex = 1,
-                rating = 1120,
-                difficulty = PuzzleDifficulty.EASY,
-            )
-        }
+        val session =
+            ChessE2eHarness.launch { ctx ->
+                ChessE2eHarness.seedPuzzle(
+                    context = ctx,
+                    startFen = MATE_IN_ONE_FEN,
+                    solutionUcis = listOf("a7a6", "e2e8"),
+                    solutionIndex = 1,
+                    rating = 1120,
+                    difficulty = PuzzleDifficulty.EASY,
+                )
+            }
 
         session.tapText(ChessTestSession.PUZZLES_TAB_LABEL)
         session.waitText("Rating 1120")
@@ -105,16 +106,17 @@ class PuzzleE2eTest {
 
     @Test
     fun multiMovePuzzle_opponentAutoReplies_thenSecondMoveSolves() {
-        val session = ChessE2eHarness.launch { ctx ->
-            ChessE2eHarness.seedPuzzle(
-                context = ctx,
-                startFen = MULTI_MOVE_FEN,
-                solutionUcis = listOf("h7h6", "e2e8", "g8h7", "e1e7"),
-                solutionIndex = 1,
-                rating = 1450,
-                difficulty = PuzzleDifficulty.MEDIUM,
-            )
-        }
+        val session =
+            ChessE2eHarness.launch { ctx ->
+                ChessE2eHarness.seedPuzzle(
+                    context = ctx,
+                    startFen = MULTI_MOVE_FEN,
+                    solutionUcis = listOf("h7h6", "e2e8", "g8h7", "e1e7"),
+                    solutionIndex = 1,
+                    rating = 1450,
+                    difficulty = PuzzleDifficulty.MEDIUM,
+                )
+            }
 
         session.tapText(ChessTestSession.PUZZLES_TAB_LABEL)
         session.waitText("Rating 1450")
@@ -138,16 +140,17 @@ class PuzzleE2eTest {
 
     @Test
     fun promotionPuzzle_cancelAndWrongPromotion_restorePawnForDirectRetry() {
-        val session = ChessE2eHarness.launch { ctx ->
-            ChessE2eHarness.seedPuzzle(
-                context = ctx,
-                startFen = PROMOTION_FEN,
-                solutionUcis = listOf("h7h6", "b7b8q"),
-                solutionIndex = 1,
-                rating = 1300,
-                difficulty = PuzzleDifficulty.MEDIUM,
-            )
-        }
+        val session =
+            ChessE2eHarness.launch { ctx ->
+                ChessE2eHarness.seedPuzzle(
+                    context = ctx,
+                    startFen = PROMOTION_FEN,
+                    solutionUcis = listOf("h7h6", "b7b8q"),
+                    solutionIndex = 1,
+                    rating = 1300,
+                    difficulty = PuzzleDifficulty.MEDIUM,
+                )
+            }
 
         session.tapText(ChessTestSession.PUZZLES_TAB_LABEL)
         session.waitText("Rating 1300")

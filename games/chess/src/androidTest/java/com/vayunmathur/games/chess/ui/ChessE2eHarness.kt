@@ -5,6 +5,7 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
@@ -12,6 +13,7 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -33,11 +35,11 @@ import com.vayunmathur.games.chess.util.PuzzleStatus
 import com.vayunmathur.games.chess.util.PuzzleUiState
 import com.vayunmathur.games.chess.util.PuzzleViewModel
 import com.vayunmathur.library.util.DataStoreUtils
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
 
 /**
  * Shared UiAutomator E2E harness for `:games:chess`.
@@ -52,53 +54,157 @@ internal class ChessTestSession(
     val targetContext: Context,
     val packageName: String,
 ) {
-    fun waitText(text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
-        assertNotNull("Expected text '$text' to appear within ${timeoutMs}ms", obj)
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitFind(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    fun waitText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitFind(By.text(text), timeoutMs)
+        assertNotNull(
+            "Expected text '$text' to appear within ${timeoutMs}ms (visible=${visibleTexts()})",
+            obj,
+        )
         return obj!!
     }
 
-    fun waitTextContains(substring: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+    private fun visibleTexts(): List<String> =
+        try {
+            clearAccessibilityCache()
+            device
+                .findObjects(By.pkg(packageName))
+                .mapNotNull {
+                    try {
+                        it.text
+                    } catch (_: StaleObjectException) {
+                        null
+                    }
+                }.filter { it.isNotBlank() }
+                .take(25)
+        } catch (_: StaleObjectException) {
+            emptyList()
+        }
+
+    fun waitTextContains(
+        substring: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitFind(By.textContains(substring), timeoutMs)
         assertNotNull("Expected text containing '$substring' within ${timeoutMs}ms", obj)
         return obj!!
     }
 
-    fun waitDesc(desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    fun waitDesc(
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitFind(By.desc(desc), timeoutMs)
         assertNotNull("Expected contentDescription '$desc' within ${timeoutMs}ms", obj)
         return obj!!
     }
 
-    fun waitDescContains(substring: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descContains(substring)), timeoutMs)
+    fun waitDescContains(
+        substring: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitFind(By.descContains(substring), timeoutMs)
         assertNotNull("Expected contentDescription containing '$substring' within ${timeoutMs}ms", obj)
         return obj!!
     }
 
-    fun tapText(text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun tapText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         waitText(text, timeoutMs).click()
     }
 
-    fun tapDesc(desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun tapDesc(
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         waitDesc(desc, timeoutMs).click()
     }
 
-    fun move(fromDesc: String, toDesc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun move(
+        fromDesc: String,
+        toDesc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         tapDesc(fromDesc, timeoutMs)
         tapDesc(toDesc, timeoutMs)
     }
 
-    fun waitUntil(timeoutMs: Long = CONTENT_TIMEOUT_MS, condition: () -> Boolean): Boolean {
+    fun waitUntil(
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return true
+            clearAccessibilityCache()
+            val satisfied =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (satisfied) return true
             SystemClock.sleep(POLL_MS)
         }
-        return condition()
+        clearAccessibilityCache()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
-    fun waitGone(selector: BySelector, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    /**
+     * Checks enabled state on [node] and its clickable ancestor container because
+     * Material3 Button/IconButton puts `enabled = false` on the outer clickable node.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var current: UiObject2? = node ?: return false
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        return true
+    }
+
+    fun waitGone(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         assertTrue(
             "Expected node matching $selector to disappear within ${timeoutMs}ms",
             waitUntil(timeoutMs) { device.findObject(selector) == null },
@@ -125,21 +231,58 @@ internal class ChessTestSession(
         throw AssertionError("Button '$buttonText' not found inside dialog '$dialogTitle'")
     }
 
-    fun scrollUntilText(text: String, maxSwipes: Int = 6): UiObject2 {
-        device.findObject(By.text(text))?.let { return it }
+    fun scrollUntilText(
+        text: String,
+        maxSwipes: Int = 10,
+    ): UiObject2 {
+        val safeTop = device.displayHeight / 6
+        val safeBottom = (device.displayHeight * 3) / 4
+        clearAccessibilityCache()
+        device.findObject(By.text(text))?.takeIf { it.visibleBounds.centerY() in safeTop..safeBottom }?.let {
+            return it
+        }
         val cx = device.displayWidth / 2
-        val startY = (device.displayHeight * 3) / 4
-        val endY = device.displayHeight / 4
+        val startY = (device.displayHeight * 2) / 3
+        val endY = device.displayHeight / 3
         repeat(maxSwipes) {
-            device.swipe(cx, startY, cx, endY, SWIPE_STEPS)
-            device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
+            device.swipe(cx, startY, cx, endY, SCROLL_SWIPE_STEPS)
+            SystemClock.sleep(450L)
+            val found = waitFind(By.text(text), SHORT_TIMEOUT_MS)
+            if (found != null) {
+                val cy = found.visibleBounds.centerY()
+                if (cy in safeTop..safeBottom) return waitText(text)
+                if (cy < safeTop) {
+                    device.swipe(cx, endY, cx, startY, SCROLL_SWIPE_STEPS)
+                    SystemClock.sleep(450L)
+                    return waitText(text)
+                }
+            }
         }
         return waitText(text)
     }
 
-    fun stateOf(exactDesc: String): String? = findAccessibilityNode(exactDesc)?.stateDescription?.toString()
+    fun stateOf(exactDesc: String): String? {
+        var node: AccessibilityNodeInfo? = findAccessibilityNode(exactDesc) ?: return null
+        while (node != null) {
+            node.stateDescription
+                ?.toString()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { return it }
+            if (node.isClickable) return null
+            node = node.parent
+        }
+        return null
+    }
 
-    fun isSelected(exactDesc: String): Boolean = findAccessibilityNode(exactDesc)?.isSelected == true
+    fun isSelected(exactDesc: String): Boolean {
+        var node: AccessibilityNodeInfo? = findAccessibilityNode(exactDesc) ?: return false
+        while (node != null) {
+            if (node.isSelected || (node.isCheckable && node.isChecked)) return true
+            if (node.isClickable) return false
+            node = node.parent
+        }
+        return false
+    }
 
     fun startLocalTwoPlayerGame() {
         tapText(NEW_GAME_BUTTON)
@@ -153,10 +296,12 @@ internal class ChessTestSession(
             "MainActivity was not resumed",
             waitUntil(CONTENT_TIMEOUT_MS) {
                 instrumentation.runOnMainSync {
-                    found = ActivityLifecycleMonitorRegistry.getInstance()
-                        .getActivitiesInStage(Stage.RESUMED)
-                        .filterIsInstance<MainActivity>()
-                        .firstOrNull()
+                    found =
+                        ActivityLifecycleMonitorRegistry
+                            .getInstance()
+                            .getActivitiesInStage(Stage.RESUMED)
+                            .filterIsInstance<MainActivity>()
+                            .firstOrNull()
                 }
                 found != null
             },
@@ -165,6 +310,7 @@ internal class ChessTestSession(
     }
 
     private fun findAccessibilityNode(exactDesc: String): AccessibilityNodeInfo? {
+        clearAccessibilityCache()
         val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
@@ -178,7 +324,10 @@ internal class ChessTestSession(
         return null
     }
 
-    private fun findTextInSubtree(root: UiObject2, text: String): UiObject2? {
+    private fun findTextInSubtree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? {
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {
@@ -202,36 +351,38 @@ internal class ChessTestSession(
         const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
         private const val POLL_MS = 150L
         private const val DIALOG_PARENT_DEPTH = 8
-        private const val SWIPE_STEPS = 20
+        private const val SCROLL_SWIPE_STEPS = 40
     }
 }
 
 internal object ChessE2eHarness {
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
-    private val LEARN_STAGE_COUNTS = mapOf(
-        "rook" to 6,
-        "bishop" to 6,
-        "queen" to 5,
-        "king" to 3,
-        "knight" to 6,
-        "pawn" to 8,
-        "capture" to 5,
-        "protection" to 8,
-        "combat" to 5,
-        "check1" to 7,
-        "outOfCheck" to 7,
-        "checkmate1" to 7,
-        "setup" to 7,
-        "castling" to 9,
-        "enpassant" to 4,
-        "stalemate" to 5,
-        "value" to 5,
-        "check2" to 7,
-    )
+    private val LEARN_STAGE_COUNTS =
+        mapOf(
+            "rook" to 6,
+            "bishop" to 6,
+            "queen" to 5,
+            "king" to 3,
+            "knight" to 6,
+            "pawn" to 8,
+            "capture" to 5,
+            "protection" to 8,
+            "combat" to 5,
+            "check1" to 7,
+            "outOfCheck" to 7,
+            "checkmate1" to 7,
+            "setup" to 7,
+            "castling" to 9,
+            "enpassant" to 4,
+            "stalemate" to 5,
+            "value" to 5,
+            "check2" to 7,
+        )
 
     fun launch(
         clearState: Boolean = true,
@@ -274,14 +425,15 @@ internal object ChessE2eHarness {
 
     suspend fun clearPersistedState(context: Context) {
         val store = DataStoreUtils.getInstance(context)
-        val keys = buildList {
-            add(ChessViewModel.IN_PROGRESS_KEY)
-            add(PuzzleViewModel.IN_PROGRESS_KEY)
-            add("chess_wins_count")
-            for ((stageKey, count) in LEARN_STAGE_COUNTS) {
-                for (i in 0 until count) add("learn_${stageKey}_${i}_stars")
+        val keys =
+            buildList {
+                add(ChessViewModel.IN_PROGRESS_KEY)
+                add(PuzzleViewModel.IN_PROGRESS_KEY)
+                add("chess_wins_count")
+                for ((stageKey, count) in LEARN_STAGE_COUNTS) {
+                    for (i in 0 until count) add("learn_${stageKey}_${i}_stars")
+                }
             }
-        }
         store.removeKeys(keys)
         LichessTokenStore(context).clear()
     }
@@ -296,10 +448,11 @@ internal object ChessE2eHarness {
         difficulty: PuzzleDifficulty = PuzzleDifficulty.EASY,
     ) {
         val startBoard = Board.fromFen(startFen)
-        val solution = solutionUcis.map { uci ->
-            val (from, to, promo) = requireNotNull(parseUciMove(uci)) { "Invalid UCI: $uci" }
-            PuzzleMove(from, to, promo)
-        }
+        val solution =
+            solutionUcis.map { uci ->
+                val (from, to, promo) = requireNotNull(parseUciMove(uci)) { "Invalid UCI: $uci" }
+                PuzzleMove(from, to, promo)
+            }
         var board = startBoard
         for (move in solution.subList(0, solutionIndex)) {
             check(board.isValidMove(move.from, move.to)) { "Illegal setup move in fixture: $move" }
@@ -307,16 +460,17 @@ internal object ChessE2eHarness {
         }
         val opponentColor = requireNotNull(startBoard.pieces[solution[0].from.row][solution[0].from.col]?.color)
         val playerColor = opponentColor.opposite
-        val state = PuzzleUiState(
-            puzzle = Puzzle(rating = rating, board = startBoard, solution = solution),
-            board = board,
-            isBoardFlipped = playerColor == PieceColor.BLACK,
-            playerColor = playerColor,
-            rating = rating,
-            solutionIndex = solutionIndex,
-            status = PuzzleStatus.Solving,
-            difficulty = difficulty,
-        )
+        val state =
+            PuzzleUiState(
+                puzzle = Puzzle(rating = rating, board = startBoard, solution = solution),
+                board = board,
+                isBoardFlipped = playerColor == PieceColor.BLACK,
+                playerColor = playerColor,
+                rating = rating,
+                solutionIndex = solutionIndex,
+                status = PuzzleStatus.Solving,
+                difficulty = difficulty,
+            )
         val encoded = PuzzleProgressCodec.encode(state)
         checkNotNull(PuzzleProgressCodec.decode(encoded)) { "Seeded puzzle failed codec round-trip" }
         DataStoreUtils.getInstance(context).setString(PuzzleViewModel.IN_PROGRESS_KEY, encoded)
@@ -337,9 +491,10 @@ internal object ChessE2eHarness {
             turn = turn.opposite
         }
         val isFlipped = gameMode is GameMode.VsAI && gameMode.playerColor == PieceColor.BLACK
-        val encoded = ChessProgressCodec.encode(
-            ChessUiState(board = board, gameMode = gameMode, turn = turn, isBoardFlipped = isFlipped),
-        )
+        val encoded =
+            ChessProgressCodec.encode(
+                ChessUiState(board = board, gameMode = gameMode, turn = turn, isBoardFlipped = isFlipped),
+            )
         checkNotNull(ChessProgressCodec.decode(encoded)) { "Seeded local game failed codec round-trip" }
         DataStoreUtils.getInstance(context).setString(ChessViewModel.IN_PROGRESS_KEY, encoded)
     }
@@ -367,11 +522,12 @@ internal object ChessE2eHarness {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()

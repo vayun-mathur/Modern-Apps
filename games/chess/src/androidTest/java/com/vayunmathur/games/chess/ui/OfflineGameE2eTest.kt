@@ -26,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class OfflineGameE2eTest {
-
     @Test
     fun newGameDialog_cancelPreservesBoard_confirmResetsBoard() {
         val session = ChessE2eHarness.launch()
@@ -104,13 +103,14 @@ class OfflineGameE2eTest {
             session.clickDialogButton(ChessTestSession.TWO_PLAYER_LABEL, "Cancel")
 
             // Restoring a saved VsAI game still renders and handles a move cleanly without crashing.
-            val aiSession = ChessE2eHarness.launch { ctx ->
-                ChessE2eHarness.seedLocalGame(
-                    context = ctx,
-                    uciMoves = listOf("e2e4", "e7e5"),
-                    gameMode = GameMode.VsAI(PieceColor.WHITE, Difficulty.BEGINNER),
-                )
-            }
+            val aiSession =
+                ChessE2eHarness.launch { ctx ->
+                    ChessE2eHarness.seedLocalGame(
+                        context = ctx,
+                        uciMoves = listOf("e2e4", "e7e5"),
+                        gameMode = GameMode.VsAI(PieceColor.WHITE, Difficulty.BEGINNER),
+                    )
+                }
             aiSession.waitDesc("e4, White Pawn")
             aiSession.waitDesc("e5, Black Pawn")
             aiSession.move("g1, White Knight", "f3, empty")
@@ -216,12 +216,13 @@ class OfflineGameE2eTest {
 
     @Test
     fun restoredGame_pawnPromotionDialog_cancelRestoresPawn_confirmPromotesToQueen() {
-        val session = ChessE2eHarness.launch { ctx ->
-            ChessE2eHarness.seedLocalGame(
-                context = ctx,
-                uciMoves = listOf("a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "b8c6", "a6a7", "a8b8"),
-            )
-        }
+        val session =
+            ChessE2eHarness.launch { ctx ->
+                ChessE2eHarness.seedLocalGame(
+                    context = ctx,
+                    uciMoves = listOf("a2a4", "b7b5", "a4b5", "a7a6", "b5a6", "b8c6", "a6a7", "a8b8"),
+                )
+            }
 
         // Restored position has White Pawn on a7 ready to capture Black Rook on b8.
         session.waitDesc("a7, White Pawn")

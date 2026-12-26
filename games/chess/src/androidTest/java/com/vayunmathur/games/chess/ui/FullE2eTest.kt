@@ -12,7 +12,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsAllFourTabsAndSwitchesCleanly() {
         val session = ChessE2eHarness.launch()

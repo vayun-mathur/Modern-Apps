@@ -14,7 +14,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GamePlayTest {
-
     @Test
     fun launch_newLocalGame_selectReselectDeselectPawn_updatesHints() {
         val session = ChessE2eHarness.launch()

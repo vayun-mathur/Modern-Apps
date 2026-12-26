@@ -12,7 +12,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EffectJourneyTest {
-
     @Test
     fun twoPlayer_e2e4_pawnLeavesE2_landsOnE4_andLogsMove() {
         val session = ChessE2eHarness.launch()

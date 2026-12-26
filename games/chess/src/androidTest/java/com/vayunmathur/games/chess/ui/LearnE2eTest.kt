@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class LearnE2eTest {
-
     @Test
     fun rookStage_introSolveNextLevel_stepperAndProgressPersistence() {
         val session = ChessE2eHarness.launch()
@@ -83,8 +82,8 @@ class LearnE2eTest {
         session.waitDesc("a1, White Rook")
         session.waitDesc("a2, empty")
 
-        // Correct move: a1 -> a8 gives check -> Well done! + Next.
-        session.move("a1, White Rook", "a8, empty")
+        // Correct move: a1 -> e1 gives check safely (a8 hangs to the Black Bishop on c6).
+        session.move("a1, White Rook", "e1, empty")
         session.waitText("Well done!")
         session.waitText("Next")
 

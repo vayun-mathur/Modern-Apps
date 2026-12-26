@@ -35,7 +35,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class OnlineE2eTest {
-
     @Test
     fun onlineTab_signedOut_respectsConnectivityAndOfflineBanner() {
         val session = ChessE2eHarness.launch()
@@ -52,10 +51,16 @@ class OnlineE2eTest {
         val online = ConnectivityMonitor.isOnline(session.targetContext)
         if (!online) {
             session.waitText("No internet connection")
-            assertFalse("Sign in button must be disabled when offline", signInButton.isEnabled)
+            assertFalse(
+                "Sign in button must be disabled when offline",
+                session.isControlEnabled(signInButton),
+            )
         } else {
             assertNull(session.device.findObject(By.text("No internet connection")))
-            assertTrue("Sign in button should be enabled when online", signInButton.isEnabled)
+            assertTrue(
+                "Sign in button should be enabled when online",
+                session.isControlEnabled(signInButton),
+            )
         }
         assertEquals(session.packageName, session.device.currentPackageName)
     }
@@ -66,18 +71,20 @@ class OnlineE2eTest {
         session.tapText(ChessTestSession.ONLINE_TAB_LABEL)
         session.waitText("Sign in with Lichess")
 
-        val denied = Intent(session.targetContext, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            data = "modernapps://lichess-callback?error=access_denied&state=e2e".toUri()
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val denied =
+            Intent(session.targetContext, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = "modernapps://lichess-callback?error=access_denied&state=e2e".toUri()
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         session.targetContext.startActivity(denied)
 
-        val unrelated = Intent(session.targetContext, MainActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-            data = "https://example.com/not-chess".toUri()
-            addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
+        val unrelated =
+            Intent(session.targetContext, MainActivity::class.java).apply {
+                action = Intent.ACTION_VIEW
+                data = "https://example.com/not-chess".toUri()
+                addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         session.targetContext.startActivity(unrelated)
 
         session.waitText("Sign in with Lichess")
@@ -104,13 +111,17 @@ class OnlineE2eTest {
         session.waitText("Quick Seek")
         session.waitText("Challenge by username")
         val challengeBtn = session.waitText("Challenge")
-        assertFalse("Challenge must be disabled when username is blank", challengeBtn.isEnabled)
+        assertFalse(
+            "Challenge must be disabled when username is blank",
+            session.isControlEnabled(challengeBtn),
+        )
 
         // Seeking state renders time control + Cancel; Cancel returns to Quick Seek locally.
-        vm.uiStateFlow.value = OnlineChessUiState(
-            auth = OnlineAuth.SignedIn("e2e_player"),
-            connection = OnlineConnection.Seeking(LichessTimeControl.BLITZ_3_2),
-        )
+        vm.uiStateFlow.value =
+            OnlineChessUiState(
+                auth = OnlineAuth.SignedIn("e2e_player"),
+                connection = OnlineConnection.Seeking(LichessTimeControl.BLITZ_3_2),
+            )
         session.waitText("Seeking 3+2…")
         session.tapText("Cancel")
         session.waitText("Quick Seek")
@@ -129,19 +140,21 @@ class OnlineE2eTest {
         session.waitText("Sign in with Lichess")
 
         val vm = onlineViewModel(session)
-        val initialPlaying = OnlineConnection.Playing(
-            gameId = "e2e001",
-            localColor = PieceColor.WHITE,
-            opponentName = "e2e_rival",
-            board = Board.initialState,
-            turn = PieceColor.WHITE,
-            whiteClockMs = 300_000L,
-            blackClockMs = 300_000L,
-        )
-        vm.uiStateFlow.value = OnlineChessUiState(
-            auth = OnlineAuth.SignedIn("e2e_player"),
-            connection = initialPlaying,
-        )
+        val initialPlaying =
+            OnlineConnection.Playing(
+                gameId = "e2e001",
+                localColor = PieceColor.WHITE,
+                opponentName = "e2e_rival",
+                board = Board.initialState,
+                turn = PieceColor.WHITE,
+                whiteClockMs = 300_000L,
+                blackClockMs = 300_000L,
+            )
+        vm.uiStateFlow.value =
+            OnlineChessUiState(
+                auth = OnlineAuth.SignedIn("e2e_player"),
+                connection = initialPlaying,
+            )
 
         // OnlineGameRouteEffect pushes Route.OnlineGame with opponent title, clocks, and Abort/Resign.
         session.waitText("e2e_rival")
@@ -166,9 +179,10 @@ class OnlineE2eTest {
         session.waitText("e2e_rival")
 
         // Pending pawn promotion dialog: Cancel clears pendingPromotion locally.
-        vm.uiStateFlow.value = vm.uiStateFlow.value.copy(
-            connection = initialPlaying.copy(pendingPromotion = UciMove(Position(1, 0), Position(0, 0))),
-        )
+        vm.uiStateFlow.value =
+            vm.uiStateFlow.value.copy(
+                connection = initialPlaying.copy(pendingPromotion = UciMove(Position(1, 0), Position(0, 0))),
+            )
         session.waitText("Promote Pawn")
         session.clickDialogButton("Promote Pawn", "Cancel")
         session.waitGone(By.text("Promote Pawn"))
@@ -176,23 +190,26 @@ class OnlineE2eTest {
 
         // After move 1 (e2 -> e4) + reconnecting banner: Abort hides while Resign remains.
         val afterMove = Board.initialState.movePiece(Position(6, 4), Position(4, 4))
-        vm.uiStateFlow.value = vm.uiStateFlow.value.copy(
-            connection = initialPlaying.copy(board = afterMove, turn = PieceColor.BLACK, reconnecting = true),
-        )
+        vm.uiStateFlow.value =
+            vm.uiStateFlow.value.copy(
+                connection = initialPlaying.copy(board = afterMove, turn = PieceColor.BLACK, reconnecting = true),
+            )
         session.waitText("Reconnecting…")
         session.waitText("e4")
         session.waitGone(By.text("Abort"))
         session.waitText("Resign")
 
         // Terminal result shows Back to lobby; tapping it pops Route.OnlineGame back to lobby.
-        vm.uiStateFlow.value = vm.uiStateFlow.value.copy(
-            connection = initialPlaying.copy(
-                board = afterMove,
-                turn = PieceColor.BLACK,
-                reconnecting = false,
-                resultText = "You resigned.",
-            ),
-        )
+        vm.uiStateFlow.value =
+            vm.uiStateFlow.value.copy(
+                connection =
+                    initialPlaying.copy(
+                        board = afterMove,
+                        turn = PieceColor.BLACK,
+                        reconnecting = false,
+                        resultText = "You resigned.",
+                    ),
+            )
         session.waitText("You resigned.")
         session.waitGone(By.text("Resign"))
         session.tapText("Back to lobby")

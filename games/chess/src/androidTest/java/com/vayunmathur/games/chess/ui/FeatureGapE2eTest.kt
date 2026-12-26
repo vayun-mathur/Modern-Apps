@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun puzzlesTab_openPuzzle_showsSolvingChrome_withoutShowSolutionOrRetry() {
         val session = ChessE2eHarness.launch()
