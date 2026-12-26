@@ -20,7 +20,6 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityBridgeDeviceTest {
-
     private val device: UiDevice
         get() = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
 
@@ -49,5 +48,4 @@ class MainActivityBridgeDeviceTest {
             assertEquals(false, result)
         }
     }
-
 }

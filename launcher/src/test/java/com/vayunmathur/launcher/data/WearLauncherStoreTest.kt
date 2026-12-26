@@ -146,6 +146,7 @@ class WearLauncherStoreTest {
             publishState = { _, count -> publishedCounts += count },
             installedCountLoader = { 23 },
         )
+        store.awaitLoaded()
         store.publishWatchState()
         store.awaitPendingWrites()
         assertEquals(listOf(23), publishedCounts)

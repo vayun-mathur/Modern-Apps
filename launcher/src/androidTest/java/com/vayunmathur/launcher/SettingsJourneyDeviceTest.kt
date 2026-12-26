@@ -1,53 +1,88 @@
 package com.vayunmathur.launcher
 
-import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.launcher.ui.LauncherE2eHarness
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * On-device journey into the settings page: long-press the workspace, open
- * "Home settings", and change a grid setting there. This is the only route
- * that composes SettingsPage with the real ViewModel, which the JVM cannot
- * construct against the encrypted database.
+ * "Home settings", verify real sections and grid controls, and navigate back.
  */
 @RunWith(AndroidJUnit4::class)
 class SettingsJourneyDeviceTest {
+    @Before
+    fun setUp() {
+        LauncherE2eHarness.resetToDefaults(clearWorkspace = true, markSeeded = true)
+        val apps = LauncherE2eHarness.discoverInstalledApps()
+        val first = LauncherE2eHarness.pickSystemApp(apps)
+        runBlocking {
+            LauncherE2eHarness.repo().upsert(first.toDesktopEntity(screen = 0, cellX = 0, cellY = 0))
+        }
+    }
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val device: UiDevice = UiDevice.getInstance(instrumentation)
+    @After
+    fun tearDown() {
+        LauncherE2eHarness.resetToDefaults(clearWorkspace = true, markSeeded = false)
+    }
 
     @Test
     fun longPressOpensSettingsAndGridRowIsThere() {
-        val targetContext = instrumentation.targetContext
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(targetContext.packageName)
-        assertNotNull(intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        device.waitForIdle(3_000)
+        val device = LauncherE2eHarness.device()
+        val first = LauncherE2eHarness.pickSystemApp(LauncherE2eHarness.discoverInstalledApps())
+        LauncherE2eHarness.launchHome(device, waitForLabel = first.label)
 
-        // Long-press an empty part of the workspace (centre of the screen is
-        // between icons on the seeded layout).
-        val width = device.displayWidth
-        val height = device.displayHeight
-        device.swipe(width / 2, height / 2, width / 2, height / 2, 120)
+        assertTrue(
+            "workspace options never appeared",
+            LauncherE2eHarness.openWorkspaceOptions(device),
+        )
+        val settingsEntry = LauncherE2eHarness.waitText(device, "Home settings")
+        assertNotNull("Home settings option missing from workspace popup", settingsEntry)
+        settingsEntry!!.click()
 
-        val settingsEntry = device.wait(Until.findObject(By.text("Home settings")), 10_000)
-        assertNotNull("workspace options never appeared", settingsEntry)
-        settingsEntry.click()
-
-        val columns = device.wait(Until.findObject(By.text("Columns")), 10_000)
-        assertNotNull("settings page never appeared", columns)
-        assertNotNull(device.findObject(By.text("Home screen")))
-        assertNotNull(device.findObject(By.text("Grid")))
+        assertNotNull(
+            "Home settings top bar title never appeared",
+            LauncherE2eHarness.waitText(device, "Home settings"),
+        )
+        assertNotNull(
+            "Grid section never appeared",
+            LauncherE2eHarness.waitText(device, "Grid"),
+        )
+        assertNotNull(
+            "Columns choice row never appeared",
+            LauncherE2eHarness.waitText(device, "Columns"),
+        )
+        assertNotNull(
+            "Rows choice row never appeared",
+            LauncherE2eHarness.waitText(device, "Rows"),
+        )
+        assertNotNull(
+            "Favorites row choice never appeared",
+            LauncherE2eHarness.waitText(device, "Favorites row"),
+        )
+        assertNotNull(
+            "Icons section never appeared",
+            LauncherE2eHarness.scrollToText(device, "Icons"),
+        )
+        assertNotNull(
+            "Apps list settings section never appeared",
+            LauncherE2eHarness.scrollToText(device, "Apps list settings"),
+        )
 
         // Back returns to the workspace.
         device.pressBack()
-        device.waitForIdle(2_000)
+        assertNotNull(
+            "workspace never returned after leaving Home settings",
+            LauncherE2eHarness.waitText(device, first.label),
+        )
+        assertEquals(LauncherE2eHarness.pkg(), device.currentPackageName)
+        assertTrue(device.findObject(By.text("Columns")) == null)
     }
 }

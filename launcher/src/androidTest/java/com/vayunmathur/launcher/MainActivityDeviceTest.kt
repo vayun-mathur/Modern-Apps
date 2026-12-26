@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MainActivityDeviceTest {
-
     @Test fun bridgeGettersAndMode() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
@@ -45,7 +44,7 @@ class MainActivityDeviceTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 activity.onConfigurationChanged(
-                    android.content.res.Configuration(activity.resources.configuration),
+                    Configuration(activity.resources.configuration),
                 )
             }
         }

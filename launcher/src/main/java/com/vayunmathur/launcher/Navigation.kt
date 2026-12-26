@@ -14,9 +14,9 @@ import com.vayunmathur.launcher.platform.LocalIconLoader
 import com.vayunmathur.launcher.ui.HomePage
 import com.vayunmathur.launcher.ui.LauncherLoadingScreen
 import com.vayunmathur.launcher.ui.SettingsPage
-import com.vayunmathur.launcher.ui.dialogs.UninstallDialogContent
 import com.vayunmathur.launcher.ui.components.LauncherDragController
 import com.vayunmathur.launcher.ui.components.LocalLauncherDrag
+import com.vayunmathur.launcher.ui.dialogs.UninstallDialogContent
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.MainNavigation
@@ -31,11 +31,12 @@ fun Navigation(
     onBackStackReady: (NavBackStack<Route>) -> Unit = {},
 ) {
     val hasLoaded by viewModel.hasLoaded.collectAsState()
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.Home },
-    )
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Home },
+        )
     SideEffect { onBackStackReady(backStack) }
     backStack.OpenSettingsIfRequested(Route.Settings)
 
@@ -56,13 +57,18 @@ fun Navigation(
             entry<Route.Home> { HomePage(backStack, viewModel) }
             entry<Route.Settings> { SettingsPage(backStack, viewModel) }
             entry<Route.UninstallDialog>(metadata = DialogPage()) { route ->
+                val popDialog = {
+                    if (backStack.backStack.lastOrNull() is Route.UninstallDialog) {
+                        backStack.pop()
+                    }
+                }
                 UninstallDialogContent(
                     label = route.label,
                     onConfirm = {
-                        backStack.pop()
+                        popDialog()
                         viewModel.uninstallItem(route.itemId)
                     },
-                    onDismiss = { backStack.pop() },
+                    onDismiss = popDialog,
                 )
             }
         }
