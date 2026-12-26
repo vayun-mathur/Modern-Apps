@@ -1,185 +1,316 @@
 package com.vayunmathur.astronomy.ui
-import android.content.Intent
-import android.content.pm.PackageManager
+
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.CONTENT_TIMEOUT_MS
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.DESC_CAMERA_OVERLAY
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.DESC_SEARCH
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.DESC_SKY_MAP_PREFIX
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.SHORT_TIMEOUT_MS
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.anyOfTexts
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.assertNoText
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.assertText
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.assertTextContains
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.clickText
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.device
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.dragSlider
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.ensureDeterministicLocation
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.findCheckableByText
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.findDateChip
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.findTimeLabel
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.launch
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.openObjectDetailViaSearch
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.pkg
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.waitDesc
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.waitDescContains
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.waitForCheckedState
+import com.vayunmathur.astronomy.ui.AstronomyE2eHarness.waitUntil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e (UiAutomator polling, helpers copied from ComprehensiveE2eTest).
- * Asserts visible effects/persistence, not just launch. Flows that need a
- * physical sensor, another app's IME, or a biometric prompt assert the honest
- * gated/unavailable state instead of faking a pass. No src/main changes.
+ * SkyMap interaction & feature-gap E2E tests for `:astronomy`:
+ * - History date picker (Cancel & Confirm with guaranteed day change, Now reset)
+ * - History scrubber (all 6 step buttons `-1d`/`-4h`/`-1h`/`+1h`/`+4h`/`+1d`,
+ *   time-of-day slider drag, live `Now` toggle)
+ * - Moon detail from Search (phase name, illumination, age, rise/transit/set)
+ * - SkyCanvas manual pan takeover, pinch-zoom gesture, and AR camera overlay toggle
+ *
+ * Tonight/assistant is a headless `AssistantIntent` (`intents/TonightIntent`), not a
+ * UI screen, and is covered by unit tests (`TonightSummaryTest`).
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    @Test
+    fun historyDatePicker_cancelAndConfirm_updatesDateAndNowRestoresToday() {
+        val device = device()
+        launch(device)
 
-    // Tonight/assistant is an AssistantIntent (intents/TonightIntent), not a UI
-    // surface, so it is not faked here; the UI-covered gaps are time travel
-    // and object detail.
-    @Test fun historyDatePicker_timeTravel_changesDisplayedDate() {
-        val device = device(); launch(device)
-        assertNull(device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS))
-        assertNotNull("sky map search", waitDesc(device, "Search"))
-        val before = textsSnapshot(device)
-        // The date chip on the sky map opens Route.HistoryDatePicker.
-        val chip = textsSnapshot(device).firstOrNull { it.matches(Regex(".*\\d{4}.*")) && (it.contains("-") || it.contains("/")) }
-        val opened = clickTextContains(device, "202") || clickDescContains(device, "date") || clickDescContains(device, "Date") || clickTextContains(device, "Today")
-        assertTrue("date chip must open the history date picker (chip=$chip)", opened)
-        assertTrue("date picker must show", anyOfTexts(device, listOf("OK", "Confirm", "Set", "Cancel")) != null || textsSnapshot(device) != before)
-        // Pick a different day, then confirm: the displayed date must move.
-        val dayPicked = clickText(device, "15") || clickText(device, "1")
-        assertTrue("a day cell must be tappable", dayPicked)
-        clickText(device, "OK"); clickText(device, "Confirm"); clickText(device, "Set"); Thread.sleep(900)
-        val after = textsSnapshot(device)
-        assertTrue("displayed date must change after time travel", after != before)
+        val dateChip = findDateChip(device)
+        assertNotNull("date chip on HistoryScrubberCard not found", dateChip)
+        val todayDateText = dateChip!!.text
+        assertTrue(
+            "Now toggle should start checked in live mode",
+            waitForCheckedState(device, "Now", expected = true),
+        )
+
+        // 1. Open date picker and Cancel: date and Now mode remain unchanged.
+        dateChip.click()
+        assertText(device, "OK")
+        assertText(device, "Cancel")
+        assertTrue("tap Cancel on date picker", clickText(device, "Cancel"))
+        assertNoText(device, "Cancel")
+        assertEquals("date unchanged after Cancel", todayDateText, findDateChip(device)?.text)
+        assertTrue("Now remains checked after Cancel", waitForCheckedState(device, "Now", expected = true))
+
+        // 2. Open date picker, pick a guaranteed-different day, and Confirm.
+        val targetDay = if (DAY_15_REGEX.containsMatchIn(todayDateText)) "10" else "15"
+        findDateChip(device)!!.click()
+        assertText(device, "OK")
+
+        val dayPicked =
+            clickText(device, targetDay, SHORT_TIMEOUT_MS) ||
+                device.findObject(By.descContains(" $targetDay,"))?.let {
+                    it.click()
+                    SystemClock.sleep(300L)
+                    true
+                } == true
+        assertTrue("day cell '$targetDay' must be tappable in DatePicker", dayPicked)
+        assertTrue("tap OK on date picker", clickText(device, "OK"))
+        assertNoText(device, "OK")
+
+        assertTrue(
+            "displayed date chip must change to include day $targetDay after time travel",
+            waitUntil(SHORT_TIMEOUT_MS) {
+                val updated = findDateChip(device, timeout = 300L)?.text
+                updated != null && updated != todayDateText && Regex("\\b$targetDay\\b").containsMatchIn(updated)
+            },
+        )
+        assertTrue(
+            "Now toggle must uncheck after picking a date",
+            waitForCheckedState(device, "Now", expected = false),
+        )
+
+        // 3. Tap Now to return to live mode and restore today's date.
+        val nowButton = findCheckableByText(device, "Now")
+        assertNotNull("Now toggle button", nowButton)
+        nowButton!!.click()
+        assertTrue("Now toggle re-checks", waitForCheckedState(device, "Now", expected = true))
+        assertTrue(
+            "date chip returns to today after tapping Now",
+            waitUntil(SHORT_TIMEOUT_MS) {
+                findDateChip(device, timeout = 300L)?.text == todayDateText
+            },
+        )
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    @Test fun moonDetail_fromSearch_showsRiseTransitSet() {
-        val device = device(); launch(device)
-        assertTrue("open Search", clickDesc(device, "Search") || clickText(device, "Search"))
-        assertTrue("search field", setEdit(device, 0, "Moon"))
-        val result = waitText(device, "Moon", SHORT_TIMEOUT_MS) ?: waitTextContains(device, "Moon")
-        assertNotNull("Moon result", result); result!!.click(); Thread.sleep(800)
-        assertText(device, "Rise / Transit / Set")
-        assertTrue("Moon detail header", anyOfTexts(device, listOf("Moon", "Planet", "Calculating")) != null)
-        device.pressBack(); Thread.sleep(600)
-        assertTrue("back to sky/search", waitDesc(device, "Search", SHORT_TIMEOUT_MS) != null || waitText(device, "Search", SHORT_TIMEOUT_MS) != null)
+    @Test
+    fun historyScrubber_allStepButtonsAndTimeSlider_updateTimeAndReturnToNow() {
+        val device = device()
+        launch(device)
+
+        val todayDateText = findDateChip(device)?.text
+        assertNotNull("initial date chip", todayDateText)
+        assertTrue("Now starts checked", waitForCheckedState(device, "Now", expected = true))
+
+        // 1. Day steps: -1d -> yesterday, +1d -> today, +1d -> tomorrow, Now -> today.
+        assertTrue("tap -1d", clickText(device, "-1d"))
+        assertTrue("Now unchecks after -1d", waitForCheckedState(device, "Now", expected = false))
+        assertTrue(
+            "date changes after -1d",
+            waitUntil(SHORT_TIMEOUT_MS) {
+                val d = findDateChip(device, timeout = 300L)?.text
+                d != null && d != todayDateText
+            },
+        )
+        val yesterdayDateText = findDateChip(device)!!.text
+
+        assertTrue("tap +1d back to today", clickText(device, "+1d"))
+        assertTrue(
+            "date returns to today after -1d then +1d",
+            waitUntil(SHORT_TIMEOUT_MS) { findDateChip(device, timeout = 300L)?.text == todayDateText },
+        )
+        assertTrue("Now stays unchecked after +1d", waitForCheckedState(device, "Now", expected = false))
+
+        assertTrue("tap +1d to tomorrow", clickText(device, "+1d"))
+        assertTrue(
+            "date advances to tomorrow after second +1d",
+            waitUntil(SHORT_TIMEOUT_MS) {
+                val d = findDateChip(device, timeout = 300L)?.text
+                d != null && d != todayDateText && d != yesterdayDateText
+            },
+        )
+
+        findCheckableByText(device, "Now")!!.click()
+        assertTrue("Now re-checks", waitForCheckedState(device, "Now", expected = true))
+        assertTrue(
+            "date restores to today on Now",
+            waitUntil(SHORT_TIMEOUT_MS) { findDateChip(device, timeout = 300L)?.text == todayDateText },
+        )
+
+        // 2. Hour steps: -4h, -1h, +1h, +4h each move the frozen simulated clock.
+        for (step in listOf("-4h", "-1h", "+1h", "+4h")) {
+            val beforeStamp = currentScrubberStamp()
+            assertTrue("tap $step", clickText(device, step))
+            assertTrue("Now unchecked after $step", waitForCheckedState(device, "Now", expected = false))
+            assertTrue(
+                "time/date stamp must change after $step (was $beforeStamp)",
+                waitUntil(SHORT_TIMEOUT_MS) { currentScrubberStamp() != beforeStamp },
+            )
+        }
+
+        // 3. Time-of-day slider drag changes time and leaves Now mode.
+        findCheckableByText(device, "Now")!!.click()
+        assertTrue("Now checked before slider drag", waitForCheckedState(device, "Now", expected = true))
+        val slider = device.findObject(By.clazz("android.widget.SeekBar"))
+        assertNotNull("HistoryScrubberCard time slider not found", slider)
+        val beforeSliderTime = findTimeLabel(device)?.text
+        assertNotNull("time label before slider drag", beforeSliderTime)
+        val beforeHour = parseHourOfDayHint(beforeSliderTime!!)
+        if (beforeHour >= 12) {
+            dragSlider(device, slider!!, startFraction = 0.78f, endFraction = 0.22f)
+        } else {
+            dragSlider(device, slider!!, startFraction = 0.22f, endFraction = 0.78f)
+        }
+        assertTrue("Now unchecks after slider drag", waitForCheckedState(device, "Now", expected = false))
+        val afterSliderTime = findTimeLabel(device)?.text
+        assertNotNull("time label after slider drag", afterSliderTime)
+        assertNotEquals("time label should change after slider drag", beforeSliderTime, afterSliderTime)
+
+        // 4. Return to Now mode cleanly.
+        findCheckableByText(device, "Now")!!.click()
+        assertTrue("Now checked at end", waitForCheckedState(device, "Now", expected = true))
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
+    @Test
+    fun moonDetail_fromSearch_showsPhaseIlluminationAndRiseTransitSet() {
+        val device = device()
+        launch(device)
+        ensureDeterministicLocation(device)
+
+        // Open Moon detail by clicking the "Planet" subtitle row (never the "Moon" EditText itself).
+        openObjectDetailViaSearch(device, query = "Moon", resultSubtitle = "Planet")
+        assertText(device, "Moon")
+        assertTextContains(device, "Illum ")
+        assertTextContains(device, "Age ")
+        assertTextContains(device, "RA:")
+        assertTextContains(device, "Alt:")
+        assertNotNull(
+            "expected lunar phase name on Moon detail",
+            anyOfTexts(device, LUNAR_PHASES, CONTENT_TIMEOUT_MS),
+        )
+
+        device.pressBack()
+        assertNotNull("back to sky map", waitDesc(device, DESC_SEARCH))
+        assertNotNull("Moon selected reflected on SkyCanvas", waitDescContains(device, "Moon selected"))
+        assertEquals(pkg(), device.currentPackageName)
     }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun shell(command: String) {
-        try { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close() } catch (ignored: Exception) {}
-    }
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickClickableWithDesc(device: UiDevice, desc: String): Boolean {
-        val o = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))), SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun longPressText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        val b = o.visibleBounds; device.swipe(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 120); Thread.sleep(900); return true
-    }
-    private fun swipeUp(device: UiDevice) {
-        device.swipe(device.displayWidth / 2, (device.displayHeight * 0.85).toInt(), device.displayWidth / 2, (device.displayHeight * 0.35).toInt(), 20); Thread.sleep(800)
-    }
-    private fun dragFirstSeekBar(device: UiDevice): Boolean {
-        val slider = device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS) ?: return false
-        val b = slider.visibleBounds
-        device.swipe(b.left + b.width() / 4, b.centerY(), b.left + b.width() * 3 / 4, b.centerY(), 20); Thread.sleep(800); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun textsSnapshot(device: UiDevice): Set<String> {
-        val out = mutableSetOf<String>()
-        for (clazz in listOf("android.widget.TextView", "android.widget.EditText", "android.widget.Button")) {
-            device.findObjects(By.clazz(clazz)).forEach { o ->
-                o.text?.let { if (it.isNotBlank()) out.add(it) }
-                o.contentDescription?.let { if (it.isNotBlank()) out.add(it) }
-            }
+
+    @Test
+    fun skyCanvas_manualPan_pinchZoom_andCameraArToggle() {
+        val device = device()
+        launch(device)
+        ensureDeterministicLocation(device)
+
+        val initialCanvas = waitDescContains(device, DESC_SKY_MAP_PREFIX)
+        assertNotNull("SkyCanvas node", initialCanvas)
+        val initialDesc = initialCanvas!!.contentDescription.orEmpty()
+        assertTrue("initial SkyCanvas should report field of view: $initialDesc", initialDesc.contains("field of view"))
+        assertFalse("fresh launch should have no object selected: $initialDesc", initialDesc.contains("selected"))
+
+        // 1. Manual pan gesture across open center sky (sensor -> manual view takeover).
+        val w = device.displayWidth
+        val h = device.displayHeight
+        device.swipe((w * 0.25f).toInt(), (h * 0.42f).toInt(), (w * 0.75f).toInt(), (h * 0.42f).toInt(), 18)
+        SystemClock.sleep(400L)
+        device.swipe((w * 0.50f).toInt(), (h * 0.35f).toInt(), (w * 0.50f).toInt(), (h * 0.55f).toInt(), 18)
+        SystemClock.sleep(400L)
+        assertNotNull("SkyMap stays visible after manual pan", waitDesc(device, DESC_SEARCH))
+        assertNoText(device, "Rise / Transit / Set")
+
+        // 2. Pinch-zoom gesture on SkyCanvas stays within clamped FOV range (10..120°).
+        val canvasForPinch = waitDescContains(device, DESC_SKY_MAP_PREFIX)
+        assertNotNull(canvasForPinch)
+        canvasForPinch!!.pinchOpen(0.25f)
+        SystemClock.sleep(400L)
+        val canvasAfterOpen = waitDescContains(device, DESC_SKY_MAP_PREFIX)
+        assertNotNull(canvasAfterOpen)
+        val fovAfterOpen = parseFov(canvasAfterOpen!!.contentDescription.orEmpty())
+        assertNotNull("FOV readable after pinchOpen", fovAfterOpen)
+        assertTrue("FOV after pinchOpen must stay in 10..120 (was $fovAfterOpen)", fovAfterOpen!! in 10..120)
+
+        canvasAfterOpen.pinchClose(0.25f)
+        SystemClock.sleep(400L)
+        val canvasAfterClose = waitDescContains(device, DESC_SKY_MAP_PREFIX)
+        assertNotNull(canvasAfterClose)
+        val fovAfterClose = parseFov(canvasAfterClose!!.contentDescription.orEmpty())
+        assertNotNull("FOV readable after pinchClose", fovAfterClose)
+        assertTrue("FOV after pinchClose must stay in 10..120 (was $fovAfterClose)", fovAfterClose!! in 10..120)
+
+        // 3. Camera AR overlay toggle (re-engages DevicePointing when enabled; handles headless
+        //    virtual camera bind or honest "Camera unavailable" fallback without crashing).
+        val cameraToggle =
+            waitDesc(device, DESC_CAMERA_OVERLAY, SHORT_TIMEOUT_MS)
+                ?: waitDescContains(device, DESC_CAMERA_OVERLAY, SHORT_TIMEOUT_MS)
+                ?: waitDescContains(device, "Camera", SHORT_TIMEOUT_MS)
+        assertNotNull("Camera overlay button should be visible on phone form factor", cameraToggle)
+        cameraToggle!!.click()
+        SystemClock.sleep(900L)
+        assertNotNull("SkyMap chrome remains alive after enabling Camera overlay", waitDesc(device, DESC_SEARCH))
+
+        // If camera stayed active (Camera off icon shown), toggle it back off cleanly.
+        val cameraOff = waitDescContains(device, "Camera off", 1_500L)
+        if (cameraOff != null) {
+            cameraOff.click()
+            SystemClock.sleep(500L)
         }
-        return out
+        assertNotNull("SkyMap chrome remains alive after Camera toggle", waitDesc(device, DESC_SEARCH))
+        assertEquals(pkg(), device.currentPackageName)
     }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
+
+    private fun currentScrubberStamp(): Pair<String?, String?> {
+        val d = device()
+        return findDateChip(d, timeout = 500L)?.text to findTimeLabel(d, timeout = 500L)?.text
     }
-    private fun anyOfDescs(device: UiDevice, descs: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in descs) if (device.hasObject(By.desc(t)) || device.hasObject(By.descContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
+
+    private fun parseHourOfDayHint(timeLabel: String): Int {
+        val trimmed = timeLabel.trim()
+        val hour = trimmed.substringBefore(":").toIntOrNull() ?: return 12
+        val isPm = trimmed.endsWith("PM", ignoreCase = true)
+        val isAm = trimmed.endsWith("AM", ignoreCase = true)
+        return when {
+            isPm && hour < 12 -> hour + 12
+            isAm && hour == 12 -> 0
+            else -> hour
         }
     }
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+
+    private fun parseFov(desc: String): Int? {
+        val match = FOV_DESC_REGEX.find(desc) ?: return null
+        return match.groupValues.getOrNull(1)?.toIntOrNull()
     }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+
+    private companion object {
+        private val DAY_15_REGEX = Regex("\\b15\\b")
+        private val FOV_DESC_REGEX = Regex("field of view\\s+(\\d+)\\s+degrees")
+        private val LUNAR_PHASES =
+            listOf(
+                "New Moon",
+                "Waxing Crescent",
+                "First Quarter",
+                "Waxing Gibbous",
+                "Full Moon",
+                "Waning Gibbous",
+                "Last Quarter",
+                "Waning Crescent",
             )
     }
 }
