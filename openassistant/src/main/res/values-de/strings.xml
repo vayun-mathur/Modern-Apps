@@ -56,4 +56,6 @@
     <string name="wake_word_state_hardware_unavailable">Keine DSP für Aktivierungswort auf diesem Gerät</string>
     <string name="perm_desc_inference">Erlaube anderen Apps die geräteeigene AI-Engine zu nutzen</string>
     <string name="system_prompt">System-Prompt</string>
+    <string name="enrollment_progress">Aufnahme <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="enrollment_title">Aktivierungswort trainieren</string>
 </resources>
