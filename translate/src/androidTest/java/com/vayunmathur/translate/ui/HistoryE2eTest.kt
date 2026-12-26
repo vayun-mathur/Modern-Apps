@@ -68,13 +68,9 @@ class HistoryE2eTest {
             harness.device.findObject(By.text(TranslateE2eHarness.CLEAR_HISTORY)),
         )
 
-        val backBtn =
-            harness.device.wait(
-                Until.findObject(By.desc(TranslateE2eHarness.DESC_BACK)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            )
+        val backBtn = harness.waitDesc(TranslateE2eHarness.DESC_BACK)
         assertNotNull("Back button missing on HistoryScreen", backBtn)
-        harness.clickCenter(backBtn)
+        harness.clickCenter(backBtn!!)
         harness.awaitTextScreen()
         assertEquals(harness.packageName, harness.device.currentPackageName)
     }
@@ -226,33 +222,26 @@ class HistoryE2eTest {
 
         // Swapping promotes the reused output text into the source field and swaps the pair.
         val swapBtn = harness.swapButton()
-        assertTrue("swap button must be enabled after reusing concrete pair", swapBtn.isEnabled)
+        assertTrue(
+            "swap button must be enabled after reusing concrete pair",
+            harness.isControlEnabled(swapBtn),
+        )
         harness.clickCenter(swapBtn)
         harness.assertLanguageBarBecomes(FRENCH_NAME, ENGLISH_NAME)
         assertNotNull(
             "swapping did not promote reused translation into input field",
-            harness.device.wait(
-                Until.findObject(By.text(SEED_REUSE_FR.translatedText)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            ),
+            harness.waitText(SEED_REUSE_FR.translatedText),
         )
         assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private fun openHistoryScreen() {
-        val historyBtn =
-            harness.device.wait(
-                Until.findObject(By.desc(TranslateE2eHarness.DESC_HISTORY)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            )
+        val historyBtn = harness.waitDesc(TranslateE2eHarness.DESC_HISTORY)
         assertNotNull("History toolbar button not found", historyBtn)
-        harness.clickCenter(historyBtn)
+        harness.clickCenter(historyBtn!!)
         assertNotNull(
             "History screen never opened",
-            harness.device.wait(
-                Until.findObject(By.text(TranslateE2eHarness.HISTORY)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            ),
+            harness.waitText(TranslateE2eHarness.HISTORY),
         )
     }
 

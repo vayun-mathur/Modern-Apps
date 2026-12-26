@@ -2,14 +2,16 @@ package com.vayunmathur.translate.ui
 
 import android.app.Instrumentation
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.translate.domain.Language
 import com.vayunmathur.translate.domain.Languages
 import org.junit.Assert.assertNotNull
@@ -49,8 +51,94 @@ internal class TranslateE2eHarness {
         }
     }
 
-    fun revokePermission(permission: String) =
-        execShellQuiet("pm revoke $packageName $permission", instrumentation.uiAutomation)
+    /**
+     * Wraps [base] so permission checks for [deniedPermissions] return
+     * [PackageManager.PERMISSION_DENIED] without calling `pm revoke` (which
+     * triggers Android's `killUid` and kills the shared instrumentation process).
+     */
+    fun deniedPermissionContext(
+        base: Context,
+        vararg deniedPermissions: String,
+    ): Context {
+        val denied = deniedPermissions.toSet()
+        return object : ContextWrapper(base) {
+            override fun checkPermission(
+                permission: String,
+                pid: Int,
+                uid: Int,
+            ): Int =
+                if (permission in denied) {
+                    PackageManager.PERMISSION_DENIED
+                } else {
+                    super.checkPermission(permission, pid, uid)
+                }
+
+            override fun checkSelfPermission(permission: String): Int =
+                if (permission in denied) {
+                    PackageManager.PERMISSION_DENIED
+                } else {
+                    super.checkSelfPermission(permission)
+                }
+        }
+    }
+
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    fun pollObject(
+        selector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
+    fun waitText(
+        text: String,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): UiObject2? = pollObject(By.text(text), timeoutMs)
+
+    fun waitDesc(
+        desc: String,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): UiObject2? = pollObject(By.pkg(packageName).desc(desc), timeoutMs)
+
+    fun findDesc(desc: String): UiObject2? {
+        clearA11yCache()
+        return device.findObject(By.pkg(packageName).desc(desc))
+    }
+
+    /**
+     * Material3 Button/IconButton places `enabled=false` on the clickable
+     * ancestor container rather than the inner Text or contentDescription node.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (current.isClickable || !current.isEnabled) {
+                return current.isEnabled
+            }
+            current = current.parent
+        }
+        return node.isEnabled
+    }
+
+    fun nodeText(node: UiObject2): String {
+        node.text?.takeIf { it.isNotBlank() }?.let { return it }
+        return node
+            .findObjects(By.clazz(TEXT_VIEW_CLASS))
+            .orEmpty()
+            .mapNotNull { it.text?.trim()?.takeIf(String::isNotBlank) }
+            .joinToString("\n")
+    }
 
     fun hasRealModelFiles(): Boolean = state.hasRealModelFiles()
 
@@ -76,11 +164,11 @@ internal class TranslateE2eHarness {
             }
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        device.wait(Until.hasObject(By.pkg(packageName)), SHORT_TIMEOUT_MS)
+        pollObject(By.pkg(packageName), SHORT_TIMEOUT_MS)
         if (assertNoPermissionGate) {
             assertNull(
                 "permission gate is showing; grants did not clear it",
-                device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_CHECK_TIMEOUT_MS),
+                waitText(PERMISSION_GATE_TITLE, GATE_CHECK_TIMEOUT_MS),
             )
         }
     }
@@ -88,21 +176,21 @@ internal class TranslateE2eHarness {
     fun launchIntent(intent: Intent) {
         intent.setPackage(packageName)
         targetContext.startActivity(intent)
-        device.wait(Until.hasObject(By.pkg(packageName)), SHORT_TIMEOUT_MS)
+        pollObject(By.pkg(packageName), SHORT_TIMEOUT_MS)
     }
 
     fun awaitTextScreen(): UiObject2 {
-        val inputLabel = device.wait(Until.findObject(By.text(ENTER_TEXT)), SCREEN_TIMEOUT_MS)
+        val inputLabel = waitText(ENTER_TEXT, SCREEN_TIMEOUT_MS)
         assertNotNull("translate input screen never appeared", inputLabel)
         assertNotNull(
             "language bar swap button never appeared",
-            device.wait(Until.findObject(By.desc(DESC_SWAP)), SHORT_TIMEOUT_MS),
+            waitDesc(DESC_SWAP, SHORT_TIMEOUT_MS),
         )
-        return inputLabel
+        return inputLabel!!
     }
 
     fun swapButton(): UiObject2 =
-        checkNotNull(device.wait(Until.findObject(By.desc(DESC_SWAP)), SHORT_TIMEOUT_MS)) {
+        checkNotNull(waitDesc(DESC_SWAP, SHORT_TIMEOUT_MS)) {
             "Swap languages button not found"
         }
 
@@ -111,13 +199,14 @@ internal class TranslateE2eHarness {
         val swap = swapButton()
         val swapBounds = swap.visibleBounds
         val tolerance = maxOf(swapBounds.height(), 60)
+        clearA11yCache()
         val rowButtons =
             device
-                .findObjects(By.clickable(true))
+                .findObjects(By.pkg(packageName).clickable(true))
                 .orEmpty()
                 .filter { node ->
                     val bounds = node.visibleBounds
-                    !node.text.isNullOrBlank() && abs(bounds.centerY() - swapBounds.centerY()) <= tolerance
+                    nodeText(node).isNotBlank() && abs(bounds.centerY() - swapBounds.centerY()) <= tolerance
                 }.sortedBy { it.visibleBounds.left }
         val source = rowButtons.firstOrNull { it.visibleBounds.centerX() < swapBounds.centerX() }
         val target = rowButtons.firstOrNull { it.visibleBounds.centerX() > swapBounds.centerX() }
@@ -128,7 +217,7 @@ internal class TranslateE2eHarness {
 
     fun languageBarPair(): Pair<String, String> {
         val (src, tgt) = languageBarButtons()
-        return src.text.orEmpty() to tgt.text.orEmpty()
+        return nodeText(src) to nodeText(tgt)
     }
 
     fun openLanguagePicker(forSource: Boolean) {
@@ -136,13 +225,13 @@ internal class TranslateE2eHarness {
         clickCenter(if (forSource) src else tgt)
         assertNotNull(
             "language picker search bar never appeared",
-            device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS),
+            pollObject(By.pkg(packageName).clazz(EDIT_TEXT_CLASS), SHORT_TIMEOUT_MS),
         )
     }
 
     fun typeInPickerSearch(query: String) {
         val searchField =
-            checkNotNull(device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), SHORT_TIMEOUT_MS)) {
+            checkNotNull(pollObject(By.pkg(packageName).clazz(EDIT_TEXT_CLASS), SHORT_TIMEOUT_MS)) {
                 "picker search field not found"
             }
         searchField.click()
@@ -156,7 +245,7 @@ internal class TranslateE2eHarness {
         clickCenter(row!!)
         assertNotNull(
             "did not return from language picker after selecting ${language.englishName}",
-            device.wait(Until.findObject(By.desc(DESC_SWAP)), SHORT_TIMEOUT_MS),
+            waitDesc(DESC_SWAP, SHORT_TIMEOUT_MS),
         )
     }
 
@@ -169,14 +258,16 @@ internal class TranslateE2eHarness {
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ): UiObject2? = waitUntil(timeoutMs) { findNodeWithLine(exactLine) }
 
-    fun findNodeWithLine(exactLine: String): UiObject2? =
-        device
+    fun findNodeWithLine(exactLine: String): UiObject2? {
+        clearA11yCache()
+        return device
             .findObjects(By.textContains(exactLine))
             .orEmpty()
             .firstOrNull { node ->
                 val text = node.text.orEmpty()
                 text.lines().any { it.trim() == exactLine }
             }
+    }
 
     fun waitGoneLine(
         exactLine: String,
@@ -193,7 +284,7 @@ internal class TranslateE2eHarness {
     ): UiObject2? {
         val rowNode = findNodeWithLine(rowText) ?: return null
         val rowBounds = rowNode.visibleBounds
-        val candidates = device.findObjects(By.desc(desc)).orEmpty()
+        val candidates = device.findObjects(By.pkg(packageName).desc(desc)).orEmpty()
         return candidates.firstOrNull { btn ->
             val cy = btn.visibleBounds.centerY()
             cy in rowBounds.top..rowBounds.bottom
@@ -216,9 +307,11 @@ internal class TranslateE2eHarness {
     ): T? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             condition()?.let { return it }
             SystemClock.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 

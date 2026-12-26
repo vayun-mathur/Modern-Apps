@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -82,7 +84,11 @@ fun LanguagePickerScreen(
                         state.recents.filter { it.matches(state.query) }
                     }
                 val showAuto = state.forSource && Languages.AUTO.matches(state.query)
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                val listState = rememberLazyListState()
+                LaunchedEffect(state.query) {
+                    listState.scrollToItem(0)
+                }
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     if (showAuto) {
                         item(key = Languages.AUTO.code) {
                             LanguageRow(

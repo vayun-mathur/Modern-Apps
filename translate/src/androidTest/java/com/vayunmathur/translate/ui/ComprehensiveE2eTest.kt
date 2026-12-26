@@ -1,8 +1,6 @@
 package com.vayunmathur.translate.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import com.vayunmathur.translate.domain.Languages
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -67,13 +65,9 @@ class ComprehensiveE2eTest {
             "unrelated language Afrikaans remained visible after filtering for French",
             harness.waitGoneLine(AFRIKAANS.nativeName),
         )
-        val clearSearch =
-            harness.device.wait(
-                Until.findObject(By.desc(TranslateE2eHarness.DESC_CLOSE)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            )
+        val clearSearch = harness.waitDesc(TranslateE2eHarness.DESC_CLOSE)
         assertNotNull("search clear button missing when query is non-empty", clearSearch)
-        harness.clickCenter(clearSearch)
+        harness.clickCenter(clearSearch!!)
         assertNotNull(
             "Auto row did not reappear after clearing picker search",
             harness.waitNodeWithLine(TranslateE2eHarness.AUTO_DETECT_SUBTITLE),
@@ -87,13 +81,9 @@ class ComprehensiveE2eTest {
         )
 
         // Navigating back from picker preserves the existing selection.
-        val backBtn =
-            harness.device.wait(
-                Until.findObject(By.desc(TranslateE2eHarness.DESC_BACK)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            )
+        val backBtn = harness.waitDesc(TranslateE2eHarness.DESC_BACK)
         assertNotNull("Back button missing on language picker", backBtn)
-        harness.clickCenter(backBtn)
+        harness.clickCenter(backBtn!!)
         harness.awaitTextScreen()
         harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
 
@@ -159,7 +149,10 @@ class ComprehensiveE2eTest {
 
         // Swap is disabled when source is Auto; tapping it must not alter the pair.
         val swapWhileAuto = harness.swapButton()
-        assertFalse("swap button must be disabled when source is Auto", swapWhileAuto.isEnabled)
+        assertFalse(
+            "swap button must be disabled when source is Auto",
+            harness.isControlEnabled(swapWhileAuto),
+        )
         harness.clickCenter(swapWhileAuto)
         harness.assertLanguageBarBecomes(AUTO_NAME, SPANISH_NAME)
 
@@ -169,7 +162,10 @@ class ComprehensiveE2eTest {
         harness.assertLanguageBarBecomes(ENGLISH_NAME, SPANISH_NAME)
 
         val swapEnabled = harness.swapButton()
-        assertTrue("swap button must be enabled for concrete source", swapEnabled.isEnabled)
+        assertTrue(
+            "swap button must be enabled for concrete source",
+            harness.isControlEnabled(swapEnabled),
+        )
         harness.clickCenter(swapEnabled)
         harness.assertLanguageBarBecomes(SPANISH_NAME, ENGLISH_NAME)
 

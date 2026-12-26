@@ -61,18 +61,14 @@ class TranslateTextTest {
             "typed text never appeared in input field",
             harness.device.wait(Until.findObject(By.text(CLEAR_TEST_INPUT)), TranslateE2eHarness.SHORT_TIMEOUT_MS),
         )
-        val clearButton =
-            harness.device.wait(
-                Until.findObject(By.desc(TranslateE2eHarness.DESC_CLEAR)),
-                TranslateE2eHarness.SHORT_TIMEOUT_MS,
-            )
+        val clearButton = harness.waitDesc(TranslateE2eHarness.DESC_CLEAR)
         assertNotNull("Clear button never appeared after typing", clearButton)
 
-        harness.clickCenter(clearButton)
+        harness.clickCenter(clearButton!!)
         assertTrue(
             "Clear button did not disappear after clearing input",
             harness.waitUntil(TranslateE2eHarness.SHORT_TIMEOUT_MS) {
-                if (harness.device.findObject(By.desc(TranslateE2eHarness.DESC_CLEAR)) == null) true else null
+                if (harness.findDesc(TranslateE2eHarness.DESC_CLEAR) == null) true else null
             } == true,
         )
         assertNull(
