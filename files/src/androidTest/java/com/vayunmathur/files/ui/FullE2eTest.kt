@@ -1,111 +1,123 @@
 package com.vayunmathur.files.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.files.data.FilesPrefs
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it lands on real content rather than sitting on a permission screen.
+ * Launch, permission gate, notification rationale, and Home storage-card E2E tests.
  *
- * Files has no runtime-permission gate in MainActivity, so the grant pass only
- * covers what the manifest declares. The first screen is the directory listing,
- * titled "Internal storage" for the default location.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Covers both sides of [FilesShell]'s `AllFilesPermissionGate` ("All device files" /
+ * "Grant All Files Access"), `Route.EnableNotificationsDialog` skip persistence,
+ * and the granted Home screen (storage usage meter, storage row, Trash row, and
+ * category tiles).
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
+    private lateinit var harness: FilesE2eHarness
+
+    @Before
+    fun setUp() {
+        harness = FilesE2eHarness()
+        harness.grantAllPermissions()
+        harness.resetPrefs(hasPromptedNotifications = true)
+    }
+
+    @After
+    fun tearDown() {
+        harness.cleanupAll()
+    }
+
     @Test
-    fun launch_grantsPermissions_showsDirectory() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_grantsPermissions_showsHomeAndStorageMeter() {
+        harness.launchApp(expectHome = true)
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears (files has
-        // none; gated apps assert the same absence to prove they cleared it).
+        // All-files gate must not appear once MANAGE_EXTERNAL_STORAGE is allowed.
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "permission gate should not appear when MANAGE_EXTERNAL_STORAGE is granted",
+            harness.device.findObject(By.text(FilesE2eHarness.GRANT_ALL_FILES_BUTTON)),
         )
-        // Main content is actually visible: the default directory title.
-        assertNotNull(
-            "directory listing never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(DIRECTORY_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        harness.waitText(FilesE2eHarness.APP_NAME)
+        harness.waitText(FilesE2eHarness.INTERNAL_STORAGE_TITLE)
+        harness.waitTextContains("used of")
+        harness.waitText(FilesE2eHarness.TRASH_LABEL)
+        harness.waitText(FilesE2eHarness.CATEGORIES_HEADER)
+        harness.waitText("Images")
+        harness.waitText("Videos")
+        harness.waitText("Audio")
+        harness.waitText("Documents")
+        harness.waitText("Downloads")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun permissionGate_whenAllFilesDenied_blocksUntilGranted() {
+        harness.revokeAllFilesAccess()
+        harness.launchApp(expectHome = false)
+
+        // Gate shows purpose text + settings button and withholds Home content.
+        harness.waitText(FilesE2eHarness.PERMISSION_PURPOSE_ALL_FILES)
+        harness.waitText(FilesE2eHarness.GRANT_ALL_FILES_BUTTON)
+        assertNull(
+            "Home categories must stay hidden behind the permission gate",
+            harness.device.wait(
+                Until.findObject(By.text(FilesE2eHarness.CATEGORIES_HEADER)),
+                FilesE2eHarness.SHORT_WAIT_MS,
+            ),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+
+        // Grant all-files access and relaunch: gate clears and Home renders.
+        harness.grantAllFilesAccess()
+        harness.launchApp(expectHome = true)
+        assertNull(
+            "permission gate should clear after granting MANAGE_EXTERNAL_STORAGE",
+            harness.device.findObject(By.text(FilesE2eHarness.GRANT_ALL_FILES_BUTTON)),
+        )
+        harness.waitTextContains("used of")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val DIRECTORY_TITLE = "Internal storage"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+    @Test
+    fun enableNotificationsDialog_whenDeniedAndUnprompted_skipPersists() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        harness.revokeNotificationsPermission()
+        harness.resetPrefs(hasPromptedNotifications = false)
+        harness.launchApp(expectHome = false)
+
+        harness.waitText(FilesE2eHarness.ENABLE_NOTIFICATIONS_TITLE)
+        harness.waitText(FilesE2eHarness.NOTIFICATION_RATIONALE)
+        harness.waitText(FilesE2eHarness.ENABLE_BUTTON)
+        harness.clickDialogConfirm(FilesE2eHarness.SKIP_BUTTON)
+
+        harness.waitTextGone(FilesE2eHarness.ENABLE_NOTIFICATIONS_TITLE)
+        harness.waitText(FilesE2eHarness.CATEGORIES_HEADER)
+        assertTrue(
+            "skipping notification dialog must persist hasPromptedNotifications",
+            FilesPrefs(harness.targetContext).hasPromptedNotifications,
+        )
+
+        // Relaunching must not show the dialog a second time.
+        harness.launchApp(expectHome = true)
+        assertNull(
+            "notification rationale must not reappear after being skipped",
+            harness.device.wait(
+                Until.findObject(By.text(FilesE2eHarness.ENABLE_NOTIFICATIONS_TITLE)),
+                FilesE2eHarness.SHORT_WAIT_MS,
+            ),
+        )
+        assertNotNull(harness.device.findObject(By.text(FilesE2eHarness.CATEGORIES_HEADER)))
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 }

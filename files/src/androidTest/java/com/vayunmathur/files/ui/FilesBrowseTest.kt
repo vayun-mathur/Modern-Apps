@@ -1,119 +1,160 @@
 package com.vayunmathur.files.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+import java.io.File
 
 /**
- * Files browse journey: launches, opens Internal storage, and asserts the
- * directory listing chrome is showing.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Navigation E2E journeys for `:files`:
+ * - Internal storage listing chrome & root breadcrumb
+ * - Multi-level directory descent, empty folder state ("Nothing here"), Back stack,
+ *   and breadcrumb ancestor jump
+ * - Modal navigation drawer across Home, Internal storage, all Categories, and Trash
+ * - Home category tiles and Trash row (including read-only category overflow check)
  */
 @RunWith(AndroidJUnit4::class)
 class FilesBrowseTest {
+    private lateinit var harness: FilesE2eHarness
+
+    @Before
+    fun setUp() {
+        harness = FilesE2eHarness()
+        harness.grantAllPermissions()
+        harness.resetPrefs(hasPromptedNotifications = true)
+        harness.prepareSandbox()
+    }
+
+    @After
+    fun tearDown() {
+        harness.cleanupAll()
+    }
+
     @Test
     fun openInternalStorage_showsListing() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        harness.launchApp(expectHome = true)
+        harness.openInternalStorage()
 
-        grantAllRequestedPermissions(
-            instrumentation.uiAutomation,
-            targetContext.packageManager,
-            packageName,
-        )
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+        harness.waitDesc(FilesE2eHarness.MORE_DESC)
+        harness.waitText(Build.MODEL)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+    @Test
+    fun multiLevelNavigation_emptyFolderBackAndBreadcrumbJump() {
+        val alpha = File(harness.sandboxDir, "Alpha").apply { mkdirs() }
+        val beta = File(alpha, "Beta").apply { mkdirs() }
+        File(beta, "EmptyLeaf").mkdirs()
+        harness.writeDeterministicFile(harness.sandboxDir, "root_marker.txt", "root")
+        harness.writeDeterministicFile(alpha, "alpha_marker.txt", "alpha")
+        harness.writeDeterministicFile(beta, "beta_marker.txt", "beta")
 
-        // Past the permission screen: the gate wall never appears and the
-        // Internal storage entry is showing.
+        harness.openSandbox()
+        harness.waitItem("root_marker.txt")
+
+        harness.enterDirectory("Alpha")
+        harness.waitItem("alpha_marker.txt")
+
+        harness.enterDirectory("Beta")
+        harness.waitItem("beta_marker.txt")
+
+        harness.enterDirectory("EmptyLeaf")
+        harness.waitText(FilesE2eHarness.EMPTY_FOLDER_STATE)
+
+        // System Back pops one level at a time (EmptyLeaf -> Beta).
+        harness.device.pressBack()
+        harness.waitItem("beta_marker.txt")
+
+        // Tapping an ancestor breadcrumb jumps straight up to the sandbox root.
+        harness.waitText(FilesE2eHarness.SANDBOX_DIR_NAME).click()
+        harness.waitItem("root_marker.txt")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun navigationDrawer_navigatesAcrossCategoriesTrashStorageAndHome() {
+        harness.launchApp(expectHome = true)
+
+        harness.openDrawer()
+        harness.waitText(FilesE2eHarness.HOME_LABEL)
+        harness.waitText(FilesE2eHarness.INTERNAL_STORAGE_TITLE)
+        harness.waitText(FilesE2eHarness.CATEGORIES_HEADER)
+        harness.waitText("Images")
+        harness.waitText("Videos")
+        harness.waitText("Audio")
+        harness.waitText("Documents")
+        harness.waitText("Downloads")
+        harness.waitText(FilesE2eHarness.TRASH_LABEL)
+
+        // Navigate through Categories via drawer.
+        harness.clickDrawerItem("Videos")
+        harness.waitText("Videos")
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+
+        harness.openDrawer()
+        harness.clickDrawerItem("Audio")
+        harness.waitText("Audio")
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+
+        harness.openDrawer()
+        harness.clickDrawerItem("Documents")
+        harness.waitText("Documents")
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+
+        harness.openDrawer()
+        harness.clickDrawerItem("Downloads")
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+
+        // Trash screen via drawer.
+        harness.openDrawer()
+        harness.clickDrawerItem(FilesE2eHarness.TRASH_LABEL)
+        harness.waitText(FilesE2eHarness.TRASH_LABEL)
+        harness.waitText(FilesE2eHarness.TRASH_AUTO_DELETE_NOTE)
+
+        // Return Home via drawer.
+        harness.openDrawer()
+        harness.clickDrawerItem(FilesE2eHarness.HOME_LABEL)
+        harness.waitText(FilesE2eHarness.CATEGORIES_HEADER)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun homeScreen_categoryAndTrashRows_openExpectedDestinations() {
+        harness.launchApp(expectHome = true)
+
+        // Open Images category from Home tile and confirm structural create items are hidden.
+        harness.waitText("Images").click()
+        harness.waitText("Images")
+        harness.waitDesc(FilesE2eHarness.SEARCH_DESC)
+        harness.openOverflowMenu()
+        harness.waitText(FilesE2eHarness.SORT_NAME)
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "category listings must hide 'New folder'",
+            harness.device.wait(
+                Until.findObject(By.text(FilesE2eHarness.NEW_FOLDER_ITEM)),
+                FilesE2eHarness.SHORT_WAIT_MS,
+            ),
         )
-        val internal =
-            device.wait(
-                Until.findObject(By.text(DIRECTORY_TITLE)),
-                CONTENT_TIMEOUT_MS,
-            )
-        assertNotNull("internal storage never appeared; the app may have crashed", internal)
-        // Open the directory, then the listing chrome (search action) is showing.
-        internal!!.click()
-        assertNotNull(
-            "directory listing never appeared; navigation did not land",
-            device.wait(Until.findObject(By.desc(SEARCH_DESC)), CONTENT_TIMEOUT_MS),
+        assertNull(
+            "category listings must hide 'New file'",
+            harness.device.findObject(By.text(FilesE2eHarness.NEW_FILE_ITEM)),
         )
-        // Still alive in front: the process did not crash after navigating.
-        assertEquals(packageName, device.currentPackageName)
-    }
+        harness.device.pressBack()
+        harness.device.pressBack()
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val DIRECTORY_TITLE = "Internal storage"
-        private const val SEARCH_DESC = "Search"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        // Back on Home: tap the Trash row.
+        harness.waitText(FilesE2eHarness.CATEGORIES_HEADER)
+        harness.findClickableRow(FilesE2eHarness.TRASH_LABEL)!!.click()
+        harness.waitText(FilesE2eHarness.TRASH_LABEL)
+        harness.waitText(FilesE2eHarness.TRASH_AUTO_DELETE_NOTE)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 }
