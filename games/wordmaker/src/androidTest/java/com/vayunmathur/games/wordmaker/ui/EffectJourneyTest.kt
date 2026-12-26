@@ -37,6 +37,7 @@ class EffectJourneyTest {
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
+        WordMakerE2eHarness.resetAppState(targetContext)
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
         val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
         assertNotNull("no launcher intent for $packageName", intent)

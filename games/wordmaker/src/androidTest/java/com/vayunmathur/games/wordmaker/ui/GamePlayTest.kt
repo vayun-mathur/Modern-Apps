@@ -38,6 +38,7 @@ class GamePlayTest {
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
 
+        WordMakerE2eHarness.resetAppState(targetContext)
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
 
         val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
