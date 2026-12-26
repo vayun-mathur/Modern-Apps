@@ -1,209 +1,224 @@
 package com.vayunmathur.calendar.ui
 
-import android.app.UiAutomation
-import android.content.ContentValues
-import android.content.Intent
-import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.calendar.platform.HolidayCalendarManager
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CLOSE_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CLOSE_DESCRIPTION
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CONTENT_TIMEOUT_MS
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.DEFAULT_CALENDAR_NAME
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.EDIT_TEXT_CLASS
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.FIXED_DATE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap journeys for Calendar: ICS import at the provider seam, the
- * holiday-calendar toggle, and a persisted event reminder.
- *
- * ICS import funnels through CalendarProvider writes (the ImportIcs screen
- * parses, then calls importIcsEvents into the chosen calendar); the SAF
- * picker itself cannot be driven headlessly, so the effect is asserted in
- * the provider — imported events must appear there. The agenda widget/tile
- * is not device-feasible headlessly (Glance rendering needs a host), and is
- * covered by the explicit cannot note in the module report, not a fake pass.
+ * Feature-gap E2E journeys for `:calendar`:
+ * - ICS import effect at the CalendarProvider seam rendered in Agenda
+ * - Holiday calendars screen: scaffold search, No results state, clear search, multi-language
+ *   country language picker (search + Close cancel + Select enable + Disable), and single-language
+ *   country direct toggle (enable without picker + Disable)
+ * - Persisted provider reminder surviving fresh read and rendering in EventScreen detail.
  */
 @RunWith(AndroidJUnit4::class)
 class CalendarFeatureGapTest {
+    private lateinit var harness: CalendarTestHarness
 
-    private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val device: UiDevice = UiDevice.getInstance(instrumentation)
-    private val targetContext = instrumentation.targetContext
-    private val packageName: String = targetContext.packageName
-    private val suffix = System.currentTimeMillis() % 100000
-    private val eventTitle = "E2EGAP ICS $suffix"
+    @Before
+    fun setUp() {
+        harness = CalendarTestHarness()
+        harness.resetState(defaultLayout = CalendarViewModel.CalendarLayout.Agenda)
+    }
 
     @Test
     fun icsImport_providerEventAppears() {
-        val calendarId = ensureCalendar()
-        // The import effect: an ICS-described event lands in the provider.
-        val begin = System.currentTimeMillis() + 3_600_000L
-        val values = ContentValues().apply {
-            put(CalendarContract.Events.CALENDAR_ID, calendarId)
-            put(CalendarContract.Events.TITLE, eventTitle)
-            put(CalendarContract.Events.DTSTART, begin)
-            put(CalendarContract.Events.DTEND, begin + 3_600_000L)
-            put(CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
-        }
-        val uri = targetContext.contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
-        assertNotNull("ICS import write must return an event uri", uri)
-        assertTrue("imported event missing from the provider", providerHasEvent(eventTitle))
-        launchAgenda()
+        val calId = harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.seedTimedEvent(
+            calendarId = calId,
+            title = ICS_EVENT_TITLE,
+            date = FIXED_DATE,
+            startHour = 2,
+            endHour = 3,
+        )
+        assertTrue("imported event missing from the provider", harness.providerHasEvent(ICS_EVENT_TITLE))
+
+        harness.launchAtDate(FIXED_DATE)
         assertNotNull(
             "imported event never appeared in the agenda",
-            device.wait(Until.findObject(By.text(eventTitle)), CONTENT_TIMEOUT_MS),
+            harness.findEvent(ICS_EVENT_TITLE),
         )
-        assertEquals(packageName, device.currentPackageName)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     @Test
-    fun holidayCalendarToggle_opensPicker() {
-        launchAgenda()
-        // Settings gear -> Holiday calendars picker must compose.
-        device.click(device.displayWidth - 48, 140)
-        val settings = device.wait(Until.findObject(By.text("Settings")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Settings never appeared from the agenda", settings)
-        settings!!.click()
-        val holidays = device.wait(Until.findObject(By.text("Holiday calendars")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Holiday calendars never appeared in Settings", holidays)
-        holidays!!.click()
-        val marker = waitAny("Holiday calendars", "Public holidays by country")
-        assertTrue("holiday picker never composed (saw: $marker)", marker != null)
-        assertEquals(packageName, device.currentPackageName)
-    }
+    fun holidayCalendars_search_multiLanguagePicker_andSingleLanguageToggle() {
+        harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.launchHome()
+        harness.openSettings()
 
-    @Test
-    fun reminderSet_persistsInProvider() {
-        val calendarId = ensureCalendar()
-        val begin = System.currentTimeMillis() + 7_200_000L
-        val eventValues = ContentValues().apply {
-            put(CalendarContract.Events.CALENDAR_ID, calendarId)
-            put(CalendarContract.Events.TITLE, eventTitle)
-            put(CalendarContract.Events.DTSTART, begin)
-            put(CalendarContract.Events.DTEND, begin + 3_600_000L)
-            put(CalendarContract.Events.EVENT_TIMEZONE, java.util.TimeZone.getDefault().id)
-            put(CalendarContract.Events.HAS_ALARM, 1)
-        }
-        val eventUri = targetContext.contentResolver.insert(CalendarContract.Events.CONTENT_URI, eventValues)
-        assertNotNull("event write must succeed before the reminder", eventUri)
-        val eventId = eventUri!!.lastPathSegment!!.toLong()
-        val reminderValues = ContentValues().apply {
-            put(CalendarContract.Reminders.EVENT_ID, eventId)
-            put(CalendarContract.Reminders.MINUTES, 15)
-            put(CalendarContract.Reminders.METHOD, CalendarContract.Reminders.METHOD_ALERT)
-        }
-        val reminderUri = targetContext.contentResolver.insert(CalendarContract.Reminders.CONTENT_URI, reminderValues)
-        assertNotNull("reminder write must succeed", reminderUri)
-        // Effect: the reminder row survives a fresh provider read.
-        targetContext.contentResolver.query(
-            CalendarContract.Reminders.CONTENT_URI,
-            arrayOf(CalendarContract.Reminders.MINUTES),
-            "${CalendarContract.Reminders.EVENT_ID}=?",
-            arrayOf(eventId.toString()),
-            null,
-        ).use { cursor ->
-            assertNotNull("reminder cursor must open", cursor)
-            assertTrue("reminder row missing after write", cursor!!.moveToFirst())
-            assertEquals(15, cursor.getInt(0))
-        }
-        assertEquals(packageName, device.currentPackageName)
-    }
+        val holidaysRow = harness.device.wait(Until.findObject(By.text("Holiday calendars")), CONTENT_TIMEOUT_MS)
+        assertNotNull("Holiday calendars row never appeared in Settings", holidaysRow)
+        holidaysRow!!.click()
 
-    private fun providerHasEvent(title: String): Boolean {
-        targetContext.contentResolver.query(
-            CalendarContract.Events.CONTENT_URI,
-            arrayOf(CalendarContract.Events._ID),
-            "${CalendarContract.Events.TITLE}=?",
-            arrayOf(title),
-            null,
-        ).use { c -> return c?.moveToFirst() == true }
-    }
-
-    private fun ensureCalendar(): Long {
-        targetContext.contentResolver.query(
-            CalendarContract.Calendars.CONTENT_URI,
-            arrayOf(CalendarContract.Calendars._ID),
-            "${CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL}>=?",
-            arrayOf(CalendarContract.Calendars.CAL_ACCESS_EDITOR.toString()),
-            null,
-        ).use { c -> if (c?.moveToFirst() == true) return c.getLong(0) }
-        val values = ContentValues().apply {
-            put(CalendarContract.Calendars.ACCOUNT_NAME, "E2EGAP")
-            put(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-            put(CalendarContract.Calendars.NAME, "E2EGAP Cal")
-            put(CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, "E2EGAP Cal")
-            put(CalendarContract.Calendars.CALENDAR_COLOR, 0xFF3367D6.toInt())
-            put(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.CAL_ACCESS_OWNER)
-            put(CalendarContract.Calendars.OWNER_ACCOUNT, "E2EGAP")
-            put(CalendarContract.Calendars.CALENDAR_TIME_ZONE, java.util.TimeZone.getDefault().id)
-            put(CalendarContract.Calendars.SYNC_EVENTS, 1)
-        }
-        val uri = targetContext.contentResolver.insert(
-            CalendarContract.Calendars.CONTENT_URI.buildUpon()
-                .appendQueryParameter(CalendarContract.CALLER_IS_SYNCADAPTER, "true")
-                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_NAME, "E2EGAP")
-                .appendQueryParameter(CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.ACCOUNT_TYPE_LOCAL)
-                .build(),
-            values,
-        )
-        assertNotNull("test calendar must be creatable", uri)
-        return uri!!.lastPathSegment!!.toLong()
-    }
-
-    private fun launchAgenda() {
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+        // HolidayCalendarsScreen uses ScaffoldSearch (placeholder "Search") and loads bundled assets async.
+        val searchPlaceholder = harness.device.wait(Until.findObject(By.text("Search")), CONTENT_TIMEOUT_MS)
+        assertNotNull("Holiday calendars search bar never appeared", searchPlaceholder)
         assertNotNull(
-            "agenda never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text("Agenda")), CONTENT_TIMEOUT_MS),
+            "Holiday countries never finished loading",
+            harness.device.wait(Until.findObject(By.text("Afghanistan")), CONTENT_TIMEOUT_MS),
         )
+
+        // Search unmatched query -> "No results" empty state -> clear returns country list.
+        val searchInput = harness.device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)!!
+        searchInput.click()
+        searchInput.setText("ZzzNoSuchCountry")
+        assertNotNull(
+            "unmatched holiday search did not show No results",
+            harness.device.wait(Until.findObject(By.text("No results")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.wait(Until.findObject(By.desc(CLOSE_DESCRIPTION)), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "clearing search did not restore holiday country list",
+            harness.device.wait(Until.findObject(By.text("Afghanistan")), CONTENT_TIMEOUT_MS),
+        )
+
+        // Multi-language country ("Australia" has de + en): opens language picker; Close cancels; English enables; tap disables.
+        val activeSearch = harness.device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)!!
+        activeSearch.click()
+        activeSearch.setText(MULTI_LANG_COUNTRY)
+        val multiRow = harness.device.wait(Until.findObject(By.text(MULTI_LANG_COUNTRY)), CONTENT_TIMEOUT_MS)
+        assertNotNull("multi-language country '$MULTI_LANG_COUNTRY' not found", multiRow)
+        multiRow!!.click()
+
+        assertNotNull(
+            "Choose language picker never opened for multi-language country",
+            harness.device.wait(Until.findObject(By.text("Choose language")), CONTENT_TIMEOUT_MS),
+        )
+        // Cancel via Close -> country remains not added.
+        harness.device.findObject(By.text(CLOSE_BUTTON))!!.click()
+        assertTrue(
+            "language picker Close did not dismiss",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObject(By.text("Choose language")) == null
+            },
+        )
+        assertTrue(
+            "cancelling language picker must not add holiday calendar",
+            HolidayCalendarManager.addedCountryCodes(harness.targetContext).none { it == MULTI_LANG_COUNTRY },
+        )
+
+        // Reopen picker, filter language, select English -> holiday calendar added in provider.
+        harness.device.findObject(By.text(MULTI_LANG_COUNTRY))!!.click()
+        assertNotNull(
+            "Choose language picker did not reopen",
+            harness.device.wait(Until.findObject(By.text("Choose language")), CONTENT_TIMEOUT_MS),
+        )
+        harness.findEditTextInDialog("Choose language")?.let { field ->
+            field.click()
+            field.setText("English")
+        }
+        harness.device.wait(Until.findObject(By.text("English")), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Australia holiday calendar was not added",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                MULTI_LANG_COUNTRY in HolidayCalendarManager.addedCountryCodes(harness.targetContext)
+            },
+        )
+
+        // Toggle off -> removes holiday calendar directly.
+        harness.device.wait(Until.findObject(By.text(MULTI_LANG_COUNTRY)), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Australia holiday calendar was not removed on toggle off",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                MULTI_LANG_COUNTRY !in HolidayCalendarManager.addedCountryCodes(harness.targetContext)
+            },
+        )
+
+        // Single-language country ("Brunei" has only en): enables directly without opening language picker.
+        harness.device.wait(Until.findObject(By.desc(CLOSE_DESCRIPTION)), CONTENT_TIMEOUT_MS)?.click()
+        val singleSearch = harness.device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)!!
+        singleSearch.click()
+        singleSearch.setText(SINGLE_LANG_COUNTRY)
+        val singleRow = harness.device.wait(Until.findObject(By.text(SINGLE_LANG_COUNTRY)), CONTENT_TIMEOUT_MS)
+        assertNotNull("single-language country '$SINGLE_LANG_COUNTRY' not found", singleRow)
+        singleRow!!.click()
+
+        assertNull(
+            "single-language country should enable directly without Choose language dialog",
+            harness.device.wait(Until.findObject(By.text("Choose language")), 1_500L),
+        )
+        assertTrue(
+            "Brunei holiday calendar was not enabled directly",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                SINGLE_LANG_COUNTRY in HolidayCalendarManager.addedCountryCodes(harness.targetContext)
+            },
+        )
+        // Toggle off again to leave provider clean.
+        harness.device.wait(Until.findObject(By.text(SINGLE_LANG_COUNTRY)), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Brunei holiday calendar was not removed on toggle off",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                SINGLE_LANG_COUNTRY !in HolidayCalendarManager.addedCountryCodes(harness.targetContext)
+            },
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun waitAny(vararg texts: String): String? {
-        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(POLL_MS)
-        }
-        return null
-    }
+    @Test
+    fun reminderSet_persistsInProviderAndRendersInDetail() {
+        val calId = harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        val eventId =
+            harness.seedTimedEvent(
+                calendarId = calId,
+                title = REMINDER_EVENT_TITLE,
+                date = FIXED_DATE,
+                startHour = 2,
+                endHour = 3,
+                reminders = listOf(15),
+            )
 
-    private fun grantAll(uiAutomation: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $pkg $p").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
+        // Provider readback verifies the reminder row persists.
+        harness.targetContext.contentResolver
+            .query(
+                CalendarContract.Reminders.CONTENT_URI,
+                arrayOf(CalendarContract.Reminders.MINUTES),
+                "${CalendarContract.Reminders.EVENT_ID} = ?",
+                arrayOf(eventId.toString()),
+                null,
+            ).use { cursor ->
+                assertNotNull("reminder cursor must open", cursor)
+                assertTrue("reminder row missing after write", cursor!!.moveToFirst())
+                assertEquals(15, cursor.getInt(0))
             }
-        }
-        for (c in SPECIAL) {
-            try {
-                uiAutomation.executeShellCommand(c.format(pkg)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
+
+        // UI readback verifies the persisted reminder renders on EventScreen.
+        harness.launchAtDate(FIXED_DATE)
+        val chip = harness.findEvent(REMINDER_EVENT_TITLE)
+        assertNotNull("reminder event never appeared in agenda", chip)
+        chip!!.click()
+        assertNotNull(
+            "Reminders label missing on event detail",
+            harness.device.wait(Until.findObject(By.text("Reminders")), CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "15 minutes before missing on event detail",
+            harness.device.wait(Until.findObject(By.text("15 minutes before")), CONTENT_TIMEOUT_MS),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val POLL_MS = 250L
-        private val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private const val ICS_EVENT_TITLE = "E2EGAP ICS Workshop"
+        private const val REMINDER_EVENT_TITLE = "E2EGAP Provider Reminder"
+        private const val MULTI_LANG_COUNTRY = "Australia"
+        private const val SINGLE_LANG_COUNTRY = "Brunei"
     }
 }

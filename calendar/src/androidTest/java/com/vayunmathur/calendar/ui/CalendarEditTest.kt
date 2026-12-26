@@ -1,117 +1,194 @@
 package com.vayunmathur.calendar.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CONTENT_TIMEOUT_MS
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.DEFAULT_CALENDAR_NAME
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.FIXED_DATE
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.SHORT_TIMEOUT_MS
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.TITLE_LABEL
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: open a created event, edit its title, save, agenda shows the new title.
- * UiDevice polling, not compose-test: Espresso idle-sync is broken on API 37.
+ * E2E journeys for editing events:
+ * - edit cancel/back discards draft changes; edit save persists title & updates detail/agenda
+ * - recurring event save-scope menu: dismiss (cancel), Save all events, Save this event (detach).
  */
 @RunWith(AndroidJUnit4::class)
 class CalendarEditTest {
+    private lateinit var harness: CalendarTestHarness
+
+    @Before
+    fun setUp() {
+        harness = CalendarTestHarness()
+        harness.resetState(defaultLayout = CalendarViewModel.CalendarLayout.Agenda)
+    }
 
     @Test
-    fun openEvent_editTitle_savedChipShows() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+    fun openEvent_editTitle_cancelDiscards_confirmSaves() {
+        val calId = harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.seedTimedEvent(
+            calendarId = calId,
+            title = ORIGINAL_TITLE,
+            date = FIXED_DATE,
+            startHour = 2,
+            endHour = 3,
         )
-        assertNotNull(
-            "agenda view never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(AGENDA_TAB)), CONTENT_TIMEOUT_MS),
-        )
-        ensureCalendar(device)
-        device.findObject(By.desc(ADD_DESCRIPTION))!!.click()
-        setTitle(device, ORIGINAL_TITLE)
-        val chip = device.wait(Until.findObject(By.text(ORIGINAL_TITLE)), CONTENT_TIMEOUT_MS)
-        assertNotNull("created event never appeared in agenda", chip)
+        harness.launchAtDate(FIXED_DATE)
+
+        val chip = harness.findEvent(ORIGINAL_TITLE)
+        assertNotNull("seeded event never appeared in agenda", chip)
         chip!!.click()
-        val edit = device.wait(Until.findObject(By.desc(EDIT_DESCRIPTION)), CONTENT_TIMEOUT_MS)
-        assertNotNull("event edit entry never appeared", edit)
-        edit!!.click()
-        setTitle(device, UPDATED_TITLE)
+
+        // Cancel edit: type a new title, navigate back without saving -> original title stays intact.
+        harness.clickEdit()
+        harness.setLabeledField(TITLE_LABEL, DISCARDED_TITLE)
+        harness.clickBack()
         assertNotNull(
-            "edited title never appeared",
-            device.wait(Until.findObject(By.text(UPDATED_TITLE)), CONTENT_TIMEOUT_MS),
+            "original title should remain after cancelling edit",
+            harness.device.wait(Until.findObject(By.text(ORIGINAL_TITLE)), CONTENT_TIMEOUT_MS),
         )
-        assertEquals(packageName, device.currentPackageName)
+        assertFalse("discarded edit must not persist", harness.providerHasEvent(DISCARDED_TITLE))
+
+        // Confirm edit: type updated title and save -> updated title appears in detail and agenda.
+        harness.clickEdit()
+        harness.setLabeledField(TITLE_LABEL, UPDATED_TITLE)
+        harness.clickSave()
+        assertNotNull(
+            "edited title never appeared on detail screen",
+            harness.device.wait(Until.findObject(By.text(UPDATED_TITLE)), CONTENT_TIMEOUT_MS),
+        )
+        harness.clickBack()
+        assertNotNull("edited title never appeared in agenda", harness.findEvent(UPDATED_TITLE))
+        assertTrue("edited title missing from provider", harness.providerHasEvent(UPDATED_TITLE))
+        assertFalse("old title still in provider", harness.providerHasEvent(ORIGINAL_TITLE))
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun setTitle(device: UiDevice, title: String) {
-        assertNotNull("event editor never opened", device.wait(Until.findObject(By.text(TITLE_LABEL)), CONTENT_MS))
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_MS)
-        assertNotNull("title field never appeared", fields)
-        fields!![0].click()
-        fields[0].setText(title)
-        device.findObject(By.desc(SAVE_DESCRIPTION))!!.click()
+    @Test
+    fun editRecurringEvent_scopeMenu_dismissAndSaveAllEvents() {
+        val calId = harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.seedTimedEvent(
+            calendarId = calId,
+            title = SERIES_ORIGINAL_TITLE,
+            date = FIXED_DATE,
+            startHour = 2,
+            endHour = 3,
+            rrule = "FREQ=DAILY;COUNT=5",
+        )
+        harness.launchAtDate(FIXED_DATE)
+
+        val occurrence = harness.findEvent(SERIES_ORIGINAL_TITLE)
+        assertNotNull("recurring series never appeared in agenda", occurrence)
+        occurrence!!.click()
+
+        harness.clickEdit()
+        harness.setLabeledField(TITLE_LABEL, SERIES_UPDATED_TITLE)
+        harness.clickSave()
+
+        // All three recurring save-scope options must be offered.
+        assertNotNull(
+            "Save this event option missing",
+            harness.device.wait(Until.findObject(By.text(SAVE_THIS_EVENT)), CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Save this and following events option missing",
+            harness.device.wait(Until.findObject(By.text(SAVE_THIS_AND_FOLLOWING)), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Save all events option missing",
+            harness.device.wait(Until.findObject(By.text(SAVE_ALL_EVENTS)), SHORT_TIMEOUT_MS),
+        )
+
+        // Dismiss scope menu without saving (cancel path) -> remains on editor.
+        harness.device.pressBack()
+        assertTrue(
+            "scope menu did not dismiss on back",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObject(By.text(SAVE_ALL_EVENTS)) == null
+            },
+        )
+        assertNotNull(
+            "dismissing scope menu should stay on editor",
+            harness.device.findObject(By.text(TITLE_LABEL)),
+        )
+
+        // Reopen scope menu and confirm Save all events.
+        harness.clickSave()
+        harness.device.wait(Until.findObject(By.text(SAVE_ALL_EVENTS)), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "updated series title never appeared on detail",
+            harness.device.wait(Until.findObject(By.text(SERIES_UPDATED_TITLE)), CONTENT_TIMEOUT_MS),
+        )
+        harness.clickBack()
+        assertTrue(
+            "updated series title should appear across multiple occurrences in agenda",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObjects(By.text(SERIES_UPDATED_TITLE)).size >= 2
+            },
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun ensureCalendar(device: UiDevice) {
-        val create = device.wait(Until.findObject(By.text(CREATE_CALENDAR)), SHORT_TIMEOUT_MS) ?: return
-        create.click()
-        assertNotNull("calendar dialog missing", device.wait(Until.findObject(By.text(NEW_CALENDAR)), CONTENT_MS))
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_MS)
-        assertNotNull("calendar name field never appeared", fields)
-        fields!![0].click()
-        fields[0].setText(CALENDAR_NAME)
-        device.findObject(By.text(CONFIRM_CREATE))!!.click()
-        assertNotNull("no agenda after calendar", device.wait(Until.findObject(By.text(AGENDA_TAB)), CONTENT_MS))
-    }
+    @Test
+    fun editRecurringEvent_saveThisEvent_detachesSingleOccurrence() {
+        val calId = harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.seedTimedEvent(
+            calendarId = calId,
+            title = DETACH_SERIES_TITLE,
+            date = FIXED_DATE,
+            startHour = 2,
+            endHour = 3,
+            rrule = "FREQ=DAILY;COUNT=4",
+        )
+        harness.launchAtDate(FIXED_DATE)
 
-    private fun grantAllRequestedPermissions(uiAutomation: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $pkg $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(pkg) }
-        for (command in commands) {
-            try {
-                uiAutomation.executeShellCommand(command).close()
-            } catch (ignored: Exception) {
-                // Not grantable here; the gate assertion below reports it.
-            }
-        }
+        val firstOccurrence = harness.findEvent(DETACH_SERIES_TITLE)
+        assertNotNull("detach test series never appeared in agenda", firstOccurrence)
+        firstOccurrence!!.click()
+
+        harness.clickEdit()
+        harness.setLabeledField(TITLE_LABEL, DETACHED_SINGLE_TITLE)
+        harness.clickSave()
+        val saveThis = harness.device.wait(Until.findObject(By.text(SAVE_THIS_EVENT)), CONTENT_TIMEOUT_MS)
+        assertNotNull("Save this event option missing", saveThis)
+        saveThis!!.click()
+
+        // Wait for editor to pop back to detail, then return to agenda.
+        assertTrue(
+            "editor did not close after Save this event",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObject(By.text(TITLE_LABEL)) == null
+            },
+        )
+        harness.clickBack()
+
+        assertNotNull("detached occurrence never appeared in agenda", harness.findEvent(DETACHED_SINGLE_TITLE))
+        assertNotNull(
+            "remaining series occurrences vanished after detaching one",
+            harness.findEvent(DETACH_SERIES_TITLE),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val CONTENT_MS = CONTENT_TIMEOUT_MS
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val AGENDA_TAB = "Agenda"
-        private const val TITLE_LABEL = "Title"
-        private const val ADD_DESCRIPTION = "Add"
-        private const val EDIT_DESCRIPTION = "Edit"
-        private const val SAVE_DESCRIPTION = "Save"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val ORIGINAL_TITLE = "Journey Edit Me"
+        private const val DISCARDED_TITLE = "Journey Discarded Title"
         private const val UPDATED_TITLE = "Journey Edited Title"
-        private const val CREATE_CALENDAR = "Create a calendar"
-        private const val NEW_CALENDAR = "New local calendar"
-        private const val CALENDAR_NAME = "JourneyCal"
-        private const val CONFIRM_CREATE = "Create"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private const val SERIES_ORIGINAL_TITLE = "Scoped Series Event"
+        private const val SERIES_UPDATED_TITLE = "Scoped Series Updated"
+        private const val DETACH_SERIES_TITLE = "Detach Series Event"
+        private const val DETACHED_SINGLE_TITLE = "Detached Day One"
+        private const val SAVE_THIS_EVENT = "Save this event"
+        private const val SAVE_THIS_AND_FOLLOWING = "Save this and following events"
+        private const val SAVE_ALL_EVENTS = "Save all events"
     }
 }

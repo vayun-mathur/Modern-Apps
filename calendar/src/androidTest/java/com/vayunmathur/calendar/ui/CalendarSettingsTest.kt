@@ -1,102 +1,326 @@
 package com.vayunmathur.calendar.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.vayunmathur.calendar.data.CalendarPrefs
+import com.vayunmathur.calendar.platform.CalendarViewModel
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.ADD_DESCRIPTION
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CANCEL_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CONTENT_TIMEOUT_MS
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.CREATE_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.DEFAULT_CALENDAR_NAME
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.DELETE_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.DOWNLOAD_DESCRIPTION
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.FIXED_DATE
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.RENAME_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.SAVE_BUTTON
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.SCHEDULE_DESCRIPTION
+import com.vayunmathur.calendar.ui.CalendarTestHarness.Companion.SHORT_TIMEOUT_MS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: settings icon into Settings, preference rows visible, back to agenda.
- * UiDevice polling, not compose-test: Espresso idle-sync is broken on API 37.
+ * E2E journeys for Settings and local calendar management:
+ * - preference rows visible (`Default layout`, `Theme`, `Holiday calendars`, `Import .ics file`, `Export .ics file`)
+ * - changing default layout & theme updates persisted prefs and home layout
+ * - Add / Change color / Rename / Default reminders / Delete calendar dialogs (both Cancel & Confirm)
+ * - toggling calendar visibility hides and restores events on the calendar home.
  */
 @RunWith(AndroidJUnit4::class)
 class CalendarSettingsTest {
+    private lateinit var harness: CalendarTestHarness
 
-    @Test
-    fun openSettings_preferencesVisible_backToAgenda() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "agenda view never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(AGENDA_TAB)), CONTENT_TIMEOUT_MS),
-        )
-        val settings = device.wait(Until.findObject(By.desc(SETTINGS_DESCRIPTION)), CONTENT_TIMEOUT_MS)
-        assertNotNull("settings entry never appeared", settings)
-        settings!!.click()
-        assertNotNull(
-            "settings screen never opened",
-            device.wait(Until.findObject(By.text(SETTINGS_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "theme preference never appeared",
-            device.wait(Until.findObject(By.text(THEME_ROW)), SHORT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "default layout preference never appeared",
-            device.wait(Until.findObject(By.text(LAYOUT_ROW)), SHORT_TIMEOUT_MS),
-        )
-        device.pressBack()
-        assertNotNull(
-            "did not return to agenda",
-            device.wait(Until.findObject(By.text(AGENDA_TAB)), CONTENT_TIMEOUT_MS),
-        )
-        assertEquals(packageName, device.currentPackageName)
+    @Before
+    fun setUp() {
+        harness = CalendarTestHarness()
+        harness.resetState()
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
+    @Test
+    fun openSettings_preferencesVisible_changeLayoutAndTheme_backToHome() {
+        harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.launchHome()
+        harness.openSettings()
+
+        assertNotNull(
+            "Default layout preference never appeared",
+            harness.device.wait(Until.findObject(By.text(LAYOUT_ROW)), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Theme preference never appeared",
+            harness.device.wait(Until.findObject(By.text(THEME_ROW)), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Holiday calendars row never appeared",
+            harness.device.wait(Until.findObject(By.text("Holiday calendars")), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Import .ics file row never appeared",
+            harness.device.wait(Until.findObject(By.text("Import .ics file")), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Export .ics file row never appeared",
+            harness.device.wait(Until.findObject(By.text("Export .ics file")), SHORT_TIMEOUT_MS),
+        )
+
+        // Change Default layout to Agenda.
+        harness.device.findObject(By.text(LAYOUT_ROW))!!.click()
+        harness.device.wait(Until.findObject(By.text("Agenda")), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Default layout supporting text did not update to Agenda",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text("Agenda")) != null },
+        )
+
+        // Change Theme to Dark, then restore to System default.
+        harness.device.findObject(By.text(THEME_ROW))!!.click()
+        harness.device.wait(Until.findObject(By.text("Dark")), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Theme supporting text did not update to Dark",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text("Dark")) != null },
+        )
+        harness.device.findObject(By.text(THEME_ROW))!!.click()
+        harness.device.wait(Until.findObject(By.text("System default")), CONTENT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Theme supporting text did not return to System default",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text("System default")) != null },
+        )
+
+        // Navigate back to home -> must now be showing Agenda layout ("A").
+        harness.clickBack()
+        assertNotNull(
+            "did not return to home in Agenda layout",
+            harness.device.wait(Until.findObject(By.desc("Calendar view: Agenda")), CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull("short Agenda label 'A' missing", harness.device.findObject(By.text("A")))
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun settings_calendarCrudDialogs_cancelAndConfirm() {
+        harness.seedLocalCalendar(DEFAULT_CALENDAR_NAME)
+        harness.launchHome()
+        harness.openSettings()
+
+        // 1. Add local calendar: Cancel, then Confirm.
+        harness.device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "New local calendar dialog never opened",
+            harness.device.wait(Until.findObject(By.text("New local calendar")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.findObject(By.text(CANCEL_BUTTON))!!.click()
+        assertTrue(
+            "Add calendar dialog did not dismiss on Cancel",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text("New local calendar")) == null },
+        )
+
+        harness.device.findObject(By.desc(ADD_DESCRIPTION))!!.click()
+        assertNotNull(
+            "New local calendar dialog did not reopen",
+            harness.device.wait(Until.findObject(By.text("New local calendar")), CONTENT_TIMEOUT_MS),
+        )
+        val addField = harness.findEditTextInDialog("New local calendar")!!
+        addField.click()
+        addField.setText(ADDED_CALENDAR_NAME)
+        harness.device.findObject(By.desc("Color 1 of 11"))?.click()
+        harness.device.findObject(By.text(CREATE_BUTTON))!!.click()
+        assertNotNull(
+            "newly created calendar '$ADDED_CALENDAR_NAME' never appeared in Settings",
+            harness.scrollUntilVisible(By.text(ADDED_CALENDAR_NAME)),
+        )
+
+        // 2. Change calendar color: Cancel, then Confirm swatch 7 (green 0xFF4CAF50).
+        findColorButtonForCalendar(ADDED_CALENDAR_NAME).click()
+        assertNotNull(
+            "Calendar color dialog never opened",
+            harness.device.wait(Until.findObject(By.text("Calendar color")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.findObject(By.text(CANCEL_BUTTON))!!.click()
+        assertTrue(
+            "Calendar color dialog did not dismiss on Cancel",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text("Calendar color")) == null },
+        )
+
+        findColorButtonForCalendar(ADDED_CALENDAR_NAME).click()
+        assertNotNull(
+            "Calendar color dialog did not reopen",
+            harness.device.wait(Until.findObject(By.text("Calendar color")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.wait(Until.findObject(By.desc("Color 7 of 11")), CONTENT_TIMEOUT_MS)?.click()
+        harness.device.findObject(By.text("Change color"))!!.click()
+        assertTrue(
+            "calendar color did not update in provider",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.providerCalendarColor(ADDED_CALENDAR_NAME) == SWATCH_7_GREEN
+            },
+        )
+
+        // 3. Select calendar row -> action icons appear (Download, Schedule, Edit, Delete).
+        harness.scrollUntilVisible(By.text(ADDED_CALENDAR_NAME))!!.click()
+        assertNotNull(
+            "Export calendar icon never appeared on calendar selection",
+            harness.findActionButton(DOWNLOAD_DESCRIPTION),
+        )
+        assertNotNull(
+            "Default reminders icon never appeared on calendar selection",
+            harness.findActionButton(SCHEDULE_DESCRIPTION),
+        )
+
+        // 4. Rename calendar: Cancel, then Confirm.
+        harness.clickEdit()
+        assertNotNull(
+            "Rename calendar dialog never opened",
+            harness.device.wait(Until.findObject(By.text("Rename calendar")), CONTENT_TIMEOUT_MS),
+        )
+        val cancelRenameField = harness.findEditTextInDialog("Rename calendar")!!
+        cancelRenameField.click()
+        cancelRenameField.setText("Should Not Rename")
+        harness.device.findObject(By.text(CANCEL_BUTTON))!!.click()
+        assertNotNull(
+            "original calendar name should stay after Rename Cancel",
+            harness.device.wait(Until.findObject(By.text(ADDED_CALENDAR_NAME)), CONTENT_TIMEOUT_MS),
+        )
+
+        harness.clickEdit()
+        val renameField = harness.findEditTextInDialog("Rename calendar")!!
+        renameField.click()
+        renameField.setText(RENAMED_CALENDAR_NAME)
+        harness.device.findObject(By.text(RENAME_BUTTON))!!.click()
+        assertNotNull(
+            "renamed calendar '$RENAMED_CALENDAR_NAME' never appeared in Settings",
+            harness.scrollUntilVisible(By.text(RENAMED_CALENDAR_NAME)),
+        )
+
+        // Ensure calendar stays selected for Default reminders & Delete.
+        if (harness.findActionButton(SCHEDULE_DESCRIPTION) == null) {
+            harness.scrollUntilVisible(By.text(RENAMED_CALENDAR_NAME))!!.click()
         }
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
-        for (command in commands) {
-            try {
-                uiAutomation.executeShellCommand(command).close()
-            } catch (ignored: Exception) {
-                // Not grantable here; the gate assertion below reports it.
-            }
+
+        // 5. Default reminders dialog: Cancel, then Save with 10 minutes before + Apply to existing events.
+        harness.findActionButton(SCHEDULE_DESCRIPTION)!!.click()
+        assertNotNull(
+            "Default reminders dialog never opened",
+            harness.device.wait(Until.findObject(By.text("Default reminders")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.findObject(By.text("10 minutes before"))?.click()
+        harness.device.findObject(By.text(CANCEL_BUTTON))!!.click()
+        val renamedId = harness.providerCalendarId(RENAMED_CALENDAR_NAME)
+        assertNotNull("renamed calendar missing from provider", renamedId)
+        assertTrue(
+            "Cancel must not persist default reminders",
+            CalendarPrefs.getDefaultReminders(harness.targetContext, renamedId!!).isEmpty(),
+        )
+
+        harness.findActionButton(SCHEDULE_DESCRIPTION)!!.click()
+        assertNotNull(
+            "Default reminders dialog did not reopen",
+            harness.device.wait(Until.findObject(By.text("Default reminders")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.wait(Until.findObject(By.text("10 minutes before")), CONTENT_TIMEOUT_MS)!!.click()
+        harness.device.findObject(By.text("Apply to existing events"))?.click()
+        harness.device.findObject(By.text(SAVE_BUTTON))!!.click()
+        assertTrue(
+            "saved default reminder (10m) never persisted in CalendarPrefs",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                10 in CalendarPrefs.getDefaultReminders(harness.targetContext, renamedId)
+            },
+        )
+
+        // 6. Delete calendar: Cancel, then Confirm.
+        harness.clickDelete()
+        assertNotNull(
+            "Delete calendar dialog never opened",
+            harness.device.wait(Until.findObject(By.text("Delete calendar")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.findObject(By.text(CANCEL_BUTTON))!!.click()
+        assertNotNull(
+            "calendar should remain after Delete Cancel",
+            harness.device.wait(Until.findObject(By.text(RENAMED_CALENDAR_NAME)), CONTENT_TIMEOUT_MS),
+        )
+
+        harness.clickDelete()
+        assertNotNull(
+            "Delete calendar dialog did not reopen",
+            harness.device.wait(Until.findObject(By.text("Delete calendar")), CONTENT_TIMEOUT_MS),
+        )
+        harness.device.findObject(By.text(DELETE_BUTTON))!!.click()
+        assertTrue(
+            "deleted calendar still listed in Settings",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObject(By.text(RENAMED_CALENDAR_NAME)) == null &&
+                    harness.providerCalendarId(RENAMED_CALENDAR_NAME) == null
+            },
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun settings_toggleCalendarVisibility_hidesAndRestoresEvents() {
+        harness.resetState(defaultLayout = CalendarViewModel.CalendarLayout.Agenda)
+        val toggleCalId = harness.seedLocalCalendar(TOGGLE_CALENDAR_NAME)
+        harness.seedTimedEvent(
+            calendarId = toggleCalId,
+            title = VISIBILITY_EVENT_TITLE,
+            date = FIXED_DATE,
+            startHour = 2,
+            endHour = 3,
+        )
+        harness.launchAtDate(FIXED_DATE)
+
+        assertNotNull("visible calendar event should appear in agenda", harness.findEvent(VISIBILITY_EVENT_TITLE))
+
+        // Hide calendar in Settings -> event must disappear from Agenda.
+        harness.openSettings()
+        val toggleDesc = "Show calendar $TOGGLE_CALENDAR_NAME"
+        val checkbox = harness.scrollUntilVisible(By.desc(toggleDesc))
+        assertNotNull("visibility checkbox '$toggleDesc' missing in Settings", checkbox)
+        checkbox!!.click()
+        harness.clickBack()
+
+        assertTrue(
+            "event from hidden calendar should disappear from agenda",
+            harness.pollUntil(CONTENT_TIMEOUT_MS) {
+                harness.device.findObject(By.text(VISIBILITY_EVENT_TITLE)) == null
+            },
+        )
+
+        // Show calendar again -> event reappears in Agenda.
+        harness.openSettings()
+        harness.scrollUntilVisible(By.desc(toggleDesc))!!.click()
+        harness.clickBack()
+        assertNotNull(
+            "event did not reappear after re-enabling calendar visibility",
+            harness.findEvent(VISIBILITY_EVENT_TITLE),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    private fun findColorButtonForCalendar(calendarName: String): UiObject2 {
+        val rowText = harness.scrollUntilVisible(By.text(calendarName))
+        assertNotNull("calendar row '$calendarName' not found", rowText)
+        var node = rowText!!.parent
+        repeat(4) {
+            val current = node ?: return@repeat
+            current.findObject(By.desc("Change color"))?.let { return it }
+            node = current.parent
         }
+        val fallback = harness.device.findObjects(By.desc("Change color")).lastOrNull()
+        assertNotNull("Change color button missing for '$calendarName'", fallback)
+        return fallback!!
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val AGENDA_TAB = "Agenda"
-        private const val SETTINGS_DESCRIPTION = "Settings"
-        private const val SETTINGS_TITLE = "Settings"
+        private const val LAYOUT_ROW = "Default layout"
         private const val THEME_ROW = "Theme"
-        private const val LAYOUT_ROW = "Default Layout"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private const val ADDED_CALENDAR_NAME = "Project Alpha"
+        private const val RENAMED_CALENDAR_NAME = "Project Beta"
+        private const val TOGGLE_CALENDAR_NAME = "ToggleCal"
+        private const val VISIBILITY_EVENT_TITLE = "Visibility Toggle Event"
+        private const val SWATCH_7_GREEN = 0xFF4CAF50.toInt()
     }
 }
