@@ -1,105 +1,164 @@
 package com.vayunmathur.uniflix.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.ADDONS_DESC
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.APP_NAME
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.HARBOR_ITEM
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.HISTORY_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.HOME_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.LISTS_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIES_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_RESUME_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.ORBITAL_ITEM
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.SEARCH_DESC
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.SERIES_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.SOLAR_ITEM
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.STARLIGHT_ITEM
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clearTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.launchApp
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToTextContains
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedBrowseMoviesDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedBrowseTvDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedContinueWatching
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedHomeDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedUserListWithItem
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitDesc
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitTextContains
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Core-journey e2e: drives the app's primary user flow with real
- * navigation/interaction assertions, beyond the launch-only FullE2eTest.
- * UiDevice polling, not compose-test (see FullE2eTest for why).
- * Core flow: home hub -> Movies browse -> back -> Series browse. Catalogue data needs TMDB/addons; the empty browse state is the honest offline assertion.
+ * Core-journey E2E across all five sibling bottom-bar tabs (Home, Movies,
+ * Series, Lists, History) in both their empty offline states and their
+ * disk-cache / Room-seeded states.
+ *
+ * Sibling tabs switch via `BottomNavBar` (`backStack.reset(tab)`), so tests
+ * navigate between tabs by tapping tab items rather than pressing Back.
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {
+    @Before
+    fun setUp() {
+        resetState()
+    }
+
+    @After
+    fun tearDown() {
+        clearTransport()
+    }
 
     @Test
-    fun homeToMoviesAndSeries_coreJourney() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        launch(packageName, device, targetContext)
-        waitText(device, "Movies")
-        clickText(device, "Movies")
-        waitAny(device, "Nothing here yet.", "Movies")
-        device.pressBack()
-        clickText(device, "Series")
-        waitAny(device, "Nothing here yet.", "Series")
-        assertEquals(packageName, device.currentPackageName)
+    fun bottomTabs_emptyOfflineStates_navigateAcrossAllFiveTabs() {
+        val device = launchApp()
+
+        // Home offline with empty disk cache surfaces per-row error headings.
+        waitText(device, TRENDING_MOVIES)
+        waitTextContains(device, "$TRENDING_MOVIES failed to load:")
+        waitText(device, TRENDING_SERIES)
+        scrollToText(device, TOP_RATED_MOVIES)
+        scrollToText(device, TOP_RATED_SERIES)
+
+        // Movies tab: empty discover grid.
+        clickText(device, MOVIES_TAB)
+        waitText(device, EMPTY_BROWSE)
+
+        // Series tab: empty discover grid.
+        clickText(device, SERIES_TAB)
+        waitText(device, EMPTY_BROWSE)
+
+        // Lists tab: empty state + disabled Add button while name draft is blank.
+        clickText(device, LISTS_TAB)
+        waitText(device, NO_LISTS)
+        waitText(device, NEW_LIST_LABEL)
+        val addBtn = waitText(device, ADD_BUTTON)
+        assertFalse("Add must be disabled while list name is blank", addBtn.isEnabled)
+
+        // History (Continue watching) tab: empty state.
+        clickText(device, HISTORY_TAB)
+        waitText(device, CONTINUE_WATCHING_TITLE)
+        waitText(device, NOTHING_IN_PROGRESS)
+
+        // Return to Home via bottom tab.
+        clickText(device, HOME_TAB)
+        waitText(device, APP_NAME)
+        waitDesc(device, SEARCH_DESC)
+        waitDesc(device, ADDONS_DESC)
+        assertEquals(packageName(), device.currentPackageName)
     }
 
+    @Test
+    fun bottomTabs_seededDiskCacheAndRoom_hydrateAllFiveTabs() {
+        seedHomeDiskCache()
+        seedBrowseMoviesDiskCache()
+        seedBrowseTvDiskCache()
+        seedUserListWithItem(listName = SEEDED_LIST_NAME, item = ORBITAL_ITEM)
+        seedContinueWatching(title = MOVIE_RESUME_TITLE)
 
-    fun launch(launcherPkg: String, device: UiDevice, ctx: android.content.Context) {
-        val intent = ctx.packageManager.getLaunchIntentForPackage(launcherPkg)
-        assertNotNull("no launcher intent for $launcherPkg", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun launchComponent(pkg: String, cls: String, device: UiDevice, ctx: android.content.Context, action: String? = null) {
-        val intent = Intent()
-        if (action != null) intent.action = action
-        intent.setComponent(ComponentName(pkg, cls))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun assertGateAbsent(device: UiDevice) {
-        org.junit.Assert.assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) { device.findObject(By.text(t))?.let { return t } }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        // Text itself may not be the clickable node; click its centre hits the parent.
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY())
-        Thread.sleep(600)
-    }
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), 3000) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(600); return true
-    }
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index", fields!!.size > index)
-        fields[index].click(); fields[index].setText(value)
-    }
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $pkg $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(pkg)).close() } catch (e: Exception) {}
-    }
+        // Offline transport stays active: cached rows hydrate immediately and
+        // remain visible even though the background refresh fails offline.
+        val device = launchApp()
 
+        // Home tab: all four cached TMDB rows hydrate with their seeded titles.
+        waitText(device, TRENDING_MOVIES)
+        waitTextContains(device, ORBITAL_ITEM.title)
+        waitText(device, TRENDING_SERIES)
+        waitTextContains(device, STARLIGHT_ITEM.title)
+        scrollToText(device, TOP_RATED_MOVIES)
+        scrollToTextContains(device, SOLAR_ITEM.title)
+        scrollToText(device, TOP_RATED_SERIES)
+        scrollToTextContains(device, HARBOR_ITEM.title)
+
+        // Movies tab: hydrated from browse movies disk cache.
+        clickText(device, MOVIES_TAB)
+        waitTextContains(device, ORBITAL_ITEM.title)
+        waitTextContains(device, SOLAR_ITEM.title)
+        assertNull("empty browse text must not show when cached movies exist", device.findObject(By.text(EMPTY_BROWSE)))
+
+        // Series tab: hydrated from browse series disk cache.
+        clickText(device, SERIES_TAB)
+        waitTextContains(device, STARLIGHT_ITEM.title)
+        waitTextContains(device, HARBOR_ITEM.title)
+        assertNull("empty browse text must not show when cached series exist", device.findObject(By.text(EMPTY_BROWSE)))
+
+        // Lists tab: hydrated from Room UserList + UserListItem.
+        clickText(device, LISTS_TAB)
+        waitText(device, SEEDED_LIST_NAME)
+        waitText(device, ORBITAL_ITEM.title)
+        assertNull("empty lists text must not show when a list exists", device.findObject(By.text(NO_LISTS)))
+
+        // History tab: hydrated from Room ContinueWatchingEntry.
+        clickText(device, HISTORY_TAB)
+        waitText(device, CONTINUE_WATCHING_TITLE)
+        waitTextContains(device, MOVIE_RESUME_TITLE)
+        assertNull(
+            "empty history text must not show when resume entries exist",
+            device.findObject(By.text(NOTHING_IN_PROGRESS)),
+        )
+        assertEquals(packageName(), device.currentPackageName)
+    }
 
     private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
+        const val TRENDING_MOVIES = "Trending movies"
+        const val TRENDING_SERIES = "Trending series"
+        const val TOP_RATED_MOVIES = "Top rated movies"
+        const val TOP_RATED_SERIES = "Top rated series"
+        const val EMPTY_BROWSE = "Nothing here yet."
+        const val NO_LISTS = "No lists yet."
+        const val NEW_LIST_LABEL = "New list"
+        const val ADD_BUTTON = "Add"
+        const val CONTINUE_WATCHING_TITLE = "Continue watching"
+        const val NOTHING_IN_PROGRESS = "Nothing in progress yet."
+        const val SEEDED_LIST_NAME = "Curated Picks"
     }
 }

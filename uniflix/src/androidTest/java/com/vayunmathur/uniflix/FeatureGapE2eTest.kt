@@ -1,248 +1,204 @@
 package com.vayunmathur.uniflix
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.uniflix.data.UniflixRepository
+import com.vayunmathur.uniflix.data.watchKey
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.HISTORY_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIES_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_ORBITAL_ID
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_ORBITAL_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_REC_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_RESUME_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.SERIES_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.TV_STARLIGHT_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clearTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickCenter
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickTextContains
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.fillFieldForLabel
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.installCatalogAndAddonTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.installOfflineTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.launchApp
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToTextContains
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollUpToText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedBrowseMoviesDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedBrowseTvDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedContinueWatching
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.targetContext
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitTextContains
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitUntil
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e for UniFlix: Detail, Lists create/detail, Addons input
- * validation, ContinueWatching.
+ * Detail, zero-addon playback/Detail state, TV season switching, error/retry,
+ * and History resume zero-addon E2E tests.
  *
- * Mirrors ui/CoreJourneyTest + ui/ComprehensiveEffectE2eTest: launcher-intent
- * launch after granting every requested permission, then UiDevice text
- * polling (no compose-test; see FullE2eTest for why). Bottom tabs are
- * Home/Movies/Series/Lists/History (Navigation.kt); Addons opens from the
- * "Stream addons" content description on Home.
- *
- * Honest-only gaps: Detail (Route.Detail(mediaType, tmdbId)) is only pushed
- * from a catalog/search/list row, and no fake/seeded catalog seam is
- * reachable from androidTest (catalog needs TMDB/addons; ContinueWatching
- * rows live in Room behind playback). Those tests assert the honest
- * catalog/empty state instead of faking a seeded title.
+ * Uses deterministic disk-cache/Room seeds plus the module's `uniflixTransport`
+ * test seam so every Detail and Watch state runs offline on headless
+ * `Medium_Phone` without any live network dependency.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    @Before
+    fun setUp() {
+        resetState()
+    }
+
+    @After
+    fun tearDown() {
+        clearTransport()
+    }
 
     @Test
-    fun detail_honestCatalogState_noSeededCatalogSeam() {
-        val device = launch()
+    fun zeroAddonDetail_moviePlayWatchlistNotesAndOpenAddonManager() {
+        seedBrowseMoviesDiskCache()
+        installCatalogAndAddonTransport()
+        val device = launchApp()
+
+        // Open Movie Detail from Movies browse grid.
         clickText(device, MOVIES_TAB)
-        // No seeded/fake catalog from androidTest: the browse grid is honestly
-        // empty, so there is no row to push Route.Detail from.
-        waitAny(device, EMPTY_BROWSE, MOVIES_TAB)
-        assertNull(
-            "a catalog row appeared without any seeded catalog",
-            device.findObject(By.text(DETAIL_FAILED)),
-        )
-        assertEquals(packageName(), device.currentPackageName)
-    }
+        clickTextContains(device, MOVIE_ORBITAL_TITLE)
+        waitText(device, MOVIE_ORBITAL_TITLE)
+        waitText(device, "Year: 2024")
+        waitText(device, "Runtime: 118 min")
 
-    @Test
-    fun lists_createFixedList_showsInListsAndEmptyDetailHint() {
-        val device = launch()
-        clickText(device, LISTS_TAB)
-        waitAny(device, NO_LISTS, NEW_LIST_LABEL)
-        fillFirstField(device, LIST_NAME)
-        val add = waitText(device, ADD_BUTTON)
-        assertTrue("Add must be enabled for a non-blank list name", add.isEnabled)
-        clickCenter(device, add)
-        assertNotNull(
-            "created list never appeared in Lists",
-            device.wait(Until.findObject(By.text(LIST_NAME)), TIMEOUT_MS),
-        )
-        assertNull(device.findObject(By.text(NO_LISTS)))
-        // An empty list has no title row to open Detail from; its honest
-        // state is the add-from-detail hint (ListsContent).
-        waitAny(device, EMPTY_LIST_HINT, LIST_NAME)
-        // Cleanup so the fixed name can be created again on re-run.
-        device.findObject(By.desc("Delete $LIST_NAME"))?.let {
-            it.click()
-            Thread.sleep(1_000)
+        // Watchlist toggle persists to Room and flips button text both ways.
+        val repo = UniflixRepository.get(targetContext())
+        val key = watchKey(MOVIE_ORBITAL_ID, "movie")
+        scrollToText(device, ADD_TO_WATCHLIST)
+        clickText(device, ADD_TO_WATCHLIST)
+        waitText(device, REMOVE_FROM_WATCHLIST)
+        waitUntil(message = "watchlist entry never persisted") {
+            runBlocking { repo.isWatchlisted(key) }
         }
-        assertEquals(packageName(), device.currentPackageName)
-    }
-
-    @Test
-    fun addons_invalidThenValidFormatInput_neverInstallsInvalid() {
-        val device = launch()
-        clickDesc(device, ADDONS_DESC)
-        waitAny(device, NO_ADDONS, ADDONS_TITLE)
-        // Invalid-format input: not a URL at all.
-        clickText(device, ADD_ADDON)
-        waitText(device, ADD_ADDON_TITLE)
-        fillFirstField(device, INVALID_URL)
-        clickText(device, ADD_BUTTON)
-        Thread.sleep(1_500)
-        assertNull(
-            "invalid-format addon was installed",
-            device.findObject(By.textContains("not-a-url")),
-        )
-        // Valid-format HTTPS manifest URL: submitting must not crash and must
-        // not fabricate an installed row while offline/unreachable — the
-        // manager returns to its honest (still empty or error-surfaced) state.
-        if (device.findObject(By.text(ADD_ADDON_TITLE)) == null) {
-            clickText(device, ADD_ADDON)
-            waitText(device, ADD_ADDON_TITLE)
+        clickText(device, REMOVE_FROM_WATCHLIST)
+        waitText(device, ADD_TO_WATCHLIST)
+        waitUntil(message = "watchlist entry was not removed") {
+            runBlocking { !repo.isWatchlisted(key) }
         }
-        fillFirstField(device, VALID_FORMAT_URL)
-        clickText(device, ADD_BUTTON)
-        Thread.sleep(2_000)
-        assertNull(
-            "valid-format but unreachable addon fabricated an installed row",
-            device.findObject(By.textContains("example.com")),
-        )
+
+        // Zero-addon Play -> WatchNoAddonsPanel -> Back -> DetailStatusBanners.
+        clickCenter(device, scrollToText(device, PLAY_BUTTON))
+        waitText(device, WATCH_NO_ADDONS_TITLE)
+        waitText(device, WATCH_NO_ADDONS_BODY)
+        waitText(device, OPEN_ADDON_MANAGER)
+        clickText(device, BACK_BUTTON)
+
+        // Back on Detail: DetailStatusBanners shows zero-addon card + manager CTA.
+        waitText(device, MOVIE_ORBITAL_TITLE)
+        scrollToText(device, NO_ADDONS_YET)
+        scrollToText(device, OPEN_ADDON_MANAGER)
+
+        // Recommendations row + local title notes section below.
+        scrollToText(device, MORE_LIKE_THIS)
+        scrollToTextContains(device, MOVIE_REC_TITLE)
+        scrollToText(device, NOTES_HEADING)
+        val disabledSave = scrollToText(device, SAVE_NOTE)
+        assertFalse("Save note must be disabled while note draft is blank", disabledSave.isEnabled)
+        fillFieldForLabel(device, ADD_A_NOTE, NOTE_BODY)
+        val enabledSave = scrollToText(device, SAVE_NOTE)
+        assertTrue("Save note must be enabled for a non-blank note", enabledSave.isEnabled)
+        clickCenter(device, enabledSave)
+        scrollToText(device, NOTE_BODY)
+        waitUntil(message = "note never persisted to Room") {
+            runBlocking { repo.notesFor(MOVIE_ORBITAL_ID, "movie").first().any { it.body == NOTE_BODY } }
+        }
+
+        // Open addon manager directly from Detail's zero-addon banner.
+        clickCenter(device, scrollUpToText(device, OPEN_ADDON_MANAGER))
+        waitText(device, ADDONS_TITLE)
+        waitText(device, NO_ADDONS_YET)
+
+        // Back to Detail, tap Play, and open addon manager from WatchNoAddonsPanel.
+        device.pressBack()
+        waitText(device, MOVIE_ORBITAL_TITLE)
+        clickCenter(device, scrollUpToText(device, PLAY_BUTTON))
+        waitText(device, WATCH_NO_ADDONS_TITLE)
+        clickText(device, OPEN_ADDON_MANAGER)
+        waitText(device, ADDONS_TITLE)
+        waitText(device, NO_ADDONS_YET)
         assertEquals(packageName(), device.currentPackageName)
     }
 
     @Test
-    fun continueWatching_honestEmptyState_noSeedablePlayback() {
-        val device = launch()
-        // Bottom tab labelled History hosts Route.ContinueWatching.
+    fun detail_tvSeasonSelectionAndOfflineErrorRetry() {
+        seedBrowseTvDiskCache()
+        installOfflineTransport()
+        val device = launchApp()
+
+        // Offline detail fetch fails honestly with ErrorState + Retry.
+        clickText(device, SERIES_TAB)
+        clickTextContains(device, TV_STARLIGHT_TITLE)
+        waitText(device, DETAIL_FAILED)
+        waitText(device, RETRY_BUTTON)
+
+        // Switch to deterministic catalog transport and Retry -> TV detail loads.
+        installCatalogAndAddonTransport()
+        clickText(device, RETRY_BUTTON)
+        waitText(device, TV_STARLIGHT_TITLE)
+        scrollToText(device, SEASON_1_LABEL)
+        scrollToTextContains(device, "E1 · Pilot")
+        scrollToTextContains(device, "E2 · Orbit")
+
+        // Switch to Season 0 (Specials) via SeasonDropdown -> Specials episode loads.
+        clickCenter(device, scrollUpToText(device, SEASON_1_LABEL))
+        clickText(device, SPECIALS_LABEL)
+        scrollToTextContains(device, "E1 · Making Of")
+        assertEquals(packageName(), device.currentPackageName)
+    }
+
+    @Test
+    fun history_seededContinueWatching_opensWatchZeroAddonPanelAndReturns() {
+        seedContinueWatching(title = MOVIE_RESUME_TITLE)
+        installOfflineTransport()
+        val device = launchApp()
+
         clickText(device, HISTORY_TAB)
         waitText(device, CONTINUE_WATCHING_TITLE)
-        assertNotNull(
-            "continue-watching empty state never appeared",
-            device.wait(Until.findObject(By.text(NOTHING_IN_PROGRESS)), TIMEOUT_MS),
-        )
-        // Seeding a resume entry needs real playback progress in Room; no
-        // public intent/preference seam constructs one from androidTest.
+        clickTextContains(device, MOVIE_RESUME_TITLE)
+
+        // Zero addons installed -> WatchScreen shows WatchNoAddonsPanel.
+        waitText(device, WATCH_NO_ADDONS_TITLE)
+        waitText(device, WATCH_NO_ADDONS_BODY)
+        waitText(device, OPEN_ADDON_MANAGER)
+        clickText(device, BACK_BUTTON)
+
+        waitText(device, CONTINUE_WATCHING_TITLE)
+        waitTextContains(device, MOVIE_RESUME_TITLE)
         assertEquals(packageName(), device.currentPackageName)
-    }
-
-    // -- Launch + UiAutomator helpers (pattern copied from CoreJourneyTest) --
-
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val pkg = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, pkg)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(pkg)
-        assertNotNull("no launcher intent for $pkg", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(GATE_TITLE)), GATE_MS),
-        )
-        waitText(device, MOVIES_TAB)
-        return device
-    }
-
-    private fun fillFirstField(device: UiDevice, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
-        assertNotNull("no edit field appeared", fields)
-        assertTrue("no edit field appeared", fields!!.isNotEmpty())
-        fields.first().click()
-        fields.first().setText(value)
-        Thread.sleep(400)
-    }
-
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", obj)
-        return obj!!
-    }
-
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (text in texts) {
-                if (device.findObject(By.textContains(text)) != null) return text
-            }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-
-    private fun clickText(device: UiDevice, text: String) {
-        val obj = waitText(device, text)
-        val clickable = device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-            SHORT_MS,
-        )
-        if (clickable != null) clickable.click() else clickCenter(device, obj)
-        Thread.sleep(600)
-    }
-
-    private fun clickDesc(device: UiDevice, desc: String) {
-        val obj = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
-        assertNotNull("never appeared (desc): $desc", obj)
-        clickCenter(device, obj!!)
-    }
-
-    private fun clickCenter(device: UiDevice, obj: UiObject2) {
-        val bounds = obj.visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
-        Thread.sleep(600)
-    }
-
-    private fun grantAll(uiAutomation: UiAutomation, packageManager: PackageManager, pkg: String) {
-        val info = try {
-            packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $pkg $permission").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(pkg)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
     }
 
     private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val SHORT_MS = 5_000L
-        const val GATE_MS = 5_000L
-        const val EDIT_TEXT_CLASS = "android.widget.EditText"
-        const val GATE_TITLE = "Grant Required Permissions"
-        const val MOVIES_TAB = "Movies"
-        const val LISTS_TAB = "Lists"
-        const val HISTORY_TAB = "History"
-        const val EMPTY_BROWSE = "Nothing here yet."
-        const val DETAIL_FAILED = "Detail failed to load"
-        const val NO_LISTS = "No lists yet."
-        const val NEW_LIST_LABEL = "New list"
-        const val LIST_NAME = "Gap List"
-        const val ADD_BUTTON = "Add"
-        const val EMPTY_LIST_HINT = "Add titles from any detail page."
-        const val ADDONS_DESC = "Stream addons"
+        const val ADD_TO_WATCHLIST = "Add to watchlist"
+        const val REMOVE_FROM_WATCHLIST = "Remove from watchlist"
+        const val PLAY_BUTTON = "Play"
+        const val BACK_BUTTON = "Back"
+        const val RETRY_BUTTON = "Retry"
+        const val WATCH_NO_ADDONS_TITLE = "No stream addons installed"
+        const val WATCH_NO_ADDONS_BODY = "Add one to watch this title."
+        const val NO_ADDONS_YET = "No stream addons installed."
+        const val OPEN_ADDON_MANAGER = "Open addon manager"
         const val ADDONS_TITLE = "Stream addons"
-        const val NO_ADDONS = "No stream addons installed."
-        const val ADD_ADDON = "Add addon"
-        const val ADD_ADDON_TITLE = "Add stream addon"
-        const val INVALID_URL = "not-a-url"
-        const val VALID_FORMAT_URL = "https://example.com/manifest.json"
+        const val MORE_LIKE_THIS = "More like this"
+        const val NOTES_HEADING = "Notes"
+        const val ADD_A_NOTE = "Add a note"
+        const val SAVE_NOTE = "Save note"
+        const val NOTE_BODY = "Stunning soundtrack"
+        const val DETAIL_FAILED = "Detail failed to load"
+        const val SEASON_1_LABEL = "Season 1 · 2 episodes"
+        const val SPECIALS_LABEL = "Specials · 1 episodes"
         const val CONTINUE_WATCHING_TITLE = "Continue watching"
-        const val NOTHING_IN_PROGRESS = "Nothing in progress yet."
-        val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }

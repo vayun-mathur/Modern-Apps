@@ -1,205 +1,210 @@
 package com.vayunmathur.uniflix.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.APP_NAME
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.HOME_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.LISTS_TAB
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_NEBULA_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.MOVIE_ORBITAL_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.PERSON_NEBULA_NAME
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.SEARCH_DESC
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.TV_NEBULA_TITLE
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clearTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickCenter
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickDesc
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickTextContains
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.fillFieldForLabel
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.fillFirstField
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.installCatalogAndAddonTransport
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.launchApp
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedHomeDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitDesc
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitGone
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitTextContains
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Comprehensive effect e2e for Uniflix.
- *
- * Real UI (verified in src/main): Home search icon content-desc "Search"
- * (library string), SearchScreen scaffold search field is the top bar,
- * empty result EmptyState title "Nothing here yet." (R.string.no_results)
- * with message "No results for <query>"; Addons via content-desc
- * "Stream addons", empty "No stream addons installed.", Add dialog
- * "Add stream addon" with label "Addon URL" — an insecure http URL is
- * rejected as InsecureUrl ("Refusing non-HTTPS addon URL: …") via the
- * messenger, so the addon list must stay empty; Lists bottom tab "Lists",
- * create field label "New list" + "Add" button, empty "No lists yet.",
- * created list name appears as a heading, delete via content-desc
- * "Delete <name>" (fixed deterministic fixture names below).
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Comprehensive effect E2E for Search and User Lists:
+ * - Search: empty-match query state, matching movie/series results with
+ *   `person` records filtered out, clearing the query, opening Detail from a
+ *   search hit, and returning with the saved query preserved.
+ * - User lists: create list, cancel & confirm rename, add title to an existing
+ *   list and create-and-add a new list from Detail's `AddToListPickerDialog`,
+ *   open Detail from a list item, remove an item from a list, and delete lists
+ *   back to the empty state.
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
+    @Before
+    fun setUp() {
+        resetState()
+    }
 
-    @Test
-    fun search_noMatchQuery_showsEmptyStateEffect() {
-        val device = launchApp()
-        waitText(device, "Movies")
-        clickDesc(device, "Search")
-        // Scaffold search field renders as the top app bar (an EditText).
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("search field never appeared", fields)
-        assertTrue(fields!!.isNotEmpty())
-        fields.first().click()
-        fields.first().setText(SEARCH_QUERY)
-        Thread.sleep(1_500)
-        // Effect: initial grid state is replaced by the empty-results state.
-        val state = waitAny(device, "Nothing here yet.", "No results for \"$SEARCH_QUERY\"")
-        assertTrue(state.isNotEmpty())
-        device.pressBack()
-        assertEquals(packageName(), device.currentPackageName)
+    @After
+    fun tearDown() {
+        clearTransport()
     }
 
     @Test
-    fun addAddon_invalidInsecureUrl_rejectedAndListStaysEmpty() {
+    fun search_emptyMatchResultsPersonFilteringClearAndOpenDetail() {
+        installCatalogAndAddonTransport()
         val device = launchApp()
-        waitText(device, "Movies")
-        clickDesc(device, "Stream addons")
-        waitAny(device, "No stream addons installed.", "Stream addons")
-        clickText(device, "Add addon")
-        waitText(device, "Add stream addon")
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("addon URL field never appeared", fields)
-        assertTrue(fields!!.isNotEmpty())
-        fields.first().click()
-        fields.first().setText("http://example.com/manifest.json")
-        Thread.sleep(400)
-        clickText(device, "Add")
-        Thread.sleep(2_000)
-        // Effect: rejection (messenger) and/or we are back on an empty manager.
-        // The invalid addon must NOT appear as an installed row.
+
+        clickDesc(device, SEARCH_DESC)
+
+        // 1. No-match query surfaces EmptyState echoing the query.
+        fillFirstField(device, NO_MATCH_QUERY)
+        waitText(device, NO_RESULTS)
+        waitText(device, "No results for \"$NO_MATCH_QUERY\"")
+
+        // 2. Matching query shows movie + TV results and drops `person` items.
+        fillFirstField(device, MATCH_QUERY)
+        waitTextContains(device, MOVIE_NEBULA_TITLE)
+        waitTextContains(device, TV_NEBULA_TITLE)
         assertNull(
-            "insecure addon was installed instead of rejected",
-            device.findObject(By.textContains("example.com")),
+            "person results must be dropped at decode",
+            device.findObject(By.textContains(PERSON_NEBULA_NAME)),
         )
-        val backOnManager = device.wait(Until.findObject(By.text("No stream addons installed.")), TIMEOUT_MS)
-            ?: device.findObject(By.textContains("Refusing non-HTTPS"))
-            ?: device.findObject(By.text("Stream addons"))
-        assertNotNull("invalid addon rejection produced no honest state", backOnManager)
+
+        // 3. Clearing the query clears results without showing empty-match text.
+        fillFirstField(device, "")
+        waitGone(device, By.textContains(MOVIE_NEBULA_TITLE), MOVIE_NEBULA_TITLE)
+        assertNull(device.findObject(By.text(NO_RESULTS)))
+
+        // 4. Re-query, tap movie result -> opens Detail; Back returns to Search, then Home.
+        fillFirstField(device, MATCH_QUERY)
+        clickTextContains(device, MOVIE_NEBULA_TITLE)
+        waitText(device, MOVIE_NEBULA_TITLE)
+        waitText(device, "Year: 2025")
+        waitText(device, "Runtime: 124 min")
+
+        device.pressBack()
+        waitTextContains(device, MOVIE_NEBULA_TITLE)
+
+        device.pressBack()
+        waitText(device, APP_NAME)
         assertEquals(packageName(), device.currentPackageName)
     }
 
     @Test
-    fun lists_createFixedList_appearsAndIsDeleted() {
+    fun lists_createRenameAddItemFromDetailRemoveItemAndDelete() {
+        seedHomeDiskCache()
+        installCatalogAndAddonTransport()
         val device = launchApp()
-        waitText(device, "Movies")
-        clickText(device, "Lists")
-        waitAny(device, "No lists yet.", "New list", "Lists")
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("new-list field never appeared", fields)
-        assertTrue(fields!!.isNotEmpty())
-        fields.first().click()
-        fields.first().setText(LIST_NAME)
-        Thread.sleep(400)
-        // The create button is enabled only with a non-blank name (effect gate).
-        val add = waitText(device, "Add")
-        assertTrue("Add must be enabled for a non-blank list name", add.isEnabled)
-        val b = add.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(1_000)
-        // Effect: the fixed-name list now appears, replacing the empty state.
-        assertNotNull(
-            "created list did not appear in Lists UI",
-            device.wait(Until.findObject(By.text(LIST_NAME)), TIMEOUT_MS),
+
+        // 1. Empty state on Lists tab.
+        clickText(device, LISTS_TAB)
+        waitText(device, NO_LISTS)
+        val initialAdd = waitText(device, ADD_BUTTON)
+        assertFalse("Add must be disabled when list name is blank", initialAdd.isEnabled)
+
+        // 2. Create a new list.
+        fillFieldForLabel(device, NEW_LIST_LABEL, LIST_INITIAL_NAME)
+        val enabledAdd = waitText(device, ADD_BUTTON)
+        assertTrue("Add must be enabled for a non-blank list name", enabledAdd.isEnabled)
+        clickCenter(device, enabledAdd)
+        waitText(device, LIST_INITIAL_NAME)
+        waitText(device, EMPTY_LIST_HINT)
+        assertNull(device.findObject(By.text(NO_LISTS)))
+
+        // 3. Rename: first cancel (keeps original name), then confirm rename.
+        clickDesc(device, "Rename $LIST_INITIAL_NAME")
+        waitText(device, RENAME_BUTTON)
+        clickText(device, CANCEL_BUTTON)
+        waitText(device, LIST_INITIAL_NAME)
+
+        clickDesc(device, "Rename $LIST_INITIAL_NAME")
+        fillFieldForLabel(device, LIST_NAME_LABEL, LIST_RENAMED)
+        val confirmRename = waitText(device, RENAME_BUTTON)
+        assertTrue("Rename must be enabled for a non-blank name", confirmRename.isEnabled)
+        clickCenter(device, confirmRename)
+        waitText(device, LIST_RENAMED)
+        waitGone(device, By.text(LIST_INITIAL_NAME), LIST_INITIAL_NAME)
+
+        // 4. Open a title Detail from Home and file it into both an existing list
+        //    and a brand-new list via AddToListPickerDialog.
+        clickText(device, HOME_TAB)
+        clickTextContains(device, MOVIE_ORBITAL_TITLE)
+        waitText(device, MOVIE_ORBITAL_TITLE)
+        scrollToText(device, ADD_TO_LIST)
+        clickText(device, ADD_TO_LIST)
+        waitText(device, CREATE_AND_ADD)
+        assertFalse(
+            "Create and add must be disabled while new list name is blank",
+            waitText(device, CREATE_AND_ADD).isEnabled,
         )
-        assertNull(device.findObject(By.text("No lists yet.")))
-        // Cleanup: delete via its content-desc if present (no confirmation UI
-        // in ListsContent — delete is immediate).
-        val delete = device.findObject(By.desc("Delete $LIST_NAME"))
-        if (delete != null) {
-            delete.click()
-            Thread.sleep(1_000)
-            assertNull(
-                "deleted list still visible",
-                device.findObject(By.text(LIST_NAME)),
-            )
-        }
+        // Add to the existing renamed list.
+        clickText(device, LIST_RENAMED)
+        waitGone(device, By.text(CREATE_AND_ADD), CREATE_AND_ADD)
+
+        // Create a second list with the title filed in one step.
+        clickText(device, ADD_TO_LIST)
+        fillFieldForLabel(device, NEW_LIST_NAME_LABEL, LIST_CREATED_FROM_DETAIL)
+        val createAndAdd = waitText(device, CREATE_AND_ADD)
+        assertTrue("Create and add must be enabled for a non-blank name", createAndAdd.isEnabled)
+        clickCenter(device, createAndAdd)
+        waitGone(device, By.text(CREATE_AND_ADD), CREATE_AND_ADD)
+
+        // 5. Return to Lists tab: both lists show the filed title.
+        device.pressBack()
+        waitText(device, APP_NAME)
+        clickText(device, LISTS_TAB)
+        waitText(device, LIST_RENAMED)
+        waitText(device, LIST_CREATED_FROM_DETAIL)
+        waitText(device, MOVIE_ORBITAL_TITLE)
+        assertNull(
+            "empty list hint must not show when both lists have an item",
+            device.findObject(By.text(EMPTY_LIST_HINT)),
+        )
+
+        // 6. Tapping a list item opens its Detail, and Back returns to Lists.
+        clickText(device, MOVIE_ORBITAL_TITLE)
+        waitText(device, "Year: 2024")
+        device.pressBack()
+        waitText(device, LIST_RENAMED)
+
+        // 7. Remove the title from the first list -> empty-list hint returns.
+        clickCenter(device, waitDesc(device, "Remove $MOVIE_ORBITAL_TITLE"))
+        waitText(device, EMPTY_LIST_HINT)
+
+        // 8. Delete both lists -> Lists returns to its empty state.
+        clickDesc(device, "Delete $LIST_RENAMED")
+        waitGone(device, By.text(LIST_RENAMED), LIST_RENAMED)
+        clickDesc(device, "Delete $LIST_CREATED_FROM_DETAIL")
+        waitGone(device, By.text(LIST_CREATED_FROM_DETAIL), LIST_CREATED_FROM_DETAIL)
+        waitText(device, NO_LISTS)
         assertEquals(packageName(), device.currentPackageName)
-    }
-
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launchApp(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val ctx = instrumentation.targetContext
-        val pkg = ctx.packageName
-        grantAll(instrumentation.uiAutomation, ctx.packageManager, pkg)
-        val intent = ctx.packageManager.getLaunchIntentForPackage(pkg)
-        assertNotNull("no launcher intent for $pkg", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-        return device
-    }
-
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o)
-        return o!!
-    }
-
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-
-    private fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(600)
-    }
-
-    private fun clickDesc(device: UiDevice, desc: String) {
-        val o = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
-        assertNotNull("never appeared (desc): $desc", o)
-        o!!.click()
-        Thread.sleep(600)
-    }
-
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-        for (c in SPECIAL) {
-            try {
-                ua.executeShellCommand(c.format(pkg)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
     }
 
     private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val SEARCH_QUERY = "zzxqyComprehensiveEffectNoMatch"
-        const val LIST_NAME = "ComprehensiveEffectList"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        const val NO_MATCH_QUERY = "zzxqyNoMatchQuery"
+        const val MATCH_QUERY = "Nebula"
+        const val NO_RESULTS = "Nothing here yet."
+        const val NO_LISTS = "No lists yet."
+        const val NEW_LIST_LABEL = "New list"
+        const val LIST_NAME_LABEL = "List name"
+        const val NEW_LIST_NAME_LABEL = "New list name"
+        const val ADD_BUTTON = "Add"
+        const val RENAME_BUTTON = "Rename"
+        const val CANCEL_BUTTON = "Cancel"
+        const val EMPTY_LIST_HINT = "Add titles from any detail page."
+        const val ADD_TO_LIST = "Add to list"
+        const val CREATE_AND_ADD = "Create and add"
+        const val LIST_INITIAL_NAME = "Weekend Queue"
+        const val LIST_RENAMED = "Sci-Fi Classics"
+        const val LIST_CREATED_FROM_DETAIL = "Director Cuts"
     }
 }
