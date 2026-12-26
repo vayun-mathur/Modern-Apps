@@ -17,12 +17,12 @@ import androidx.test.uiautomator.Until
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
 import com.vayunmathur.music.platform.PlaybackManager
-import java.io.ByteArrayOutputStream
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 /**
  * Shared deterministic harness for `:music` instrumented UI E2E tests.
@@ -32,7 +32,6 @@ import org.junit.Assert.assertTrue
  * for all wait deadlines.
  */
 internal object MusicE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 20_000L
     const val LIBRARY_TIMEOUT_MS = 60_000L
     const val GATE_TIMEOUT_MS = 5_000L
@@ -96,10 +95,11 @@ internal object MusicE2eHarness {
 
     private const val FIXTURE_RELATIVE_ROOT = "Music/E2eMusic"
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     fun audioPermission(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -121,11 +121,12 @@ internal object MusicE2eHarness {
     fun grantAllRequestedPermissions(instrumentation: Instrumentation) {
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
-        val info = try {
-            targetContext.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                targetContext.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         val uiAutomation = instrumentation.uiAutomation
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
@@ -156,7 +157,10 @@ internal object MusicE2eHarness {
         targetContext.startActivity(intent)
     }
 
-    fun launchGranted(instrumentation: Instrumentation, device: UiDevice) {
+    fun launchGranted(
+        instrumentation: Instrumentation,
+        device: UiDevice,
+    ) {
         grantAllRequestedPermissions(instrumentation)
         launchRaw(instrumentation)
         assertNull(
@@ -180,17 +184,18 @@ internal object MusicE2eHarness {
         frameCount: Int = DEFAULT_FRAME_COUNT,
     ): Uri {
         val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, "$title.mp3")
-            put(MediaStore.Audio.Media.TITLE, title)
-            put(MediaStore.Audio.Media.ARTIST, artist)
-            put(MediaStore.Audio.Media.ALBUM, album)
-            put(MediaStore.Audio.Media.TRACK, trackNumber)
-            put(MediaStore.Audio.Media.YEAR, year)
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "$FIXTURE_RELATIVE_ROOT/$subdir")
-            put(MediaStore.Audio.Media.IS_PENDING, 1)
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, "$title.mp3")
+                put(MediaStore.Audio.Media.TITLE, title)
+                put(MediaStore.Audio.Media.ARTIST, artist)
+                put(MediaStore.Audio.Media.ALBUM, album)
+                put(MediaStore.Audio.Media.TRACK, trackNumber)
+                put(MediaStore.Audio.Media.YEAR, year)
+                put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+                put(MediaStore.Audio.Media.RELATIVE_PATH, "$FIXTURE_RELATIVE_ROOT/$subdir")
+                put(MediaStore.Audio.Media.IS_PENDING, 1)
+            }
         val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
         assertNotNull("MediaStore audio insert must succeed for $title", uri)
         resolver.openOutputStream(uri!!)!!.use { stream ->
@@ -220,7 +225,11 @@ internal object MusicE2eHarness {
     ): ByteArray {
         val out = ByteArrayOutputStream()
         val tagOut = ByteArrayOutputStream()
-        fun collect(id: String, text: String) {
+
+        fun collect(
+            id: String,
+            text: String,
+        ) {
             val payload = byteArrayOf(3) + text.toByteArray(Charsets.UTF_8)
             tagOut.write(id.toByteArray(Charsets.US_ASCII))
             repeat(4) { tagOut.write(payload.size ushr (24 - 8 * it)) }
@@ -248,22 +257,30 @@ internal object MusicE2eHarness {
         return out.toByteArray()
     }
 
-    fun awaitLibraryTracks(context: Context, vararg titles: String) {
+    fun awaitLibraryTracks(
+        context: Context,
+        vararg titles: String,
+    ) {
         val repo = MusicRepository.get(context)
-        val found = pollUntil(LIBRARY_TIMEOUT_MS) {
-            val songs = runBlocking {
-                repo.refresh()
-                repo.getAllMusic()
+        val found =
+            pollUntil(LIBRARY_TIMEOUT_MS) {
+                val songs =
+                    runBlocking {
+                        repo.refresh()
+                        repo.getAllMusic()
+                    }
+                titles.all { title -> songs.any { it.title == title } }
             }
-            titles.all { title -> songs.any { it.title == title } }
-        }
         assertTrue(
             "seeded tracks never appeared in the music library: ${titles.toList()}",
             found,
         )
     }
 
-    fun cleanupTracks(context: Context, uris: MutableList<Uri>) {
+    fun cleanupTracks(
+        context: Context,
+        uris: MutableList<Uri>,
+    ) {
         for (uri in uris) {
             runCatching { context.contentResolver.delete(uri, null, null) }
         }
@@ -288,7 +305,10 @@ internal object MusicE2eHarness {
         }
     }
 
-    fun deletePlaylistsByName(context: Context, vararg names: String) {
+    fun deletePlaylistsByName(
+        context: Context,
+        vararg names: String,
+    ) {
         val target = names.toSet()
         runBlocking {
             val repo = MusicRepository.get(context)
@@ -309,7 +329,10 @@ internal object MusicE2eHarness {
         }
     }
 
-    fun pollUntil(timeoutMs: Long = CONTENT_TIMEOUT_MS, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
             if (condition()) return true

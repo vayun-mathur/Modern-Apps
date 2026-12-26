@@ -6,6 +6,7 @@ import android.os.Binder
 import android.os.Looper
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -14,6 +15,7 @@ import com.vayunmathur.music.FakeMediaProvider
 import com.vayunmathur.music.Navigation
 import com.vayunmathur.music.R
 import com.vayunmathur.music.data.MusicRepository
+import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TestMusicRepository
 import com.vayunmathur.music.platform.MusicViewModel
 import com.vayunmathur.music.platform.PlaybackManager
@@ -97,6 +99,37 @@ class NavigationHostTest {
         assertTrue(
             composeRule.onAllNodesWithText("Alpha Song").fetchSemanticsNodes().isNotEmpty(),
             "returning home must show the library again",
+        )
+    }
+
+    @Test fun deletingPlaylistFromDetailReturnsToPlaylistsTabWithoutEmptyingBackStack() {
+        val playlistId = runBlocking { repo.upsertPlaylist(Playlist(name = "Road Trip")) }
+        composeRule.setContent { Navigation(vm()) }
+        awaitText("Alpha Song")
+
+        // Open Playlists tab -> PlaylistDetail -> DeletePlaylistDialog -> Confirm.
+        composeRule.onNodeWithText(app.getString(R.string.nav_playlists)).performClick()
+        awaitText("Road Trip")
+        composeRule.onNodeWithText("Road Trip").performClick()
+        awaitText(app.getString(R.string.label_playlist))
+
+        composeRule.onNodeWithContentDescription(app.getString(R.string.dialog_delete_playlist)).performClick()
+        awaitText(app.getString(R.string.delete))
+        composeRule.onNodeWithText(app.getString(R.string.delete)).performClick()
+
+        // ConfirmDialog calls onDismiss() before onConfirm(); NavDisplay must stay
+        // non-empty on Route.Playlists rather than throwing on an empty back stack.
+        awaitText(app.getString(R.string.empty_playlists_title))
+        val deadline = System.currentTimeMillis() + 5_000
+        while (
+            System.currentTimeMillis() < deadline &&
+            runBlocking { repo.getAllPlaylists().any { it.id == playlistId } }
+        ) {
+            Thread.sleep(25)
+        }
+        assertTrue(
+            runBlocking { repo.getAllPlaylists().none { it.id == playlistId } },
+            "confirmed delete must remove the playlist from the repository",
         )
     }
 

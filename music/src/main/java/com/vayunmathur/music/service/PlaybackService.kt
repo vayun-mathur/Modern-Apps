@@ -179,19 +179,20 @@ class PlaybackService : MediaLibraryService() {
 
     @OptIn(UnstableApi::class)
     private inner class MediaSessionCallback : MediaLibrarySession.Callback {
-        override fun onConnect(
+        override fun onConnectAsync(
             session: MediaSession,
             controller: MediaSession.ControllerInfo,
-        ): MediaSession.ConnectionResult {
-            val base = super.onConnect(session, controller)
+        ): ListenableFuture<MediaSession.ConnectionResult> {
+            val base = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).build()
             val sessionCommands = base.availableSessionCommands.buildUpon()
                 .add(SessionCommand(ACTION_SHUFFLE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_REPEAT, Bundle.EMPTY))
                 .build()
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                 .setAvailableSessionCommands(sessionCommands)
                 .setAvailablePlayerCommands(base.availablePlayerCommands)
                 .build()
+            return Futures.immediateFuture(result)
         }
 
         // Handle the button clicks

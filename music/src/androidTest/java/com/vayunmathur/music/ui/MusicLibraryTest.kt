@@ -13,7 +13,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -27,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MusicLibraryTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -51,11 +49,12 @@ class MusicLibraryTest {
     @Test
     fun launch_emptyLibraryTabs_showEmptyStates() {
         MusicE2eHarness.clearAllPlaylists(targetContext)
-        val hasExternalAudio = runBlocking {
-            val repo = MusicRepository.get(targetContext)
-            repo.refresh()
-            repo.getAllMusic().isNotEmpty()
-        }
+        val hasExternalAudio =
+            runBlocking {
+                val repo = MusicRepository.get(targetContext)
+                repo.refresh()
+                repo.getAllMusic().isNotEmpty()
+            }
 
         MusicE2eHarness.launchGranted(instrumentation, device)
 
@@ -118,22 +117,24 @@ class MusicLibraryTest {
 
     @Test
     fun seededLibrary_tabsDetailsAndPlayShuffle_workEndToEnd() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_ALPHA,
-            artist = ARTIST_ALPHA,
-            album = ALBUM_ALPHA,
-            trackNumber = 1,
-            subdir = "Library",
-        )
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_BETA,
-            artist = ARTIST_BETA,
-            album = ALBUM_BETA,
-            trackNumber = 1,
-            subdir = "Library",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_ALPHA,
+                artist = ARTIST_ALPHA,
+                album = ALBUM_ALPHA,
+                trackNumber = 1,
+                subdir = "Library",
+            )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_BETA,
+                artist = ARTIST_BETA,
+                album = ALBUM_BETA,
+                trackNumber = 1,
+                subdir = "Library",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, TRACK_ALPHA, TRACK_BETA)
 
         MusicE2eHarness.launchGranted(instrumentation, device)
@@ -148,10 +149,11 @@ class MusicLibraryTest {
             "second seeded track missing from Home tab",
             device.wait(Until.findObject(By.text(TRACK_BETA)), TIMEOUT),
         )
-        val shuffleAllFab = device.wait(
-            Until.findObject(By.descContains(MusicE2eHarness.SHUFFLE_ALL_DESC)),
-            TIMEOUT,
-        )
+        val shuffleAllFab =
+            device.wait(
+                Until.findObject(By.descContains(MusicE2eHarness.SHUFFLE_ALL_DESC)),
+                TIMEOUT,
+            )
         assertNotNull("Shuffle-all FAB missing on Home tab", shuffleAllFab)
         shuffleAllFab!!.click()
         assertTrue(
@@ -209,14 +211,30 @@ class MusicLibraryTest {
         requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.BACK_DESC)), TIMEOUT)) {
             "Back button missing on ArtistDetail"
         }.click()
+        assertTrue(
+            "ArtistDetail did not close after Back",
+            device.wait(Until.gone(By.text(MusicE2eHarness.LABEL_ARTIST)), TIMEOUT),
+        )
+        assertNotNull(
+            "AlbumDetail did not return after ArtistDetail Back",
+            device.wait(Until.findObject(By.text(MusicE2eHarness.LABEL_ALBUM)), TIMEOUT),
+        )
         requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.BACK_DESC)), TIMEOUT)) {
             "Back button missing on AlbumDetail"
         }.click()
+        assertTrue(
+            "AlbumDetail did not close after Back",
+            device.wait(Until.gone(By.text(MusicE2eHarness.LABEL_ALBUM)), TIMEOUT),
+        )
 
         // Artists tab -> ArtistDetailScreen -> Play and Album link.
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.ARTISTS_TAB)), TIMEOUT)) {
             "Artists tab missing"
         }.click()
+        assertTrue(
+            "Albums tab did not transition away after tapping Artists tab",
+            device.wait(Until.gone(By.text(ALBUM_ALPHA)), TIMEOUT),
+        )
         val artistRow = device.wait(Until.findObject(By.text(ARTIST_BETA)), TIMEOUT)
         assertNotNull("seeded artist missing from Artists tab", artistRow)
         artistRow!!.click()
@@ -252,22 +270,24 @@ class MusicLibraryTest {
 
     @Test
     fun search_acrossAllFourTabs_filtersAndClears() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_ALPHA,
-            artist = ARTIST_ALPHA,
-            album = ALBUM_ALPHA,
-            trackNumber = 1,
-            subdir = "Search",
-        )
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_BETA,
-            artist = ARTIST_BETA,
-            album = ALBUM_BETA,
-            trackNumber = 1,
-            subdir = "Search",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_ALPHA,
+                artist = ARTIST_ALPHA,
+                album = ALBUM_ALPHA,
+                trackNumber = 1,
+                subdir = "Search",
+            )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_BETA,
+                artist = ARTIST_BETA,
+                album = ALBUM_BETA,
+                trackNumber = 1,
+                subdir = "Search",
+            )
         runBlocking {
             val repo = MusicRepository.get(targetContext)
             repo.upsertPlaylist(Playlist(name = PLAYLIST_ALPHA))
@@ -301,7 +321,11 @@ class MusicLibraryTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun assertSearchFiltersAndClears(query: String, expected: String, hidden: String) {
+    private fun assertSearchFiltersAndClears(
+        query: String,
+        expected: String,
+        hidden: String,
+    ) {
         assertNotNull(
             "$expected must be visible before searching",
             device.wait(Until.findObject(By.text(expected)), TIMEOUT),
@@ -313,15 +337,18 @@ class MusicLibraryTest {
 
         val field = device.wait(Until.findObject(By.clazz(MusicE2eHarness.EDIT_TEXT_CLASS)), TIMEOUT)
         assertNotNull("search EditText missing", field)
-        field!!.text = query
+        field!!.click()
+        val focusedField = device.wait(Until.findObject(By.clazz(MusicE2eHarness.EDIT_TEXT_CLASS)), TIMEOUT)
+        assertNotNull("search EditText missing after focus", focusedField)
+        focusedField!!.text = query
 
+        assertTrue(
+            "$hidden should be filtered out for query '$query'",
+            device.wait(Until.gone(By.text(hidden)), TIMEOUT),
+        )
         assertNotNull(
             "$expected must remain visible for query '$query'",
             device.wait(Until.findObject(By.text(expected)), TIMEOUT),
-        )
-        assertNull(
-            "$hidden should be filtered out for query '$query'",
-            device.wait(Until.findObject(By.text(hidden)), FILTER_ABSENT_TIMEOUT_MS),
         )
 
         val clearButton = device.wait(Until.findObject(By.desc(MusicE2eHarness.CLOSE_DESC)), TIMEOUT)
@@ -336,7 +363,6 @@ class MusicLibraryTest {
 
     private companion object {
         private const val TIMEOUT = MusicE2eHarness.CONTENT_TIMEOUT_MS
-        private const val FILTER_ABSENT_TIMEOUT_MS = 2_000L
         private const val TRACK_ALPHA = "AAA LibTrack Alpha"
         private const val TRACK_BETA = "AAA LibTrack Beta"
         private const val ALBUM_ALPHA = "AAA LibAlbum Alpha"

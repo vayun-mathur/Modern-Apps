@@ -15,7 +15,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -31,7 +30,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MusicPlaylistTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -83,7 +81,10 @@ class MusicPlaylistTest {
         )
         val createBtnDisabled = device.wait(Until.findObject(By.text(MusicE2eHarness.CREATE_BUTTON)), TIMEOUT)
         assertNotNull("Create button missing", createBtnDisabled)
-        assertFalse("Create button must be disabled when name is blank", createBtnDisabled!!.isEnabled)
+        assertFalse(
+            "Create button must be disabled when name is blank",
+            createBtnDisabled!!.parent?.isEnabled ?: createBtnDisabled.isEnabled,
+        )
 
         requireNotNull(device.wait(Until.findObject(By.clazz(MusicE2eHarness.EDIT_TEXT_CLASS)), TIMEOUT)) {
             "Create Playlist name field missing"
@@ -91,9 +92,9 @@ class MusicPlaylistTest {
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.CANCEL_BUTTON)), TIMEOUT)) {
             "Create Playlist Cancel button missing"
         }.click()
-        assertNull(
+        assertTrue(
             "Create Playlist dialog stayed open after Cancel",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.CREATE_DIALOG_TITLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.CREATE_DIALOG_TITLE)), TIMEOUT),
         )
         runBlocking {
             assertTrue(
@@ -133,9 +134,10 @@ class MusicPlaylistTest {
 
     @Test
     fun renameAndDeleteDialogs_cancelAndConfirm_updateUiAndRepository() {
-        val playlistId = runBlocking {
-            MusicRepository.get(targetContext).upsertPlaylist(Playlist(name = ORIGINAL_PLAYLIST))
-        }
+        val playlistId =
+            runBlocking {
+                MusicRepository.get(targetContext).upsertPlaylist(Playlist(name = ORIGINAL_PLAYLIST))
+            }
         assertTrue("seeded playlist id must be positive", playlistId > 0)
 
         MusicE2eHarness.launchGranted(instrumentation, device)
@@ -146,6 +148,10 @@ class MusicPlaylistTest {
         requireNotNull(device.wait(Until.findObject(By.text(ORIGINAL_PLAYLIST)), TIMEOUT)) {
             "seeded playlist missing from Playlists tab"
         }.click()
+        assertNotNull(
+            "PlaylistDetail never opened",
+            device.wait(Until.findObject(By.text(MusicE2eHarness.LABEL_PLAYLIST)), TIMEOUT),
+        )
 
         // Rename Cancel: title and repository remain unchanged.
         requireNotNull(device.wait(Until.findObject(By.text(ORIGINAL_PLAYLIST)), TIMEOUT)) {
@@ -161,9 +167,9 @@ class MusicPlaylistTest {
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.CANCEL_BUTTON)), TIMEOUT)) {
             "Rename Cancel button missing"
         }.click()
-        assertNull(
+        assertTrue(
             "Rename dialog stayed open after Cancel",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.RENAME_DIALOG_TITLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.RENAME_DIALOG_TITLE)), TIMEOUT),
         )
         assertNotNull(
             "original playlist title disappeared after Rename Cancel",
@@ -172,7 +178,9 @@ class MusicPlaylistTest {
         runBlocking {
             assertTrue(
                 "repository should still hold original name after Cancel",
-                MusicRepository.get(targetContext).getAllPlaylists()
+                MusicRepository
+                    .get(targetContext)
+                    .getAllPlaylists()
                     .any { it.id == playlistId && it.name == ORIGINAL_PLAYLIST },
             )
         }
@@ -195,7 +203,9 @@ class MusicPlaylistTest {
             "repository never persisted renamed playlist",
             MusicE2eHarness.pollUntil {
                 runBlocking {
-                    MusicRepository.get(targetContext).getAllPlaylists()
+                    MusicRepository
+                        .get(targetContext)
+                        .getAllPlaylists()
                         .any { it.id == playlistId && it.name == RENAMED_PLAYLIST }
                 }
             },
@@ -216,9 +226,9 @@ class MusicPlaylistTest {
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.CANCEL_BUTTON)), TIMEOUT)) {
             "Delete Cancel button missing"
         }.click()
-        assertNull(
+        assertTrue(
             "Delete dialog stayed open after Cancel",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.DELETE_DIALOG_TITLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.DELETE_DIALOG_TITLE)), TIMEOUT),
         )
         assertNotNull(
             "PlaylistDetail left screen after Delete Cancel",
@@ -249,21 +259,28 @@ class MusicPlaylistTest {
 
     @Test
     fun addAndRemoveTracks_throughDialogsAndDetail_updatesUiAndRepository() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_FOR_PLAYLIST,
-            artist = "AAA Playlist Artist",
-            album = "AAA Playlist Album",
-            trackNumber = 1,
-            subdir = "Playlist",
-        )
-        val targetPlaylistId = runBlocking {
-            MusicRepository.get(targetContext).upsertPlaylist(Playlist(name = TARGET_PLAYLIST))
-        }
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_FOR_PLAYLIST,
+                artist = "AAA Playlist Artist",
+                album = "AAA Playlist Album",
+                trackNumber = 1,
+                subdir = "Playlist",
+            )
+        val targetPlaylistId =
+            runBlocking {
+                MusicRepository.get(targetContext).upsertPlaylist(Playlist(name = TARGET_PLAYLIST))
+            }
         MusicE2eHarness.awaitLibraryTracks(targetContext, TRACK_FOR_PLAYLIST)
-        val trackId = runBlocking {
-            MusicRepository.get(targetContext).getAllMusic().first { it.title == TRACK_FOR_PLAYLIST }.id
-        }
+        val trackId =
+            runBlocking {
+                MusicRepository
+                    .get(targetContext)
+                    .getAllMusic()
+                    .first { it.title == TRACK_FOR_PLAYLIST }
+                    .id
+            }
 
         MusicE2eHarness.launchGranted(instrumentation, device)
         val playback = PlaybackManager.getInstance(targetContext)
@@ -282,10 +299,11 @@ class MusicPlaylistTest {
         )
 
         // AddToPlaylistDialog Cancel: select a playlist, tap Cancel, verify no membership saved.
-        val addButtons = device.wait(
-            Until.findObjects(By.descContains(MusicE2eHarness.ADD_TO_PLAYLIST_DESC)),
-            TIMEOUT,
-        )
+        val addButtons =
+            device.wait(
+                Until.findObjects(By.descContains(MusicE2eHarness.ADD_TO_PLAYLIST_DESC)),
+                TIMEOUT,
+            )
         assertNotNull("Add to Playlist button missing on track row", addButtons)
         addButtons!!.first().click()
         assertNotNull(
@@ -298,24 +316,26 @@ class MusicPlaylistTest {
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.CANCEL_BUTTON)), TIMEOUT)) {
             "Cancel button missing in Add to Playlist dialog"
         }.click()
-        assertNull(
+        assertTrue(
             "Add to Playlist dialog stayed open after Cancel",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.ADD_TO_PLAYLIST_TITLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.ADD_TO_PLAYLIST_TITLE)), TIMEOUT),
         )
         runBlocking {
             assertTrue(
                 "track must not be added when Add to Playlist dialog is cancelled",
-                MusicRepository.get(targetContext)
+                MusicRepository
+                    .get(targetContext)
                     .getFromRight(targetPlaylistId, TYPE_MUSIC_PLAYLIST)
                     .isEmpty(),
             )
         }
 
         // AddToPlaylistDialog Confirm + inline New Playlist creation.
-        val addButtonsAgain = device.wait(
-            Until.findObjects(By.descContains(MusicE2eHarness.ADD_TO_PLAYLIST_DESC)),
-            TIMEOUT,
-        )
+        val addButtonsAgain =
+            device.wait(
+                Until.findObjects(By.descContains(MusicE2eHarness.ADD_TO_PLAYLIST_DESC)),
+                TIMEOUT,
+            )
         assertNotNull("Add to Playlist button missing on retry", addButtonsAgain)
         addButtonsAgain!!.first().click()
         assertNotNull(
@@ -343,8 +363,9 @@ class MusicPlaylistTest {
             MusicE2eHarness.pollUntil {
                 runBlocking {
                     val repo = MusicRepository.get(targetContext)
-                    val inlineId = repo.getAllPlaylists().firstOrNull { it.name == INLINE_PLAYLIST }?.id
-                        ?: return@runBlocking false
+                    val inlineId =
+                        repo.getAllPlaylists().firstOrNull { it.name == INLINE_PLAYLIST }?.id
+                            ?: return@runBlocking false
                     repo.getFromRight(targetPlaylistId, TYPE_MUSIC_PLAYLIST).contains(trackId) &&
                         repo.getFromRight(inlineId, TYPE_MUSIC_PLAYLIST).contains(trackId)
                 }
@@ -384,10 +405,11 @@ class MusicPlaylistTest {
             MusicE2eHarness.pollUntil { playback.shuffleMode.value },
         )
 
-        val removeBtn = device.wait(
-            Until.findObject(By.descContains(MusicE2eHarness.REMOVE_FROM_PLAYLIST_DESC)),
-            TIMEOUT,
-        )
+        val removeBtn =
+            device.wait(
+                Until.findObject(By.descContains(MusicE2eHarness.REMOVE_FROM_PLAYLIST_DESC)),
+                TIMEOUT,
+            )
         assertNotNull("Remove from playlist button missing on track row", removeBtn)
         removeBtn!!.click()
 
@@ -399,7 +421,8 @@ class MusicPlaylistTest {
             "track removal never persisted in repository",
             MusicE2eHarness.pollUntil {
                 runBlocking {
-                    MusicRepository.get(targetContext)
+                    MusicRepository
+                        .get(targetContext)
                         .getFromRight(targetPlaylistId, TYPE_MUSIC_PLAYLIST)
                         .isEmpty()
                 }
@@ -410,7 +433,6 @@ class MusicPlaylistTest {
 
     private companion object {
         private const val TIMEOUT = MusicE2eHarness.CONTENT_TIMEOUT_MS
-        private const val ABSENT_TIMEOUT_MS = 2_000L
         private const val CANCELLED_PLAYLIST = "AAA Playlist Cancelled"
         private const val CREATED_PLAYLIST = "AAA Playlist Created"
         private const val ORIGINAL_PLAYLIST = "AAA Playlist Original"

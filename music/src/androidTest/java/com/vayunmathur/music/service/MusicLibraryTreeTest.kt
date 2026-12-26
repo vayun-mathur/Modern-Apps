@@ -17,7 +17,6 @@ import org.junit.Test
  * playlist tables whose native library cannot load under Robolectric.
  */
 class MusicLibraryTreeTest {
-
     private val context: Context
         get() = InstrumentationRegistry.getInstrumentation().targetContext
 

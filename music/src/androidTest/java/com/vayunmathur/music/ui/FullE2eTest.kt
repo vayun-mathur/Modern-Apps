@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsLibrary() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

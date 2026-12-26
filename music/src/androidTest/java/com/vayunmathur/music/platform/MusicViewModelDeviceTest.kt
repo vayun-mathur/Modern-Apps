@@ -6,19 +6,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * ViewModel playlist actions on device, where the SQLCipher database can
  * actually open (its native library cannot load under Robolectric).
  */
 class MusicViewModelDeviceTest {
-
     private val app: Application
         get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
 

@@ -78,12 +78,26 @@ internal fun EntryProviderScope<Route>.registerMusicDialogEntries(
         DeletePlaylistDialogContent(
             name = route.name,
             onConfirm = {
+                // ConfirmDialog invokes onDismiss() before onConfirm(), which already
+                // popped Route.DeletePlaylistDialog; only pop the deleted detail route
+                // (never the root tab).
                 val toDelete = Playlist(route.playlistId, route.name)
-                backStack.pop()
-                backStack.pop()
+                if (
+                    backStack.backStack.size > 1 &&
+                    backStack.backStack.lastOrNull() == Route.PlaylistDetail(route.playlistId)
+                ) {
+                    backStack.pop()
+                }
                 musicViewModel.deletePlaylist(toDelete)
             },
-            onDismiss = { backStack.pop() },
+            onDismiss = {
+                if (
+                    backStack.backStack.size > 1 &&
+                    backStack.backStack.lastOrNull() is Route.DeletePlaylistDialog
+                ) {
+                    backStack.pop()
+                }
+            },
         )
     }
     entry<Route.RenamePlaylistDialog>(metadata = DialogPage()) { route ->

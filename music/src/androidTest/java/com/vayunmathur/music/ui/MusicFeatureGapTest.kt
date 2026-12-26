@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MusicFeatureGapTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -54,14 +53,15 @@ class MusicFeatureGapTest {
 
     @Test
     fun searchJourney_seededLibrary_findsTrack() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = SEARCH_TRACK,
-            artist = "AAA Gap Artist",
-            album = "AAA Gap Album",
-            trackNumber = 1,
-            subdir = "Gap",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = SEARCH_TRACK,
+                artist = "AAA Gap Artist",
+                album = "AAA Gap Album",
+                trackNumber = 1,
+                subdir = "Gap",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, SEARCH_TRACK)
         MusicE2eHarness.launchGranted(instrumentation, device)
 
@@ -77,22 +77,24 @@ class MusicFeatureGapTest {
 
     @Test
     fun queue_playFirstTrack_queuesAndAdvancesToNextTrack() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = QUEUE_A,
-            artist = "AAA Gap Artist",
-            album = "AAA Gap Album",
-            trackNumber = 1,
-            subdir = "Gap",
-        )
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = QUEUE_B,
-            artist = "AAA Gap Artist",
-            album = "AAA Gap Album",
-            trackNumber = 2,
-            subdir = "Gap",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = QUEUE_A,
+                artist = "AAA Gap Artist",
+                album = "AAA Gap Album",
+                trackNumber = 1,
+                subdir = "Gap",
+            )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = QUEUE_B,
+                artist = "AAA Gap Artist",
+                album = "AAA Gap Album",
+                trackNumber = 2,
+                subdir = "Gap",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, QUEUE_A, QUEUE_B)
         MusicE2eHarness.launchGranted(instrumentation, device)
 
@@ -117,7 +119,10 @@ class MusicFeatureGapTest {
         assertTrue(
             "next queued track never became current",
             MusicE2eHarness.pollUntil {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == QUEUE_B
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == QUEUE_B
             },
         )
         assertNotNull(
@@ -129,14 +134,15 @@ class MusicFeatureGapTest {
 
     @Test
     fun shuffleToggle_stateFlips() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = SHUFFLE_TRACK,
-            artist = "AAA Gap Artist",
-            album = "AAA Gap Album",
-            trackNumber = 1,
-            subdir = "Gap",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = SHUFFLE_TRACK,
+                artist = "AAA Gap Artist",
+                album = "AAA Gap Album",
+                trackNumber = 1,
+                subdir = "Gap",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, SHUFFLE_TRACK)
         MusicE2eHarness.launchGranted(instrumentation, device)
 

@@ -11,38 +11,46 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Assistant intent activities on device: they finish synchronously, do
  * their work in the background, and answer over a ResultReceiver.
  */
 class MusicIntentsDeviceTest {
-
     private class CapturingReceiver : ResultReceiver(Handler(Looper.getMainLooper())) {
         val latch = CountDownLatch(1)
+
         @Volatile var code: Int? = null
+
         @Volatile var data: Bundle? = null
 
-        override fun onReceiveResult(resultCode: Int, resultData: Bundle?) {
+        override fun onReceiveResult(
+            resultCode: Int,
+            resultData: Bundle?,
+        ) {
             code = resultCode
             data = resultData
             latch.countDown()
         }
     }
 
-    private fun launchAndCapture(activity: Class<*>, dataJson: String?): CapturingReceiver {
+    private fun launchAndCapture(
+        activity: Class<*>,
+        dataJson: String?,
+    ): CapturingReceiver {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val receiver = CapturingReceiver()
-        val intent = Intent(context, activity).apply {
-            if (dataJson != null) putExtra("DATA", dataJson)
-            putExtra("RECEIVER", receiver)
-        }
+        val intent =
+            Intent(context, activity).apply {
+                if (dataJson != null) putExtra("DATA", dataJson)
+                putExtra("RECEIVER", receiver)
+            }
         ActivityScenario.launch<Activity>(intent).use {
             assertTrue(
                 "intent activity must answer within 30s",
@@ -72,28 +80,31 @@ class MusicIntentsDeviceTest {
 
     @Test
     fun playUnknownSongIsAnOkNoOp() {
-        val receiver = launchAndCapture(
-            PlayIntent::class.java,
-            "{\"id\": 999999, \"type\": \"song\"}",
-        )
+        val receiver =
+            launchAndCapture(
+                PlayIntent::class.java,
+                "{\"id\": 999999, \"type\": \"song\"}",
+            )
         assertEquals(Activity.RESULT_OK, receiver.code)
     }
 
     @Test
     fun playFromUnknownPlaylistIsAnOkNoOp() {
-        val receiver = launchAndCapture(
-            PlayIntent::class.java,
-            "{\"id\": 999999, \"type\": \"playlist\"}",
-        )
+        val receiver =
+            launchAndCapture(
+                PlayIntent::class.java,
+                "{\"id\": 999999, \"type\": \"playlist\"}",
+            )
         assertEquals(Activity.RESULT_OK, receiver.code)
     }
 
     @Test
     fun playWithUnknownTypeIsAnOkNoOp() {
-        val receiver = launchAndCapture(
-            PlayIntent::class.java,
-            "{\"id\": 1, \"type\": \"genre\"}",
-        )
+        val receiver =
+            launchAndCapture(
+                PlayIntent::class.java,
+                "{\"id\": 1, \"type\": \"genre\"}",
+            )
         assertEquals(Activity.RESULT_OK, receiver.code)
     }
 
@@ -109,10 +120,11 @@ class MusicIntentsDeviceTest {
         val repo = MusicRepository.get(context)
         val playlistId = runBlocking { repo.upsertPlaylist(Playlist(name = "Intent Seeded Mix")) }
         try {
-            val playlistsReceiver = launchAndCapture(
-                GetPlaylistsIntent::class.java,
-                "{\"query\": \"Intent Seeded Mix\", \"limit\": 10}",
-            )
+            val playlistsReceiver =
+                launchAndCapture(
+                    GetPlaylistsIntent::class.java,
+                    "{\"query\": \"Intent Seeded Mix\", \"limit\": 10}",
+                )
             assertEquals(Activity.RESULT_OK, playlistsReceiver.code)
             val playlistsJson = playlistsReceiver.data?.getString("RESPONSE_DATA").orEmpty()
             assertTrue(
@@ -120,10 +132,11 @@ class MusicIntentsDeviceTest {
                 playlistsJson.contains("Intent Seeded Mix"),
             )
 
-            val tracksReceiver = launchAndCapture(
-                GetPlaylistTracksIntent::class.java,
-                "{\"playlistId\": $playlistId, \"query\": \"\", \"limit\": 10}",
-            )
+            val tracksReceiver =
+                launchAndCapture(
+                    GetPlaylistTracksIntent::class.java,
+                    "{\"playlistId\": $playlistId, \"query\": \"\", \"limit\": 10}",
+                )
             assertEquals(Activity.RESULT_OK, tracksReceiver.code)
             val tracksJson = tracksReceiver.data?.getString("RESPONSE_DATA").orEmpty()
             assertTrue(

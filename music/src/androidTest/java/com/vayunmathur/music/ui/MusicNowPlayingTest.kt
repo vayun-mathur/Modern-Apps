@@ -14,7 +14,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -37,7 +36,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MusicNowPlayingTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -58,22 +56,24 @@ class MusicNowPlayingTest {
 
     @Test
     fun nowPlayingBarAndFullPlayer_allControlsAndNavigation_workEndToEnd() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_ONE,
-            artist = ARTIST_NAME,
-            album = ALBUM_NAME,
-            trackNumber = 1,
-            subdir = "NowPlaying",
-        )
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TRACK_TWO,
-            artist = ARTIST_NAME,
-            album = ALBUM_NAME,
-            trackNumber = 2,
-            subdir = "NowPlaying",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_ONE,
+                artist = ARTIST_NAME,
+                album = ALBUM_NAME,
+                trackNumber = 1,
+                subdir = "NowPlaying",
+            )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TRACK_TWO,
+                artist = ARTIST_NAME,
+                album = ALBUM_NAME,
+                trackNumber = 2,
+                subdir = "NowPlaying",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, TRACK_ONE, TRACK_TWO)
 
         MusicE2eHarness.launchGranted(instrumentation, device)
@@ -96,7 +96,10 @@ class MusicNowPlayingTest {
             "playback never entered playing state on track 1",
             MusicE2eHarness.pollUntil {
                 playback.isPlaying.value &&
-                    playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TRACK_ONE
+                    playback.currentMediaItem.value
+                        ?.mediaMetadata
+                        ?.title
+                        ?.toString() == TRACK_ONE
             },
         )
 
@@ -110,9 +113,9 @@ class MusicNowPlayingTest {
         val noLyrics = device.wait(Until.findObject(By.text(MusicE2eHarness.NO_LYRICS_AVAILABLE)), TIMEOUT)
         assertNotNull("lyrics view never opened after tapping album art", noLyrics)
         noLyrics!!.click()
-        assertNull(
+        assertTrue(
             "lyrics view stayed open after toggling back to album art",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.NO_LYRICS_AVAILABLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.NO_LYRICS_AVAILABLE)), TIMEOUT),
         )
         assertNotNull(
             "album art card did not return after toggling lyrics off",
@@ -130,9 +133,9 @@ class MusicNowPlayingTest {
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.CANCEL_BUTTON)), TIMEOUT)) {
             "Cancel button missing in Add to Playlist dialog"
         }.click()
-        assertNull(
+        assertTrue(
             "Add to Playlist dialog stayed open after Cancel",
-            device.wait(Until.findObject(By.text(MusicE2eHarness.ADD_TO_PLAYLIST_TITLE)), ABSENT_TIMEOUT_MS),
+            device.wait(Until.gone(By.text(MusicE2eHarness.ADD_TO_PLAYLIST_TITLE)), TIMEOUT),
         )
 
         // Seek slider interaction moves playback position past the start of the track.
@@ -190,7 +193,10 @@ class MusicNowPlayingTest {
         assertTrue(
             "Skip Next never advanced to $TRACK_TWO",
             MusicE2eHarness.pollUntil {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TRACK_TWO
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == TRACK_TWO
             },
         )
         assertNotNull(
@@ -198,12 +204,16 @@ class MusicNowPlayingTest {
             device.wait(Until.findObject(By.text(TRACK_TWO)), TIMEOUT),
         )
 
-        val prevBtn = requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.PREVIOUS_DESC)), TIMEOUT)) {
-            "Skip Previous button missing on full player"
-        }
+        val prevBtn =
+            requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.PREVIOUS_DESC)), TIMEOUT)) {
+                "Skip Previous button missing on full player"
+            }
         prevBtn.click()
         if (!MusicE2eHarness.pollUntil(SKIP_PREV_RETRY_MS) {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TRACK_ONE
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == TRACK_ONE
             }
         ) {
             requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.PREVIOUS_DESC)), TIMEOUT)).click()
@@ -211,7 +221,10 @@ class MusicNowPlayingTest {
         assertTrue(
             "Skip Previous never returned to $TRACK_ONE",
             MusicE2eHarness.pollUntil {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TRACK_ONE
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == TRACK_ONE
             },
         )
 
@@ -224,6 +237,14 @@ class MusicNowPlayingTest {
             device.wait(Until.findObject(By.text(MusicE2eHarness.LABEL_ARTIST)), TIMEOUT),
         )
         requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.BACK_DESC)), TIMEOUT)).click()
+        assertTrue(
+            "ArtistDetail did not close after Back",
+            device.wait(Until.gone(By.text(MusicE2eHarness.LABEL_ARTIST)), TIMEOUT),
+        )
+        assertNotNull(
+            "full player did not return after ArtistDetail Back",
+            device.wait(Until.findObject(By.desc(MusicE2eHarness.SEEK_BAR_DESC)), TIMEOUT),
+        )
 
         requireNotNull(device.wait(Until.findObject(By.text(ALBUM_NAME)), TIMEOUT)) {
             "album link missing in full player"
@@ -233,6 +254,10 @@ class MusicNowPlayingTest {
             device.wait(Until.findObject(By.text(MusicE2eHarness.LABEL_ALBUM)), TIMEOUT),
         )
         requireNotNull(device.wait(Until.findObject(By.desc(MusicE2eHarness.BACK_DESC)), TIMEOUT)).click()
+        assertTrue(
+            "AlbumDetail did not close after Back",
+            device.wait(Until.gone(By.text(MusicE2eHarness.LABEL_ALBUM)), TIMEOUT),
+        )
 
         // Source jump returns to the library tabs.
         requireNotNull(device.wait(Until.findObject(By.text(MusicE2eHarness.GO_TO_ALL_SONGS)), TIMEOUT)) {
@@ -264,7 +289,10 @@ class MusicNowPlayingTest {
         assertTrue(
             "NowPlayingBar Next never skipped to $TRACK_TWO",
             MusicE2eHarness.pollUntil {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TRACK_TWO
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == TRACK_TWO
             },
         )
         requireNotNull(device.wait(Until.findObject(By.text(TRACK_TWO)), TIMEOUT)) {
@@ -281,11 +309,12 @@ class MusicNowPlayingTest {
         val startMode = playback.repeatMode.value
         var current = startMode
         repeat(3) {
-            val expectedDesc = if (current == Player.REPEAT_MODE_ONE) {
-                MusicE2eHarness.REPEAT_ONE_DESC
-            } else {
-                MusicE2eHarness.REPEAT_DESC
-            }
+            val expectedDesc =
+                if (current == Player.REPEAT_MODE_ONE) {
+                    MusicE2eHarness.REPEAT_ONE_DESC
+                } else {
+                    MusicE2eHarness.REPEAT_DESC
+                }
             val repeatBtn = device.wait(Until.findObject(By.desc(expectedDesc)), TIMEOUT)
             assertNotNull("Repeat button ($expectedDesc) missing for mode $current", repeatBtn)
             repeatBtn!!.click()
@@ -306,13 +335,17 @@ class MusicNowPlayingTest {
             MusicE2eHarness.pollUntil {
                 instrumentation.runOnMainSync {
                     val p = playback.player.value
-                    titles = if (p == null) {
-                        emptyList()
-                    } else {
-                        (0 until p.mediaItemCount).mapNotNull { idx ->
-                            p.getMediaItemAt(idx).mediaMetadata.title?.toString()
+                    titles =
+                        if (p == null) {
+                            emptyList()
+                        } else {
+                            (0 until p.mediaItemCount).mapNotNull { idx ->
+                                p
+                                    .getMediaItemAt(idx)
+                                    .mediaMetadata.title
+                                    ?.toString()
+                            }
                         }
-                    }
                 }
                 val firstIdx = titles.indexOf(TRACK_ONE)
                 firstIdx >= 0 && titles.getOrNull(firstIdx + 1) == TRACK_TWO
@@ -329,7 +362,6 @@ class MusicNowPlayingTest {
 
     private companion object {
         private const val TIMEOUT = MusicE2eHarness.CONTENT_TIMEOUT_MS
-        private const val ABSENT_TIMEOUT_MS = 2_000L
         private const val SKIP_PREV_RETRY_MS = 3_000L
         private const val TRACK_ONE = "AAA Player Track 01"
         private const val TRACK_TWO = "AAA Player Track 02"

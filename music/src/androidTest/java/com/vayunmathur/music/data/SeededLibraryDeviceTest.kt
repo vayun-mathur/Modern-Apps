@@ -8,7 +8,6 @@ import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vayunmathur.music.service.MusicLibraryTree
 import com.vayunmathur.music.ui.MusicE2eHarness
-import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -16,6 +15,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 
 /**
  * The library with actual media in it: an MP3 carrying ID3 title/artist/
@@ -25,7 +25,6 @@ import org.junit.Test
  * empty library cannot reach.
  */
 class SeededLibraryDeviceTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context: Context get() = instrumentation.targetContext
 
@@ -36,7 +35,11 @@ class SeededLibraryDeviceTest {
     private fun mp3Bytes(): ByteArray {
         val out = ByteArrayOutputStream()
         val tagOut = ByteArrayOutputStream()
-        fun collect(id: String, text: String) {
+
+        fun collect(
+            id: String,
+            text: String,
+        ) {
             val payload = byteArrayOf(3) + text.toByteArray(Charsets.UTF_8)
             tagOut.write(id.toByteArray(Charsets.US_ASCII))
             repeat(4) { tagOut.write(payload.size ushr (24 - 8 * it)) }
@@ -67,15 +70,16 @@ class SeededLibraryDeviceTest {
     fun seedSong() {
         MusicE2eHarness.grantAllRequestedPermissions(instrumentation)
         val resolver = context.contentResolver
-        val values = ContentValues().apply {
-            put(MediaStore.Audio.Media.DISPLAY_NAME, "Seeded Tone.mp3")
-            put(MediaStore.Audio.Media.TITLE, "Seeded Tone")
-            put(MediaStore.Audio.Media.ARTIST, "Seed Artist")
-            put(MediaStore.Audio.Media.ALBUM, "Seed Album")
-            put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
-            put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/CoverageSeed")
-            put(MediaStore.Audio.Media.IS_PENDING, 1)
-        }
+        val values =
+            ContentValues().apply {
+                put(MediaStore.Audio.Media.DISPLAY_NAME, "Seeded Tone.mp3")
+                put(MediaStore.Audio.Media.TITLE, "Seeded Tone")
+                put(MediaStore.Audio.Media.ARTIST, "Seed Artist")
+                put(MediaStore.Audio.Media.ALBUM, "Seed Album")
+                put(MediaStore.Audio.Media.MIME_TYPE, "audio/mpeg")
+                put(MediaStore.Audio.Media.RELATIVE_PATH, "Music/CoverageSeed")
+                put(MediaStore.Audio.Media.IS_PENDING, 1)
+            }
         val uri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
         assertNotNull("MediaStore insert must succeed", uri)
         insertedUri = uri
@@ -88,8 +92,9 @@ class SeededLibraryDeviceTest {
         val deadline = SystemClock.uptimeMillis() + 60_000L
         while (SystemClock.uptimeMillis() < deadline) {
             runBlocking { repo.refresh() }
-            val song = runBlocking { repo.getAllMusic() }
-                .firstOrNull { it.title == "Seeded Tone" }
+            val song =
+                runBlocking { repo.getAllMusic() }
+                    .firstOrNull { it.title == "Seeded Tone" }
             if (song != null) {
                 songId = song.id
                 return
@@ -107,15 +112,16 @@ class SeededLibraryDeviceTest {
     }
 
     @Test
-    fun repositoryReadsSeededSongAlbumAndArtist() = runBlocking {
-        val repo = MusicRepository.get(context)
-        val song = repo.getAllMusic().first { it.id == songId }
-        assertEquals("Seeded Tone", song.title)
-        assertEquals("Seed Artist", song.artist)
-        assertEquals("Seed Album", song.album)
-        assertTrue(repo.getAllAlbums().any { it.name == "Seed Album" })
-        assertTrue(repo.getAllArtists().any { it.name == "Seed Artist" })
-    }
+    fun repositoryReadsSeededSongAlbumAndArtist() =
+        runBlocking {
+            val repo = MusicRepository.get(context)
+            val song = repo.getAllMusic().first { it.id == songId }
+            assertEquals("Seeded Tone", song.title)
+            assertEquals("Seed Artist", song.artist)
+            assertEquals("Seed Album", song.album)
+            assertTrue(repo.getAllAlbums().any { it.name == "Seed Album" })
+            assertTrue(repo.getAllArtists().any { it.name == "Seed Artist" })
+        }
 
     @Test
     fun browseTreeResolvesSeededSong() {
@@ -141,14 +147,16 @@ class SeededLibraryDeviceTest {
             assertNotNull(playable!!.localConfiguration)
             assertTrue(tree.searchResults("Seeded").any { it.mediaId == songId.toString() })
             assertTrue(
-                tree.searchPlayableSongs("Seeded Tone")
+                tree
+                    .searchPlayableSongs("Seeded Tone")
                     .any { it.mediaId == songId.toString() },
             )
             assertTrue(tree.searchPlayableSongs("Seed Artist").isNotEmpty())
             assertTrue(tree.searchPlayableSongs("Seed Album").isNotEmpty())
             tree.markPlayed(listOf(songId.toString()))
             assertTrue(
-                tree.children(MusicLibraryTree.TAB_RECENT)
+                tree
+                    .children(MusicLibraryTree.TAB_RECENT)
                     .any { it.mediaId == songId.toString() },
             )
         } finally {

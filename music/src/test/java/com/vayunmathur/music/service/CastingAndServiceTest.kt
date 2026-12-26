@@ -4,10 +4,15 @@ package com.vayunmathur.music.service
 // from the real wall clock (now - receivedAtMs), so snapshots must be stamped
 // relative to that clock or every position clamps to the track end.
 import android.content.Context
+import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.platform.CastPlayback
@@ -96,5 +101,57 @@ class CastingAndServiceTest {
         val service = controller.create().get()
         assertNotNull(service)
         controller.destroy()
+    }
+
+    @OptIn(UnstableApi::class)
+    @Test fun playbackServiceOnConnectGrantsPlayerAndCustomSessionCommands() {
+        val controller = Robolectric.buildService(PlaybackService::class.java)
+        val service = controller.create().get()
+        try {
+            val controllerInfo = MediaSession.ControllerInfo.createTestOnlyControllerInfo(
+                context.packageName,
+                /* pid= */ 1,
+                /* uid= */ 1,
+                /* libraryVersion= */ 1,
+                /* interfaceVersion= */ 1,
+                /* trusted= */ true,
+                Bundle.EMPTY,
+                /* isPackageNameVerified= */ true,
+            )
+            val session = service.onGetSession(controllerInfo)
+            assertNotNull(session)
+            val implField = MediaSession::class.java.getDeclaredField("impl").apply { isAccessible = true }
+            val impl = implField.get(session)
+            val onConnectOnHandler = impl.javaClass.getMethod(
+                "onConnectOnHandler",
+                MediaSession.ControllerInfo::class.java,
+            ).apply { isAccessible = true }
+            @Suppress("UNCHECKED_CAST")
+            val future = onConnectOnHandler.invoke(impl, controllerInfo)
+                as com.google.common.util.concurrent.ListenableFuture<MediaSession.ConnectionResult>
+            val result = future.get()
+            assertTrue(result.isAccepted, "trusted controller must be accepted")
+            assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_PLAY_PAUSE))
+            assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_PREPARE))
+            assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_SET_MEDIA_ITEM))
+            assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_SET_SHUFFLE_MODE))
+            assertTrue(result.availablePlayerCommands.contains(Player.COMMAND_SET_REPEAT_MODE))
+            assertTrue(
+                result.availableSessionCommands.contains(
+                    SessionCommand(PlaybackService.ACTION_SHUFFLE, Bundle.EMPTY),
+                ),
+            )
+            assertTrue(
+                result.availableSessionCommands.contains(
+                    SessionCommand(PlaybackService.ACTION_REPEAT, Bundle.EMPTY),
+                ),
+            )
+            assertTrue(
+                result.availableSessionCommands.contains(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT),
+                "library browse commands must remain available",
+            )
+        } finally {
+            controller.destroy()
+        }
     }
 }

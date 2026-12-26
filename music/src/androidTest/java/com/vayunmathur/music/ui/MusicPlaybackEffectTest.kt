@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MusicPlaybackEffectTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -57,22 +56,24 @@ class MusicPlaybackEffectTest {
 
     @Test
     fun seededTracks_playPauseSkip_changePlaybackState() {
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TONE_A,
-            artist = "AAA Effect Artist",
-            album = "AAA Effect Album",
-            trackNumber = 1,
-            subdir = "Effect",
-        )
-        seededUris += MusicE2eHarness.seedTrack(
-            context = targetContext,
-            title = TONE_B,
-            artist = "AAA Effect Artist",
-            album = "AAA Effect Album",
-            trackNumber = 2,
-            subdir = "Effect",
-        )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TONE_A,
+                artist = "AAA Effect Artist",
+                album = "AAA Effect Album",
+                trackNumber = 1,
+                subdir = "Effect",
+            )
+        seededUris +=
+            MusicE2eHarness.seedTrack(
+                context = targetContext,
+                title = TONE_B,
+                artist = "AAA Effect Artist",
+                album = "AAA Effect Album",
+                trackNumber = 2,
+                subdir = "Effect",
+            )
         MusicE2eHarness.awaitLibraryTracks(targetContext, TONE_A, TONE_B)
         MusicE2eHarness.launchGranted(instrumentation, device)
 
@@ -92,7 +93,13 @@ class MusicPlaybackEffectTest {
             "playback position did not advance (was $positionBefore, now ${playback.currentPosition.value})",
             MusicE2eHarness.pollUntil(ADVANCE_TIMEOUT_MS) { playback.currentPosition.value > positionBefore },
         )
-        assertEquals(TONE_A, playback.currentMediaItem.value?.mediaMetadata?.title?.toString())
+        assertEquals(
+            TONE_A,
+            playback.currentMediaItem.value
+                ?.mediaMetadata
+                ?.title
+                ?.toString(),
+        )
 
         // Pause effect: playing flips off and position stops advancing.
         val pause = device.wait(Until.findObject(By.desc(MusicE2eHarness.PAUSE_DESC)), TIMEOUT)
@@ -119,7 +126,10 @@ class MusicPlaybackEffectTest {
         assertTrue(
             "skip never changed the current track",
             MusicE2eHarness.pollUntil {
-                playback.currentMediaItem.value?.mediaMetadata?.title?.toString() == TONE_B
+                playback.currentMediaItem.value
+                    ?.mediaMetadata
+                    ?.title
+                    ?.toString() == TONE_B
             },
         )
         assertEquals(packageName, device.currentPackageName)
@@ -139,6 +149,10 @@ class MusicPlaybackEffectTest {
         val row = device.wait(Until.findObject(By.text(PLAYLIST_BEFORE)), TIMEOUT)
         assertNotNull("seeded playlist never appeared in the list", row)
         row!!.click()
+        assertNotNull(
+            "playlist detail never opened",
+            device.wait(Until.findObject(By.text(MusicE2eHarness.LABEL_PLAYLIST)), TIMEOUT),
+        )
 
         // Rename: tapping the detail title opens the rename dialog.
         val title = device.wait(Until.findObject(By.text(PLAYLIST_BEFORE)), TIMEOUT)
@@ -162,7 +176,9 @@ class MusicPlaybackEffectTest {
             "repository did not persist the rename",
             MusicE2eHarness.pollUntil {
                 runBlocking {
-                    MusicRepository.get(targetContext).getAllPlaylists()
+                    MusicRepository
+                        .get(targetContext)
+                        .getAllPlaylists()
                         .any { it.id == playlistId && it.name == PLAYLIST_AFTER }
                 }
             },
