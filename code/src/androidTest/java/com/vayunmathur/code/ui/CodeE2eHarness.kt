@@ -9,6 +9,8 @@ import android.os.Environment
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -203,11 +205,34 @@ internal class CodeE2eHarness {
         assertEquals(packageName, device.currentPackageName)
     }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(By.text(text), timeoutMs)
         assertNotNull("expected text '$text'", obj)
         return obj!!
     }
@@ -216,7 +241,7 @@ internal class CodeE2eHarness {
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+        val obj = waitForObject(By.textContains(part), timeoutMs)
         assertNotNull("expected text containing '$part'", obj)
         return obj!!
     }
@@ -225,41 +250,80 @@ internal class CodeE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitForObject(By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("expected contentDescription '$desc'", obj)
         return obj!!
+    }
+
+    fun findButtonByDesc(desc: String): UiObject2? =
+        try {
+            clearAccessibilityCache()
+            val containers =
+                device.findObjects(By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc))).orEmpty()
+            containers.minByOrNull { node ->
+                val b = node.visibleBounds
+                b.width().toLong() * b.height().toLong()
+            } ?: device.findObject(By.pkg(packageName).desc(desc).clickable(true))
+                ?: device.findObject(By.pkg(packageName).desc(desc))?.let { it.parent ?: it }
+        } catch (_: StaleObjectException) {
+            null
+        }
+
+    fun waitButtonByDesc(
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findButtonByDesc(desc)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        val inner = waitDesc(desc, SHORT_TIMEOUT_MS)
+        return inner.parent ?: inner
     }
 
     fun waitGoneText(
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
-        assertTrue(
-            "expected text '$text' to disappear",
-            device.wait(Until.gone(By.text(text)), timeoutMs),
-        )
+        waitCondition("expected text '$text' to disappear", timeoutMs) {
+            !device.hasObject(By.text(text))
+        }
     }
 
     fun waitGoneDesc(
         desc: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ) {
-        assertTrue(
-            "expected contentDescription '$desc' to disappear",
-            device.wait(Until.gone(By.desc(desc)), timeoutMs),
-        )
+        waitCondition("expected contentDescription '$desc' to disappear", timeoutMs) {
+            !device.hasObject(By.pkg(packageName).desc(desc))
+        }
     }
 
-    fun hasText(text: String): Boolean = device.hasObject(By.text(text))
+    fun hasText(text: String): Boolean {
+        clearAccessibilityCache()
+        return device.hasObject(By.text(text))
+    }
 
-    fun hasDesc(desc: String): Boolean = device.hasObject(By.desc(desc))
+    fun hasDesc(desc: String): Boolean {
+        clearAccessibilityCache()
+        return device.hasObject(By.pkg(packageName).desc(desc))
+    }
 
     fun clickText(
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        waitText(text, timeoutMs).click()
-        device.waitForIdle()
+        repeat(3) { attempt ->
+            try {
+                waitText(text, timeoutMs).click()
+                device.waitForIdle()
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                SystemClock.sleep(POLL_INTERVAL_MS)
+            }
+        }
     }
 
     /**
@@ -270,23 +334,51 @@ internal class CodeE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        var target: UiObject2? = null
-        waitCondition("clickable action '$text' never appeared", timeoutMs) {
-            val candidates =
-                device.findObjects(By.text(text)).filter { it.className != EDIT_TEXT_CLASS }
-            target = candidates.lastOrNull { it.isClickable } ?: candidates.lastOrNull()
-            target != null
+        repeat(3) { attempt ->
+            try {
+                var target: UiObject2? = null
+                waitCondition("clickable action '$text' never appeared", timeoutMs) {
+                    val candidates =
+                        device.findObjects(By.text(text)).filter { it.className != EDIT_TEXT_CLASS }
+                    target = candidates.lastOrNull { it.isClickable } ?: candidates.lastOrNull()
+                    target != null
+                }
+                target!!.click()
+                device.waitForIdle()
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                SystemClock.sleep(POLL_INTERVAL_MS)
+            }
         }
-        target!!.click()
-        device.waitForIdle()
     }
 
     fun clickDesc(
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        waitDesc(desc, timeoutMs).click()
-        device.waitForIdle()
+        repeat(3) { attempt ->
+            try {
+                waitButtonByDesc(desc, timeoutMs).click()
+                device.waitForIdle()
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                SystemClock.sleep(POLL_INTERVAL_MS)
+            }
+        }
+    }
+
+    fun dismissImeIfShown() {
+        val shown =
+            runCatching {
+                device.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+            }.getOrDefault(false)
+        if (shown) {
+            device.pressBack()
+            device.waitForIdle()
+            SystemClock.sleep(200L)
+        }
     }
 
     fun openDrawer() {
@@ -369,8 +461,30 @@ internal class CodeE2eHarness {
         device.waitForIdle()
     }
 
-    /** Returns the classic `CodeEditor` `BasicTextField` (the last `EditText` on the editor screen). */
-    fun editorField(timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 = editTexts(timeoutMs).last()
+    /**
+     * Returns the classic `CodeEditor` `BasicTextField`. Because `CodeEditor` attaches
+     * `verticalScroll` directly to `BasicTextField`, Compose exposes it as a clickable,
+     * focusable `ScrollView` rather than an `EditText` (distinct from the non-clickable
+     * line-number gutter `ScrollView` and from FindBar's `OutlinedTextField` `EditText`s).
+     */
+    fun editorField(timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
+        var target: UiObject2? = null
+        waitCondition("no CodeEditor field appeared", timeoutMs) {
+            target =
+                device
+                    .findObjects(
+                        By
+                            .pkg(packageName)
+                            .clazz(SCROLL_VIEW_CLASS)
+                            .clickable(true)
+                            .focusable(true),
+                    ).orEmpty()
+                    .lastOrNull()
+                    ?: device.findObjects(By.clazz(EDIT_TEXT_CLASS)).orEmpty().lastOrNull()
+            target != null
+        }
+        return target!!
+    }
 
     /** Returns the current text reported by the active `CodeEditor` field. */
     fun editorText(timeoutMs: Long = CONTENT_TIMEOUT_MS): String = editorField(timeoutMs).text.orEmpty()
@@ -379,24 +493,34 @@ internal class CodeE2eHarness {
         val cx = device.displayWidth / 2
         val startY = (device.displayHeight * 0.78).toInt()
         val endY = (device.displayHeight * 0.25).toInt()
-        device.swipe(cx, startY, cx, endY, 18)
+        device.swipe(cx, startY, cx, endY, 32)
         device.waitForIdle()
+        SystemClock.sleep(200L)
     }
 
     fun scrollUp() {
         val cx = device.displayWidth / 2
         val startY = (device.displayHeight * 0.25).toInt()
         val endY = (device.displayHeight * 0.78).toInt()
-        device.swipe(cx, startY, cx, endY, 18)
+        device.swipe(cx, startY, cx, endY, 32)
         device.waitForIdle()
+        SystemClock.sleep(200L)
     }
 
     fun scrollToText(
         text: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        val safeBottomY = (device.displayHeight * 0.85).toInt()
         repeat(maxSwipes) {
-            device.findObject(By.text(text))?.let { return it }
+            clearAccessibilityCache()
+            val obj = device.findObject(By.text(text))
+            if (obj != null) {
+                if (obj.visibleBounds.centerY() <= safeBottomY) return obj
+                scrollDown()
+                clearAccessibilityCache()
+                return device.findObject(By.text(text)) ?: obj
+            }
             scrollDown()
         }
         return waitText(text, SHORT_TIMEOUT_MS)
@@ -407,6 +531,7 @@ internal class CodeE2eHarness {
         maxSwipes: Int = 8,
     ): UiObject2 {
         repeat(maxSwipes) {
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
             scrollUp()
         }
@@ -418,7 +543,8 @@ internal class CodeE2eHarness {
         maxSwipes: Int = 8,
     ): UiObject2 {
         repeat(maxSwipes) {
-            device.findObject(By.desc(desc))?.let { return it }
+            clearAccessibilityCache()
+            device.findObject(By.pkg(packageName).desc(desc))?.let { return it }
             scrollDown()
         }
         return waitDesc(desc, SHORT_TIMEOUT_MS)
@@ -427,6 +553,7 @@ internal class CodeE2eHarness {
     /** Finds the checkable node representing a `SettingsSwitchRow` with headline [title]. */
     fun findSwitchRow(title: String): UiObject2 {
         scrollToText(title)
+        clearAccessibilityCache()
         device.findObject(By.checkable(true).hasDescendant(By.text(title)))?.let { return it }
         device.findObject(By.checkable(true).textContains(title))?.let { return it }
         var cur: UiObject2? = waitText(title)
@@ -444,9 +571,17 @@ internal class CodeE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return
+            clearAccessibilityCache()
+            val ok =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (ok) return
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         assertTrue(failureMessage, condition())
     }
 
@@ -473,6 +608,7 @@ internal class CodeE2eHarness {
         const val GIT_AUTHOR_EMAIL = "tester@example.com"
         private const val POLL_INTERVAL_MS = 150L
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
+        private const val SCROLL_VIEW_CLASS = "android.widget.ScrollView"
         private const val MAIN_ACTIVITY_CLASS = "com.vayunmathur.code.MainActivity"
 
         private val SPECIAL_ACCESS_COMMANDS =

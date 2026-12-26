@@ -174,7 +174,10 @@ fun EditorScreen(
                         FileTreePane(
                             state = state,
                             actions = actions,
-                            onOpenFolder = onOpenFolder,
+                            onOpenFolder = {
+                                scope.launch { drawerState.close() }
+                                onOpenFolder()
+                            },
                             onOpenFile = onOpenFile,
                             onFileOpened = { scope.launch { drawerState.close() } },
                             onOpenNewFile = onOpenNewFileDialog,

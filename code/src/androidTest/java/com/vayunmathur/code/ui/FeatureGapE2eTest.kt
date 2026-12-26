@@ -155,6 +155,7 @@ class FeatureGapE2eTest {
         // Scroll back to Commit section, enter commit message, and commit.
         harness.scrollUpToText("Commit")
         harness.setEditText(0, "Update version to 2")
+        harness.dismissImeIfShown()
         harness.clickActionText("Commit")
         harness.waitCondition("commit should appear in local git log") {
             GitRepo.log(repoDir, 5).any { it.message == "Update version to 2" }
@@ -165,6 +166,7 @@ class FeatureGapE2eTest {
         harness.clickActionText("New branch")
         harness.waitText("Create")
         harness.setEditText(0, "cancelled-branch")
+        harness.dismissImeIfShown()
         harness.clickActionText("Cancel")
         harness.waitGoneText("Create")
         assertFalse(GitRepo.branches(repoDir).contains("cancelled-branch"))
@@ -172,7 +174,9 @@ class FeatureGapE2eTest {
         harness.clickActionText("New branch")
         harness.waitText("Create")
         harness.setEditText(0, "feature-e2e")
+        harness.dismissImeIfShown()
         harness.clickActionText("Create")
+        harness.waitGoneText("Create")
         harness.waitText("feature-e2e")
         harness.waitCondition("HEAD should move to feature-e2e") {
             GitRepo.currentBranch(repoDir) == "feature-e2e"

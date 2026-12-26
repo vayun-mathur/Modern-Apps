@@ -46,9 +46,9 @@ class CodeEditorE2eTest {
             )
 
         harness.launch(expectedReadyText = "Main.kt")
-        assertFalse("Undo should start disabled", harness.waitDesc("Undo").isEnabled)
-        assertFalse("Redo should start disabled", harness.waitDesc("Redo").isEnabled)
-        assertFalse("Save should start disabled", harness.waitDesc("Save").isEnabled)
+        assertFalse("Undo should start disabled", harness.waitButtonByDesc("Undo").isEnabled)
+        assertFalse("Redo should start disabled", harness.waitButtonByDesc("Redo").isEnabled)
+        assertFalse("Save should start disabled", harness.waitButtonByDesc("Save").isEnabled)
 
         // Edit text in CodeEditor -> dirty state enables Undo and Save.
         val editor = harness.editorField()
@@ -57,7 +57,7 @@ class CodeEditorE2eTest {
         harness.device.waitForIdle()
 
         harness.waitCondition("Undo/Save should enable after edit") {
-            harness.waitDesc("Undo").isEnabled && harness.waitDesc("Save").isEnabled
+            harness.waitButtonByDesc("Undo").isEnabled && harness.waitButtonByDesc("Save").isEnabled
         }
         assertTrue(harness.editorText().contains("42"))
 
@@ -66,7 +66,7 @@ class CodeEditorE2eTest {
         harness.waitCondition("Undo should revert editor text") {
             harness.editorField().text == "val count = 1"
         }
-        assertTrue("Redo should enable after Undo", harness.waitDesc("Redo").isEnabled)
+        assertTrue("Redo should enable after Undo", harness.waitButtonByDesc("Redo").isEnabled)
 
         // Redo reapplies text.
         harness.clickDesc("Redo")
@@ -77,7 +77,7 @@ class CodeEditorE2eTest {
         // Explicit Save clears dirty indicator and writes bytes to disk.
         harness.clickDesc("Save")
         harness.waitCondition("Save button should disable after save") {
-            !harness.waitDesc("Save").isEnabled
+            !harness.waitButtonByDesc("Save").isEnabled
         }
         assertEquals("val count = 42", File(dir, "Main.kt").readText(Charsets.UTF_8))
     }
@@ -171,7 +171,7 @@ class CodeEditorE2eTest {
         editor.click()
         editor.text = "val b = 200"
         harness.device.waitForIdle()
-        harness.waitCondition("Save should enable on dirty Beta.kt") { harness.waitDesc("Save").isEnabled }
+        harness.waitCondition("Save should enable on dirty Beta.kt") { harness.waitButtonByDesc("Save").isEnabled }
 
         harness.clickDesc("Close Beta.kt")
         harness.waitText("Discard unsaved changes?")
@@ -180,6 +180,7 @@ class CodeEditorE2eTest {
         harness.waitDesc("Close Beta.kt")
 
         // Back press on dirty tab shows ExitGuardDialog; Cancel keeps editor open.
+        harness.dismissImeIfShown()
         harness.device.pressBack()
         harness.waitText("Unsaved changes")
         harness.waitText("Save before leaving?")
@@ -201,8 +202,9 @@ class CodeEditorE2eTest {
         alphaField.click()
         alphaField.text = "val a = 999"
         harness.device.waitForIdle()
-        harness.waitCondition("Save should enable on dirty Alpha.kt") { harness.waitDesc("Save").isEnabled }
+        harness.waitCondition("Save should enable on dirty Alpha.kt") { harness.waitButtonByDesc("Save").isEnabled }
 
+        harness.dismissImeIfShown()
         harness.device.pressBack()
         harness.waitText("Unsaved changes")
         harness.clickActionText("Save all")

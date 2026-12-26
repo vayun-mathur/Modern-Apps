@@ -55,6 +55,7 @@ class ComprehensiveE2eTest {
         harness.clickDesc("Open folder")
         harness.waitText("Open this folder")
         harness.scrollToText(CodeE2eHarness.WORKSPACE_NAME).click()
+        harness.waitText("pkg")
         harness.clickText("Open this folder")
         harness.waitText("No file open")
 
@@ -256,7 +257,7 @@ class ComprehensiveE2eTest {
         harness.device.waitForIdle()
 
         harness.waitCondition("Save button never enabled after edit") {
-            harness.waitDesc("Save").isEnabled
+            harness.waitButtonByDesc("Save").isEnabled
         }
         harness.clickDesc("Save")
         harness.waitCondition("edited file never persisted to disk") {
