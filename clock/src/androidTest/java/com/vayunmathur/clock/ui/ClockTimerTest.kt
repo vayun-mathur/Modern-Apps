@@ -34,7 +34,10 @@ class ClockTimerTest {
         ClockE2eHarness.assertText(device, "Timer name (optional)")
         val initialStart = ClockE2eHarness.findClickableByDesc(device, "Start timer")
         assertNotNull("timer start control never appeared", initialStart)
-        assertFalse("start timer should be disabled at zero duration", initialStart!!.isEnabled)
+        assertFalse(
+            "start timer should be disabled at zero duration",
+            ClockE2eHarness.isControlEnabled(initialStart),
+        )
 
         // Exercise digit entry + backspace on the keypad.
         ClockE2eHarness.clickText(device, "1")

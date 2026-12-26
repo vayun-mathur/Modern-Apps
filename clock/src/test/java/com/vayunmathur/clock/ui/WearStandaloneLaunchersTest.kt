@@ -1,5 +1,6 @@
 package com.vayunmathur.clock.ui
 
+import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
@@ -24,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowAlarmManager
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.test.assertEquals
@@ -40,7 +42,7 @@ import kotlin.test.fail
  * forwarding.
  */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [34])
+@Config(sdk = [33])
 class WearStandaloneLaunchersTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
@@ -50,10 +52,14 @@ class WearStandaloneLaunchersTest {
     @Before
     fun setUp() {
         WearClockStore.resetForTest()
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
 
     @After
     fun tearDown() {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
         WearClockStore.resetForTest()
     }
 

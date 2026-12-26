@@ -149,7 +149,11 @@ fun TimerKeypadContent(
             Box(modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth()) {
                 if (showCancel) {
                     IconButton(
-                        onClick = onCancel,
+                        onClick = {
+                            input = ""
+                            timerName = ""
+                            onCancel()
+                        },
                         modifier =
                             Modifier
                                 .align(Alignment.CenterStart)
@@ -160,7 +164,14 @@ fun TimerKeypadContent(
                     ) { IconClose() }
                 }
                 IconButton(
-                    onClick = { if (duration.inWholeSeconds > 0) onStart(duration, timerName.trim()) },
+                    onClick = {
+                        if (duration.inWholeSeconds > 0) {
+                            val submittedName = timerName.trim()
+                            input = ""
+                            timerName = ""
+                            onStart(duration, submittedName)
+                        }
+                    },
                     enabled = duration.inWholeSeconds > 0,
                     modifier =
                         Modifier

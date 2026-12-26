@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -98,6 +99,10 @@ internal object ClockE2eHarness {
         return result!!.getOrThrow()
     }
 
+    fun clearCache() {
+        instrumentation().uiAutomation.clearCache()
+    }
+
     /** Polls [cond] until true using monotonic [SystemClock.uptimeMillis] deadlines. */
     fun awaitUntil(
         description: String,
@@ -107,7 +112,14 @@ internal object ClockE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (cond()) return
+            clearCache()
+            val met =
+                try {
+                    cond()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (met) return
             SystemClock.sleep(pollMs)
         }
         throw AssertionError("timed out after ${timeoutMs}ms waiting for: $description")
@@ -214,29 +226,68 @@ internal object ClockE2eHarness {
 
     fun relaunch(device: UiDevice): UiDevice = launch(device)
 
+    private fun waitSelector(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            SystemClock.sleep(100L)
+        }
+        clearCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
     fun waitText(
         device: UiDevice,
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    ): UiObject2? = waitSelector(device, By.text(text), timeoutMs)
 
     fun waitTextContains(
         device: UiDevice,
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+    ): UiObject2? = waitSelector(device, By.textContains(part), timeoutMs)
 
     fun waitDesc(
         device: UiDevice,
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    ): UiObject2? = waitSelector(device, By.desc(desc), timeoutMs)
 
     fun waitDescContains(
         device: UiDevice,
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.descContains(part)), timeoutMs)
+    ): UiObject2? = waitSelector(device, By.descContains(part), timeoutMs)
+
+    /**
+     * Checks enabled state on the control's clickable ancestor container (or [node] itself),
+     * since Material3 Button/IconButton puts `enabled=false` on the clickable wrapper.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(6) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return cur.isEnabled
+        }
+        return true
+    }
 
     fun assertText(
         device: UiDevice,
@@ -310,13 +361,24 @@ internal object ClockE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2? {
+        val pkg = packageName()
+        val scopePkg = desc == "Back"
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            device.findObject(By.clickable(true).desc(desc))?.let { return it }
-            device.findObject(By.clickable(true).hasDescendant(By.desc(desc)))?.let { return it }
-            device.findObject(By.clickable(true).descContains(desc))?.let { return it }
-            device.findObject(By.clickable(true).hasDescendant(By.descContains(desc)))?.let { return it }
-            device.findObject(By.desc(desc))?.let { return it }
+            clearCache()
+            val direct =
+                if (scopePkg) {
+                    device.findObject(By.pkg(pkg).clickable(true).desc(desc))
+                        ?: device.findObject(By.pkg(pkg).clickable(true).hasDescendant(By.desc(desc)))
+                        ?: device.findObject(By.pkg(pkg).desc(desc))
+                } else {
+                    device.findObject(By.clickable(true).desc(desc))
+                        ?: device.findObject(By.clickable(true).hasDescendant(By.desc(desc)))
+                        ?: device.findObject(By.clickable(true).descContains(desc))
+                        ?: device.findObject(By.clickable(true).hasDescendant(By.descContains(desc)))
+                        ?: device.findObject(By.desc(desc))
+                }
+            if (direct != null) return direct
             SystemClock.sleep(100L)
         }
         return null
@@ -338,7 +400,22 @@ internal object ClockE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        val target = waitText(device, text, timeoutMs)
+        val start = SystemClock.uptimeMillis()
+        val deadline = start + timeoutMs
+        var target: UiObject2? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearCache()
+            target =
+                device.findObject(By.clickable(true).text(text))
+                    ?: device.findObject(By.clickable(true).hasDescendant(By.text(text)))
+            if (target != null) break
+            val plain = device.findObject(By.text(text))
+            if (plain != null && SystemClock.uptimeMillis() - start >= 500L) {
+                target = plain
+                break
+            }
+            SystemClock.sleep(100L)
+        }
         assertNotNull("expected text '$text' to click", target)
         target!!.click()
         device.waitForIdle()
@@ -366,6 +443,7 @@ internal object ClockE2eHarness {
     ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearCache()
             device.findObject(By.checkable(true).text(label))?.let { return it }
             device.findObject(By.checkable(true).textContains(label))?.let { return it }
             device.findObject(By.checkable(true).hasDescendant(By.text(label)))?.let { return it }
@@ -383,11 +461,50 @@ internal object ClockE2eHarness {
     ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearCache()
             device.findObject(By.checkable(true).desc(descPart))?.let { return it }
             device.findObject(By.checkable(true).descContains(descPart))?.let { return it }
+            device.findObject(By.checkable(true).hasDescendant(By.descContains(descPart)))?.let { return it }
+            val byDesc = device.findObject(By.descContains(descPart))
+            if (byDesc != null) {
+                byDesc.findObject(By.checkable(true))?.let { return it }
+                var cur: UiObject2? = byDesc
+                repeat(4) {
+                    val c = cur ?: return@repeat
+                    if (c.isCheckable) return c
+                    cur = c.parent
+                }
+            }
             SystemClock.sleep(100L)
         }
         return null
+    }
+
+    fun isSoftKeyboardVisible(): Boolean {
+        val output =
+            try {
+                instrumentation()
+                    .uiAutomation
+                    .executeShellCommand("dumpsys input_method")
+                    .use { pfd ->
+                        java.io
+                            .FileInputStream(pfd.fileDescriptor)
+                            .bufferedReader()
+                            .readText()
+                    }
+            } catch (_: IOException) {
+                return false
+            }
+        return output.contains("mInputShown=true")
+    }
+
+    fun dismissImeIfShown(device: UiDevice) {
+        if (isSoftKeyboardVisible()) {
+            device.pressBack()
+            SystemClock.sleep(300L)
+            device.waitForIdle()
+            clearCache()
+        }
     }
 
     fun setEditText(
@@ -410,6 +527,7 @@ internal object ClockE2eHarness {
         field.click()
         field.setText(value)
         device.waitForIdle()
+        dismissImeIfShown(device)
     }
 
     /**

@@ -242,15 +242,33 @@ class ClockDbInstrumentedTest {
     }
 
     @Test
-    fun timerReceiverUnknownTimerWritesFallback() {
+    fun timerReceiverUnknownTimerDoesNotResurrectDeletedTimer() {
         val fakeId = 987_654L
+        val sentinel = seedTimer("sentinel-timer")
         ctx.sendBroadcast(
             Intent(ctx, TimerReceiver::class.java).apply {
                 putExtra("timer_id", fakeId)
                 putExtra("timer_name", "ghost")
             },
         )
-        await("fallback written") { block { repo.getAllTimers() }.any { it.id == fakeId } }
+        ctx.sendBroadcast(
+            Intent(ctx, TimerReceiver::class.java).apply {
+                putExtra("timer_id", sentinel.id)
+                putExtra("timer_name", sentinel.name)
+            },
+        )
+        await("sentinel timer completed") {
+            val t = block { repo.getTimer(sentinel.id) }
+            !t.isRunning && t.remainingLength == Duration.ZERO
+        }
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        await("unknown timer notification cancelled") {
+            nm?.activeNotifications?.none { it.id == fakeId.hashCode() } ?: true
+        }
+        assertFalse(
+            "unknown timer id must not be resurrected into Room",
+            block { repo.getAllTimers() }.any { it.id == fakeId },
+        )
     }
 
     @Test

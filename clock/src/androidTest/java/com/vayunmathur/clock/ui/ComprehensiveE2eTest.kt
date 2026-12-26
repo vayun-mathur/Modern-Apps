@@ -215,8 +215,12 @@ class ComprehensiveE2eTest {
 
         // Search and add Anchorage (unique single match in cities.bin).
         ClockE2eHarness.setEditText(device, 0, "Anchorage")
-        val anchorageRow = ClockE2eHarness.ensureVisibleAfterEdit(device, "Anchorage")
-        anchorageRow.click()
+        val anchorageRow = ClockE2eHarness.findToggleByText(device, "Anchorage")
+        assertNotNull("Anchorage city row missing", anchorageRow)
+        anchorageRow!!.click()
+        ClockE2eHarness.awaitUntil("Anchorage selected") {
+            ClockE2eHarness.findToggleByText(device, "Anchorage", 1_000L)?.isChecked == true
+        }
         ClockE2eHarness.ensureVisibleAfterEdit(device, "Done").click()
         ClockE2eHarness.waitUntilGone(device, By.text("Select Cities"))
 
@@ -232,8 +236,12 @@ class ComprehensiveE2eTest {
         ClockE2eHarness.clickClickableByDesc(device, "Add")
         ClockE2eHarness.assertText(device, "Select Cities")
         ClockE2eHarness.setEditText(device, 0, "Seattle")
-        val seattleRow = ClockE2eHarness.ensureVisibleAfterEdit(device, "Seattle")
-        seattleRow.click()
+        val seattleRow = ClockE2eHarness.findToggleByText(device, "Seattle")
+        assertNotNull("Seattle city row missing", seattleRow)
+        seattleRow!!.click()
+        ClockE2eHarness.awaitUntil("Seattle selected") {
+            ClockE2eHarness.findToggleByText(device, "Seattle", 1_000L)?.isChecked == true
+        }
         ClockE2eHarness.ensureVisibleAfterEdit(device, "Done").click()
         ClockE2eHarness.waitUntilGone(device, By.text("Select Cities"))
 
@@ -291,6 +299,9 @@ class ComprehensiveE2eTest {
         ClockE2eHarness.assertText(device, "Running")
 
         // 2. Add 1 minute (+ 1:00) and verify total duration grows to 3:00.
+        // Wait for the Reset button to settle into the action row after the first tick so the
+        // "+ 1:00" button does not shift horizontally mid-tap.
+        ClockE2eHarness.assertText(device, "Reset")
         ClockE2eHarness.clickClickableByDesc(device, "Add 1 minute")
         ClockE2eHarness.awaitUntil("timer extended to 3 minutes") {
             ClockE2eHarness.block { repo.getAllTimers().singleOrNull()?.totalLength == 3.minutes }
@@ -314,7 +325,10 @@ class ComprehensiveE2eTest {
         // 5. Reset timer -> returns to Paused at full 3:00 duration.
         ClockE2eHarness.clickText(device, "Reset")
         ClockE2eHarness.assertText(device, "Paused")
-        ClockE2eHarness.assertText(device, "3:00")
+        assertNotNull(
+            "expected countdown readout 3:00 remaining, Paused",
+            ClockE2eHarness.waitDescContains(device, "3:00 remaining, Paused"),
+        )
         ClockE2eHarness.awaitUntil("timer reset to full duration") {
             val t = ClockE2eHarness.block { repo.getAllTimers().singleOrNull() }
             t != null && !t.isRunning && t.remainingLength == 3.minutes

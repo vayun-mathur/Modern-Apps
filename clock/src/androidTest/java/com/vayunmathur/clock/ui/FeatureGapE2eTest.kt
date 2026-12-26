@@ -69,9 +69,13 @@ class FeatureGapE2eTest {
 
         // Geneva is the unique exact match for "Geneva" in assets/cities.bin (Europe/Zurich).
         ClockE2eHarness.setEditText(device, 0, "Geneva")
-        val genevaRow = ClockE2eHarness.ensureVisibleAfterEdit(device, "Geneva")
         ClockE2eHarness.assertText(device, "Europe/Zurich")
-        genevaRow.click()
+        val genevaRow = ClockE2eHarness.findToggleByText(device, "Geneva")
+        assertNotNull("Geneva city row missing", genevaRow)
+        genevaRow!!.click()
+        ClockE2eHarness.awaitUntil("Geneva selected") {
+            ClockE2eHarness.findToggleByText(device, "Geneva", 1_000L)?.isChecked == true
+        }
         ClockE2eHarness.ensureVisibleAfterEdit(device, "Done").click()
         ClockE2eHarness.waitUntilGone(device, By.text("Select Cities"))
 
@@ -129,7 +133,10 @@ class FeatureGapE2eTest {
         // Reset -> keeps card in Paused state at full 1:00 duration.
         ClockE2eHarness.clickText(device, "Reset")
         ClockE2eHarness.assertText(device, "Paused")
-        ClockE2eHarness.assertText(device, "1:00")
+        assertNotNull(
+            "expected countdown readout 1:00 remaining, Paused",
+            ClockE2eHarness.waitDescContains(device, "1:00 remaining, Paused"),
+        )
 
         // Delete -> removes last timer and returns to keypad.
         ClockE2eHarness.clickClickableByDesc(device, "Delete")

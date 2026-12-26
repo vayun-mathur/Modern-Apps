@@ -85,11 +85,12 @@ fun SelectTimeZonesDialog(
     // pinned block is recomputed per search but a row never jumps out from under a tapping finger.
     val selectionLoaded = selectedCities != null
     val filteredOptions by produceState(
-        initialValue = allOptions,
+        initialValue = emptyList(),
         allOptions,
         searchQuery,
         selectionLoaded,
     ) {
+        if (!selectionLoaded) return@produceState
         val selected = selectedCities.orEmpty().toSet()
         val query = searchQuery.trim().lowercase()
         value =
