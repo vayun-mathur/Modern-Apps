@@ -247,10 +247,10 @@ class CalendarEffectJourneyTest {
 
         // Add preset reminder and remove it.
         harness.scrollUntilVisible(By.text(ADD_REMINDER))!!.click()
-        harness.device.wait(Until.findObject(By.text(REMINDER_15M)), CONTENT_TIMEOUT_MS)!!.click()
-        assertTrue(
+        harness.waitFor(By.text(REMINDER_15M), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
             "chosen reminder was not listed in editor",
-            harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text(REMINDER_15M)) != null },
+            harness.scrollUntilVisible(By.text(REMINDER_15M)),
         )
         val removeRem =
             harness.device.wait(
@@ -304,11 +304,21 @@ class CalendarEffectJourneyTest {
             harness.pollUntil(CONTENT_TIMEOUT_MS) { harness.device.findObject(By.text(REMINDER_1H)) != null },
         )
         harness.clickSave()
+        assertNotNull(
+            "did not return to calendar home after saving reminder event",
+            harness.waitFor(By.desc(CalendarTestHarness.ADD_DESCRIPTION), CONTENT_TIMEOUT_MS),
+        )
 
         // Open detail and verify reminders render, then reopen editor and verify persistence.
         val savedChip = harness.findEvent(REMINDER_TITLE)
         assertNotNull("saved reminder event never appeared in agenda", savedChip)
-        savedChip!!.click()
+        try {
+            savedChip!!.click()
+        } catch (_: androidx.test.uiautomator.StaleObjectException) {
+            val refreshed = harness.findEvent(REMINDER_TITLE)
+            assertNotNull("saved reminder event vanished before click", refreshed)
+            refreshed!!.click()
+        }
         assertNotNull(
             "Reminders section missing on event detail",
             harness.device.wait(Until.findObject(By.text("Reminders")), CONTENT_TIMEOUT_MS),

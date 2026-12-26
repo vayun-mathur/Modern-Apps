@@ -125,7 +125,11 @@ class CalendarFeatureGapTest {
             field.click()
             field.setText("English")
         }
-        harness.device.wait(Until.findObject(By.text("English")), CONTENT_TIMEOUT_MS)!!.click()
+        // Match the language row by its ISO code ("en") rather than By.text("English"), which
+        // would hit the search EditText containing the typed query "English".
+        val englishRow = harness.waitFor(By.text("en"), CONTENT_TIMEOUT_MS)
+        assertNotNull("English ('en') row never appeared in language picker", englishRow)
+        englishRow!!.click()
         assertTrue(
             "Australia holiday calendar was not added",
             harness.pollUntil(CONTENT_TIMEOUT_MS) {

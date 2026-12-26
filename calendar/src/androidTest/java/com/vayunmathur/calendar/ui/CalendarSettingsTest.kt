@@ -149,10 +149,31 @@ class CalendarSettingsTest {
         findColorButtonForCalendar(ADDED_CALENDAR_NAME).click()
         assertNotNull(
             "Calendar color dialog did not reopen",
-            harness.device.wait(Until.findObject(By.text("Calendar color")), CONTENT_TIMEOUT_MS),
+            harness.waitFor(By.text("Calendar color"), CONTENT_TIMEOUT_MS),
         )
-        harness.device.wait(Until.findObject(By.desc("Color 7 of 11")), CONTENT_TIMEOUT_MS)?.click()
-        harness.device.findObject(By.text("Change color"))!!.click()
+        // Swatch 7 sits past the initial visible width of the LazyRow inside AlertDialog,
+        // so scroll the swatch row horizontally until "Color 7 of 11" is visible.
+        var swatch7 = harness.waitFor(By.desc("Color 7 of 11"), 1_500L)
+        if (swatch7 == null) {
+            val anchorSwatch = harness.waitFor(By.descContains("Color "), CONTENT_TIMEOUT_MS)
+            assertNotNull("color swatches never appeared", anchorSwatch)
+            val rowY = anchorSwatch!!.visibleBounds.centerY()
+            val startX = harness.device.displayWidth * 7 / 10
+            val endX = harness.device.displayWidth * 3 / 10
+            repeat(4) {
+                if (swatch7 != null) return@repeat
+                harness.device.swipe(startX, rowY, endX, rowY, 25)
+                android.os.SystemClock.sleep(450L)
+                swatch7 = harness.waitFor(By.desc("Color 7 of 11"), 1_000L)
+            }
+        }
+        assertNotNull("Color 7 of 11 swatch never became visible", swatch7)
+        // Re-fetch after LazyRow fling settles so click hits the settled swatch rather than stopping momentum.
+        android.os.SystemClock.sleep(300L)
+        val settledSwatch7 = harness.waitFor(By.desc("Color 7 of 11"), CONTENT_TIMEOUT_MS)!!
+        settledSwatch7.click()
+        android.os.SystemClock.sleep(200L)
+        harness.waitFor(By.text("Change color"), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "calendar color did not update in provider",
             harness.pollUntil(CONTENT_TIMEOUT_MS) {

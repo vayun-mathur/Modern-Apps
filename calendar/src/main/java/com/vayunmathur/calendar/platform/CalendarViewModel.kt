@@ -706,6 +706,9 @@ class CalendarViewModel(
                 // other event mutation: without this, an alarm armed for an event of the
                 // deleted calendar stays tracked (and mirrored for locked boot) and
                 // ReminderReceiver posts it even though the event no longer exists.
+                // Also clear per-calendar default reminders so a later calendar that
+                // reuses this SQLite _id never inherits the deleted calendar's settings.
+                CalendarPrefs.setDefaultReminders(app, calendarId, emptyList())
                 reloadEventsLocked(app)
                 ReminderScheduler.reconcileAll(app, _events.value)
                 refreshCalendarsAndWidgets()

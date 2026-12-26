@@ -6,14 +6,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import android.provider.CalendarContract
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.core.net.toUri
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.CalendarPrefs
 import com.vayunmathur.calendar.platform.CalendarViewModel
@@ -47,7 +49,28 @@ internal class CalendarTestHarness {
     val targetContext: Context = instrumentation.targetContext
     val packageName: String = targetContext.packageName
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    fun waitFor(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
     fun grantAllRequestedPermissions() {
+        if (permissionsGranted) return
         val uiAutomation: UiAutomation = instrumentation.uiAutomation
         val pm = targetContext.packageManager
         val info =
@@ -57,6 +80,9 @@ internal class CalendarTestHarness {
                 throw AssertionError("package $packageName not installed", e)
             }
         for (permission in info.requestedPermissions.orEmpty()) {
+            if (targetContext.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                continue
+            }
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
             } catch (ignored: SecurityException) {
@@ -74,6 +100,7 @@ internal class CalendarTestHarness {
                 // Shell pipe failed; gate assertion reports ungranted state.
             }
         }
+        permissionsGranted = true
     }
 
     /**
@@ -119,6 +146,9 @@ internal class CalendarTestHarness {
                 "${CalendarContract.Calendars._ID} = ?",
                 arrayOf(calId.toString()),
             )
+            runBlocking {
+                CalendarPrefs.setDefaultReminders(targetContext, calId, emptyList())
+            }
         }
     }
 
@@ -336,17 +366,30 @@ internal class CalendarTestHarness {
     }
 
     fun assertPastPermissionGateAndHomeReady() {
+        var sawGate = false
+        var sawAdd = false
+        pollUntil(CONTENT_TIMEOUT_MS) {
+            if (device.findObject(By.desc(ADD_DESCRIPTION)) != null) {
+                sawAdd = true
+                true
+            } else if (device.findObject(By.text(PERMISSION_GATE_TITLE)) != null) {
+                sawGate = true
+                true
+            } else {
+                false
+            }
+        }
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            if (sawGate) PERMISSION_GATE_TITLE else device.findObject(By.text(PERMISSION_GATE_TITLE)),
         )
-        assertNotNull(
+        assertTrue(
             "calendar add FAB never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), CONTENT_TIMEOUT_MS),
+            sawAdd,
         )
         assertNotNull(
             "calendar view switcher never appeared",
-            device.wait(Until.findObject(By.descContains(CALENDAR_VIEW_PREFIX)), CONTENT_TIMEOUT_MS),
+            waitFor(By.descContains(CALENDAR_VIEW_PREFIX), CONTENT_TIMEOUT_MS),
         )
         // Wait for Route.Loading -> Route.Calendar body to compose (day numbers, weekday headers, or today desc).
         assertTrue(
@@ -365,10 +408,10 @@ internal class CalendarTestHarness {
         prettyName: String,
         shortLabel: String,
     ) {
-        val switcher = device.wait(Until.findObject(By.descContains(CALENDAR_VIEW_PREFIX)), CONTENT_TIMEOUT_MS)
+        val switcher = waitFor(By.descContains(CALENDAR_VIEW_PREFIX), CONTENT_TIMEOUT_MS)
         assertNotNull("calendar view switcher not found", switcher)
         switcher!!.click()
-        val option = device.wait(Until.findObject(By.text(prettyName)), CONTENT_TIMEOUT_MS)
+        val option = waitFor(By.text(prettyName), CONTENT_TIMEOUT_MS)
         assertNotNull("layout menu option '$prettyName' never appeared", option)
         option!!.click()
         assertTrue(
@@ -381,22 +424,22 @@ internal class CalendarTestHarness {
     }
 
     fun openSettings() {
-        val settings = device.wait(Until.findObject(By.desc(SETTINGS_DESCRIPTION)), CONTENT_TIMEOUT_MS)
+        val settings = waitFor(By.desc(SETTINGS_DESCRIPTION), CONTENT_TIMEOUT_MS)
         assertNotNull("settings action never appeared", settings)
         settings!!.click()
         assertNotNull(
             "settings screen never opened",
-            device.wait(Until.findObject(By.text(SETTINGS_TITLE)), CONTENT_TIMEOUT_MS),
+            waitFor(By.text(SETTINGS_TITLE), CONTENT_TIMEOUT_MS),
         )
     }
 
     fun openAddEvent() {
-        val add = device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), CONTENT_TIMEOUT_MS)
+        val add = waitFor(By.desc(ADD_DESCRIPTION), CONTENT_TIMEOUT_MS)
         assertNotNull("add FAB never appeared", add)
         add!!.click()
         assertNotNull(
             "event editor never opened",
-            device.wait(Until.findObject(By.text(TITLE_LABEL)), CONTENT_TIMEOUT_MS),
+            waitFor(By.text(TITLE_LABEL), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -428,10 +471,10 @@ internal class CalendarTestHarness {
     }
 
     fun findActionButton(desc: String): UiObject2? =
-        device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
+        waitFor(
+            By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc)),
             SHORT_TIMEOUT_MS,
-        ) ?: device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)
+        ) ?: waitFor(By.pkg(packageName).desc(desc), SHORT_TIMEOUT_MS)
 
     fun findEvent(
         title: String,
@@ -447,6 +490,21 @@ internal class CalendarTestHarness {
         return found
     }
 
+    fun dismissImeIfOpen(waitForOpenMs: Long = 0L) {
+        if (waitForOpenMs > 0L) {
+            pollUntil(waitForOpenMs) {
+                instrumentation.uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+            }
+        }
+        val imeOpen =
+            instrumentation.uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        if (!imeOpen) return
+        device.pressBack()
+        pollUntil(1_500L) {
+            instrumentation.uiAutomation.windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+        }
+    }
+
     fun setLabeledField(
         label: String,
         value: String,
@@ -459,6 +517,7 @@ internal class CalendarTestHarness {
         assertNotNull("EditText for '$label' never appeared", field)
         field!!.click()
         field.setText(value)
+        dismissImeIfOpen(waitForOpenMs = 800L)
     }
 
     fun findEditTextForLabel(label: String): UiObject2? {
@@ -479,7 +538,7 @@ internal class CalendarTestHarness {
     }
 
     fun findEditTextInDialog(dialogTitle: String): UiObject2? {
-        val titleNode = device.wait(Until.findObject(By.text(dialogTitle)), CONTENT_TIMEOUT_MS) ?: return null
+        val titleNode = waitFor(By.text(dialogTitle), CONTENT_TIMEOUT_MS) ?: return null
         var parent = titleNode.parent
         repeat(6) {
             val current = parent ?: return@repeat
@@ -490,7 +549,12 @@ internal class CalendarTestHarness {
     }
 
     fun toggleAllDaySwitch() {
-        val labelObj = scrollUntilVisible(By.text(ALL_DAY_LABEL))
+        val labelObj =
+            waitFor(By.text(ALL_DAY_LABEL), SHORT_TIMEOUT_MS)
+                ?: run {
+                    scrollUp()
+                    scrollUntilVisible(By.text(ALL_DAY_LABEL))
+                }
         assertNotNull("All-day label never appeared", labelObj)
         var switchObj: UiObject2? = null
         var parent = labelObj!!.parent
@@ -510,24 +574,27 @@ internal class CalendarTestHarness {
         val startY = device.displayHeight * 45 / 100
         val endY = device.displayHeight * 15 / 100
         device.swipe(x, startY, x, endY, SCROLL_STEPS)
+        SystemClock.sleep(300L)
     }
 
     fun scrollUp() {
         val x = device.displayWidth / 2
-        val startY = device.displayHeight * 25 / 100
-        val endY = device.displayHeight * 65 / 100
+        val startY = device.displayHeight * 18 / 100
+        val endY = device.displayHeight * 48 / 100
         device.swipe(x, startY, x, endY, SCROLL_STEPS)
+        SystemClock.sleep(300L)
     }
 
     fun scrollUntilVisible(
-        selector: androidx.test.uiautomator.BySelector,
+        selector: BySelector,
         maxSwipes: Int = 6,
     ): UiObject2? {
-        device.wait(Until.findObject(selector), SHORT_TIMEOUT_MS)?.let { return it }
+        waitFor(selector, SHORT_TIMEOUT_MS)?.let { return it }
         repeat(maxSwipes) {
             scrollDown()
-            device.wait(Until.findObject(selector), 1_000L)?.let { return it }
+            waitFor(selector, 1_000L)?.let { return it }
         }
+        clearAccessibilityCache()
         return device.findObject(selector)
     }
 
@@ -537,9 +604,11 @@ internal class CalendarTestHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(POLL_MS)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
@@ -549,6 +618,7 @@ internal class CalendarTestHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (device.findObject(By.text(text)) != null) return text
             }
@@ -573,6 +643,9 @@ internal class CalendarTestHarness {
             .build()
 
     companion object {
+        @Volatile
+        private var permissionsGranted = false
+
         val FIXED_DATE = LocalDate(2026, 6, 15)
         val FIXED_NEXT_MONTH = LocalDate(2026, 7, 15)
 

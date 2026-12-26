@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -59,15 +61,26 @@ fun MonthCalendarView(
     previewInstances: List<Instance>? = null,
 ) {
     val anchorDate = today
-    val pagerState = rememberPagerState(initialPage = 5000) { 10000 }
+    val initialPage =
+        remember {
+            val monthsDiff =
+                (dateViewing.year * 12 + dateViewing.month.number) -
+                    (anchorDate.year * 12 + anchorDate.month.number)
+            (5000 + monthsDiff).coerceIn(0, 9999)
+        }
+    val pagerState = rememberPagerState(initialPage = initialPage) { 10000 }
     var programmaticScroll by remember { mutableStateOf(false) }
 
-    LaunchedEffect(pagerState.currentPage) {
-        if (programmaticScroll) return@LaunchedEffect
-        // Report the visible month, derived from its first day (see monthFirstDay):
-        // adding months to the anchor directly overflows on a 31st (Jan 31 + 1 mo),
-        // shifting the pager and the title onto the wrong month.
-        onDateViewingChanged(monthDateClamped(anchorDate, pagerState.currentPage))
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .drop(1)
+            .collect { page ->
+                if (programmaticScroll) return@collect
+                // Report the visible month, derived from its first day (see monthFirstDay):
+                // adding months to the anchor directly overflows on a 31st (Jan 31 + 1 mo),
+                // shifting the pager and the title onto the wrong month.
+                onDateViewingChanged(monthDateClamped(anchorDate, page))
+            }
     }
 
     LaunchedEffect(dateViewing) {

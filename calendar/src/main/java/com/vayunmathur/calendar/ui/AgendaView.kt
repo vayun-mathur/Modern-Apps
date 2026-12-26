@@ -18,7 +18,11 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
@@ -113,7 +117,14 @@ fun AgendaView(
     onDateViewingChanged: (LocalDate) -> Unit
 ) {
     val initialIndex = AGENDA_INITIAL_INDEX
-    val listState = rememberLazyListState(initialIndex)
+    val initialTargetIndex =
+        remember {
+            (initialIndex + (dateViewing.toEpochDays() - anchorDate.toEpochDays()).toInt())
+                .coerceIn(0, AGENDA_TOTAL_DAYS - 1)
+        }
+    val listState = rememberLazyListState(initialTargetIndex)
+    val currentDateViewing by rememberUpdatedState(dateViewing)
+    var programmaticScroll by remember { mutableStateOf(false) }
     // New rows have no id yet and can't be looked up; drop them instead of crashing.
     val vEventsByID = remember(events) { events.mapNotNull { e -> e.id?.let { id -> id to e } }.toMap() }
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
@@ -121,12 +132,12 @@ fun AgendaView(
     // The quantized window of item indices to have instances loaded for. Derived
     // from the layout info so it only changes when scrolling crosses a page
     // boundary, not on every composed day or scroll frame. Before the first
-    // layout there are no visible items yet; centre on the initial index.
+    // layout there are no visible items yet; centre on the initial target index.
     val windowIndices by remember {
         derivedStateOf {
             val visible = listState.layoutInfo.visibleItemsInfo
             if (visible.isEmpty()) {
-                agendaWindowIndices(initialIndex, initialIndex)
+                agendaWindowIndices(initialTargetIndex, initialTargetIndex)
             } else {
                 agendaWindowIndices(visible.first().index, visible.last().index)
             }
@@ -153,19 +164,29 @@ fun AgendaView(
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { index ->
-            val date = anchorDate.plus(DatePeriod(days = index - initialIndex))
-            if (date != dateViewing) {
-                onDateViewingChanged(date)
+        snapshotFlow { listState.firstVisibleItemIndex }
+            .drop(1)
+            .collect { index ->
+                if (programmaticScroll) return@collect
+                val date = anchorDate.plus(DatePeriod(days = index - initialIndex))
+                if (date != currentDateViewing) {
+                    onDateViewingChanged(date)
+                }
             }
-        }
     }
 
     LaunchedEffect(dateViewing) {
         if (!listState.isScrollInProgress) {
-            val targetIndex = initialIndex + (dateViewing.toEpochDays() - anchorDate.toEpochDays()).toInt()
+            val targetIndex =
+                (initialIndex + (dateViewing.toEpochDays() - anchorDate.toEpochDays()).toInt())
+                    .coerceIn(0, AGENDA_TOTAL_DAYS - 1)
             if (listState.firstVisibleItemIndex != targetIndex) {
-                listState.scrollToItem(targetIndex)
+                programmaticScroll = true
+                try {
+                    listState.scrollToItem(targetIndex)
+                } finally {
+                    programmaticScroll = false
+                }
             }
         }
     }
