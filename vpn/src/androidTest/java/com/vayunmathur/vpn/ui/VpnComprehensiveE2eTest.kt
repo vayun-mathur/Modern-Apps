@@ -3,6 +3,7 @@ package com.vayunmathur.vpn.ui
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -163,7 +164,7 @@ class VpnComprehensiveE2eTest {
 
             // Open GeoPicker -> verify search no-match, country -> city -> server drill-down.
             clickText(device, "Browse by location")
-            waitText(device, "Switzerland")
+            waitTextContains(device, "Switzerland")
             val searchField = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
             assertNotNull("GeoPicker search field missing", searchField)
             searchField!!.click()
@@ -171,7 +172,7 @@ class VpnComprehensiveE2eTest {
             waitText(device, "No matching servers")
             searchField.setText("")
             Thread.sleep(SETTLE_MS)
-            clickText(device, "Switzerland")
+            clickTextContains(device, "Switzerland")
             waitText(device, "Zurich")
             clickText(device, "Zurich")
             waitText(device, GEO_TUNNEL_NAME)
@@ -253,26 +254,30 @@ class VpnComprehensiveE2eTest {
         waitText(device, "All")
         waitText(device, "Bypassed")
 
-        val switches = device.findObjects(By.checkable(true)).orEmpty()
+        val switches = findAppBypassSwitches(device)
         if (switches.isNotEmpty()) {
             val first = switches.first()
             val initiallyChecked = first.isChecked
             if (!initiallyChecked) {
                 // Toggle on, switch to Bypassed filter to verify the app appears, then restore.
                 first.click()
-                Thread.sleep(SETTLE_MS)
+                assertTrue(
+                    "Bypass switch should toggle on",
+                    waitUntil { findAppBypassSwitches(device).firstOrNull()?.isChecked == true },
+                )
                 clickText(device, "Bypassed")
                 assertTrue(
                     "Bypassed filter should list the toggled app",
-                    device.findObjects(By.checkable(true)).orEmpty().any { it.isChecked },
+                    waitUntil { findAppBypassSwitches(device).any { it.isChecked } },
                 )
-                device.findObjects(By.checkable(true)).first().click()
-                Thread.sleep(SETTLE_MS)
+                findAppBypassSwitches(device).first().click()
+                waitText(device, "No apps bypassing VPN")
+                clickText(device, "All")
             } else {
                 clickText(device, "Bypassed")
                 assertTrue(
                     "Bypassed filter should list already-bypassed app",
-                    device.findObjects(By.checkable(true)).orEmpty().isNotEmpty(),
+                    waitUntil { findAppBypassSwitches(device).isNotEmpty() },
                 )
                 clickText(device, "All")
             }
@@ -311,11 +316,53 @@ class VpnComprehensiveE2eTest {
         return waitText(device, text)
     }
 
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitUntil(
+        timeoutMs: Long = TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (condition()) return true
+            Thread.sleep(200L)
+        }
+        clearAccessibilityCache()
+        return condition()
+    }
+
+    private fun findAppBypassSwitches(device: UiDevice): List<UiObject2> {
+        clearAccessibilityCache()
+        val bySwitch = device.findObjects(By.clazz(SWITCH_CLASS).checkable(true)).orEmpty()
+        if (bySwitch.isNotEmpty()) return bySwitch.sortedBy { it.visibleBounds.top }
+        val filterBottom =
+            listOfNotNull(
+                device.findObject(By.text("All")),
+                device.findObject(By.text("Bypassed")),
+            ).maxOfOrNull { it.visibleBounds.bottom } ?: 0
+        return device
+            .findObjects(By.checkable(true))
+            .orEmpty()
+            .filter { it.visibleBounds.top >= filterBottom }
+            .sortedBy { it.visibleBounds.top }
+    }
+
     private fun waitText(
         device: UiDevice,
         text: String,
     ): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            Thread.sleep(200L)
+        }
+        val o = device.wait(Until.findObject(By.text(text)), 500L)
         assertNotNull("never appeared: $text", o)
         return o!!
     }
@@ -324,7 +371,13 @@ class VpnComprehensiveE2eTest {
         device: UiDevice,
         snippet: String,
     ): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(snippet)), TIMEOUT_MS)
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.textContains(snippet))?.let { return it }
+            Thread.sleep(200L)
+        }
+        val o = device.wait(Until.findObject(By.textContains(snippet)), 500L)
         assertNotNull("never appeared (contains): $snippet", o)
         return o!!
     }
@@ -333,7 +386,13 @@ class VpnComprehensiveE2eTest {
         device: UiDevice,
         desc: String,
     ): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            Thread.sleep(200L)
+        }
+        val o = device.wait(Until.findObject(By.desc(desc)), 500L)
         assertNotNull("never appeared desc: $desc", o)
         return o!!
     }
@@ -343,6 +402,16 @@ class VpnComprehensiveE2eTest {
         text: String,
     ) {
         val o = waitText(device, text)
+        val b = o.visibleBounds
+        device.click(b.centerX(), b.centerY())
+        Thread.sleep(SETTLE_MS)
+    }
+
+    private fun clickTextContains(
+        device: UiDevice,
+        snippet: String,
+    ) {
+        val o = waitTextContains(device, snippet)
         val b = o.visibleBounds
         device.click(b.centerX(), b.centerY())
         Thread.sleep(SETTLE_MS)
@@ -376,6 +445,7 @@ class VpnComprehensiveE2eTest {
         const val SETTLE_MS = 600L
         const val GATE = "Grant Required Permissions"
         const val EDIT_TEXT_CLASS = "android.widget.EditText"
+        const val SWITCH_CLASS = "android.widget.Switch"
 
         const val HOME_TUNNEL_NAME = "E2E Home Tunnel"
         const val GEO_TUNNEL_NAME = "E2E Zurich Node"

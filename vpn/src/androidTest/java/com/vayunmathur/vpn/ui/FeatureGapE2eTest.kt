@@ -3,6 +3,7 @@ package com.vayunmathur.vpn.ui
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -51,20 +52,29 @@ class FeatureGapE2eTest {
         val device = launchApp()
         openBypassList(device)
         waitText(device, BYPASS_TITLE)
-        waitAny(device, BYPASS_FILTER_ALL, BYPASS_NO_APPS)
-        val checkables = device.findObjects(By.checkable(true))
-        if (checkables.isEmpty()) {
+        val state = waitAny(device, BYPASS_FILTER_ALL, BYPASS_NO_APPS)
+        if (state == BYPASS_NO_APPS) {
+            return
+        }
+        val switches = findAppBypassSwitches(device)
+        if (switches.isEmpty()) {
             waitAny(device, BYPASS_NO_APPS, BYPASS_NO_BYPASSED)
             return
         }
-        val first = checkables.first()
+        val first = switches.first()
         val wasChecked = first.isChecked
         first.click()
-        Thread.sleep(600)
-        val after = device.findObjects(By.checkable(true))
-        assertTrue("bypass toggle did not change state", after.isNotEmpty() && after.first().isChecked != wasChecked)
-        after.first().click()
-        Thread.sleep(400)
+        val toggled =
+            waitUntil {
+                findAppBypassSwitches(device).firstOrNull()?.isChecked == !wasChecked
+            }
+        assertTrue("bypass toggle did not change state", toggled)
+        findAppBypassSwitches(device).first().click()
+        val restored =
+            waitUntil {
+                findAppBypassSwitches(device).firstOrNull()?.isChecked == wasChecked
+            }
+        assertTrue("bypass toggle did not restore state", restored)
         assertEquals(packageName(), device.currentPackageName)
     }
 
@@ -158,11 +168,53 @@ class FeatureGapE2eTest {
         return device
     }
 
+    private fun findAppBypassSwitches(device: UiDevice): List<UiObject2> {
+        clearAccessibilityCache()
+        val bySwitch = device.findObjects(By.clazz(SWITCH_CLASS).checkable(true)).orEmpty()
+        if (bySwitch.isNotEmpty()) return bySwitch.sortedBy { it.visibleBounds.top }
+        val filterBottom =
+            listOfNotNull(
+                device.findObject(By.text(BYPASS_FILTER_ALL)),
+                device.findObject(By.text(BYPASS_FILTER_BYPASSED)),
+            ).maxOfOrNull { it.visibleBounds.bottom } ?: 0
+        return device
+            .findObjects(By.checkable(true))
+            .orEmpty()
+            .filter { it.visibleBounds.top >= filterBottom }
+            .sortedBy { it.visibleBounds.top }
+    }
+
+    private fun waitUntil(
+        timeoutMs: Long = TIMEOUT_MS,
+        condition: () -> Boolean,
+    ): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (condition()) return true
+            Thread.sleep(200)
+        }
+        clearAccessibilityCache()
+        return condition()
+    }
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
     private fun waitText(
         device: UiDevice,
         text: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            Thread.sleep(200)
+        }
+        val obj = device.wait(Until.findObject(By.text(text)), 500)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -173,6 +225,7 @@ class FeatureGapE2eTest {
     ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) device.findObject(By.text(t))?.let { return t }
             Thread.sleep(250)
         }
@@ -225,6 +278,8 @@ class FeatureGapE2eTest {
         const val BYPASS_NO_APPS = "No apps found"
         const val BYPASS_NO_BYPASSED = "No apps bypassing VPN"
         const val BYPASS_FILTER_ALL = "All"
+        const val BYPASS_FILTER_BYPASSED = "Bypassed"
+        const val SWITCH_CLASS = "android.widget.Switch"
         const val LOGGING_TAB = "Logging"
         const val TOP_APPS = "Top apps"
         const val MOST_VISITED = "Most visited"
