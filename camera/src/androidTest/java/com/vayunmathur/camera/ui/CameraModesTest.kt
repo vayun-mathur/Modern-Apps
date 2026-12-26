@@ -8,12 +8,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Camera mode journey: grants CAMERA plus MIC, launches onto the viewfinder,
@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CameraModesTest {
-
     @Test
     fun switchPhotoToVideoAndBack_showsBothModeFamilies() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -55,8 +54,9 @@ class CameraModesTest {
         )
 
         // Flip to the video side with the bottom picker ("Video modes").
-        val videoPicker = device.wait(Until.findObject(By.desc(VIDEO_MODES_DESC)), CONTENT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.desc(VIDEO_PICKER_FALLBACK)), SHORT_TIMEOUT_MS)
+        val videoPicker =
+            device.wait(Until.findObject(By.desc(VIDEO_MODES_DESC)), CONTENT_TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.desc(VIDEO_PICKER_FALLBACK)), SHORT_TIMEOUT_MS)
         assertNotNull("video picker never appeared; viewfinder did not load", videoPicker)
         videoPicker!!.click()
         assertNotNull(
@@ -73,8 +73,9 @@ class CameraModesTest {
         )
 
         // Flip back to the photo family ("Photo modes").
-        val photoPicker = device.wait(Until.findObject(By.desc(PHOTO_MODES_DESC)), CONTENT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.desc(PHOTO_PICKER_FALLBACK)), SHORT_TIMEOUT_MS)
+        val photoPicker =
+            device.wait(Until.findObject(By.desc(PHOTO_MODES_DESC)), CONTENT_TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.desc(PHOTO_PICKER_FALLBACK)), SHORT_TIMEOUT_MS)
         assertNotNull("photo picker never appeared", photoPicker)
         photoPicker!!.click()
         assertNotNull(
@@ -89,11 +90,12 @@ class CameraModesTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -122,9 +124,10 @@ class CameraModesTest {
         private const val PHOTO_PICKER_FALLBACK = "Camera"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

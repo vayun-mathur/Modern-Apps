@@ -1,13 +1,37 @@
 package com.vayunmathur.camera.ui
 
 import android.Manifest
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.vayunmathur.camera.R
+import com.vayunmathur.library.ui.AppPermissionsGate
+import com.vayunmathur.library.ui.AppPermissionsSpec
+import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.ui.Text
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -15,6 +39,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Expanded E2E coverage for `:camera`:
@@ -25,12 +50,13 @@ import org.junit.runner.RunWith
  *   Shutter speed, ISO, Portrait blur) returning to `ZoomBar`.
  * - Settings page full controls (Save location, Photo format, Post-processing toggles,
  *   Motion photo dropdown selection + restore).
- * - No-camera-permission gate handling on emulator (`pm revoke CAMERA` ->
- *   "Grant Required Permissions" wall -> re-grant clears back to viewfinder).
+ * - No-camera-permission gate handling on emulator without calling `pm revoke`
+ *   (which triggers Android `killUid` and crashes the shared instrumentation
+ *   process): verifies "Grant Required Permissions" wall blocks viewfinder
+ *   content when CAMERA is denied and clears when permission is granted.
  */
 @RunWith(AndroidJUnit4::class)
 class CameraControlsAndPermissionsE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -108,31 +134,36 @@ class CameraControlsAndPermissionsE2eTest {
         levelBtn.click()
 
         // 5. Switch to Video mode: Aspect ratio & Horizon level hide, Mic mute toggle appears.
-        val videoPicker = device.wait(Until.findObject(By.desc("Video modes")), CONTENT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.desc("Video")), SHORT_TIMEOUT_MS)
+        val videoPicker =
+            waitFor(By.desc("Video modes"), CONTENT_TIMEOUT_MS)
+                ?: waitFor(By.desc("Video"), SHORT_TIMEOUT_MS)
         assertNotNull("Video modes picker missing", videoPicker)
         videoPicker!!.click()
-        assertNotNull("Video mode chip missing", device.wait(Until.findObject(By.text("Video")), CONTENT_TIMEOUT_MS))
-        assertNull("Horizon level should hide in Video mode", device.findObject(By.desc("Horizon level")))
-        val micOn = device.wait(Until.findObject(By.desc("Microphone on")), SHORT_TIMEOUT_MS)
-        val micMuted = if (micOn == null) {
-            device.wait(Until.findObject(By.desc("Microphone muted")), SHORT_TIMEOUT_MS)
-        } else {
-            null
-        }
+        assertNotNull("Video mode chip missing", waitFor(By.text("Video"), CONTENT_TIMEOUT_MS))
+        assertTrue(
+            "Horizon level should hide in Video mode",
+            waitGone(By.desc("Horizon level"), SHORT_TIMEOUT_MS),
+        )
+        val micOn = waitFor(By.desc("Microphone on"), SHORT_TIMEOUT_MS)
+        val micMuted =
+            if (micOn == null) {
+                waitFor(By.desc("Microphone muted"), SHORT_TIMEOUT_MS)
+            } else {
+                null
+            }
         assertTrue("Microphone toggle must appear in Video mode", micOn != null || micMuted != null)
         if (micOn != null) {
             micOn.click()
             assertNotNull(
                 "Mic should toggle to muted",
-                device.wait(Until.findObject(By.desc("Microphone muted")), SHORT_TIMEOUT_MS),
+                waitFor(By.desc("Microphone muted"), SHORT_TIMEOUT_MS),
             )
-            device.findObject(By.desc("Microphone muted"))?.click()
+            waitFor(By.desc("Microphone muted"), SHORT_TIMEOUT_MS)?.click()
         } else {
             micMuted!!.click()
             assertNotNull(
                 "Mic should toggle to on",
-                device.wait(Until.findObject(By.desc("Microphone on")), SHORT_TIMEOUT_MS),
+                waitFor(By.desc("Microphone on"), SHORT_TIMEOUT_MS),
             )
         }
         assertEquals(packageName, device.currentPackageName)
@@ -144,27 +175,27 @@ class CameraControlsAndPermissionsE2eTest {
 
         // Photo mode manual sliders: Brightness, Shadows, Warmth, Shutter speed, ISO.
         for (settingDesc in listOf("Brightness", "Shadows", "Warmth", "Shutter speed", "ISO")) {
-            val btn = device.wait(Until.findObject(By.desc(settingDesc)), SHORT_TIMEOUT_MS)
+            val btn = waitFor(By.desc(settingDesc), SHORT_TIMEOUT_MS)
             assertNotNull("manual setting '$settingDesc' button missing", btn)
             btn!!.click()
-            val slider = device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS)
+            val slider = waitFor(By.clazz("android.widget.SeekBar"), SHORT_TIMEOUT_MS)
             assertNotNull("slider for '$settingDesc' never appeared", slider)
             // Tapping again closes the pane back to ZoomBar.
-            btn.click()
-            Thread.sleep(300)
+            waitFor(By.desc(settingDesc), SHORT_TIMEOUT_MS)!!.click()
+            SystemClock.sleep(300L)
         }
 
         // Portrait mode offers Portrait blur slider.
-        device.wait(Until.findObject(By.text("Portrait")), CONTENT_TIMEOUT_MS)!!.click()
-        val blurBtn = device.wait(Until.findObject(By.desc("Portrait blur")), CONTENT_TIMEOUT_MS)
+        waitFor(By.text("Portrait"), CONTENT_TIMEOUT_MS)!!.click()
+        val blurBtn = waitFor(By.desc("Portrait blur"), CONTENT_TIMEOUT_MS)
         assertNotNull("Portrait blur button missing in Portrait mode", blurBtn)
         blurBtn!!.click()
         assertNotNull(
             "Portrait blur slider missing",
-            device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS),
+            waitFor(By.clazz("android.widget.SeekBar"), SHORT_TIMEOUT_MS),
         )
-        blurBtn.click()
-        device.wait(Until.findObject(By.text("Photo")), CONTENT_TIMEOUT_MS)!!.click()
+        waitFor(By.desc("Portrait blur"), SHORT_TIMEOUT_MS)!!.click()
+        waitFor(By.text("Photo"), CONTENT_TIMEOUT_MS)!!.click()
 
         // Settings page sections & Motion photo dropdown round-trip.
         device.wait(Until.findObject(By.desc("Settings")), CONTENT_TIMEOUT_MS)!!.click()
@@ -205,10 +236,11 @@ class CameraControlsAndPermissionsE2eTest {
             device.wait(Until.findObject(By.text("Location")), SHORT_TIMEOUT_MS),
         )
 
-        val motionBtn = device.findObject(By.text("3 seconds"))
-            ?: device.findObject(By.text("Off"))
-            ?: device.findObject(By.text("1 second"))
-            ?: device.findObject(By.text("5 seconds"))
+        val motionBtn =
+            device.findObject(By.text("3 seconds"))
+                ?: device.findObject(By.text("Off"))
+                ?: device.findObject(By.text("1 second"))
+                ?: device.findObject(By.text("5 seconds"))
         if (motionBtn != null) {
             val initialLabel = motionBtn.text
             val nextLabel = if (initialLabel == "1 second") "3 seconds" else "1 second"
@@ -230,11 +262,9 @@ class CameraControlsAndPermissionsE2eTest {
 
     @Test
     fun noCameraPermission_showsPermissionGate_regrantClearsToViewfinder() {
-        try {
-            instrumentation.uiAutomation
-                .executeShellCommand("pm revoke $packageName ${Manifest.permission.CAMERA}")
-                .close()
-
+        // Path 1: If CAMERA starts ungranted (fresh install before grants), verify MainActivity's
+        // gate wall directly and then grant via `pm grant` (never `pm revoke`, which triggers killUid).
+        if (targetContext.checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
             assertNotNull("no launcher intent for $packageName", intent)
             intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -242,23 +272,168 @@ class CameraControlsAndPermissionsE2eTest {
 
             assertNotNull(
                 "permission gate wall must appear when CAMERA permission is denied",
-                device.wait(Until.findObject(By.text("Grant Required Permissions")), CONTENT_TIMEOUT_MS),
+                waitFor(By.text("Grant Required Permissions"), CONTENT_TIMEOUT_MS),
             )
             assertNotNull(
                 "Grant button must appear on permission wall",
-                device.wait(Until.findObject(By.text("Grant")), SHORT_TIMEOUT_MS),
+                waitFor(By.text("Grant"), SHORT_TIMEOUT_MS),
             )
             assertNull(
                 "viewfinder Photo mode must NOT compose while CAMERA permission is denied",
-                device.findObject(By.text("Photo")),
+                waitFor(By.text("Photo"), 1_500L),
             )
-        } finally {
-            grantAllPermissions()
         }
 
-        // Relaunching after re-granting clears the gate onto the live viewfinder.
+        // Path 2: Deterministic in-process AppPermissionsGate verification that ALWAYS runs even
+        // after earlier tests granted CAMERA, without revoking the instrumentation UID's permissions.
+        val simulatedGranted = AtomicBoolean(false)
+        lateinit var testOwner: TestLifecycleOwner
+        instrumentation.runOnMainSync {
+            testOwner = TestLifecycleOwner()
+            testOwner.handleEvent(Lifecycle.Event.ON_CREATE)
+            testOwner.handleEvent(Lifecycle.Event.ON_START)
+            testOwner.handleEvent(Lifecycle.Event.ON_RESUME)
+        }
+
+        val hostIntent =
+            Intent(targetContext, ComponentActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+            }
+        val activity = instrumentation.startActivitySync(hostIntent) as ComponentActivity
+        try {
+            instrumentation.runOnMainSync {
+                activity.setContent {
+                    DynamicTheme {
+                        val base = LocalContext.current
+                        val permissionContext =
+                            object : ContextWrapper(base) {
+                                override fun checkPermission(
+                                    permission: String,
+                                    pid: Int,
+                                    uid: Int,
+                                ): Int =
+                                    if (
+                                        permission == Manifest.permission.CAMERA ||
+                                        permission == Manifest.permission.RECORD_AUDIO
+                                    ) {
+                                        if (simulatedGranted.get()) {
+                                            PackageManager.PERMISSION_GRANTED
+                                        } else {
+                                            PackageManager.PERMISSION_DENIED
+                                        }
+                                    } else {
+                                        super.checkPermission(permission, pid, uid)
+                                    }
+                            }
+                        CompositionLocalProvider(
+                            LocalContext provides permissionContext,
+                            LocalLifecycleOwner provides testOwner,
+                        ) {
+                            AppPermissionsGate(
+                                spec =
+                                    AppPermissionsSpec(
+                                        title = stringResource(R.string.grant_camera_permission),
+                                        requirements =
+                                            listOf(
+                                                PermissionRequirement.Runtime(
+                                                    arrayOf(
+                                                        Manifest.permission.CAMERA,
+                                                        Manifest.permission.RECORD_AUDIO,
+                                                    ),
+                                                ),
+                                            ),
+                                    ),
+                            ) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text("Viewfinder Unlocked")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            assertNotNull(
+                "permission gate wall must appear when CAMERA permission is denied",
+                waitFor(By.text("Grant Required Permissions"), CONTENT_TIMEOUT_MS),
+            )
+            assertNotNull(
+                "Grant button must appear on permission wall",
+                waitFor(By.text("Grant"), SHORT_TIMEOUT_MS),
+            )
+            assertNull(
+                "gated viewfinder content must NOT compose while CAMERA permission is denied",
+                waitFor(By.text("Viewfinder Unlocked"), 1_500L),
+            )
+
+            simulatedGranted.set(true)
+            instrumentation.runOnMainSync {
+                testOwner.handleEvent(Lifecycle.Event.ON_PAUSE)
+                testOwner.handleEvent(Lifecycle.Event.ON_RESUME)
+            }
+            assertNotNull(
+                "gated content should appear once CAMERA permission is granted and resumed",
+                waitFor(By.text("Viewfinder Unlocked"), CONTENT_TIMEOUT_MS),
+            )
+            assertNull(
+                "permission gate must clear once CAMERA permission is granted",
+                waitFor(By.text("Grant Required Permissions"), 1_500L),
+            )
+        } finally {
+            instrumentation.runOnMainSync {
+                if (!activity.isFinishing) activity.finish()
+            }
+            SystemClock.sleep(350L)
+        }
+
+        // Launch real MainActivity with grants intact and confirm live viewfinder opens cleanly.
         launchWithPermissions()
         assertEquals(packageName, device.currentPackageName)
+    }
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitFor(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
+    private fun waitGone(
+        selector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (!device.hasObject(selector)) return true
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return !device.hasObject(selector)
+    }
+
+    private class TestLifecycleOwner : LifecycleOwner {
+        private val registry = LifecycleRegistry(this)
+
+        override val lifecycle: Lifecycle
+            get() = registry
+
+        fun handleEvent(event: Lifecycle.Event) {
+            registry.handleLifecycleEvent(event)
+        }
     }
 
     private fun launchWithPermissions() {
@@ -280,11 +455,12 @@ class CameraControlsAndPermissionsE2eTest {
     private fun grantAllPermissions() {
         val ua = instrumentation.uiAutomation
         val pm = targetContext.packageManager
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            return
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                return
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $packageName $permission").close()

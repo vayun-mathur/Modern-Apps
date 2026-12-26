@@ -8,11 +8,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Emulator journeys through the capture modes: each mode switch rebinds a
@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CameraJourneysTest {
-
     private fun launch(device: UiDevice): String {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val targetContext = instrumentation.targetContext
@@ -37,13 +36,19 @@ class CameraJourneysTest {
         return packageName
     }
 
-    private fun tapText(device: UiDevice, text: String): Boolean {
+    private fun tapText(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
         val node = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS) ?: return false
         node.click()
         return true
     }
 
-    private fun tapShutter(device: UiDevice, vararg preferredDescs: String) {
+    private fun tapShutter(
+        device: UiDevice,
+        vararg preferredDescs: String,
+    ) {
         for (desc in preferredDescs) {
             val node = device.wait(Until.findObject(By.desc(desc)), SHORT_TIMEOUT_MS)
             if (node != null) {
@@ -82,8 +87,9 @@ class CameraJourneysTest {
     fun videoRecordJourney() {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val pkg = launch(device)
-        val picker = device.wait(Until.findObject(By.desc("Video modes")), TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.desc("Video")), SHORT_TIMEOUT_MS)
+        val picker =
+            device.wait(Until.findObject(By.desc("Video modes")), TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.desc("Video")), SHORT_TIMEOUT_MS)
         assertNotNull("video picker missing", picker)
         picker!!.click()
         assertNotNull(device.wait(Until.findObject(By.text("Video")), TIMEOUT_MS))
@@ -97,12 +103,17 @@ class CameraJourneysTest {
         assertEquals(pkg, device.currentPackageName)
     }
 
-    private fun grantAll(uiAutomation: UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+    private fun grantAll(
+        uiAutomation: UiAutomation,
+        packageManager: PackageManager,
+        packageName: String,
+    ) {
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()

@@ -2,10 +2,13 @@ package com.vayunmathur.camera.ui
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -24,7 +27,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun settingsJourney_toggleMirrorAndFlash_persist() {
         val device = device()
@@ -148,16 +150,66 @@ class FeatureGapE2eTest {
     }
 
     private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
 
-    private fun clickText(device: UiDevice, text: String): Boolean {
+    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+
+    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text))
+    }
+
+    private fun waitDesc(
+        device: UiDevice,
+        desc: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.desc(desc))
+    }
+
+    private fun waitDescContains(
+        device: UiDevice,
+        part: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.descContains(part))?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.descContains(part))
+    }
+
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
         val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
         o.click()
         device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS)
@@ -165,30 +217,45 @@ class FeatureGapE2eTest {
         return true
     }
 
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
+    private fun clickDesc(
+        device: UiDevice,
+        desc: String,
+    ): Boolean {
         val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
         o.click()
         Thread.sleep(600)
         return true
     }
 
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
+    private fun checkables(device: UiDevice): List<UiObject2> {
+        clearAccessibilityCache()
+        return device.findObjects(By.checkable(true))
+    }
 
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
+    private fun anyOfTexts(
+        device: UiDevice,
+        texts: List<String>,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): String? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
+            SystemClock.sleep(200L)
         }
         return null
     }
 
-    private fun anyOfDescs(device: UiDevice, descs: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
+    private fun anyOfDescs(
+        device: UiDevice,
+        descs: List<String>,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): String? {
+        val deadline = SystemClock.uptimeMillis() + timeout
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in descs) if (device.hasObject(By.desc(t)) || device.hasObject(By.descContains(t))) return t
-            Thread.sleep(300)
+            SystemClock.sleep(200L)
         }
         return null
     }
@@ -198,11 +265,12 @@ class FeatureGapE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -220,11 +288,11 @@ class FeatureGapE2eTest {
     companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set %s GET_USAGE_STATS allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+                "appops set %s GET_USAGE_STATS allow",
+            )
     }
 }
