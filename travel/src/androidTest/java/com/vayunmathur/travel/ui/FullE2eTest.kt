@@ -1,109 +1,48 @@
 package com.vayunmathur.travel.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto flight search.
- *
- * Travel defers composition until its repository loads on a background thread;
- * the home product chip is always composed once ready, so the content wait keys
- * on it and covers the load.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Smoke E2E: launches `:travel` from a clean Room state, clears any permission
+ * gate, waits past `Route.Loading` onto `Route.FlightsHome`, and verifies all
+ * initial Flights home chrome and form controls render cleanly.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
 
+    @Before
+    fun setUp() = TravelE2eHarness.clearAllState()
+
+    @After
+    fun tearDown() = TravelE2eHarness.clearAllState()
+
     @Test
     fun launch_grantsPermissions_showsFlightSearch() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = TravelE2eHarness.launchApp()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        // Home chrome and FlightSearchForm controls after Route.Loading resolves.
+        TravelE2eHarness.waitText(device, "Travel")
+        TravelE2eHarness.waitText(device, "Flights")
+        TravelE2eHarness.waitText(device, "Stays")
+        TravelE2eHarness.waitText(device, "Round trip")
+        TravelE2eHarness.waitText(device, "Economy")
+        TravelE2eHarness.waitText(device, "2+ stops")
+        TravelE2eHarness.waitText(device, "From")
+        TravelE2eHarness.waitText(device, "To")
+        TravelE2eHarness.waitText(device, "Depart")
+        TravelE2eHarness.waitText(device, "Return")
+        TravelE2eHarness.assertButtonEnabled(device, "Search flights", expectedEnabled = false)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // flights product chip is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "flight search never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(FLIGHTS_CHIP_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
-    }
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val FLIGHTS_CHIP_LABEL = "Flights"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        // Fresh state has no saved trips or recent searches.
+        assertNull(device.findObject(By.text("My trips")))
+        assertNull(device.findObject(By.text("Recent searches")))
+        assertEquals(TravelE2eHarness.packageName(), device.currentPackageName)
     }
 }
