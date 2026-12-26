@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -231,8 +232,10 @@ internal object NetworkLocationE2eHarness {
 
     /**
      * Verifies a merged-semantics row or card (`FileProgressItem`, `FixCard`, `GeocodeCard`)
-     * contains [anchor] along with every [requiredParts]. When Compose merges descendants,
-     * every part is asserted on that single node so values cannot match an unrelated sibling.
+     * contains [anchor] along with every [requiredParts]. Depending on Compose/Android
+     * accessibility versions, `semantics(mergeDescendants = true)` either concatenates child
+     * text onto one node or groups child `TextView`s under a single container `View`; inspecting
+     * the enclosing non-scrollable container keeps every assertion strictly scoped to that row/card.
      */
     fun assertMergedGroupContains(
         device: UiDevice,
@@ -245,12 +248,14 @@ internal object NetworkLocationE2eHarness {
         while (SystemClock.uptimeMillis() < deadline) {
             val nodes = device.findObjects(By.textContains(anchor))
             for (node in nodes) {
-                val text = node.text.orEmpty()
+                val text =
+                    try {
+                        mergedContainerText(node)
+                    } catch (_: StaleObjectException) {
+                        continue
+                    }
                 lastSeenText = text
                 if (requiredParts.all { part -> text.contains(part) }) return text
-                if (text == anchor && requiredParts.all { part -> device.findObject(By.textContains(part)) != null }) {
-                    return text
-                }
             }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
@@ -274,13 +279,37 @@ internal object NetworkLocationE2eHarness {
         while (SystemClock.uptimeMillis() < deadline) {
             val nodes = device.findObjects(By.textContains(anchor))
             for (node in nodes) {
-                val text = node.text.orEmpty()
+                val text =
+                    try {
+                        mergedContainerText(node)
+                    } catch (_: StaleObjectException) {
+                        continue
+                    }
                 lastSeenText = text
                 if (predicate(text)) return text
             }
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
         throw AssertionError("card '$anchor' never satisfied $description; last='$lastSeenText'")
+    }
+
+    private fun mergedContainerText(anchorNode: UiObject2): String {
+        val own = anchorNode.text.orEmpty()
+        val parent = anchorNode.parent ?: return own
+        if (parent.isScrollable || parent.className == "android.widget.ScrollView") return own
+        val parts = mutableListOf<String>()
+        collectNodeTexts(parent, parts)
+        return if (parts.isEmpty()) own else parts.joinToString("\n")
+    }
+
+    private fun collectNodeTexts(
+        node: UiObject2,
+        out: MutableList<String>,
+    ) {
+        node.text?.takeIf { it.isNotEmpty() }?.let(out::add)
+        for (child in node.children) {
+            collectNodeTexts(child, out)
+        }
     }
 
     fun waitGone(
