@@ -1,129 +1,53 @@
 package com.vayunmathur.emergency.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: starts from the runner-cleared clean state, grants every requested permission, and
- * asserts it lands on the emergency-info view card.
+ * Designated per-app launch e2e test: starts from a clean state, grants every requested
+ * permission, and asserts that launching the exported host lands on the empty read-only view card.
  *
- * Emergency has no launcher entry (it is reached from Settings > Safety &
- * emergency and the lock screen; its only MAIN filter is a Settings
- * first-run suggestion), so [getLaunchIntentForPackage] cannot resolve it.
- * The exported info host is launched explicitly instead, which lands on the
- * same default route (the read-only view card) that the emergency-assistance
- * entry opens. The SOS countdown is a separate activity and is never started
- * here: launching the info host cannot dial anything.
+ * Emergency has no launcher entry (it is reached from Settings > Safety & emergency and the lock
+ * screen), so [MainActivity] is addressed by explicit component. The SOS countdown is a separate
+ * activity and is never started here.
  *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on hidden InputManager
+ * APIs absent on current Android releases.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
+    @Before
+    fun setUp() {
+        EmergencyE2eHarness.resetEmergencyState()
+    }
+
+    @After
+    fun tearDown() {
+        EmergencyE2eHarness.resetEmergencyState()
+    }
+
     @Test
     fun launch_grantsPermissions_showsEmergencyInfo() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = EmergencyE2eHarness.device()
+        val packageName = EmergencyE2eHarness.packageName()
 
-        // Clean state is provided by the runner: ./test clears the app's
-        // data before instrumenting (clearing from inside the test would
-        // kill the instrumentation, which runs in the app process).
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        // No launcher intent exists for this package (see the class doc), so
-        // the exported host is addressed by component instead.
-        val intent =
-            Intent(Intent.ACTION_MAIN)
-                .setComponent(ComponentName(packageName, MAIN_ACTIVITY_CLASS))
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past any permission wall: the shared gate title never appears and
-        // the empty view card is showing (a fresh install has no info yet).
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        EmergencyE2eHarness.grantAllRequestedPermissions()
+        EmergencyE2eHarness.launchMainActivity(
+            device = device,
+            action = Intent.ACTION_MAIN,
         )
-        assertNotNull(
-            "emergency info card never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EMPTY_INFO_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
+
+        EmergencyE2eHarness.assertGateAbsent(device)
+        EmergencyE2eHarness.waitText(device, EMPTY_INFO_LABEL)
         assertEquals(packageName, device.currentPackageName)
     }
 
-    /**
-     * Starts from clean app state: wipes the target package's data (which also
-     * resets its grants, so this runs before the grant pass).
-     */
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EMPTY_INFO_LABEL = "No emergency info"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /** The explicit host component: this app ships no launcher activity. */
-        private const val MAIN_ACTIVITY_CLASS = "com.vayunmathur.emergency.MainActivity"
-
-        /**
-         * Special access this app declares: exact alarms (the SOS schedule)
-         * have no pm-grantable permission, but the shell can flip their
-         * appops. Ignored where the appop does not exist; the content
-         * assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-            )
+        const val EMPTY_INFO_LABEL = "No emergency info"
     }
 }
