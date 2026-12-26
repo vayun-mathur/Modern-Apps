@@ -28,25 +28,30 @@ class SandboxComponentE2eTest {
         val fields1 = LogicGateE2eHarness.sortedEditTexts(device)
         assertTrue("expected Name and Group fields in ComponentSheet", fields1.size >= 2)
         fields1[0].setText(COMP_INVERTER)
-        fields1[1].setText(GROUP_CUSTOM)
+        LogicGateE2eHarness.sortedEditTexts(device)[1].setText(GROUP_CUSTOM)
         LogicGateE2eHarness.scrollSheetToText(device, LogicGateE2eHarness.DONE).click()
-        device.wait(Until.gone(By.text(LogicGateE2eHarness.DONE)), LogicGateE2eHarness.SHORT_TIMEOUT_MS)
+        assertTrue(
+            "ComponentSheet did not close on Done",
+            LogicGateE2eHarness.waitGoneFresh(device, By.text(LogicGateE2eHarness.DONE)),
+        )
 
         LogicGateE2eHarness.waitText(device, COMP_INVERTER)
-        device.pressBack()
+        LogicGateE2eHarness.clickDesc(device, LogicGateE2eHarness.BACK_DESC)
         LogicGateE2eHarness.waitText(device, GROUP_CUSTOM)
         LogicGateE2eHarness.waitText(device, COMP_INVERTER)
 
         // Create second component and reuse the custom group via its AssistChip.
         LogicGateE2eHarness.createSandboxComponent(device, dismissSettingsSheet = false)
-        val fields2 = LogicGateE2eHarness.sortedEditTexts(device)
-        fields2[0].setText(COMP_BUFFER)
+        LogicGateE2eHarness.sortedEditTexts(device)[0].setText(COMP_BUFFER)
         LogicGateE2eHarness.clickText(device, GROUP_CUSTOM)
         LogicGateE2eHarness.scrollSheetToText(device, LogicGateE2eHarness.DONE).click()
-        device.wait(Until.gone(By.text(LogicGateE2eHarness.DONE)), LogicGateE2eHarness.SHORT_TIMEOUT_MS)
+        assertTrue(
+            "ComponentSheet did not close on Done",
+            LogicGateE2eHarness.waitGoneFresh(device, By.text(LogicGateE2eHarness.DONE)),
+        )
 
         LogicGateE2eHarness.waitText(device, COMP_BUFFER)
-        device.pressBack()
+        LogicGateE2eHarness.clickDesc(device, LogicGateE2eHarness.BACK_DESC)
         LogicGateE2eHarness.waitText(device, GROUP_CUSTOM)
         LogicGateE2eHarness.waitText(device, COMP_INVERTER)
         LogicGateE2eHarness.waitText(device, COMP_BUFFER)
@@ -174,11 +179,14 @@ class SandboxComponentE2eTest {
         LogicGateE2eHarness.switchToTab(device, LogicGateE2eHarness.SANDBOX_TAB)
 
         LogicGateE2eHarness.createSandboxComponent(device, dismissSettingsSheet = false)
-        val fields = LogicGateE2eHarness.sortedEditTexts(device)
-        fields[0].setText(COMP_MINI_NAND)
-        fields[1].setText(GROUP_MY_PACK)
+        LogicGateE2eHarness.sortedEditTexts(device)[0].setText(COMP_MINI_NAND)
+        LogicGateE2eHarness.sortedEditTexts(device)[1].setText(GROUP_MY_PACK)
         LogicGateE2eHarness.scrollSheetToText(device, LogicGateE2eHarness.DONE).click()
-        device.wait(Until.gone(By.text(LogicGateE2eHarness.DONE)), LogicGateE2eHarness.SHORT_TIMEOUT_MS)
+        assertTrue(
+            "ComponentSheet did not close on Done",
+            LogicGateE2eHarness.waitGoneFresh(device, By.text(LogicGateE2eHarness.DONE)),
+        )
+        LogicGateE2eHarness.waitTextContains(device, LogicGateE2eHarness.SANDBOX_STATUS)
 
         // Add 1 input, 1 output, and 1 NAND gate so the component has 1 in · 1 out · 1 NAND.
         LogicGateE2eHarness.selectTrayTab(device, TRAY_PINS)
@@ -188,7 +196,7 @@ class SandboxComponentE2eTest {
         LogicGateE2eHarness.placeChipViaSheet(device, "NAND")
         LogicGateE2eHarness.waitCost(device, 1)
 
-        device.pressBack()
+        LogicGateE2eHarness.clickDesc(device, LogicGateE2eHarness.BACK_DESC)
         LogicGateE2eHarness.waitText(device, COMP_MINI_NAND)
         LogicGateE2eHarness.waitText(device, MINI_NAND_SUMMARY)
 

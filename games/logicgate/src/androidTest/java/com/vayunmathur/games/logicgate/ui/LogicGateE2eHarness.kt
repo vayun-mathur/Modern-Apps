@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Point
 import android.graphics.Rect
+import android.os.Build
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,7 +16,6 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.games.logicgate.data.ProgressStore
 import com.vayunmathur.games.logicgate.ui.canvas.Camera
 import com.vayunmathur.library.util.DataStoreUtils
@@ -94,6 +94,49 @@ internal object LogicGateE2eHarness {
 
     fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Material3 `Button`/`IconButton` puts `enabled=false` on the clickable/Button container,
+     * not necessarily on an inner `TextView` or outer semantics wrapper.
+     */
+    fun isControlEnabled(node: UiObject2): Boolean {
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        val buttonChild = node.findObject(By.clazz("android.widget.Button"))
+        if (buttonChild != null && !buttonChild.isEnabled) return false
+        return node.isEnabled
+    }
+
+    fun findObjectFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            Thread.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        return device.findObject(selector)
+    }
+
+    fun waitGoneFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean = waitUntil(timeoutMs) { device.findObject(selector) == null }
+
     fun density(): Float {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         return ctx.resources.displayMetrics.density
@@ -119,11 +162,11 @@ internal object LogicGateE2eHarness {
 
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            findObjectFresh(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
         assertNotNull(
             "level map never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(TAGLINE)), TIMEOUT_MS),
+            findObjectFresh(device, By.text(TAGLINE), TIMEOUT_MS),
         )
         return device
     }
@@ -135,8 +178,8 @@ internal object LogicGateE2eHarness {
     ) {
         clickText(device, FIRST_LEVEL)
         if (dismissBrief) {
-            device.wait(Until.findObject(By.text(START_BUILDING)), SHORT_TIMEOUT_MS)?.click()
-            device.wait(Until.gone(By.text(START_BUILDING)), SHORT_TIMEOUT_MS)
+            findObjectFresh(device, By.text(START_BUILDING), SHORT_TIMEOUT_MS)?.click()
+            waitGoneFresh(device, By.text(START_BUILDING), SHORT_TIMEOUT_MS)
         }
         waitDesc(device, UNDO_DESC)
         waitDescContains(device, BOARD_DESC_PREFIX)
@@ -164,7 +207,7 @@ internal object LogicGateE2eHarness {
         scrollSheetToText(device, DONE)
         if (dismissSettingsSheet) {
             clickText(device, DONE)
-            device.wait(Until.gone(By.text(DONE)), SHORT_TIMEOUT_MS)
+            waitGoneFresh(device, By.text(DONE), SHORT_TIMEOUT_MS)
             waitDesc(device, UNDO_DESC)
             waitTextContains(device, SANDBOX_STATUS)
         }
@@ -197,7 +240,7 @@ internal object LogicGateE2eHarness {
     ) {
         openChipInfoSheet(device, chipName, busBadge)
         clickText(device, ADD_TO_BOARD)
-        device.wait(Until.gone(By.text(ADD_TO_BOARD)), SHORT_TIMEOUT_MS)
+        waitGoneFresh(device, By.text(ADD_TO_BOARD), SHORT_TIMEOUT_MS)
         device.waitForIdle()
     }
 
@@ -211,7 +254,7 @@ internal object LogicGateE2eHarness {
         var matched: UiObject2? = null
         val ok =
             waitUntil(TIMEOUT_MS) {
-                val cards = device.findObjects(By.descStartsWith(prefix))
+                val cards = device.findObjects(By.descStartsWith(prefix)).map { it.parent ?: it }
                 matched =
                     if (busBadge != null) {
                         cards.firstOrNull { it.hasObject(By.text(busBadge)) }
@@ -228,7 +271,7 @@ internal object LogicGateE2eHarness {
     fun cost(n: Int): BySelector = By.text(Pattern.compile("(.*\\D)?$n NAND(\\D.*)?", Pattern.DOTALL))
 
     fun costShown(device: UiDevice): Int {
-        val label = device.wait(Until.findObject(By.text(COST_PATTERN)), TIMEOUT_MS)
+        val label = findObjectFresh(device, By.text(COST_PATTERN), TIMEOUT_MS)
         assertNotNull("no cost readout in the editor panel", label)
         val match = COST_PATTERN.matcher(label!!.text)
         return if (match.matches()) match.group(1)!!.toInt() else error("unreadable cost: ${label.text}")
@@ -239,13 +282,15 @@ internal object LogicGateE2eHarness {
         expected: Int,
         message: String = "cost never reached $expected NAND",
     ) {
-        assertNotNull(message, device.wait(Until.findObject(cost(expected)), EFFECT_TIMEOUT_MS))
+        assertNotNull(message, findObjectFresh(device, cost(expected), EFFECT_TIMEOUT_MS))
     }
 
     fun boardNode(device: UiDevice): UiObject2 = waitDescContains(device, BOARD_DESC_PREFIX)
 
-    fun boardDescription(device: UiDevice): String? =
-        device.findObject(By.descContains(BOARD_DESC_PREFIX))?.contentDescription
+    fun boardDescription(device: UiDevice): String? {
+        clearA11yCache()
+        return device.findObject(By.descContains(BOARD_DESC_PREFIX))?.contentDescription
+    }
 
     fun waitBoardDescContains(
         device: UiDevice,
@@ -260,7 +305,7 @@ internal object LogicGateE2eHarness {
         device: UiDevice,
         text: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
+        val obj = findObjectFresh(device, By.text(text), TIMEOUT_MS)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -269,7 +314,7 @@ internal object LogicGateE2eHarness {
         device: UiDevice,
         snippet: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(snippet)), TIMEOUT_MS)
+        val obj = findObjectFresh(device, By.textContains(snippet), TIMEOUT_MS)
         assertNotNull("never appeared (contains): $snippet", obj)
         return obj!!
     }
@@ -278,7 +323,8 @@ internal object LogicGateE2eHarness {
         device: UiDevice,
         desc: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
+        val selector = if (desc == BACK_DESC) By.pkg(packageName()).desc(desc) else By.desc(desc)
+        val obj = findObjectFresh(device, selector, TIMEOUT_MS)
         assertNotNull("never appeared (desc): $desc", obj)
         return obj!!
     }
@@ -287,7 +333,7 @@ internal object LogicGateE2eHarness {
         device: UiDevice,
         prefix: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descStartsWith(prefix)), TIMEOUT_MS)
+        val obj = findObjectFresh(device, By.descStartsWith(prefix), TIMEOUT_MS)
         assertNotNull("never appeared (descStartsWith): $prefix", obj)
         return obj!!
     }
@@ -296,7 +342,7 @@ internal object LogicGateE2eHarness {
         device: UiDevice,
         snippet: String,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descContains(snippet)), TIMEOUT_MS)
+        val obj = findObjectFresh(device, By.descContains(snippet), TIMEOUT_MS)
         assertNotNull("never appeared (descContains): $snippet", obj)
         return obj!!
     }
@@ -317,18 +363,29 @@ internal object LogicGateE2eHarness {
         device.waitForIdle()
     }
 
+    private val IME_PKG_PATTERN: Pattern = Pattern.compile(".*(inputmethod|keyboard|ime).*", Pattern.CASE_INSENSITIVE)
+
+    fun hideKeyboard(device: UiDevice) {
+        clearA11yCache()
+        if (device.findObject(By.pkg(IME_PKG_PATTERN)) != null) {
+            device.pressBack()
+            waitUntil(SHORT_TIMEOUT_MS) { device.findObject(By.pkg(IME_PKG_PATTERN)) == null }
+        }
+    }
+
     /** Ensures [text] inside a bottom sheet is visible by scrolling the sheet upward if needed. */
     fun scrollSheetToText(
         device: UiDevice,
         text: String,
         maxSwipes: Int = 5,
     ): UiObject2 {
-        device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
+        hideKeyboard(device)
+        findObjectFresh(device, By.text(text), SHORT_TIMEOUT_MS)?.let { return it }
         val w = device.displayWidth
         val h = device.displayHeight
         repeat(maxSwipes) {
             device.swipe(w / 2, (h * 0.82f).roundToInt(), w / 2, (h * 0.35f).roundToInt(), 15)
-            device.wait(Until.findObject(By.text(text)), 1_500L)?.let { return it }
+            findObjectFresh(device, By.text(text), 1_500L)?.let { return it }
         }
         return waitText(device, text)
     }
@@ -339,12 +396,13 @@ internal object LogicGateE2eHarness {
         text: String,
         maxSwipes: Int = 10,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.text(text))?.let { return it }
         val w = device.displayWidth
         val h = device.displayHeight
         repeat(maxSwipes) {
             device.swipe(w / 2, (h * 0.78f).roundToInt(), w / 2, (h * 0.25f).roundToInt(), 18)
-            device.wait(Until.findObject(By.text(text)), 1_000L)?.let { return it }
+            findObjectFresh(device, By.text(text), 1_000L)?.let { return it }
         }
         return waitText(device, text)
     }
@@ -353,11 +411,14 @@ internal object LogicGateE2eHarness {
     fun sortedEditTexts(device: UiDevice): List<UiObject2> {
         val ok = waitUntil(TIMEOUT_MS) { device.findObjects(By.clazz(EDIT_TEXT_CLASS)).isNotEmpty() }
         assertTrue("no EditText field appeared", ok)
+        clearA11yCache()
         return device.findObjects(By.clazz(EDIT_TEXT_CLASS)).sortedBy { it.visibleBounds.top }
     }
 
-    fun visibleTexts(device: UiDevice): List<String> =
-        device.findObjects(By.pkg(packageName())).mapNotNull { it.text }.filter { it.isNotBlank() }
+    fun visibleTexts(device: UiDevice): List<String> {
+        clearA11yCache()
+        return device.findObjects(By.pkg(packageName())).mapNotNull { it.text }.filter { it.isNotBlank() }
+    }
 
     fun waitUntil(
         timeoutMs: Long,
@@ -365,9 +426,11 @@ internal object LogicGateE2eHarness {
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 

@@ -23,11 +23,14 @@ class CircuitEditingAndSolvingE2eTest {
         val device = LogicGateE2eHarness.launchClean()
         LogicGateE2eHarness.openNotLevel(device, dismissBrief = true)
 
-        // Open ChipInfoSheet and dismiss via Back (cancel): board stays untouched.
+        // Open ChipInfoSheet and dismiss via scrim (cancel): board stays untouched.
         LogicGateE2eHarness.openChipInfoSheet(device, "NAND")
         LogicGateE2eHarness.waitText(device, NAND_BLURB)
-        device.pressBack()
-        device.wait(Until.gone(By.text(LogicGateE2eHarness.ADD_TO_BOARD)), LogicGateE2eHarness.SHORT_TIMEOUT_MS)
+        LogicGateE2eHarness.clickDesc(device, "Close sheet")
+        assertTrue(
+            "ChipInfoSheet did not dismiss",
+            LogicGateE2eHarness.waitGoneFresh(device, By.text(LogicGateE2eHarness.ADD_TO_BOARD)),
+        )
         LogicGateE2eHarness.waitCost(device, 0, "dismissing ChipInfoSheet should not place a gate")
         LogicGateE2eHarness.waitBoardDescContains(device, "0 gates")
 
@@ -161,11 +164,15 @@ class CircuitEditingAndSolvingE2eTest {
         LogicGateE2eHarness.waitText(device, ROW_NOT_0_TITLE)
         assertFalse(
             "Previous test case should be disabled on row 0",
-            LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.PREV_TEST_DESC).isEnabled,
+            LogicGateE2eHarness.isControlEnabled(
+                LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.PREV_TEST_DESC),
+            ),
         )
         assertTrue(
             "Next test case should be enabled on row 0",
-            LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.NEXT_TEST_DESC).isEnabled,
+            LogicGateE2eHarness.isControlEnabled(
+                LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.NEXT_TEST_DESC),
+            ),
         )
         LogicGateE2eHarness.waitBoardDescContains(device, "a equals 0")
 
@@ -174,11 +181,15 @@ class CircuitEditingAndSolvingE2eTest {
         LogicGateE2eHarness.waitText(device, ROW_NOT_1_TITLE)
         assertTrue(
             "Previous test case should be enabled on row 1",
-            LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.PREV_TEST_DESC).isEnabled,
+            LogicGateE2eHarness.isControlEnabled(
+                LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.PREV_TEST_DESC),
+            ),
         )
         assertFalse(
             "Next test case should be disabled on the last row",
-            LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.NEXT_TEST_DESC).isEnabled,
+            LogicGateE2eHarness.isControlEnabled(
+                LogicGateE2eHarness.waitDesc(device, LogicGateE2eHarness.NEXT_TEST_DESC),
+            ),
         )
         LogicGateE2eHarness.waitBoardDescContains(device, "a equals 1")
 

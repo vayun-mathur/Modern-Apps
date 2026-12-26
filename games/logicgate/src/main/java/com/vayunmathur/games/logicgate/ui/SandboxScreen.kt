@@ -3,9 +3,11 @@ package com.vayunmathur.games.logicgate.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -13,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,11 +48,11 @@ fun SandboxScreen(
         modifier = modifier,
         actions = { GameTopBarActions(onOpenGameCenter = onOpenGameCenter) },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
-                text = { Text(stringResource(R.string.lg_new_component)) },
-                icon = { IconAdd() },
-                onClick = onCreate,
-            )
+            ExtendedFloatingActionButton(onClick = onCreate) {
+                IconAdd(Modifier.clearAndSetSemantics {})
+                Spacer(Modifier.width(Spacing.md))
+                Text(stringResource(R.string.lg_new_component))
+            }
         },
     ) { padding ->
         DesktopMaxWidthContainer(maxWidth = SANDBOX_GRID_MAX_WIDTH) {
