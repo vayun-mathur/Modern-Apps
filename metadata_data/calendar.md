@@ -1,4 +1,4 @@
-The only fully-functional open-source calendar app with Material You
+A fully-functional open-source calendar app with Material You
 
 Features:
 - Works with the calendars already on your device, with no account needed
