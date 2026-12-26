@@ -26,6 +26,7 @@ import com.vayunmathur.weather.ui.WeatherE2eSupport.openLocationsDrawer
 import com.vayunmathur.weather.ui.WeatherE2eSupport.preparePlacesCatalogue
 import com.vayunmathur.weather.ui.WeatherE2eSupport.seedBerlin
 import com.vayunmathur.weather.ui.WeatherE2eSupport.seedParis
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitForObject
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitGone
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitSearchResultRow
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitUntil
@@ -93,8 +94,8 @@ class LocationsE2eTest {
             device.wait(Until.findObject(By.textContains("Last updated")), SHORT_TIMEOUT_MS),
         )
 
-        device.wait(Until.findObject(By.text(SEARCH_LOCATION_TITLE)), SHORT_TIMEOUT_MS)!!.click()
-        val field = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+        waitForObject(device, By.text(SEARCH_LOCATION_TITLE), SHORT_TIMEOUT_MS)!!.click()
+        val field = waitForObject(device, By.clazz(EDIT_TEXT_CLASS), CONTENT_TIMEOUT_MS)
         assertNotNull("search EditText never opened from drawer", field)
         val fieldBottom = field!!.visibleBounds.bottom
         field.click()
@@ -102,12 +103,11 @@ class LocationsE2eTest {
 
         val row = waitSearchResultRow(device, "Tokyo", fieldBottom, CATALOGUE_TIMEOUT_MS)
         assertNotNull("places.db.br returned no row for Tokyo", row)
-        val bounds = row!!.visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
+        row!!.click()
 
         assertNotNull(
             "Home did not switch to newly added Tokyo",
-            device.wait(Until.findObject(By.textContains("Tokyo")), CONTENT_TIMEOUT_MS),
+            waitForObject(device, By.textContains("Tokyo"), CONTENT_TIMEOUT_MS),
         )
         val repo = WeatherRepository.get(targetContext)
         val names =
@@ -183,8 +183,8 @@ class LocationsE2eTest {
         val persistedNames = runBlocking { repo.getLocations().map { it.name } }
         assertEquals("reordered location order was not persisted in Room", expectedOrder, persistedNames)
 
-        val parisAfter = device.wait(Until.findObject(By.text(E2E_PARIS)), SHORT_TIMEOUT_MS)
-        val berlinAfter = device.wait(Until.findObject(By.text(E2E_BERLIN)), SHORT_TIMEOUT_MS)
+        val parisAfter = waitForObject(device, By.text(E2E_PARIS), SHORT_TIMEOUT_MS)
+        val berlinAfter = waitForObject(device, By.text(E2E_BERLIN), SHORT_TIMEOUT_MS)
         assertNotNull("Paris row missing after reorder", parisAfter)
         assertNotNull("Berlin row missing after reorder", berlinAfter)
         assertTrue(
@@ -287,7 +287,7 @@ class LocationsE2eTest {
         )
 
         // Close drawer via top-bar Back icon button.
-        val close = device.wait(Until.findObject(By.desc("Back")), SHORT_TIMEOUT_MS)
+        val close = waitForObject(device, By.pkg(packageName).desc("Back"), SHORT_TIMEOUT_MS)
         assertNotNull("Locations drawer Back button missing", close)
         close!!.click()
         assertTrue(

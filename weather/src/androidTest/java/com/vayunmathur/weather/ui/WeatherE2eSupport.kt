@@ -6,8 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -40,7 +42,7 @@ internal object WeatherE2eSupport {
     const val OFFLINE_SETTLE_MS = 2_000L
     private const val SETTLE_MS = 350L
     private const val POLL_MS = 200L
-    private const val SWIPE_STEPS = 18
+    private const val SWIPE_STEPS = 32
 
     const val FIXED_FETCHED_AT_MS = 1_781_000_000_000L
 
@@ -513,6 +515,16 @@ internal object WeatherE2eSupport {
     // Monotonic-clock UiAutomator polling & scrolling helpers
     // ------------------------------------------------------------------
 
+    fun clearAccessibilityCache() {
+        runCatching { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? = waitUntil(timeoutMs) { device.findObject(selector) }
+
     fun <T> waitUntil(
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
         pollMs: Long = POLL_MS,
@@ -520,10 +532,22 @@ internal object WeatherE2eSupport {
     ): T? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            predicate()?.let { return it }
+            clearAccessibilityCache()
+            val result =
+                try {
+                    predicate()
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (result != null) return result
             SystemClock.sleep(pollMs)
         }
-        return predicate()
+        clearAccessibilityCache()
+        return try {
+            predicate()
+        } catch (_: StaleObjectException) {
+            null
+        }
     }
 
     fun waitGone(
@@ -533,9 +557,17 @@ internal object WeatherE2eSupport {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (finder() == null) return true
+            clearAccessibilityCache()
+            val present =
+                try {
+                    finder() != null
+                } catch (_: StaleObjectException) {
+                    true
+                }
+            if (!present) return true
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         return finder() == null
     }
 
@@ -563,12 +595,15 @@ internal object WeatherE2eSupport {
         val h = device.displayHeight
         val safeBottomY = (h * 0.84).toInt()
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             val found = device.findObject(selector)
             if (found != null) {
-                if (found.visibleBounds.centerY() <= safeBottomY) return found
+                val centerY = runCatching { found.visibleBounds.centerY() }.getOrDefault(0)
+                if (centerY in 1..safeBottomY) return found
                 // Nudge slightly up so the element clears the bottom nav bar.
                 device.swipe(w / 2, (h * 0.70).toInt(), w / 2, (h * 0.48).toInt(), SWIPE_STEPS)
                 SystemClock.sleep(SETTLE_MS)
+                clearAccessibilityCache()
                 device.findObject(selector)?.let { return it }
                 return found
             }
@@ -594,6 +629,7 @@ internal object WeatherE2eSupport {
         val w = device.displayWidth
         val h = device.displayHeight
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             device.findObject(selector)?.let { return it }
             device.swipe(w / 2, (h * 0.30).toInt(), w / 2, (h * 0.78).toInt(), SWIPE_STEPS)
             SystemClock.sleep(SETTLE_MS)
@@ -609,16 +645,16 @@ internal object WeatherE2eSupport {
         device: UiDevice,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        val menu = device.wait(Until.findObject(By.desc("Menu")), timeoutMs)
+        val menu = waitForObject(device, By.desc("Menu"), timeoutMs)
         assertNotNull("Locations drawer menu button never appeared", menu)
         menu!!.click()
         assertNotNull(
             "Locations drawer heading never appeared",
-            device.wait(Until.findObject(By.text(LOCATIONS_TITLE)), timeoutMs),
+            waitForObject(device, By.text(LOCATIONS_TITLE), timeoutMs),
         )
         assertNotNull(
             "Locations drawer Search location button never appeared",
-            device.wait(Until.findObject(By.text(SEARCH_LOCATION_TITLE)), timeoutMs),
+            waitForObject(device, By.text(SEARCH_LOCATION_TITLE), timeoutMs),
         )
     }
 
@@ -634,10 +670,16 @@ internal object WeatherE2eSupport {
         timeoutMs: Long = CATALOGUE_TIMEOUT_MS,
     ): UiObject2? =
         waitUntil(timeoutMs) {
+            val currentBottom =
+                device
+                    .findObject(By.clazz(EDIT_TEXT_CLASS))
+                    ?.visibleBounds
+                    ?.bottom
+                    ?: editTextBottom
             device
                 .findObjects(By.textContains(query))
                 .orEmpty()
-                .filter { it.className != EDIT_TEXT_CLASS && it.visibleBounds.top >= editTextBottom }
+                .filter { it.className != EDIT_TEXT_CLASS && it.visibleBounds.top >= currentBottom }
                 .minByOrNull { it.visibleBounds.top }
         }
 }

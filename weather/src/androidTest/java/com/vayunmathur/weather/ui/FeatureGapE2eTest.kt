@@ -18,7 +18,9 @@ import com.vayunmathur.weather.ui.WeatherE2eSupport.launchApp
 import com.vayunmathur.weather.ui.WeatherE2eSupport.openLocationsDrawer
 import com.vayunmathur.weather.ui.WeatherE2eSupport.seedBerlin
 import com.vayunmathur.weather.ui.WeatherE2eSupport.seedParis
+import com.vayunmathur.weather.ui.WeatherE2eSupport.swipeDownToReveal
 import com.vayunmathur.weather.ui.WeatherE2eSupport.swipeUpToRevealText
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitForObject
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -74,18 +76,18 @@ class FeatureGapE2eTest {
         swipeUpToRevealText(device, "Humidity").click()
         assertNotNull(
             "Humidity chart never opened",
-            device.wait(Until.findObject(By.descContains("Humidity chart,")), CONTENT_TIMEOUT_MS),
+            waitForObject(device, By.descContains("Humidity chart,"), CONTENT_TIMEOUT_MS),
         )
-        val mapButton = device.wait(Until.findObject(By.desc("Map")), SHORT_TIMEOUT_MS)
+        val mapButton = waitForObject(device, By.desc("Map"), SHORT_TIMEOUT_MS)
         assertNotNull("metric chart sheet never showed its Map button", mapButton)
         mapButton!!.click()
 
         // WeatherMapPage opens on Humidity: top MeasureSelector + bottom Legend both show "Humidity".
         assertMapOverlayVisible(expectedMetric = "Humidity")
-        assertNotNull("Humidity legend min 0% missing", device.wait(Until.findObject(By.text("0%")), SHORT_TIMEOUT_MS))
+        assertNotNull("Humidity legend min 0% missing", waitForObject(device, By.text("0%"), SHORT_TIMEOUT_MS))
         assertNotNull(
             "Humidity legend max 100% missing",
-            device.wait(Until.findObject(By.text("100%")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.text("100%"), SHORT_TIMEOUT_MS),
         )
 
         // Switch through multiple weather map layers and assert both selector and legend update.
@@ -93,16 +95,17 @@ class FeatureGapE2eTest {
         selectMapLayer(currentMetric = "Wind speed", targetMetric = "Pressure")
         selectMapLayer(currentMetric = "Pressure", targetMetric = "Cloud cover")
         selectMapLayer(currentMetric = "Cloud cover", targetMetric = "UV index")
-        assertNotNull("UV index legend max 11 missing", device.wait(Until.findObject(By.text("11")), SHORT_TIMEOUT_MS))
+        assertNotNull("UV index legend max 11 missing", waitForObject(device, By.text("11"), SHORT_TIMEOUT_MS))
         selectMapLayer(currentMetric = "UV index", targetMetric = "Temperature")
 
         // Back button pops Route.WeatherMap and returns cleanly to Home.
-        val back = device.wait(Until.findObject(By.desc("Back")), SHORT_TIMEOUT_MS)
+        val back = waitForObject(device, By.pkg(packageName).desc("Back"), SHORT_TIMEOUT_MS)
         assertNotNull("WeatherMap Back button missing", back)
         back!!.click()
-        assertNotNull(
-            "did not return to Home after closing WeatherMap",
-            device.wait(Until.findObject(By.text("$E2E_BERLIN, $E2E_BERLIN_COUNTRY")), CONTENT_TIMEOUT_MS),
+        swipeDownToReveal(
+            device,
+            By.text("$E2E_BERLIN, $E2E_BERLIN_COUNTRY"),
+            "Home header after closing WeatherMap",
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -122,17 +125,18 @@ class FeatureGapE2eTest {
         swipeUpToRevealText(device, "Precipitation").click()
         assertNotNull(
             "Precipitation chart never opened",
-            device.wait(Until.findObject(By.descContains("Precipitation chart,")), CONTENT_TIMEOUT_MS),
+            waitForObject(device, By.descContains("Precipitation chart,"), CONTENT_TIMEOUT_MS),
         )
-        val mapButton = device.wait(Until.findObject(By.desc("Map")), SHORT_TIMEOUT_MS)
+        val mapButton = waitForObject(device, By.desc("Map"), SHORT_TIMEOUT_MS)
         assertNotNull("Precipitation chart sheet missing Map button", mapButton)
         mapButton!!.click()
 
         assertMapOverlayVisible(expectedMetric = "Temperature")
-        device.wait(Until.findObject(By.desc("Back")), SHORT_TIMEOUT_MS)!!.click()
-        assertNotNull(
-            "did not return to Home after closing WeatherMap",
-            device.wait(Until.findObject(By.text("$E2E_BERLIN, $E2E_BERLIN_COUNTRY")), CONTENT_TIMEOUT_MS),
+        waitForObject(device, By.pkg(packageName).desc("Back"), SHORT_TIMEOUT_MS)!!.click()
+        swipeDownToReveal(
+            device,
+            By.text("$E2E_BERLIN, $E2E_BERLIN_COUNTRY"),
+            "Home header after closing WeatherMap",
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -185,7 +189,7 @@ class FeatureGapE2eTest {
     private fun assertMapOverlayVisible(expectedMetric: String) {
         assertNotNull(
             "WeatherMap Back button never appeared",
-            device.wait(Until.findObject(By.desc("Back")), CONTENT_TIMEOUT_MS),
+            waitForObject(device, By.pkg(packageName).desc("Back"), CONTENT_TIMEOUT_MS),
         )
         val timeHeaderOrSlider =
             waitUntil(CONTENT_TIMEOUT_MS) {
@@ -222,7 +226,7 @@ class FeatureGapE2eTest {
         assertNotNull("MeasureSelector button '$currentMetric' not found", selectorButton)
         selectorButton!!.click()
 
-        val menuItem = device.wait(Until.findObject(By.text(targetMetric)), SHORT_TIMEOUT_MS)
+        val menuItem = waitForObject(device, By.text(targetMetric), SHORT_TIMEOUT_MS)
         assertNotNull("layer dropdown never showed '$targetMetric'", menuItem)
         menuItem!!.click()
 

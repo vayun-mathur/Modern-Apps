@@ -201,7 +201,9 @@ fun LocationsScreen(
                     isDay = row.isDay,
                     isSelected = loc.id == state.activeLocationId,
                     onClick = { onLocationSelect(loc) },
-                    onLongClick = { longPressedLocationId = loc.id },
+                    onLongClick = {
+                        if (!reorderState.isAnyItemDragging) longPressedLocationId = loc.id
+                    },
                     modifier = Modifier.shadow(elevation, MaterialTheme.shapes.extraLarge),
                     dragHandle =
                         if (localData.size > 1) {
@@ -217,11 +219,13 @@ fun LocationsScreen(
                                                 key = loc.id,
                                                 index = idx,
                                                 onDragStarted = {
+                                                    longPressedLocationId = null
                                                     haptics.performHapticFeedback(
                                                         HapticFeedbackType.GestureThresholdActivate,
                                                     )
                                                 },
                                                 onDragStopped = {
+                                                    longPressedLocationId = null
                                                     haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                                 },
                                             ),

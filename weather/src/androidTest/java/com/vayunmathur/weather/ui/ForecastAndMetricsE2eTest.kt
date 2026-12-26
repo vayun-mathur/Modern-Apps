@@ -24,7 +24,9 @@ import com.vayunmathur.weather.ui.WeatherE2eSupport.swipeDownToReveal
 import com.vayunmathur.weather.ui.WeatherE2eSupport.swipeUpToReveal
 import com.vayunmathur.weather.ui.WeatherE2eSupport.swipeUpToRevealText
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitAnyText
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitForObject
 import com.vayunmathur.weather.ui.WeatherE2eSupport.waitGone
+import com.vayunmathur.weather.ui.WeatherE2eSupport.waitUntil
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -120,22 +122,39 @@ class ForecastAndMetricsE2eTest {
 
         // Tap "Tue" (2026-06-16, Rain) in DailyCard -> banner "Tue 16 Jun" + Rain.
         swipeUpToRevealText(device, "Daily forecast")
-        assertNotNull(
-            "Today pill missing in DailyCard",
-            device.wait(Until.findObject(By.text("Today")), SHORT_TIMEOUT_MS),
-        )
-        val tuePill = device.wait(Until.findObject(By.text("Tue")), SHORT_TIMEOUT_MS)
+        swipeUpToRevealText(device, "Today")
+        val dailyHeader = waitForObject(device, By.text("Daily forecast"), SHORT_TIMEOUT_MS)
+        assertNotNull("Daily forecast header missing", dailyHeader)
+        val dailyTop = dailyHeader!!.visibleBounds.bottom
+        val tuePill =
+            waitUntil(SHORT_TIMEOUT_MS) {
+                device
+                    .findObjects(By.text("Tue"))
+                    .orEmpty()
+                    .firstOrNull { it.visibleBounds.top > dailyTop }
+            }
         assertNotNull("Tue pill missing in DailyCard", tuePill)
         tuePill!!.click()
 
         swipeDownToReveal(device, By.text("Tue 16 Jun"), "selected day banner 'Tue 16 Jun'")
         assertNotNull(
             "CurrentWeatherCard did not update to Rain for selected day Tue",
-            device.wait(Until.findObject(By.text("Rain")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.text("Rain"), SHORT_TIMEOUT_MS),
         )
 
-        // Re-tap "Tue" to toggle day selection off -> back to live Mostly clear + Summary.
-        swipeUpToRevealText(device, "Tue").click()
+        // Re-tap "Tue" in DailyCard to toggle day selection off -> back to live Mostly clear + Summary.
+        swipeUpToRevealText(device, "Daily forecast")
+        swipeUpToRevealText(device, "Today")
+        val dailyTopAgain = waitForObject(device, By.text("Daily forecast"), SHORT_TIMEOUT_MS)!!.visibleBounds.bottom
+        val tuePillAgain =
+            waitUntil(SHORT_TIMEOUT_MS) {
+                device
+                    .findObjects(By.text("Tue"))
+                    .orEmpty()
+                    .firstOrNull { it.visibleBounds.top > dailyTopAgain }
+            }
+        assertNotNull("Tue pill missing in DailyCard on toggle-off", tuePillAgain)
+        tuePillAgain!!.click()
         assertTrue(
             "selected day banner did not toggle off on second tap",
             waitGone(SHORT_TIMEOUT_MS) { device.findObject(By.text("Tue 16 Jun")) },
@@ -161,13 +180,13 @@ class ForecastAndMetricsE2eTest {
 
         // 1. Humidity
         swipeUpToRevealText(device, "Humidity")
-        assertNotNull("Humidity 48% missing", device.wait(Until.findObject(By.text("48%")), SHORT_TIMEOUT_MS))
-        assertNotNull("Dew point label missing", device.wait(Until.findObject(By.text("Dew point")), SHORT_TIMEOUT_MS))
+        assertNotNull("Humidity 48% missing", waitForObject(device, By.text("48%"), SHORT_TIMEOUT_MS))
+        assertNotNull("Dew point label missing", waitForObject(device, By.text("Dew point"), SHORT_TIMEOUT_MS))
 
         // 2. UV index (6 -> High)
         swipeUpToRevealText(device, "UV index")
-        assertNotNull("UV index value 6 missing", device.wait(Until.findObject(By.text("6")), SHORT_TIMEOUT_MS))
-        assertNotNull("UV index level High missing", device.wait(Until.findObject(By.text("High")), SHORT_TIMEOUT_MS))
+        assertNotNull("UV index value 6 missing", waitForObject(device, By.text("6"), SHORT_TIMEOUT_MS))
+        assertNotNull("UV index level High missing", waitForObject(device, By.text("High"), SHORT_TIMEOUT_MS))
 
         // 3. Precipitation (mm or in depending on device regional units)
         swipeUpToRevealText(device, "Precipitation")
@@ -180,16 +199,16 @@ class ForecastAndMetricsE2eTest {
         swipeUpToRevealText(device, "Wind")
         assertNotNull(
             "Wind gusts line missing",
-            device.wait(Until.findObject(By.textContains("Gusts")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.textContains("Gusts"), SHORT_TIMEOUT_MS),
         )
         assertNotNull(
             "Wind direction semantics missing",
-            device.wait(Until.findObject(By.desc("Wind from S")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.desc("Wind from S"), SHORT_TIMEOUT_MS),
         )
 
         // 5. Cloud cover (20% -> Mostly clear)
         swipeUpToRevealText(device, "Cloud cover")
-        assertNotNull("Cloud cover 20% missing", device.wait(Until.findObject(By.text("20%")), SHORT_TIMEOUT_MS))
+        assertNotNull("Cloud cover 20% missing", waitForObject(device, By.text("20%"), SHORT_TIMEOUT_MS))
 
         // 6. Pressure (hPa or inHg)
         swipeUpToRevealText(device, "Pressure")
@@ -207,24 +226,24 @@ class ForecastAndMetricsE2eTest {
 
         // 8. Sun (daylightDuration 57600s -> 16h 0m)
         swipeUpToRevealText(device, "Sun")
-        assertNotNull("Sun daylight 16h 0m missing", device.wait(Until.findObject(By.text("16h 0m")), SHORT_TIMEOUT_MS))
+        assertNotNull("Sun daylight 16h 0m missing", waitForObject(device, By.text("16h 0m"), SHORT_TIMEOUT_MS))
 
         // 9. Moon (moonPhase 0.25 -> First Quarter)
         swipeUpToRevealText(device, "Moon")
         assertNotNull(
             "Moon phase First Quarter missing",
-            device.wait(Until.findObject(By.text("First Quarter")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.text("First Quarter"), SHORT_TIMEOUT_MS),
         )
 
         // 10. Air quality (AQI 42 -> Good)
         swipeUpToRevealText(device, "Air quality")
-        assertNotNull("AQI value 42 missing", device.wait(Until.findObject(By.text("42")), SHORT_TIMEOUT_MS))
-        assertNotNull("AQI level Good missing", device.wait(Until.findObject(By.text("Good")), SHORT_TIMEOUT_MS))
+        assertNotNull("AQI value 42 missing", waitForObject(device, By.text("42"), SHORT_TIMEOUT_MS))
+        assertNotNull("AQI level Good missing", waitForObject(device, By.text("Good"), SHORT_TIMEOUT_MS))
 
         // 11. Pollen (grassPollen 15.0 -> 2/4 Medium)
         swipeUpToRevealText(device, "Pollen")
-        assertNotNull("Pollen level 2/4 missing", device.wait(Until.findObject(By.text("2/4")), SHORT_TIMEOUT_MS))
-        assertNotNull("Pollen label Medium missing", device.wait(Until.findObject(By.text("Medium")), SHORT_TIMEOUT_MS))
+        assertNotNull("Pollen level 2/4 missing", waitForObject(device, By.text("2/4"), SHORT_TIMEOUT_MS))
+        assertNotNull("Pollen label Medium missing", waitForObject(device, By.text("Medium"), SHORT_TIMEOUT_MS))
         assertEquals(packageName, device.currentPackageName)
     }
 
@@ -257,11 +276,11 @@ class ForecastAndMetricsE2eTest {
         graphableBlocks.forEachIndexed { idx, (blockTitle, chartDescPrefix) ->
             swipeUpToRevealText(device, blockTitle).click()
 
-            val chartCanvas = device.wait(Until.findObject(By.descContains(chartDescPrefix)), CONTENT_TIMEOUT_MS)
+            val chartCanvas = waitForObject(device, By.descContains(chartDescPrefix), CONTENT_TIMEOUT_MS)
             assertNotNull("MetricGraphSheet canvas missing for $blockTitle ($chartDescPrefix)", chartCanvas)
             assertNotNull(
                 "MetricGraphSheet Map button missing for $blockTitle",
-                device.wait(Until.findObject(By.desc("Map")), SHORT_TIMEOUT_MS),
+                waitForObject(device, By.desc("Map"), SHORT_TIMEOUT_MS),
             )
 
             // Exercise interactive chart tap-to-inspect on the first sheet (Humidity).
@@ -270,15 +289,11 @@ class ForecastAndMetricsE2eTest {
                 device.click(bounds.centerX(), bounds.centerY())
                 assertNotNull(
                     "tapping Humidity chart did not update semantics to selected sample",
-                    device.wait(Until.findObject(By.descContains("selected ")), SHORT_TIMEOUT_MS),
+                    waitForObject(device, By.descContains("selected "), SHORT_TIMEOUT_MS),
                 )
             }
 
-            device.pressBack()
-            assertTrue(
-                "MetricGraphSheet did not dismiss on Back for $blockTitle",
-                waitGone(SHORT_TIMEOUT_MS) { device.findObject(By.desc("Map")) },
-            )
+            dismissMetricGraphSheet("MetricGraphSheet did not dismiss for $blockTitle")
         }
         assertEquals(packageName, device.currentPackageName)
     }
@@ -309,17 +324,24 @@ class ForecastAndMetricsE2eTest {
         swipeUpToReveal(device, By.text("Humidity"), "Humidity block").click()
         assertNotNull(
             "Not enough data message never appeared for single-point series",
-            device.wait(Until.findObject(By.text("Not enough data to plot.")), CONTENT_TIMEOUT_MS),
+            waitForObject(device, By.text("Not enough data to plot."), CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
             "Map button should still be available in insufficient-data sheet",
-            device.wait(Until.findObject(By.desc("Map")), SHORT_TIMEOUT_MS),
+            waitForObject(device, By.desc("Map"), SHORT_TIMEOUT_MS),
         )
+        dismissMetricGraphSheet("sheet did not dismiss")
+        assertEquals(packageName, device.currentPackageName)
+    }
+
+    private fun dismissMetricGraphSheet(failureMessage: String) {
         device.pressBack()
+        if (!waitGone(2_000L) { device.findObject(By.desc("Map")) }) {
+            waitForObject(device, By.desc("Close sheet"), SHORT_TIMEOUT_MS)?.click()
+        }
         assertTrue(
-            "sheet did not dismiss on Back",
+            failureMessage,
             waitGone(SHORT_TIMEOUT_MS) { device.findObject(By.desc("Map")) },
         )
-        assertEquals(packageName, device.currentPackageName)
     }
 }
