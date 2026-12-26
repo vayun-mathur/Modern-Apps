@@ -28,13 +28,10 @@ class FeedLoadBenchmarkTest {
             val parsed = ServerFeedParser.parse(text)
             val tParse = (System.nanoTime() - t0) / 1_000_000
             t0 = System.nanoTime()
-            val merged = FeedMerger.merge(listOf(parsed), limit = 500)
-            val tMerge = (System.nanoTime() - t0) / 1_000_000
-            t0 = System.nanoTime()
-            val stories = FeedRanking.rankGroupedStories(StoryGrouping.group(merged))
+            val stories = FeedRanking.rankGroupedStories(StoryGrouping.group(parsed))
             val tGroup = (System.nanoTime() - t0) / 1_000_000
             println(
-                "BENCH iter=$iter parsed=${parsed.size} merged=${merged.size} stories=${stories.size} parseMs=$tParse mergeMs=$tMerge groupRankMs=$tGroup",
+                "BENCH iter=$iter parsed=${parsed.size} stories=${stories.size} parseMs=$tParse groupRankMs=$tGroup",
             )
             assertEquals(2500, parsed.size)
         }

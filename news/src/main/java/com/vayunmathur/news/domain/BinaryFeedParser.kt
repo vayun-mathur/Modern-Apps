@@ -239,13 +239,13 @@ object BinaryFeedParser {
         }
         val topicsMask = reader.u8()
         val independent = if (header.version >= 2) reader.varint().toInt().takeIf { it > 0 } else null
-        if (!SitemapParser.isHttpUrl(url) || title.isBlank()) return SKIPPED_ARTICLE
+        if (!isHttpUrl(url) || title.isBlank()) return SKIPPED_ARTICLE
         return FeedArticle(
             url = url,
             sourceId = header.resolvedSourceIds[sourceIdx],
             title = title,
             publishedAtMillis = published,
-            imageUrl = imageUrl?.takeIf(SitemapParser::isHttpUrl),
+            imageUrl = imageUrl?.takeIf(::isHttpUrl),
             metered = metered,
             language = language ?: header.resolvedSourceLanguages[sourceIdx],
             serverStoryId = storyId,

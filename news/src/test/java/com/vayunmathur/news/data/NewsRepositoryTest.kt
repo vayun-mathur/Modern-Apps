@@ -2,19 +2,20 @@ package com.vayunmathur.news.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.news.domain.SourceCatalog
-import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Repository over Room (in the test DB) with a fake fetch seam: no network.
- * The fake serves a sitemap index, its child urlset, and one article page.
+ * Repository over Room (in the test DB) with fake fetch seams: no network.
+ * Covers static-feed refresh, off-main execution, failure handling, and on-device
+ * article body extraction + caching.
  */
 @RunWith(RobolectricTestRunner::class)
 class NewsRepositoryTest {
@@ -22,18 +23,14 @@ class NewsRepositoryTest {
         com.vayunmathur.news.seedNewsDb(ApplicationProvider.getApplicationContext())
     }
 
-    private val sitemapIndex =
+    private val feedJson =
         """
-        <sitemapindex><sitemap><loc>https://fake.example/child.xml</loc></sitemap></sitemapindex>
+        {"generated_at":"2026-11-23T12:00:00Z","articles":[
+          {"title":"Fake Story","url":"https://fake.example/story","source":"bbc",
+           "published_at":"2026-11-23T10:00:00Z"}
+        ]}
         """.trimIndent()
-    private val childUrlset =
-        """
-        <urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
-          <url><loc>https://fake.example/story</loc>
-            <news:news><news:publication_date>2026-11-23T10:00:00+00:00</news:publication_date>
-            <news:title>Fake Story</news:title></news:news></url>
-        </urlset>
-        """.trimIndent()
+
     private val articleHtml =
         """
         <html><head><meta property="og:title" content="Fake Story"/></head><body><article>
@@ -42,30 +39,13 @@ class NewsRepositoryTest {
         </article></body></html>
         """.trimIndent()
 
-    private fun fakeFetch(calls: MutableList<String>): suspend (String) -> String =
+    private fun fakeArticleFetch(calls: MutableList<String>): suspend (String) -> String =
         { url ->
             calls += url
             when {
-                url.endsWith("child.xml") -> childUrlset
                 url.endsWith("/story") -> articleHtml
-                else -> sitemapIndex
+                else -> throw IOException("404")
             }
-        }
-
-    @Test
-    fun refreshFollowsIndexAndCachesArticles() =
-        runBlocking {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val calls = mutableListOf<String>()
-            val repo =
-                NewsRepository(context, fakeFetch(calls), serverFeedFetch = { throw java.io.IOException("offline") })
-            val source = SourceCatalog.byId("bbc")!!.copy(feedUrl = "https://fake.example/index.xml")
-            val failed = repo.refresh(listOf(source))
-            assertTrue(failed.isEmpty())
-            assertTrue(calls.any { it.endsWith("child.xml") })
-            val cached = kotlinx.coroutines.withTimeout(10_000) { repo.articles.first { it.isNotEmpty() } }
-            // The test DB is shared across this class, so assert presence, not exclusivity.
-            assertTrue(cached.any { it.title == "Fake Story" })
         }
 
     @Test
@@ -74,7 +54,11 @@ class NewsRepositoryTest {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val calls = mutableListOf<String>()
             val repo =
-                NewsRepository(context, fakeFetch(calls), serverFeedFetch = { throw java.io.IOException("offline") })
+                NewsRepository(
+                    context,
+                    fakeArticleFetch(calls),
+                    serverFeedFetch = { throw IOException("offline") },
+                )
             val body = repo.articleBody("https://fake.example/story")
             assertEquals("Fake Story", body.title)
             assertEquals(2, body.blocks.size)
@@ -84,53 +68,16 @@ class NewsRepositoryTest {
         }
 
     @Test
-    fun fastSourcePublishesWhileHangingSourceTimesOut() =
-        runBlocking {
-            val context = ApplicationProvider.getApplicationContext<Context>()
-            val fastUrlset =
-                """
-                <urlset><url><loc>https://fake.example/fast-story</loc>
-                <news:title>Fast Story</news:title></url></urlset>
-                """.trimIndent()
-            val repo =
-                NewsRepository(
-                    context,
-                    fetch = { url ->
-                        if (url.contains("hang")) kotlinx.coroutines.delay(Long.MAX_VALUE)
-                        fastUrlset
-                    },
-                    sourceTimeoutMs = 500,
-                    serverFeedFetch = { throw java.io.IOException("offline") },
-                )
-            val fast = SourceCatalog.byId("bbc")!!.copy(name = "Fast", feedUrl = "https://fake.example/fast.xml")
-            val hanging =
-                SourceCatalog
-                    .byId(
-                        "guardian",
-                    )!!
-                    .copy(name = "Hang", feedUrl = "https://fake.example/hang.xml")
-            val refreshJob = async { repo.refresh(listOf(hanging, fast)) }
-            // Cache-first / incremental: the fast source's articles are visible
-            // from the Room flow before the refresh as a whole completes.
-            val cached =
-                kotlinx.coroutines.withTimeout(10_000) {
-                    repo.articles.first { articles -> articles.any { it.title == "Fast Story" } }
-                }
-            assertTrue(cached.any { it.title == "Fast Story" })
-            assertTrue(refreshJob.isActive, "fast articles must publish while the hanging source is still in flight")
-            val failed = kotlinx.coroutines.withTimeout(10_000) { refreshJob.await() }
-            assertEquals(listOf("Hang"), failed)
-        }
-
-    @Test
     fun cachedArticlesEmitWithoutRefresh() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
-            val calls = mutableListOf<String>()
             val repo =
-                NewsRepository(context, fakeFetch(calls), serverFeedFetch = { throw java.io.IOException("offline") })
-            val source = SourceCatalog.byId("bbc")!!.copy(feedUrl = "https://fake.example/index.xml")
-            repo.refresh(listOf(source))
+                NewsRepository(
+                    context,
+                    fetch = { error("article fetch must not run during refresh") },
+                    serverFeedFetch = { feedJson },
+                )
+            assertTrue(repo.refresh())
             // No refresh in flight: the Room cache alone must serve the feed.
             val cached = repo.articles.first { it.isNotEmpty() }
             assertTrue(cached.any { it.title == "Fake Story" })
@@ -143,12 +90,15 @@ class NewsRepositoryTest {
             val mainThreadName = Thread.currentThread().name
             val seenThreads = java.util.Collections.synchronizedList(mutableListOf<String>())
             val repo =
-                NewsRepository(context, fetch = { _ ->
-                    seenThreads += Thread.currentThread().name
-                    childUrlset
-                }, serverFeedFetch = { throw java.io.IOException("offline") })
-            val source = SourceCatalog.byId("bbc")!!.copy(feedUrl = "https://fake.example/direct.xml")
-            repo.refresh(listOf(source))
+                NewsRepository(
+                    context,
+                    fetch = { error("article fetch must not run during refresh") },
+                    serverFeedFetch = {
+                        seenThreads += Thread.currentThread().name
+                        feedJson
+                    },
+                )
+            assertTrue(repo.refresh())
             assertTrue(seenThreads.isNotEmpty())
             assertTrue(
                 seenThreads.none { it == mainThreadName },
@@ -157,15 +107,16 @@ class NewsRepositoryTest {
         }
 
     @Test
-    fun failingSourceIsReportedNotThrown() =
+    fun failingStaticFeedReturnsFalseWithoutThrowing() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val repo =
-                NewsRepository(context, fetch = {
-                    throw java.io.IOException("offline")
-                }, serverFeedFetch = { throw java.io.IOException("offline") })
-            val failed = repo.refresh(listOf(SourceCatalog.sources.first()))
-            assertEquals(1, failed.size)
+                NewsRepository(
+                    context,
+                    fetch = { error("article fetch must not run when static feed fails") },
+                    serverFeedFetch = { throw IOException("offline") },
+                )
+            assertFalse(repo.refresh())
         }
 
     @Test
@@ -195,10 +146,10 @@ class NewsRepositoryTest {
                         when (url) {
                             "https://fake.example/stub-story" -> canonicalStub
                             "https://amp.fake.example/amp-story" -> ampBody
-                            else -> throw java.io.IOException("404")
+                            else -> throw IOException("404")
                         }
                     },
-                    serverFeedFetch = { throw java.io.IOException("offline") },
+                    serverFeedFetch = { throw IOException("offline") },
                 )
             val extracted = repo.articleBody("https://fake.example/stub-story")
             assertEquals("AMP Story", extracted.title)

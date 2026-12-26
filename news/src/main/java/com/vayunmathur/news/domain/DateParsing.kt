@@ -9,7 +9,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Non-throwing date parsing for sitemap/RSS timestamps; null if unrecognised. */
+/** Non-throwing date parsing for feed and article metadata timestamps; null if unrecognised. */
 object DateParsing {
     private val parsers: List<(String) -> Long> =
         listOf(

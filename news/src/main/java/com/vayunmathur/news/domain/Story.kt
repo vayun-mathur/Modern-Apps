@@ -248,9 +248,7 @@ data class Story(
  *    (`FeedArticle.serverStoryId`, from `story_id` in `news.json`)
  *    form one story, in that key only.
  *  - Every article with a null/blank `storyId` is its own
- *    single-article (singleton) story. That includes every article
- *    from the fallback on-device sitemap/RSS crawl, which carries no
- *    `storyId` at all.
+ *    single-article (singleton) story.
  *
  * Nothing else influences membership: not headline similarity, not
  * entities or keywords, not timestamps, and not ranking (ranking in

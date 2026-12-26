@@ -34,13 +34,12 @@ package com.vayunmathur.news.domain
  * Local location (see [SourceCatalog.matchesFeedFilter] and
  * [LocalNews]); with no location set, Local shows nothing.
  *
- * Server `news.json` carries no category field. Articles inherit their
+ * Server feeds carry no category field. Articles inherit their
  * category client-side: the server's `source` value is resolved to a
  * catalog id by [ServerFeedParser] (id or exact display name), and the
- * category is then looked up from [SourceCatalog] by that id. The same
- * lookup applies to fallback on-device crawl articles, which are created
- * with a catalog source id directly. An unresolved source id has no
- * categories: it matches "All" only, never a specific category.
+ * category is then looked up from [SourceCatalog] by that id. An
+ * unresolved source id has no categories: it matches "All" only, never
+ * a specific category.
  */
 enum class NewsCategory(
     val label: String,

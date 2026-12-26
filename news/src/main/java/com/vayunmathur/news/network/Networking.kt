@@ -5,7 +5,7 @@ import com.vayunmathur.library.network.RawResponse
 import com.vayunmathur.library.network.StaticMirror
 import com.vayunmathur.news.domain.ArticleExtractor
 import com.vayunmathur.news.domain.HtmlEntities
-import com.vayunmathur.news.domain.SitemapParser
+import com.vayunmathur.news.domain.isHttpUrl
 import kotlinx.coroutines.delay
 import java.io.IOException
 
@@ -15,15 +15,15 @@ import java.io.IOException
  * redirect + per-request session-cookie handling, charset-aware HTML decoding,
  * and status mapping.
  *
- * Feed path is the server's static copy of the feed on R2 at
- * [STATIC_FEED_URL] (`https://static.maproj.org/news/v1/news.json`,
- * republished by the server on every 12-minute refresh), read through
- * [StaticMirror]. There is no origin fallback: the origin serves
- * nothing for news. When the static copy is missing, failing, or older
- * than [STATIC_MAX_AGE_MS], [fetchServerFeedText] throws and the
- * repository falls back to its on-device sitemap/RSS crawl with the
- * Room-cached feed visible throughout. Article bodies still fetch
- * publisher URLs directly on-device.
+ * Feed path is the server's static copy of the feed on R2 — the compact
+ * binary [STATIC_FEED_BIN_URL] (`https://static.maproj.org/news/v2/news.bin`,
+ * preferred) and the JSON snapshot [STATIC_FEED_URL]
+ * (`https://static.maproj.org/news/v1/news.json`, fallback), republished by
+ * the server on every 12-minute refresh and read through [StaticMirror].
+ * There is no origin fallback: the origin serves nothing for news. When both
+ * static copies are missing, failing, or older than [STATIC_MAX_AGE_MS],
+ * refresh fails cleanly and the Room-cached feed stays visible. Article
+ * bodies still fetch publisher URLs directly on-device.
  *
  * Trust stays SYSTEM (initialised in MainActivity), not FIRST_PARTY:
  * FIRST_PARTY pins only cover api.maproj.org and would break every
@@ -31,17 +31,16 @@ import java.io.IOException
  * static.maproj.org and the publisher hosts.
  */
 object Networking {
-    /** The server's feed on R2 (the only distribution copy); key `news/v1/news.json` in the static bucket. */
+    /** The server's JSON feed snapshot on R2 (fallback to [STATIC_FEED_BIN_URL]); key `news/v1/news.json`. */
     const val STATIC_FEED_URL = "${StaticMirror.BASE}/news/v1/news.json"
 
     /** Compact binary feed (preferred; JSON above is the fallback). */
     const val STATIC_FEED_BIN_URL = "${StaticMirror.BASE}/news/v2/news.bin"
 
     /**
-     * Older static copies mean the server stopped republishing them
-     * (refresh is every 12 min): treat the feed as unavailable so the
-     * repository crawls on-device instead. Five missed refresh cycles
-     * of slack, then the crawl wins.
+     * Maximum accepted age for static feed snapshots (refresh is every 12 min;
+     * five missed refresh cycles of slack). Older copies are treated as
+     * unavailable so refresh reports failure while keeping the cached feed visible.
      */
     const val STATIC_MAX_AGE_MS = 60L * 60 * 1000
 
@@ -58,8 +57,8 @@ object Networking {
     /**
      * The merged server feed as text: the R2 static copy only, fresh
      * within [STATIC_MAX_AGE_MS]. Throws [IOException] when the copy is
-     * missing, failing, or stale, so the repository's failure handling
-     * (cached feed, then on-device crawl) takes over.
+     * missing, failing, or stale, so the repository keeps the cached feed
+     * visible and reports refresh failure.
      */
     suspend fun fetchServerFeedText(): String {
         val response =
@@ -141,7 +140,7 @@ object Networking {
      */
     suspend fun fetchText(url: String): String {
         val trimmed = url.trim()
-        if (!SitemapParser.isHttpUrl(trimmed) || trimmed.any { it.isISOControl() }) {
+        if (!isHttpUrl(trimmed) || trimmed.any { it.isISOControl() }) {
             throw IOException("Unsupported URL scheme or control characters")
         }
         var lastError: IOException? = null
@@ -189,7 +188,7 @@ object Networking {
             }
             val location = response.header("Location") ?: return response
             val nextUrl = ArticleExtractor.resolveUrl(currentUrl, location) ?: return response
-            if (!SitemapParser.isHttpUrl(nextUrl) || nextUrl.any { it.isISOControl() }) {
+            if (!isHttpUrl(nextUrl) || nextUrl.any { it.isISOControl() }) {
                 return response
             }
             currentUrl = nextUrl

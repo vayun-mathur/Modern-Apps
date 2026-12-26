@@ -33,7 +33,7 @@ data class CachedArticle(
     val keywords: String = "",
     val fetchedAtMillis: Long = 0L,
     val bookmarked: Boolean = false,
-    /** Server story assignment (`story_id`); null for crawl-path articles. */
+    /** Server story assignment (`story_id`); null when the server left the article ungrouped. */
     val storyId: String? = null,
     /** Server-generated one-line story summary; never extracted text. */
     val storyOneLiner: String? = null,
@@ -160,7 +160,7 @@ abstract class NewsDatabase : RoomDatabase() {
     companion object : DatabaseMigrations {
         override val migrations =
             listOf(
-                // v2: server story grouping fields (nullable, crawl path leaves them null).
+                // v2: server story grouping fields (nullable for ungrouped articles).
                 Migration(1, 2) {
                     it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyId` TEXT")
                     it.execSQL("ALTER TABLE `CachedArticle` ADD COLUMN `storyOneLiner` TEXT")

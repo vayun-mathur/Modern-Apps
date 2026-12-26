@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
 import com.vayunmathur.news.domain.NewsCategory
-import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.seedNewsDb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +73,7 @@ class NewsViewModelLocalTest {
                 fetch = { throw IOException("offline") },
                 serverFeedFetch = { serverJson },
             )
-        runBlocking { repository.refresh(SourceCatalog.sources) }
+        runBlocking { repository.refresh() }
         val prefs = NewsPrefs(context)
         val viewModel = NewsViewModel(context, repository, prefs)
         val collectors = CoroutineScope(Dispatchers.Default)

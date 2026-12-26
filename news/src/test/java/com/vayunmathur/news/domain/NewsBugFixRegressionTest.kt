@@ -8,37 +8,6 @@ import kotlin.test.assertTrue
 
 class NewsBugFixRegressionTest {
     @Test
-    fun `decodeEntities avoids double-unescaping and decodes supplementary Unicode code points`() {
-        assertEquals("&lt;script&gt;", SitemapParser.decodeEntities("&amp;lt;script&amp;gt;"))
-        assertEquals("😀", SitemapParser.decodeEntities("&#x1F600;"))
-        assertEquals("😀", SitemapParser.decodeEntities("&#128512;"))
-        assertEquals("a & b < c", SitemapParser.decodeEntities("a &amp; b &lt; c"))
-    }
-
-    @Test
-    fun `SitemapParser parses Atom title with attributes and rejects non-http links`() {
-        val atom =
-            """
-            <feed xmlns="http://www.w3.org/2005/Atom">
-              <entry>
-                <link rel="self"/>
-                <link rel="alternate" href="https://example.com/story"/>
-                <title type="html">Breaking &amp; News</title>
-                <updated>2026-12-01T12:00:00Z</updated>
-              </entry>
-              <entry>
-                <link href="javascript:alert(1)"/>
-                <title>Bad Scheme</title>
-              </entry>
-            </feed>
-            """.trimIndent()
-        val parsed = SitemapParser.parse(atom, "test")
-        assertEquals(1, parsed.articles.size)
-        assertEquals("https://example.com/story", parsed.articles[0].url)
-        assertEquals("Breaking & News", parsed.articles[0].title)
-    }
-
-    @Test
     fun `HtmlDom splits tag names on newlines and drops multiline script tags`() {
         val html =
             """

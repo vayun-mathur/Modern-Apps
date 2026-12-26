@@ -1,10 +1,11 @@
-A news reader fetching articles directly from publishers, with no account
+A multi-source news reader with on-device article extraction and no account
 
 Features:
-- News from built-in sources (BBC, The Guardian, Al Jazeera, TechCrunch, ProPublica, El País, NPR, DW, Ars Technica, The Verge, Hacker News), each fetched from its own sitemap or feed
-- Enable or disable sources; filter the merged, newest-first feed by source
-- Clean reader view extracted on your device (no tracking, no external service), with adjustable text size and serif/sans choice
-- Toggle to the original web page, or open the article in your browser
-- Save articles for later; feed and read articles are cached for offline reading
+- Multi-source stories from a shared static feed hosted on static.maproj.org, ranked by coverage and freshness
+- Browse by category (World, US, Technology, Science, Local) with a manually chosen Local location
+- Automatic device-language filtering so the feed matches your installed system languages
+- Clean reader view extracted on your device from publisher pages, with adjustable text size and serif/sans typography
+- Save articles for later; the feed and opened articles are cached locally for offline reading
+- Fast on-device search across headlines, sources, keywords, and downloaded article bodies
 
-Internet only used for: fetching publisher sitemaps, articles and article images directly from the publisher sites
+Internet only used for: downloading the static news feed from static.maproj.org and fetching article pages and images directly from publisher sites

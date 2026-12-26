@@ -71,7 +71,7 @@ class NewsPerformanceTest {
                 fetch = { throw IOException("offline") },
                 serverFeedFetch = { seededJson },
             )
-        runBlocking { seeder.refresh(SourceCatalog.sources) }
+        runBlocking { seeder.refresh() }
 
         // Gate the network refresh so it stays blocked during startup.
         val releaseRefresh = CompletableDeferred<Unit>()
@@ -122,7 +122,7 @@ class NewsPerformanceTest {
                 fetch = { throw IOException("offline") },
                 serverFeedFetch = { feedJson },
             )
-        runBlocking { repo.refresh(SourceCatalog.sources) }
+        runBlocking { repo.refresh() }
         val viewModel = NewsViewModel(context, repo, NewsPrefs(context))
         val collectors = CoroutineScope(Dispatchers.Default)
         collectors.launch { viewModel.bookmarkedUrls.collect {} }
@@ -234,7 +234,7 @@ class NewsPerformanceTest {
                 serverFeedFetch = { feedJson },
             )
         runBlocking {
-            repo.refresh(SourceCatalog.sources)
+            repo.refresh()
             val snapshot = repo.allArticlesSnapshot()
             // Fast in-memory stub search.
             val memHits = repo.search("quantum", inMemoryArticles = snapshot)

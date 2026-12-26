@@ -88,15 +88,15 @@ class StoryGroupingTest {
             setOf("https://e/1", "https://e/2", "https://e/3"),
             stories.map { it.representative.url }.toSet(),
         )
-        // Singleton id is the normalised sole-article URL.
-        assertTrue(stories.all { it.id == FeedMerger.normaliseUrl(it.representative.url) })
+        // Singleton id is the sole-article URL verbatim.
+        assertTrue(stories.all { it.id == it.representative.url })
     }
 
     @Test fun singletonIdsStayUniqueWhenUrlsNormaliseToTheSameString() {
         // Two distinct cached rows (Room's key is the raw URL) whose URLs
         // differ only in case, a tracking parameter, a fragment and a
-        // trailing slash: FeedMerger.normaliseUrl maps both to the same
-        // string, so a normalised singleton id is not an identity.
+        // trailing slash: URL normalisation would collapse both to one string,
+        // so singleton ids must stay verbatim rather than normalised.
         val stories =
             StoryGrouping.group(
                 listOf(

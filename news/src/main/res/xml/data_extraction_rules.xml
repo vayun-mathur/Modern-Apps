@@ -2,8 +2,7 @@
 <!--
   News. Audited state:
     * databases/news-db — Room DB holding CachedArticle (feed stubs merged
-      from the server's news.json snapshot or the on-device crawl, pruned to
-      the newest 500 unbookmarked rows) and CachedBody (article bodies
+      from the server's static feed snapshot) and CachedBody (article bodies
       extracted on device from publisher HTML). Both are re-derivable: a
       fresh install re-fetches the server feed and re-extracts any body
       from its publisher URL on open, so the DB is a cache, not user data.

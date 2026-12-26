@@ -18,10 +18,10 @@ import com.vayunmathur.news.domain.ArticleBlock
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
-import com.vayunmathur.news.domain.SitemapParser
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
+import com.vayunmathur.news.domain.isHttpUrl
 import com.vayunmathur.news.domain.orderedBySearchHits
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -214,7 +214,7 @@ internal suspend fun readArticle(
 
 private fun isValidArticleUrl(url: String): Boolean {
     if (url.isEmpty() || url.length > MAX_URL_CHARS) return false
-    return SitemapParser.isHttpUrl(url) && url.none { it.isISOControl() }
+    return isHttpUrl(url) && url.none { it.isISOControl() }
 }
 
 /** Pure paging over one extracted article: joined block text, one capped page. */

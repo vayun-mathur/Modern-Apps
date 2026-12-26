@@ -105,7 +105,7 @@ class SeededE2eTest {
                 prefs = NewsPrefs(targetContext),
             )
         runBlocking {
-            repo.refresh(emptyList())
+            repo.refresh()
             repo.articleBody(SEEDED_URL)
             val merged =
                 kotlinx.coroutines.withTimeoutOrNull(SEED_TIMEOUT_MS) {

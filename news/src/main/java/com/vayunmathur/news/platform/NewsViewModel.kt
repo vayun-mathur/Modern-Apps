@@ -431,7 +431,7 @@ class NewsViewModel(
             var publishedDirectly = false
             val revBefore = repository.feedRevision.value
             try {
-                val failed =
+                val refreshed =
                     try {
                         repository.refresh(
                             allowedLanguages = allowedLanguages,
@@ -439,29 +439,29 @@ class NewsViewModel(
                                 publishFreshFeedArticles(freshArticles)
                                 publishedDirectly = true
                             },
-                        ) { SourceCatalog.sources }
+                        )
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: IOException) {
                         Log.error(TAG, "Feed refresh failed", e)
-                        listOf("all")
+                        false
                     } catch (e: SQLiteException) {
                         Log.error(TAG, "Feed refresh database write failed", e)
-                        listOf("all")
+                        false
                     } catch (e: IllegalStateException) {
                         Log.error(TAG, "Feed refresh failed", e)
-                        listOf("all")
+                        false
                     }
                 val revAfter = repository.feedRevision.value
                 if (revAfter > revBefore) {
                     if (!publishedDirectly) {
-                        // Fallback crawl or non-streaming path: reload BEFORE clearing isRefreshing
+                        // Non-streaming path: reload BEFORE clearing isRefreshing
                         // so FeedScreen never flashes "No articles yet." while reloading.
                         reloadFullCorpus()
                     }
                     lastHandledFeedRevision = revAfter
                 }
-                _refreshFailed.value = failed.isNotEmpty()
+                _refreshFailed.value = !refreshed
             } finally {
                 _isRefreshing.value = false
             }

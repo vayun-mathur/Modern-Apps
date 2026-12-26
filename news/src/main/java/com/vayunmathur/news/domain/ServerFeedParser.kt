@@ -43,15 +43,14 @@ import kotlinx.serialization.json.jsonObject
  *   sole grouping key, used exactly), `story_one_liner` (generated
  *   one-line summary — the only server text the client may display;
  *   extracted article text is NEVER served), and optional
- *   `story_title`. All optional: articles without a `story_id`
- *   (the fallback crawl path produces no story fields at all) each
+ *   `story_title`. All optional: articles without a `story_id` each
  *   render as a single-article story. Alias keys `story_oneliner` /
  *   `story_summary` are also accepted for the one-liner until the
  *   server schema freezes.
  *
  * Pure and non-throwing: malformed documents/articles yield an empty or
- * partial list, which the repository treats as server-feed failure and
- * falls back to the on-device sitemap crawl.
+ * partial list, which the repository treats as a static-feed failure
+ * while keeping the cached feed visible.
  */
 object ServerFeedParser {
     private val json = Json { ignoreUnknownKeys = true }
@@ -90,7 +89,7 @@ object ServerFeedParser {
     }
 
     private fun parseArticle(obj: JsonObject): FeedArticle? {
-        val url = obj.string("url")?.takeIf(SitemapParser::isHttpUrl) ?: return null
+        val url = obj.string("url")?.takeIf(::isHttpUrl) ?: return null
         val title = obj.string("title")?.takeIf { it.isNotBlank() } ?: return null
         val sourceRaw = obj.string("source")?.takeIf { it.isNotBlank() } ?: return null
         val source = resolveSource(sourceRaw)
@@ -100,7 +99,7 @@ object ServerFeedParser {
             sourceId = sourceId,
             title = title,
             publishedAtMillis = parsePublishedAt(obj["published_at"]),
-            imageUrl = obj.string("image_url")?.takeIf(SitemapParser::isHttpUrl),
+            imageUrl = obj.string("image_url")?.takeIf(::isHttpUrl),
             metered = (obj["metered"] as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull() ?: false,
             language = obj.string("language") ?: source?.language,
             topics =

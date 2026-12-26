@@ -11,24 +11,23 @@ _Install: ./install news_
 - Rust: no / screenshotTest: yes (phone + large-tablet)
 
 ## Overview
-**Purpose:** News reader. Primary feed is our server's merged
-feed snapshot, distributed only as static copies on R2 — the compact
-binary `https://static.maproj.org/news/v2/news.bin` (preferred,
-`domain/BinaryFeedParser`) and the JSON
-`https://static.maproj.org/news/v1/news.json` (fallback; also what
-released clients read) — republished by the
-server's background refresh on every cycle; there is no news endpoint
-on the origin — see `domain/ServerFeedParser` for the contract +
-assumptions). When the static copy is missing, failing, or older
-than 1 hour, refresh falls back to the on-device crawl below; the
-result is merged into Room. Binary refreshes send conditional-GET
-headers (`If-None-Match` / `If-Modified-Since`) persisted in `NewsPrefs`
-so an unchanged `news.bin` answers `304 Not Modified` with zero body
-transfer (cached validators are ignored and cleared whenever Room is
-empty). A `200` response whose `generated_at` matches the last-merged
-stamp also skips parsing and the Room re-publish — the cached feed
-already shows exactly those articles — and a batch identical to the
-cache writes nothing. `CachedArticle` (Room v8) carries secondary indices on
+**Purpose:** News reader. The feed comes exclusively from our server's merged
+feed snapshot, distributed as static copies on R2 — the compact binary
+`https://static.maproj.org/news/v2/news.bin` (preferred,
+`domain/BinaryFeedParser`) and the JSON snapshot
+`https://static.maproj.org/news/v1/news.json` (fallback when the binary
+snapshot fails or is missing; `domain/ServerFeedParser`) — republished by
+the server's background refresh on every cycle. There is no news endpoint on
+the origin and no on-device source crawl. When the static feed fetch fails,
+times out, is older than 1 hour, or parses empty, refresh keeps the cached
+Room feed visible and surfaces the `feed_refresh_failed` notice. Binary
+refreshes send conditional-GET headers (`If-None-Match` / `If-Modified-Since`)
+persisted in `NewsPrefs` so an unchanged `news.bin` answers `304 Not Modified`
+with zero body transfer (cached validators are ignored and cleared whenever
+Room is empty). A `200` response whose `generated_at` matches the last-merged
+stamp also skips parsing and the Room re-publish — the cached feed already
+shows exactly those articles — and a batch identical to the cache writes
+nothing. `CachedArticle` (Room v8) carries secondary indices on
 `(publishedAtMillis)`, `(bookmarked, publishedAtMillis)`, and
 `(sourceId, publishedAtMillis)`. `BinaryFeedParser.feedStamp` reads only
 the leading header bytes from the gzip stream and
@@ -54,10 +53,9 @@ O(1) story/search lookups, and runs category/location filtering via
 `collectLatest` on `Dispatchers.Default` so chip taps cancel in-flight
 work. `Story` precomputes its derived display and ranking fields once at
 construction, and `ArticleExtractor` scores candidate DOM containers in a
-single bottom-up O(N) pass that excludes chrome subtrees. Every source is always in
-the
-corpus (no per-source toggle); category + search are the filters, plus
-the device-language filter (`domain/DeviceLanguages`, applied in
+single bottom-up O(N) pass that excludes chrome subtrees. Every source is
+always in the corpus (no per-source toggle); category + search are the
+filters, plus the device-language filter (`domain/DeviceLanguages`, applied in
 `NewsViewModel` to feed and search stories): a story shows only when
 any member article's language is among every language installed on
 the device (the system locale list from Settings → Languages / region
@@ -81,8 +79,7 @@ that rescans articles per comparison makes tab switches take minutes
 at six-figure story counts).
 The server feed enters Room uncapped: the whole published feed is
 kept and nothing is pruned by article count (there is no article
-maximum at any stage — server pool, published feed, or Room cache);
-the on-device fallback crawl is likewise uncapped.
+maximum at any stage — server pool, published feed, or Room cache).
 All tabs file by the story representative: Science/Technology by
 its source tag or headline `topics` classification
 (`FeedArticle.topics`, Room v3), World/US by its source, and Local
@@ -90,35 +87,24 @@ by its source's region matching the user's set location
 (`LocalNews.matches`: the source's most-specific component must be
 among the chosen components, so a city pick gets that city's
 outlets plus statewide ones — not every outlet in the state; a
-state typed alone gets the whole state). (Any-member filing put an
-obituary atop Science, a Gaza strike atop Technology, and national
-wire stories into Local.)
+state typed alone gets the whole state).
 Every feed item is a story (`domain/Story`, mechanical grouping by
 exact server `storyId` only — singletons included), shown as a card
 labelled only with its source count ("1 source" / "N sources", no
-lead-source name) and opening the story view. If the static feed fetch fails/times out/parses empty, refresh
-falls back to the on-device per-source sitemap/RSS crawl of all sources
-(cached feed stays visible either way). Article reading is always on-device:
-publisher HTML is fetched directly and extracted locally. No account.
+lead-source name) and opening the story view. Article reading is always
+on-device: publisher HTML is fetched directly and extracted locally. No account.
 On-device search (feed screen) runs over the local corpus only — titles,
-source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
+source names, feed keywords, downloaded bodies (`domain/NewsSearch`).
 **Key features:**
-- Built-in source catalog (`domain/SourceCatalog`) — Google News sitemaps
-  where a verified one exists, RSS only where no sitemap verifies (NPR, DW,
-  Ars, The Verge, Hacker News). The catalog is a bundled data asset:
-  `domain/SourceCatalog` loads `/source_catalog.tsv.br` from the
-  classpath (Brotli-compressed TSV, generated by
-  `scripts/generate_source_catalog.py` from the readable source of truth
-  `catalog/source_catalog.tsv`). Edit the TSV data and regenerate the
-  asset; do not add sources as code. New sources are proposed only by
-  `scripts/harvest_sources.py` (OPML directories + Wikidata newspaper /
-  magazine / news-site official sites; `--selftest` runs its offline
-  fixtures), which emits a row only after the feed fetches 200 and
-  parses and one sampled article's raw HTML carries a full body — the
-  verification bar below. Re-running it against the current TSV
-  reproduces the dedupe (one feed per domain, normalised feed URL) and
-  the rejection report; appending its verified rows and regenerating
-  is the whole scale-up procedure. A missing or corrupt asset loads
+- Built-in source metadata catalog (`domain/SourceCatalog`): bundled data
+  asset `/source_catalog.tsv.br` loaded from the classpath (Brotli-compressed
+  TSV generated by `scripts/generate_source_catalog.py` from
+  `catalog/source_catalog.tsv`). Provides display names, curated-outlet
+  ranking flags, category tags, default languages, and Local news regions
+  client-side (the server feed carries no category or region fields). Edit
+  the TSV data and regenerate the asset; do not add sources as code. New
+  sources for the server catalog are proposed by `scripts/harvest_sources.py`
+  (`--selftest` runs its offline fixtures). A missing or corrupt asset loads
   as an empty catalog (server feed and cached articles keep working; a
   malformed row drops only that source).
 - Local category (`domain/LocalNews`, `SourceCatalog.matchesFeedFilter`):
@@ -158,33 +144,13 @@ source names, sitemap keywords, downloaded bodies (`domain/NewsSearch`).
   or returns an empty body (it throws, so the reader shows its error/retry
   state instead of a blank page)
 
-## Source verification
-A source counts as verified when its sitemap/RSS fetches 200 and parses
-and one article's raw HTML contains the full body (paragraph text
-measured, tail checked):
-- BBC `bbc.com/sitemaps/https-sitemap-com-news-1.xml` — full (no paywall)
-- The Guardian `theguardian.com/sitemaps/news.xml` — sitemap verified;
-  article pages returned 403 to the datacentre verification IP (no
-  paywall exists), badged in the catalog
-- Al Jazeera `aljazeera.com/news-sitemap.xml` — full
-- TechCrunch `techcrunch.com/news-sitemap.xml` — full
-- ProPublica `propublica.org/news-sitemap.xml` (index → daily urlsets) — full
-- El País `elpais.com/sitemaps/news.xml` — full text present in raw HTML
-  despite meter markers; badged as metered
-- NPR (RSS), DW (RSS), Ars Technica (RSS), The Verge (RSS),
-  Hacker News (RSS) — full article HTML verified on linked articles
-Excluded sources (body absent from raw HTML or fetch blocked):
-Reuters (401), AP (403), NYT (bot wall + server-side paywall), WSJ/WaPo
-(403), Axios (JS-only shell, no body in HTML), France 24 (403),
-Japan Times (sitemap URL serves HTML, not XML).
-
 ## Architecture / data-flow
 `ui/` feed/reader/saved → `platform/NewsViewModel` (persists active
 category filter and search query in `SavedStateHandle`, runs story
 grouping/filtering/ranking and search on `Dispatchers.Default`) →
-`data/NewsRepository` (Room via `library/room`; bounded fallback crawl
-concurrency) + `data/NewsPrefs` (DataStore owner with
-`ReplaceFileCorruptionHandler` recovery to documented defaults) →
+`data/NewsRepository` (Room via `library/room`; static feed fetch +
+on-device article body fetch/extraction) + `data/NewsPrefs` (DataStore
+owner with `ReplaceFileCorruptionHandler` recovery to documented defaults) →
 `network/Networking` (the single networking entry point, `NetworkClient`
 with `TrustBundle.SYSTEM` — publisher hosts are arbitrary, so no reduced
 bundle can cover them; SYSTEM also covers static.maproj.org, whereas
@@ -192,7 +158,7 @@ FIRST_PARTY would break publisher fetches; `fetchText` rejects non-HTTP(S)
 URLs and control characters, sends standard non-identifying browser headers
 with `gzip, deflate, br`, follows redirects with a per-request host-scoped
 session cookie jar, retries transient 5xx/429/I/O failures once, and decodes
-bodies via `HtmlEntities.decodeHtmlBytes`; the server feed goes through
+bodies via `HtmlEntities.decodeHtmlBytes`; the static feed goes through
 `Networking.fetchServerFeedBytesConditional` → `StaticMirror.getStaticIfChanged`
 (`news.bin`, `304 Not Modified` when unchanged) with fallback to
 `Networking.fetchServerFeedText` → `StaticMirror.getStatic` (`news.json`,
@@ -216,7 +182,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Entry points + reading order
 `Route` (`Loading` / `Feed` / `Story` / `Reader(url)` / `Saved` / `LocalLocation`) → `MainActivity.kt`
 → `Navigation.kt` → `ui/NewsLoadingScreen.kt` + `ui/FeedScreen.kt` → `platform/NewsViewModel.kt` → `data/NewsRepository.kt`
-→ `domain/SitemapParser.kt` + `domain/ArticleExtractor.kt`.
+→ `domain/BinaryFeedParser.kt` + `domain/ServerFeedParser.kt` + `domain/ArticleExtractor.kt`.
 
 ## Gotchas
 - Backup: the Room DB is a re-derivable feed/body cache and is excluded
@@ -228,7 +194,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
   suppress the first merge into an empty DB.
 - Selection is navigation: the article URL lives in `Route.Reader`, never
   in ViewModel state that swaps list→detail.
-- A failing source never fails a refresh; the cached feed stays visible.
+- A failing static feed refresh leaves the cached feed visible and shows
+  the `feed_refresh_failed` notice.
 - Extraction quality is judged by `ExtractedArticle.bodyChars`; truncated
   extractions usually mean the source changed its markup or paywall.
 
@@ -237,7 +204,7 @@ Every `Route` leaf (`Loading`/`Feed`/`Story`/`Reader`/`Saved`/`LocalLocation`) h
 
 ## Verify (this module only)
 ```
-./gradlew :news:compileDevKotlin
-./gradlew :news:testDevUnitTest
-./gradlew :news:lint
+./gradlew :news:compileDevKotlin -PformFactor=phone
+./gradlew :news:testDevUnitTest -PformFactor=phone
+./gradlew :news:lint -PformFactor=phone
 ```

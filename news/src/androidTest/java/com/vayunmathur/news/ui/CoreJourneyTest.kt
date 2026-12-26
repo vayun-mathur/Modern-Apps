@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
  * Core-journey e2e: drives the app's primary user flow with real
  * navigation/interaction assertions, beyond the launch-only FullE2eTest.
  * UiDevice polling, not compose-test (see FullE2eTest for why).
- * Core flow: feed -> open a story -> open its article in the reader. The feed is server/RSS-backed, so on a truly offline image the honest empty-feed state is asserted instead of inventing a story.
+ * Core flow: feed -> open a story -> open its article in the reader. The feed is server-backed, so on a truly offline image the honest empty-feed state is asserted instead of inventing a story.
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {

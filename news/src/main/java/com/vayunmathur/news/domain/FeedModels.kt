@@ -2,7 +2,11 @@ package com.vayunmathur.news.domain
 
 import kotlinx.serialization.Serializable
 
-/** One article stub from a sitemap or RSS feed, before its body is fetched. */
+/** Whether [url] uses an HTTP or HTTPS scheme. */
+internal fun isHttpUrl(url: String): Boolean =
+    url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
+
+/** One article stub from the static server feed, before its body is fetched. */
 data class FeedArticle(
     val url: String,
     val sourceId: String,
@@ -15,11 +19,10 @@ data class FeedArticle(
     /** BCP-47 language (server `language`, or the source catalog default). Persisted (Room v5). */
     val language: String? = null,
     /**
-     * Server story assignment (`story_id` in news.json): same value for
+     * Server story assignment (`story_id` in the static feed): same value for
      * every article the server grouped into one story. This is the
      * *only* grouping key — the client makes no grouping decisions
-     * (see [StoryGrouping]). Null/blank (always the case for the
-     * fallback sitemap/RSS crawl) means the article is its own
+     * (see [StoryGrouping]). Null/blank means the article is its own
      * singleton story. Persisted in Room (CachedArticle.storyId) so
      * it survives caching.
      */

@@ -677,7 +677,7 @@ object ArticleExtractor {
     ): String? {
         val value = raw.trim()
         if (value.isEmpty() || value.any { it.isISOControl() }) return null
-        if (SitemapParser.isHttpUrl(value)) return value
+        if (isHttpUrl(value)) return value
         if (hasExplicitScheme(value)) return null
         val parsedBase = parseHttpBase(base) ?: return null
         return resolveAgainstBase(parsedBase, value)

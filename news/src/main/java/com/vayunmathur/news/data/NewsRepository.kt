@@ -8,10 +8,7 @@ import com.vayunmathur.news.domain.BinaryFeedParser
 import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
-import com.vayunmathur.news.domain.FeedMerger
-import com.vayunmathur.news.domain.NewsSource
 import com.vayunmathur.news.domain.ServerFeedParser
-import com.vayunmathur.news.domain.SitemapParser
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -25,8 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
@@ -34,26 +29,18 @@ import java.io.IOException
 
 /**
  * Owns the Room cache and all feed/article fetching. The [fetch] seam
- * defaults to [Networking] and is replaced by a fake in unit tests, so
- * no test touches the network; the server feed goes through the
- * [serverFeedFetch] seam (defaults to [Networking.fetchServerFeedText]:
- * the R2 static copy only — there is no origin news endpoint). Bodies
- * are extracted on device only.
- *
- * Refresh topology (fixed 2026-11-23, was the ANR / "stuck feed" bug):
- * sources fetch in parallel, each on [feedDispatcher] (never Main —
- * parsing a ~996-URL sitemap on Main burned 22s CPU in regex and
- * ANR'd), each bounded by [sourceTimeoutMs], and each source's
- * articles are upserted to Room the moment that source lands. The
- * feed is the Room flow, so cached/partial articles are visible
- * immediately; one hanging or failing source can neither block the
- * others' publication nor hold the refresh open past its timeout.
+ * defaults to [Networking.fetchText] and fetches publisher article HTML
+ * directly on-device (replaced by a fake in unit tests so no test touches
+ * the network). The feed goes exclusively through the R2 static snapshots
+ * ([serverFeedBinConditionalFetch] / [serverFeedBinFetch] for `news.bin`,
+ * falling back to [serverFeedFetch] for `news.json`; there is no origin
+ * news endpoint and no on-device source crawl). Bodies are extracted on
+ * device only.
  */
 class NewsRepository internal constructor(
     context: Context,
     private val fetch: suspend (String) -> String,
     private val feedDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val sourceTimeoutMs: Long = SOURCE_TIMEOUT_MS,
     private val serverFeedFetch: suspend () -> String = { Networking.fetchServerFeedText() },
     private val prefs: NewsPrefs? = null,
     private val serverFeedBinFetch: suspend () -> ByteArray = { throw IOException("binary feed unavailable") },
@@ -102,53 +89,30 @@ class NewsRepository internal constructor(
     ) = dao.setBookmarked(url, bookmarked)
 
     /**
-     * Primary path: one fetch of the server feed (its R2 static copy
-     * only — see [Networking.fetchServerFeedText]), merged into
-     * Room exactly like a crawl result. Every source the server carries
-     * is always included — there is no client-side enabled-source
-     * filter; categories and search are the filters. [sources] only
-     * drives the fallback crawl.
+     * Fetches the static server feed (`news.bin` conditional GET, falling back
+     * to the static `news.json` snapshot) and merges it into Room. Every source
+     * the server carries is always included — there is no client-side
+     * enabled-source filter; categories and search are the filters.
      *
-     * Fallback decision: if the server fetch throws, times out, or
-     * parses to zero articles, refresh falls back to the on-device
-     * per-source sitemap/RSS crawl of [sources]
-     * ([refreshFromSources]). The cached Room feed stays visible
-     * throughout either way. Returns failed source names from whichever
-     * path ran; a successful server fetch (or a fully successful
-     * fallback) returns an empty list.
-     */
-    suspend fun refresh(sources: List<NewsSource>): List<String> = refresh { sources }
-
-    /**
-     * Lazy-fallback overload of [refresh]: [fallbackSources] is invoked
-     * off-main only if the server feed is unavailable, avoiding eager
-     * catalog decompression on startup when the server feed succeeds or
-     * returns `304 Not Modified`.
-     */
-    suspend fun refresh(fallbackSources: () -> List<NewsSource>): List<String> =
-        refresh(
-            allowedLanguages = emptySet(),
-            onFreshFeedParsed = null,
-            fallbackSources = fallbackSources,
-        )
-
-    /**
-     * Language-scoped, UI-streaming overload of [refresh]:
      * - When [allowedLanguages] is non-empty, articles in non-device languages
      *   are filtered out during streaming ingest so Room/SQLCipher only writes
-     *   the ~20% of articles the device can actually show. The ingested language
-     *   set is persisted in [ServerFeedCacheMeta.languages] so adding a device
+     *   articles the device can actually show. The ingested language set is
+     *   persisted in [ServerFeedCacheMeta.languages] so adding a device
      *   language automatically re-ingests on the next open.
      * - When [onFreshFeedParsed] is supplied, freshly parsed server articles
      *   are delivered to the caller immediately after parsing — before Room
-     *   finishes writing — so a cold/empty launch renders in ~1 s instead of
+     *   finishes writing — so a cold/empty launch renders quickly instead of
      *   waiting for SQLCipher persistence.
+     *
+     * Returns `true` when the static feed succeeded (including `304 Not
+     * Modified` or a matching `generated_at` stamp). Returns `false` when the
+     * static feed fails, times out, or parses empty — the cached Room feed
+     * stays untouched and visible.
      */
     suspend fun refresh(
-        allowedLanguages: Set<String>,
+        allowedLanguages: Set<String> = emptySet(),
         onFreshFeedParsed: (suspend (List<FeedArticle>) -> Unit)? = null,
-        fallbackSources: () -> List<NewsSource>,
-    ): List<String> {
+    ): Boolean {
         val langKey = canonicalLanguagesKey(allowedLanguages)
         val serverFeed = fetchServerFeed(allowedLanguages, langKey, onFreshFeedParsed)
         if (serverFeed != null) {
@@ -162,16 +126,16 @@ class NewsRepository internal constructor(
             if (serverFeed.unchanged) {
                 rememberFeedCacheMeta(meta)
                 Log.dev(TAG, "refresh server feed unchanged stamp=${serverFeed.stamp}; skipping merge")
-                return emptyList()
+                return true
             }
             if (serverFeed.alreadyPublished) {
                 if (serverFeed.publishedCount > 0) rememberFeedCacheMeta(meta)
                 Log.dev(TAG, "refresh server feed streamed articles=${serverFeed.publishedCount}")
-                return emptyList()
+                return true
             }
             // No article-count cap anywhere: the whole published
             // feed enters Room and nothing is pruned by count.
-            val capped =
+            val published =
                 withContext(feedDispatcher) {
                     if (serverFeed.articles.isNotEmpty()) {
                         onFreshFeedParsed?.invoke(serverFeed.articles)
@@ -179,13 +143,12 @@ class NewsRepository internal constructor(
                     }
                     serverFeed.articles
                 }
-            if (capped.isNotEmpty()) rememberFeedCacheMeta(meta)
-            Log.dev(TAG, "refresh server feed landed articles=${capped.size}")
-            return emptyList()
+            if (published.isNotEmpty()) rememberFeedCacheMeta(meta)
+            Log.dev(TAG, "refresh server feed landed articles=${published.size}")
+            return true
         }
-        Log.dev(TAG, "refresh server feed unavailable; falling back to on-device source crawl")
-        val sources = withContext(feedDispatcher) { fallbackSources() }
-        return refreshFromSources(sources)
+        Log.dev(TAG, "refresh static server feed unavailable; keeping cached feed")
+        return false
     }
 
     /** A fetched server feed: parsed [articles], streamed publish count, or [unchanged] on 304 / matching stamp. */
@@ -482,26 +445,8 @@ class NewsRepository internal constructor(
     }
 
     /**
-     * Fallback crawl: fetches sources with bounded concurrency; each
-     * source publishes to Room as soon as it lands. Returns the names
-     * of sources that failed or timed out (a failing source never
-     * fails the refresh).
-     */
-    suspend fun refreshFromSources(sources: List<NewsSource>): List<String> =
-        coroutineScope {
-            val permits = Semaphore(MAX_CONCURRENT_SOURCES)
-            val failed =
-                sources
-                    .map { source ->
-                        async { permits.withPermit { fetchAndPublish(source) } }
-                    }.awaitAll()
-                    .filterNotNull()
-            failed
-        }
-
-    /**
      * On-device search over the local corpus only (no server search):
-     * titles, source names, sitemap keywords, and the full text of
+     * titles, source names, feed keywords, and the full text of
      * already-downloaded bodies. Ranked by [NewsSearch] (title hits
      * first, then source/keyword, then body-only); see its ceiling doc.
      */
@@ -517,48 +462,6 @@ class NewsRepository internal constructor(
                 maxBindParams = SQLITE_MAX_BIND_PARAMS,
             )
         }
-
-    /** Fetches + publishes one source; returns its name on failure/timeout, else null. */
-    private suspend fun fetchAndPublish(source: NewsSource): String? {
-        val startedNanos = System.nanoTime()
-        Log.dev(TAG, "refresh source=${source.id} started")
-        val articles =
-            try {
-                withTimeoutOrNull(sourceTimeoutMs) {
-                    withContext(feedDispatcher) { fetchFeed(source.feedUrl, source.id, depth = 0) }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IOException) {
-                logSourceFailure(source.id, startedNanos, e)
-                return source.name
-            } catch (e: IllegalArgumentException) {
-                logSourceFailure(source.id, startedNanos, e)
-                return source.name
-            } catch (e: IllegalStateException) {
-                logSourceFailure(source.id, startedNanos, e)
-                return source.name
-            }
-        val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000
-        if (articles == null) {
-            Log.dev(TAG, "refresh source=${source.id} failed timeout after ${elapsedMs}ms")
-            return source.name
-        }
-        val capped = FeedMerger.merge(listOf(articles), limit = Int.MAX_VALUE)
-        if (capped.isNotEmpty()) publish(capped)
-        val totalMs = (System.nanoTime() - startedNanos) / 1_000_000
-        Log.dev(TAG, "refresh source=${source.id} landed articles=${capped.size} in ${totalMs}ms")
-        return null
-    }
-
-    private fun logSourceFailure(
-        sourceId: String,
-        startedNanos: Long,
-        error: Throwable,
-    ) {
-        val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000
-        Log.dev(TAG, "refresh source=$sourceId failed ${error.javaClass.simpleName} after ${elapsedMs}ms", error)
-    }
 
     /**
      * Upserts one landed batch, preserving existing bookmark flags.
@@ -626,37 +529,6 @@ class NewsRepository internal constructor(
     }
 
     /**
-     * Fetches one feed document and, for a sitemap index, its newest
-     * [MAX_INDEX_CHILDREN] children (in parallel, recursively, at most
-     * [MAX_INDEX_DEPTH] levels deep). Runs in the caller's context —
-     * [fetchAndPublish] confines it to [feedDispatcher].
-     */
-    private suspend fun fetchFeed(
-        url: String,
-        sourceId: String,
-        depth: Int,
-    ): List<FeedArticle> {
-        val parsed = SitemapParser.parse(fetch(url), sourceId)
-        if (parsed.childSitemaps.isEmpty() || depth >= MAX_INDEX_DEPTH) return parsed.articles
-        // Indexes list newest child first; the first few carry today's news.
-        return coroutineScope {
-            parsed.childSitemaps
-                .take(MAX_INDEX_CHILDREN)
-                .map { child ->
-                    async {
-                        runCatching { fetchFeed(child, sourceId, depth + 1) }
-                            .getOrElse {
-                                if (it is CancellationException) throw it
-                                Log.dev(TAG, "refresh source=$sourceId child fetch failed url=$child")
-                                emptyList()
-                            }
-                    }
-                }.awaitAll()
-                .flatten()
-        }
-    }
-
-    /**
      * Cached body if present and non-empty, otherwise fetch + extract
      * + cache. A page that extracts to nothing (JS shell, paywall wall
      * with no prose, homepage URL) is retried against its AMP /
@@ -717,22 +589,12 @@ class NewsRepository internal constructor(
         return listOf(output, "$trimmed/amp", "$trimmed?amp=1").filter { it != url }
     }
 
-    /** Singleton accessor and crawl/cache sizing constants for [NewsRepository]. */
+    /** Singleton accessor and feed/cache sizing constants for [NewsRepository]. */
     companion object {
         private const val TAG = "NewsRepository"
 
-        /** Overall per-source budget: fetch + follow index + parse + publish. */
-        const val SOURCE_TIMEOUT_MS = 20_000L
-
-        /**
-         * Server-feed budget: one multi-MB object download + inflate
-         * + parse. The per-source 20s budget misfired on the uncapped
-         * feed and dropped the app into the on-device crawl.
-         */
+        /** Static server-feed budget: one multi-MB object download + inflate + parse. */
         private const val SERVER_FEED_TIMEOUT_MS = 180_000L
-        private const val MAX_CONCURRENT_SOURCES = 16
-        private const val MAX_INDEX_DEPTH = 2
-        private const val MAX_INDEX_CHILDREN = 3
 
         /** Bodies shorter than this are retried against AMP variants. */
         private const val MIN_USABLE_BODY_CHARS = 240

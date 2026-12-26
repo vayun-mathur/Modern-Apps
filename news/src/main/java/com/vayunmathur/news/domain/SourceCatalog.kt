@@ -54,12 +54,11 @@ data class NewsSource(
  * the TSV and regenerate; do not add entries as code.
  *
  * Load failure degrades to an empty catalog instead of throwing: a
- * missing or corrupt asset makes [byId] find nothing, every source
- * match "All" only, and a refresh crawl no on-device sources, while the
- * server feed and the cached articles keep working. A malformed row
- * drops only that row, mirroring how a failing source never fails a
- * refresh. The bundled-asset test pins the full expected contents, so a
- * broken asset fails in tests rather than shipping silently.
+ * missing or corrupt asset makes [byId] find nothing and every source
+ * match "All" only, while the server feed and cached articles keep
+ * working. A malformed row drops only that row. The bundled-asset test
+ * pins the full expected contents, so a broken asset fails in tests
+ * rather than shipping silently.
  */
 object SourceCatalog {
     private const val CATALOG_RESOURCE = "/source_catalog.tsv.br"

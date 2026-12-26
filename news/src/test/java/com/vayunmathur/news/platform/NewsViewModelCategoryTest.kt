@@ -72,7 +72,7 @@ class NewsViewModelCategoryTest {
             )
         // Pre-land the server feed in Room so the ViewModel flows have data
         // regardless of its init-refresh timing.
-        runBlocking { repository.refresh(SourceCatalog.sources) }
+        runBlocking { repository.refresh() }
         val viewModel = NewsViewModel(context, repository, NewsPrefs(context))
         // stateIn(WhileSubscribed) flows only compute while collected.
         val collectors = CoroutineScope(Dispatchers.Default)

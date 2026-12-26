@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.util.databases
-import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -15,10 +14,11 @@ import java.io.IOException
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** Server-primary refresh, fallback decision, all-sources inclusion, and on-device search. */
+/** Static-feed refresh, conditional GET, failure handling, all-sources inclusion, and on-device search. */
 @RunWith(RobolectricTestRunner::class)
 class NewsServerFeedTest {
     @org.junit.Before fun setUp() {
@@ -33,12 +33,6 @@ class NewsServerFeedTest {
           {"title":"Server Beta","url":"https://srv.example/beta","source":"guardian",
            "published_at":"2026-11-23T09:00:00Z"}
         ]}
-        """.trimIndent()
-
-    private val fallbackUrlset =
-        """
-        <urlset><url><loc>https://srv.example/fallback-story</loc>
-        <news:title>Fallback Story</news:title></url></urlset>
         """.trimIndent()
 
     private val articleHtml =
@@ -56,7 +50,7 @@ class NewsServerFeedTest {
         )
     }
 
-    @Test fun refreshPrefersServerFeedAndDoesNotCrawl() =
+    @Test fun refreshFetchesStaticFeedWithoutCallingArticleFetch() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val calls = mutableListOf<String>()
@@ -73,10 +67,9 @@ class NewsServerFeedTest {
                         serverJson
                     },
                 )
-            val failed = repo.refresh(SourceCatalog.sources)
-            assertTrue(failed.isEmpty())
-            assertEquals(1, serverCalls, "primary path must be the single server-feed fetch")
-            assertTrue(calls.isEmpty(), "server feed success must not crawl sources, saw $calls")
+            assertTrue(repo.refresh())
+            assertEquals(1, serverCalls, "refresh must perform the single static-feed fetch")
+            assertTrue(calls.isEmpty(), "refresh must never call article fetch, saw $calls")
             val cached =
                 withTimeout(10_000) {
                     repo.articles.first { a ->
@@ -92,7 +85,7 @@ class NewsServerFeedTest {
             val prefs = NewsPrefs(context)
             prefs.setServerFeedStamp(null)
             val repo = NewsRepository(context, fetch = { serverJson }, serverFeedFetch = { serverJson }, prefs = prefs)
-            repo.refresh(SourceCatalog.sources)
+            assertTrue(repo.refresh())
             val first =
                 withTimeout(10_000) {
                     repo.articles.first { a -> a.any { it.url == "https://srv.example/alpha" } }
@@ -101,7 +94,7 @@ class NewsServerFeedTest {
             // A fresh repository (cold start) with the persisted stamp must not
             // re-parse/re-write the identical feed: fetchedAt stays untouched.
             val repo2 = NewsRepository(context, fetch = { serverJson }, serverFeedFetch = { serverJson }, prefs = prefs)
-            assertTrue(repo2.refresh(SourceCatalog.sources).isEmpty())
+            assertTrue(repo2.refresh())
             val second = repo2.articles.first { a -> a.any { it.url == "https://srv.example/alpha" } }
             assertEquals(
                 fetchedAt,
@@ -114,8 +107,9 @@ class NewsServerFeedTest {
     @Test fun staticFeedUrlIsTheOnlyDistributionCopy() {
         // The contract the server publishes to (location_share_server
         // NEWS_R2_KEY). There is no origin news endpoint and no origin
-        // fallback URL: a missing/failing/stale static copy makes
-        // fetchServerFeedText throw and the repository crawls on-device.
+        // fallback URL: a missing/failing/stale static copy reports
+        // refresh failure while keeping the Room-cached feed visible.
+        assertEquals("https://static.maproj.org/news/v2/news.bin", Networking.STATIC_FEED_BIN_URL)
         assertEquals("https://static.maproj.org/news/v1/news.json", Networking.STATIC_FEED_URL)
         assertTrue(Networking.STATIC_MAX_AGE_MS > 0)
     }
@@ -133,10 +127,7 @@ class NewsServerFeedTest {
                 ]}
                 """.trimIndent()
             val repo = NewsRepository(context, fetch = { filterJson }, serverFeedFetch = { filterJson })
-            // No enabled-source filter exists: even though only BBC drives
-            // the (unused) fallback list, the Guardian server article lands.
-            val failed = repo.refresh(listOf(SourceCatalog.byId("bbc")!!))
-            assertTrue(failed.isEmpty())
+            assertTrue(repo.refresh())
             val cached =
                 withTimeout(10_000) {
                     repo.articles.first { a ->
@@ -149,29 +140,44 @@ class NewsServerFeedTest {
             assertTrue(cached.any { it.url == "https://srv.example/filter-dropped" })
         }
 
-    @Test fun serverFailureFallsBackToSourceCrawl() =
+    @Test fun serverFailureReturnsFalseWithoutCrawlingAndKeepsCachedFeed() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
+            // Seed Room with a working static feed first.
+            val seeder =
+                NewsRepository(
+                    context,
+                    fetch = { error("article fetch must not run during refresh") },
+                    serverFeedFetch = { serverJson },
+                )
+            assertTrue(seeder.refresh())
+            withTimeout(10_000) {
+                seeder.articles.first { a -> a.any { it.url == "https://srv.example/alpha" } }
+            }
+
+            // Now both binary and JSON static feeds fail: refresh returns false,
+            // never calls article fetch, and keeps the cached Room rows visible.
             val calls = mutableListOf<String>()
-            val repo =
+            val failingRepo =
                 NewsRepository(
                     context,
                     fetch = { url ->
                         calls += url
-                        fallbackUrlset
+                        error("on-device crawl must not run on static feed failure")
                     },
                     serverFeedFetch = {
-                        calls += "server-feed"
+                        calls += "server-json"
                         throw IOException("static feed unavailable")
                     },
+                    serverFeedBinConditionalFetch = { _, _ ->
+                        calls += "server-bin"
+                        throw IOException("static binary feed unavailable")
+                    },
                 )
-            val bbc = SourceCatalog.byId("bbc")!!.copy(feedUrl = "https://srv.example/fallback.xml")
-            val failed = repo.refresh(listOf(bbc))
-            assertTrue(failed.isEmpty(), "fallback crawl success must not report failure")
-            assertTrue(calls.first() == "server-feed", "server feed must be tried first")
-            assertTrue(calls.any { it.endsWith("fallback.xml") }, "fallback must crawl the given source")
-            val cached = withTimeout(10_000) { repo.articles.first { a -> a.any { it.title == "Fallback Story" } } }
-            assertTrue(cached.any { it.title == "Fallback Story" })
+            assertFalse(failingRepo.refresh())
+            assertEquals(listOf("server-bin", "server-json"), calls)
+            val stillCached = failingRepo.articles.first { it.isNotEmpty() }
+            assertTrue(stillCached.any { it.url == "https://srv.example/alpha" })
         }
 
     @Test fun searchRanksTitleHitBeforeDownloadedBodyHit() =
@@ -183,7 +189,7 @@ class NewsServerFeedTest {
                     fetch = { url -> if (url.endsWith("/beta")) articleHtml else serverJson },
                     serverFeedFetch = { serverJson },
                 )
-            repo.refresh(SourceCatalog.sources)
+            assertTrue(repo.refresh())
             withTimeout(10_000) { repo.articles.first { a -> a.any { it.url == "https://srv.example/beta" } } }
             // Title hit: "volcano" is only in Alpha's title.
             val titleResults = repo.search("volcano")
@@ -198,7 +204,7 @@ class NewsServerFeedTest {
             assertTrue(sourceResults.any { it.url == "https://srv.example/beta" })
         }
 
-    @Test fun binaryFeed304NotModifiedSkipsDownloadParseAndFallback() =
+    @Test fun binaryFeed304NotModifiedSkipsDownloadParseAndJsonFallback() =
         runBlocking {
             val context = ApplicationProvider.getApplicationContext<Context>()
             val prefs = NewsPrefs(context)
@@ -210,7 +216,7 @@ class NewsServerFeedTest {
                 val repo1 =
                     NewsRepository(
                         context,
-                        fetch = { error("crawl must not run on binary server feed") },
+                        fetch = { error("article fetch must not run on binary server feed") },
                         serverFeedFetch = { error("JSON fallback must not run on binary success") },
                         prefs = prefs,
                         serverFeedBinConditionalFetch = { ifNoneMatch, ifModifiedSince ->
@@ -222,7 +228,7 @@ class NewsServerFeedTest {
                             )
                         },
                     )
-                assertTrue(repo1.refresh { error("fallback sources must not be evaluated") }.isEmpty())
+                assertTrue(repo1.refresh())
                 val first =
                     withTimeout(10_000) {
                         repo1.articles.first { a -> a.any { it.url == "https://www.bbc.com/news/a1" } }
@@ -238,7 +244,7 @@ class NewsServerFeedTest {
                 val repo2 =
                     NewsRepository(
                         context,
-                        fetch = { error("crawl must not run on 304") },
+                        fetch = { error("article fetch must not run on 304") },
                         serverFeedFetch = { error("JSON fallback must not run on 304") },
                         prefs = prefs,
                         serverFeedBinConditionalFetch = { ifNoneMatch, ifModifiedSince ->
@@ -246,7 +252,7 @@ class NewsServerFeedTest {
                             Networking.BinaryFeedFetch.NotModified(etag = etagV1, lastModified = lastModV1)
                         },
                     )
-                assertTrue(repo2.refresh { error("fallback sources must not be evaluated on 304") }.isEmpty())
+                assertTrue(repo2.refresh())
                 assertEquals(2, seenHeaders.size)
                 assertEquals(etagV1 to lastModV1, seenHeaders[1])
                 val second = repo2.articles.first { a -> a.any { it.url == "https://www.bbc.com/news/a1" } }
@@ -285,7 +291,7 @@ class NewsServerFeedTest {
                 val repo =
                     NewsRepository(
                         context,
-                        fetch = { error("crawl must not run") },
+                        fetch = { error("article fetch must not run") },
                         serverFeedFetch = { error("JSON fallback must not run") },
                         prefs = prefs,
                         serverFeedBinConditionalFetch = { ifNoneMatch, ifModifiedSince ->
@@ -298,7 +304,7 @@ class NewsServerFeedTest {
                             )
                         },
                     )
-                assertTrue(repo.refresh(SourceCatalog.sources).isEmpty())
+                assertTrue(repo.refresh())
                 assertNull(sentIfNoneMatch, "empty DB must not send cached If-None-Match")
                 assertNull(sentIfModifiedSince, "empty DB must not send cached If-Modified-Since")
                 val cached =
@@ -330,14 +336,14 @@ class NewsServerFeedTest {
                 val repo1 =
                     NewsRepository(
                         context,
-                        fetch = { error("crawl must not run") },
+                        fetch = { error("article fetch must not run") },
                         serverFeedFetch = { error("JSON fallback must not run") },
                         prefs = prefs,
                         serverFeedBinConditionalFetch = { _, _ ->
                             Networking.BinaryFeedFetch.Modified(bytes = binaryFixtureBytes)
                         },
                     )
-                assertTrue(repo1.refresh(SourceCatalog.sources).isEmpty())
+                assertTrue(repo1.refresh())
                 val first =
                     withTimeout(10_000) {
                         repo1.articles.first { a -> a.any { it.url == "https://www.bbc.com/news/a1" } }
@@ -350,7 +356,7 @@ class NewsServerFeedTest {
                 val repo2 =
                     NewsRepository(
                         context,
-                        fetch = { error("crawl must not run") },
+                        fetch = { error("article fetch must not run") },
                         serverFeedFetch = { error("JSON fallback must not run") },
                         prefs = prefs,
                         serverFeedBinConditionalFetch = { ifNoneMatch, _ ->
@@ -362,7 +368,7 @@ class NewsServerFeedTest {
                             )
                         },
                     )
-                assertTrue(repo2.refresh(SourceCatalog.sources).isEmpty())
+                assertTrue(repo2.refresh())
                 val second = repo2.articles.first { a -> a.any { it.url == "https://www.bbc.com/news/a1" } }
                 assertEquals(fetchedAt, second.first { it.url == "https://www.bbc.com/news/a1" }.fetchedAtMillis)
                 assertEquals("\"learned-etag\"", prefs.serverFeedEtag.first())

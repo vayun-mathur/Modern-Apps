@@ -165,22 +165,24 @@ class FeatureGapE2eTest {
         val fontStyle = device.wait(Until.findObject(By.desc(FONT_STYLE_DESC)), CONTENT_TIMEOUT_MS)
         assertNotNull("reader font-style control never appeared", fontStyle)
         clickCenter(fontStyle!!)
-        val serifPersisted = runBlocking {
-            withTimeoutOrNull(CONTENT_TIMEOUT_MS) {
-                NewsPrefs(targetContext).readerSerif.first { it }
+        val serifPersisted =
+            runBlocking {
+                withTimeoutOrNull(CONTENT_TIMEOUT_MS) {
+                    NewsPrefs(targetContext).readerSerif.first { it }
+                }
             }
-        }
         assertTrue("serif choice was not persisted by the reader toggle", serifPersisted != null)
 
         // Text size: "Larger text" must push the persisted size up.
         val larger = device.wait(Until.findObject(By.desc(LARGER_TEXT_DESC)), CONTENT_TIMEOUT_MS)
         assertNotNull("reader larger-text control never appeared", larger)
         clickCenter(larger!!)
-        val sizePersisted = runBlocking {
-            withTimeoutOrNull(CONTENT_TIMEOUT_MS) {
-                NewsPrefs(targetContext).readerTextSp.first { it > NewsPrefs.DEFAULT_TEXT_SP }
+        val sizePersisted =
+            runBlocking {
+                withTimeoutOrNull(CONTENT_TIMEOUT_MS) {
+                    NewsPrefs(targetContext).readerTextSp.first { it > NewsPrefs.DEFAULT_TEXT_SP }
+                }
             }
-        }
         assertTrue("larger-text choice was not persisted by the reader control", sizePersisted != null)
         assertEquals(packageName, device.currentPackageName)
     }
@@ -198,7 +200,7 @@ class FeatureGapE2eTest {
                 prefs = NewsPrefs(targetContext),
             )
         runBlocking {
-            repo.refresh(emptyList())
+            repo.refresh()
             repo.articleBody(TECH_URL)
             repo.articleBody(WORLD_URL)
             repo.setBookmarked(TECH_URL, false)
@@ -240,13 +242,14 @@ class FeatureGapE2eTest {
     /** Taps the [indexFromRight]-th small clickable in the top app bar. */
     private fun clickTopBarAction(indexFromRight: Int) {
         val candidates =
-            device.findObjects(By.clickable(true)).orEmpty()
+            device
+                .findObjects(By.clickable(true))
+                .orEmpty()
                 .filter {
                     it.visibleBounds.top < TOP_BAR_MAX_TOP_PX &&
                         it.visibleBounds.width() in 1..TOP_BAR_ICON_MAX_PX &&
                         it.visibleBounds.height() in 1..TOP_BAR_ICON_MAX_PX
-                }
-                .sortedByDescending { it.visibleBounds.right }
+                }.sortedByDescending { it.visibleBounds.right }
         assertTrue("top-bar actions not found", candidates.size > indexFromRight)
         clickCenter(candidates[indexFromRight])
         Thread.sleep(SETTLE_MS)

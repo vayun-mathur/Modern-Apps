@@ -8,9 +8,8 @@ import kotlin.test.assertTrue
 /**
  * Category taxonomy: every catalog source is tagged, articles inherit
  * their source's category, and "All" (null) passes everything through.
- * Server and fallback articles are both [FeedArticle]s keyed by catalog
- * source id (the server parser resolves `source` to that id), so the
- * same [inCategory] mapping covers both paths.
+ * Server feed articles resolve `source` to the catalog source id, and
+ * [inCategory] filters by that id.
  */
 class SourceCatalogCategoryTest {
     @Test fun everyCatalogSourceHasSensibleCategories() {
@@ -98,7 +97,7 @@ class SourceCatalogCategoryTest {
         )
     }
 
-    @Test fun serverResolvedAndFallbackArticlesFilterTheSame() {
+    @Test fun serverResolvedAndCatalogIdArticlesFilterTheSame() {
         // Server path: "BBC News" (display name) resolves to catalog id bbc.
         val server =
             ServerFeedParser.parse(
@@ -108,11 +107,10 @@ class SourceCatalogCategoryTest {
                 {"title":"Srv Unknown","url":"https://srv/u","source":"not-a-source","published_at":3}
             ]}""",
             )
-        // Fallback path: crawl articles are built with the catalog id directly.
-        val fallback = listOf(article("bbc", "https://e/fallback-bbc"), article("stat", "https://e/fallback-stat"))
-        val combined = server + fallback
+        val direct = listOf(article("bbc", "https://e/direct-bbc"), article("stat", "https://e/direct-stat"))
+        val combined = server + direct
         assertEquals(
-            listOf("https://srv/w", "https://e/fallback-bbc"),
+            listOf("https://srv/w", "https://e/direct-bbc"),
             combined.inCategory(NewsCategory.WORLD).map { it.url },
         )
         assertEquals(
