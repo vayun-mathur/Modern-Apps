@@ -40,7 +40,11 @@ internal fun EntryProviderScope<Route>.pinSetupEntry(
         // With a PIN already set it is a PIN change and needs the ManagePin
         // gate pass (pinVerified) that normally precedes this destination.
         if (pin.isSet() && !pinVerified.value) {
-            LaunchedEffect(Unit) { backStack.setLast(Route.PinGate(PinGateTarget.ManagePin)) }
+            LaunchedEffect(Unit) {
+                if (backStack.backStack.lastOrNull() == Route.PinSetup) {
+                    backStack.setLast(Route.PinGate(PinGateTarget.ManagePin))
+                }
+            }
         } else {
             val saveFailedText = stringResource(R.string.pin_save_failed)
             PinSetupScreen(

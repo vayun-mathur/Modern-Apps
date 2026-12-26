@@ -23,12 +23,12 @@ import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
 import com.vayunmathur.parentalcontrols.platform.ExemptPackages
 import com.vayunmathur.parentalcontrols.platform.SupervisionMaster
 import com.vayunmathur.parentalcontrols.platform.WebContentFilters
-import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
 
 /**
  * Shared UiAutomator harness for `:parentalcontrols` instrumentation E2E tests.
@@ -155,9 +155,7 @@ internal object ParentalControlsE2eHarness {
 
     fun targetContext(): Context = instrumentation().targetContext
 
-    fun grantAllRequestedPermissions(
-        instrumentation: Instrumentation = instrumentation(),
-    ) {
+    fun grantAllRequestedPermissions(instrumentation: Instrumentation = instrumentation()) {
         val context = instrumentation.targetContext
         val packageName = context.packageName
         val uiAutomation: UiAutomation = instrumentation.uiAutomation
@@ -229,9 +227,7 @@ internal object ParentalControlsE2eHarness {
         assertGateAbsent(device)
     }
 
-    fun launchSetupActivity(
-        context: Context = targetContext(),
-    ) {
+    fun launchSetupActivity(context: Context = targetContext()) {
         val intent =
             Intent(ParentalControlsIntentContract.ACTION_INSTALL_SUPERVISION_APP)
                 .setComponent(ComponentName(context.packageName, SETUP_ACTIVITY_CLASS))
@@ -258,12 +254,24 @@ internal object ParentalControlsE2eHarness {
         )
     }
 
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation().uiAutomation.clearCache()
+        }
+    }
+
     fun waitText(
         device: UiDevice,
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        val found = device.wait(Until.findObject(By.text(text)), 500L)
         assertNotNull("expected text '$text'", found)
         return requireNotNull(found)
     }
@@ -273,7 +281,13 @@ internal object ParentalControlsE2eHarness {
         substring: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.textContains(substring))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        val found = device.wait(Until.findObject(By.textContains(substring)), 500L)
         assertNotNull("expected text containing '$substring'", found)
         return requireNotNull(found)
     }
@@ -283,7 +297,13 @@ internal object ParentalControlsE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        val found = device.wait(Until.findObject(By.desc(desc)), 500L)
         assertNotNull("expected contentDescription '$desc'", found)
         return requireNotNull(found)
     }
@@ -295,6 +315,7 @@ internal object ParentalControlsE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (device.findObject(By.text(text)) != null) return text
             }
@@ -308,9 +329,16 @@ internal object ParentalControlsE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (device.findObject(By.text(text)) == null) return
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
         assertTrue(
             "expected text '$text' to disappear",
-            device.wait(Until.gone(By.text(text)), timeoutMs),
+            device.findObject(By.text(text)) == null,
         )
     }
 

@@ -115,7 +115,11 @@ internal fun EntryProviderScope<Route>.gatedEntries(
     }
     entry<Route.DailyLimitPickerDialog>(metadata = DialogPage()) {
         if (!pinVerified.value) {
-            LaunchedEffect(Unit) { backStack.pop() }
+            LaunchedEffect(Unit) {
+                if (backStack.backStack.lastOrNull() == Route.DailyLimitPickerDialog) {
+                    backStack.pop()
+                }
+            }
         } else {
             val state by viewModel.state.collectAsStateWithLifecycle()
             DailyLimitPickerDialog(

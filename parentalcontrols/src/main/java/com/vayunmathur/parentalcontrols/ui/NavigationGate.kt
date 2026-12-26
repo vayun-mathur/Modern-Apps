@@ -236,6 +236,10 @@ internal fun GateRedirect(
     target: PinGateTarget,
 ) {
     if (!pinVerified) {
-        LaunchedEffect(Unit) { backStack.setLast(Route.PinGate(target)) }
+        LaunchedEffect(Unit) {
+            if (backStack.backStack.lastOrNull() == target.editorRoute()) {
+                backStack.setLast(Route.PinGate(target))
+            }
+        }
     }
 }

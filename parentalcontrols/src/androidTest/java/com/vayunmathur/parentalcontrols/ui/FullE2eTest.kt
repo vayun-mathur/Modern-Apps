@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Before
     fun setUp() {
         ParentalControlsE2eHarness.grantAllRequestedPermissions()
