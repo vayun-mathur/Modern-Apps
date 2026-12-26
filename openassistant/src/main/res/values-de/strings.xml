@@ -66,4 +66,5 @@
     <string name="wake_word_enroll">\"Hey Assistant\" trainieren</string>
     <string name="wake_word_state_needs_enrollment">Schlüsselphrase ist auf diesem Gerät nicht registriert</string>
     <string name="wake_word_state_error">Aktivierungswort nicht verfügbar (Fehler im Erkennungsmodul)</string>
+    <string name="wake_word_state_permission_denied">Aktivierungswort erfordert MAOS-System-Installation (Aktivierungswort-Berechtigung für diese Installation nicht gewährt)</string>
 </resources>
