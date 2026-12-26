@@ -1,202 +1,171 @@
 package com.vayunmathur.communicate.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
-
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e (device-level, UiDevice polling — see ComprehensiveE2eTest
- * for why not compose-test): dialer typing, the call-logs surface, the
- * Accounts screen, and the new-message composer's send gate.
- *
- * Not covered by ComprehensiveE2eTest, which only opens compose from the
- * conversation list, gates on the default-SMS role, and shows the
- * dialer/call-logs tabs exist. Every asserted string is verified against
- * src/main (Route.kt, strings.xml, DialPad/DialerScreen, CallLogsScreen,
- * AccountsScreen, NewMessagePicker, ConversationComposeRow): the dialer and
- * call logs sit behind the default-dialer role gate, so where that gate is
- * showing its own honest text is the asserted effect instead of a faked
- * pass; in a conversation the Send action (desc "Send message") is disabled
- * while the draft is empty and enabled once a body is typed — Send itself
- * is never tapped, so no real message is attempted.
+ * Feature-gap E2E journeys for `:communicate`:
+ * - Dialer tab: T9 digit typing, contact filtering, no-match state, Backspace & Clear (or honest default-dialer gate).
+ * - Call logs tab: empty/populated surface or honest default-dialer/permission gate.
+ * - Accounts screen: SIM, Google Voice, Settings entry, and dev line rows when enabled.
+ * - NewMessagePicker: contact search, raw-number `"Send to ..."` row, Group mode toggle, and Cancel / draft Send gate.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    private val harness = CommunicateE2eHarness()
 
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
-
-    private fun launch() {
-        grantAll()
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    private fun grantAll() {
-        val ua = instrumentation.uiAutomation; val pm = targetContext.packageManager
-        val info = try { pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) } catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package not installed", e) }
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $packageName $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(packageName)).close() } catch (e: Exception) {}
-    }
-    private fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), timeout)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    private fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(text)), timeout)
-        assertNotNull("never appeared (contains): $text", o); return o!!
-    }
-    private fun waitDesc(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(text)), timeout)
-        assertNotNull("never appeared desc: $text", o); return o!!
-    }
-    private fun waitAny(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    private fun clickText(text: String) {
-        val o = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), 3000)
-        if (clickable != null) clickable.click() else { val b = o.visibleBounds; device.click(b.centerX(), b.centerY()) }
-        Thread.sleep(700)
-    }
-    private fun clickTextContains(text: String) {
-        val o = waitTextContains(text)
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700)
-    }
-    private fun clickDesc(text: String) { waitDesc(text).click(); Thread.sleep(700) }
-    private fun clickTextIfPresent(text: String, waitMs: Long = 3000): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700); return true
-    }
-    private fun fillField(index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400)
-    }
-    private fun fillFieldIfPresent(index: Int, value: String): Boolean {
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        if (fields.size <= index) return false
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400); return true
-    }
-    private fun swipeUp() { device.swipe(device.displayWidth/2, (device.displayHeight*0.75).toInt(), device.displayWidth/2, (device.displayHeight*0.35).toInt(), 20); Thread.sleep(400) }
-    private fun scrollToText(text: String): UiObject2 {
-        repeat(8) { device.findObject(By.text(text))?.let { return it }; swipeUp() }
-        return waitText(text, 3000)
+    @Before
+    fun setup() {
+        harness.grantAllPermissions()
+        cleanup()
+        harness.seedContact(ALICE_NAME, ALICE_PHONE)
+        harness.seedContact(BOB_NAME, BOB_PHONE)
     }
 
-    @Test fun dialer_typeNumber_showsTypedDigitsOrDialerGate() {
-        launch(); waitText("Messages")
-        // CommunicateTabs: Dialer sibling tab (dialer_title="Dialer").
-        clickText("Dialer")
-        val seen = waitAny(
-            "Phone number",
-            "No contacts found",
-            "Set as your default phone app to use the dialer.",
-            "Dialer",
-        )
-        if (seen == "Set as your default phone app to use the dialer.") {
-            // DefaultDialerGate is the honest surface without the dialer role.
-            waitText("Set as default phone")
-            assertEquals(packageName, device.currentPackageName)
+    @After
+    fun cleanup() {
+        harness.deleteContactsNamed(ALICE_NAME)
+        harness.deleteContactsNamed(BOB_NAME)
+    }
+
+    @Test
+    fun dialer_typeDigitsFilterContactsBackspaceAndClear_orHonestDialerGate() {
+        harness.launch()
+        harness.clickText(CommunicateE2eHarness.DIALER_TAB)
+
+        val seen = harness.waitAny(*CommunicateE2eHarness.DIALER_SURFACES)
+        if (seen == CommunicateE2eHarness.DEFAULT_DIALER_GATE) {
+            harness.waitText(CommunicateE2eHarness.DEFAULT_DIALER_BUTTON)
+            assertEquals(harness.packageName, harness.device.currentPackageName)
             return
         }
-        // DialPad: tapping digit keys appends to the number display, which
-        // replaces the "Phone number" placeholder with the typed digits.
-        waitText("Phone number")
-        for (digit in listOf("1", "2", "3")) clickText(digit)
-        waitText("123")
-        assertEquals(packageName, device.currentPackageName)
-    }
 
-    @Test fun callLogsTab_showsCallLogsSurfaceOrHonestGate() {
-        launch(); waitText("Messages")
-        // CommunicateTabs: Call logs sibling tab (call_logs_title="Call logs").
-        clickText("Call logs")
-        waitText("Call logs")
-        // CallLogsScreen behind DefaultDialerGate + READ_CALL_LOG gate: the
-        // empty state, the permission ask, or the dialer-role ask are the
-        // honest surfaces; a populated list would show entries instead.
-        waitAny(
-            "No recent calls found",
-            "Allow Call log access to show recent calls.",
-            "Set as your default phone app to use the dialer.",
-            "Call logs",
+        // DialPad is active: seeded contacts appear and digits filter them via T9/number match.
+        harness.waitText("Phone number")
+        harness.waitText(ALICE_NAME)
+
+        // Type unique trailing digits of Alice's phone ("0171111").
+        for (digit in listOf("0", "1", "7", "1")) {
+            harness.clickText(digit)
+        }
+        harness.waitText("0171")
+        harness.waitText(ALICE_NAME)
+        assertNull(
+            "non-matching contact should be filtered out by dialer digits",
+            harness.device.wait(Until.findObject(By.text(BOB_NAME)), 2_000L),
         )
-        assertEquals(packageName, device.currentPackageName)
+
+        // Backspace trims the last digit.
+        harness.clickDesc("Backspace")
+        harness.waitText("017")
+
+        // Clear resets back to the placeholder.
+        harness.clickText("Clear")
+        harness.waitText("Phone number")
+
+        // Non-matching digits show the honest no-match empty state.
+        for (digit in listOf("9", "9", "9", "9", "9", "9")) {
+            harness.clickText(digit)
+        }
+        harness.waitText("No contacts match those keys")
+        harness.clickText("Clear")
+        harness.waitText("Phone number")
+
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    @Test fun accounts_openFromMessages_showsLineRows() {
-        launch(); waitText("Messages")
-        // MessagesScreen top-bar action: contentDescription accounts_title="Accounts".
-        clickDesc("Accounts")
-        // AccountsScreen (Route.Accounts): SIM + Google Voice line rows.
-        waitText("Accounts")
-        waitText("SIM")
-        waitText("Google Voice")
-        waitAny("Not signed in", "Sign in", "Sign out")
-        assertEquals(packageName, device.currentPackageName)
+    @Test
+    fun callLogsTab_showsCallLogsSurfaceOrHonestGate() {
+        harness.launch()
+        harness.clickText(CommunicateE2eHarness.CALL_LOGS_TAB)
+        harness.waitAny(*CommunicateE2eHarness.CALL_LOG_SURFACES)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    @Test fun newMessage_typedRecipientAndBody_sendGateFollowsDraft() {
-        launch(); waitText("Messages")
-        // MessagesScreen FAB: contentDescription new_message="New message",
-        // pushing Route.NewMessageDialog (NewMessagePicker).
-        clickDesc("New message")
-        waitText("New message")
+    @Test
+    fun accounts_openFromMessages_showsLineRowsAndSettingsEntry() {
+        harness.launch()
+        harness.clickDesc("Accounts")
+
+        harness.waitText("Accounts")
+        harness.waitText("SIM")
+        harness.waitText("Google Voice")
+        harness.waitAny("Not signed in", "Sign in", "Sign out")
+
+        // Settings entry (Call blocking) lives at the bottom of AccountsScreen.
+        harness.scrollToText("Settings")
+        harness.waitText("Call blocking")
+        harness.clickText("Settings")
+        harness.waitText("Blocked numbers")
+        harness.clickDesc("Back")
+        harness.waitText("Accounts")
+
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun newMessage_searchContactsGroupToggleAndSendGate() {
+        harness.launch()
+        harness.clickDesc("New message")
+        harness.waitText("New message")
+
+        // Search filters seeded contacts by name.
+        harness.fillField(0, ALICE_NAME)
+        harness.waitText(ALICE_NAME)
+        assertNull(
+            "non-matching contact should vanish in NewMessagePicker search",
+            harness.device.wait(Until.findObject(By.text(BOB_NAME)), 2_000L),
+        )
+
+        // If the Group switch is available (SIM/dev line present), verify Group mode toggle.
+        val groupToggle = harness.device.findObject(By.text("Group"))
+        if (groupToggle != null) {
+            harness.clickText("Group")
+            harness.waitText("New group")
+            harness.waitText("Create")
+            harness.clickText("Group")
+            harness.waitText("New message")
+        }
+
         // A raw number not in contacts offers a "Send to <number>" row.
-        fillField(0, "5550101234")
-        clickTextContains("Send to")
-        // With no selectable line (no SIM, Google Voice signed out) the
-        // picker honestly stays open; that choose-line state is the effect.
-        val sendButton = device.wait(Until.findObject(By.desc("Send message")), 8000)
+        harness.fillField(0, "5550101234")
+        harness.clickTextContains("Send to")
+
+        // Without a selectable line (no SIM, GV signed out) the picker honestly stays open.
+        val sendButton = harness.device.wait(Until.findObject(By.desc("Send message")), 6_000L)
         if (sendButton == null) {
             assertNotNull(
                 "picker closed without opening a conversation",
-                device.wait(Until.findObject(By.text("New message")), 3000),
+                harness.device.wait(Until.findObject(By.text("New message")), CommunicateE2eHarness.SHORT_TIMEOUT_MS),
             )
-            assertEquals(packageName, device.currentPackageName)
+            harness.clickText("Cancel")
+            assertEquals(harness.packageName, harness.device.currentPackageName)
             return
         }
-        // ConversationComposeRow: Send (desc send_message="Send message") is
-        // disabled while the draft is empty — never tapped in this test.
+
+        // ConversationComposeRow: Send is disabled while empty and enabled once text is typed.
         assertFalse("Send must be disabled with an empty draft", sendButton.isEnabled)
-        fillField(0, "E2E hello")
-        waitTextContains("E2E hello")
-        val enabledSend = waitDesc("Send message")
+        harness.fillField(0, "E2E hello")
+        harness.waitTextContains("E2E hello")
+        val enabledSend = harness.waitDesc("Send message")
         assertTrue("Send must enable once a body is typed", enabledSend.isEnabled)
-        assertEquals(packageName, device.currentPackageName)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        const val TIMEOUT_MS = 30_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
-
+        const val ALICE_NAME = "E2ECommAlice"
+        const val ALICE_PHONE = "5550171111"
+        const val BOB_NAME = "E2ECommBob"
+        const val BOB_PHONE = "5550172222"
     }
 }
