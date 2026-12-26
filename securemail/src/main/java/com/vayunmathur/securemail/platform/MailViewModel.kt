@@ -365,7 +365,9 @@ class MailViewModel(
             val hasIdentity = withContext(Dispatchers.IO) { keyManager.hasIdentity() }
             if (activity.isFinishing || activity.isDestroyed) return@launch
             if (!hasIdentity) {
-                state = state.copy(locked = false, onboarded = false)
+                state = state.copy(locked = false)
+                if (state.onboarded) ensureInboxLoaded()
+                synchronized(loadedLock) { updateHasLoadedLocked() }
                 onUnlocked()
                 return@launch
             }

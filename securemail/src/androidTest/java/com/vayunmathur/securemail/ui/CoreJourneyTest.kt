@@ -1,105 +1,112 @@
 package com.vayunmathur.securemail.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Core-journey e2e: drives the app's primary user flow with real
- * navigation/interaction assertions, beyond the launch-only FullE2eTest.
- * UiDevice polling, not compose-test (see FullE2eTest for why).
- * Core flow: onboarding claim form filled -> Claim enabled. The claim itself needs the mail backend, so success is not faked; after tapping, either progress or the form/error must remain without a crash.
+ * Core-journey E2E tests covering both primary entry flows end to end:
+ * 1) First-run onboarding validation and valid-form readiness (offline-safe).
+ * 2) Seeded Inbox -> Reader (marks read) -> Reply -> Draft save -> Out -> Reopen -> Discard.
  */
 @RunWith(AndroidJUnit4::class)
 class CoreJourneyTest {
 
+    private val harness = SecureMailE2eHarness()
+
     @Test
-    fun fillClaimForm_coreJourney() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        launch(packageName, device, targetContext)
-        waitText(device, "Set up SecureMail")
-        fillField(device, 0, "journeyuser")
-        fillField(device, 1, "journey-passphrase")
-        waitText(device, "Claim address + generate key")
-        clickText(device, "Claim address + generate key")
-        waitAny(device, "Generating…", "Set up SecureMail", "Your address")
-        assertEquals(packageName, device.currentPackageName)
-    }
+    fun onboarding_validationAndValidForm_coreJourney() {
+        harness.resetAllState()
+        try {
+            harness.launch()
+            harness.waitText("Set up SecureMail")
 
+            // Empty form keeps Claim disabled.
+            assertFalse(
+                "Claim button should start disabled on empty form",
+                harness.findButtonContainerByText("Claim address + generate key").isEnabled,
+            )
 
-    fun launch(launcherPkg: String, device: UiDevice, ctx: android.content.Context) {
-        val intent = ctx.packageManager.getLaunchIntentForPackage(launcherPkg)
-        assertNotNull("no launcher intent for $launcherPkg", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun launchComponent(pkg: String, cls: String, device: UiDevice, ctx: android.content.Context, action: String? = null) {
-        val intent = Intent()
-        if (action != null) intent.action = action
-        intent.setComponent(ComponentName(pkg, cls))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-    fun assertGateAbsent(device: UiDevice) {
-        org.junit.Assert.assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) { device.findObject(By.text(t))?.let { return t } }
-            Thread.sleep(250)
+            // Invalid local part (< 3 chars) triggers synchronous validation error.
+            harness.fillField(0, "ab")
+            harness.fillField(1, "valid-passphrase-123")
+            harness.clickText("Claim address + generate key")
+            harness.waitText("Use 3–64 lowercase letters, digits, dots or dashes.")
+
+            // Valid local part + short passphrase (< 8 chars) triggers passphrase validation error.
+            harness.fillField(0, "journeyuser")
+            harness.fillField(1, "short")
+            harness.clickText("Claim address + generate key")
+            harness.waitText("Use a passphrase of at least 8 characters.")
+
+            // Valid local part + valid passphrase enables Claim without leaving onboarding offline.
+            harness.fillField(1, "journey-passphrase-2026")
+            assertTrue(
+                "Claim button should be enabled for valid local part + passphrase",
+                harness.findButtonContainerByText("Claim address + generate key").isEnabled,
+            )
+            harness.assertTextAbsent("Inbox")
+            harness.assertForeground()
+        } finally {
+            harness.resetAllState()
         }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        // Text itself may not be the clickable node; click its centre hits the parent.
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY())
-        Thread.sleep(600)
-    }
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), 3000) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(600); return true
-    }
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index", fields!!.size > index)
-        fields[index].click(); fields[index].setText(value)
-    }
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $pkg $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(pkg)).close() } catch (e: Exception) {}
     }
 
+    @Test
+    fun seededInbox_readReplyDraftAndDiscard_coreJourney() = runBlocking {
+        harness.resetAllState()
+        harness.repo.messageDao().upsert(
+            SecureMailE2eHarness.unencryptedMessage(
+                id = "journey-inbox-1",
+                subject = "Journey Roadmap Sync",
+                body = "Please review the milestone dates.",
+                from = "Alice <alice@example.org>",
+                isRead = false,
+            ),
+        )
+        try {
+            harness.launchToInbox()
+            harness.waitTextContains("Journey Roadmap Sync")
+            harness.clickTextContains("Journey Roadmap Sync")
 
-    private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
+            // Reader opens and marks the message read in Room.
+            harness.waitText("Journey Roadmap Sync")
+            harness.waitTextContains("Please review the milestone dates.")
+            harness.waitCondition("message marked read on open") {
+                runBlocking { harness.repo.messageDao().get("journey-inbox-1")?.isRead == true }
+            }
+
+            // Reply opens Composer prefilled with sender chip and "Re:" subject.
+            harness.clickText("Reply")
+            harness.waitText("alice@example.org")
+            harness.waitText("Re: Journey Roadmap Sync")
+
+            // Type reply body and leave via Back to save a draft.
+            harness.fillLabeledField("Message", "Looks good to ship.")
+            harness.leaveComposerToSaveDraft()
+            harness.waitText("Journey Roadmap Sync")
+
+            // Back to Inbox, then switch to Out tab to verify and reopen saved draft.
+            harness.clickDesc("Back")
+            harness.clickBottomTab("Out")
+            harness.waitText("Drafts")
+            harness.waitTextContains("Re: Journey Roadmap Sync")
+            harness.clickTextContains("Re: Journey Roadmap Sync")
+
+            // Reopened draft retains prefilled recipient, subject, and body; Discard removes it.
+            harness.waitText("alice@example.org")
+            harness.waitText("Re: Journey Roadmap Sync")
+            harness.waitTextContains("Looks good to ship.")
+            harness.scrollToText("Discard")
+            harness.clickText("Discard")
+
+            harness.waitText("No drafts.")
+            harness.assertForeground()
+        } finally {
+            harness.resetAllState()
+        }
     }
 }
