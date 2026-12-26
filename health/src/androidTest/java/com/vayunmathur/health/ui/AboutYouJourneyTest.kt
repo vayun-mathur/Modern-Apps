@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AboutYouJourneyTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -30,7 +29,11 @@ class AboutYouJourneyTest {
     @Test
     fun aboutYou_smokingAnswerSaves() {
         try {
-            val info = targetContext.packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            val info =
+                targetContext.packageManager.getPackageInfo(
+                    packageName,
+                    android.content.pm.PackageManager.GET_PERMISSIONS,
+                )
             for (permission in info.requestedPermissions.orEmpty()) {
                 try {
                     instrumentation.uiAutomation.executeShellCommand("pm grant $packageName $permission").close()

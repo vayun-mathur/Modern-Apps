@@ -1,18 +1,16 @@
 package com.vayunmathur.health.ui
-import com.vayunmathur.health.data.FoodDatabase
-
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.File
-import net.zetetic.database.sqlcipher.SQLiteDatabase as SqlCipherDb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import net.zetetic.database.sqlcipher.SQLiteDatabase as SqlCipherDb
 
 /**
  * Seeds tiny food/catalog databases into the app's filesDir, then drives
@@ -27,7 +25,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FixtureJourneyTest {
-
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val device: UiDevice = UiDevice.getInstance(instrumentation)
     private val targetContext = instrumentation.targetContext
@@ -56,24 +53,43 @@ class FixtureJourneyTest {
         val foodFile = File(dir, "food.db")
         foodFile.delete()
         SqlCipherDb.openOrCreateDatabase(foodFile.absolutePath, "", null, null).use { db ->
-            db.execSQL("CREATE TABLE products (id INTEGER PRIMARY KEY, product_name TEXT, brands TEXT, nutrients BLOB, score INTEGER)")
+            db.execSQL(
+                "CREATE TABLE products (id INTEGER PRIMARY KEY, product_name TEXT, brands TEXT, nutrients BLOB, score INTEGER)",
+            )
             db.execSQL(
                 "INSERT INTO products VALUES (1, 'Fixture Oat Milk', 'Fixture Farms', ?, 200)",
                 arrayOf(blob(mapOf(0 to (100L to 1), 40 to (250L to 0)))),
             )
-            db.execSQL("CREATE VIRTUAL TABLE products_fts USING fts5(product_name, brands, content='products', content_rowid='id', detail='none')")
-            db.execSQL("INSERT INTO products_fts(rowid, product_name, brands) SELECT id, product_name, brands FROM products")
+            db.execSQL(
+                "CREATE VIRTUAL TABLE products_fts USING fts5(product_name, brands, content='products', content_rowid='id', detail='none')",
+            )
+            db.execSQL(
+                "INSERT INTO products_fts(rowid, product_name, brands) SELECT id, product_name, brands FROM products",
+            )
         }
-        File(dir, "food.bin.meta.json").writeText("""{"schemaVersion":6,"rows":1,"bytes":${foodFile.length()},"compressedBytes":0}""")
+        File(
+            dir,
+            "food.bin.meta.json",
+        ).writeText("""{"schemaVersion":6,"rows":1,"bytes":${foodFile.length()},"compressedBytes":0}""")
 
         val catalogFile = File(dir, "catalog.db")
         catalogFile.delete()
         SqlCipherDb.openOrCreateDatabase(catalogFile.absolutePath, "", null, null).use { db ->
-            db.execSQL("CREATE TABLE medications (rxcui TEXT, name TEXT, ingredient TEXT, strength TEXT, dose_form TEXT)")
-            db.execSQL("INSERT INTO medications VALUES ('100', 'Fixturecillin 500 MG Oral Capsule', 'fixturecillin', '500 MG', 'Oral Capsule')")
-            db.execSQL("INSERT INTO medications VALUES ('101', 'Fixturecillin 250 MG Oral Tablet', 'fixturecillin', '250 MG', 'Oral Tablet')")
-            db.execSQL("CREATE VIRTUAL TABLE medications_fts USING fts5(name, ingredient, content='medications', detail='none')")
-            db.execSQL("INSERT INTO medications_fts(rowid, name, ingredient) SELECT rowid, name, ingredient FROM medications")
+            db.execSQL(
+                "CREATE TABLE medications (rxcui TEXT, name TEXT, ingredient TEXT, strength TEXT, dose_form TEXT)",
+            )
+            db.execSQL(
+                "INSERT INTO medications VALUES ('100', 'Fixturecillin 500 MG Oral Capsule', 'fixturecillin', '500 MG', 'Oral Capsule')",
+            )
+            db.execSQL(
+                "INSERT INTO medications VALUES ('101', 'Fixturecillin 250 MG Oral Tablet', 'fixturecillin', '250 MG', 'Oral Tablet')",
+            )
+            db.execSQL(
+                "CREATE VIRTUAL TABLE medications_fts USING fts5(name, ingredient, content='medications', detail='none')",
+            )
+            db.execSQL(
+                "INSERT INTO medications_fts(rowid, name, ingredient) SELECT rowid, name, ingredient FROM medications",
+            )
             db.execSQL("CREATE TABLE ingredients (rxcui TEXT, name TEXT)")
             db.execSQL("INSERT INTO ingredients VALUES ('100', 'fixturecillin')")
             db.execSQL("CREATE VIRTUAL TABLE ingredients_fts USING fts5(name, content='ingredients', detail='none')")
@@ -84,16 +100,27 @@ class FixtureJourneyTest {
             db.execSQL("INSERT INTO labs_fts(rowid, name) SELECT rowid, name FROM labs")
             db.execSQL("CREATE TABLE conditions (code TEXT, description TEXT)")
             db.execSQL("INSERT INTO conditions VALUES ('F99.9', 'Fixture condition syndrome')")
-            db.execSQL("CREATE VIRTUAL TABLE conditions_fts USING fts5(description, content='conditions', detail='none')")
+            db.execSQL(
+                "CREATE VIRTUAL TABLE conditions_fts USING fts5(description, content='conditions', detail='none')",
+            )
             db.execSQL("INSERT INTO conditions_fts(rowid, description) SELECT rowid, description FROM conditions")
         }
-        File(dir, "catalog.db.meta.json").writeText("""{"schemaVersion":4,"medications":2,"ingredients":1,"conditions":1,"labs":1,"bytes":${catalogFile.length()},"compressedBytes":0,"release":"fixture","icd10Year":2026}""")
+        File(
+            dir,
+            "catalog.db.meta.json",
+        ).writeText(
+            """{"schemaVersion":4,"medications":2,"ingredients":1,"conditions":1,"labs":1,"bytes":${catalogFile.length()},"compressedBytes":0,"release":"fixture","icd10Year":2026}""",
+        )
     }
 
     private fun launchApp() {
         // Clear the Health Connect permission gate headlessly, like HealthHomeTest.
         try {
-            val info = targetContext.packageManager.getPackageInfo(packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            val info =
+                targetContext.packageManager.getPackageInfo(
+                    packageName,
+                    android.content.pm.PackageManager.GET_PERMISSIONS,
+                )
             for (permission in info.requestedPermissions.orEmpty()) {
                 try {
                     instrumentation.uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -110,21 +137,25 @@ class FixtureJourneyTest {
     }
 
     private fun tapFabToggle() {
-        val candidate = device.findObjects(By.clickable(true))
-            .filter {
-                // The FAB is a small square at the bottom end; list rows are
-                // full-width, so width is what tells them apart.
-                it.visibleBounds.width() < device.displayWidth * 0.35 &&
-                    it.visibleBounds.centerX() > device.displayWidth * 0.6 &&
-                    it.visibleBounds.centerY() > device.displayHeight * 0.5 &&
-                    it.visibleBounds.centerY() < device.displayHeight * 0.85
-            }
-            .maxByOrNull { it.visibleBounds.centerY() }
+        val candidate =
+            device
+                .findObjects(By.clickable(true))
+                .filter {
+                    // The FAB is a small square at the bottom end; list rows are
+                    // full-width, so width is what tells them apart.
+                    it.visibleBounds.width() < device.displayWidth * 0.35 &&
+                        it.visibleBounds.centerX() > device.displayWidth * 0.6 &&
+                        it.visibleBounds.centerY() > device.displayHeight * 0.5 &&
+                        it.visibleBounds.centerY() < device.displayHeight * 0.85
+                }.maxByOrNull { it.visibleBounds.centerY() }
         assertNotNull("fab toggle not found", candidate)
         candidate!!.click()
     }
 
-    private fun tapText(text: String, timeoutMs: Long = 10_000L) {
+    private fun tapText(
+        text: String,
+        timeoutMs: Long = 10_000L,
+    ) {
         val node = device.wait(Until.findObject(By.text(text)), timeoutMs)
         assertNotNull("'$text' never appeared", node)
         node!!.click()
@@ -135,10 +166,16 @@ class FixtureJourneyTest {
         createFixtures()
         launchApp()
         tapText("Medical")
-        assertNotNull("vaccinations section never appeared", device.wait(Until.findObject(By.text("Vaccinations")), 10_000L))
+        assertNotNull(
+            "vaccinations section never appeared",
+            device.wait(Until.findObject(By.text("Vaccinations")), 10_000L),
+        )
         tapFabToggle()
         tapText("Add medication")
-        assertNotNull("medication form never appeared", device.wait(Until.findObject(By.text("Choose a medication")), 10_000L))
+        assertNotNull(
+            "medication form never appeared",
+            device.wait(Until.findObject(By.text("Choose a medication")), 10_000L),
+        )
         device.findObject(By.text("Choose a medication"))!!.click()
         val search = device.wait(Until.findObject(By.text("Search")), 10_000L)
         assertNotNull("catalog search never appeared", search)
@@ -150,14 +187,18 @@ class FixtureJourneyTest {
         // row is the fixturecillin node that is not the EditText.
         var result: androidx.test.uiautomator.UiObject2? = null
         repeat(50) {
-            result = device.findObjects(By.text("fixturecillin")).firstOrNull { it.className != "android.widget.EditText" }
+            result =
+                device.findObjects(By.text("fixturecillin")).firstOrNull { it.className != "android.widget.EditText" }
             if (result != null) return@repeat
             Thread.sleep(200)
         }
         assertNotNull("fixture ingredient not found in catalog search", result)
         result!!.click()
         // Back on the form: strength picker now enabled, products come from the fixture.
-        assertNotNull("strength picker never appeared", device.wait(Until.findObject(By.textContains("Choose a strength")), 10_000L))
+        assertNotNull(
+            "strength picker never appeared",
+            device.wait(Until.findObject(By.textContains("Choose a strength")), 10_000L),
+        )
         device.findObject(By.textContains("Choose a strength"))!!.click()
         val product = device.wait(Until.findObject(By.text("500 MG")), 10_000L)
         assertNotNull("fixture product not listed", product)

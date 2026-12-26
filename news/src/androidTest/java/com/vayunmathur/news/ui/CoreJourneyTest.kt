@@ -51,7 +51,10 @@ class CoreJourneyTest {
                 ) {
                     val ab = art.visibleBounds
                     device.click(ab.centerX(), ab.centerY())
-                    waitAny(device, "Could not load this article.", "Serif", "Sans")
+                    val readerLanded =
+                        device.wait(Until.findObject(By.desc("Font style")), TIMEOUT_MS) != null ||
+                            device.wait(Until.findObject(By.text("Could not load this article.")), 3_000L) != null
+                    assertTrue("reader neither rendered controls nor error state", readerLanded)
                 }
             }
         } else {

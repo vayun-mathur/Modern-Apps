@@ -8,11 +8,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Journey over every bottom tab and the pushed Sources route opened from the
@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class AppstoreTabsJourneyTest {
-
     @Test
     fun tabs_eachTabShowsItsOwnContent() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -79,7 +78,13 @@ class AppstoreTabsJourneyTest {
         assertNotNull("F-Droid source row missing", row)
         // The row's switch is the checkable element in the same row bounds.
         val switchesBefore = device.findObjects(By.checkable(true))
-        val rowSwitch = switchesBefore.firstOrNull { kotlin.math.abs(it.visibleBounds.centerY() - row!!.visibleBounds.centerY()) < 80 }
+        val rowSwitch =
+            switchesBefore.firstOrNull {
+                kotlin.math.abs(
+                    it.visibleBounds.centerY() - row!!.visibleBounds.centerY(),
+                ) <
+                    80
+            }
         assertNotNull("no switch found on the F-Droid row", rowSwitch)
         val wasChecked = rowSwitch!!.isChecked
         rowSwitch.click()
@@ -92,14 +97,23 @@ class AppstoreTabsJourneyTest {
         val rowAfter = device.wait(Until.findObject(By.text("F-Droid")), TIMEOUT)
         assertNotNull(rowAfter)
         val switchesAfter = device.findObjects(By.checkable(true))
-        val switchAfter = switchesAfter.firstOrNull { kotlin.math.abs(it.visibleBounds.centerY() - rowAfter!!.visibleBounds.centerY()) < 80 }
+        val switchAfter =
+            switchesAfter.firstOrNull {
+                kotlin.math.abs(
+                    it.visibleBounds.centerY() - rowAfter!!.visibleBounds.centerY(),
+                ) <
+                    80
+            }
         assertNotNull(switchAfter)
         assertEquals("source toggle must persist across navigation", !wasChecked, switchAfter!!.isChecked)
         // Restore the user's original state.
         switchAfter.click()
     }
 
-    private fun openTab(device: UiDevice, label: String) {
+    private fun openTab(
+        device: UiDevice,
+        label: String,
+    ) {
         val tab = device.wait(Until.findObject(By.text(label)), TIMEOUT)
         assertNotNull("tab $label never appeared", tab)
         tab!!.click()
@@ -111,7 +125,11 @@ class AppstoreTabsJourneyTest {
         fab!!.click()
     }
 
-    private fun grantAll(uiAutomation: UiAutomation, pm: PackageManager, pkg: String) {
+    private fun grantAll(
+        uiAutomation: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
         val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
         for (permission in info.requestedPermissions.orEmpty()) {
             try {

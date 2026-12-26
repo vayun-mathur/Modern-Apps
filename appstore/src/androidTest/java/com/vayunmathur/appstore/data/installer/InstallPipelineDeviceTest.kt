@@ -13,10 +13,6 @@ import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.VerificationResult
-import java.io.File
-import java.net.ServerSocket
-import java.security.MessageDigest
-import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -28,6 +24,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.net.ServerSocket
+import java.security.MessageDigest
+import kotlin.concurrent.thread
 
 /**
  * Device e2e for the install pipeline itself: [InstallCoordinator] downloads
@@ -42,7 +42,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class InstallPipelineDeviceTest {
-
     private lateinit var context: Context
     private lateinit var db: AppDatabase
     private lateinit var scope: CoroutineScope
@@ -55,16 +54,20 @@ class InstallPipelineDeviceTest {
     fun setUp() {
         context = InstrumentationRegistry.getInstrumentation().targetContext
         apkFile = File(context.applicationInfo.sourceDir)
-        db = com.vayunmathur.appstore.data.AppStoreDatabaseRepository.get(context).database
+        db =
+            com.vayunmathur.appstore.data.AppStoreDatabaseRepository
+                .get(context)
+                .database
         scope = CoroutineScope(Dispatchers.Default)
-        coordinator = InstallCoordinator(
-            context = context,
-            db = db,
-            play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db),
-            scope = scope,
-            ownSigningCertificates = { ApkCertificates.selfSigners(context) },
-        )
+        coordinator =
+            InstallCoordinator(
+                context = context,
+                db = db,
+                play = PlayRepository(context),
+                accrescent = AccrescentRepository(context, db),
+                scope = scope,
+                ownSigningCertificates = { ApkCertificates.selfSigners(context) },
+            )
         startServer()
     }
 
@@ -76,27 +79,34 @@ class InstallPipelineDeviceTest {
         // db is the app's real database (AppStoreDatabaseRepository): never close it here.
     }
 
-    private fun startServer(overrideBytes: ByteArray? = null, statusLine: String = "HTTP/1.1 200 OK") {
+    private fun startServer(
+        overrideBytes: ByteArray? = null,
+        statusLine: String = "HTTP/1.1 200 OK",
+    ) {
         if (::server.isInitialized && !server.isClosed) server.close()
         server = ServerSocket(0)
-        serverThread = thread(start = true, isDaemon = true) {
-            while (!server.isClosed) {
-                runCatching {
-                    server.accept().use { socket ->
-                        socket.getInputStream().bufferedReader().readLine()
-                        val body = overrideBytes ?: apkFile.readBytes()
-                        val out = socket.getOutputStream()
-                        if (statusLine.contains("200")) {
-                            out.write("HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n".toByteArray())
-                            out.write(body)
-                        } else {
-                            out.write("$statusLine\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+        serverThread =
+            thread(start = true, isDaemon = true) {
+                while (!server.isClosed) {
+                    runCatching {
+                        server.accept().use { socket ->
+                            socket.getInputStream().bufferedReader().readLine()
+                            val body = overrideBytes ?: apkFile.readBytes()
+                            val out = socket.getOutputStream()
+                            if (statusLine.contains("200")) {
+                                out.write(
+                                    "HTTP/1.1 200 OK\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
+                                        .toByteArray(),
+                                )
+                                out.write(body)
+                            } else {
+                                out.write("$statusLine\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
+                            }
+                            out.flush()
                         }
-                        out.flush()
                     }
                 }
             }
-        }
     }
 
     private fun sha256(bytes: ByteArray): String =
@@ -120,75 +130,82 @@ class InstallPipelineDeviceTest {
     )
 
     @Test
-    fun happyPath_downloadsVerifiesAndStartsInstall() = runBlocking {
-        val before = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
-        val outcome = coordinator.install(app())
-        assertTrue(
-            "real download+verify+commit must start the OS install, got $outcome",
-            outcome.started,
-        )
-        assertFalse(outcome.verification is VerificationResult.Rejected)
-        // The OS may show its confirmation prompt: confirm it like a user would.
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        val installButton = device.wait(Until.findObject(By.text("Install")), 10_000)
-        installButton?.click()
-        // Whether the update applied silently or via the prompt, the package
-        // must still be installed afterwards (a same-version reinstall).
-        var stillInstalled = false
-        repeat(30) {
-            if (runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.isSuccess) {
-                stillInstalled = true
-                return@repeat
+    fun happyPath_downloadsVerifiesAndStartsInstall() =
+        runBlocking {
+            val before = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            val outcome = coordinator.install(app())
+            assertTrue(
+                "real download+verify+commit must start the OS install, got $outcome",
+                outcome.started,
+            )
+            assertFalse(outcome.verification is VerificationResult.Rejected)
+            // The OS may show its confirmation prompt: confirm it like a user would.
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            val installButton = device.wait(Until.findObject(By.text("Install")), 10_000)
+            installButton?.click()
+            // Whether the update applied silently or via the prompt, the package
+            // must still be installed afterwards (a same-version reinstall).
+            var stillInstalled = false
+            repeat(30) {
+                if (runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.isSuccess) {
+                    stillInstalled = true
+                    return@repeat
+                }
+                Thread.sleep(500)
             }
-            Thread.sleep(500)
+            assertTrue("package vanished after install commit", stillInstalled)
+            assertTrue(before >= 0)
         }
-        assertTrue("package vanished after install commit", stillInstalled)
-        assertTrue(before >= 0)
-    }
 
     @Test
-    fun tamperedBytes_areRejectedOnHash() = runBlocking {
-        val outcome = coordinator.install(app(sha = sha256("not the apk".toByteArray())))
-        assertFalse("a hash mismatch must never reach the OS installer", outcome.started)
-        assertTrue(outcome.verification is VerificationResult.Rejected)
-    }
+    fun tamperedBytes_areRejectedOnHash() =
+        runBlocking {
+            val outcome = coordinator.install(app(sha = sha256("not the apk".toByteArray())))
+            assertFalse("a hash mismatch must never reach the OS installer", outcome.started)
+            assertTrue(outcome.verification is VerificationResult.Rejected)
+        }
 
     @Test
-    fun wrongSigner_isRejected() = runBlocking {
-        val outcome = coordinator.install(app(signers = listOf("00".repeat(32))))
-        assertFalse("an unpinned signer must never reach the OS installer", outcome.started)
-        assertTrue(outcome.verification is VerificationResult.Rejected)
-    }
+    fun wrongSigner_isRejected() =
+        runBlocking {
+            val outcome = coordinator.install(app(signers = listOf("00".repeat(32))))
+            assertFalse("an unpinned signer must never reach the OS installer", outcome.started)
+            assertTrue(outcome.verification is VerificationResult.Rejected)
+        }
 
     @Test
-    fun wrongPackage_isRejected() = runBlocking {
-        val outcome = coordinator.install(app(pkg = "com.example.not.the.served.apk"))
-        assertFalse("bytes for another package must be rejected", outcome.started)
-        assertTrue(outcome.verification is VerificationResult.Rejected)
-    }
+    fun wrongPackage_isRejected() =
+        runBlocking {
+            val outcome = coordinator.install(app(pkg = "com.example.not.the.served.apk"))
+            assertFalse("bytes for another package must be rejected", outcome.started)
+            assertTrue(outcome.verification is VerificationResult.Rejected)
+        }
 
     @Test
-    fun http404_failsAndDoesNotStartInstall() = runBlocking {
-        startServer(statusLine = "HTTP/1.1 404 Not Found")
-        val outcome = coordinator.install(app())
-        assertFalse("HTTP 404 must fail the install, got $outcome", outcome.started)
-    }
+    fun http404_failsAndDoesNotStartInstall() =
+        runBlocking {
+            startServer(statusLine = "HTTP/1.1 404 Not Found")
+            val outcome = coordinator.install(app())
+            assertFalse("HTTP 404 must fail the install, got $outcome", outcome.started)
+        }
 
     @Test
-    fun serverDown_failsAndDoesNotStartInstall() = runBlocking {
-        val deadPort = server.localPort
-        server.close()
-        val outcome = coordinator.install(app(url = "http://127.0.0.1:$deadPort/app.apk"))
-        assertFalse("a dead server must fail the install, got $outcome", outcome.started)
-    }
+    fun serverDown_failsAndDoesNotStartInstall() =
+        runBlocking {
+            val deadPort = server.localPort
+            server.close()
+            val outcome = coordinator.install(app(url = "http://127.0.0.1:$deadPort/app.apk"))
+            assertFalse("a dead server must fail the install, got $outcome", outcome.started)
+        }
 
     @Test
-    fun truncatedDownload_isRetriedThenFailsCleanly() = runBlocking {
-        val truncated = apkFile.readBytes().copyOf(1024)
-        startServer(overrideBytes = truncated)
-        val outcome = coordinator.install(app(size = apkFile.length()))
-        assertFalse("a truncated download must fail, got $outcome", outcome.started)
-        // No staged APK is left behind for the next attempt to-trip over.
-        assertEquals(0, context.cacheDir.listFiles { f -> f.name.endsWith(".apk") }?.size ?: 0)
-    }
+    fun truncatedDownload_isRetriedThenFailsCleanly() =
+        runBlocking {
+            val truncated = apkFile.readBytes().copyOf(1024)
+            startServer(overrideBytes = truncated)
+            val outcome = coordinator.install(app(size = apkFile.length()))
+            assertFalse("a truncated download must fail, got $outcome", outcome.started)
+            // No staged APK is left behind for the next attempt to-trip over.
+            assertEquals(0, context.cacheDir.listFiles { f -> f.name.endsWith(".apk") }?.size ?: 0)
+        }
 }

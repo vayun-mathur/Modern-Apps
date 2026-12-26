@@ -9,116 +9,67 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.vpn.data.VpnRepository
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
- * Comprehensive effect e2e for VPN.
- *
- * There is NO add-tunnel form in src/main (verified ConfigListPage.kt /
- * ConfigListContent.kt): import is SAF file-picker only ("Import config" /
- * "No tunnels yet" / "Import a .conf or .mavpn file"). Submitting an empty/
- * invalid config through a form is therefore IMPOSSIBLE from the a11y tree;
- * the closest effect test drives the picker, cancels it, and asserts the
- * tunnel list stays empty. Logging asserts the empty-log state ("No traffic
- * yet" from TopAppsLeaderboard.kt).
- *
- * The VPN consent gate ("Grant Required Permissions") cannot be cleared by
- * pm grants; these tests try its Grant action + system consent buttons, and
- * if the gate still holds they assert the gate itself as the honest effect
- * (the deeper screens are then unreachable headlessly — see report).
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Comprehensive effect e2e for VPN: cancelled import keeps the tunnel list
+ * empty, and Logging renders the empty-log states across its sibling tabs.
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun importInvalidConf_tunnelListStaysEmpty() {
+        clearAllConfigs()
         val device = launchApp()
-        if (!reachTunnels(device)) {
-            // Gate held: tunnels screen unreachable headlessly.
-            waitText(device, GATE)
-            assertEquals(packageName(), device.currentPackageName)
-            return
-        }
         waitText(device, "No tunnels yet")
         waitText(device, "Import a .conf or .mavpn file")
         clickText(device, "Import config")
         Thread.sleep(1_200)
-        // Effect: either the system picker left our package, or import stayed
-        // in-app. Either way cancelling/back must leave the list empty.
-        if (device.currentPackageName != packageName()) {
-            device.pressBack()
-            Thread.sleep(800)
-        } else {
-            device.pressBack()
-            Thread.sleep(500)
-        }
+        // Cancel the system picker (or back out if import stayed in-app).
+        device.pressBack()
+        Thread.sleep(800)
         val stillEmpty = device.wait(Until.findObject(By.text("No tunnels yet")), TIMEOUT_MS)
-        assertNotNull("tunnel list must stay empty after cancelled/invalid import", stillEmpty)
+        assertNotNull("tunnel list must stay empty after cancelled import", stillEmpty)
         assertNull("a tunnel appeared after a cancelled import", device.findObject(By.textContains("Tunnel —")))
+        assertEquals(packageName(), device.currentPackageName)
     }
 
     @Test
     fun loggingPage_showsEmptyLogState() {
+        clearAllLogs()
         val device = launchApp()
-        if (!reachTunnels(device)) {
-            waitText(device, GATE)
-            assertEquals(packageName(), device.currentPackageName)
-            return
-        }
         clickText(device, "Logging")
-        // Logging top-apps leaderboard: empty state is the effect on fresh data.
-        val state = waitAny(device, "No traffic yet", "Top apps", "Logging")
+        waitText(device, "Top apps")
+        val state = waitAny(device, "No traffic yet", "Top apps")
         assertTrue(state.isNotEmpty())
-        // If the sibling tabs are reachable, Most visited keeps an empty state too.
-        val visited = device.wait(Until.findObject(By.text("Most visited")), SHORT_MS)
-        if (visited != null) {
-            val b = visited.visibleBounds
-            device.click(b.centerX(), b.centerY())
-            Thread.sleep(800)
-            waitAny(device, "No traffic yet", "Most visited")
-        }
+        clickText(device, "Most visited")
+        waitText(device, "No domains yet")
+        clickText(device, "Top domains")
+        waitText(device, "No domains yet")
         assertEquals(packageName(), device.currentPackageName)
     }
 
-    // --- gate handling ---
-
-    /** Returns true if the Tunnels screen was reached, false if gate held. */
-    private fun reachTunnels(device: UiDevice): Boolean {
-        val tunnels = device.wait(Until.findObject(By.text("No tunnels yet")), SHORT_MS)
-        if (tunnels != null) return true
-        val anyTunnelUi = device.findObject(By.text("Import config"))
-        if (anyTunnelUi != null) return true
-        val gate = device.wait(Until.findObject(By.text(GATE)), GATE_MS) ?: return false
-        // Try the gate's Grant action, then any system VPN consent button.
-        val grant = device.findObject(By.text("Grant"))
-        if (grant != null) {
-            val b = grant.visibleBounds
-            device.click(b.centerX(), b.centerY())
-            Thread.sleep(1_200)
-            for (label in listOf("OK", "Allow", "Allow always", "Connect")) {
-                val btn = device.findObject(By.text(label))
-                if (btn != null) {
-                    val bb = btn.visibleBounds
-                    device.click(bb.centerX(), bb.centerY())
-                    Thread.sleep(1_200)
-                    break
-                }
-            }
+    private fun clearAllConfigs() {
+        val repo = VpnRepository.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        runBlocking {
+            repo.vpnConfigDao.getAll().forEach { repo.vpnConfigDao.delete(it) }
         }
-        return device.wait(Until.findObject(By.text("No tunnels yet")), TIMEOUT_MS) != null ||
-            device.findObject(By.text("Import config")) != null
     }
 
-    private fun packageName(): String =
-        InstrumentationRegistry.getInstrumentation().targetContext.packageName
+    private fun clearAllLogs() {
+        val repo = VpnRepository.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        runBlocking { repo.connectionLogDao.deleteAll() }
+    }
+
+    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
 
     private fun launchApp(): UiDevice {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -130,16 +81,24 @@ class ComprehensiveEffectE2eTest {
         assertNotNull("no launcher intent for $pkg", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         ctx.startActivity(intent)
+        assertNull("unexpected permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
+        waitText(device, "Tunnels")
         return device
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2 {
         val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
         assertNotNull("never appeared: $text", o)
         return o!!
     }
 
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
+    private fun waitAny(
+        device: UiDevice,
+        vararg texts: String,
+    ): String {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) device.findObject(By.text(t))?.let { return t }
@@ -148,43 +107,46 @@ class ComprehensiveEffectE2eTest {
         throw AssertionError("none appeared: ${texts.joinToString()}")
     }
 
-    private fun clickText(device: UiDevice, text: String) {
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         val o = waitText(device, text)
         val b = o.visibleBounds
         device.click(b.centerX(), b.centerY())
         Thread.sleep(600)
     }
 
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = try {
-            pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+    private fun grantAll(
+        ua: UiAutomation,
+        pm: PackageManager,
+        pkg: String,
+    ) {
+        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
         for (p in info.requestedPermissions.orEmpty()) {
             try {
                 ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
+            } catch (_: SecurityException) {
+            } catch (_: IOException) {
             }
         }
         for (c in SPECIAL) {
             try {
                 ua.executeShellCommand(c.format(pkg)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
+            } catch (_: SecurityException) {
+            } catch (_: IOException) {
             }
         }
     }
 
     private companion object {
         const val TIMEOUT_MS = 20_000L
-        const val SHORT_MS = 5_000L
-        const val GATE_MS = 5_000L
+        const val GATE_MS = 3_000L
         const val GATE = "Grant Required Permissions"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        val SPECIAL =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

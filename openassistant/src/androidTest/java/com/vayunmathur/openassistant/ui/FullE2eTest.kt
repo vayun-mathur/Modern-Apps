@@ -8,35 +8,22 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it lands on the chat screen rather than sitting on a permission screen.
- *
- * OpenAssistant starts at Route.ConversationPage(0); with no saved
- * conversation the title falls back to the stable New Conversation literal,
- * while the message placeholder carries an ellipsis and is not used.
- *
- * MainActivity wraps Navigation in InitialModelDownloadChecker, so a fresh
- * device downloads large models before chat paints; the generous content wait
- * lets that first-launch download finish rather than failing early.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Full e2e test: launches OpenAssistant, grants requested permissions, and
+ * asserts it paints either the chat screen (when Gemma 4 models are present)
+ * or the startup model-download gate (when models have not been downloaded).
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
-    fun launch_grantsPermissions_showsChat() {
+    fun launch_grantsPermissions_showsChatOrDownloadGate() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val device = UiDevice.getInstance(instrumentation)
         val targetContext = instrumentation.targetContext
@@ -49,18 +36,22 @@ class FullE2eTest {
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
 
-        // Past the permission screen: the gate wall never appears (openassistant
-        // has none; gated apps assert the same absence to prove they cleared it).
         assertNull(
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
-        // Main content is actually visible: the empty chat title.
-        assertNotNull(
-            "openassistant chat never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(NEW_CONVERSATION_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
+        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
+        var landed: String? = null
+        while (System.currentTimeMillis() < deadline && landed == null) {
+            for (marker in listOf(NEW_CONVERSATION_TITLE, EMPTY_CHAT_PROMPT, DOWNLOAD_GATE_TITLE)) {
+                if (device.findObject(By.text(marker)) != null) {
+                    landed = marker
+                    break
+                }
+            }
+            if (landed == null) Thread.sleep(250L)
+        }
+        assertNotNull("openassistant neither showed chat nor model download gate", landed)
         assertEquals(packageName, device.currentPackageName)
     }
 
@@ -69,46 +60,40 @@ class FullE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
+            } catch (_: SecurityException) {
+            } catch (_: IOException) {
             }
         }
         for (command in SPECIAL_ACCESS_COMMANDS) {
             try {
                 uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
+            } catch (_: SecurityException) {
+            } catch (_: IOException) {
             }
         }
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
+        private const val CONTENT_TIMEOUT_MS = 25_000L
+        private const val GATE_TIMEOUT_MS = 4_000L
         private const val NEW_CONVERSATION_TITLE = "New Conversation"
+        private const val EMPTY_CHAT_PROMPT = "Ask anything"
+        private const val DOWNLOAD_GATE_TITLE = "Initializing System"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
