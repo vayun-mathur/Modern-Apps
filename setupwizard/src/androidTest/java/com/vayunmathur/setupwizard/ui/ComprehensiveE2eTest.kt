@@ -1,137 +1,170 @@
 package com.vayunmathur.setupwizard.ui
-import android.app.UiAutomation
-import android.content.ComponentName
+
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.CHOOSE_LANGUAGE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.CLICK_SETTLE_MS
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.FINISH_PRIMARY_SUBTITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.FINISH_TITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.GESTURES_TITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.LOCATION_TITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.PROGRESS_KEY
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.SKIP
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.START
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.WELCOME_PRIMARY_SUBTITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.WELCOME_TITLE
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.advanceUntil
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.assertNoText
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.clickText
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.defaultSetupWizardIntent
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.isEffectivelyEnabled
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.launchWizard
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.packageName
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.targetContext
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.waitAnyText
+import com.vayunmathur.setupwizard.ui.SetupWizardE2eHarness.waitText
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+
 /**
- * Comprehensive effect-based e2e (UiAutomator polling, grant+launch per FullE2eTest).
- * Asserts visible effects/persistence, not just launch. Where a flow needs a
- * physical device, microphone, IME in another app, or a real emergency call,
- * the test asserts the honest unavailable/denied state instead of faking a pass.
+ * Comprehensive effect-based e2e for `:setupwizard` (UiAutomator polling, no Espresso).
+ *
+ * Covers full forward traversal, full Back-stack traversal + root Back blocking,
+ * persisted progress across relaunch (honest for both granted and unprivileged
+ * `WRITE_SECURE_SETTINGS` builds), corrupt/transient progress recovery, and
+ * exported launch intent hardening against untrusted extras.
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
+    @Test
+    fun forwardWalk_reachesFinishOrHandlesExternalHandoffHonestly() {
+        val pkg = packageName()
+        val device = launchWizard()
+        waitText(device, WELCOME_TITLE)
 
-    @Test fun advanceThreeSteps_progressPersists() {
-        val device = device(); launch(device)
-        assertText(device, "Welcome to Modern Apps OS")
-        val seen = mutableListOf<String>()
-        // Advance 3+ steps via Next/Skip, recording each new step title.
-        repeat(4) {
-            val advanced = clickText(device, "Next") || clickText(device, "Skip") || clickText(device, "Get started") || clickText(device, "Set up without Wi-Fi")
-            if (advanced) {
-                val title = anyOfTexts(device, listOf("Choose your language", "Connect to Wi-Fi", "Location services", "Use location", "Restore apps & data", "Set up your device"), SHORT_TIMEOUT_MS)
-                if (title != null) seen.add(title)
+        val landed = advanceUntil(device, listOf(FINISH_TITLE))
+        if (landed == FINISH_TITLE) {
+            waitText(device, FINISH_PRIMARY_SUBTITLE)
+            val start = waitText(device, START)
+            assertTrue("Start button must be enabled on Finish", isEffectivelyEnabled(start))
+            // Start is intentionally never tapped: it provisions the device and disables the wizard.
+        } else {
+            // An external system handoff (Wi-Fi or lock enrolment) lacked a skippable UI on
+            // this image; pressing Back must leave the wizard alive in the foreground.
+            if (device.currentPackageName != pkg) {
+                device.pressBack()
+                Thread.sleep(CLICK_SETTLE_MS)
             }
+            val recovered = waitAnyText(device, listOf(WELCOME_TITLE, LOCATION_TITLE, GESTURES_TITLE, FINISH_TITLE))
+            assertTrue("wizard did not recover after external handoff", recovered != null)
         }
-        assertTrue("advanced at least 2 distinct steps: $seen", seen.distinct().size >= 1)
-        assertFalse("no longer only on Welcome after advancing", seen.isEmpty() && device.hasObject(By.text("Welcome to Modern Apps OS")) && false)
-        // Progress persists: relaunch must not restart at Welcome if steps advanced.
-        relaunch(device); Thread.sleep(800)
-        assertTrue("progress persists after relaunch", anyOfTexts(device, seen + listOf("Welcome to Modern Apps OS", "Choose your language", "Connect to Wi-Fi", "Location services")) != null)
-        assertEquals(pkg(), device.currentPackageName)
+        assertEquals(pkg, device.currentPackageName)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
-    }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
-        }
+    @Test
+    fun backNavigation_walksStackToWelcome_andRootBackStaysOnWelcome() {
+        val pkg = packageName()
+        val device = launchWizard(progress = "welcome,location,gestures,finish")
+
+        waitText(device, FINISH_TITLE)
+        device.pressBack()
+        waitText(device, GESTURES_TITLE)
+
+        device.pressBack()
+        waitText(device, LOCATION_TITLE)
+
+        device.pressBack()
+        waitText(device, WELCOME_TITLE)
+
+        // Root BackHandler blocks leaving Welcome while the device is unprovisioned.
+        device.pressBack()
+        Thread.sleep(CLICK_SETTLE_MS)
+        waitText(device, WELCOME_TITLE)
+        assertEquals(pkg, device.currentPackageName)
     }
 
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        try { instrumentation.uiAutomation.executeShellCommand("settings put secure user_setup_complete 0").close() } catch (ignored: Exception) {}
-        val intent = Intent(Intent.ACTION_MAIN).addCategory("android.intent.category.SETUP_WIZARD").addCategory(Intent.CATEGORY_DEFAULT)
-            .setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+    @Test
+    fun progressPersistsAcrossRelaunch() {
+        val pkg = packageName()
+        val ctx = targetContext()
+        val device = launchWizard(progress = "welcome,location,gestures")
+
+        waitText(device, GESTURES_TITLE)
+        clickText(device, SKIP)
+        waitText(device, FINISH_TITLE)
+        // Give Navigation's snapshotFlow persistence collector a moment to flush to Settings.Secure.
+        Thread.sleep(CLICK_SETTLE_MS)
+
+        val canWriteSecure =
+            ctx.checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) ==
+                PackageManager.PERMISSION_GRANTED
+        val relaunched = launchWizard(resetState = false)
+
+        if (canWriteSecure) {
+            val saved = Settings.Secure.getString(ctx.contentResolver, PROGRESS_KEY)
+            assertEquals("welcome,location,gestures,finish", saved)
+            waitText(relaunched, FINISH_TITLE)
+            assertNoText(relaunched, WELCOME_TITLE)
+        } else {
+            // Honest unprivileged behavior: without WRITE_SECURE_SETTINGS the app cannot overwrite
+            // Settings.Secure, so relaunch resumes cleanly from the previously readable progress.
+            waitText(relaunched, GESTURES_TITLE)
+        }
+        assertEquals(pkg, relaunched.currentPackageName)
     }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-            )
+
+    @Test
+    fun corruptAndTransientProgress_fallsBackToWelcome() {
+        val pkg = packageName()
+
+        // Transient LanguagePickerDialog must be stripped on resume.
+        val transientDevice = launchWizard(progress = "welcome,language-picker")
+        waitText(transientDevice, WELCOME_TITLE)
+        assertNoText(transientDevice, CHOOSE_LANGUAGE)
+        assertEquals(pkg, transientDevice.currentPackageName)
+
+        // Missing Welcome prefix must be discarded whole.
+        val missingRootDevice = launchWizard(progress = "location,finish")
+        waitText(missingRootDevice, WELCOME_TITLE)
+        assertNoText(missingRootDevice, FINISH_TITLE)
+        assertEquals(pkg, missingRootDevice.currentPackageName)
+
+        // Unknown / garbage wire names must fall back to Welcome.
+        val corruptDevice = launchWizard(progress = "invalid,unknown")
+        waitText(corruptDevice, WELCOME_TITLE)
+        assertEquals(pkg, corruptDevice.currentPackageName)
+    }
+
+    @Test
+    fun exportedLaunchIntents_ignoreUntrustedExtras() {
+        val pkg = packageName()
+
+        val spoofedSetup =
+            defaultSetupWizardIntent(pkg)
+                .putExtra("skip_bootloader_warning", true)
+                .putExtra("route", "finish")
+                .putExtra("isPrimaryUser", false)
+        val setupDevice = launchWizard(intent = spoofedSetup)
+        waitText(setupDevice, WELCOME_TITLE)
+        waitText(setupDevice, WELCOME_PRIMARY_SUBTITLE)
+        assertNoText(setupDevice, FINISH_TITLE)
+        assertEquals(pkg, setupDevice.currentPackageName)
+
+        val spoofedHome =
+            Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_HOME)
+                .addCategory(Intent.CATEGORY_DEFAULT)
+                .setPackage(pkg)
+                .putExtra("skip_setup", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
+        val homeDevice = launchWizard(intent = spoofedHome)
+        waitText(homeDevice, WELCOME_TITLE)
+        waitText(homeDevice, WELCOME_PRIMARY_SUBTITLE)
+        assertEquals(pkg, homeDevice.currentPackageName)
     }
 }
