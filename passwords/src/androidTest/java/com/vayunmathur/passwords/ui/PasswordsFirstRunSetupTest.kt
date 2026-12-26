@@ -4,7 +4,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.vayunmathur.library.biometric.BiometricDatabaseHelper
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -34,7 +33,7 @@ class PasswordsFirstRunSetupTest {
                 "clean state wrongly showed Unlock Database",
                 PasswordsE2eHarness.device.findObject(By.text(PasswordsE2eHarness.UNLOCK_PROMPT_TITLE)),
             )
-            assertEquals(PasswordsE2eHarness.packageName, PasswordsE2eHarness.device.currentPackageName)
+            PasswordsE2eHarness.assertBiometricGateForeground()
 
             // Cancelling the setup prompt finishes silently without leaking vault content.
             PasswordsE2eHarness.device.pressBack()
@@ -69,7 +68,7 @@ class PasswordsFirstRunSetupTest {
                 "vault settings leaked before biometric gate",
                 PasswordsE2eHarness.device.findObject(By.text("KDBX Sync")),
             )
-            assertEquals(PasswordsE2eHarness.packageName, PasswordsE2eHarness.device.currentPackageName)
+            PasswordsE2eHarness.assertBiometricGateForeground()
             PasswordsE2eHarness.device.pressBack()
         }
     }

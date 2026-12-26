@@ -114,7 +114,10 @@ class PasswordsSettingsAndKdbxE2eTest {
             // Open VaultPasswordDialog: Save is disabled when blank, Cancel leaves unset.
             PasswordsE2eHarness.clickText("Vault password")
             val saveButton = PasswordsE2eHarness.waitText("Save")
-            assertFalse("Save must be disabled when vault password is blank", saveButton.isEnabled)
+            assertFalse(
+                "Save must be disabled when vault password is blank",
+                PasswordsE2eHarness.isControlEnabled(saveButton),
+            )
             PasswordsE2eHarness.clickText("Cancel")
             PasswordsE2eHarness.assertTextGone("Save")
             PasswordsE2eHarness.waitText("(not set)")

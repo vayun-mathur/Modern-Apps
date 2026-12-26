@@ -22,6 +22,7 @@ fun VaultPasswordDialogRoute(backStack: NavBackStack<Route>) {
                 withContext(Dispatchers.IO) {
                     KdbxPasswordHelper(context).storePassphrase(value)
                 }
+                KdbxPasswordHelper.notifyChanged()
                 backStack.pop()
             }
         },

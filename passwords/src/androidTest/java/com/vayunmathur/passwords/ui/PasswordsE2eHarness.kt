@@ -7,6 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -137,7 +138,10 @@ internal object PasswordsE2eHarness {
 
     fun shell(command: String) {
         try {
-            instrumentation.uiAutomation.executeShellCommand(command).close()
+            ParcelFileDescriptor
+                .AutoCloseInputStream(
+                    instrumentation.uiAutomation.executeShellCommand(command),
+                ).use { it.readBytes() }
         } catch (_: SecurityException) {
             // Unavailable on this build/device; caller assertions observe actual state.
         } catch (_: IOException) {
@@ -207,6 +211,7 @@ internal object PasswordsE2eHarness {
         } finally {
             if (createdPin) {
                 shell("locksettings clear --old $TEST_PIN")
+                waitUntil(LOCK_TIMEOUT_MS) { !keyguard.isDeviceSecure }
             }
         }
     }
@@ -246,6 +251,7 @@ internal object PasswordsE2eHarness {
     fun resetVaultAndSettings(context: Context = targetContext) {
         KdbxSyncScheduler.cancel(context)
         KdbxPasswordHelper(context).deleteKey()
+        KdbxPasswordHelper.notifyChanged()
         syncIo {
             val repo = PasswordRepository.get(context)
             repo.deleteAllPasswords()
@@ -301,15 +307,49 @@ internal object PasswordsE2eHarness {
         }
     }
 
+    fun clearA11yCache() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Checks enabled state on a Material3 button/icon-button control, walking up to its
+     * clickable ancestor (which carries `enabled=false` while inner text/icon nodes stay enabled).
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(4) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return true
+        }
+        return true
+    }
+
+    /**
+     * Asserts the app is gated behind the system BiometricPrompt overlay (hosted by
+     * `com.android.systemui` on Android 16) rather than having crashed to launcher.
+     */
+    fun assertBiometricGateForeground() {
+        val current = device.currentPackageName
+        assertTrue(
+            "expected app ($packageName) or SystemUI biometric prompt in foreground, got '$current'",
+            current == packageName || current == "com.android.systemui",
+        )
+    }
+
     fun waitUntil(
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             SystemClock.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
@@ -317,7 +357,14 @@ internal object PasswordsE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.text(text))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val found = device.findObject(By.text(text))
         assertNotNull("expected text '$text' never appeared", found)
         return found!!
     }
@@ -326,7 +373,14 @@ internal object PasswordsE2eHarness {
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.textContains(part))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val found = device.findObject(By.textContains(part))
         assertNotNull("expected text containing '$part' never appeared", found)
         return found!!
     }
@@ -335,7 +389,15 @@ internal object PasswordsE2eHarness {
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val selector = if (desc == "Back") By.pkg(packageName).desc(desc) else By.desc(desc)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val found = device.findObject(selector)
         assertNotNull("expected desc '$desc' never appeared", found)
         return found!!
     }
@@ -344,7 +406,14 @@ internal object PasswordsE2eHarness {
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.descContains(part)), timeoutMs)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(By.descContains(part))?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        val found = device.findObject(By.descContains(part))
         assertNotNull("expected desc containing '$part' never appeared", found)
         return found!!
     }
@@ -355,6 +424,7 @@ internal object PasswordsE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -419,13 +489,16 @@ internal object PasswordsE2eHarness {
         text: String,
         maxSwipes: Int = 6,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.text(text))?.let { return it }
         repeat(maxSwipes) {
             swipeDownContent()
+            clearA11yCache()
             device.findObject(By.text(text))?.let { return it }
         }
         repeat(maxSwipes * 2) {
             swipeUpContent()
+            clearA11yCache()
             device.findObject(By.text(text))?.let { return it }
         }
         return waitText(text, SHORT_TIMEOUT_MS)
@@ -435,13 +508,16 @@ internal object PasswordsE2eHarness {
         part: String,
         maxSwipes: Int = 6,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.textContains(part))?.let { return it }
         repeat(maxSwipes) {
             swipeDownContent()
+            clearA11yCache()
             device.findObject(By.textContains(part))?.let { return it }
         }
         repeat(maxSwipes * 2) {
             swipeUpContent()
+            clearA11yCache()
             device.findObject(By.textContains(part))?.let { return it }
         }
         return waitTextContains(part, SHORT_TIMEOUT_MS)
@@ -451,13 +527,16 @@ internal object PasswordsE2eHarness {
         part: String,
         maxSwipes: Int = 6,
     ): UiObject2 {
+        clearA11yCache()
         device.findObject(By.descContains(part))?.let { return it }
         repeat(maxSwipes) {
             swipeDownContent()
+            clearA11yCache()
             device.findObject(By.descContains(part))?.let { return it }
         }
         repeat(maxSwipes * 2) {
             swipeUpContent()
+            clearA11yCache()
             device.findObject(By.descContains(part))?.let { return it }
         }
         return waitDescContains(part, SHORT_TIMEOUT_MS)

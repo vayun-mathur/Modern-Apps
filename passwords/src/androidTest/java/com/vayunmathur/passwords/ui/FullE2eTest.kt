@@ -3,7 +3,6 @@ package com.vayunmathur.passwords.ui
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -52,7 +51,7 @@ class FullE2eTest {
             )
 
             // Still alive in front while gated, then cancels cleanly on Back.
-            assertEquals(PasswordsE2eHarness.packageName, PasswordsE2eHarness.device.currentPackageName)
+            PasswordsE2eHarness.assertBiometricGateForeground()
             PasswordsE2eHarness.device.pressBack()
             PasswordsE2eHarness.assertTextGone(gate!!)
         }

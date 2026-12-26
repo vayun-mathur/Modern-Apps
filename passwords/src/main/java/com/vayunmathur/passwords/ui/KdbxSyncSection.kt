@@ -54,9 +54,9 @@ fun KdbxSyncSection(
     val quarantine by KdbxSyncSettings.quarantineFlow(context).collectAsState("")
     val quarantineAt by KdbxSyncSettings.quarantineAtFlow(context).collectAsState(0L)
 
-    // Re-read on every recomposition: the vault-password route writes it, and the
-    // settings page must show the saved state when that destination pops.
-    val passwordSaved = KdbxPasswordHelper(context).isKeyGenerated()
+    // Observe the helper's revision so popping the dialog route immediately updates the row.
+    val passwordRevision by KdbxPasswordHelper.revision.collectAsState()
+    val passwordSaved = passwordRevision >= 0L && KdbxPasswordHelper(context).isKeyGenerated()
 
     fun takeUriPermission(uri: Uri) {
         runCatching {

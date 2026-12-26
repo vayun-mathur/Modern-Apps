@@ -61,7 +61,7 @@ class PasswordsUnlockTest {
                     "vault search bar leaked before unlock",
                     PasswordsE2eHarness.device.findObject(By.text("Search")),
                 )
-                assertEquals(PasswordsE2eHarness.packageName, PasswordsE2eHarness.device.currentPackageName)
+                PasswordsE2eHarness.assertBiometricGateForeground()
 
                 PasswordsE2eHarness.device.pressBack()
                 PasswordsE2eHarness.assertTextGone(PasswordsE2eHarness.UNLOCK_PROMPT_TITLE)
