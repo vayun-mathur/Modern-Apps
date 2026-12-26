@@ -35,7 +35,6 @@ import java.util.regex.Pattern
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun slideBlock_blockPositionOrMoveCounterChanges() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -59,27 +58,32 @@ class ComprehensiveEffectE2eTest {
             val width = match.group(1)!!.toInt()
             val height = match.group(2)!!.toInt()
             val bounds = block.visibleBounds
-            val cellPx = if (width >= height) {
-                bounds.width() / width.coerceAtLeast(1)
-            } else {
-                bounds.height() / height.coerceAtLeast(1)
-            }
+            val cellPx =
+                if (width >= height) {
+                    bounds.width() / width.coerceAtLeast(1)
+                } else {
+                    bounds.height() / height.coerceAtLeast(1)
+                }
             if (cellPx <= 0) continue
             // One cell each way along the block's long axis.
-            val directions = if (width >= height) {
-                listOf(cellPx to 0, -cellPx to 0)
-            } else {
-                listOf(0 to cellPx, 0 to -cellPx)
-            }
+            val directions =
+                if (width >= height) {
+                    listOf(cellPx to 0, -cellPx to 0)
+                } else {
+                    listOf(0 to cellPx, 0 to -cellPx)
+                }
             for ((dx, dy) in directions) {
                 device.swipe(
-                    bounds.centerX(), bounds.centerY(),
-                    bounds.centerX() + dx, bounds.centerY() + dy,
+                    bounds.centerX(),
+                    bounds.centerY(),
+                    bounds.centerX() + dx,
+                    bounds.centerY() + dy,
                     SWIPE_STEPS,
                 )
-                moved = waitUntil(EFFECT_TIMEOUT_MS) {
-                    blockDescriptions(device) != blocksBefore || visibleTexts(device) != textsBefore
-                }
+                moved =
+                    waitUntil(EFFECT_TIMEOUT_MS) {
+                        blockDescriptions(device) != blocksBefore || visibleTexts(device) != textsBefore
+                    }
                 if (moved) break
             }
             if (moved) break
@@ -131,16 +135,17 @@ class ComprehensiveEffectE2eTest {
         )
     }
 
-    private fun blocks(device: UiDevice): List<UiObject2> =
-        device.findObjects(By.descContains(AT_ROW_MARK))
+    private fun blocks(device: UiDevice): List<UiObject2> = device.findObjects(By.descContains(AT_ROW_MARK))
 
-    private fun blockDescriptions(device: UiDevice): List<String> =
-        blocks(device).mapNotNull { it.contentDescription }
+    private fun blockDescriptions(device: UiDevice): List<String> = blocks(device).mapNotNull { it.contentDescription }
 
     private fun visibleTexts(device: UiDevice): List<String> =
         device.findObjects(By.pkg(device.currentPackageName)).mapNotNull { it.text }.filter { it.isNotBlank() }
 
-    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
@@ -154,11 +159,12 @@ class ComprehensiveEffectE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -194,13 +200,15 @@ class ComprehensiveEffectE2eTest {
         private const val AT_ROW_MARK = ", at row "
         private const val WALL_MARK = "Wall"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+
         // "Target block, 2 by 1, at row 3, column 1" — width, height, row, column.
         private val BLOCK_PATTERN: Pattern =
             Pattern.compile(", (\\d+) by (\\d+), at row (\\d+), column (\\d+)")
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

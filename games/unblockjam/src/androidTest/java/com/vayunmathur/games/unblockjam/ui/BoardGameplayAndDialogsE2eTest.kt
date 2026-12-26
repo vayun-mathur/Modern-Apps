@@ -18,6 +18,7 @@ import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.SHORT_ABSENCE_MS
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.dialogConfirmRestartButton
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.dismissAchievementToastsIfPresent
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.findBlock
+import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.isButtonTextEnabled
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.launchCleanApp
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.openLevel
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.openPack
@@ -67,10 +68,10 @@ class BoardGameplayAndDialogsE2eTest {
         assertNotNull("blocked target should stay at row 2, column 1", findBlock(device, targetDesc))
         assertNotNull("off-axis blocker should stay at row 1, column 3", findBlock(device, blockerDesc))
         assertEquals(0, readMoveCount(device))
-        assertFalse("Undo must stay disabled with no valid moves", device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
+        assertFalse("Undo must stay disabled with no valid moves", isButtonTextEnabled(device, BOARD_UNDO))
         assertFalse(
             "Restart must stay disabled with no valid moves",
-            device.findObject(By.text(BOARD_RESTART))!!.isEnabled,
+            isButtonTextEnabled(device, BOARD_RESTART),
         )
         assertEquals(session.packageName, device.currentPackageName)
     }
@@ -84,8 +85,8 @@ class BoardGameplayAndDialogsE2eTest {
         openLevel(device, 1)
 
         assertEquals(0, readMoveCount(device))
-        assertFalse(device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
-        assertFalse(device.findObject(By.text(BOARD_RESTART))!!.isEnabled)
+        assertFalse(isButtonTextEnabled(device, BOARD_UNDO))
+        assertFalse(isButtonTextEnabled(device, BOARD_RESTART))
 
         // Move 1, step A: slide vertical block down 1 cell (row 1 -> row 2).
         swipeBlockByCells(session, findBlock(device, "Block, 1 by 2, at row 1, column 3")!!, 0, 1)
@@ -95,8 +96,8 @@ class BoardGameplayAndDialogsE2eTest {
                 findBlock(device, "Block, 1 by 2, at row 2, column 3") != null && readMoveCount(device) == 1
             },
         )
-        assertTrue("Undo must enable after first move", device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
-        assertTrue("Restart must enable after first move", device.findObject(By.text(BOARD_RESTART))!!.isEnabled)
+        assertTrue("Undo must enable after first move", isButtonTextEnabled(device, BOARD_UNDO))
+        assertTrue("Restart must enable after first move", isButtonTextEnabled(device, BOARD_RESTART))
 
         // Move 1, step B: slide the SAME block down 1 more cell (row 2 -> row 3); moves stay 1.
         swipeBlockByCells(session, findBlock(device, "Block, 1 by 2, at row 2, column 3")!!, 0, 1)
@@ -133,10 +134,10 @@ class BoardGameplayAndDialogsE2eTest {
                 findBlock(device, "Block, 1 by 2, at row 1, column 3") != null && readMoveCount(device) == 0
             },
         )
-        assertFalse("Undo should disable once history is empty", device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
+        assertFalse("Undo should disable once history is empty", isButtonTextEnabled(device, BOARD_UNDO))
         assertFalse(
             "Restart should disable once history is empty",
-            device.findObject(By.text(BOARD_RESTART))!!.isEnabled,
+            isButtonTextEnabled(device, BOARD_RESTART),
         )
         assertEquals(session.packageName, device.currentPackageName)
     }
@@ -203,8 +204,8 @@ class BoardGameplayAndDialogsE2eTest {
                     findBlock(device, "Block, 1 by 2, at row 1, column 3") != null
             },
         )
-        assertFalse("Undo should disable after restart", device.findObject(By.text(BOARD_UNDO))!!.isEnabled)
-        assertFalse("Restart should disable after restart", device.findObject(By.text(BOARD_RESTART))!!.isEnabled)
+        assertFalse("Undo should disable after restart", isButtonTextEnabled(device, BOARD_UNDO))
+        assertFalse("Restart should disable after restart", isButtonTextEnabled(device, BOARD_RESTART))
         assertEquals(session.packageName, device.currentPackageName)
     }
 
@@ -299,7 +300,7 @@ class BoardGameplayAndDialogsE2eTest {
         assertEquals("in-progress move count was not restored after relaunch", 1, readMoveCount(device))
         val undo = device.findObject(By.text(BOARD_UNDO))
         assertNotNull(undo)
-        assertTrue("restored in-progress board must keep Undo history", undo!!.isEnabled)
+        assertTrue("restored in-progress board must keep Undo history", isButtonTextEnabled(device, BOARD_UNDO))
 
         undo.click()
         assertTrue(

@@ -25,6 +25,7 @@ import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.SETTING_REMINDER
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.SHORT_ABSENCE_MS
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.dialogConfirmRestartButton
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.dismissAchievementToastsIfPresent
+import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.isControlEnabled
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.launchCleanApp
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.nextLevelButton
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.openDailySelector
@@ -112,15 +113,15 @@ class DailyStatsAndSettingsE2eTest {
         assertNotNull(device.wait(Until.findObject(By.text(DAILY_CHALLENGE_TITLE)), CONTENT_TIMEOUT_MS))
         openLevel(device, 5)
         assertEquals(5, readPuzzleNumber(device))
-        assertFalse("next-level arrow must disable on final daily puzzle 5", nextLevelButton(device)!!.isEnabled)
-        assertTrue("previous-level arrow must enable on daily puzzle 5", previousLevelButton(device)!!.isEnabled)
+        assertFalse("next-level arrow must disable on final daily puzzle 5", isControlEnabled(nextLevelButton(device)))
+        assertTrue("previous-level arrow must enable on daily puzzle 5", isControlEnabled(previousLevelButton(device)))
 
         previousLevelButton(device)!!.click()
         assertTrue(
             "previous-level arrow on daily puzzle 5 did not step to puzzle 4",
             waitUntil(EFFECT_TIMEOUT_MS) { readPuzzleNumber(device) == 4 },
         )
-        assertTrue("next-level arrow should re-enable on daily puzzle 4", nextLevelButton(device)!!.isEnabled)
+        assertTrue("next-level arrow should re-enable on daily puzzle 4", isControlEnabled(nextLevelButton(device)))
 
         topBarBackButton(device)!!.click()
         assertNotNull(device.wait(Until.findObject(By.text(DAILY_CHALLENGE_TITLE)), CONTENT_TIMEOUT_MS))

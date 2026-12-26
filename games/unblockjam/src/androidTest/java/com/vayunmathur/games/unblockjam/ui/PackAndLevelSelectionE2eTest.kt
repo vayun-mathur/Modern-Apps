@@ -10,8 +10,8 @@ import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.DAILY_REMINDER_T
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.DESC_BADGES
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.EFFECT_TIMEOUT_MS
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.LARGER_PACK_NAME
-import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.LARGE_PACK_NAME
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.LARGEST_PACK_NAME
+import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.LARGE_PACK_NAME
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.LEVEL_SELECT_TITLE
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.ORIGINAL_PACK_NAME
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.PACK_SELECT_TITLE
@@ -19,6 +19,8 @@ import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.WALLS_III_PACK_N
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.WALLS_II_PACK_NAME
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.WALLS_I_PACK_NAME
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.findBlock
+import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.isButtonTextEnabled
+import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.isControlEnabled
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.launchCleanApp
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.nextLevelButton
 import com.vayunmathur.games.unblockjam.ui.UnblockJamE2eHarness.openLevel
@@ -146,7 +148,7 @@ class PackAndLevelSelectionE2eTest {
         assertEquals(0, readMoveCount(device))
         val undo = device.findObject(By.text(BOARD_UNDO))
         assertNotNull("Undo button missing on Walls I board", undo)
-        assertFalse("Undo should remain disabled after dragging a fixed wall", undo!!.isEnabled)
+        assertFalse("Undo should remain disabled after dragging a fixed wall", isButtonTextEnabled(device, BOARD_UNDO))
         assertEquals(session.packageName, device.currentPackageName)
     }
 
@@ -186,10 +188,10 @@ class PackAndLevelSelectionE2eTest {
         val nextAtOne = nextLevelButton(device)
         assertNotNull("previous-level arrow missing in LevelPickerBox", prevAtOne)
         assertNotNull("next-level arrow missing in LevelPickerBox", nextAtOne)
-        assertFalse("previous-level arrow must be disabled on puzzle 1", prevAtOne!!.isEnabled)
-        assertTrue("next-level arrow must be enabled on puzzle 1", nextAtOne!!.isEnabled)
+        assertFalse("previous-level arrow must be disabled on puzzle 1", isControlEnabled(prevAtOne))
+        assertTrue("next-level arrow must be enabled on puzzle 1", isControlEnabled(nextAtOne))
 
-        nextAtOne.click()
+        nextAtOne!!.click()
         assertTrue(
             "next-level arrow did not advance to puzzle 2",
             waitUntil(EFFECT_TIMEOUT_MS) { readPuzzleNumber(device) == 2 },
@@ -198,7 +200,7 @@ class PackAndLevelSelectionE2eTest {
             "puzzle 2 layout did not load",
             device.wait(Until.findObject(By.desc("Block, 2 by 1, at row 3, column 2")), CONTENT_TIMEOUT_MS),
         )
-        assertTrue("previous-level arrow should enable on puzzle 2", previousLevelButton(device)!!.isEnabled)
+        assertTrue("previous-level arrow should enable on puzzle 2", isControlEnabled(previousLevelButton(device)))
 
         nextLevelButton(device)!!.click()
         assertTrue(
@@ -221,7 +223,10 @@ class PackAndLevelSelectionE2eTest {
             "previous-level arrow did not step back to puzzle 1",
             waitUntil(EFFECT_TIMEOUT_MS) { readPuzzleNumber(device) == 1 },
         )
-        assertFalse("previous-level arrow should disable again on puzzle 1", previousLevelButton(device)!!.isEnabled)
+        assertFalse(
+            "previous-level arrow should disable again on puzzle 1",
+            isControlEnabled(previousLevelButton(device)),
+        )
         assertEquals(session.packageName, device.currentPackageName)
     }
 }

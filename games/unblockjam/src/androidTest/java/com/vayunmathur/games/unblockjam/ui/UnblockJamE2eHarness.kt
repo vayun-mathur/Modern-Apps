@@ -4,9 +4,11 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.view.ViewConfiguration
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -146,9 +148,21 @@ internal object UnblockJamE2eHarness {
     }
 
     fun resetAppState(context: Context) {
-        context.getSharedPreferences("in_progress_boards", Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences("level_stats", Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences("daily_stats", Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences("in_progress_boards", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        context
+            .getSharedPreferences("level_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        context
+            .getSharedPreferences("daily_stats", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
         val prefix = UnblockJamViewModel.DAILY_KEY_PREFIX
         val dataStoreKeys =
             buildList {
@@ -258,14 +272,20 @@ internal object UnblockJamE2eHarness {
         device.swipe(centerX, startY, centerX, endY, SCROLL_STEPS)
     }
 
-    fun blocks(device: UiDevice): List<UiObject2> = device.findObjects(By.descContains(AT_ROW_MARK))
+    fun blocks(device: UiDevice): List<UiObject2> {
+        clearAccessibilityCache()
+        return device.findObjects(By.descContains(AT_ROW_MARK))
+    }
 
     fun blockDescriptions(device: UiDevice): List<String> = blocks(device).mapNotNull { it.contentDescription }
 
     fun findBlock(
         device: UiDevice,
         exactDescription: String,
-    ): UiObject2? = device.findObject(By.desc(exactDescription))
+    ): UiObject2? {
+        clearAccessibilityCache()
+        return device.findObject(By.desc(exactDescription))
+    }
 
     /**
      * Slides [block] by ([deltaCols], [deltaRows]) cells, compensating for
@@ -367,41 +387,88 @@ internal object UnblockJamE2eHarness {
         device: UiDevice,
         titleText: String,
     ): Int? {
-        val title = device.findObject(By.text(titleText)) ?: return null
-        val titleBounds = title.visibleBounds
-        val candidates =
-            device
-                .findObjects(By.pkg(device.currentPackageName))
-                .mapNotNull { obj ->
-                    val number = obj.text?.trim()?.toIntOrNull() ?: return@mapNotNull null
-                    val bounds = obj.visibleBounds
-                    if (bounds.top < titleBounds.bottom - 4) return@mapNotNull null
-                    val dist =
-                        hypot(
-                            (bounds.centerX() - titleBounds.centerX()).toDouble(),
-                            (bounds.top - titleBounds.bottom).toDouble(),
-                        )
-                    number to dist
-                }
-        return candidates.minByOrNull { it.second }?.first
+        clearAccessibilityCache()
+        return try {
+            val title = device.findObject(By.text(titleText)) ?: return null
+            val titleBounds = title.visibleBounds
+            val candidates =
+                device
+                    .findObjects(By.pkg(device.currentPackageName))
+                    .mapNotNull { obj ->
+                        try {
+                            val number = obj.text?.trim()?.toIntOrNull() ?: return@mapNotNull null
+                            val bounds = obj.visibleBounds
+                            if (bounds.top < titleBounds.bottom - 4) return@mapNotNull null
+                            val dist =
+                                hypot(
+                                    (bounds.centerX() - titleBounds.centerX()).toDouble(),
+                                    (bounds.top - titleBounds.bottom).toDouble(),
+                                )
+                            number to dist
+                        } catch (_: StaleObjectException) {
+                            null
+                        }
+                    }
+            candidates.minByOrNull { it.second }?.first
+        } catch (_: StaleObjectException) {
+            null
+        }
     }
 
-    /** TopAppBar back button (highest "Back" button on screen). */
-    fun topBarBackButton(device: UiDevice): UiObject2? =
-        device.findObjects(By.desc(DESC_BACK)).minByOrNull { it.visibleBounds.top }
+    /** TopAppBar back button (highest "Back" button in the app package). */
+    fun topBarBackButton(device: UiDevice): UiObject2? {
+        clearAccessibilityCache()
+        return device
+            .findObjects(By.pkg(device.currentPackageName).desc(DESC_BACK))
+            .minByOrNull { it.visibleBounds.top }
+    }
 
     /** LevelPickerBox previous-level arrow ("Back" aligned vertically with "Forward"). */
     fun previousLevelButton(device: UiDevice): UiObject2? {
-        val forward = device.findObject(By.desc(DESC_FORWARD)) ?: return null
+        clearAccessibilityCache()
+        val pkg = device.currentPackageName
+        val forward = device.findObject(By.pkg(pkg).desc(DESC_FORWARD)) ?: return null
         val forwardY = forward.visibleBounds.centerY()
-        val backs = device.findObjects(By.desc(DESC_BACK))
+        val backs = device.findObjects(By.pkg(pkg).desc(DESC_BACK))
         return backs
             .filter { abs(it.visibleBounds.centerY() - forwardY) <= forward.visibleBounds.height() }
             .minByOrNull { abs(it.visibleBounds.centerY() - forwardY) }
     }
 
     /** LevelPickerBox next-level arrow. */
-    fun nextLevelButton(device: UiDevice): UiObject2? = device.findObject(By.desc(DESC_FORWARD))
+    fun nextLevelButton(device: UiDevice): UiObject2? {
+        clearAccessibilityCache()
+        return device.findObject(By.pkg(device.currentPackageName).desc(DESC_FORWARD))
+    }
+
+    /**
+     * Checks enabled state on the control itself and its clickable ancestor container,
+     * because Material3 Button/IconButton puts `enabled = false` on the outer clickable node.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var current: UiObject2? = node ?: return false
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        return true
+    }
+
+    /** Checks enabled state of a button identified by its visible text label. */
+    fun isButtonTextEnabled(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
+        clearAccessibilityCache()
+        return isControlEnabled(device.findObject(By.text(text)))
+    }
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
 
     /**
      * Finds the Restart confirm button inside the open Restart confirmation
@@ -431,10 +498,22 @@ internal object UnblockJamE2eHarness {
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
-            if (condition()) return true
+            clearAccessibilityCache()
+            val satisfied =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (satisfied) return true
             Thread.sleep(POLL_MS)
         }
-        return condition()
+        clearAccessibilityCache()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     fun grantAllRequestedPermissions(
