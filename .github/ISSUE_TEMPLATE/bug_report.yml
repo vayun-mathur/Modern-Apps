@@ -11,7 +11,6 @@ body:
       options:
         - appstore
         - arrows
-        - kart
         - astronomy
         - auto
         - backup
@@ -35,7 +34,9 @@ body:
         - fooddelivery
         - globalesim
         - health
+        - home
         - hub
+        - kart
         - keyboard
         - launcher
         - logicgate
@@ -45,20 +46,25 @@ body:
         - minesweeper
         - music
         - networklocation
+        - news
         - nonogram
         - notes
         - office
         - openassistant
+        - parentalcontrols
         - passwords
         - pdf
         - photos
         - pipes
-        - parentalcontrols
+        - rageshake
+        - recorder
+        - remote
+        - rewind
         - screentime
+        - securemail
         - setupwizard
         - share
         - shop
-        - securemail
         - solitaire
         - speech
         - sudoku
@@ -71,9 +77,10 @@ body:
         - unblockjam
         - uniflix
         - updater
-        - vpn
-        - watch
         - voxels
+        - vpn
+        - wallet
+        - watch
         - weather
         - web
         - wordmaker
@@ -109,7 +116,13 @@ body:
     validations:
       required: true
   - type: textarea
-    id: logs
+    id: rageshake
     attributes:
-      label: Log Files
-      description: If the app crashed, please paste the log files here, or upload a log file
+      label: Rageshake Report (rageshake.zip)
+      description: >-
+        Generate `rageshake.zip` by shaking your device in the app or opening
+        **Settings → Support → Report a problem**, save the zip, and attach or
+        drag-and-drop `rageshake.zip` into this box.
+      placeholder: Attach or drag and drop rageshake.zip here.
+    validations:
+      required: true

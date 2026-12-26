@@ -11,7 +11,6 @@ body:
       options:
         - appstore
         - arrows
-        - kart
         - astronomy
         - auto
         - backup
@@ -35,7 +34,9 @@ body:
         - fooddelivery
         - globalesim
         - health
+        - home
         - hub
+        - kart
         - keyboard
         - launcher
         - logicgate
@@ -45,20 +46,25 @@ body:
         - minesweeper
         - music
         - networklocation
+        - news
         - nonogram
         - notes
         - office
         - openassistant
+        - parentalcontrols
         - passwords
         - pdf
         - photos
         - pipes
-        - parentalcontrols
+        - rageshake
+        - recorder
+        - remote
+        - rewind
         - screentime
+        - securemail
         - setupwizard
         - share
         - shop
-        - securemail
         - solitaire
         - speech
         - sudoku
@@ -71,9 +77,10 @@ body:
         - unblockjam
         - uniflix
         - updater
-        - vpn
-        - watch
         - voxels
+        - vpn
+        - wallet
+        - watch
         - weather
         - web
         - wordmaker
