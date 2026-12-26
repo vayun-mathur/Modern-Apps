@@ -164,12 +164,11 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
             armBounds()
             // A degenerate first measurement (window/insets not real yet, so
             // the available height is still zero) must not lock the sheet in
-            // at zero: with `measured` set, the layout's initial-height
-            // fallback disengages, no later branch revived a sheet at zero,
-            // and `growBy` no-ops there — the sheet would be invisible
-            // forever. Stay unmeasured so the next real measurement snaps
-            // to the resting height for real.
-            if (resting > 0f || initialValue == SheetValue.Hidden) {
+            // at zero — including for a Hidden-initial sheet, where marking
+            // `measured = true` with `availablePx == 0` lets a cold-start
+            // `partialExpand()` resume immediately and animate to `peekPx == 0`,
+            // stranding the sheet invisible forever. Wait for `availablePx > 0`.
+            if (availablePx > 0f && (resting > 0f || initialValue == SheetValue.Hidden)) {
                 measured = true
             }
         } else if (offset.value == 0f && initialValue != SheetValue.Hidden &&
@@ -233,12 +232,18 @@ class FreeHeightSheetState(private val initialValue: SheetValue) {
     /**
      * Forget the learned content ceiling, so the next layout re-probes it. The
      * host calls this when it swaps in different content, which may well be
-     * taller than whatever the last content settled on.
+     * taller than whatever the last content settled on. If the previous shorter
+     * content had snapped a visible sheet below its new peek, animate it back up
+     * to [peekPx] so the replacement content is not clipped off-screen.
      */
-    internal fun resetContentCap(peek: Float) {
+    internal suspend fun resetContentCap(peek: Float) {
         contentCapPx = Float.MAX_VALUE
         applyBounds(peek)
-        armBounds()
+        if (measured && offset.value > 0f && offset.value < peekPx && !hostAnimating) {
+            animateToHeight { peekPx }
+        } else {
+            armBounds()
+        }
     }
 
     private suspend fun awaitMeasured() {

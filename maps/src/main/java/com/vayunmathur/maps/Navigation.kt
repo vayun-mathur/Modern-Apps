@@ -119,7 +119,7 @@ fun Navigation(
         entry<Route.PlaceSheet>(metadata = OverlayPage()) { route ->
             val panelState = rememberPlacePanelState(viewModel, savedPlacesViewModel, route.section)
             val navState by NavigationSessionManager.state.collectAsState()
-            val routesByMode by viewModel.routes.collectAsState(null)
+            val routesByMode by viewModel.routes.collectAsState()
             val panelActions = remember(route.feature, backStack) {
                 object : PlacePanelActions {
                     override fun setPoiSection(section: com.vayunmathur.maps.data.google.PoiSection) {
@@ -175,7 +175,7 @@ fun Navigation(
         entry<Route.RoutePlanSheet>(metadata = OverlayPage()) { route ->
             val panelState = rememberPlacePanelState(viewModel, savedPlacesViewModel)
             val navState by NavigationSessionManager.state.collectAsState()
-            val routesByMode by viewModel.routes.collectAsState(null)
+            val routesByMode by viewModel.routes.collectAsState()
             val alternatives by viewModel.alternatives.collectAsState()
             val selectedAlternative by viewModel.selectedAlternative.collectAsState()
             val panelActions = remember(route.waypoints, backStack) {

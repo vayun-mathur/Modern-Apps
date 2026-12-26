@@ -6,8 +6,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -23,15 +27,15 @@ import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.data.SavedPlaceStore
 import com.vayunmathur.maps.domain.spatialFromE7
 import com.vayunmathur.maps.platform.NavigationSessionManager
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.abs
-import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 
 /**
  * Shared deterministic offline harness for `:maps` instrumentation E2E tests.
@@ -45,7 +49,6 @@ import org.junit.Assert.assertNull
  * removed.
  */
 internal object MapsE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 25_000L
     const val NAV_TIMEOUT_MS = 15_000L
     const val GATE_TIMEOUT_MS = 4_000L
@@ -106,10 +109,11 @@ internal object MapsE2eHarness {
     private const val ROW_MATCH_TOLERANCE_PX = 140
     private const val SCROLL_STEPS = 18
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     private data class FixturePoi(
         val latE7: Int,
@@ -118,12 +122,13 @@ internal object MapsE2eHarness {
         val name: String,
     )
 
-    private val OFFLINE_POIS = listOf(
-        FixturePoi(340_522_350, -1_182_436_830, 1, FIXTURE_CAFE_NAME),
-        FixturePoi(340_535_000, -1_182_410_000, 0, FIXTURE_RESTAURANT_NAME),
-        FixturePoi(340_560_000, -1_182_460_000, 12, FIXTURE_PARK_NAME),
-        FixturePoi(340_562_000, -1_182_365_000, 50, FIXTURE_STATION_NAME),
-    )
+    private val OFFLINE_POIS =
+        listOf(
+            FixturePoi(340_522_350, -1_182_436_830, 1, FIXTURE_CAFE_NAME),
+            FixturePoi(340_535_000, -1_182_410_000, 0, FIXTURE_RESTAURANT_NAME),
+            FixturePoi(340_560_000, -1_182_460_000, 12, FIXTURE_PARK_NAME),
+            FixturePoi(340_562_000, -1_182_365_000, 50, FIXTURE_STATION_NAME),
+        )
 
     fun archiveFile(context: Context): File? =
         context.getExternalFilesDir(null)?.let { File(it, MapTileCache.BASEMAP_ARCHIVE_FILE) }
@@ -170,12 +175,13 @@ internal object MapsE2eHarness {
         val dir = context.getExternalFilesDir(null) ?: return
         dir.mkdirs()
 
-        val sorted = OFFLINE_POIS.sortedWith { a, b ->
-            java.lang.Long.compareUnsigned(
-                spatialFromE7(a.latE7, a.lonE7),
-                spatialFromE7(b.latE7, b.lonE7),
-            )
-        }
+        val sorted =
+            OFFLINE_POIS.sortedWith { a, b ->
+                java.lang.Long.compareUnsigned(
+                    spatialFromE7(a.latE7, a.lonE7),
+                    spatialFromE7(b.latE7, b.lonE7),
+                )
+            }
         val nameOffsets = LinkedHashMap<String, Int>()
         val namesOut = ByteArrayOutputStream()
         for (poi in sorted) {
@@ -185,8 +191,10 @@ internal object MapsE2eHarness {
                 namesOut.write(0)
             }
         }
-        val indexBuf = ByteBuffer.allocate(sorted.size * PoiIndex.RECORD_BYTES)
-            .order(ByteOrder.LITTLE_ENDIAN)
+        val indexBuf =
+            ByteBuffer
+                .allocate(sorted.size * PoiIndex.RECORD_BYTES)
+                .order(ByteOrder.LITTLE_ENDIAN)
         for (poi in sorted) {
             indexBuf.putInt(poi.latE7)
             indexBuf.putInt(poi.lonE7)
@@ -248,15 +256,23 @@ internal object MapsE2eHarness {
         }
     }
 
-    fun grantAllRequestedPermissions(instrumentation: Instrumentation, context: Context) {
+    fun grantAllRequestedPermissions(
+        instrumentation: Instrumentation,
+        context: Context,
+    ) {
+        // Keep UiAutomator idle waits short: VectorMap's live TextureView keeps
+        // invalidating frames, so the default 10s waitForIdleTimeout stalls
+        // every findObject/wait call for 10s and masks in-place Compose updates.
+        Configurator.getInstance().waitForIdleTimeout = 200L
         val uiAutomation: UiAutomation = instrumentation.uiAutomation
         val pm = context.packageManager
         val packageName = context.packageName
-        val info = try {
-            pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -280,16 +296,22 @@ internal object MapsE2eHarness {
         context.startActivity(intent)
     }
 
-    fun launchViewIntent(context: Context, uri: String, clearTask: Boolean = true) {
-        val flags = if (clearTask) {
-            Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK
-        } else {
-            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-        }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
-            setPackage(context.packageName)
-            addFlags(flags)
-        }
+    fun launchViewIntent(
+        context: Context,
+        uri: String,
+        clearTask: Boolean = true,
+    ) {
+        val flags =
+            if (clearTask) {
+                Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK
+            } else {
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        val intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).apply {
+                setPackage(context.packageName)
+                addFlags(flags)
+            }
         context.startActivity(intent)
     }
 
@@ -395,7 +417,10 @@ internal object MapsE2eHarness {
         )
     }
 
-    fun openPlaceSheetViaSearch(device: UiDevice, query: String): UiObject2 {
+    fun openPlaceSheetViaSearch(
+        device: UiDevice,
+        query: String,
+    ): UiObject2 {
         openSearch(device)
         val field = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), NAV_TIMEOUT_MS)
         assertNotNull("search field never appeared", field)
@@ -404,9 +429,43 @@ internal object MapsE2eHarness {
         val row = waitResultRow(device, query, NAV_TIMEOUT_MS)
         assertNotNull("no offline POI result row appeared for $query", row)
         row!!.click()
-        val directions = device.wait(Until.findObject(By.text("Directions")), NAV_TIMEOUT_MS)
+        val directions = waitSettled(device, By.text("Directions"), NAV_TIMEOUT_MS)
         assertNotNull("PlaceSheet never opened for $query", directions)
         return directions!!
+    }
+
+    /**
+     * Waits until an object matching [selector] is visible and its bounds remain
+     * stationary across two consecutive polls, preventing clicks from missing
+     * mid-animation while a sheet slides or the IME animates.
+     */
+    fun waitSettled(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var lastBounds: android.graphics.Rect? = null
+        while (SystemClock.uptimeMillis() < deadline) {
+            val node = runCatching { device.findObject(selector) }.getOrNull()
+            if (node != null) {
+                val bounds = runCatching { node.visibleBounds }.getOrNull()
+                if (bounds != null && !bounds.isEmpty && bounds == lastBounds) {
+                    return node
+                }
+                lastBounds = bounds
+            } else {
+                lastBounds = null
+            }
+            SystemClock.sleep(POLL_MS)
+        }
+        return runCatching { device.findObject(selector) }.getOrNull()
+    }
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache() }
+        }
     }
 
     fun waitUntil(
@@ -416,15 +475,62 @@ internal object MapsE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
-    fun waitAnyText(device: UiDevice, vararg texts: String, timeoutMs: Long = NAV_TIMEOUT_MS): UiObject2? {
+    fun waitText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): UiObject2? {
+        var found: UiObject2? = null
+        waitUntil(timeoutMs = timeoutMs) {
+            found = runCatching { device.findObject(By.text(text)) }.getOrNull()
+            found != null
+        }
+        return found
+    }
+
+    fun waitGone(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): Boolean =
+        waitUntil(timeoutMs = timeoutMs) {
+            runCatching { device.findObject(selector) }.getOrNull() == null
+        }
+
+    fun clickText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ) {
+        val clicked =
+            waitUntil(timeoutMs = timeoutMs) {
+                val node = runCatching { device.findObject(By.text(text)) }.getOrNull() ?: return@waitUntil false
+                runCatching {
+                    node.click()
+                    true
+                }.getOrDefault(false)
+            }
+        if (!clicked) {
+            throw AssertionError("could not click '$text'")
+        }
+    }
+
+    fun waitAnyText(
+        device: UiDevice,
+        vararg texts: String,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 device.findObject(By.textContains(text))?.let { return it }
             }
@@ -434,11 +540,19 @@ internal object MapsE2eHarness {
     }
 
     /** First non-EditText node whose text contains [query]. */
-    fun waitResultRow(device: UiDevice, query: String, timeoutMs: Long = NAV_TIMEOUT_MS): UiObject2? {
+    fun waitResultRow(
+        device: UiDevice,
+        query: String,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            val rows = device.findObjects(By.textContains(query)).orEmpty()
-                .filter { it.className != EDIT_TEXT_CLASS }
+            clearAccessibilityCache()
+            val rows =
+                device
+                    .findObjects(By.textContains(query))
+                    .orEmpty()
+                    .filter { it.className != EDIT_TEXT_CLASS }
             if (rows.isNotEmpty()) return rows.first()
             SystemClock.sleep(POLL_MS)
         }
@@ -446,7 +560,11 @@ internal object MapsE2eHarness {
     }
 
     /** Scrolls vertically until [text] is visible, returning the matched node or null. */
-    fun scrollToText(device: UiDevice, text: String, maxSwipes: Int = 5): UiObject2? {
+    fun scrollToText(
+        device: UiDevice,
+        text: String,
+        maxSwipes: Int = 5,
+    ): UiObject2? {
         device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
         val cx = device.displayWidth / 2
         val startY = (device.displayHeight * 0.78f).toInt()
@@ -460,7 +578,11 @@ internal object MapsE2eHarness {
     }
 
     /** Scrolls back up until [text] is visible. */
-    fun scrollUpToText(device: UiDevice, text: String, maxSwipes: Int = 5): UiObject2? {
+    fun scrollUpToText(
+        device: UiDevice,
+        text: String,
+        maxSwipes: Int = 5,
+    ): UiObject2? {
         device.findObject(By.text(text))?.let { return it }
         val cx = device.displayWidth / 2
         val startY = (device.displayHeight * 0.28f).toInt()
@@ -474,10 +596,15 @@ internal object MapsE2eHarness {
     }
 
     /** The checkable row/switch vertically closest to [rowText]. */
-    fun switchNear(device: UiDevice, rowText: String, timeoutMs: Long = NAV_TIMEOUT_MS): UiObject2? {
-        val row = device.wait(Until.findObject(By.text(rowText)), timeoutMs)
-            ?: scrollToText(device, rowText)
-            ?: return null
+    fun switchNear(
+        device: UiDevice,
+        rowText: String,
+        timeoutMs: Long = NAV_TIMEOUT_MS,
+    ): UiObject2? {
+        val row =
+            device.wait(Until.findObject(By.text(rowText)), timeoutMs)
+                ?: scrollToText(device, rowText)
+                ?: return null
         if (row.isCheckable) return row
         val switches = device.findObjects(By.checkable(true)).orEmpty()
         return switches.minByOrNull { abs(it.visibleBounds.centerY() - row.visibleBounds.centerY()) }
@@ -488,12 +615,16 @@ internal object MapsE2eHarness {
         rowText: String,
         expected: Boolean,
         timeoutMs: Long = NAV_TIMEOUT_MS,
-    ): Boolean = waitUntil(timeoutMs = timeoutMs) {
-        val sw = switchNear(device, rowText, timeoutMs = POLL_MS)
-        sw != null && sw.isChecked == expected
-    }
+    ): Boolean =
+        waitUntil(timeoutMs = timeoutMs) {
+            val sw = switchNear(device, rowText, timeoutMs = POLL_MS)
+            sw != null && sw.isChecked == expected
+        }
 
-    fun clickSwitch(device: UiDevice, switchNode: UiObject2) {
+    fun clickSwitch(
+        device: UiDevice,
+        switchNode: UiObject2,
+    ) {
         val b = switchNode.visibleBounds
         device.click(b.centerX(), b.centerY())
         SystemClock.sleep(SETTLE_MS)
@@ -510,20 +641,25 @@ internal object MapsE2eHarness {
         belowY: Int = -1,
         timeoutMs: Long = NAV_TIMEOUT_MS,
     ) {
-        val found = waitUntil(timeoutMs = timeoutMs) {
-            val row = device.findObjects(By.text(rowText)).orEmpty()
-                .filter { it.visibleBounds.centerY() > belowY }
-                .minByOrNull { it.visibleBounds.top }
-                ?: return@waitUntil false
-            val icons = device.findObjects(By.desc(iconDesc)).orEmpty()
-            val target = icons.minByOrNull { abs(it.visibleBounds.centerY() - row.visibleBounds.centerY()) }
-                ?: return@waitUntil false
-            if (abs(target.visibleBounds.centerY() - row.visibleBounds.centerY()) > ROW_MATCH_TOLERANCE_PX) {
-                return@waitUntil false
+        val found =
+            waitUntil(timeoutMs = timeoutMs) {
+                val row =
+                    device
+                        .findObjects(By.text(rowText))
+                        .orEmpty()
+                        .filter { it.visibleBounds.centerY() > belowY }
+                        .minByOrNull { it.visibleBounds.top }
+                        ?: return@waitUntil false
+                val icons = device.findObjects(By.desc(iconDesc)).orEmpty()
+                val target =
+                    icons.minByOrNull { abs(it.visibleBounds.centerY() - row.visibleBounds.centerY()) }
+                        ?: return@waitUntil false
+                if (abs(target.visibleBounds.centerY() - row.visibleBounds.centerY()) > ROW_MATCH_TOLERANCE_PX) {
+                    return@waitUntil false
+                }
+                target.click()
+                true
             }
-            target.click()
-            true
-        }
         if (!found) {
             throw AssertionError("could not find '$iconDesc' icon on row '$rowText'")
         }

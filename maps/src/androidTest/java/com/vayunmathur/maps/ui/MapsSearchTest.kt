@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MapsSearchTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -41,10 +40,11 @@ class MapsSearchTest {
         val idle = device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("search sheet idle prompt never appeared", idle)
 
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("search field never appeared", field)
         field!!.click()
         field.setText(MapsE2eHarness.FIXTURE_CAFE_NAME)
@@ -67,10 +67,11 @@ class MapsSearchTest {
             "idle prompt never appeared",
             device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("search field missing", field)
         field!!.click()
         field.setText("a")
@@ -80,13 +81,18 @@ class MapsSearchTest {
             "idle prompt disappeared for 1-char query",
             device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val clearIcon = device.wait(Until.findObject(By.desc(MapsE2eHarness.CLEAR_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS)
+        val clearIcon =
+            MapsE2eHarness.waitSettled(
+                device,
+                By.desc(MapsE2eHarness.CLEAR_DESC),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("clear query icon never appeared", clearIcon)
         clearIcon!!.click()
 
         assertTrue(
             "clear icon did not disappear after clearing query",
-            device.wait(Until.gone(By.desc(MapsE2eHarness.CLEAR_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitGone(device, By.desc(MapsE2eHarness.CLEAR_DESC), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
         val back = device.wait(Until.findObject(By.desc(MapsE2eHarness.BACK_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("search back arrow never appeared", back)
@@ -105,7 +111,26 @@ class MapsSearchTest {
         MapsE2eHarness.openSearch(device)
 
         // Category chip inside SearchSheet runs the category search offline.
-        val restaurantsChip = device.wait(Until.findObject(By.text("Restaurants")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        // The browse map's own CategoryChips bar also renders "Restaurants" at
+        // the top of the screen above the sheet, so target the chip inside
+        // SearchSheet (below the search EditText).
+        val searchField =
+            MapsE2eHarness.waitSettled(
+                device,
+                By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
+        assertNotNull("search field missing", searchField)
+        val fieldBottom = searchField!!.visibleBounds.bottom
+        var restaurantsChip: androidx.test.uiautomator.UiObject2? = null
+        MapsE2eHarness.waitUntil {
+            restaurantsChip =
+                device
+                    .findObjects(By.text("Restaurants"))
+                    .orEmpty()
+                    .firstOrNull { it.visibleBounds.top >= fieldBottom }
+            restaurantsChip != null
+        }
         assertNotNull("Restaurants category chip missing in SearchSheet", restaurantsChip)
         restaurantsChip!!.click()
         assertNotNull(
@@ -114,12 +139,14 @@ class MapsSearchTest {
         )
 
         // Coordinate query resolves directly without needing any archive or POI index.
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("search field missing", field)
-        field!!.setText("37.7749, -122.4194")
+        field!!.click()
+        field.setText("37.7749, -122.4194")
         val coordRow = MapsE2eHarness.waitResultRow(device, "37.77490, -122.41940")
         assertNotNull("coordinate query did not resolve offline", coordRow)
 
@@ -127,7 +154,7 @@ class MapsSearchTest {
         field.setText("zzzznonexistentplace999")
         assertNotNull(
             "no-results empty state never appeared",
-            device.wait(Until.findObject(By.text(MapsE2eHarness.NO_RESULTS_TEXT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitText(device, MapsE2eHarness.NO_RESULTS_TEXT, MapsE2eHarness.NAV_TIMEOUT_MS),
         )
 
         // Picking the coordinate result opens its PlaceSheet.
@@ -171,10 +198,11 @@ class MapsSearchTest {
         )
 
         // Clear the query text so the Recent list returns, then tap Clear recents.
-        val clearQuery = device.wait(
-            Until.findObject(By.desc(MapsE2eHarness.CLEAR_DESC)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val clearQuery =
+            device.wait(
+                Until.findObject(By.desc(MapsE2eHarness.CLEAR_DESC)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("clear query icon missing", clearQuery)
         clearQuery!!.click()
         val clearRecents = device.wait(Until.findObject(By.text("Clear")), MapsE2eHarness.NAV_TIMEOUT_MS)
@@ -198,7 +226,7 @@ class MapsSearchTest {
 
         val chip = device.wait(Until.findObject(By.text("Coffee")), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("Coffee browse chip never appeared", chip)
-        val initialActive = chip!!.isSelected || chip.isChecked
+        val initialActive = isChipChecked(chip!!)
         assertFalse("Coffee chip should start unselected", initialActive)
 
         chip.click()
@@ -207,7 +235,7 @@ class MapsSearchTest {
             "Coffee chip did not become selected on tap",
             MapsE2eHarness.waitUntil {
                 val node = device.findObject(By.text("Coffee"))
-                node != null && (node.isSelected || node.isChecked)
+                node != null && isChipChecked(node)
             },
         )
 
@@ -217,9 +245,15 @@ class MapsSearchTest {
             "Coffee chip did not toggle back off on second tap",
             MapsE2eHarness.waitUntil {
                 val node = device.findObject(By.text("Coffee"))
-                node != null && !node.isSelected && !node.isChecked
+                node != null && !isChipChecked(node)
             },
         )
         assertEquals(packageName, device.currentPackageName)
+    }
+
+    /** Material3 FilterChip sets checked/selected on the chip container rather than its inner TextView. */
+    private fun isChipChecked(node: androidx.test.uiautomator.UiObject2): Boolean {
+        val parent = node.parent
+        return node.isSelected || node.isChecked || (parent != null && (parent.isSelected || parent.isChecked))
     }
 }

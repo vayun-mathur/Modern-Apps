@@ -233,6 +233,22 @@ fun List<com.vayunmathur.maps.Route>.sheetRoutes(): List<SheetRoute> =
     listOf(SheetRoute.Browse) + mapNotNull { it.toSheetRouteOrNull() }
 
 /**
+ * Keep only the topmost occurrence of each equal route key. Navigation 3 keys
+ * entry state by the route value itself, so two equal keys in one back stack
+ * crash `SaveableStateHolder` with a duplicate-key `IllegalArgumentException`.
+ */
+internal fun List<com.vayunmathur.maps.Route>.dedupeKeepLast(): List<com.vayunmathur.maps.Route> {
+    val seen = HashSet<com.vayunmathur.maps.Route>(size)
+    val reversedOut = ArrayList<com.vayunmathur.maps.Route>(size)
+    for (i in lastIndex downTo 0) {
+        val route = this[i]
+        if (seen.add(route)) reversedOut.add(route)
+    }
+    reversedOut.reverse()
+    return reversedOut
+}
+
+/**
  * Apply a sheet-stack mutation (the [SheetRoute] helpers above) to the
  * app back stack: the helpers run on a temporary stack seeded from the
  * current sheet segment, and the result replaces that segment in place.
@@ -247,7 +263,8 @@ fun NavBackStack<com.vayunmathur.maps.Route>.mutateSheetStack(
     if (firstSheet < 0) {
         val temp = NavBackStack<SheetRoute>(arrayOf(SheetRoute.Browse))
         temp.block()
-        temp.backStack.drop(1).forEach { add(it.toRoute()) }
+        val rebuilt = (entries + temp.backStack.drop(1).map { it.toRoute() }).dedupeKeepLast()
+        reset(*rebuilt.toTypedArray())
         return
     }
     var sheetCount = 0
@@ -261,9 +278,11 @@ fun NavBackStack<com.vayunmathur.maps.Route>.mutateSheetStack(
         .mapNotNull { it.toSheetRouteOrNull() }
         .forEach { temp.add(it) }
     temp.block()
-    val rebuilt = entries.subList(0, firstSheet) +
-        temp.backStack.drop(1).map { it.toRoute() } +
-        entries.subList(firstSheet + sheetCount, entries.size)
+    val rebuilt = (
+        entries.subList(0, firstSheet) +
+            temp.backStack.drop(1).map { it.toRoute() } +
+            entries.subList(firstSheet + sheetCount, entries.size)
+        ).dedupeKeepLast()
     reset(*rebuilt.toTypedArray())
 }
 
@@ -281,15 +300,25 @@ fun NavBackStack<com.vayunmathur.maps.Route>.resetSheetStack(vararg sheets: Shee
     ) {
         sheetCount++
     }
-    val rebuilt = entries.subList(0, firstSheet) +
-        sheets.map { it.toRoute() } +
-        entries.subList(firstSheet + sheetCount, entries.size)
+    val rebuilt = (
+        entries.subList(0, firstSheet) +
+            sheets.map { it.toRoute() } +
+            entries.subList(firstSheet + sheetCount, entries.size)
+        ).dedupeKeepLast()
     reset(*rebuilt.toTypedArray())
 }
 
-/** Push one sheet destination over the host (or over the current sheet). */
+/** Push one sheet destination over the host (or over the current sheet), avoiding duplicate keys. */
 fun NavBackStack<com.vayunmathur.maps.Route>.pushSheet(route: SheetRoute) {
-    if (route != SheetRoute.Browse) add(route.toRoute())
+    if (route == SheetRoute.Browse) return
+    val appRoute = route.toRoute()
+    if (backStack.lastOrNull() == appRoute) return
+    if (appRoute in backStack) {
+        val rebuilt = (backStack.filterNot { it == appRoute } + appRoute)
+        reset(*rebuilt.toTypedArray())
+    } else {
+        add(appRoute)
+    }
 }
 
 /** Pop the top sheet destination; never pops the host or a dialog over it. */

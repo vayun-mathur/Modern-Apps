@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MapsIntentLinkE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -235,7 +234,7 @@ class MapsIntentLinkE2eTest {
         )
         assertNotNull(
             "warm-start geo: intent did not update PlaceSheet to Coit Tower",
-            device.wait(Until.findObject(By.text("Coit Tower")), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitText(device, "Coit Tower", MapsE2eHarness.NAV_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -276,9 +275,10 @@ class MapsIntentLinkE2eTest {
         assertEquals(RouteService.TravelMode.BICYCLE, navBike.mode)
         assertEquals("Golden Gate", navBike.query)
 
-        val dirTransit = MapLinkParser.parse(
-            "https://www.google.com/maps/dir/?api=1&destination=Union+Station&travelmode=transit",
-        )
+        val dirTransit =
+            MapLinkParser.parse(
+                "https://www.google.com/maps/dir/?api=1&destination=Union+Station&travelmode=transit",
+            )
         assertNotNull(dirTransit)
         assertTrue(dirTransit!!.navigate)
         assertEquals(RouteService.TravelMode.TRANSIT, dirTransit.mode)

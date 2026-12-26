@@ -212,7 +212,7 @@ fun MapPage(
     val panelPlace = wide && searchRoute == null && selectedFeature != null
     fun openSearch(query: String? = null, waypointIndex: Int? = null) {
         val near = com.vayunmathur.maps.domain.searchBiasPoint(camera.visibleBoundsOrWorld(), userPosition)
-        if (!query.isNullOrBlank()) searchViewModel.setQuery(query, near.latitude, near.longitude)
+        if (!query.isNullOrBlank()) searchViewModel.setQuery(query, near.latitude, near.longitude) else searchViewModel.reset()
         backStack.pushSheet(SheetRoute.Search(waypointIndex, near.latitude, near.longitude))
     }
     val settingsAction = rememberSettingsAction(backStack)

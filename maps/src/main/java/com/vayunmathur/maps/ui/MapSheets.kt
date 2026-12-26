@@ -5,7 +5,6 @@ import com.vayunmathur.maps.data.SavedPlace
 import com.vayunmathur.maps.platform.PlacePanelActions
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -44,6 +43,9 @@ internal fun MapPageScope.MapSheets(
     // through MapWideHost before ever arriving here).
     val sheet = searchSheetState ?: return
     val placeSheet = sheetState ?: return
+    // FreeHeightBottomSheetScaffold handles WindowInsets.ime itself (both
+    // shrinking availablePx and lifting the sheet above the keys), so this
+    // host deliberately omits imePadding() to avoid double-subtracting the IME.
     FreeHeightBottomSheetScaffold({
         if (searchActions != null) {
             // Host slot for the Route.SearchSheet OverlayPage entry: in the
@@ -53,14 +55,7 @@ internal fun MapPageScope.MapSheets(
             SearchSheet(
                 searchState,
                 searchActions,
-                // Top breathing room only. IME padding lives on the scaffold
-                // root below, not here: this content is measured at a capped
-                // height (the sheet's current offset), so padding inside it
-                // shrinks the rows without lifting the sheet, and the keys
-                // would still cover the field. Padding the scaffold root
-                // shrinks the whole layout, which places the sheet above the
-                // keyboard. Keep this free of inset modifiers so the sheet
-                // is not double-counted once the scaffold lifts it.
+                // Top breathing room only; FreeHeightBottomSheetScaffold owns IME.
                 Modifier.padding(top = Spacing.sm),
                 onShowContactChooser = { addresses ->
                     backStack.add(
@@ -74,13 +69,7 @@ internal fun MapPageScope.MapSheets(
             }
         }
     },
-        // Ride above the keyboard: the field keeps focus while typing, and
-        // the activity is edge-to-edge (MaActivity.enableEdgeToEdge), which
-        // disables the manifest's adjustResize — the container does not
-        // shrink on its own, and the scaffold only reads the navigation and
-        // status bars as values. Without this the peek-0.35 search sheet
-        // sits under the keys, input included.
-        Modifier.imePadding(),
+        Modifier,
         sheet,
         // Roughly a third of the room the sheet has: enough to open on the field, the chips and
         // the first result or two, and no more. This is a floor as much as an opening height —
@@ -167,7 +156,13 @@ internal fun MapPageScope.MapSheets(
             // Coarse (counts/presence, not the lists) so progressive streaming
             // settles the key instead of resetting it on every partial. Wide
             // layout has no sheet (MapSidePanel) and needs no key.
-            contentKey = listOf(selectedFeature, selectedRouteType, poiSection, poiEnrichmentKey),
+            contentKey = listOf(
+                selectedFeature,
+                selectedRouteType,
+                route?.get(selectedRouteType)?.let { it::class },
+                poiSection,
+                poiEnrichmentKey,
+            ),
         ) { _ ->
             MapContentBox(Modifier.fillMaxSize())
         }

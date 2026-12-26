@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,12 +110,22 @@ class OverlayHostState {
         private set
 
     /**
-     * True while a host slot ([OverlayHostSlot]) is composed and able to
-     * render [content]. The overlay scene checks this to decide between
+     * True while at least one host slot ([OverlayHostSlot]) is composed and
+     * able to render [content]. The overlay scene checks this to decide between
      * publishing (slot present) and rendering its own bottom panel.
      */
-    var isHostAttached: Boolean by mutableStateOf(false)
-        internal set
+    private var hostAttachments by mutableIntStateOf(0)
+
+    val isHostAttached: Boolean
+        get() = hostAttachments > 0
+
+    internal fun attachHost() {
+        hostAttachments++
+    }
+
+    internal fun detachHost() {
+        if (hostAttachments > 0) hostAttachments--
+    }
 
     internal fun publish(newContent: @Composable () -> Unit) {
         content = newContent
@@ -157,8 +168,8 @@ fun OverlayHostSlot(fallback: @Composable () -> Unit) {
         return
     }
     DisposableEffect(state) {
-        state.isHostAttached = true
-        onDispose { state.isHostAttached = false }
+        state.attachHost()
+        onDispose { state.detachHost() }
     }
     val overlay = state.content
     if (overlay != null) overlay() else fallback()
@@ -268,21 +279,32 @@ private fun <T : Any> OverlaySceneContent(entries: List<NavEntry<T>>, entry: Nav
     val entryContent: @Composable () -> Unit = remember(entry) {
         @Composable { entry.Content() }
     }
+    // Only render the non-overlay host entries underneath. Earlier stacked
+    // OverlayPage entries (e.g. PlaceSheet parked beneath RoutePlanSheet) are
+    // panel content for OverlayHostSlot, not standalone screens: invoking them
+    // here would both paint raw panel UI over the host and duplicate the
+    // SaveableStateProvider key during the transition frame while hostState
+    // still holds the previous overlay before DisposableEffect swaps it.
+    //
+    // Always compose the host entries in one stable slot, never split across
+    // the isHostAttached if/else below: a host that mounts OverlayHostSlot
+    // conditionally once an overlay is on the stack (like MapPage's sheet)
+    // would otherwise flip isHostAttached false -> true, switch branches,
+    // dispose itself and its OverlayHostSlot, and ping-pong every frame.
+    val hostEntries = entries.filterNot { isOverlayMetadata(it.metadata) }
+    hostEntries.forEach { it.Content() }
     if (hostState != null && hostState.isHostAttached) {
-        // Host-slot mode: hand the content to the host's panel slot and
-        // render only the host entries here. Host and overlay belong to
-        // this one scene, so the entry content the slot invokes renders
-        // normally, inside chrome the host owns (sheet state included).
+        // Host-slot mode: hand the content to the host's panel slot. Host and
+        // overlay belong to this one scene, so the entry content the slot
+        // invokes renders normally, inside chrome the host owns.
         DisposableEffect(hostState, entryContent) {
             hostState.publish(entryContent)
             onDispose { hostState.clear(entryContent) }
         }
-        entries.forEach { it.Content() }
     } else {
         // Fallback mode: no host slot underneath, so the scene itself is
         // the panel — bottom-anchored, full-width, no scrim, host visible
         // above it. The entry is panel content and renders as-is.
-        entries.forEach { it.Content() }
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier

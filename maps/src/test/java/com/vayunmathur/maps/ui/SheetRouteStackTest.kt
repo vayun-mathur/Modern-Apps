@@ -97,4 +97,30 @@ class SheetRouteStackTest {
         stack.popSheet()
         assertTrue(stack.last() is SheetRoute.Departures)
     }
+
+    @Test
+    fun `mutateSheetStack and pushSheet never leave duplicate route keys on app back stack`() {
+        val cafe = place("Cafe")
+        val appStack = NavBackStack<com.vayunmathur.maps.Route>(arrayOf(com.vayunmathur.maps.Route.MapPage))
+
+        appStack.mutateSheetStack { selectFeature(cafe) }
+        appStack.mutateSheetStack { directionsTo(cafe) }
+        // Re-selecting the same place while a route plan is on top must not
+        // produce two equal PlaceSheet keys in Navigation 3's back stack.
+        appStack.mutateSheetStack { selectFeature(cafe) }
+
+        assertEquals(
+            appStack.backStack.distinct(),
+            appStack.backStack,
+            "app back stack must never contain duplicate Navigation 3 keys",
+        )
+        assertTrue(appStack.last() is com.vayunmathur.maps.Route.PlaceSheet)
+        assertTrue(appStack.backStack.sheetRoutes().parkedRoutePlan() != null)
+
+        // Repeated pushSheet of the same modal route is idempotent.
+        appStack.pushSheet(SheetRoute.Layers)
+        val sizeAfterFirstLayers = appStack.backStack.size
+        appStack.pushSheet(SheetRoute.Layers)
+        assertEquals(sizeAfterFirstLayers, appStack.backStack.size)
+    }
 }

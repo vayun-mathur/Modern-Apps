@@ -132,15 +132,18 @@ internal fun MapSheetEffects(
         }
     }
 
-    // While navigating the in-screen overlay is the primary UI, so the sheet stays down.
-    LaunchedEffect(isNavigating, wide) {
-        if (!wide) sheetState?.let { if (isNavigating) it.hide() }
-    }
-
-    // Nothing selected means the sheet has nothing to draw, and its peek height is fixed — so
-    // leaving it up would show a blank card rather than collapsing.
-    LaunchedEffect(selectedFeature, wide) {
-        if (!wide) sheetState?.let { if (selectedFeature == null) it.hide() }
+    // Nothing selected, navigating, or covered by search means the place sheet must hide;
+    // conversely, whenever a selection is active with nothing covering it, ensure the sheet
+    // is not stranded at zero (for example when a cold-start deep link's initial hide raced
+    // with pendingFocus).
+    LaunchedEffect(selectedFeature, isNavigating, searchRequest, wide) {
+        if (wide) return@LaunchedEffect
+        val sheet = sheetState ?: return@LaunchedEffect
+        if (selectedFeature == null || isNavigating || searchRequest != null) {
+            sheet.hide()
+        } else if (sheet.liftPx <= 0f) {
+            sheet.partialExpand()
+        }
     }
 
     // The two sheets take turns: search covers the place pane while it is up, and hands it back

@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MapsSavedPlacesTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -74,12 +73,12 @@ class MapsSavedPlacesTest {
             device.wait(Until.findObject(By.text("Golden Gate Bridge")), MapsE2eHarness.CONTENT_TIMEOUT_MS),
         )
 
-        val saveBtn = device.wait(Until.findObject(By.text("Save")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        val saveBtn = MapsE2eHarness.waitSettled(device, By.text("Save"), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("Save button missing on PlaceSheet", saveBtn)
         saveBtn!!.click()
         assertNotNull(
             "Save button did not flip to Saved",
-            device.wait(Until.findObject(By.text("Saved")), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitText(device, "Saved", MapsE2eHarness.NAV_TIMEOUT_MS),
         )
 
         // Verify the starred place is persisted on SavedPlacesPage.
@@ -100,12 +99,12 @@ class MapsSavedPlacesTest {
             device.wait(Until.findObject(By.text("Map theme")), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
         device.pressBack()
-        val savedBtn = device.wait(Until.findObject(By.text("Saved")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        val savedBtn = MapsE2eHarness.waitSettled(device, By.text("Saved"), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("Saved button missing on PlaceSheet after returning", savedBtn)
         savedBtn!!.click()
         assertNotNull(
             "Saved button did not flip back to Save on unstar",
-            device.wait(Until.findObject(By.text("Save")), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitText(device, "Save", MapsE2eHarness.NAV_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
     }
@@ -119,10 +118,11 @@ class MapsSavedPlacesTest {
         val newList = device.wait(Until.findObject(By.text("New list")), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("New list row missing", newList)
         newList!!.click()
-        val cancelField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val cancelField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("create-list dialog field never appeared", cancelField)
         cancelField!!.setText("CancelledList")
         val cancelBtn = device.wait(Until.findObject(By.text("Cancel")), MapsE2eHarness.NAV_TIMEOUT_MS)
@@ -136,10 +136,11 @@ class MapsSavedPlacesTest {
 
         // Confirm create-list dialog creates the list with "0 places".
         device.wait(Until.findObject(By.text("New list")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
-        val nameField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val nameField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("create-list dialog never reopened", nameField)
         nameField!!.setText(LIST_NAME)
         val createBtn = device.wait(Until.findObject(By.text("Create")), MapsE2eHarness.NAV_TIMEOUT_MS)
@@ -163,10 +164,14 @@ class MapsSavedPlacesTest {
         )
 
         device.pressBack()
+        assertNotNull(
+            "did not return to Settings",
+            device.wait(Until.findObject(By.text("Map theme")), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
         SystemClock.sleep(MapsE2eHarness.SETTLE_MS)
         val savedRow = MapsE2eHarness.scrollToText(device, "Saved places")
         assertNotNull("Saved places row missing in Settings", savedRow)
-        savedRow!!.click()
+        MapsE2eHarness.waitSettled(device, By.text("Saved places"), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Saved places did not reopen",
             device.wait(Until.findObject(By.text("Lists")), MapsE2eHarness.NAV_TIMEOUT_MS),
@@ -177,11 +182,12 @@ class MapsSavedPlacesTest {
 
     @Test
     fun savedPlaces_renamePlace_cancelThenConfirm_persists() {
-        val seedPlace = SavedPlace(
-            name = INITIAL_PLACE_NAME,
-            lat = MapsE2eHarness.FIXTURE_RESTAURANT_LAT,
-            lon = MapsE2eHarness.FIXTURE_RESTAURANT_LON,
-        )
+        val seedPlace =
+            SavedPlace(
+                name = INITIAL_PLACE_NAME,
+                lat = MapsE2eHarness.FIXTURE_RESTAURANT_LAT,
+                lon = MapsE2eHarness.FIXTURE_RESTAURANT_LON,
+            )
         MapsE2eHarness.launchOntoMap(
             device = device,
             instrumentation = instrumentation,
@@ -203,10 +209,11 @@ class MapsSavedPlacesTest {
             "Rename dialog title missing",
             device.wait(Until.findObject(By.text("Rename place")), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val cancelField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val cancelField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Rename dialog input missing", cancelField)
         cancelField!!.setText("ShouldNotApply")
         device.wait(Until.findObject(By.text("Cancel")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
@@ -222,10 +229,11 @@ class MapsSavedPlacesTest {
         // Open overflow -> Rename -> Confirm applies and persists.
         MapsE2eHarness.clickIconNearRow(device, INITIAL_PLACE_NAME, MapsE2eHarness.MORE_DESC)
         device.wait(Until.findObject(By.text("Rename")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
-        val editField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val editField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Rename dialog input missing on reopen", editField)
         editField!!.setText(RENAMED_PLACE_NAME)
         device.wait(Until.findObject(By.text("Rename")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
@@ -241,8 +249,13 @@ class MapsSavedPlacesTest {
 
         // Leave and return to confirm persistence.
         device.pressBack()
+        assertNotNull(
+            "did not return to Settings",
+            device.wait(Until.findObject(By.text("Map theme")), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
         SystemClock.sleep(MapsE2eHarness.SETTLE_MS)
-        MapsE2eHarness.scrollToText(device, "Saved places")!!.click()
+        assertNotNull("Saved places row missing in Settings", MapsE2eHarness.scrollToText(device, "Saved places"))
+        MapsE2eHarness.waitSettled(device, By.text("Saved places"), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
         assertNotNull(
             "renamed place did not persist after reopening Saved places",
             device.wait(Until.findObject(By.text(RENAMED_PLACE_NAME)), MapsE2eHarness.NAV_TIMEOUT_MS),
@@ -252,11 +265,12 @@ class MapsSavedPlacesTest {
 
     @Test
     fun savedPlaces_addToExistingAndNewList_removeMemberAndRemovePlace() {
-        val seedPlace = SavedPlace(
-            name = INITIAL_PLACE_NAME,
-            lat = MapsE2eHarness.FIXTURE_RESTAURANT_LAT,
-            lon = MapsE2eHarness.FIXTURE_RESTAURANT_LON,
-        )
+        val seedPlace =
+            SavedPlace(
+                name = INITIAL_PLACE_NAME,
+                lat = MapsE2eHarness.FIXTURE_RESTAURANT_LAT,
+                lon = MapsE2eHarness.FIXTURE_RESTAURANT_LON,
+            )
         MapsE2eHarness.launchOntoMap(
             device = device,
             instrumentation = instrumentation,
@@ -302,10 +316,11 @@ class MapsSavedPlacesTest {
         // Add the saved place to a brand-new list created inline inside AddSavedPlaceToListDialog.
         MapsE2eHarness.clickIconNearRow(device, INITIAL_PLACE_NAME, MapsE2eHarness.MORE_DESC)
         device.wait(Until.findObject(By.text("Add to list")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()
-        val inlineField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val inlineField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("inline new-list field missing", inlineField)
         inlineField!!.setText(INLINE_LIST_NAME)
         device.wait(Until.findObject(By.text("Create")), MapsE2eHarness.NAV_TIMEOUT_MS)!!.click()

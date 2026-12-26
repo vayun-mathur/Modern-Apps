@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -43,10 +42,11 @@ class ComprehensiveE2eTest {
             "search sheet idle prompt never appeared",
             device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("search field never appeared", field)
         field!!.click()
         field.setText(POI_QUERY)
@@ -68,10 +68,11 @@ class ComprehensiveE2eTest {
         val newList = device.wait(Until.findObject(By.text("New list")), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("new-list row never appeared", newList)
         newList!!.click()
-        val nameField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val nameField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("new-list dialog never opened", nameField)
         nameField!!.setText(LIST_NAME)
         val create = device.wait(Until.findObject(By.text("Create")), MapsE2eHarness.NAV_TIMEOUT_MS)

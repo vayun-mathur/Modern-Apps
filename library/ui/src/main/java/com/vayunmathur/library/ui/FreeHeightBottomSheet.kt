@@ -265,7 +265,12 @@ fun FreeHeightBottomSheetScaffold(
             if (sheetContentHeightPx > 0 || headerHeightPx > 0 ||
                 sheet.height > peekRegionPx + navBarPx
             ) {
-                sheet.place(0, height - sheet.height)
+                // Lift the sheet above a visible IME keyboard so its input field
+                // and status/result rows stay visible instead of sitting behind the
+                // keys (hosts must not apply Modifier.imePadding(), which would
+                // double-subtract WindowInsets.ime against freeHeightAvailablePx).
+                val bottomInset = if (imePx > navBarPx) imePx else 0
+                sheet.place(0, (height - sheet.height - bottomInset).coerceAtLeast(0))
             }
         }
     }

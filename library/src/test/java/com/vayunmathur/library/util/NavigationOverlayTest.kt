@@ -196,4 +196,98 @@ class NavigationOverlayTest {
         rule.onNodeWithText("PLAIN home").assertIsDisplayed()
     }
 
+    @Test fun stackedOverlaysDeliverTopOnlyAndPopWithoutDuplicateKeyCrash() {
+        var hostEntries = 0
+        var hostDisposes = 0
+        val stack = NavBackStack<NavKey>(arrayOf(Host()))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(backStack = stack) {
+                    entry<Host> {
+                        DisposableEffect(Unit) {
+                            hostEntries++
+                            onDispose { hostDisposes++ }
+                        }
+                        Column {
+                            Text("HOST-MAP")
+                            OverlayHostSlot { Text("BROWSE-FALLBACK") }
+                        }
+                    }
+                    entry<Panel>(metadata = OverlayPage()) { Text("PANEL-${it.id}") }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("BROWSE-FALLBACK").assertIsDisplayed()
+
+        // Push first overlay (e.g. PlaceSheet).
+        rule.runOnIdle { stack.add(Panel(1L)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("PANEL-1").assertIsDisplayed()
+
+        // Push second overlay on top of the first (e.g. RoutePlanSheet over PlaceSheet):
+        // must not invoke Panel(1L) twice or crash SaveableStateHolder.
+        rule.runOnIdle { stack.add(Panel(2L)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("PANEL-2").assertIsDisplayed()
+        assertEquals(
+            0,
+            rule.onAllNodesWithText("PANEL-1").fetchSemanticsNodes().size,
+            "covered overlay must not render beside the topmost overlay",
+        )
+        assertEquals(1, hostEntries, "host must compose once across stacked overlay pushes")
+        assertEquals(0, hostDisposes)
+
+        // Pop top overlay: returns cleanly to Panel(1L).
+        rule.runOnIdle { stack.pop() }
+        rule.waitForIdle()
+        rule.onNodeWithText("PANEL-1").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText("PANEL-2").fetchSemanticsNodes().size)
+        assertEquals(1, hostEntries)
+        assertEquals(0, hostDisposes)
+
+        // Pop remaining overlay: returns to browse fallback.
+        rule.runOnIdle { stack.pop() }
+        rule.waitForIdle()
+        rule.onNodeWithText("BROWSE-FALLBACK").assertIsDisplayed()
+        assertEquals(1, hostEntries)
+        assertEquals(0, hostDisposes)
+    }
+
+    @Test fun conditionalHostSlotDoesNotRecreateHostOnOverlayPush() {
+        var hostEntries = 0
+        var hostDisposes = 0
+        val stack = NavBackStack<NavKey>(arrayOf(Host()))
+        rule.setContent {
+            MaterialTheme {
+                MainNavigation(backStack = stack) {
+                    entry<Host> {
+                        DisposableEffect(Unit) {
+                            hostEntries++
+                            onDispose { hostDisposes++ }
+                        }
+                        Column {
+                            Text("HOST-MAP")
+                            // Mount OverlayHostSlot only once an overlay is on the stack
+                            // (matching MapSheets' conditional bottom sheet).
+                            if (stack.backStack.any { it is Panel }) {
+                                OverlayHostSlot { Text("SLOT-FALLBACK") }
+                            }
+                        }
+                    }
+                    entry<Panel>(metadata = OverlayPage()) { Text("COND-PANEL-${it.id}") }
+                }
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(1, hostEntries)
+
+        rule.runOnIdle { stack.add(Panel(42L)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("HOST-MAP").assertIsDisplayed()
+        rule.onNodeWithText("COND-PANEL-42").assertIsDisplayed()
+        assertEquals(1, hostEntries, "conditional OverlayHostSlot must not recreate host")
+        assertEquals(0, hostDisposes, "conditional OverlayHostSlot must not dispose host")
+    }
+
 }

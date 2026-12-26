@@ -12,7 +12,6 @@ import com.vayunmathur.maps.data.ParkingSpot
 import com.vayunmathur.maps.data.ParkingStore
 import com.vayunmathur.maps.domain.RouteService
 import com.vayunmathur.maps.platform.NavigationSessionManager
-import kotlin.time.Duration.Companion.minutes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Layers sheet, Parking sheet, Globe body selector, and Navigation overlay
@@ -28,7 +28,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MapsLayersParkingGlobeE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -85,12 +84,13 @@ class MapsLayersParkingGlobeE2eTest {
 
     @Test
     fun parkingSheet_openEditNoteDirectionsAndClear() {
-        val spot = ParkingSpot(
-            lat = MapsE2eHarness.FIXTURE_CAFE_LAT,
-            lon = MapsE2eHarness.FIXTURE_CAFE_LON,
-            timestamp = MapsE2eHarness.FIXED_PARKING_TIMESTAMP_MS,
-            note = null,
-        )
+        val spot =
+            ParkingSpot(
+                lat = MapsE2eHarness.FIXTURE_CAFE_LAT,
+                lon = MapsE2eHarness.FIXTURE_CAFE_LON,
+                timestamp = MapsE2eHarness.FIXED_PARKING_TIMESTAMP_MS,
+                note = null,
+            )
         MapsE2eHarness.launchOntoMap(
             device = device,
             instrumentation = instrumentation,
@@ -99,10 +99,11 @@ class MapsLayersParkingGlobeE2eTest {
         )
 
         // Tapping the Parking FAB with an active spot opens ParkingSheet.
-        val parkingFab = device.wait(
-            Until.findObject(By.desc(MapsE2eHarness.PARKING_DESC)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val parkingFab =
+            device.wait(
+                Until.findObject(By.desc(MapsE2eHarness.PARKING_DESC)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Parking FAB missing", parkingFab)
         parkingFab!!.click()
 
@@ -114,10 +115,11 @@ class MapsLayersParkingGlobeE2eTest {
             "Parked timestamp text missing",
             device.wait(Until.findObject(By.textContains("Parked ")), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val noteField = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val noteField =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("parking note field missing", noteField)
         noteField!!.click()
         noteField.setText(PARKING_NOTE)
@@ -246,29 +248,40 @@ class MapsLayersParkingGlobeE2eTest {
     fun navigationOverlay_activeSessionStartingAndStop_updatesMapChrome() {
         MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
 
-        val route = RouteService.Route(
-            duration = 5.minutes,
-            distanceMeters = 1_500.0,
-            polyline = listOf(
-                GeoPoint(MapsE2eHarness.FIXTURE_CAFE_LON, MapsE2eHarness.FIXTURE_CAFE_LAT),
-                GeoPoint(MapsE2eHarness.FIXTURE_RESTAURANT_LON, MapsE2eHarness.FIXTURE_RESTAURANT_LAT),
-            ),
-            step = listOf(
-                RouteService.Step(
-                    distanceMeters = 1_500.0,
-                    staticDuration = 5.minutes,
-                    polyline = listOf(
+        val route =
+            RouteService.Route(
+                duration = 5.minutes,
+                distanceMeters = 1_500.0,
+                polyline =
+                    listOf(
                         GeoPoint(MapsE2eHarness.FIXTURE_CAFE_LON, MapsE2eHarness.FIXTURE_CAFE_LAT),
                         GeoPoint(MapsE2eHarness.FIXTURE_RESTAURANT_LON, MapsE2eHarness.FIXTURE_RESTAURANT_LAT),
                     ),
-                    navInstruction = RouteService.API.NavInstruction(
-                        maneuver = RouteService.API.Maneuver.DEPART,
-                        instructions = "Head east toward Harbor Bistro",
+                step =
+                    listOf(
+                        RouteService.Step(
+                            distanceMeters = 1_500.0,
+                            staticDuration = 5.minutes,
+                            polyline =
+                                listOf(
+                                    GeoPoint(
+                                        MapsE2eHarness.FIXTURE_CAFE_LON,
+                                        MapsE2eHarness.FIXTURE_CAFE_LAT,
+                                    ),
+                                    GeoPoint(
+                                        MapsE2eHarness.FIXTURE_RESTAURANT_LON,
+                                        MapsE2eHarness.FIXTURE_RESTAURANT_LAT,
+                                    ),
+                                ),
+                            navInstruction =
+                                RouteService.API.NavInstruction(
+                                    maneuver = RouteService.API.Maneuver.DEPART,
+                                    instructions = "Head east toward Harbor Bistro",
+                                ),
+                            travelMode = RouteService.TravelMode.DRIVE,
+                        ),
                     ),
-                    travelMode = RouteService.TravelMode.DRIVE,
-                ),
-            ),
-        )
+            )
         NavigationSessionManager.init(targetContext)
         NavigationSessionManager.start(
             route = route,
@@ -304,16 +317,17 @@ class MapsLayersParkingGlobeE2eTest {
 
     private companion object {
         private const val PARKING_NOTE = "Level 3, Bay B12"
-        private val ALL_BODIES = listOf(
-            "Earth",
-            "Mercury",
-            "Venus",
-            "Mars",
-            "Jupiter",
-            "Saturn",
-            "Uranus",
-            "Neptune",
-            "Moon",
-        )
+        private val ALL_BODIES =
+            listOf(
+                "Earth",
+                "Mercury",
+                "Venus",
+                "Mars",
+                "Jupiter",
+                "Saturn",
+                "Uranus",
+                "Neptune",
+                "Moon",
+            )
     }
 }

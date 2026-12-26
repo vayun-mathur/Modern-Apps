@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -46,13 +45,14 @@ class FeatureGapE2eTest {
 
         // Switch through Walk, Bicycle, and Transit and assert an honest surface each time.
         for (modeLabel in listOf("Walk", "Bicycle", "Transit")) {
-            device.findObject(By.text(modeLabel))!!.click()
-            val surface = MapsE2eHarness.waitAnyText(
-                device,
-                "No route found",
-                "Finding route…",
-                "Start Navigation",
-            )
+            MapsE2eHarness.clickText(device, modeLabel)
+            val surface =
+                MapsE2eHarness.waitAnyText(
+                    device,
+                    "No route found",
+                    "Finding route…",
+                    "Start Navigation",
+                )
             assertNotNull("switching to $modeLabel showed no route surface or honest empty state", surface)
         }
 
@@ -60,10 +60,11 @@ class FeatureGapE2eTest {
         val originRow = device.wait(Until.findObject(By.text("Your location")), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("WaypointList missing Your location row", originRow)
         originRow!!.click()
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("waypoint edit did not open SearchSheet", field)
         field!!.setText(MapsE2eHarness.FIXTURE_RESTAURANT_NAME)
         val pickOrigin = MapsE2eHarness.waitResultRow(device, MapsE2eHarness.FIXTURE_RESTAURANT_NAME)
@@ -125,12 +126,12 @@ class FeatureGapE2eTest {
         MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
         MapsE2eHarness.openPlaceSheetViaSearch(device, POI_QUERY)
 
-        val save = device.wait(Until.findObject(By.text("Save")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        val save = MapsE2eHarness.waitSettled(device, By.text("Save"), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("PlaceSheet never showed Save", save)
         save!!.click()
         assertNotNull(
             "Save action did not flip to Saved",
-            device.wait(Until.findObject(By.text("Saved")), MapsE2eHarness.NAV_TIMEOUT_MS),
+            MapsE2eHarness.waitText(device, "Saved", MapsE2eHarness.NAV_TIMEOUT_MS),
         )
 
         MapsE2eHarness.openSavedPlaces(device)
@@ -143,10 +144,11 @@ class FeatureGapE2eTest {
         assertNotNull("saved-place menu never showed Add to list", addToList)
         addToList!!.click()
 
-        val field = device.wait(
-            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val field =
+            device.wait(
+                Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("add-to-list dialog never showed its new-list field", field)
         field!!.setText(LIST_NAME)
         val create = device.wait(Until.findObject(By.text("Create")), MapsE2eHarness.NAV_TIMEOUT_MS)
@@ -178,10 +180,11 @@ class FeatureGapE2eTest {
 
         // Opt-in (Google services ON): peg appears and dropping it offline reports unavailable honestly.
         MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext, googleServices = true)
-        val peg = device.wait(
-            Until.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val peg =
+            device.wait(
+                Until.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Street View peg never appeared with Google services enabled", peg)
         val start = peg!!.visibleBounds
         device.drag(
@@ -191,12 +194,13 @@ class FeatureGapE2eTest {
             device.displayHeight / 2,
             DRAG_STEPS,
         )
-        val honest = MapsE2eHarness.waitAnyText(
-            device,
-            "Street View is not available here",
-            "Loading…",
-            "Street View",
-        )
+        val honest =
+            MapsE2eHarness.waitAnyText(
+                device,
+                "Street View is not available here",
+                "Loading…",
+                "Street View",
+            )
         assertNotNull("dropping the Street View peg showed no unavailable or viewer state", honest)
         assertEquals(packageName, device.currentPackageName)
     }
@@ -209,13 +213,14 @@ class FeatureGapE2eTest {
         val departures = device.wait(Until.findObject(By.text("Departures")), MapsE2eHarness.SHORT_TIMEOUT_MS)
         if (departures != null) {
             departures.click()
-            val board = MapsE2eHarness.waitAnyText(
-                device,
-                "Departures",
-                "No upcoming departures",
-                "Departures unavailable",
-                "Loading departures…",
-            )
+            val board =
+                MapsE2eHarness.waitAnyText(
+                    device,
+                    "Departures",
+                    "No upcoming departures",
+                    "Departures unavailable",
+                    "Loading departures…",
+                )
             assertNotNull("Departures board showed no board or honest unavailable state", board)
         } else {
             // Non-station POIs omit the Departures row; PlaceSheet stays up honestly with Directions.

@@ -3,6 +3,7 @@ package com.vayunmathur.library.ui
 import androidx.compose.material3.SheetValue
 import androidx.compose.runtime.MonotonicFrameClock
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -127,6 +128,18 @@ class FreeHeightSheetStateTest {
         assertEquals(600f, state.offsetPx)
     }
 
+    @Test fun resetContentCapRevivesVisibleSheetShrunkBelowPeek() = scope.runTest {
+        val state = FreeHeightSheetState(SheetValue.PartiallyExpanded)
+        state.onMeasured(peek = 300f, expanded = 600f)
+        // Transient shorter content (e.g. "Finding route…") snaps the visible sheet down.
+        state.onContentHeight(contentHeight = 120f, offered = 300f, scope = this)
+        testScheduler.advanceUntilIdle()
+        assertEquals(120f, state.offsetPx)
+        // Taller replacement content resets the cap and restores the sheet to its peek.
+        animated { state.resetContentCap(peek = 300f) }
+        assertEquals(300f, state.offsetPx)
+    }
+
     @Test fun degenerateFirstMeasurementDoesNotLockSheetAtZero() = scope.runTest {
         // A first measurement can land before the window/insets are real
         // (available height still zero). That must not lock the sheet in:
@@ -138,6 +151,22 @@ class FreeHeightSheetStateTest {
         state.onMeasured(peek = 0f, expanded = 0f)
         state.onMeasured(peek = 100f, expanded = 600f)
         assertEquals(100f, state.offsetPx)
+    }
+
+    @Test fun degenerateFirstMeasurementForHiddenSheetWaitsForRealHeight() = scope.runTest {
+        // Cold-start deep link: Hidden sheet receives an initial exp=0 layout
+        // pass before insets settle. partialExpand() must wait for a real
+        // availablePx > 0 measurement instead of animating to peek=0.
+        val state = FreeHeightSheetState(SheetValue.Hidden)
+        state.onMeasured(peek = 400f, expanded = 0f)
+        assertEquals(false, state.isMeasured)
+        val expandJob = launch { animated { state.partialExpand() } }
+        testScheduler.advanceUntilIdle()
+        state.onMeasured(peek = 400f, expanded = 2000f)
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+        testScheduler.advanceUntilIdle()
+        expandJob.join()
+        assertEquals(400f, state.offsetPx)
     }
 
     @Test fun hiddenByHostIsNotRevivedByLaterMeasurement() = scope.runTest {

@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MapsSettingsTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -216,8 +215,11 @@ class MapsSettingsTest {
         MapsE2eHarness.scrollToText(device, "Reset")!!.click()
         val msg = device.wait(Until.findObject(By.text(RESET_CONFIRM_MSG)), MapsE2eHarness.NAV_TIMEOUT_MS)
         assertNotNull("Reset confirmation dialog did not reopen", msg)
-        val confirmReset = device.findObjects(By.text("Reset")).orEmpty()
-            .firstOrNull { it.visibleBounds.top > msg!!.visibleBounds.bottom }
+        val confirmReset =
+            device
+                .findObjects(By.text("Reset"))
+                .orEmpty()
+                .firstOrNull { it.visibleBounds.top > msg!!.visibleBounds.bottom }
         assertNotNull("Reset confirm button missing below dialog message", confirmReset)
         confirmReset!!.click()
         assertTrue(

@@ -19,7 +19,9 @@ import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.SettingsSwitchRow
+import com.vayunmathur.library.ui.SheetValue
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberBottomSheetState
 import com.vayunmathur.maps.R
 
 /**
@@ -48,7 +50,13 @@ fun LayersSheet(
     showSatellite: Boolean = SatelliteSource.available,
     safetyAvailable: Boolean = SafetyLayersSource.available,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Omit PartiallyExpanded so a single Back press dismisses the sheet
+    // instead of collapsing to a coincident anchor on short sheets (see DeparturesSheet).
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxWidth()

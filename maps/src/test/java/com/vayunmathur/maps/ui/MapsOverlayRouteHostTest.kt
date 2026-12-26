@@ -160,4 +160,91 @@ class MapsOverlayRouteHostTest {
         assertEquals(0, mapDisposes, "map slot must not dispose across the overlay pop")
         assertSame(sheetBefore, capturedSheetState)
     }
+
+    @Test
+    fun routePlanOverPlaceSheetDoesNotCrashWithDuplicatePlaceSheetKey() {
+        var mapEntries = 0
+        var mapDisposes = 0
+        var backStack: NavBackStack<Route>? = null
+
+        rule.setContent {
+            val stack = rememberNavBackStack<Route>(Route.MapPage)
+            backStack = stack
+            val sheetState = rememberFreeHeightSheetState()
+            DynamicTheme {
+                MainNavigation(backStack = stack) {
+                    entry<Route.MapPage> {
+                        FreeHeightBottomSheetScaffold(
+                            state = sheetState,
+                            sheetPeekHeight = 200.dp,
+                            sheetContent = {
+                                OverlayHostSlot {
+                                    Text("BROWSE-PANEL")
+                                }
+                            },
+                        ) { _ ->
+                            Box(Modifier.fillMaxSize()) {
+                                DisposableEffect(Unit) {
+                                    mapEntries++
+                                    onDispose { mapDisposes++ }
+                                }
+                                Text("MAP-HOST")
+                            }
+                        }
+                    }
+                    entry<Route.PlaceSheet>(metadata = OverlayPage()) { route ->
+                        val label = (route.feature as? SpecificFeature.RoutableFeature)?.name ?: "unknown"
+                        Text("PLACE:$label")
+                    }
+                    entry<Route.RoutePlanSheet>(metadata = OverlayPage()) { route ->
+                        Text("ROUTE:${route.mode}:${route.waypoints.size}")
+                    }
+                    entry<Route.SearchSheet>(metadata = OverlayPage()) { route ->
+                        Text("SEARCH:${route.waypointIndex}")
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+
+        // Open PlaceSheet via sheet-stack mutation.
+        rule.runOnIdle { backStack!!.mutateSheetStack { selectFeature(ferryBuilding) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("PLACE:Ferry Building").assertIsDisplayed()
+
+        // Directions pushes RoutePlanSheet over PlaceSheet — regression for the
+        // duplicate SaveableStateProvider key crash on PlaceSheet.
+        rule.runOnIdle { backStack!!.mutateSheetStack { directionsTo(ferryBuilding) } }
+        rule.waitForIdle()
+        rule.onNodeWithText("ROUTE:DRIVE:2").assertIsDisplayed()
+        assertEquals(0, rule.onAllNodesWithText("PLACE:Ferry Building").fetchSemanticsNodes().size)
+
+        // Switch travel mode in place, then push SearchSheet for waypoint 0.
+        rule.runOnIdle {
+            backStack!!.setTopSheet(
+                SheetRoute.RoutePlan(listOf(null, ferryBuilding), RouteService.TravelMode.TRANSIT),
+            )
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("ROUTE:TRANSIT:2").assertIsDisplayed()
+
+        rule.runOnIdle { backStack!!.pushSheet(SheetRoute.Search(waypointIndex = 0)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("SEARCH:0").assertIsDisplayed()
+
+        // Pop SearchSheet -> RoutePlanSheet -> PlaceSheet -> MapPage cleanly.
+        rule.runOnIdle { backStack!!.pop() }
+        rule.waitForIdle()
+        rule.onNodeWithText("ROUTE:TRANSIT:2").assertIsDisplayed()
+
+        rule.runOnIdle { backStack!!.pop() }
+        rule.waitForIdle()
+        rule.onNodeWithText("PLACE:Ferry Building").assertIsDisplayed()
+
+        rule.runOnIdle { backStack!!.pop() }
+        rule.waitForIdle()
+        rule.onNodeWithText("BROWSE-PANEL").assertIsDisplayed()
+        assertEquals(1, mapEntries)
+        assertEquals(0, mapDisposes)
+    }
 }

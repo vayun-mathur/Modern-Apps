@@ -26,7 +26,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val device get() = UiDevice.getInstance(instrumentation)
     private val targetContext get() = instrumentation.targetContext
@@ -67,12 +66,13 @@ class FullE2eTest {
                 MapsE2eHarness.NAV_TIMEOUT_MS,
             ),
         )
-        val status = MapsE2eHarness.waitAnyText(
-            device,
-            "Downloading",
-            "Download failed.",
-            timeoutMs = MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val status =
+            MapsE2eHarness.waitAnyText(
+                device,
+                "Downloading",
+                "Download failed.",
+                timeoutMs = MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("download gate showed neither progress nor failure status", status)
         assertNull(
             "map search pill must stay gated while archive is absent",
@@ -134,10 +134,11 @@ class FullE2eTest {
             "Google consent message missing",
             device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_MESSAGE)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val keepOffline = device.wait(
-            Until.findObject(By.text(MapsE2eHarness.CONSENT_KEEP_OFFLINE)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val keepOffline =
+            device.wait(
+                Until.findObject(By.text(MapsE2eHarness.CONSENT_KEEP_OFFLINE)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Keep offline button missing", keepOffline)
         keepOffline!!.click()
 
@@ -196,10 +197,11 @@ class FullE2eTest {
             "Google consent dialog never appeared on first launch",
             device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
-        val enable = device.wait(
-            Until.findObject(By.text(MapsE2eHarness.CONSENT_ENABLE)),
-            MapsE2eHarness.NAV_TIMEOUT_MS,
-        )
+        val enable =
+            device.wait(
+                Until.findObject(By.text(MapsE2eHarness.CONSENT_ENABLE)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            )
         assertNotNull("Enable button missing", enable)
         enable!!.click()
 

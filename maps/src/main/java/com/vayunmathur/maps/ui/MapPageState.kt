@@ -81,7 +81,7 @@ internal fun rememberMapPageState(
     // the route back (setLast), and routes plans that mode first.
     val activeRoutePlan = sheetRoutes.routePlan()
     val selectedRouteType = activeRoutePlan?.mode ?: RouteService.TravelMode.DRIVE
-    val routesByMode by viewModel.routes.collectAsState(null)
+    val routesByMode by viewModel.routes.collectAsState()
     val alternatives by viewModel.alternatives.collectAsState()
     val route = remember(routesByMode, selectedAlternative, activeRoutePlan) {
         val base = routesByMode ?: return@remember null
