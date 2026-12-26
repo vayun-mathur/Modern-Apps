@@ -9,7 +9,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.vayunmathur.games.hub.data.entities.ActivityEventEntity
 import java.io.IOException
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -22,10 +24,9 @@ import org.junit.runner.RunWith
  *
  * Honest-only notes: Play on TV discovery depends on LAN mDNS, so this test
  * asserts only the screen chrome (its title and the looking/rescan state),
- * never that a TV is found, paired, or joined. The Activity feed and the
- * profile stats depend on games reporting over :sdk:games IPC, so on a clean
- * install this asserts the stable empty state and section labels rather than
- * inventing activity rows or XP numbers.
+ * never that a TV is found, paired, or joined. The Activity feed test seeds
+ * one deterministic event in Room (cleared in `finally`) so Dashboard's
+ * "Recent activity -> See all" section is actually rendered and navigable.
  *
  * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
  * hidden InputManager APIs that no longer exist on current releases, so every
@@ -36,23 +37,34 @@ import org.junit.runner.RunWith
 class FeatureGapE2eTest {
 
     @Test
-    fun activity_fromDashboard_seeAll_showsFeedChrome() {
-        val device = launch()
+    fun activity_fromDashboard_seeAll_showsFeedChrome() = runBlocking {
+        HubE2eHarness.clearAllHubData()
+        try {
+            HubE2eHarness.repository.activity.upsertActivity(
+                ActivityEventEntity(
+                    timestamp = HubE2eHarness.FIXED_PAST_TS,
+                    type = ActivityEventEntity.TYPE_GAME_REGISTERED,
+                    gameId = "chess",
+                    title = SEEDED_ACTIVITY_TITLE,
+                ),
+            )
+            val device = launch()
 
-        // Dashboard -> "See all" beside the Recent activity section pushes
-        // MainRoute.Activity (ActivityFeedScreen, title "Activity").
-        scrollUntilVisible(device, SEE_ALL_LABEL)
-        clickText(device, SEE_ALL_LABEL)
-        waitText(device, ACTIVITY_TITLE)
-        assertNotNull(
-            "activity feed showed neither its empty state nor any row state",
-            device.wait(Until.findObject(By.text(EMPTY_ACTIVITY_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        assertEquals(packageName(), device.currentPackageName)
+            // Dashboard -> "See all" beside the Recent activity section pushes
+            // MainRoute.Activity (ActivityFeedScreen, title "Activity").
+            scrollUntilVisible(device, SEE_ALL_LABEL)
+            clickText(device, SEE_ALL_LABEL)
+            waitText(device, ACTIVITY_TITLE)
+            waitText(device, SEEDED_ACTIVITY_TITLE)
+            assertEquals(packageName(), device.currentPackageName)
+        } finally {
+            HubE2eHarness.clearAllHubData()
+        }
     }
 
     @Test
-    fun profile_tab_showsPlayerAndStats() {
+    fun profile_tab_showsPlayerAndStats() = runBlocking {
+        HubE2eHarness.clearAllHubData()
         val device = launch()
 
         clickText(device, PROFILE_TAB_LABEL)
@@ -173,7 +185,7 @@ class FeatureGapE2eTest {
         private const val GAMES_TAB_LABEL = "Games"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
         private const val ACTIVITY_TITLE = "Activity"
-        private const val EMPTY_ACTIVITY_LABEL = "No activity yet"
+        private const val SEEDED_ACTIVITY_TITLE = "Registered Chess"
         private const val SEE_ALL_LABEL = "See all"
         private const val PROFILE_TAB_LABEL = "Profile"
         private const val PLAYER_LABEL = "Player"
