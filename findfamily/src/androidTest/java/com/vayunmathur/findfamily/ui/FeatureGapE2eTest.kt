@@ -80,6 +80,7 @@ class FeatureGapE2eTest {
             harness.openAddMenuItem("Location")
             harness.waitText("Name")
             harness.fillField(0, SEEDED_PLACE_UI)
+            harness.scrollToText("OK")
             harness.clickText("OK")
 
             harness.scrollToText(FindFamilyE2eHarness.SAVED_PLACES_HEADER)
@@ -136,7 +137,10 @@ class FeatureGapE2eTest {
 
             // Empty title disables Create Temporary Link.
             val createBtn = harness.waitText("Create Temporary Link")
-            assertFalse("Create Temporary Link must be disabled for an empty title", createBtn.isEnabled)
+            assertFalse(
+                "Create Temporary Link must be disabled for an empty title",
+                harness.isControlEnabled(createBtn),
+            )
 
             // Open expiry timer dropdown ("15 minutes" default) and select "1 hour".
             harness.clickText("15 minutes")

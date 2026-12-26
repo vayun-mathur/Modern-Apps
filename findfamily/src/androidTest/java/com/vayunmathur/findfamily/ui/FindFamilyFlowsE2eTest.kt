@@ -55,14 +55,20 @@ class FindFamilyFlowsE2eTest {
             // 1. Open create waypoint sheet: blank name shows validation error and disables OK.
             harness.openAddMenuItem("Location")
             harness.waitText("Name cannot be blank")
-            val disabledOk = harness.waitText("OK")
-            assertFalse("OK must be disabled when waypoint name is blank", disabledOk.isEnabled)
+            val disabledOk = harness.scrollToText("OK")
+            assertFalse(
+                "OK must be disabled when waypoint name is blank",
+                harness.isControlEnabled(disabledOk),
+            )
 
             // Invalid non-numeric radius shows range validation error.
             harness.fillField(0, PLACE_INITIAL)
             harness.fillField(1, "invalid")
             harness.waitText("Range must be a number")
-            assertFalse("OK must be disabled when radius is invalid", harness.waitText("OK").isEnabled)
+            assertFalse(
+                "OK must be disabled when radius is invalid",
+                harness.isControlEnabled(harness.scrollToText("OK")),
+            )
 
             // Cancel discards without persisting.
             harness.clickText("Cancel")
@@ -77,6 +83,7 @@ class FindFamilyFlowsE2eTest {
             harness.openAddMenuItem("Location")
             harness.fillField(0, PLACE_INITIAL)
             harness.fillField(1, "150")
+            harness.scrollToText("OK")
             harness.clickText("OK")
 
             harness.scrollToText(FindFamilyE2eHarness.SAVED_PLACES_HEADER)
@@ -94,9 +101,10 @@ class FindFamilyFlowsE2eTest {
 
             // 3. Tap waypoint card to edit name and radius.
             harness.clickText(PLACE_INITIAL)
-            harness.waitText("Delete saved place")
+            harness.scrollToText("Delete saved place")
             harness.fillField(0, PLACE_EDITED)
             harness.fillField(1, "250")
+            harness.scrollToText("OK")
             harness.clickText("OK")
 
             harness.scrollToText(PLACE_EDITED)
@@ -113,6 +121,7 @@ class FindFamilyFlowsE2eTest {
 
             // 4. Tap edited waypoint and delete via "Delete saved place".
             harness.clickText(PLACE_EDITED)
+            harness.scrollToText("Delete saved place")
             harness.clickText("Delete saved place")
 
             assertTrue(
@@ -195,7 +204,10 @@ class FindFamilyFlowsE2eTest {
             harness.waitText("Wait extra")
 
             // Watch button starts disabled before date + time are chosen.
-            assertFalse("Watch must be disabled without date and time", harness.waitText("Watch").isEnabled)
+            assertFalse(
+                "Watch must be disabled without date and time",
+                harness.isControlEnabled(harness.waitText("Watch")),
+            )
 
             // Expected place dropdown lists Anywhere + seeded waypoint.
             harness.clickText("Anywhere")
@@ -267,7 +279,10 @@ class FindFamilyFlowsE2eTest {
             harness.waitText("Add Person")
             harness.waitText("Contact's Name")
             val acceptBtn = harness.waitText("Accept Location Request")
-            assertFalse("Accept Location Request must be disabled before picking a contact", acceptBtn.isEnabled)
+            assertFalse(
+                "Accept Location Request must be disabled before picking a contact",
+                harness.isControlEnabled(acceptBtn),
+            )
             harness.device.pressBack()
 
             // 2. Temporary Links section shows both active ("Expires ...") and expired ("Expired ...") cards.

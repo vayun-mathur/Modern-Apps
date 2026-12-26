@@ -5,9 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
+import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -24,6 +28,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import java.io.IOException
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
@@ -97,6 +103,7 @@ internal class FindFamilyE2eHarness {
     fun dismissStartupOverlaysIfPresent() {
         val deadline = SystemClock.uptimeMillis() + 6_000L
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.text(MISSING_FEATURES_TITLE)) != null) {
                 clickTextIfPresent("OK", SHORT_TIMEOUT_MS)
                 continue
@@ -123,6 +130,7 @@ internal class FindFamilyE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.text(MISSING_FEATURES_TITLE)) != null) {
                 clickTextIfPresent("OK", SHORT_TIMEOUT_MS)
                 continue
@@ -153,11 +161,65 @@ internal class FindFamilyE2eHarness {
         clickText(item)
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    fun waitFind(
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    /**
+     * Checks enabled state on [node] and its clickable ancestor container because
+     * Material3 Button/IconButton puts `enabled = false` on the outer clickable node.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var current: UiObject2? = node ?: return false
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        return true
+    }
+
+    fun isImeVisible(): Boolean =
+        instrumentation.uiAutomation.windows.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }
+
+    fun dismissImeIfOpen() {
+        if (isImeVisible()) {
+            device.pressBack()
+            SystemClock.sleep(300L)
+        }
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitFind(By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -166,7 +228,7 @@ internal class FindFamilyE2eHarness {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = waitFind(By.textContains(substring), timeoutMs)
         assertNotNull("never appeared (contains): $substring", obj)
         return obj!!
     }
@@ -175,7 +237,7 @@ internal class FindFamilyE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitFind(By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
     }
@@ -186,6 +248,7 @@ internal class FindFamilyE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -199,11 +262,7 @@ internal class FindFamilyE2eHarness {
         timeoutMs: Long = TIMEOUT_MS,
     ) {
         val obj = waitText(text, timeoutMs)
-        val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-                SHORT_TIMEOUT_MS,
-            )
+        val clickable = waitFind(By.clickable(true).hasDescendant(By.text(text)), SHORT_TIMEOUT_MS)
         if (clickable != null) {
             clickable.click()
         } else {
@@ -219,10 +278,7 @@ internal class FindFamilyE2eHarness {
     ) {
         val obj = waitDesc(desc, timeoutMs)
         val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
-                SHORT_TIMEOUT_MS,
-            )
+            waitFind(By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc)), SHORT_TIMEOUT_MS)
         if (clickable != null) {
             clickable.click()
         } else {
@@ -235,7 +291,7 @@ internal class FindFamilyE2eHarness {
         text: String,
         waitMs: Long = SHORT_TIMEOUT_MS,
     ): Boolean {
-        val obj = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
+        val obj = waitFind(By.text(text), waitMs) ?: return false
         val b = obj.visibleBounds
         device.click(b.centerX(), b.centerY())
         SystemClock.sleep(SETTLE_MS)
@@ -246,7 +302,7 @@ internal class FindFamilyE2eHarness {
         desc: String,
         waitMs: Long = SHORT_TIMEOUT_MS,
     ): Boolean {
-        val obj = device.wait(Until.findObject(By.desc(desc)), waitMs) ?: return false
+        val obj = waitFind(By.pkg(packageName).desc(desc), waitMs) ?: return false
         obj.click()
         SystemClock.sleep(SETTLE_MS)
         return true
@@ -256,12 +312,14 @@ internal class FindFamilyE2eHarness {
         index: Int,
         value: String,
     ) {
+        clearAccessibilityCache()
         val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
         assertNotNull("no edit fields", fields)
         assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
         fields[index].click()
         fields[index].text = value
         SystemClock.sleep(350L)
+        dismissImeIfOpen()
     }
 
     fun swipeSheetUp() {
@@ -270,18 +328,20 @@ internal class FindFamilyE2eHarness {
             (device.displayHeight * 0.85).toInt(),
             device.displayWidth / 2,
             (device.displayHeight * 0.30).toInt(),
-            18,
+            24,
         )
-        SystemClock.sleep(400L)
+        SystemClock.sleep(450L)
     }
 
     fun scrollToText(
         text: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(By.text(text))?.let { return it }
         repeat(maxSwipes) {
             swipeSheetUp()
+            clearAccessibilityCache()
             device.findObject(By.text(text))?.let { return it }
         }
         return waitText(text, SHORT_TIMEOUT_MS)
@@ -291,9 +351,11 @@ internal class FindFamilyE2eHarness {
         substring: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(By.textContains(substring))?.let { return it }
         repeat(maxSwipes) {
             swipeSheetUp()
+            clearAccessibilityCache()
             device.findObject(By.textContains(substring))?.let { return it }
         }
         return waitTextContains(substring, SHORT_TIMEOUT_MS)
@@ -305,10 +367,22 @@ internal class FindFamilyE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (predicate()) return true
+            clearAccessibilityCache()
+            val ok =
+                try {
+                    predicate()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (ok) return true
             SystemClock.sleep(POLL_MS)
         }
-        return predicate()
+        clearAccessibilityCache()
+        return try {
+            predicate()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     suspend fun seedUser(
@@ -336,7 +410,8 @@ internal class FindFamilyE2eHarness {
         battery: Float = 85f,
         speed: Float = 0f,
         source: LocationSource = LocationSource.LIVE,
-        timestamp: Instant = FIXED_EPOCH_INSTANT,
+        // FIXTURE RELATIVE-TIME EXCEPTION: FindFamilyViewModel trims LocationValue rows older than 7 days against Clock.System.now() on startup
+        timestamp: Instant = Clock.System.now() - 5.minutes,
         reportedAt: Instant = timestamp,
     ): Long =
         repository.upsertLocation(

@@ -65,7 +65,10 @@ class ComprehensiveE2eTest {
             harness.waitText("Add Person")
             harness.waitText("Contact's Name")
             val requestBtn = harness.waitText("Request Location")
-            assertFalse("Request Location must be disabled until a contact name is picked", requestBtn.isEnabled)
+            assertFalse(
+                "Request Location must be disabled until a contact name is picked",
+                harness.isControlEnabled(requestBtn),
+            )
             harness.device.pressBack()
 
             assertEquals(
