@@ -1,117 +1,64 @@
 package com.vayunmathur.code.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
- * Code browse journey: grants all-files access, launches past the gate, and
- * asserts the editor empty state is showing.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Code browse and external-intent entry journeys: verifies all-files permission grant clears
+ * `AppPermissionsGate`, `Route.Loading` resolves cleanly to `Route.Editor`, and `ACTION_VIEW`
+ * file intents open directly into a tab.
  */
 @RunWith(AndroidJUnit4::class)
 class CodeBrowseTest {
+    private lateinit var harness: CodeE2eHarness
+
+    @Before
+    fun setUp() {
+        harness = CodeE2eHarness()
+        harness.resetState()
+    }
+
+    @After
+    fun tearDown() {
+        harness.cleanup()
+    }
 
     @Test
-    fun launch_grantsAllFiles_showsEditor() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_grantsAllFiles_showsEditorEmptyStateAndChrome() {
+        harness.launch(expectedReadyText = "No file open")
 
-        grantAllRequestedPermissions(
-            instrumentation.uiAutomation,
-            targetContext.packageManager,
-            packageName
-        )
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // empty editor state is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "editor never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EMPTY_EDITOR_TEXT)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "folder entry never appeared; the editor did not load",
-            device.wait(Until.findObject(By.text(OPEN_FOLDER_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        harness.waitText("Open a folder or file.")
+        harness.waitText("Open folder")
+        harness.waitText("Open file")
+        harness.waitDesc("Menu")
+        harness.waitDesc("Search")
+        harness.waitDesc("Settings")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
+    @Test
+    fun launch_externalViewIntent_opensFileInEditorTab() {
+        val dir =
+            harness.seedWorkspace(
+                files = mapOf("External.kt" to "fun externalEntry() = 42\n"),
+                openFolderInPrefs = false,
+            )
+        val externalFile = File(dir, "External.kt")
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val EMPTY_EDITOR_TEXT = "No file open"
-        private const val OPEN_FOLDER_LABEL = "Open folder"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+        harness.launchViewIntent(externalFile, expectedReadyText = "External.kt")
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Code has no launcher permission dialog for all-files access (settings
-         * page only), so MANAGE_EXTERNAL_STORAGE is flipped the same way.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+        val editor = harness.editorField()
+        assertTrue(
+            "expected external file content in editor, got '${editor.text}'",
+            editor.text.orEmpty().contains("externalEntry"),
         )
+        harness.waitText("Kotlin")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 }
