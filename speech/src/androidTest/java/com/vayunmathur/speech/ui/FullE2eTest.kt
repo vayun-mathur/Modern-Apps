@@ -1,112 +1,90 @@
 package com.vayunmathur.speech.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto the speech setup.
+ * Cold-launch and permission-gate E2E tests for `:speech`.
  *
- * Speech gates first launch on RECORD_AUDIO through the shared AppPermissionsGate. The
- * grant pass discovers permissions from the manifest at runtime and issues
- * headless `pm grant`s, so the gate clears without touching system UI.
- *
- * Past the gate the setup screen paints the recognizer step, so the voice-input
- * settings button is the stable first-paint marker.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Speech gates first launch on `RECORD_AUDIO` through [com.vayunmathur.library.ui.AppPermissionsGate]
+ * and ships both Whisper and Supertonic models in-APK (no download gate). When `RECORD_AUDIO` is
+ * ungranted at test entry (fresh install without `-g`), the gate test verifies the blocking wall
+ * and live transition upon `pm grant`; it never issues `pm revoke` against the instrumented
+ * package because Android kills the target UID on runtime permission revocation.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
 
     @Test
     fun launch_grantsPermissions_showsSetup() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = SpeechE2eHarness.device()
+        SpeechE2eHarness.launchFresh(device, grantPermissions = true)
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // speech setup recognizer step is showing.
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(SpeechE2eHarness.PERMISSION_GATE_TITLE)),
+                SpeechE2eHarness.GATE_TIMEOUT_MS,
+            ),
         )
         assertNotNull(
             "speech setup never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SETUP_MARKER)), CONTENT_TIMEOUT_MS),
+            SpeechE2eHarness.findOrScrollText(device, SpeechE2eHarness.OPEN_VOICE_INPUT_SETTINGS),
         )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        SpeechE2eHarness.assertNoText(
+            device,
+            SpeechE2eHarness.BROKEN_INSTALL_TITLE,
+            message = "bundled models are present; broken-install warning must not appear",
+        )
+        assertEquals(SpeechE2eHarness.pkg(), device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
+    @Test
+    fun micPermissionGate_blocksWhenDenied_andClearsWhenGranted() {
+        val device = SpeechE2eHarness.device()
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SETUP_MARKER = "Open voice input settings"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+        if (!SpeechE2eHarness.hasRecordAudioPermission()) {
+            // Fresh install without `-g`: assert the blocking AppPermissionsGate wall first.
+            SpeechE2eHarness.launchFresh(device, grantPermissions = false)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.PERMISSION_GATE_TITLE)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.PERMISSION_MICROPHONE_NAME)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.PERMISSION_MICROPHONE_PURPOSE)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.PERMISSION_GRANT_BUTTON)
+            SpeechE2eHarness.assertNoText(
+                device,
+                SpeechE2eHarness.OPEN_VOICE_INPUT_SETTINGS,
+                message = "setup screen must stay gated while RECORD_AUDIO is denied",
+            )
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
+            // Grant runtime permission headlessly and resume; gate must clear automatically.
+            SpeechE2eHarness.grantAllRequestedPermissions()
+            SpeechE2eHarness.backgroundAndResume(device)
+        } else {
+            SpeechE2eHarness.launchFresh(device, grantPermissions = true)
+        }
+
+        // Granted state: gate is gone, Step 1 is marked done with no Grant button, mic test enabled.
+        SpeechE2eHarness.assertNoText(
+            device,
+            SpeechE2eHarness.PERMISSION_GATE_TITLE,
+            timeoutMs = SpeechE2eHarness.GATE_TIMEOUT_MS,
+            message = "permission gate must clear once RECORD_AUDIO is granted",
         )
+        SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.STEP_MIC_DONE)
+        SpeechE2eHarness.assertNoText(
+            device,
+            SpeechE2eHarness.GRANT_MICROPHONE_BUTTON,
+            message = "Step 1 Grant microphone button must hide once microphone is granted",
+        )
+        val testMicButton = SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.TEST_MICROPHONE_BUTTON)
+        assertTrue("Test microphone button must be enabled when mic is granted", testMicButton.isEnabled)
+        assertEquals(SpeechE2eHarness.pkg(), device.currentPackageName)
     }
 }

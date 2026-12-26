@@ -1,185 +1,275 @@
 package com.vayunmathur.speech.ui
+
+import android.Manifest
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.speech.RecognitionService
+import android.speech.tts.TextToSpeech
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.speech.domain.SupertonicVoices
+import com.vayunmathur.speech.platform.SupertonicBundle
+import com.vayunmathur.speech.platform.WhisperModel
+import com.vayunmathur.speech.service.CheckVoiceDataActivity
+import com.vayunmathur.speech.service.SupertonicTtsService
+import com.vayunmathur.speech.service.WhisperRecognitionService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Feature-gap e2e (UiAutomator polling, helpers copied from ComprehensiveE2eTest).
- * Asserts visible effects/persistence, not just launch. Flows that need a
- * physical sensor, another app's IME, or a biometric prompt assert the honest
- * gated/unavailable state instead of faking a pass. No src/main changes.
+ * System-integration and settings E2E tests for `:speech`:
+ * - Voice input and TTS system settings launch + clean return (or honest snackbar fallback)
+ * - Live `Settings.Secure` default recognizer / TTS engine reflection on `ON_RESUME`
+ * - `CheckVoiceDataActivity` (`ACTION_CHECK_TTS_DATA`) exact 31-voice ISO-3 payload and
+ *   rejection of unexpected actions
+ * - Offline manifest contract (no `INTERNET` permission), exported system services, orphaned
+ *   Piper directory cleanup, and live `TextToSpeech` binding to `SupertonicTtsService`
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
 
-    @Test fun ttsTryIt_speakingOrHonestUnavailable_recognizerAndVoiceData() {
-        val device = device(); launch(device)
-        assertText(device, "Open voice input settings")
-        // TTS try-it: speaking/completed, or the honest unavailable/engine state.
-        val tried = clickText(device, "Try the voice") || clickText(device, "Try it") || clickText(device, "Speak sample") || clickText(device, "Test microphone")
-        assertTrue("a try-it control must exist on the test bench", tried)
-        assertTrue("try-it must end speaking/completed or honestly unavailable",
-            anyOfTexts(device, listOf("Listening", "Completed", "Voices unavailable", "Engine failed to start", "Unable to speak sample", "Loading", "Heard:", "No speech heard", "Speech recognizer failed")) != null)
-        // Recognizer settings entry: opens system settings or reports it honestly.
-        val settingsOpened = clickText(device, "Open voice input settings") || clickText(device, "Open text-to-speech settings")
-        assertTrue("recognizer/TTS settings entry", settingsOpened)
-        Thread.sleep(1000)
-        assertTrue("system settings opens, or the app honestly reports it cannot",
-            device.currentPackageName != pkg() || anyOfTexts(device, listOf("Unable to open system settings", "Open voice input settings")) != null)
-        if (device.currentPackageName != pkg()) { device.pressBack(); Thread.sleep(700) }
-        assertEquals("return to speech setup", pkg(), device.currentPackageName)
-        // Voice-data check (CheckVoiceDataActivity, ACTION_CHECK_TTS_DATA):
-        // it answers the system intent and finishes - assert it resolves and
-        // returns without crashing the process.
-        val checkIntent = Intent(android.speech.tts.TextToSpeech.Engine.ACTION_CHECK_TTS_DATA)
-            .setClassName(pkg(), "com.vayunmathur.speech.service.CheckVoiceDataActivity")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val resolves = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
-            .queryIntentActivities(Intent(android.speech.tts.TextToSpeech.Engine.ACTION_CHECK_TTS_DATA), 0).isNotEmpty() ||
-            InstrumentationRegistry.getInstrumentation().targetContext.packageManager.getActivityInfo(
-                android.content.ComponentName(pkg(), "com.vayunmathur.speech.service.CheckVoiceDataActivity"), 0) != null
-        assertTrue("CheckVoiceDataActivity must resolve for ACTION_CHECK_TTS_DATA", resolves)
-        InstrumentationRegistry.getInstrumentation().targetContext.startActivity(checkIntent)
-        Thread.sleep(1200)
-        // A voice-data check finishes back on (or never leaves) a live surface.
-        assertTrue("voice-data check returns without crashing", device.currentPackageName != null)
-        device.pressBack(); Thread.sleep(500)
-        assertEquals(pkg(), device.currentPackageName)
+    @Test
+    fun settingsButtons_openSystemSettingsOrReportHonestFallback_andReturn() {
+        val device = SpeechE2eHarness.device()
+        val packageName = SpeechE2eHarness.pkg()
+        SpeechE2eHarness.launchFresh(device, grantPermissions = true)
+
+        // Step 2: Open voice input settings.
+        SpeechE2eHarness.clickEnabledTextImmediate(device, SpeechE2eHarness.OPEN_VOICE_INPUT_SETTINGS)
+        val voiceSettingsHandled =
+            SpeechE2eHarness.waitUntil(SpeechE2eHarness.SHORT_TIMEOUT_MS) {
+                device.currentPackageName != packageName ||
+                    device.hasObject(By.text(SpeechE2eHarness.SETTINGS_UNAVAILABLE_MESSAGE))
+            }
+        assertTrue(
+            "voice input settings must open system settings or surface an honest unavailable message",
+            voiceSettingsHandled,
+        )
+        SpeechE2eHarness.returnToApp(device)
+        SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.OPEN_VOICE_INPUT_SETTINGS)
+
+        // Step 3: Open text-to-speech settings.
+        SpeechE2eHarness.clickEnabledTextImmediate(device, SpeechE2eHarness.OPEN_TTS_SETTINGS)
+        val ttsSettingsHandled =
+            SpeechE2eHarness.waitUntil(SpeechE2eHarness.SHORT_TIMEOUT_MS) {
+                device.currentPackageName != packageName ||
+                    device.hasObject(By.text(SpeechE2eHarness.SETTINGS_UNAVAILABLE_MESSAGE))
+            }
+        assertTrue(
+            "TTS settings must open system settings or surface an honest unavailable message",
+            ttsSettingsHandled,
+        )
+        SpeechE2eHarness.returnToApp(device)
+        SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.OPEN_TTS_SETTINGS)
+        assertEquals(packageName, device.currentPackageName)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
+    @Test
+    fun settingsSecureDefaults_updateStepCheckmarksOnResume() {
+        val device = SpeechE2eHarness.device()
+        val context = SpeechE2eHarness.targetContext()
+        val packageName = context.packageName
+        val myRecognizer = ComponentName(context, WhisperRecognitionService::class.java).flattenToString()
+
+        val origRecognizer = SpeechE2eHarness.getSecureSetting(SpeechE2eHarness.SECURE_VOICE_RECOGNITION_SERVICE)
+        val origTts = SpeechE2eHarness.getSecureSetting(SpeechE2eHarness.SECURE_TTS_DEFAULT_SYNTH)
+
+        try {
+            // Clear defaults so both Step 2 and Step 3 render pending (no checkmark).
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_VOICE_RECOGNITION_SERVICE, null)
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_TTS_DEFAULT_SYNTH, null)
+
+            SpeechE2eHarness.launchFresh(device, grantPermissions = true)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.STEP_RECOGNIZER_PENDING)
+            SpeechE2eHarness.assertNoText(device, SpeechE2eHarness.STEP_RECOGNIZER_DONE)
+            SpeechE2eHarness.assertTextVisible(device, SpeechE2eHarness.STEP_TTS_PENDING)
+            SpeechE2eHarness.assertNoText(device, SpeechE2eHarness.STEP_TTS_DONE)
+
+            // Configure this app as default recognizer and TTS engine, then trigger ON_RESUME.
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_VOICE_RECOGNITION_SERVICE, myRecognizer)
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_TTS_DEFAULT_SYNTH, packageName)
+            assertEquals(
+                myRecognizer,
+                SpeechE2eHarness.getSecureSetting(SpeechE2eHarness.SECURE_VOICE_RECOGNITION_SERVICE),
+            )
+            assertEquals(
+                packageName,
+                SpeechE2eHarness.getSecureSetting(SpeechE2eHarness.SECURE_TTS_DEFAULT_SYNTH),
+            )
+
+            SpeechE2eHarness.backgroundAndResume(device)
+
+            SpeechE2eHarness.assertTextVisible(
+                device,
+                SpeechE2eHarness.STEP_RECOGNIZER_DONE,
+                message = "Step 2 must reflect default recognizer status with checkmark on resume",
+            )
+            SpeechE2eHarness.assertTextVisible(
+                device,
+                SpeechE2eHarness.STEP_TTS_DONE,
+                message = "Step 3 must reflect default TTS engine status with checkmark on resume",
+            )
+            assertEquals(packageName, device.currentPackageName)
+        } finally {
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_VOICE_RECOGNITION_SERVICE, origRecognizer)
+            SpeechE2eHarness.setSecureSetting(SpeechE2eHarness.SECURE_TTS_DEFAULT_SYNTH, origTts)
+        }
     }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun shell(command: String) {
-        try { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close() } catch (ignored: Exception) {}
+
+    @Test
+    fun checkVoiceDataActivity_returnsAll31BundledVoices_andRejectsUnknownAction() {
+        val context = SpeechE2eHarness.targetContext()
+        val packageName = context.packageName
+        val component = ComponentName(packageName, CheckVoiceDataActivity::class.java.name)
+
+        // Verify manifest resolution for ACTION_CHECK_TTS_DATA.
+        val probeIntent = Intent(TextToSpeech.Engine.ACTION_CHECK_TTS_DATA).setPackage(packageName)
+        val resolved = context.packageManager.queryIntentActivities(probeIntent, 0)
+        assertTrue(
+            "CheckVoiceDataActivity must resolve for ACTION_CHECK_TTS_DATA",
+            resolved.any { it.activityInfo.name == CheckVoiceDataActivity::class.java.name },
+        )
+
+        // Valid ACTION_CHECK_TTS_DATA returns CHECK_VOICE_DATA_PASS with all 31 ISO-3 pairs.
+        val validIntent = Intent(TextToSpeech.Engine.ACTION_CHECK_TTS_DATA).setComponent(component)
+        val expectedVoices = SupertonicVoices.ALL.map { "${it.iso3}-${it.iso3Country}" }
+        ActivityScenario.launchActivityForResult<CheckVoiceDataActivity>(validIntent).use { scenario ->
+            val result = scenario.result
+            assertEquals(TextToSpeech.Engine.CHECK_VOICE_DATA_PASS, result.resultCode)
+            assertNotNull("result data intent must be present", result.resultData)
+            val available =
+                result.resultData.getStringArrayListExtra(TextToSpeech.Engine.EXTRA_AVAILABLE_VOICES)
+            val unavailable =
+                result.resultData.getStringArrayListExtra(TextToSpeech.Engine.EXTRA_UNAVAILABLE_VOICES)
+            assertEquals(expectedVoices, available?.toList())
+            assertEquals(emptyList<String>(), unavailable?.toList())
+            assertEquals(31, available?.size)
+        }
+
+        // Unexpected action must be rejected cleanly with RESULT_CANCELED.
+        val invalidIntent = Intent("com.vayunmathur.speech.test.UNEXPECTED_ACTION").setComponent(component)
+        ActivityScenario.launchActivityForResult<CheckVoiceDataActivity>(invalidIntent).use { scenario ->
+            assertEquals(Activity.RESULT_CANCELED, scenario.result.resultCode)
+        }
     }
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickClickableWithDesc(device: UiDevice, desc: String): Boolean {
-        val o = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))), SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun longPressText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        val b = o.visibleBounds; device.swipe(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 120); Thread.sleep(900); return true
-    }
-    private fun swipeUp(device: UiDevice) {
-        device.swipe(device.displayWidth / 2, (device.displayHeight * 0.85).toInt(), device.displayWidth / 2, (device.displayHeight * 0.35).toInt(), 20); Thread.sleep(800)
-    }
-    private fun dragFirstSeekBar(device: UiDevice): Boolean {
-        val slider = device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS) ?: return false
-        val b = slider.visibleBounds
-        device.swipe(b.left + b.width() / 4, b.centerY(), b.left + b.width() * 3 / 4, b.centerY(), 20); Thread.sleep(800); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun textsSnapshot(device: UiDevice): Set<String> {
-        val out = mutableSetOf<String>()
-        for (clazz in listOf("android.widget.TextView", "android.widget.EditText", "android.widget.Button")) {
-            device.findObjects(By.clazz(clazz)).forEach { o ->
-                o.text?.let { if (it.isNotBlank()) out.add(it) }
-                o.contentDescription?.let { if (it.isNotBlank()) out.add(it) }
+
+    @Test
+    fun offlineManifest_systemServices_piperCleanup_andTtsEngineCatalog() {
+        val context = SpeechE2eHarness.targetContext()
+        val packageName = context.packageName
+        val pm = context.packageManager
+
+        // Offline invariant: no INTERNET permission; bundled Whisper + Supertonic models ready.
+        val pkgInfo = pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+        val permissions = pkgInfo.requestedPermissions.orEmpty().toSet()
+        assertFalse("speech app must stay strictly offline (no INTERNET)", Manifest.permission.INTERNET in permissions)
+        assertTrue("speech app must declare RECORD_AUDIO", Manifest.permission.RECORD_AUDIO in permissions)
+        assertTrue("WhisperModel must be ready", WhisperModel.isReady(context))
+        assertTrue("SupertonicBundle must be present", SupertonicBundle.isPresent(context))
+
+        // Exported RecognitionService & TextToSpeechService manifest resolution.
+        val recognitionServices =
+            pm.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE).setPackage(packageName), 0)
+        val recognitionMatch =
+            recognitionServices.firstOrNull { it.serviceInfo.name == WhisperRecognitionService::class.java.name }
+        assertNotNull("WhisperRecognitionService must resolve for RecognitionService", recognitionMatch)
+        assertEquals(
+            BIND_RECOGNITION_SERVICE_PERMISSION,
+            recognitionMatch!!.serviceInfo.permission,
+        )
+
+        val ttsServices =
+            pm.queryIntentServices(
+                Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE).setPackage(packageName),
+                0,
+            )
+        assertTrue(
+            "SupertonicTtsService must resolve for TTS_SERVICE",
+            ttsServices.any { it.serviceInfo.name == SupertonicTtsService::class.java.name },
+        )
+
+        // Orphaned Piper directory cleanup removes legacy files safely.
+        val extDir = context.getExternalFilesDir(null)
+        if (extDir != null) {
+            val piperDir = File(extDir, "piper")
+            val fixtureFile = File(piperDir, "legacy-voice.onnx")
+            try {
+                piperDir.mkdirs()
+                fixtureFile.writeText("fixture")
+                assertTrue("fixture file must exist before cleanup", fixtureFile.isFile)
+                SupertonicBundle.deleteOrphanedPiperVoices(context)
+                assertFalse("orphaned piper/ directory must be removed", piperDir.exists())
+            } finally {
+                piperDir.deleteRecursively()
             }
         }
-        return out
-    }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun anyOfDescs(device: UiDevice, descs: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in descs) if (device.hasObject(By.desc(t)) || device.hasObject(By.descContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
-        }
-    }
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-    }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+
+        // Direct on-device binding to SupertonicTtsService verifies 31 languages x 10 voices
+        // and honest LANG_NOT_SUPPORTED rejection for unsupported locales.
+        val initLatch = CountDownLatch(1)
+        val initStatus = AtomicInteger(TextToSpeech.ERROR)
+        val tts =
+            TextToSpeech(
+                context,
+                { status ->
+                    initStatus.set(status)
+                    initLatch.countDown()
+                },
+                packageName,
             )
+        try {
+            assertTrue(
+                "SupertonicTtsService did not initialize within timeout",
+                initLatch.await(TTS_INIT_TIMEOUT_SECONDS, TimeUnit.SECONDS),
+            )
+            assertEquals("SupertonicTtsService init must succeed", TextToSpeech.SUCCESS, initStatus.get())
+            assertTrue(
+                "English must be available",
+                tts.isLanguageAvailable(Locale.forLanguageTag("en-US")) >= TextToSpeech.LANG_AVAILABLE,
+            )
+            assertTrue(
+                "German must be available",
+                tts.isLanguageAvailable(Locale.forLanguageTag("de-DE")) >= TextToSpeech.LANG_AVAILABLE,
+            )
+            assertTrue(
+                "Japanese must be available",
+                tts.isLanguageAvailable(Locale.forLanguageTag("ja-JP")) >= TextToSpeech.LANG_AVAILABLE,
+            )
+            assertEquals(
+                "unsupported locale (Thai) must honestly return LANG_NOT_SUPPORTED",
+                TextToSpeech.LANG_NOT_SUPPORTED,
+                tts.isLanguageAvailable(Locale.forLanguageTag("th-TH")),
+            )
+
+            val voiceNames = tts.voices.orEmpty().map { it.name }.toSet()
+            val expectedMinimum = SupertonicVoices.ALL.size * SupertonicVoices.VOICES.size
+            assertTrue(
+                "expected at least $expectedMinimum advertised voices, got ${voiceNames.size}",
+                voiceNames.size >= expectedMinimum,
+            )
+            assertTrue("expected en-US-x-F1 in advertised voices", "en-US-x-F1" in voiceNames)
+            assertTrue("expected en-US-x-M5 in advertised voices", "en-US-x-M5" in voiceNames)
+            assertTrue("expected de-DE-x-F3 in advertised voices", "de-DE-x-F3" in voiceNames)
+            assertTrue("expected vi-VN-x-M1 in advertised voices", "vi-VN-x-M1" in voiceNames)
+        } finally {
+            tts.shutdown()
+        }
+    }
+
+    private companion object {
+        const val TTS_INIT_TIMEOUT_SECONDS = 10L
+        const val BIND_RECOGNITION_SERVICE_PERMISSION = "android.permission.BIND_RECOGNITION_SERVICE"
     }
 }
