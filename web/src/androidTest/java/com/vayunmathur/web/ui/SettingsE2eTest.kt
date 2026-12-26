@@ -166,11 +166,16 @@ class SettingsE2eTest {
             ),
         )
         harness.device.pressBack()
+        assertNotNull(
+            "Settings screen did not return after History",
+            harness.device.wait(Until.findObject(By.text(SETTINGS_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
 
         // Dialog Confirm wipes History and Site Data.
-        val clearRowAgain = harness.scrollToAndFind(By.textContains(CLEAR_BROWSING_DATA_TEXT))
-        assertNotNull("Clear browsing data row missing on second pass", clearRowAgain)
-        harness.clickCenter(clearRowAgain!!)
+        harness.scrollToAndClick(
+            By.textContains(CLEAR_BROWSING_DATA_TEXT),
+            "Clear browsing data row missing on second pass",
+        )
         harness.clickText(CLEAR_TEXT)
         assertTrue(
             "Clear browsing data dialog did not dismiss",
@@ -180,18 +185,28 @@ class SettingsE2eTest {
             ),
         )
 
-        val historyRowAfterClear = harness.scrollToAndFind(By.textContains(HISTORY_TEXT))
-        assertNotNull("History row missing after Clear", historyRowAfterClear)
-        harness.clickCenter(historyRowAfterClear!!)
+        harness.scrollToAndClick(
+            By.textContains(HISTORY_TEXT),
+            "History row missing after Clear",
+        )
         assertNotNull(
             "History not empty after Clear browsing data",
             harness.device.wait(Until.findObject(By.text(NO_HISTORY_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
         )
         harness.device.pressBack()
+        assertTrue(
+            "History screen did not dismiss after back",
+            harness.device.wait(Until.gone(By.text(NO_HISTORY_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Settings screen did not return after cleared History",
+            harness.device.wait(Until.findObject(By.text(SETTINGS_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
 
-        val siteDataRowAfterClear = harness.scrollToAndFind(By.textContains(SITE_DATA_TEXT))
-        assertNotNull("Site data row missing after Clear", siteDataRowAfterClear)
-        harness.clickCenter(siteDataRowAfterClear!!)
+        harness.scrollToAndClick(
+            By.textContains(SITE_DATA_TEXT),
+            "Site data row missing after Clear",
+        )
         assertNotNull(
             "Site data not empty after Clear browsing data",
             harness.device.wait(Until.findObject(By.text(NO_SITE_DATA_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),

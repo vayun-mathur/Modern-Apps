@@ -91,28 +91,22 @@ class TabsAndPrivateE2eTest {
         harness.clickDescContains(WebE2eHarness.CLOSE_TAB_PREFIX + WebE2eHarness.PAGE_TWO_TITLE)
         assertNotNull(
             "closing tab 2 did not reduce count to 1 tab",
-            harness.device.wait(Until.findObject(By.text(ONE_TAB_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(By.text(ONE_TAB_TEXT)),
         )
 
         // Close the LAST tab: browser must replace it with 1 fresh New tab, never 0 tabs.
         harness.clickDescContains(WebE2eHarness.CLOSE_TAB_PREFIX + WebE2eHarness.PAGE_ONE_TITLE)
         assertTrue(
             "closed last tab tile did not disappear",
-            harness.device.wait(
-                Until.gone(By.textContains(WebE2eHarness.PAGE_ONE_TITLE)),
-                WebE2eHarness.CONTENT_TIMEOUT_MS,
-            ),
+            harness.waitForGone(By.textContains(WebE2eHarness.PAGE_ONE_TITLE)),
         )
         assertNotNull(
             "closing the last tab did not leave 1 fresh tab",
-            harness.device.wait(Until.findObject(By.text(ONE_TAB_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(By.text(ONE_TAB_TEXT)),
         )
         assertNotNull(
             "replacement fresh New tab tile did not appear",
-            harness.device.wait(
-                Until.findObject(By.descContains(WebE2eHarness.CLOSE_TAB_PREFIX + NEW_TAB_TEXT)),
-                WebE2eHarness.CONTENT_TIMEOUT_MS,
-            ),
+            harness.waitForObject(By.descContains(WebE2eHarness.CLOSE_TAB_PREFIX + NEW_TAB_TEXT)),
         )
         harness.clickDesc(WebE2eHarness.CLOSE_DESC)
         harness.waitForBrowserChromeReady()
@@ -138,22 +132,17 @@ class TabsAndPrivateE2eTest {
         harness.openTabSwitcher()
         assertNotNull(
             "expected 2 tabs before Clear all tabs",
-            harness.device.wait(Until.findObject(By.text(TWO_TABS_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(By.text(TWO_TABS_TEXT)),
         )
-        val clearAll = harness.scrollToAndFind(By.text(CLEAR_ALL_TABS_TEXT))
-        assertNotNull("Clear all tabs button never appeared", clearAll)
-        harness.clickCenter(clearAll!!)
+        harness.scrollToAndClick(By.text(CLEAR_ALL_TABS_TEXT), "Clear all tabs button never appeared")
 
         assertNotNull(
             "Clear all tabs did not replace with 1 fresh tab",
-            harness.device.wait(Until.findObject(By.text(ONE_TAB_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+            harness.waitForObject(By.text(ONE_TAB_TEXT)),
         )
         assertNotNull(
             "fresh New tab tile missing after Clear all tabs",
-            harness.device.wait(
-                Until.findObject(By.descContains(WebE2eHarness.CLOSE_TAB_PREFIX + NEW_TAB_TEXT)),
-                WebE2eHarness.CONTENT_TIMEOUT_MS,
-            ),
+            harness.waitForObject(By.descContains(WebE2eHarness.CLOSE_TAB_PREFIX + NEW_TAB_TEXT)),
         )
         assertEquals(harness.packageName, harness.device.currentPackageName)
     }

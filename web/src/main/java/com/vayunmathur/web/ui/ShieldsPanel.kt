@@ -184,7 +184,7 @@ internal fun ShieldsPanelSheetContent(
             TextButton(onClick = onReset) {
                 Text(stringResource(R.string.shields_reset_site), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            TextButton(onClick = { onReload(); onDismiss() }) {
+            TextButton(onClick = { onDismiss(); onReload() }) {
                 Text(stringResource(R.string.shields_reload_to_apply), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

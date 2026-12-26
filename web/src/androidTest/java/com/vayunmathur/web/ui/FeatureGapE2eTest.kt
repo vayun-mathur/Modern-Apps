@@ -108,7 +108,11 @@ class FeatureGapE2eTest {
         assertNotNull("folder-name field never appeared", field)
         field!!.click()
         field.setText(FOLDER_NAME)
-        harness.clickText(CREATE_TEXT)
+        assertNotNull(
+            "folder name text did not settle in dialog field",
+            harness.device.wait(Until.findObject(By.text(FOLDER_NAME)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        harness.clickEnabledText(CREATE_TEXT)
 
         assertNotNull(
             "created folder never appeared in Bookmarks",

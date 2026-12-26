@@ -4,12 +4,17 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -17,11 +22,16 @@ import com.vayunmathur.web.data.WebPrefs
 import com.vayunmathur.web.data.WebRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Shared instrumentation harness for `:web` E2E tests.
@@ -134,6 +144,7 @@ internal class WebE2eHarness {
         val omnibox = openOmniboxEditor()
         omnibox.click()
         omnibox.setText(url)
+        device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS).text(url)), SHORT_TIMEOUT_MS)
         device.pressEnter()
         if (!device.wait(Until.gone(By.descContains(CLOSE_ADDRESS_BAR_DESC)), SHORT_TIMEOUT_MS)) {
             val suggestion =
@@ -175,7 +186,7 @@ internal class WebE2eHarness {
 
     fun openMenuAndTapIcon(contentDesc: String) {
         openMenu()
-        val icon = device.wait(Until.findObject(By.desc(contentDesc).enabled(true)), CONTENT_TIMEOUT_MS)
+        val icon = waitForObject(By.pkg(packageName).desc(contentDesc).enabled(true))
         assertNotNull("menu icon not found or disabled: $contentDesc", icon)
         clickCenter(icon!!)
     }
@@ -194,42 +205,293 @@ internal class WebE2eHarness {
         )
     }
 
-    /** Polls both `text` and `contentDescription` so HTML nodes in WebView always match. */
-    fun waitForWebText(
-        text: String,
+    /**
+     * Clears `UiAutomation`'s `AccessibilityCache` (API 33+) so Compose virtual-node
+     * updates and WebView DOM mutations are never hidden behind a stale cached tree.
+     */
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+        }
+    }
+
+    /** Polls [selector], periodically flushing the UiAutomation accessibility cache on misses. */
+    fun waitForObject(
+        selector: BySelector,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var polls = 0
         while (SystemClock.uptimeMillis() < deadline) {
-            device.findObject(By.textContains(text))?.let { return it }
-            device.findObject(By.descContains(text))?.let { return it }
+            device.findObject(selector)?.let { return it }
+            polls++
+            if (polls % CACHE_CLEAR_POLL_INTERVAL == 0) {
+                clearAccessibilityCache()
+                device.findObject(selector)?.let { return it }
+            }
             Thread.sleep(POLL_MS)
         }
         return null
     }
 
+    /** Polls until [selector] is absent, periodically flushing the UiAutomation accessibility cache. */
+    fun waitForGone(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var polls = 0
+        while (SystemClock.uptimeMillis() < deadline) {
+            if (device.findObject(selector) == null) return true
+            polls++
+            if (polls % CACHE_CLEAR_POLL_INTERVAL == 0) {
+                clearAccessibilityCache()
+                if (device.findObject(selector) == null) return true
+            }
+            Thread.sleep(POLL_MS)
+        }
+        return false
+    }
+
+    /**
+     * Waits for [text] to render in the active `WebView`.
+     *
+     * Checks UiAutomator `text` and `contentDescription` first, and if Chromium's lazy
+     * `WebContentsAccessibilityImpl` has not published DOM children to `UiAutomation` yet,
+     * verifies the live rendered `document.body.innerText` of the visible attached `WebView`.
+     */
+    fun waitForWebText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var polls = 0
+        while (SystemClock.uptimeMillis() < deadline) {
+            device.findObject(By.textContains(text))?.let { return it }
+            device.findObject(By.descContains(text))?.let { return it }
+            polls++
+            if (polls >= WEBVIEW_DOM_FALLBACK_POLL && visibleWebViewContainsText(text)) {
+                device.findObject(By.pkg(packageName).clazz(WEB_VIEW_CLASS))?.let { return it }
+            }
+            Thread.sleep(POLL_MS)
+        }
+        return null
+    }
+
+    /**
+     * Clicks an in-page HTML link whose visible text contains [linkText], using the
+     * UiAutomator accessibility node when Chromium exposes it and falling back to a real
+     * OS tap at the rendered `<a>` element's viewport coordinates when Chromium's AXTree is empty.
+     */
+    fun clickWebLink(
+        linkText: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var polls = 0
+        while (SystemClock.uptimeMillis() < deadline) {
+            val a11yNode =
+                device.findObject(By.textContains(linkText))
+                    ?: device.findObject(By.descContains(linkText))
+            if (a11yNode != null) {
+                try {
+                    if (a11yNode.className != WEB_VIEW_CLASS) {
+                        clickCenter(a11yNode)
+                        return
+                    }
+                } catch (_: StaleObjectException) {
+                }
+            }
+            polls++
+            if (polls >= WEBVIEW_DOM_FALLBACK_POLL) {
+                val center = findVisibleWebLinkScreenCenter(linkText)
+                if (center != null) {
+                    device.click(center.first, center.second)
+                    return
+                }
+            }
+            Thread.sleep(POLL_MS)
+        }
+        assertNotNull("in-page link never appeared: $linkText", null)
+    }
+
+    private fun visibleWebViewContainsText(text: String): Boolean {
+        val webView = findActiveVisibleWebView() ?: return false
+        val js =
+            "(function(needle){return Boolean(document.body && document.body.innerText && " +
+                "document.body.innerText.indexOf(needle) !== -1);})(${JSONObject.quote(text)})"
+        return evaluateJsOnWebView(webView, js) == "true"
+    }
+
+    private fun findVisibleWebLinkScreenCenter(linkText: String): Pair<Int, Int>? {
+        val webView = findActiveVisibleWebView() ?: return null
+        val js =
+            "(function(needle){var links=document.querySelectorAll('a');" +
+                "for(var i=0;i<links.length;i++){var t=(links[i].innerText||'');" +
+                "if(t.indexOf(needle)!==-1){var r=links[i].getBoundingClientRect();" +
+                "if(r.width>0&&r.height>0){return Math.round(r.left+r.width/2)+','+" +
+                "Math.round(r.top+r.height/2);}}}return '';})(${JSONObject.quote(linkText)})"
+        val raw = evaluateJsOnWebView(webView, js)?.trim()?.trim('"') ?: return null
+        val parts = raw.split(',')
+        if (parts.size != 2) return null
+        val cssX = parts[0].toFloatOrNull() ?: return null
+        val cssY = parts[1].toFloatOrNull() ?: return null
+        val coords = AtomicReference<Pair<Int, Int>?>(null)
+        runCatching {
+            instrumentation.runOnMainSync {
+                if (webView.isAttachedToWindow && webView.isShown && webView.width > 0 && webView.height > 0) {
+                    val loc = IntArray(2)
+                    webView.getLocationOnScreen(loc)
+                    val density = webView.resources.displayMetrics.density
+                    val sx = loc[0] + (cssX * density).roundToInt()
+                    val sy = loc[1] + (cssY * density).roundToInt()
+                    coords.set(sx to sy)
+                }
+            }
+        }
+        return coords.get()
+    }
+
+    private fun findActiveVisibleWebView(): WebView? {
+        val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+        val found = AtomicReference<WebView?>(null)
+        runCatching {
+            instrumentation.runOnMainSync {
+                for (activity in monitor.getActivitiesInStage(Stage.RESUMED)) {
+                    val visible =
+                        collectWebViews(activity.window?.decorView).firstOrNull { wv ->
+                            wv.isAttachedToWindow && wv.isShown && wv.width > 0 && wv.height > 0
+                        }
+                    if (visible != null) {
+                        found.set(visible)
+                        break
+                    }
+                }
+            }
+        }
+        return found.get()
+    }
+
+    private fun evaluateJsOnWebView(
+        webView: WebView,
+        script: String,
+    ): String? {
+        val latch = CountDownLatch(1)
+        val result = AtomicReference<String?>(null)
+        runCatching {
+            instrumentation.runOnMainSync {
+                if (!webView.isAttachedToWindow || !webView.isShown) {
+                    latch.countDown()
+                } else {
+                    webView.evaluateJavascript(script) { value ->
+                        result.set(value)
+                        latch.countDown()
+                    }
+                }
+            }
+        }.onFailure { latch.countDown() }
+        latch.await(JS_EVAL_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        return result.get()
+    }
+
+    private fun collectWebViews(root: View?): List<WebView> {
+        if (root == null) return emptyList()
+        val result = mutableListOf<WebView>()
+        val stack = ArrayDeque<View>()
+        stack.addLast(root)
+        while (stack.isNotEmpty()) {
+            val view = stack.removeLast()
+            if (view is WebView) {
+                result.add(view)
+            } else if (view is ViewGroup) {
+                for (i in 0 until view.childCount) {
+                    stack.addLast(view.getChildAt(i))
+                }
+            }
+        }
+        return result
+    }
+
     fun clickText(text: String) {
-        val obj = device.wait(Until.findObject(By.text(text)), CONTENT_TIMEOUT_MS)
-        assertNotNull("never appeared: $text", obj)
-        clickCenter(obj!!)
+        clickSelector(By.text(text), "never appeared: $text")
+    }
+
+    fun clickEnabledText(text: String) {
+        val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                clearAccessibilityCache()
+                val obj = device.findObject(By.text(text))
+                if (obj != null && isNodeAndClickableAncestorEnabled(obj)) {
+                    clickCenter(obj)
+                    return
+                }
+            } catch (_: StaleObjectException) {
+            }
+            Thread.sleep(POLL_MS)
+        }
+        assertNotNull("enabled text never appeared: $text", null)
     }
 
     fun clickTextContains(text: String) {
-        val obj = device.wait(Until.findObject(By.textContains(text)), CONTENT_TIMEOUT_MS)
-        assertNotNull("never appeared containing: $text", obj)
-        clickCenter(obj!!)
+        clickSelector(By.textContains(text), "never appeared containing: $text")
     }
 
     fun clickDesc(desc: String) {
-        val obj = device.wait(Until.findObject(By.desc(desc)), CONTENT_TIMEOUT_MS)
-        assertNotNull("desc never appeared: $desc", obj)
-        clickCenter(obj!!)
+        clickSelector(By.pkg(packageName).desc(desc), "desc never appeared: $desc")
     }
 
     fun clickDescContains(desc: String) {
-        val obj = device.wait(Until.findObject(By.descContains(desc)), CONTENT_TIMEOUT_MS)
-        assertNotNull("desc never appeared containing: $desc", obj)
+        clickSelector(By.pkg(packageName).descContains(desc), "desc never appeared containing: $desc")
+    }
+
+    fun clickSelector(
+        selector: BySelector,
+        failureMessage: String,
+    ) {
+        val deadline = SystemClock.uptimeMillis() + CONTENT_TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline) {
+            val remaining = (deadline - SystemClock.uptimeMillis()).coerceAtLeast(1L)
+            val obj = waitForObject(selector, remaining) ?: break
+            try {
+                clickCenter(obj)
+                return
+            } catch (_: StaleObjectException) {
+                clearAccessibilityCache()
+                Thread.sleep(POLL_MS)
+            }
+        }
+        assertNotNull(failureMessage, null)
+    }
+
+    fun scrollToAndClick(
+        selector: BySelector,
+        failureMessage: String,
+        maxSwipes: Int = 5,
+    ) {
+        repeat(STALE_RETRY_COUNT) {
+            val obj = scrollToAndFind(selector, maxSwipes = maxSwipes)
+            assertNotNull(failureMessage, obj)
+            try {
+                clickCenter(obj!!)
+                return
+            } catch (_: StaleObjectException) {
+                Thread.sleep(POLL_MS)
+            }
+        }
+        val obj = scrollToAndFind(selector, maxSwipes = maxSwipes)
+        assertNotNull(failureMessage, obj)
         clickCenter(obj!!)
+    }
+
+    private fun isNodeAndClickableAncestorEnabled(obj: UiObject2): Boolean {
+        if (!obj.isEnabled) return false
+        var cur: UiObject2? = obj
+        while (cur != null) {
+            if (cur.isClickable) return cur.isEnabled
+            cur = cur.parent
+        }
+        return true
     }
 
     fun scrollToAndFind(
@@ -388,8 +650,13 @@ internal class WebE2eHarness {
         const val POST_FINISH_SETTLE_MS = 200L
         const val ACTIVITY_FINISH_TIMEOUT_MS = 5_000L
         const val POLL_MS = 200L
+        const val CACHE_CLEAR_POLL_INTERVAL = 5
+        const val WEBVIEW_DOM_FALLBACK_POLL = 5
+        const val JS_EVAL_TIMEOUT_MS = 2_000L
         const val ROW_ALIGN_PX = 80
         const val SWIPE_STEPS = 20
+        const val STALE_RETRY_COUNT = 3
+        const val WEB_VIEW_CLASS = "android.webkit.WebView"
 
         const val ADDRESS_BAR_DESC_PREFIX = "Address bar"
         const val OPEN_TAB_DESC_PART = "open tab"

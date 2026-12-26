@@ -81,7 +81,7 @@ internal fun createBrowserWebViewClient(
     // cancels the original load, so without this the tab shows the old
     // page while the omnibox shows the new URL (reads as a scheme flip).
     onNavigate = { view, rewritten ->
-        viewModel.onTabUrlChange(tabId, rewritten)
+        viewModel.onTabUrlChange(tabId, rewritten, fromWebView = true)
         view.loadUrl(rewritten)
     },
 ) {
@@ -111,7 +111,7 @@ internal fun createBrowserWebViewClient(
         onWebViewNavigationStarted(view, url)
         viewModel.resetBlockedCount(tabId)
         url?.let {
-            viewModel.onTabUrlChange(tabId, it)
+            viewModel.onTabUrlChange(tabId, it, fromWebView = true)
             // Catch-all for the loads shouldOverrideUrlLoading never sees:
             // programmatic loadUrl, redirects and session restore.
             viewModel.noteNavigation(it)
@@ -121,7 +121,7 @@ internal fun createBrowserWebViewClient(
     }
 
     override fun onPageFinished(view: WebView, url: String?) {
-        url?.let { viewModel.onTabUrlChange(tabId, it) }
+        url?.let { viewModel.onTabUrlChange(tabId, it, fromWebView = true) }
         viewModel.onTabCanGoBack(tabId, view.canGoBack())
         viewModel.onTabCanGoForward(tabId, view.canGoForward())
         if (!isPrivateTab) CookieManager.getInstance().flush()
@@ -164,7 +164,7 @@ internal fun createBrowserWebViewClient(
     }
 
     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
-        url?.let { viewModel.onTabUrlChange(tabId, it) }
+        url?.let { viewModel.onTabUrlChange(tabId, it, fromWebView = true) }
         viewModel.onTabCanGoBack(tabId, view.canGoBack())
         viewModel.onTabCanGoForward(tabId, view.canGoForward())
     }

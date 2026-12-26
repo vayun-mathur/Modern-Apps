@@ -51,9 +51,7 @@ class LoopbackE2eTest {
         )
 
         // Navigate to page three by clicking the in-page HTML link.
-        val linkToThree = harness.waitForWebText(WebE2eHarness.PAGE_TWO_LINK_TEXT)
-        assertNotNull("in-page link to page three never appeared", linkToThree)
-        harness.clickCenter(linkToThree!!)
+        harness.clickWebLink(WebE2eHarness.PAGE_TWO_LINK_TEXT)
         assertNotNull(
             "loopback page three text never rendered after clicking link",
             harness.waitForWebText(WebE2eHarness.PAGE_THREE_TEXT),

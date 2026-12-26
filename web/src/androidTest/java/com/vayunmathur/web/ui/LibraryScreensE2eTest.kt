@@ -86,7 +86,15 @@ class LibraryScreensE2eTest {
         assertNotNull("folder name field missing on second open", confirmField)
         confirmField!!.click()
         confirmField.setText(CREATED_FOLDER_NAME)
-        harness.clickText(CREATE_TEXT)
+        assertNotNull(
+            "folder name text did not settle in dialog field",
+            harness.device.wait(Until.findObject(By.text(CREATED_FOLDER_NAME)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        harness.clickEnabledText(CREATE_TEXT)
+        assertTrue(
+            "New folder dialog did not dismiss on Create",
+            harness.device.wait(Until.gone(By.text(NEW_FOLDER_TEXT)), WebE2eHarness.CONTENT_TIMEOUT_MS),
+        )
         assertNotNull(
             "created folder chip never appeared",
             harness.device.wait(Until.findObject(By.text(CREATED_FOLDER_NAME)), WebE2eHarness.CONTENT_TIMEOUT_MS),

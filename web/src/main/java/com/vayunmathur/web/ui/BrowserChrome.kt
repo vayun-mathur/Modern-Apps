@@ -1,6 +1,7 @@
 package com.vayunmathur.web.ui
 
 // SCAFFOLD SEARCH EXCEPTION: browser omnibox is navigation chrome, not screen search; the read-only address pill sits in the bespoke movable top/bottom browser toolbar, which has no AppScaffold search slot, and tapping it opens the omnibox editor overlay — the pill itself never edits or filters
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -10,10 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -25,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,7 +44,6 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TopAppBar
@@ -209,35 +212,52 @@ private fun DisplayOnlyAddressPill(
     } else {
         stringResource(R.string.address_bar)
     }
-    Box(modifier = modifier) {
-        OutlinedTextField(
-            value = fullUrl,
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            textStyle = MaterialTheme.typography.bodyMedium,
-            placeholder = {
-                Text(
-                    stringResource(R.string.search_with_engine_or_enter_address, SearchEngine.effective(searchEngine).displayName),
-                    style = MaterialTheme.typography.bodyMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            singleLine = true,
-            shape = RoundedCornerShape(28.dp),
-            modifier = Modifier.fillMaxWidth().height(ChromeControlHeight)
+    val pillShape = RoundedCornerShape(28.dp)
+    val outlineColor = if (enabled) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+    }
+    val textColor = when {
+        !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+        fullUrl.isNotBlank() -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val displayText = fullUrl.ifBlank {
+        stringResource(
+            R.string.search_with_engine_or_enter_address,
+            SearchEngine.effective(searchEngine).displayName,
         )
-        // Overlay to handle tap without focusing the field
+    }
+    // Render as a single clickable outlined pill rather than stacking a tap overlay
+    // over a read-only OutlinedTextField: a full-bounds clickable sibling occludes the
+    // text field in Android's accessibility tree, hiding both the URL and search-engine
+    // hint from TalkBack and instrumentation.
+    Surface(
+        shape = pillShape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, outlineColor),
+        modifier = modifier
+            .fillMaxWidth()
+            .height(ChromeControlHeight)
+            .clip(pillShape)
+            .semantics {
+                role = Role.Button
+                contentDescription = addressBarDescription
+            }
+            .clickable(enabled = enabled, onClick = onClick),
+    ) {
         Box(
-            Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(28.dp))
-                .semantics {
-                    role = Role.Button
-                    contentDescription = addressBarDescription
-                }
-                .clickable(enabled = enabled, onClick = onClick)
-        )
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Text(
+                text = displayText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = textColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

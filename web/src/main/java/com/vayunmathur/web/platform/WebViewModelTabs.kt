@@ -18,8 +18,11 @@ private const val TAG = "WebViewModel"
 
 // ---- Tabs ----
 
-fun WebViewModel.onTabUrlChange(tabId: String, url: String) {
+fun WebViewModel.onTabUrlChange(tabId: String, url: String, fromWebView: Boolean = false) {
     tabCurrentUrl[tabId] = url
+    if (!fromWebView) {
+        tabNavSeq[tabId] = (tabNavSeq[tabId] ?: 0) + 1
+    }
     updateTab(tabId) { it.copy(url = url) }
     persistTabs()
     if (tabId == activeTabId && !omniboxFocused) {
@@ -78,6 +81,8 @@ fun WebViewModel.getCanGoForward(tabId: String) = tabCanGoForward[tabId] ?: fals
 fun WebViewModel.getCurrentUrl(tabId: String) =
     tabCurrentUrl[tabId] ?: tabs.find { it.id == tabId }?.url ?: ""
 
+fun WebViewModel.getTabNavSeq(tabId: String): Int = tabNavSeq[tabId] ?: 0
+
 fun WebViewModel.newTab(url: String = "", makeActive: Boolean = true, isPrivate: Boolean = false) {
     if (makeActive) captureActiveTab()
     // Every tab in an incognito window is private, regardless of the caller's request.
@@ -105,6 +110,7 @@ fun WebViewModel.closeTab(tabId: String) {
     tabCanGoBack.remove(tabId)
     tabCanGoForward.remove(tabId)
     tabCurrentUrl.remove(tabId)
+    tabNavSeq.remove(tabId)
     blockedCounts.remove(tabId)
     blockedTotals.remove(tabId)
     blockedPublishPending.remove(tabId)

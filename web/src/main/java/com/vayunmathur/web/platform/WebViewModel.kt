@@ -275,6 +275,7 @@ class WebViewModel(
     internal val tabCanGoBack = mutableStateMapOf<String, Boolean>()
     internal val tabCanGoForward = mutableStateMapOf<String, Boolean>()
     internal val tabCurrentUrl = mutableStateMapOf<String, String>()
+    internal val tabNavSeq = mutableStateMapOf<String, Int>()
 
     /**
      * Tabs whose content came back from the saved session and that nobody has navigated since.

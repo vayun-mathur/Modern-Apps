@@ -40,6 +40,7 @@ import com.vayunmathur.web.platform.WebViewModel
 import com.vayunmathur.web.platform.attachWebViewApis
 import com.vayunmathur.web.platform.denyGeolocation
 import com.vayunmathur.web.platform.getCurrentUrl
+import com.vayunmathur.web.platform.getTabNavSeq
 import com.vayunmathur.web.platform.grantGeolocation
 import com.vayunmathur.web.platform.onWebViewApisPaused
 import com.vayunmathur.web.platform.onWebViewApisResumed
@@ -202,15 +203,11 @@ fun WebViewBrowser(
                         ?.installFarbling(existing, farblingConfig)
                     holder.lastFarblingConfig = farblingConfig
                 }
-                existing.setOnLongClickListener {
-                    val hit = existing.hitTestResult
-                    val url = linkUrlFromHitTest(hit?.type, hit?.extra)
-                    if (url != null) {
-                        onLinkLongPress(url)
-                        return@setOnLongClickListener true
-                    }
-                    false
-                }
+                existing.installLinkLongPress(onLinkLongPress)
+                val desired = viewModel.getCurrentUrl(tabId)
+                val current = existing.url ?: ""
+                holder.lastNavSeq =
+                    if (desired.isBlank() || desired == current) viewModel.getTabNavSeq(tabId) else -1
                 return@AndroidView existing
             }
 
@@ -225,17 +222,7 @@ fun WebViewBrowser(
                 cookieManager.setAcceptThirdPartyCookies(this, !isPrivateTab && !viewModel.blockThirdPartyCookies)
 
                 applyWebViewSettings(this, viewModel, isPrivateTab)
-
-                // Long-press on a link: intercept before WebView's default tooltip/context menu
-                setOnLongClickListener {
-                    val hit = hitTestResult
-                    val url = linkUrlFromHitTest(hit?.type, hit?.extra)
-                    if (url != null) {
-                        onLinkLongPress(url)
-                        return@setOnLongClickListener true
-                    }
-                    false
-                }
+                installLinkLongPress(onLinkLongPress)
 
                 setDownloadListener(DownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                     enqueueBrowserDownload(
@@ -278,21 +265,22 @@ fun WebViewBrowser(
                 // pure main-thread repetition.
                 holder.lastSettingsSpec = webViewSettingsSpec(viewModel, isPrivateTab)
                 holder.lastFarblingConfig = farblingConfig
+                holder.lastNavSeq = viewModel.getTabNavSeq(tabId)
                 holder.webView = it
             }
         },
         update = { webView ->
             val current = webView.url ?: ""
             val desired = viewModel.getCurrentUrl(tabId)
-            // canLoadInWebView fails closed: server- or page-supplied non-web strings mirrored
-            // into tab state (search results, history rows, long-press links) are never handed
-            // to loadUrl, where javascript: would execute in this WebView's stale origin.
-            if (desired.isNotBlank() && desired != current && !viewModel.omniboxFocused &&
+            val navSeq = viewModel.getTabNavSeq(tabId)
+            // Fail closed on non-web URLs, and only load on programmatic navigation (tabNavSeq bump)
+            // so WebView-initiated loads (links, goBack/goForward, redirects) are never aborted.
+            if (navSeq != holder.lastNavSeq && desired.isNotBlank() && !viewModel.omniboxFocused &&
                 BrowserUtils.canLoadInWebView(desired)) {
-                if (viewModel.activeTabId == tabId) {
-                    // Always load when desired differs — the previous prog >= 1f guard prevented
-                    // external intents from loading while the current page was still loading,
-                    // causing topbar/content mismatch.
+                if (desired == current) {
+                    holder.lastNavSeq = navSeq
+                } else if (viewModel.activeTabId == tabId) {
+                    holder.lastNavSeq = navSeq
                     webView.loadUrl(desired)
                 }
             }
@@ -311,15 +299,7 @@ fun WebViewBrowser(
                 holder.lastFarblingConfig = farblingConfig
             }
             // Keep the long-press handler in sync after pool reuse / recomposition
-            webView.setOnLongClickListener {
-                val hit = webView.hitTestResult
-                val url = linkUrlFromHitTest(hit?.type, hit?.extra)
-                if (url != null) {
-                    onLinkLongPress(url)
-                    return@setOnLongClickListener true
-                }
-                false
-            }
+            webView.installLinkLongPress(onLinkLongPress)
             holder.webView = webView
         }
     )
@@ -340,8 +320,22 @@ fun WebViewBrowser(
     }
 }
 
+private fun WebView.installLinkLongPress(onLinkLongPress: (String) -> Unit) {
+    setOnLongClickListener {
+        val hit = hitTestResult
+        val url = linkUrlFromHitTest(hit.type, hit.extra)
+        if (url != null) {
+            onLinkLongPress(url)
+            true
+        } else {
+            false
+        }
+    }
+}
+
 private class WebViewHolder {
     var webView: WebView? = null
     var lastSettingsSpec: WebViewSettingsSpec? = null
     var lastFarblingConfig: FarblingConfig? = null
+    var lastNavSeq: Int = -1
 }

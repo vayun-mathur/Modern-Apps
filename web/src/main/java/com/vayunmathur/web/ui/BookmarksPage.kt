@@ -167,7 +167,7 @@ internal fun BookmarksScreen(
 
             if (!hasLoaded && bookmarks.isEmpty()) {
                 Box(Modifier.fillMaxSize())
-            } else if (filtered.isEmpty() && bookmarks.isEmpty()) {
+            } else if (filtered.isEmpty() && selectedFolder == null && bookmarks.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.no_bookmarks_yet),
                     modifier = Modifier.fillMaxSize(),
