@@ -1,146 +1,85 @@
 package com.vayunmathur.fooddelivery.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Home journey: launch onto the tab host, hop to the cart tab and back, and
- * assert both tabs settle on deterministic content.
- *
- * The cart is empty on a fresh install with no network involved, so its empty
- * state is the stable marker. Home without a saved default address shows the
- * address prompt; with no reachable merchants it shows the fetch empty state
- * instead. A saved address plus network would show the merchant grid, which
- * has no stable text marker and is therefore out of headless scope.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Home & Cart browse E2E tests covering all Home states (no address, no
+ * restaurants, seeded open/closed merchant cards) and empty Cart state.
  */
 @RunWith(AndroidJUnit4::class)
 class FoodHomeTest {
+    private val harness = FoodDeliveryE2eHarness()
+
+    @Before
+    fun setUp() {
+        harness.setUp()
+    }
+
+    @After
+    fun tearDown() {
+        harness.tearDown()
+    }
 
     @Test
-    fun launch_tabsNavigate_homeAndCartRender() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_emptyAddressAndEmptyCart_renderExpectedEmptyStates() {
+        val device = harness.launchApp()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        // Home without a saved address prompts the user to add one.
+        harness.waitText("Set your address")
+        harness.waitText("Add an address in Account")
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+        // Cart tab renders its empty state.
+        harness.clickTab(FoodDeliveryE2eHarness.CART_TAB)
+        harness.waitText("Your cart is empty")
+        harness.waitText("Add items from a restaurant")
 
-        // Past the permission screen: the gate wall never appears and the
-        // Home bottom-nav tab is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "home tab never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(HOME_TAB_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-
-        // The cart tab needs no account or network: the empty cart renders.
-        val cartTab = device.wait(Until.findObject(By.text(CART_TAB_LABEL)), SHORT_TIMEOUT_MS)
-        assertNotNull("cart tab never appeared", cartTab)
-        cartTab!!.click()
-        assertNotNull(
-            "empty cart never appeared",
-            device.wait(Until.findObject(By.text(CART_EMPTY_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "empty-cart hint never appeared",
-            device.wait(Until.findObject(By.text(CART_EMPTY_HINT)), SHORT_TIMEOUT_MS),
-        )
-
-        // Back home: the address prompt or the fetch empty state settles.
-        val homeTab = device.wait(Until.findObject(By.text(HOME_TAB_LABEL)), SHORT_TIMEOUT_MS)
-        assertNotNull("did not return to the home tab", homeTab)
-        homeTab!!.click()
-        val noAddress = device.wait(Until.findObject(By.text(SET_ADDRESS_TITLE)), CONTENT_TIMEOUT_MS)
-        val noMerchants = if (noAddress == null) {
-            device.wait(Until.findObject(By.text(NO_RESTAURANTS_TITLE)), SHORT_TIMEOUT_MS)
-        } else {
-            null
-        }
-        assertTrue(
-            "home content never settled on an address prompt or an empty merchant list",
-            noAddress != null || noMerchants != null,
-        )
-        // Still alive in front: the process did not crash through the journey.
-        assertEquals(packageName, device.currentPackageName)
+        // Returning to Home preserves the no-address state.
+        harness.clickTab(FoodDeliveryE2eHarness.HOME_TAB)
+        harness.waitText("Set your address")
+        assertEquals(harness.packageName, device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun home_withAddressAndNoMerchants_showsNoRestaurantsFound() {
+        harness.seedAddresses(FoodDeliveryE2eFixtures.homeAddress)
+        harness.backend.merchants = emptyList()
+
+        val device = harness.launchApp()
+        harness.waitText("No restaurants found")
+        harness.waitText("Check your connection")
+        assertEquals(harness.packageName, device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val HOME_TAB_LABEL = "Home"
-        private const val CART_TAB_LABEL = "Cart"
-        private const val CART_EMPTY_TITLE = "Your cart is empty"
-        private const val CART_EMPTY_HINT = "Add items from a restaurant"
-        private const val SET_ADDRESS_TITLE = "Set your address"
-        private const val NO_RESTAURANTS_TITLE = "No restaurants found"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+    @Test
+    fun home_seededMerchants_rendersMetadataAndOpensRestaurant() {
+        harness.seedAddresses(FoodDeliveryE2eFixtures.homeAddress)
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        val device = harness.launchApp()
+        // Open merchant metadata: name, tags, rating, distance, DoorDash savings, rewards, open window.
+        harness.waitText("Burger Barn")
+        harness.waitText("American · Burgers")
+        harness.waitDesc("Rated 4.5 stars")
+        harness.waitText("0.4 mi")
+        harness.waitText("Save $4 vs DoorDash")
+        harness.waitText("5% back")
+        harness.waitText("Open until 10:00 PM")
+
+        // Closed merchant renders its closing time.
+        harness.scrollToText("Pasta Palace")
+        harness.waitText("Closed · opens 11:00 AM")
+
+        // Tapping a merchant card opens its menu detail screen.
+        harness.scrollToTop()
+        harness.clickText("Burger Barn")
+        harness.waitText("Mains")
+        harness.waitText("Burger")
+        harness.waitText("$12.50 on DD")
+        harness.waitText("Customizable")
+        assertEquals(harness.packageName, device.currentPackageName)
     }
 }

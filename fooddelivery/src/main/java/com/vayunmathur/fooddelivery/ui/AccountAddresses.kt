@@ -295,12 +295,16 @@ internal fun AccountAddressesSection(
 
 // AddressFormCard lives in AddressFormCard.kt.
 
+/** Test seam: offline tests install a deterministic geocoder here; null uses Android's [Geocoder]. */
+internal var geocoderForTest: (suspend (Context, String) -> Pair<Double, Double>?)? = null
+
 @Suppress("DEPRECATION")
 internal suspend fun geocodeAddress(
     context: Context,
     address: String,
-): Pair<Double, Double>? =
-    withContext(Dispatchers.IO) {
+): Pair<Double, Double>? {
+    geocoderForTest?.let { return it(context, address) }
+    return withContext(Dispatchers.IO) {
         try {
             val results = Geocoder(context).getFromLocationName(address, 1)
             if (!results.isNullOrEmpty()) {
@@ -315,3 +319,4 @@ internal suspend fun geocodeAddress(
             null
         }
     }
+}
