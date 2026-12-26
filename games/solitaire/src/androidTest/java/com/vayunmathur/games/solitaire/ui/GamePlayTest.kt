@@ -9,12 +9,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Gameplay journey: launch home, deal FreeCell, tap the tableau, board stays.
@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class GamePlayTest {
-
     @Test
     fun launch_dealFreeCell_tapTableau_staysOnBoard() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -84,7 +83,12 @@ class GamePlayTest {
      * Every mode name also sits on a home stat card, so a plain text search can return the card behind
      * the scrim. Walking up from the unique dialog title stays inside the dialog subtree.
      */
-    private fun clickDialogButton(device: UiDevice, dialogTitle: String, buttonText: String, timeoutMs: Long) {
+    private fun clickDialogButton(
+        device: UiDevice,
+        dialogTitle: String,
+        buttonText: String,
+        timeoutMs: Long,
+    ) {
         val title = device.wait(Until.findObject(By.text(dialogTitle)), timeoutMs)
         assertNotNull("config dialog $dialogTitle never appeared", title)
         var node = title!!.parent
@@ -100,7 +104,10 @@ class GamePlayTest {
         throw AssertionError("button $buttonText not inside $dialogTitle dialog")
     }
 
-    private fun findTextInTree(root: UiObject2, text: String): UiObject2? {
+    private fun findTextInTree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? {
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {
@@ -116,11 +123,12 @@ class GamePlayTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -158,9 +166,10 @@ class GamePlayTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

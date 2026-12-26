@@ -22,8 +22,10 @@ import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.SHOW_RESULT_BUTTON
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.UNDO_BUTTON
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.VIEW_BOARD_BUTTON
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.assertModeCardShowsRatio
+import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.isNodeSelected
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.launchSeededGame
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.pollUntil
+import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.waitFind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -38,7 +40,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class SpiderFreeCellPyramidE2eTest {
-
     @Test
     fun spider_dealFromStock_dealsTenCards_andUndoRestoresStock() {
         val fixture = SolitaireE2eFixtures.spiderStockDealFixture(leaveEmptyColumn = false)
@@ -220,7 +221,10 @@ class SpiderFreeCellPyramidE2eTest {
 
         // Back to Home: Continue cleared and FreeCell stats updated to 1/1.
         device.wait(Until.findObject(By.text(BACK_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        assertNotNull("Home did not return", device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS))
+        assertNotNull(
+            "Home did not return",
+            device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS),
+        )
         assertTrue(
             "Continue should be cleared after FreeCell win",
             pollUntil(SHORT_TIMEOUT_MS) { device.findObject(By.text(CONTINUE_BUTTON)) == null },
@@ -254,19 +258,19 @@ class SpiderFreeCellPyramidE2eTest {
         )
 
         // Select and deselect Queen of Spades without spending a move.
-        val queen = device.wait(Until.findObject(By.desc("Queen of Spades, face up")), CONTENT_TIMEOUT_MS)!!
+        val queen = waitFind(device, By.desc("Queen of Spades, face up"), CONTENT_TIMEOUT_MS)!!
         queen.click()
         assertTrue(
             "Tapping Queen of Spades did not mark it selected",
             pollUntil(CONTENT_TIMEOUT_MS) {
-                device.findObject(By.desc("Queen of Spades, face up"))?.isSelected == true
+                isNodeSelected(device.findObject(By.desc("Queen of Spades, face up")))
             },
         )
-        device.findObject(By.desc("Queen of Spades, face up"))!!.click()
+        waitFind(device, By.desc("Queen of Spades, face up"), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Tapping selected Queen again did not deselect it",
             pollUntil(CONTENT_TIMEOUT_MS) {
-                device.findObject(By.desc("Queen of Spades, face up"))?.isSelected == false
+                !isNodeSelected(device.findObject(By.desc("Queen of Spades, face up")))
             },
         )
         assertNotNull("Selection toggle must not increment moves", device.findObject(By.text("Moves: 0")))
@@ -344,7 +348,10 @@ class SpiderFreeCellPyramidE2eTest {
             device.wait(Until.findObject(By.text(CONGRATULATIONS_TITLE)), CONTENT_TIMEOUT_MS),
         )
         device.wait(Until.findObject(By.text(BACK_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
-        assertNotNull("Home did not return", device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS))
+        assertNotNull(
+            "Home did not return",
+            device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS),
+        )
         assertTrue(
             "Continue should be cleared after Pyramid win",
             pollUntil(SHORT_TIMEOUT_MS) { device.findObject(By.text(CONTINUE_BUTTON)) == null },

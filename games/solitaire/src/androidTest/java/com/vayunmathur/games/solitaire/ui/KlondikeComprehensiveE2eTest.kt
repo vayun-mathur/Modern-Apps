@@ -2,7 +2,7 @@ package com.vayunmathur.games.solitaire.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
+import androidx.test.uiautomator.StaleObjectException
 import com.vayunmathur.games.solitaire.data.Card
 import com.vayunmathur.games.solitaire.data.DrawMode
 import com.vayunmathur.games.solitaire.data.KlondikeDifficulty
@@ -24,6 +24,7 @@ import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.UNDO_BUTTON
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.assertModeCardShowsRatio
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.launchSeededGame
 import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.pollUntil
+import com.vayunmathur.games.solitaire.ui.SolitaireE2eHarness.waitFind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -37,7 +38,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class KlondikeComprehensiveE2eTest {
-
     @Test
     fun klondike_drawOneTwoPasses_redealExhaustsPasses_andUndoRestores() {
         val stockCards = listOf(Card(Suit.SPADES, Rank.TWO), Card(Suit.SPADES, Rank.ACE))
@@ -50,16 +50,19 @@ class KlondikeComprehensiveE2eTest {
         val (device, _, packageName) = launchSeededGame(fixture)
 
         // Draw both stock cards.
-        device.wait(Until.findObject(By.desc("Stock, 2 cards left")), CONTENT_TIMEOUT_MS)!!.click()
+        waitFind(device, By.desc("Stock, 2 cards left"), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Stock did not drop to 1 card",
-            device.wait(Until.findObject(By.desc("Stock, 1 card left")), CONTENT_TIMEOUT_MS),
+            waitFind(device, By.desc("Stock, 1 card left"), CONTENT_TIMEOUT_MS),
         )
-        assertNotNull("Ace of Spades not on waste", device.findObject(By.desc("Ace of Spades, face up")))
-        device.findObject(By.desc("Stock, 1 card left"))!!.click()
+        assertNotNull(
+            "Ace of Spades not on waste",
+            waitFind(device, By.desc("Ace of Spades, face up"), CONTENT_TIMEOUT_MS),
+        )
+        waitFind(device, By.desc("Stock, 1 card left"), CONTENT_TIMEOUT_MS)!!.click()
 
         // Empty stock shows 1 pass left; tapping recycles waste back to stock.
-        val redealSlot = device.wait(Until.findObject(By.desc("Redeal stock, 1 pass left")), CONTENT_TIMEOUT_MS)
+        val redealSlot = waitFind(device, By.desc("Redeal stock, 1 pass left"), CONTENT_TIMEOUT_MS)
         assertNotNull("Empty stock did not advertise 1 pass left", redealSlot)
         redealSlot!!.click()
         assertTrue(
@@ -72,16 +75,22 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Exhaust stock a second time: no passes remain, so stock becomes Empty stock.
-        device.findObject(By.desc("Stock, 2 cards left"))!!.click()
-        device.wait(Until.findObject(By.desc("Stock, 1 card left")), CONTENT_TIMEOUT_MS)!!.click()
-        val exhausted = device.wait(Until.findObject(By.desc(EMPTY_STOCK_DESC)), CONTENT_TIMEOUT_MS)
+        waitFind(device, By.desc("Stock, 2 cards left"), CONTENT_TIMEOUT_MS)!!.click()
+        waitFind(device, By.desc("Stock, 1 card left"), CONTENT_TIMEOUT_MS)!!.click()
+        val exhausted = waitFind(device, By.desc(EMPTY_STOCK_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("Exhausted stock did not show Empty stock", exhausted)
         exhausted!!.click()
-        assertNotNull("Tapping exhausted stock should remain Empty stock", device.findObject(By.desc(EMPTY_STOCK_DESC)))
-        assertNotNull("Tapping exhausted stock must not increment moves", device.findObject(By.text("Moves: 5")))
+        assertNotNull(
+            "Tapping exhausted stock should remain Empty stock",
+            waitFind(device, By.desc(EMPTY_STOCK_DESC), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Tapping exhausted stock must not increment moves",
+            waitFind(device, By.text("Moves: 5"), SHORT_TIMEOUT_MS),
+        )
 
         // Undo returns the second card to stock.
-        device.findObject(By.text(UNDO_BUTTON))!!.click()
+        waitFind(device, By.text(UNDO_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Undo did not restore stock from exhausted state",
             pollUntil(CONTENT_TIMEOUT_MS) {
@@ -110,7 +119,7 @@ class KlondikeComprehensiveE2eTest {
         val (device, _, packageName) = launchSeededGame(fixture)
 
         // First tap draws 3 cards (4 -> 1); top of waste becomes Two of Spades.
-        device.wait(Until.findObject(By.desc("Stock, 4 cards left")), CONTENT_TIMEOUT_MS)!!.click()
+        waitFind(device, By.desc("Stock, 4 cards left"), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Draw 3 did not leave 1 stock card with Two of Spades on waste",
             pollUntil(CONTENT_TIMEOUT_MS) {
@@ -120,8 +129,8 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Second tap draws the remaining card -> Unlimited passes recycle slot.
-        device.findObject(By.desc("Stock, 1 card left"))!!.click()
-        val unlimitedSlot = device.wait(Until.findObject(By.desc(PASSES_UNLIMITED_DESC)), CONTENT_TIMEOUT_MS)
+        waitFind(device, By.desc("Stock, 1 card left"), CONTENT_TIMEOUT_MS)!!.click()
+        val unlimitedSlot = waitFind(device, By.desc(PASSES_UNLIMITED_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("Relaxed empty stock did not show Unlimited passes", unlimitedSlot)
         unlimitedSlot!!.click()
         assertTrue(
@@ -144,14 +153,17 @@ class KlondikeComprehensiveE2eTest {
             )
         val (device, _, packageName) = launchSeededGame(fixture)
 
-        device.wait(Until.findObject(By.desc("Stock, 1 card left")), CONTENT_TIMEOUT_MS)!!.click()
-        val emptyStock = device.wait(Until.findObject(By.desc(EMPTY_STOCK_DESC)), CONTENT_TIMEOUT_MS)
+        waitFind(device, By.desc("Stock, 1 card left"), CONTENT_TIMEOUT_MS)!!.click()
+        val emptyStock = waitFind(device, By.desc(EMPTY_STOCK_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("Hard single-pass empty stock did not show Empty stock", emptyStock)
         emptyStock!!.click()
-        assertNotNull("Single-pass stock must not recycle", device.findObject(By.desc(EMPTY_STOCK_DESC)))
-        assertNotNull("Blocked recycle must not add a move", device.findObject(By.text("Moves: 1")))
+        assertNotNull(
+            "Single-pass stock must not recycle",
+            waitFind(device, By.desc(EMPTY_STOCK_DESC), SHORT_TIMEOUT_MS),
+        )
+        assertNotNull("Blocked recycle must not add a move", waitFind(device, By.text("Moves: 1"), SHORT_TIMEOUT_MS))
 
-        device.findObject(By.text(UNDO_BUTTON))!!.click()
+        waitFind(device, By.text(UNDO_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Undo did not restore single-pass stock",
             pollUntil(CONTENT_TIMEOUT_MS) {
@@ -175,7 +187,7 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Tap Ace of Hearts on tableau col 0 -> moves to Hearts foundation and flips Five of Diamonds face up.
-        val aceHearts = device.wait(Until.findObject(By.desc("Ace of Hearts, face up")), CONTENT_TIMEOUT_MS)
+        val aceHearts = waitFind(device, By.desc("Ace of Hearts, face up"), CONTENT_TIMEOUT_MS)
         assertNotNull("Ace of Hearts missing from tableau", aceHearts)
         aceHearts!!.click()
         assertTrue(
@@ -188,7 +200,7 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Tap Six of Clubs on waste -> moves onto Seven of Hearts on tableau col 1, emptying waste.
-        val sixClubs = device.wait(Until.findObject(By.desc("Six of Clubs, face up")), CONTENT_TIMEOUT_MS)
+        val sixClubs = waitFind(device, By.desc("Six of Clubs, face up"), CONTENT_TIMEOUT_MS)
         assertNotNull("Six of Clubs missing from waste", sixClubs)
         sixClubs!!.click()
         assertTrue(
@@ -200,7 +212,7 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Undo #1 returns Six of Clubs to waste.
-        device.findObject(By.text(UNDO_BUTTON))!!.click()
+        waitFind(device, By.text(UNDO_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "First Undo did not return Six of Clubs to waste",
             pollUntil(CONTENT_TIMEOUT_MS) {
@@ -210,7 +222,7 @@ class KlondikeComprehensiveE2eTest {
         )
 
         // Undo #2 returns Ace of Hearts from foundation and flips Five of Diamonds back face down.
-        device.findObject(By.text(UNDO_BUTTON))!!.click()
+        waitFind(device, By.text(UNDO_BUTTON), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Second Undo did not restore empty foundation and face-down card",
             pollUntil(CONTENT_TIMEOUT_MS) {
@@ -228,19 +240,19 @@ class KlondikeComprehensiveE2eTest {
         val fixture = SolitaireE2eFixtures.klondikeAutoCompleteFixture(foundationMaxRank = Rank.QUEEN)
         val (device, _, packageName) = launchSeededGame(fixture)
 
-        val autoComplete = device.wait(Until.findObject(By.text(AUTO_COMPLETE_BUTTON)), CONTENT_TIMEOUT_MS)
+        val autoComplete = waitFind(device, By.text(AUTO_COMPLETE_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("Auto Complete button did not appear on all-face-up board", autoComplete)
         autoComplete!!.click()
 
         assertNotNull(
             "Win overlay did not appear after Auto Complete",
-            device.wait(Until.findObject(By.text(CONGRATULATIONS_TITLE)), CONTENT_TIMEOUT_MS),
+            waitFind(device, By.text(CONGRATULATIONS_TITLE), CONTENT_TIMEOUT_MS),
         )
-        assertNotNull("Win overlay missing Time row", device.findObject(By.text("Time")))
-        assertNotNull("Win overlay missing Moves row", device.findObject(By.text("Moves")))
+        assertNotNull("Win overlay missing Time row", waitFind(device, By.text("Time"), SHORT_TIMEOUT_MS))
+        assertNotNull("Win overlay missing Moves row", waitFind(device, By.text("Moves"), SHORT_TIMEOUT_MS))
 
         // Tap New Game on WinOverlay -> deals a fresh Klondike board.
-        val newGame = device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS)
+        val newGame = waitFind(device, By.text(NEW_GAME_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("New Game button missing on Win overlay", newGame)
         newGame!!.click()
         assertTrue(
@@ -260,24 +272,28 @@ class KlondikeComprehensiveE2eTest {
         val fixture = SolitaireE2eFixtures.klondikeAutoCompleteFixture(foundationMaxRank = Rank.SIX)
         val (device, _, packageName) = launchSeededGame(fixture)
 
-        val autoComplete = device.wait(Until.findObject(By.text(AUTO_COMPLETE_BUTTON)), CONTENT_TIMEOUT_MS)
+        val autoComplete = waitFind(device, By.text(AUTO_COMPLETE_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("Auto Complete button did not appear", autoComplete)
         autoComplete!!.click()
 
         // Tap Skip if still animating; either way it must finish to the win overlay.
-        device.wait(Until.findObject(By.text(SKIP_BUTTON)), SHORT_TIMEOUT_MS)?.click()
+        try {
+            waitFind(device, By.text(SKIP_BUTTON), SHORT_TIMEOUT_MS)?.click()
+        } catch (_: StaleObjectException) {
+            // Auto Complete finished right before Skip could be tapped.
+        }
         assertNotNull(
             "Win overlay did not appear after Auto Complete / Skip",
-            device.wait(Until.findObject(By.text(CONGRATULATIONS_TITLE)), CONTENT_TIMEOUT_MS),
+            waitFind(device, By.text(CONGRATULATIONS_TITLE), CONTENT_TIMEOUT_MS),
         )
 
         // Tap Back on WinOverlay -> returns Home, Continue cleared, Klondike stats updated to 1/1.
-        val back = device.wait(Until.findObject(By.text(BACK_BUTTON)), CONTENT_TIMEOUT_MS)
+        val back = waitFind(device, By.text(BACK_BUTTON), CONTENT_TIMEOUT_MS)
         assertNotNull("Back button missing on Win overlay", back)
         back!!.click()
         assertNotNull(
             "Home screen did not appear after Win overlay Back",
-            device.wait(Until.findObject(By.text(NEW_GAME_BUTTON)), CONTENT_TIMEOUT_MS),
+            waitFind(device, By.text(NEW_GAME_BUTTON), CONTENT_TIMEOUT_MS),
         )
         assertTrue(
             "Continue button should be cleared after winning",

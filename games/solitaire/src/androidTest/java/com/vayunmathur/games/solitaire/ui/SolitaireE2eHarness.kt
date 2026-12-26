@@ -4,11 +4,14 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -147,9 +150,21 @@ internal object SolitaireE2eHarness {
     }
 
     fun clearAllPrefs(context: Context) {
-        context.getSharedPreferences(SolitairePrefs.SETTINGS_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences(SolitairePrefs.PROGRESS_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
-        context.getSharedPreferences(STATS_PREFS_NAME, Context.MODE_PRIVATE).edit().clear().commit()
+        context
+            .getSharedPreferences(SolitairePrefs.SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        context
+            .getSharedPreferences(SolitairePrefs.PROGRESS_PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
+        context
+            .getSharedPreferences(STATS_PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .commit()
     }
 
     fun seedInProgress(
@@ -277,16 +292,69 @@ internal object SolitaireE2eHarness {
         assertTrue("Home stat card '$modeName' never displayed ratio '$expectedRatio'", matched)
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    fun waitFind(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    fun isNodeSelected(node: UiObject2?): Boolean {
+        var current: UiObject2? = node ?: return false
+        while (current != null) {
+            if (current.isSelected || (current.isCheckable && current.isChecked)) return true
+            if (current.isClickable) return false
+            current = current.parent
+        }
+        return false
+    }
+
     fun pollUntil(
         timeoutMs: Long,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return true
+            clearAccessibilityCache()
+            val satisfied =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (satisfied) return true
             SystemClock.sleep(POLL_MS)
         }
-        return condition()
+        clearAccessibilityCache()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     private fun startMainActivity(

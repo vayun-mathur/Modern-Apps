@@ -56,7 +56,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class HomeDialogsAndSettingsE2eTest {
-
     @Test
     fun home_freshLaunch_showsAllModesStatsCardsAndDefaultSettings() {
         val (device, _, packageName) = launchHome()
@@ -276,7 +275,8 @@ class HomeDialogsAndSettingsE2eTest {
         assertNotNull("Klondike achievement missing", device.findObject(By.text("Klondike King")))
         assertNotNull("Spider achievement missing", device.findObject(By.text("Spider Slayer")))
 
-        val backButton = device.wait(Until.findObject(By.desc(BACK_BUTTON)), CONTENT_TIMEOUT_MS)
+        val backButton =
+            device.wait(Until.findObject(By.pkg(packageName).desc(BACK_BUTTON)), CONTENT_TIMEOUT_MS)
         assertNotNull("Game Center Back navigation button missing", backButton)
         backButton!!.click()
         assertNotNull(

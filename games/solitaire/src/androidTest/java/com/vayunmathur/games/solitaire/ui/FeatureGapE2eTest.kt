@@ -9,12 +9,12 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Feature-gap e2e: dealing the Spider variant (the sibling tests deal only
@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun spiderVariant_oneSuit_deal_showsBoardChrome_cardsNotObservable() {
         val (device, packageName) = launchApp()
@@ -94,7 +93,11 @@ class FeatureGapE2eTest {
      * the scrim. Walking up from the unique dialog title stays inside the dialog subtree (mirrors
      * GamePlayTest's helper).
      */
-    private fun clickDialogButton(device: UiDevice, dialogTitle: String, buttonText: String) {
+    private fun clickDialogButton(
+        device: UiDevice,
+        dialogTitle: String,
+        buttonText: String,
+    ) {
         val title = device.wait(Until.findObject(By.text(dialogTitle)), CONTENT_TIMEOUT_MS)
         assertNotNull("config dialog $dialogTitle never appeared", title)
         var node = title!!.parent
@@ -110,7 +113,10 @@ class FeatureGapE2eTest {
         throw AssertionError("button $buttonText not inside $dialogTitle dialog")
     }
 
-    private fun findTextInTree(root: UiObject2, text: String): UiObject2? {
+    private fun findTextInTree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? {
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {
@@ -146,11 +152,12 @@ class FeatureGapE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -190,9 +197,10 @@ class FeatureGapE2eTest {
          * have no pm-grantable permission, but the shell can flip their appops.
          * Ignored where the appop does not exist; the gate assertion reports it.
          */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
