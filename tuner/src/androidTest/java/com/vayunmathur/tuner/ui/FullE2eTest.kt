@@ -1,159 +1,82 @@
 package com.vayunmathur.tuner.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.tuner.R
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto the note tab.
- *
- * Tuner gates first launch on RECORD_AUDIO through the shared AppPermissionsGate.
- * The grant pass discovers permissions from the manifest at runtime and issues
- * headless `pm grant`s, so the gate clears without touching system UI.
- *
- * Past the gate the first tab is the monophonic note readout, whose tab and
- * app-bar title both read "Note", so that literal is the stable first-paint
- * marker regardless of microphone state.
- *
- * Strengthened launch-e2e: clears the target package data before the
- * grant/launch pass so the journey starts from clean state, then performs
- * one small deterministic core interaction (see the test body) and returns
- * to the launch surface. Still a single @Test for this app.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Full smoke E2E test: launches `:tuner` with clean preferences and granted runtime permissions,
+ * verifies the permission gate clears onto the Note tab, switches to the Chord tab (where the
+ * instrument selector lives), and returns cleanly to the Note tab.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
+    @Before
+    fun resetPrefsBefore() {
+        TunerE2eHarness.resetInstrumentPref()
+    }
+
+    @After
+    fun resetPrefsAfter() {
+        TunerE2eHarness.resetInstrumentPref()
+    }
+
     @Test
-    fun launch_grantsPermissions_showsNote() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_grantsPermissions_showsNoteAndChordTabs() {
+        TunerE2eHarness.launchMainActivity(grantPermissions = true)
 
-        // Clean state is provided by the runner: ./test clears the app's
-        // data before instrumenting (clearing from inside the test would
-        // kill the instrumentation, which runs in the app process).
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent =
-            checkNotNull(targetContext.packageManager.getLaunchIntentForPackage(packageName)) {
-                "no launcher intent for $packageName"
-            }
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // note tab is showing.
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            TunerE2eHarness.waitText(
+                TunerE2eHarness.PERMISSION_GATE_TITLE,
+                TunerE2eHarness.GATE_TIMEOUT_MS,
+            ),
         )
         assertNotNull(
             "note tab never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(NOTE_TAB_TITLE)), CONTENT_TIMEOUT_MS),
+            TunerE2eHarness.waitText(TunerE2eHarness.str(R.string.tab_note)),
         )
-        // Core interaction: Note -> Chord -> Note. Emulator silence is
-        // deterministic: the Note tab settles on a listening state and the
-        // Chord headline is "Play a chord" (LISTENING presentation).
-        waitForAnyText(device, NOTE_STATES)
-        val chord =
-            checkNotNull(device.wait(Until.findObject(By.text(CHORD_TAB)), CONTENT_TIMEOUT_MS)) {
-                "Chord tab never appeared"
-            }
-        chord.click()
         assertNotNull(
-            "chord prompt never appeared",
-            device.wait(Until.findObject(By.text(CHORD_PROMPT)), CONTENT_TIMEOUT_MS),
+            "idle tuning meter never appeared on Note tab",
+            TunerE2eHarness.waitDesc(TunerE2eHarness.str(R.string.meter_description_idle)),
         )
-        val note =
-            checkNotNull(device.wait(Until.findObject(By.text(NOTE_TAB_TITLE)), CONTENT_TIMEOUT_MS)) {
-                "Note tab never reappeared"
-            }
-        note.click()
-        waitForAnyText(device, NOTE_STATES)
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
-    }
+        assertNotNull(
+            "Note tab never settled on a valid listening/unavailable state",
+            TunerE2eHarness.waitAnyText(TunerE2eHarness.noteIdleStates()),
+        )
+        assertNull(
+            "InstrumentMenu must not appear on the Note tab",
+            TunerE2eHarness.waitDescContains("Instrument:", TunerE2eHarness.ABSENCE_TIMEOUT_MS),
+        )
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
+        // Core interaction: Note -> Chord -> Note. Handles both silence ("Play a chord")
+        // and headless-emulator capture unavailability ("The microphone could not be opened").
+        TunerE2eHarness.clickText(TunerE2eHarness.str(R.string.tab_chord))
+        assertNotNull(
+            "Chord tab never settled on a valid prompt/unavailable state",
+            TunerE2eHarness.waitAnyText(TunerE2eHarness.chordIdleStates()),
+        )
+        assertNotNull(
+            "InstrumentMenu with default Guitar never appeared on Chord tab",
+            TunerE2eHarness.waitDesc(
+                TunerE2eHarness.str(
+                    R.string.instrument_selector_description,
+                    TunerE2eHarness.str(R.string.instrument_guitar),
+                ),
+            ),
+        )
 
-    private fun waitForAnyText(
-        device: UiDevice,
-        texts: List<String>,
-    ) {
-        val deadline = System.currentTimeMillis() + CONTENT_TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            if (texts.any { device.findObject(By.text(it)) != null }) return
-            Thread.sleep(250L)
-        }
-        throw AssertionError("none of $texts ever appeared")
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val NOTE_TAB_TITLE = "Note"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val CHORD_TAB = "Chord"
-        private const val CHORD_PROMPT = "Play a chord"
-        private val NOTE_STATES = listOf("Listening", "Not listening", "The microphone could not be opened")
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
+        TunerE2eHarness.clickText(TunerE2eHarness.str(R.string.tab_note))
+        assertNotNull(
+            "Note tab status never returned after switching from Chord",
+            TunerE2eHarness.waitAnyText(TunerE2eHarness.noteIdleStates()),
+        )
+        assertEquals(TunerE2eHarness.packageName, TunerE2eHarness.device.currentPackageName)
     }
 }
