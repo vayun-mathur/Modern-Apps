@@ -1,11 +1,15 @@
 package com.vayunmathur.watch.ui
 
+import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.ConduitRuntime
 import com.vayunmathur.library.wearlink.conduit.ConduitSnapshot
+import com.vayunmathur.watch.service.ConduitService
+import com.vayunmathur.watch.service.MediaSessionBridge
+import com.vayunmathur.watch.service.WatchFacesBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -135,6 +139,13 @@ class WatchConduitE2eTest {
         val originalSnapshot = ConduitRuntime.state.value
         try {
             val device = WatchE2eHarness.launchMainActivity(setupComplete = true)
+            // Unbind bridges and stop ConduitService so its background dial loop cannot overwrite injected snapshots.
+            MediaSessionBridge.stop()
+            WatchFacesBridge.stop()
+            WatchE2eHarness.targetContext.stopService(
+                Intent(WatchE2eHarness.targetContext, ConduitService::class.java),
+            )
+            Thread.sleep(WatchE2eHarness.CLICK_SETTLE_MS)
 
             // Paired / connected snapshot with registered apps and traffic counters.
             ConduitRuntime.update(WatchE2eHarness.SAMPLE_PAIRED_SNAPSHOT)

@@ -5,7 +5,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import com.vayunmathur.watch.platform.bootstrap.BootstrapProgress
 import com.vayunmathur.watch.platform.bootstrap.BootstrapStep
 import com.vayunmathur.watch.platform.bootstrap.DiscoveredAdbService
@@ -50,14 +49,12 @@ class WatchBootstrapAndGateE2eTest {
             // Re-grant Overlay and relaunch: gate must clear onto Route.Status.
             WatchE2eHarness.setOverlayGranted(true)
             val recovered = WatchE2eHarness.launchMainActivityRaw()
+            WatchE2eHarness.waitText(recovered, WatchE2eHarness.WATCH_FACES)
+            WatchE2eHarness.clearA11yCache()
             assertNull(
                 "permission gate stayed up after Overlay was granted",
-                recovered.wait(
-                    Until.findObject(By.text(WatchE2eHarness.PERMISSION_GATE_TITLE)),
-                    WatchE2eHarness.GATE_ABSENT_MS,
-                ),
+                recovered.findObject(By.text(WatchE2eHarness.PERMISSION_GATE_TITLE)),
             )
-            WatchE2eHarness.waitText(recovered, WatchE2eHarness.WATCH_FACES)
             assertEquals(WatchE2eHarness.packageName, recovered.currentPackageName)
         } finally {
             WatchE2eHarness.grantAllPermissions()
@@ -83,14 +80,12 @@ class WatchBootstrapAndGateE2eTest {
             // Re-grant NotificationListener and relaunch: gate must clear.
             WatchE2eHarness.setNotificationListenerGranted(true)
             val recovered = WatchE2eHarness.launchMainActivityRaw()
+            WatchE2eHarness.waitText(recovered, WatchE2eHarness.WATCH_FACES)
+            WatchE2eHarness.clearA11yCache()
             assertNull(
                 "permission gate stayed up after NotificationListener was granted",
-                recovered.wait(
-                    Until.findObject(By.text(WatchE2eHarness.PERMISSION_GATE_TITLE)),
-                    WatchE2eHarness.GATE_ABSENT_MS,
-                ),
+                recovered.findObject(By.text(WatchE2eHarness.PERMISSION_GATE_TITLE)),
             )
-            WatchE2eHarness.waitText(recovered, WatchE2eHarness.WATCH_FACES)
             assertEquals(WatchE2eHarness.packageName, recovered.currentPackageName)
         } finally {
             WatchE2eHarness.grantAllPermissions()

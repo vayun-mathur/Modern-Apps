@@ -224,17 +224,20 @@ class WatchStatesAndSyncE2eTest {
                 WatchE2eHarness.scrollUpToObject(device, By.text(WatchE2eHarness.NOT_CONNECTED)),
             )
             WatchE2eHarness.waitText(device, WatchE2eHarness.FACES_NONE)
-            val disabledPicker =
-                device.findObject(
-                    By.clickable(true).hasDescendant(By.text(WatchE2eHarness.FACE_OPEN_PICKER)),
-                ) ?: WatchE2eHarness.waitText(device, WatchE2eHarness.FACE_OPEN_PICKER)
-            assertFalse("Open face picker must be disabled when disconnected", disabledPicker.isEnabled)
+            assertTrue(
+                "Open face picker must be disabled when disconnected",
+                WatchE2eHarness.pollUntil(WatchE2eHarness.SHORT_MS) {
+                    WatchE2eHarness.isControlEnabled(device, By.text(WatchE2eHarness.FACE_OPEN_PICKER)) == false
+                },
+            )
             val disabledPush =
                 WatchE2eHarness.scrollToObject(device, By.desc("Add to watch: Watch Analog"))
             assertNotNull("Add to watch card missing while disconnected", disabledPush)
-            assertFalse(
+            assertTrue(
                 "Add to watch must be disabled when disconnected",
-                requireNotNull(disabledPush).isEnabled,
+                WatchE2eHarness.pollUntil(WatchE2eHarness.SHORT_MS) {
+                    WatchE2eHarness.isControlEnabled(device, By.desc("Add to watch: Watch Analog")) == false
+                },
             )
         }
     }

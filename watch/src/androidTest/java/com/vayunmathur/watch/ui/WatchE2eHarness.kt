@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -20,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.library.ui.SpecialAccess
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.LocalSnackbarHostState
 import com.vayunmathur.library.wearlink.conduit.ConduitCounters
@@ -271,14 +274,39 @@ internal object WatchE2eHarness {
     fun listenerComponentFlat(): String =
         ComponentName(targetContext, MediaNotificationListenerService::class.java).flattenToString()
 
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+        }
+    }
+
+    fun isControlEnabled(
+        ui: UiDevice,
+        selector: BySelector,
+    ): Boolean? {
+        clearA11yCache()
+        return try {
+            val node = ui.findObject(selector) ?: return null
+            var cur: UiObject2? = node
+            while (cur != null && !cur.isClickable) {
+                cur = cur.parent
+            }
+            (cur ?: node).isEnabled
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
     fun setOverlayGranted(granted: Boolean) {
         val mode = if (granted) "allow" else "deny"
         execShell(instrumentation.uiAutomation, "appops set $packageName SYSTEM_ALERT_WINDOW $mode")
+        pollUntil(SHORT_MS) { SpecialAccess.hasOverlay(targetContext) == granted }
     }
 
     fun setNotificationListenerGranted(granted: Boolean) {
         val verb = if (granted) "allow_listener" else "disallow_listener"
         execShell(instrumentation.uiAutomation, "cmd notification $verb ${listenerComponentFlat()}")
+        pollUntil(SHORT_MS) { SpecialAccess.hasNotificationListener(targetContext) == granted }
     }
 
     fun grantAllPermissions() {
@@ -311,6 +339,7 @@ internal object WatchE2eHarness {
      */
     fun launchMainActivity(
         setupComplete: Boolean = true,
+        expectedLanding: String = if (setupComplete) WATCH_FACES else BOOTSTRAP_TITLE,
         configureIntent: (Intent) -> Unit = {},
     ): UiDevice {
         grantAllPermissions()
@@ -322,14 +351,14 @@ internal object WatchE2eHarness {
             }
         targetContext.startActivity(intent)
         val ui = device
-        assertNull(
-            "permission gate blocked entry despite all grants",
-            ui.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_ABSENT_MS),
-        )
-        val expectedLanding = if (setupComplete) WATCH_FACES else BOOTSTRAP_TITLE
         assertNotNull(
             "expected landing screen ($expectedLanding) never appeared",
-            ui.wait(Until.findObject(By.text(expectedLanding)), TIMEOUT_MS),
+            pollObject(ui, By.text(expectedLanding), TIMEOUT_MS),
+        )
+        clearA11yCache()
+        assertNull(
+            "permission gate blocked entry despite all grants",
+            ui.findObject(By.text(PERMISSION_GATE_TITLE)),
         )
         return ui
     }
@@ -387,15 +416,32 @@ internal object WatchE2eHarness {
         }
     }
 
+    fun pollObject(
+        ui: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
+        while (System.nanoTime() < deadline) {
+            clearA11yCache()
+            ui.findObject(selector)?.let { return it }
+            Thread.sleep(POLL_MS)
+        }
+        clearA11yCache()
+        return ui.findObject(selector)
+    }
+
     fun pollUntil(
         timeoutMs: Long = TIMEOUT_MS,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 
@@ -404,7 +450,7 @@ internal object WatchE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val found = ui.wait(Until.findObject(By.text(text)), timeoutMs)
+        val found = pollObject(ui, By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", found)
         return requireNotNull(found)
     }
@@ -414,7 +460,7 @@ internal object WatchE2eHarness {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val found = ui.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val found = pollObject(ui, By.textContains(substring), timeoutMs)
         assertNotNull("never appeared (contains): $substring", found)
         return requireNotNull(found)
     }
@@ -424,7 +470,7 @@ internal object WatchE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val found = ui.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val found = pollObject(ui, By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("never appeared desc: $desc", found)
         return requireNotNull(found)
     }
@@ -436,11 +482,13 @@ internal object WatchE2eHarness {
     ): String {
         val deadline = System.nanoTime() + timeoutMs * NANOS_PER_MS
         while (System.nanoTime() < deadline) {
+            clearA11yCache()
             for ((label, selector) in labeledSelectors) {
                 if (ui.findObject(selector) != null) return label
             }
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         for ((label, selector) in labeledSelectors) {
             if (ui.findObject(selector) != null) return label
         }
@@ -453,7 +501,7 @@ internal object WatchE2eHarness {
         timeoutMs: Long = TIMEOUT_MS,
     ) {
         val target = waitText(ui, text, timeoutMs)
-        val clickable = ui.findObject(By.clickable(true).hasDescendant(By.text(text)))
+        val clickable = ui.findObject(By.pkg(packageName).clickable(true).hasDescendant(By.text(text)))
         if (clickable != null) {
             clickable.click()
         } else {
@@ -469,7 +517,12 @@ internal object WatchE2eHarness {
         timeoutMs: Long = TIMEOUT_MS,
     ) {
         val target = waitDesc(ui, desc, timeoutMs)
-        val bounds = target.visibleBounds
+        var clickable: UiObject2? = target
+        while (clickable != null && !clickable.isClickable) {
+            clickable = clickable.parent
+        }
+        val toClick = clickable ?: target
+        val bounds = toClick.visibleBounds
         ui.click(bounds.centerX(), bounds.centerY())
         Thread.sleep(CLICK_SETTLE_MS)
     }
@@ -479,18 +532,21 @@ internal object WatchE2eHarness {
         selector: BySelector,
         maxScrolls: Int = MAX_SCROLLS,
     ): UiObject2? {
+        clearA11yCache()
         ui.findObject(selector)?.let { return it }
         repeat(maxScrolls) {
             ui.swipe(
                 ui.displayWidth / 2,
-                (ui.displayHeight * 0.78f).toInt(),
+                (ui.displayHeight * 0.50f).toInt(),
                 ui.displayWidth / 2,
-                (ui.displayHeight * 0.25f).toInt(),
+                (ui.displayHeight * 0.18f).toInt(),
                 SCROLL_STEPS,
             )
             Thread.sleep(SCROLL_SETTLE_MS)
+            clearA11yCache()
             ui.findObject(selector)?.let { return it }
         }
+        clearA11yCache()
         return ui.findObject(selector)
     }
 
@@ -499,18 +555,21 @@ internal object WatchE2eHarness {
         selector: BySelector,
         maxScrolls: Int = MAX_SCROLLS,
     ): UiObject2? {
+        clearA11yCache()
         ui.findObject(selector)?.let { return it }
         repeat(maxScrolls) {
             ui.swipe(
                 ui.displayWidth / 2,
                 (ui.displayHeight * 0.25f).toInt(),
                 ui.displayWidth / 2,
-                (ui.displayHeight * 0.78f).toInt(),
+                (ui.displayHeight * 0.65f).toInt(),
                 SCROLL_STEPS,
             )
             Thread.sleep(SCROLL_SETTLE_MS)
+            clearA11yCache()
             ui.findObject(selector)?.let { return it }
         }
+        clearA11yCache()
         return ui.findObject(selector)
     }
 

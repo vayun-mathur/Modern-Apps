@@ -189,6 +189,7 @@ class FeatureGapE2eTest {
         val device =
             WatchE2eHarness.launchMainActivity(
                 setupComplete = true,
+                expectedLanding = WatchE2eHarness.RAGESHAKE_TITLE,
                 configureIntent = { intent ->
                     intent.putExtra(WatchRageshakeNotifier.EXTRA_OPEN_RAGESHAKE, true)
                 },
@@ -198,12 +199,30 @@ class FeatureGapE2eTest {
         descField.click()
         descField.setText("Watch sync stalled after reconnect")
         WatchE2eHarness.waitText(device, "Watch sync stalled after reconnect")
-        WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_ATTACHMENTS)
-        WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_ADD_MEDIA)
-        val shareBtn = WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_SHARE)
-        val saveBtn = WatchE2eHarness.waitText(device, WatchE2eHarness.RAGESHAKE_SAVE)
-        assertTrue("Share button should be enabled", shareBtn.isEnabled)
-        assertTrue("Save button should be enabled", saveBtn.isEnabled)
+        assertNotNull(
+            "Attachments section missing in Rageshake dialog",
+            WatchE2eHarness.scrollToObject(device, By.text(WatchE2eHarness.RAGESHAKE_ATTACHMENTS)),
+        )
+        assertNotNull(
+            "Add image, video, or audio action missing in Rageshake dialog",
+            WatchE2eHarness.scrollToObject(device, By.text(WatchE2eHarness.RAGESHAKE_ADD_MEDIA)),
+        )
+        assertNotNull(
+            "Share button missing in Rageshake dialog",
+            WatchE2eHarness.scrollToObject(device, By.text(WatchE2eHarness.RAGESHAKE_SHARE)),
+        )
+        assertNotNull(
+            "Save button missing in Rageshake dialog",
+            WatchE2eHarness.scrollToObject(device, By.text(WatchE2eHarness.RAGESHAKE_SAVE)),
+        )
+        assertTrue(
+            "Share button should be enabled",
+            WatchE2eHarness.isControlEnabled(device, By.text(WatchE2eHarness.RAGESHAKE_SHARE)) == true,
+        )
+        assertTrue(
+            "Save button should be enabled",
+            WatchE2eHarness.isControlEnabled(device, By.text(WatchE2eHarness.RAGESHAKE_SAVE)) == true,
+        )
 
         // Dialog Cancel dismisses the sheet and leaves Watch status visible.
         WatchE2eHarness.clickText(device, WatchE2eHarness.RAGESHAKE_CANCEL)
