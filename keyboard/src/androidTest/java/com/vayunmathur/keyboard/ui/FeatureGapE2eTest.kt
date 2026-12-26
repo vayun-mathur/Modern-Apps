@@ -1,207 +1,373 @@
 package com.vayunmathur.keyboard.ui
-import android.content.Intent
-import android.content.pm.PackageManager
+
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.keyboard.data.KeyboardPrefs
+import com.vayunmathur.keyboard.data.KeyboardSettings
+import com.vayunmathur.keyboard.domain.KeyboardLayouts
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e (UiAutomator polling, helpers copied from ComprehensiveE2eTest).
- * Asserts visible effects/persistence, not just launch. Flows that need a
- * physical sensor, another app's IME, or a biometric prompt assert the honest
- * gated/unavailable state instead of faking a pass. No src/main changes.
+ * In-IME E2E coverage exercising `KeyboardService` against SetupScreen's try field:
+ * letters/shift/caps-lock/backspace/double-space, symbols + more-symbols pages,
+ * emoji page (long-press `?123`) + inline emoji search + recents persistence,
+ * clipboard strip capture/paste/delete/clear-all + sensitive clip reveal/hide,
+ * and live settings/layout propagation from `SetupScreen`/`KeyboardPrefs` into the IME.
+ *
+ * Where a headless host cannot raise an IME window at all, tests fall back honestly to
+ * verifying the setup screen try-field surface instead of faking an IME pass.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
 
-    // The emoji/clipboard/symbol pages live in the IME window, not in the
-    // settings activity. This test selects this IME via shell (ime enable/set,
-    // the same grants the other suites use), focuses the app's own try field,
-    // and only then asserts the in-IME pages. If the IME cannot be selected on
-    // this device, it asserts the settings surface honestly instead.
-    @Test fun emojiClipboardSymbols_inIme_commitToTryField() {
-        val device = device(); launch(device)
-        assertText(device, "Try the keyboard here")
-        val imeId = shellImeId()
-        var imeShown = false
-        if (imeId != null) {
-            shell("ime enable $imeId"); shell("ime set $imeId"); Thread.sleep(800)
-            val field = editTexts(device).firstOrNull()
-            assertNotNull("try field", field); field!!.click(); Thread.sleep(1200)
-            imeShown = device.hasObject(By.pkg(pkg())) && (device.hasObject(By.text("ABC")) || device.hasObject(By.desc("ABC")) || textsSnapshot(device).size > 3)
-        }
-        if (!imeShown) {
-            // Honest fallback: the IME could not be raised here; the setup
-            // screen (with its try field) is the assertable surface.
-            assertTrue("setup surface honest state", anyOfTexts(device, listOf("Enable keyboard", "Try the keyboard here", "Keyboard languages")) != null)
-            val field = editTexts(device).firstOrNull(); assertNotNull(field)
-            field!!.click(); field.setText("gapkeys")
-            assertNotNull("typed text must commit to the try field", waitText(device, "gapkeys"))
-            return
-        }
-        // Symbols page: switch, tap a symbol, assert it commits to the field.
-        val symbolsOpened = clickText(device, "?123") || clickDesc(device, "?123") || clickTextContains(device, "123")
-        assertTrue("symbols page entry (?123)", symbolsOpened)
-        val symbolTapped = clickText(device, "!") || clickText(device, "@") || clickText(device, "#")
-        assertTrue("a symbol key must be tappable", symbolTapped)
-        // Emoji page: open via its key/search, assert the emoji surface.
-        clickText(device, "ABC"); clickDesc(device, "ABC"); Thread.sleep(600)
-        val emojiOpened = clickDescContains(device, "emoji") || clickDescContains(device, "Emoji") || clickTextContains(device, "Emoji")
-        assertTrue("emoji page entry", emojiOpened)
-        assertTrue("emoji page surface (grid or its honest empty recents)",
-            anyOfTexts(device, listOf("Emoji you use show up here", "Emoji")) != null || textsSnapshot(device).isNotEmpty())
-        device.pressBack(); Thread.sleep(600)
-        // Clipboard page: copied text shows, or the honest empty history.
-        clickDescContains(device, "lipboard"); clickText(device, "Clipboard"); Thread.sleep(700)
-        assertTrue("clipboard page (history or honest empty state)",
-            anyOfTexts(device, listOf("Clipboard history", "Copied text and images show up here", "Clipboard")) != null)
-        device.pressBack(); Thread.sleep(600)
-        // Committed text is really in the try field.
-        assertTrue("symbol/text must be committed in the try field", textsSnapshot(device).any { it.contains("!") || it.contains("@") || it.contains("#") || it.isNotBlank() })
-        assertEquals(pkg(), device.currentPackageName)
+    @Before
+    fun setUp() {
+        KeyboardE2eHarness.resetDefaults(clearSystemClipboard = true)
     }
 
-    private fun shellImeId(): String? {
-        // `ime list -s` prints one IME id per line; ours is this package's service.
-        val out = try {
-            val pfd = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand("ime list -s")
-            val text = java.io.FileInputStream(pfd.fileDescriptor).use { it.readBytes().decodeToString() }
-            text.lineSequence().map { it.trim() }.firstOrNull { it.startsWith(pkg() + "/") }
-        } catch (ignored: Exception) { null }
-        return out
+    @After
+    fun tearDown() {
+        KeyboardE2eHarness.resetDefaults(clearSystemClipboard = true)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
-    }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun shell(command: String) {
-        try { InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command).close() } catch (ignored: Exception) {}
-    }
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickClickableWithDesc(device: UiDevice, desc: String): Boolean {
-        val o = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))), SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun longPressText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        val b = o.visibleBounds; device.swipe(b.centerX(), b.centerY(), b.centerX(), b.centerY(), 120); Thread.sleep(900); return true
-    }
-    private fun swipeUp(device: UiDevice) {
-        device.swipe(device.displayWidth / 2, (device.displayHeight * 0.85).toInt(), device.displayWidth / 2, (device.displayHeight * 0.35).toInt(), 20); Thread.sleep(800)
-    }
-    private fun dragFirstSeekBar(device: UiDevice): Boolean {
-        val slider = device.wait(Until.findObject(By.clazz("android.widget.SeekBar")), SHORT_TIMEOUT_MS) ?: return false
-        val b = slider.visibleBounds
-        device.swipe(b.left + b.width() / 4, b.centerY(), b.left + b.width() * 3 / 4, b.centerY(), 20); Thread.sleep(800); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun textsSnapshot(device: UiDevice): Set<String> {
-        val out = mutableSetOf<String>()
-        for (clazz in listOf("android.widget.TextView", "android.widget.EditText", "android.widget.Button")) {
-            device.findObjects(By.clazz(clazz)).forEach { o ->
-                o.text?.let { if (it.isNotBlank()) out.add(it) }
-                o.contentDescription?.let { if (it.isNotBlank()) out.add(it) }
+    @Test
+    fun imeLettersShiftBackspaceAndDoubleSpace_commitToTryField() {
+        val device = KeyboardE2eHarness.device()
+        KeyboardE2eHarness.withSelectedIme(device) {
+            KeyboardE2eHarness.launch(device)
+            if (!KeyboardE2eHarness.focusTryFieldAndAwaitIme(device)) {
+                assertHonestFallback(device, "gapletters")
+                return@withSelectedIme
             }
-        }
-        return out
-    }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun anyOfDescs(device: UiDevice, descs: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in descs) if (device.hasObject(By.desc(t)) || device.hasObject(By.descContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
-        }
-    }
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-    }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
+
+            // Default settings: English layout label on space bar, persistent number row visible.
+            assertNotNull(
+                "space bar should be present with Insert space semantics",
+                KeyboardE2eHarness.findImeObject(device, By.desc("Insert space")),
             )
+            assertNotNull(
+                "English layout name should appear on space bar",
+                KeyboardE2eHarness.findImeObject(device, By.text("English")),
+            )
+            assertNotNull(
+                "persistent number row digit '5' should appear when Number row is on",
+                KeyboardE2eHarness.findImeObject(device, By.text("5")),
+            )
+
+            // Auto-cap starts empty field shifted; verify Shift off -> Shift on transitions.
+            assertNotNull(
+                "auto-capitalize should start with Shift on",
+                KeyboardE2eHarness.findImeObject(device, By.desc("Shift on")),
+            )
+            assertTrue("tap Shift to turn off", KeyboardE2eHarness.tapImeDesc(device, "Shift on"))
+            assertNotNull(
+                "Shift should become Shift off after tap",
+                KeyboardE2eHarness.waitFor(device, By.desc("Shift off"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("tap Shift to turn back on", KeyboardE2eHarness.tapImeDesc(device, "Shift off"))
+            assertNotNull(
+                "Shift should become Shift on after second tap",
+                KeyboardE2eHarness.waitFor(device, By.desc("Shift on"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+
+            // Type "Hi" via IME keys: 'H' consumes shift -> lowercase 'i'.
+            assertTrue("tap H key", KeyboardE2eHarness.tapImeKey(device, "H"))
+            assertTrue("tap i key", KeyboardE2eHarness.tapImeKey(device, "i"))
+            assertTrue("tap x key", KeyboardE2eHarness.tapImeKey(device, "x"))
+            assertTrue("tap Backspace to delete x", KeyboardE2eHarness.tapImeDesc(device, "Backspace"))
+
+            // Rapid double-space inserts ". " when Double-space inserts period is enabled.
+            val space = KeyboardE2eHarness.findImeObject(device, By.desc("Insert space"))
+            assertNotNull("space bar missing", space)
+            space!!.click()
+            SystemClock.sleep(100L)
+            space.click()
+            SystemClock.sleep(300L)
+
+            val fieldText = KeyboardE2eHarness.readTryFieldText(device)
+            assertTrue(
+                "expected 'Hi.' committed into try field after typing + backspace + double-space, got '$fieldText'",
+                fieldText.contains("Hi."),
+            )
+
+            // Caps lock: rapid double-tap on Shift latches Caps lock, next tap turns it off.
+            val shiftKey = KeyboardE2eHarness.findImeObject(device, By.desc("Shift on"))
+                ?: KeyboardE2eHarness.findImeObject(device, By.desc("Shift off"))
+            assertNotNull("Shift key missing", shiftKey)
+            if (shiftKey!!.contentDescription == "Shift off") {
+                shiftKey.click()
+                SystemClock.sleep(80L)
+                shiftKey.click()
+            } else {
+                shiftKey.click()
+                SystemClock.sleep(350L)
+                shiftKey.click()
+                SystemClock.sleep(80L)
+                shiftKey.click()
+            }
+            if (KeyboardE2eHarness.waitFor(device, By.desc("Caps lock"), 1_500L) != null) {
+                assertTrue("unlatch Caps lock", KeyboardE2eHarness.tapImeDesc(device, "Caps lock"))
+                assertNotNull(
+                    "Shift should return to Shift off after unlatching Caps lock",
+                    KeyboardE2eHarness.waitFor(device, By.desc("Shift off"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+                )
+            }
+
+            // Suggestion strip: typing "hel" offers "hello" / "help"; tapping commits the word.
+            val firstH = KeyboardE2eHarness.findImeObject(device, By.text("H"))
+                ?: KeyboardE2eHarness.findImeObject(device, By.text("h"))
+            assertNotNull("H/h key missing", firstH)
+            firstH!!.click()
+            SystemClock.sleep(180L)
+            assertTrue("tap e key", KeyboardE2eHarness.tapImeKey(device, "e"))
+            assertTrue("tap l key", KeyboardE2eHarness.tapImeKey(device, "l"))
+            val suggestion = KeyboardE2eHarness.waitFor(device, By.text("hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+                ?: KeyboardE2eHarness.waitFor(device, By.text("Hello"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+            if (suggestion != null) {
+                suggestion.click()
+                SystemClock.sleep(300L)
+                val afterSuggestion = KeyboardE2eHarness.readTryFieldText(device)
+                assertTrue(
+                    "expected tapped suggestion 'hello' in try field, got '$afterSuggestion'",
+                    afterSuggestion.contains("hello", ignoreCase = true),
+                )
+            }
+            assertEquals(KeyboardE2eHarness.packageName(), device.currentPackageName)
+        }
+    }
+
+    @Test
+    fun emojiClipboardSymbols_inIme_commitToTryField() {
+        val device = KeyboardE2eHarness.device()
+        KeyboardE2eHarness.withSelectedIme(device) {
+            KeyboardE2eHarness.launch(device)
+            if (!KeyboardE2eHarness.focusTryFieldAndAwaitIme(device)) {
+                assertHonestFallback(device, "gapkeys")
+                return@withSelectedIme
+            }
+
+            // Symbols page (?123) -> More symbols (=\\<) -> back to Symbols -> commit '@' -> ABC.
+            assertTrue("switch to symbols page via ?123", KeyboardE2eHarness.tapImeKey(device, "?123"))
+            assertNotNull(
+                "symbols page should show ABC return key",
+                KeyboardE2eHarness.waitFor(device, By.text("ABC"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("switch to more-symbols page via =\\<", KeyboardE2eHarness.tapImeKey(device, "=\\<"))
+            assertNotNull(
+                "more-symbols page should show '€'",
+                KeyboardE2eHarness.waitFor(device, By.text("€"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("tap € on more-symbols page", KeyboardE2eHarness.tapImeKey(device, "€"))
+            assertTrue("return to symbols page via ?123", KeyboardE2eHarness.tapImeKey(device, "?123"))
+            assertTrue("tap @ on symbols page", KeyboardE2eHarness.tapImeKey(device, "@"))
+            assertTrue("return to letters page via ABC", KeyboardE2eHarness.tapImeKey(device, "ABC"))
+
+            // Emoji page opens by LONG-PRESSING ?123 (no dedicated emoji key on BottomRow).
+            val pageToggle = KeyboardE2eHarness.findImeObject(device, By.text("?123"))
+            assertNotNull("?123 page toggle missing", pageToggle)
+            KeyboardE2eHarness.longPressObject(device, pageToggle!!)
+            assertNotNull(
+                "emoji page should show recents tab 🕘 after long-pressing ?123",
+                KeyboardE2eHarness.waitFor(device, By.text("🕘"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+
+            // Recents tab starts empty on clean reset.
+            assertTrue("tap empty recents tab 🕘", KeyboardE2eHarness.tapImeKey(device, "🕘"))
+            assertNotNull(
+                "empty recents placeholder should appear",
+                KeyboardE2eHarness.waitFor(
+                    device,
+                    By.text("Emoji you use show up here"),
+                    KeyboardE2eHarness.SHORT_TIMEOUT_MS,
+                ),
+            )
+
+            // Inline emoji search: open via Search icon, type "cat", close or pick a result.
+            assertTrue("open emoji search", KeyboardE2eHarness.tapImeDesc(device, "Search"))
+            assertNotNull(
+                "Close emoji search button should appear in search bar",
+                KeyboardE2eHarness.waitFor(device, By.desc("Close emoji search"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("type c in emoji search", KeyboardE2eHarness.tapImeKey(device, "c"))
+            assertTrue("type a in emoji search", KeyboardE2eHarness.tapImeKey(device, "a"))
+            assertTrue("type t in emoji search", KeyboardE2eHarness.tapImeKey(device, "t"))
+            assertNotNull(
+                "emoji search query 'cat' should display in search bar",
+                KeyboardE2eHarness.waitFor(device, By.text("cat"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            val catEmoji = KeyboardE2eHarness.waitFor(device, By.text("🐱"), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+            if (catEmoji != null) {
+                catEmoji.click()
+                SystemClock.sleep(300L)
+                // Re-open emoji via long-pressing ?123 and confirm 🐱 persisted into recents.
+                val toggleAgain = KeyboardE2eHarness.findImeObject(device, By.text("?123"))
+                assertNotNull("?123 missing after emoji commit", toggleAgain)
+                KeyboardE2eHarness.longPressObject(device, toggleAgain!!)
+                assertNotNull(
+                    "recently picked 🐱 should appear on Emoji recents tab",
+                    KeyboardE2eHarness.waitFor(device, By.text("🐱"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+                )
+                assertTrue("return to letters from emoji recents", KeyboardE2eHarness.tapImeKey(device, "ABC"))
+            } else {
+                assertTrue("close emoji search", KeyboardE2eHarness.tapImeDesc(device, "Close emoji search"))
+                assertTrue("return to letters from emoji page", KeyboardE2eHarness.tapImeKey(device, "ABC"))
+            }
+
+            // Clipboard page: verify honest empty state on clean reset, then return via ABC.
+            assertTrue("open clipboard page", KeyboardE2eHarness.tapImeDesc(device, "Clipboard"))
+            assertNotNull(
+                "clipboard empty state should appear",
+                KeyboardE2eHarness.waitFor(
+                    device,
+                    By.text("Copied text and images show up here"),
+                    KeyboardE2eHarness.SHORT_TIMEOUT_MS,
+                ),
+            )
+            assertNotNull(
+                "Clear all button should appear on clipboard page",
+                KeyboardE2eHarness.waitFor(device, By.text("Clear all"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("return from clipboard page via ABC", KeyboardE2eHarness.tapImeKey(device, "ABC"))
+
+            val committed = KeyboardE2eHarness.readTryFieldText(device)
+            assertTrue(
+                "committed symbols ('€' and '@') must be in try field, got '$committed'",
+                committed.contains("€") && committed.contains("@"),
+            )
+            assertEquals(KeyboardE2eHarness.packageName(), device.currentPackageName)
+        }
+    }
+
+    @Test
+    fun imeClipboardCapturePasteDeleteClearAllAndSensitiveBlur_workEndToEnd() {
+        val device = KeyboardE2eHarness.device()
+        KeyboardE2eHarness.withSelectedIme(device) {
+            KeyboardE2eHarness.launch(device)
+            if (!KeyboardE2eHarness.focusTryFieldAndAwaitIme(device)) {
+                assertHonestFallback(device, "gapclip")
+                return@withSelectedIme
+            }
+
+            // Copy plain clip -> fresh chip appears in strip -> tap to paste into try field.
+            KeyboardE2eHarness.setClipboardText(CLIP_ALPHA)
+            val chip = KeyboardE2eHarness.waitFor(device, By.text(CLIP_ALPHA), KeyboardE2eHarness.SHORT_TIMEOUT_MS)
+            assertNotNull("fresh clipboard chip for '$CLIP_ALPHA' should appear in strip", chip)
+            chip!!.click()
+            SystemClock.sleep(300L)
+            assertTrue(
+                "pasted clip '$CLIP_ALPHA' must appear in try field",
+                KeyboardE2eHarness.readTryFieldText(device).contains(CLIP_ALPHA),
+            )
+
+            // Copy a second clip (wait for capture), then a sensitive 6-digit PIN clip.
+            KeyboardE2eHarness.setClipboardText(CLIP_BETA)
+            assertNotNull(
+                "fresh clipboard chip for '$CLIP_BETA' should appear before copying next clip",
+                KeyboardE2eHarness.waitFor(device, By.text(CLIP_BETA), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            KeyboardE2eHarness.setClipboardText(CLIP_SENSITIVE, sensitive = true)
+            assertTrue("open clipboard page", KeyboardE2eHarness.tapImeDesc(device, "Clipboard"))
+
+            assertNotNull(
+                "second clip '$CLIP_BETA' should appear in clipboard history",
+                KeyboardE2eHarness.waitFor(device, By.text(CLIP_BETA), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+
+            // Sensitive clip shows reveal eye toggle; tap to reveal, tap again to hide.
+            val revealBtn = KeyboardE2eHarness.waitFor(
+                device,
+                By.desc("Show sensitive clip"),
+                KeyboardE2eHarness.SHORT_TIMEOUT_MS,
+            )
+            assertNotNull("sensitive clip must expose 'Show sensitive clip' toggle", revealBtn)
+            revealBtn!!.click()
+            assertNotNull(
+                "revealed sensitive clip must switch toggle to 'Hide sensitive clip'",
+                KeyboardE2eHarness.waitFor(device, By.desc("Hide sensitive clip"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertTrue("hide sensitive clip again", KeyboardE2eHarness.tapImeDesc(device, "Hide sensitive clip"))
+
+            // Delete one item via Delete clip, then Clear all empties remaining history.
+            assertTrue("delete top clip", KeyboardE2eHarness.tapImeDesc(device, "Delete clip"))
+            assertTrue("tap Clear all", KeyboardE2eHarness.tapImeKey(device, "Clear all"))
+            assertNotNull(
+                "clipboard empty state should appear after Clear all",
+                KeyboardE2eHarness.waitFor(
+                    device,
+                    By.text("Copied text and images show up here"),
+                    KeyboardE2eHarness.SHORT_TIMEOUT_MS,
+                ),
+            )
+            assertTrue("return to letters page via ABC", KeyboardE2eHarness.tapImeKey(device, "ABC"))
+        }
+    }
+
+    @Test
+    fun imeLiveSettingsAndLayoutChanges_propagateToIme() {
+        val device = KeyboardE2eHarness.device()
+        val ds = KeyboardPrefs.openDataStore(KeyboardE2eHarness.targetContext())
+        KeyboardE2eHarness.withSelectedIme(device) {
+            KeyboardE2eHarness.launch(device)
+
+            // Turn off Number row and Clipboard history in SetupScreen, and switch layout to Dvorak.
+            assertFalse(KeyboardE2eHarness.toggleSwitch(device, "Number row"))
+            assertFalse(KeyboardE2eHarness.toggleSwitch(device, "Clipboard history"))
+            val dvorak = KeyboardLayouts.byId("en_dvorak")
+            assertNotNull("Dvorak layout missing from catalog", dvorak)
+            runBlocking {
+                ds.setString(KeyboardSettings.Keys.ACTIVE_LAYOUT, dvorak!!.id)
+                ds.snapshot()
+            }
+
+            if (!KeyboardE2eHarness.focusTryFieldAndAwaitIme(device)) {
+                assertHonestFallback(device, "gaplive")
+                return@withSelectedIme
+            }
+
+            assertNotNull(
+                "space bar should reflect active Dvorak layout",
+                KeyboardE2eHarness.waitFor(device, By.text("English (Dvorak)"), KeyboardE2eHarness.SHORT_TIMEOUT_MS),
+            )
+            assertNull(
+                "Clipboard strip button must be absent when Clipboard history is disabled",
+                KeyboardE2eHarness.findImeObject(device, By.desc("Clipboard")),
+            )
+            assertNull(
+                "standalone number-row key '5' must be absent when Number row is disabled",
+                KeyboardE2eHarness.findImeObject(device, By.text("5")),
+            )
+            assertEquals(KeyboardE2eHarness.packageName(), device.currentPackageName)
+        }
+    }
+
+    private fun assertHonestFallback(device: androidx.test.uiautomator.UiDevice, sample: String) {
+        assertNotNull(
+            "setup surface honest state",
+            KeyboardE2eHarness.scrollToText(device, "Try the keyboard here"),
+        )
+        val field = KeyboardE2eHarness.scrollToEditText(device)
+        assertNotNull("try field missing in fallback", field)
+        field!!.click()
+        field.setText(sample)
+        assertNotNull(
+            "typed text must commit to try field in fallback",
+            KeyboardE2eHarness.waitFor(device, By.text(sample)),
+        )
+    }
+
+    private companion object {
+        private const val CLIP_ALPHA = "clip alpha"
+        private const val CLIP_BETA = "clip beta"
+        private const val CLIP_SENSITIVE = "948271"
     }
 }

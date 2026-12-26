@@ -1,110 +1,70 @@
 package com.vayunmathur.keyboard.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it lands on real content rather than sitting on a permission screen.
- *
- * Keyboard's launcher entry is the setup screen (enable/select the IME plus its
- * settings), not the IME itself, so the content marker is the "Enable keyboard"
- * button that screen always paints on first composition.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Full E2E smoke test: grants requested permissions, launches onto the setup screen,
+ * verifies no permission gate blocks entry, and confirms the core setup/settings chrome
+ * renders without crashing.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
 
+    @Before
+    fun setUp() {
+        KeyboardE2eHarness.resetDefaults()
+    }
+
     @Test
     fun launch_grantsPermissions_showsSetupScreen() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = KeyboardE2eHarness.device()
+        val packageName = KeyboardE2eHarness.packageName()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        KeyboardE2eHarness.launch(device)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears (keyboard has
-        // none; gated apps assert the same absence to prove they cleared it).
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text(KeyboardE2eHarness.PERMISSION_GATE_TITLE)),
+                KeyboardE2eHarness.GATE_TIMEOUT_MS,
+            ),
         )
-        // Main content is actually visible: the setup screen's enable button.
         assertNotNull(
-            "keyboard setup screen never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SETUP_ACTION)), CONTENT_TIMEOUT_MS),
+            "app bar title missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Keyboard")),
         )
-        // Still alive in front: the process did not crash after painting content.
+        assertNotNull(
+            "enabled status row missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Enabled in system settings")),
+        )
+        assertNotNull(
+            "selected status row missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Selected as active keyboard")),
+        )
+        assertNotNull(
+            "Enable keyboard button missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Enable keyboard")),
+        )
+        assertNotNull(
+            "Choose keyboard button missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Choose keyboard")),
+        )
+        assertNotNull(
+            "Keyboard languages button missing",
+            KeyboardE2eHarness.waitFor(device, By.text("Keyboard languages")),
+        )
+        assertNotNull(
+            "Settings section heading missing",
+            KeyboardE2eHarness.scrollToText(device, "Settings"),
+        )
         assertEquals(packageName, device.currentPackageName)
-    }
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SETUP_ACTION = "Enable keyboard"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }
