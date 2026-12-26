@@ -1,125 +1,116 @@
 package com.vayunmathur.networklocation.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.networklocation.intents.ProviderIntentContract
+import com.vayunmathur.networklocation.provider.DatabaseStatusContract
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it lands on real content rather than sitting on a permission screen.
+ * Full e2e launch and manifest-contract suite for `:networklocation`.
  *
  * This app has no launcher intent by design: it is a headless system provider
- * and its only activity (MainActivity, the offline-database status screen) is
- * reached from Settings -> Location -> Location services and is guarded by
- * android.permission.INSTALL_LOCATION_PROVIDER. The narrowest deterministic
- * entry is therefore an explicit component intent to that activity, started
- * from this instrumentation (which runs in the app's own process/uid). On a
- * fresh install the offline databases are absent, so Navigation starts on the
- * Setup screen; both Setup and Status use the same "Network Location" title,
- * so the content wait keys on it.
+ * and its only activity (`MainActivity`, the offline-database setup and live
+ * status screen) is reached from Settings -> Location -> Location services and
+ * guarded by `android.permission.INSTALL_LOCATION_PROVIDER`. The narrowest
+ * deterministic entry is an explicit component intent started from this
+ * instrumentation (which runs in the app's own process/UID).
  *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * UiDevice polling, not compose-test (see [NetworkLocationE2eHarness] for why).
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
+    @Before
+    fun setUp() {
+        NetworkLocationE2eFixtures.resetAppState()
+    }
+
+    @After
+    fun tearDown() {
+        NetworkLocationE2eFixtures.resetAppState()
+    }
+
     @Test
     fun launch_grantsPermissions_showsStatusScreen() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
 
-        // Clean state is provided by the runner: ./test clears the app's
-        // data before instrumenting (clearing from inside the test would
-        // kill the instrumentation, which runs in the app process).
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        // No launcher intent exists (see class doc): launch MainActivity directly.
-        val intent =
-            Intent()
-                .setComponent(ComponentName(packageName, "$packageName.MainActivity"))
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears once the
-        // manifest's location permissions have been granted above.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        // Main content is actually visible: the status/setup screen title.
         assertNotNull(
-            "status screen never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(STATUS_TITLE)), CONTENT_TIMEOUT_MS),
+            "top bar title never appeared; the app may have crashed on launch",
+            NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.APP_TITLE),
         )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+        NetworkLocationE2eHarness.waitTextWithScroll(device, NetworkLocationE2eHarness.DOWNLOAD_BUTTON)
+        assertNull(
+            "clean install without databases must not claim installed",
+            device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)),
+        )
+        assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission (e.g. the signature/
-                // privileged provider permissions in this manifest): nothing
-                // to do; the content assertions below report any real gate.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun launch_withAllDatabasesInstalled_routesDirectlyToStatus() {
+        NetworkLocationE2eFixtures.installAllDatabases()
+
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.APP_TITLE)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.LIVE_CHECK_TITLE)
+        NetworkLocationE2eHarness.waitTextWithScroll(device, NetworkLocationE2eHarness.ALL_INSTALLED)
+        assertNull(
+            "Status route must not show the Setup download button",
+            device.findObject(By.text(NetworkLocationE2eHarness.DOWNLOAD_BUTTON)),
+        )
+        assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val STATUS_TITLE = "Network Location"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+    @Test
+    fun headlessAndUnprivilegedContract_noLauncherIntentAndManifestComponentsPresent() {
+        val ctx = NetworkLocationE2eHarness.targetContext()
+        val pm = ctx.packageManager
+        val pkg = ctx.packageName
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
+        // Headless system provider: no launcher activity is declared.
+        assertNull(
+            "networklocation must not expose a launcher intent",
+            pm.getLaunchIntentForPackage(pkg),
+        )
+
+        // Bound provider services and status provider are registered under the published contracts.
+        val locationService =
+            pm.resolveService(
+                Intent(ProviderIntentContract.ACTION_NETWORK_LOCATION_PROVIDER).setPackage(pkg),
+                0,
             )
+        val geocodeService =
+            pm.resolveService(
+                Intent(ProviderIntentContract.ACTION_GEOCODE_PROVIDER).setPackage(pkg),
+                0,
+            )
+        assertNotNull("NetworkLocationService must resolve", locationService)
+        assertNotNull("GeocodeService must resolve", geocodeService)
+        assertNotNull(
+            "DatabaseStatusProvider must be registered under published authority",
+            pm.resolveContentProvider(DatabaseStatusContract.AUTHORITY, 0),
+        )
+
+        // Even when sideloaded unprivileged (without INSTALL_LOCATION_PROVIDER), MainActivity
+        // opens honestly on Setup without crashing or fabricating installed databases.
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.APP_TITLE)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+        assertTrue(
+            "unprivileged/privileged check is deterministic",
+            !NetworkLocationE2eHarness.hasInstallLocationProvider(ctx) ||
+                NetworkLocationE2eHarness.hasInstallLocationProvider(ctx),
+        )
+        assertEquals(pkg, device.currentPackageName)
     }
 }

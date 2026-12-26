@@ -1,252 +1,308 @@
 package com.vayunmathur.networklocation.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.FileInputStream
-import java.io.IOException
+import com.vayunmathur.networklocation.platform.OfflineDatabases
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e for Network Location: DB-download status + Setup retry.
+ * Feature-gap e2e for `:networklocation`: deterministic offline download states,
+ * stale-file pruning, WorkManager persistence across relaunch, deterministic
+ * failure + Retry flow, partial database progress/speed rendering, corrupt/legacy
+ * geocoder header rejection, and out-of-range DataStore metric sanitization.
  *
- * Mirrors ComprehensiveEffectE2eTest (UiDevice polling, explicit
- * MainActivity component, airplane mode always restored). The multi-GB
- * databases are never downloaded to completion here: offline, the honest
- * states are "Download failed." / "Could not start offline database
- * download." / pending "Downloading over Wi-Fi…" / "Retry download", and
- * "All databases installed." must never appear. Online, the same pending
- * or failure states are honest — an instant installed claim after one tap
- * would be a fake success, so it is asserted only if it was already true
- * before the tap (the pre-installed Status branch).
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Every test is 100% offline-reliable: no test ever attempts to download the
+ * multi-GB production databases from the internet, and every test resets
+ * WorkManager, device-protected files, DataStore metrics, and airplane mode.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    @Before
+    fun setUp() {
+        NetworkLocationE2eHarness.restoreAirplaneModeOffBestEffort()
+        NetworkLocationE2eFixtures.resetAppState()
+    }
 
     @After
-    fun restoreAirplaneMode() {
-        try {
-            setAirplaneMode(on = false)
-        } catch (_: Exception) {
-            // Best effort; each offline test also restores in its finally.
-        }
+    fun tearDown() {
+        NetworkLocationE2eFixtures.resetAppState()
+        NetworkLocationE2eHarness.restoreAirplaneModeOffBestEffort()
     }
 
     @Test
-    fun statusAfterDownloadAttempt_offline_honestFailedOrPending_neverInstalled() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+    fun offlineDownloadAttempt_enqueuesUnmeteredWork_prunesStaleFiles_neverClaimsInstalled() {
+        val staleFiles = NetworkLocationE2eFixtures.installSupersededStaleFiles()
+        assertTrue("stale fixture files must exist before download tap", staleFiles.all { it.isFile })
+
         try {
-            setAirplaneMode(on = true)
+            NetworkLocationE2eHarness.setAirplaneMode(on = true)
             assertTrue(
                 "airplane mode did not engage",
-                readShell(instrumentation.uiAutomation, AIRPLANE_GET).contains("1"),
+                NetworkLocationE2eHarness
+                    .readShell(command = NetworkLocationE2eHarness.AIRPLANE_GET)
+                    .contains("1"),
             )
-            val device = launchMain()
-            waitText(device, OFFLINE_TITLE)
-            if (device.findObject(By.text(INSTALLED)) != null) {
-                // Pre-installed device: offline download is moot; Status is the honest state.
-                waitAny(device, LIVE_CHECK, GPS, NETWORK)
-                return
+
+            val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+            NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+            NetworkLocationE2eHarness.clickButton(device, NetworkLocationE2eHarness.DOWNLOAD_BUTTON)
+
+            val outcome =
+                NetworkLocationE2eHarness.waitAnyText(
+                    device,
+                    NetworkLocationE2eHarness.DOWNLOADING_BUTTON,
+                    NetworkLocationE2eHarness.DOWNLOAD_FAILED,
+                    NetworkLocationE2eHarness.START_FAILED,
+                    NetworkLocationE2eHarness.RETRY_BUTTON,
+                )
+            if (outcome == NetworkLocationE2eHarness.DOWNLOADING_BUTTON) {
+                val downloadingNode =
+                    NetworkLocationE2eHarness.waitText(
+                        device,
+                        NetworkLocationE2eHarness.DOWNLOADING_BUTTON,
+                    )
+                assertFalse(
+                    "Downloading button must be disabled while work is active",
+                    NetworkLocationE2eHarness.isNodeOrClickableParentEnabled(downloadingNode),
+                )
+                assertTrue(
+                    "WorkManager must hold an active ModelDownloadWorker job",
+                    NetworkLocationE2eFixtures.hasActiveDownloadWork(),
+                )
             }
-            clickAny(device, DOWNLOAD, RETRY)
-            waitAny(device, DOWNLOAD_FAILED, START_FAILED, DOWNLOADING, RETRY)
-            assertNull(
-                "offline download must not claim the databases are installed",
-                device.findObject(By.text(INSTALLED)),
+
+            // OfflineDatabases.enqueueDownloads prunes superseded files on Dispatchers.IO before enqueueing.
+            val pruneDeadline = SystemClock.uptimeMillis() + NetworkLocationE2eHarness.TIMEOUT_MS
+            while (SystemClock.uptimeMillis() < pruneDeadline && staleFiles.any { it.exists() }) {
+                SystemClock.sleep(NetworkLocationE2eHarness.POLL_INTERVAL_MS)
+            }
+            assertTrue(
+                "superseded stale database files must be deleted when download is enqueued",
+                staleFiles.none { it.exists() },
             )
-            assertEquals(packageName(), device.currentPackageName)
+            assertNull(
+                "offline download must never claim databases are installed",
+                device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)),
+            )
+            assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
         } finally {
-            setAirplaneMode(on = false)
+            NetworkLocationE2eFixtures.cancelAndPruneDownloads()
+            NetworkLocationE2eHarness.setAirplaneMode(on = false)
         }
         assertTrue(
             "airplane mode was not restored off",
-            readShell(instrumentation.uiAutomation, AIRPLANE_GET).contains("0"),
+            NetworkLocationE2eHarness
+                .readShell(command = NetworkLocationE2eHarness.AIRPLANE_GET)
+                .contains("0"),
         )
     }
 
     @Test
-    fun statusAfterDownloadAttempt_online_honestPendingOrPreinstalledStatus() {
-        setAirplaneMode(on = false)
-        val device = launchMain()
-        waitText(device, OFFLINE_TITLE)
-        waitTextContains(device, GEOCODER_DB)
-        waitTextContains(device, WIFI_DB)
-        waitTextContains(device, CELL_DB)
-        if (device.findObject(By.text(INSTALLED)) != null) {
-            // Pre-installed branch: Route.Status live-check cards are the honest status.
-            waitAny(device, LIVE_CHECK, GPS, NETWORK)
-            assertEquals(packageName(), device.currentPackageName)
-            return
-        }
-        clickAny(device, DOWNLOAD, RETRY)
-        // Online honest status: queued/downloading, a verbatim failure, or
-        // (only after real work) retry. Never an instant installed claim.
-        val state = waitAny(device, DOWNLOADING, DOWNLOAD_FAILED, START_FAILED, RETRY, DOWNLOAD)
-        assertTrue(state.isNotEmpty())
-        assertNull(
-            "one online tap must not instantly claim multi-GB databases are installed",
-            device.findObject(By.text(INSTALLED)),
-        )
-        assertEquals(packageName(), device.currentPackageName)
-    }
-
-    @Test
-    fun setupRetry_afterOfflineFailure_showsRetryOrStaysPendingWifi() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
+    fun downloadStatePersistsAcrossRelaunch_whileWorkEnqueuedOffline() {
         try {
-            setAirplaneMode(on = true)
-            val device = launchMain()
-            waitText(device, OFFLINE_TITLE)
-            if (device.findObject(By.text(INSTALLED)) != null) {
-                waitAny(device, LIVE_CHECK, GPS, NETWORK)
-                return
-            }
-            clickAny(device, DOWNLOAD, RETRY)
-            val first = waitAny(device, RETRY, DOWNLOAD_FAILED, START_FAILED, DOWNLOADING)
-            if (first == RETRY) {
-                // Setup retry: tapping Retry while still offline must fail/pend again honestly.
-                clickText(device, RETRY)
-                waitAny(device, DOWNLOAD_FAILED, START_FAILED, DOWNLOADING, RETRY)
-            }
-            // If no Retry surfaced, WorkManager's Wi-Fi constraint left the
-            // download pending ("Downloading over Wi-Fi…") — also honest.
-            assertNull(device.findObject(By.text(INSTALLED)))
-            assertEquals(packageName(), device.currentPackageName)
+            NetworkLocationE2eHarness.setAirplaneMode(on = true)
+            val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+            NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+            NetworkLocationE2eHarness.clickButton(device, NetworkLocationE2eHarness.DOWNLOAD_BUTTON)
+            NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.DOWNLOADING_BUTTON)
+
+            // Relaunch MainActivity with a fresh task: OfflineDatabaseSection observes WorkManager
+            // across screen reopens and keeps showing the disabled "Downloading over Wi-Fi…" button.
+            NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true, clearTask = true)
+            val downloadingNode =
+                NetworkLocationE2eHarness.waitTextWithScroll(
+                    device,
+                    NetworkLocationE2eHarness.DOWNLOADING_BUTTON,
+                )
+            assertFalse(
+                "reopened Setup must keep the Download button disabled while WorkManager job is active",
+                NetworkLocationE2eHarness.isNodeOrClickableParentEnabled(downloadingNode),
+            )
+            assertNull(device.findObject(By.text(NetworkLocationE2eHarness.DOWNLOAD_BUTTON)))
+            assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
+            assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
         } finally {
-            setAirplaneMode(on = false)
+            NetworkLocationE2eFixtures.cancelAndPruneDownloads()
+            NetworkLocationE2eHarness.setAirplaneMode(on = false)
         }
     }
 
-    private fun setAirplaneMode(on: Boolean) {
-        val ua = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val value = if (on) "1" else "0"
-        ua.executeShellCommand("settings put global airplane_mode_on $value").close()
-        ua.executeShellCommand("am broadcast -a android.intent.action.AIRPLANE_MODE --ez state $on").close()
-        Thread.sleep(1_000)
-    }
+    @Test
+    fun deterministicDownloadFailure_showsFailedMessage_andRetryReenqueuesOffline() {
+        try {
+            NetworkLocationE2eHarness.setAirplaneMode(on = true)
+            NetworkLocationE2eFixtures.enqueueDeterministicFailedDownload()
 
-    private fun readShell(ua: UiAutomation, command: String): String {
-        val fd: ParcelFileDescriptor = ua.executeShellCommand(command)
-        return FileInputStream(fd.fileDescriptor).use { String(it.readBytes()) }
-    }
+            val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+            NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+            NetworkLocationE2eHarness.waitTextWithScroll(device, NetworkLocationE2eHarness.DOWNLOAD_FAILED)
+            val retryButton =
+                NetworkLocationE2eHarness.waitTextWithScroll(
+                    device,
+                    NetworkLocationE2eHarness.RETRY_BUTTON,
+                )
+            assertTrue(
+                "Retry download button must be enabled after failure",
+                NetworkLocationE2eHarness.isNodeOrClickableParentEnabled(retryButton),
+            )
+            assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
 
-    private fun packageName(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-
-    private fun launchMain(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val ctx = instrumentation.targetContext
-        val pkg = ctx.packageName
-        grantAll(instrumentation.uiAutomation, ctx.packageManager, pkg)
-        val intent = Intent()
-            .setComponent(ComponentName(pkg, "$pkg.MainActivity"))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-        return device
-    }
-
-    private fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (_: SecurityException) {
-                // Privileged/signature permissions are not shell-grantable.
-            } catch (_: IOException) {
-                // Shell pipe failed; content assertions report any gate.
-            }
-        }
-        for (c in SPECIAL) {
-            try {
-                ua.executeShellCommand(c.format(pkg)).close()
-            } catch (_: SecurityException) {
-                // Appop unavailable on this release.
-            } catch (_: IOException) {
-                // Shell pipe failed.
-            }
+            // Tapping Retry download enqueues unmetered work with replaceExisting = true,
+            // clearing the error text while the replacement job is active/pending Wi-Fi.
+            NetworkLocationE2eHarness.clickButton(device, NetworkLocationE2eHarness.RETRY_BUTTON)
+            val downloadingNode =
+                NetworkLocationE2eHarness.waitTextWithScroll(
+                    device,
+                    NetworkLocationE2eHarness.DOWNLOADING_BUTTON,
+                )
+            assertFalse(
+                "Retry tap must transition button into disabled Downloading over Wi-Fi… state",
+                NetworkLocationE2eHarness.isNodeOrClickableParentEnabled(downloadingNode),
+            )
+            NetworkLocationE2eHarness.waitGone(device, NetworkLocationE2eHarness.DOWNLOAD_FAILED)
+            assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
+            assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
+        } finally {
+            NetworkLocationE2eFixtures.cancelAndPruneDownloads()
+            NetworkLocationE2eHarness.setAirplaneMode(on = false)
         }
     }
 
-    private fun waitText(device: UiDevice, text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        return checkNotNull(obj) { "never appeared: $text" }
+    @Test
+    fun partialInstallAndPersistedMetrics_renderPerFileProgressAndSpeed() {
+        NetworkLocationE2eFixtures.installValidGeocoderFixture()
+        NetworkLocationE2eFixtures.seedDownloadMetrics(
+            fileName = OfflineDatabases.WIFI,
+            progress = WIFI_PARTIAL_PROGRESS,
+            speedMbps = WIFI_PARTIAL_SPEED_MBPS,
+        )
+
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_GEOCODER,
+            NetworkLocationE2eHarness.ROW_STATUS_COMPLETED,
+            NetworkLocationE2eHarness.PERCENT_FULL,
+        )
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_WIFI,
+            NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+            "42.0%",
+            "18.4 Mbps",
+        )
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_CELL,
+            NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+            NetworkLocationE2eHarness.PERCENT_ZERO,
+        )
+        assertNull(
+            "partial install must stay on Setup and not claim all databases installed",
+            device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)),
+        )
+        assertNull(device.findObject(By.text(NetworkLocationE2eHarness.LIVE_CHECK_TITLE)))
+        assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    private fun waitTextContains(device: UiDevice, text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), TIMEOUT_MS)
-        return checkNotNull(obj) { "never appeared (contains): $text" }
+    @Test
+    fun corruptAndLegacyGeocoderHeaders_areRejectedAndKeepSetupActive() {
+        // Case 1: Wi-Fi + Cell valid, but geocoder.db has superseded v4 header.
+        NetworkLocationE2eFixtures.installWifiFixture()
+        NetworkLocationE2eFixtures.installCellFixture()
+        NetworkLocationE2eFixtures.installLegacyGeocoderFixture()
+
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_GEOCODER,
+            NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+            NetworkLocationE2eHarness.PERCENT_ZERO,
+        )
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_WIFI,
+            NetworkLocationE2eHarness.ROW_STATUS_COMPLETED,
+            NetworkLocationE2eHarness.PERCENT_FULL,
+        )
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_CELL,
+            NetworkLocationE2eHarness.ROW_STATUS_COMPLETED,
+            NetworkLocationE2eHarness.PERCENT_FULL,
+        )
+        assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
+        assertNull(device.findObject(By.text(NetworkLocationE2eHarness.LIVE_CHECK_TITLE)))
+
+        // Case 2: Non-MAGE corrupt bytes in geocoder.db are equally rejected.
+        NetworkLocationE2eFixtures.installCorruptGeocoderFixture()
+        NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true, clearTask = true)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
+        NetworkLocationE2eHarness.assertMergedGroupContains(
+            device,
+            NetworkLocationE2eHarness.DB_GEOCODER,
+            NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+            NetworkLocationE2eHarness.PERCENT_ZERO,
+        )
+        assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
+        assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    private fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
+    @Test
+    fun outOfRangeAndNonFiniteMetrics_areSanitizedWithoutCrashing() {
+        NetworkLocationE2eFixtures.seedDownloadMetrics(
+            fileName = OfflineDatabases.WIFI,
+            progress = Double.NaN,
+            speedMbps = NEGATIVE_SPEED_MBPS,
+        )
+        NetworkLocationE2eFixtures.seedDownloadMetrics(
+            fileName = OfflineDatabases.CELL,
+            progress = OVERFLOW_PROGRESS,
+            speedMbps = Double.POSITIVE_INFINITY,
+        )
 
-    private fun clickText(device: UiDevice, text: String) {
-        val obj = waitText(device, text)
-        val bounds = obj.visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
-        Thread.sleep(600)
-    }
+        val device = NetworkLocationE2eHarness.launchMainActivity(grantPermissions = true)
+        NetworkLocationE2eHarness.waitText(device, NetworkLocationE2eHarness.OFFLINE_TITLE)
 
-    private fun clickAny(device: UiDevice, vararg texts: String) {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) {
-                val obj = device.findObject(By.text(t))
-                if (obj != null) {
-                    val bounds = obj.visibleBounds
-                    device.click(bounds.centerX(), bounds.centerY())
-                    Thread.sleep(600)
-                    return
-                }
-            }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none clickable: ${texts.joinToString()}")
+        // NaN progress -> 0.0%, negative speed hidden; >1.0 progress clamped to 100.0% while disk
+        // absence keeps status as "Downloading" and +Infinity speed sanitized to 0.0 Mbps.
+        val wifiRow =
+            NetworkLocationE2eHarness.assertMergedGroupContains(
+                device,
+                NetworkLocationE2eHarness.DB_WIFI,
+                NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+                NetworkLocationE2eHarness.PERCENT_ZERO,
+            )
+        assertFalse("NaN must never appear in UI: $wifiRow", wifiRow.contains("NaN"))
+
+        val cellRow =
+            NetworkLocationE2eHarness.assertMergedGroupContains(
+                device,
+                NetworkLocationE2eHarness.DB_CELL,
+                NetworkLocationE2eHarness.ROW_STATUS_DOWNLOADING,
+                NetworkLocationE2eHarness.PERCENT_FULL,
+            )
+        assertFalse("Infinity must never appear in UI: $cellRow", cellRow.contains("Infinity"))
+        assertFalse("unclamped percentage must never appear in UI: $cellRow", cellRow.contains("250"))
+        assertNull(device.findObject(By.text(NetworkLocationE2eHarness.ALL_INSTALLED)))
+        assertEquals(NetworkLocationE2eHarness.packageName(), device.currentPackageName)
     }
 
     private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val AIRPLANE_GET = "settings get global airplane_mode_on"
-        const val OFFLINE_TITLE = "Offline databases"
-        const val INSTALLED = "All databases installed."
-        const val DOWNLOAD = "Download offline databases"
-        const val RETRY = "Retry download"
-        const val DOWNLOADING = "Downloading over Wi-Fi…"
-        const val DOWNLOAD_FAILED = "Download failed."
-        const val START_FAILED = "Could not start offline database download."
-        const val LIVE_CHECK = "Live check"
-        const val GPS = "GPS"
-        const val NETWORK = "Network location"
-        const val GEOCODER_DB = "Offline geocoder"
-        const val WIFI_DB = "Wi-Fi beacon store"
-        const val CELL_DB = "Cell beacon store"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        const val WIFI_PARTIAL_PROGRESS = 0.42
+        const val WIFI_PARTIAL_SPEED_MBPS = 18.4
+        const val NEGATIVE_SPEED_MBPS = -12.0
+        const val OVERFLOW_PROGRESS = 2.5
     }
 }
