@@ -55,8 +55,11 @@ class HealthExpandedE2eTest {
         try {
             waitText("Last night")
             waitText("Latest vitals")
-            waitText("Quick stats")
-            scrollToText("Steps").click()
+            scrollToText("Quick stats")
+            // ActivityRingsHero also renders a non-clickable "Steps" legend at the top;
+            // click the Steps MetricRow below the "Quick stats" section header.
+            val stepsRow = scrollToTextBelow("Quick stats", "Steps")
+            clickCenter(stepsRow)
             waitText("Day")
             waitText("Week")
             waitText("Month")
@@ -67,7 +70,7 @@ class HealthExpandedE2eTest {
             device.pressBack()
             waitText("Quick stats")
         } finally {
-            tapText("Available")
+            clickCenter(scrollUpToText("Available"))
         }
 
         // Nutrition tab.
@@ -148,10 +151,12 @@ class HealthExpandedE2eTest {
             // Return to Nutrition -> Log Meal dialog -> select ingredient -> Save.
             device.pressBack()
             waitText("Calories")
-            tapFabToggle()
+            openFabMenu()
             tapText("Log Meal")
             waitText("Log Meal")
-            tapText("Select Recipe")
+            val recipeDropdown = device.wait(Until.findObject(By.desc("Select Recipe")), TIMEOUT_MS)
+            assertNotNull("Select Recipe dropdown missing", recipeDropdown)
+            clickCenter(recipeDropdown!!)
             val option = device.wait(Until.findObject(By.text(RENAMED_OAT_NAME)), TIMEOUT_MS)
             assertNotNull("standalone ingredient missing in Log Meal dropdown", option)
             option!!.click()
@@ -180,7 +185,7 @@ class HealthExpandedE2eTest {
 
         // Hydration dialog with unit selector -> Milliliters -> Save.
         tapText("Nutrition")
-        tapFabToggle()
+        openFabMenu()
         tapText("Log Hydration")
         waitText("Log Hydration")
         val unitDropdown = device.wait(Until.findObject(By.descContains("Unit:")), TIMEOUT_MS)
@@ -192,17 +197,15 @@ class HealthExpandedE2eTest {
         qtyField!!.click()
         qtyField.setText("350")
         tapText("Save")
-        assertNotNull(
+        assertTrue(
             "saved hydration record missing",
-            runBlocking { repo.getLastRecord(RecordType.Hydration) },
+            pollUntil(TIMEOUT_MS) { runBlocking { repo.getLastRecord(RecordType.Hydration) != null } },
         )
 
         // Body dialog: Cancel on Height writes nothing; Save on Body Fat writes 18.5.
         tapText("Body")
         waitText("Body Composition")
-        tapFabToggle()
-        val heightFab = device.findObjects(By.text("Height")).maxBy { it.visibleBounds.centerY() }
-        clickCenter(heightFab)
+        tapBodyFabItem("Height")
         waitText("Log Height")
         val heightField = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
         heightField!!.click()
@@ -210,20 +213,21 @@ class HealthExpandedE2eTest {
         tapText("Cancel")
         assertNull("Log Height dialog stayed open after Cancel", device.findObject(By.text("Log Height")))
 
-        tapFabToggle()
-        val bfFab = device.findObjects(By.text("Body Fat")).maxBy { it.visibleBounds.centerY() }
-        clickCenter(bfFab)
+        tapBodyFabItem("Body Fat")
         waitText("Log Body Fat")
         val bfField = device.wait(Until.findObject(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
         bfField!!.click()
         bfField.setText("18.5")
         tapText("Save")
 
-        val savedBf = runBlocking { repo.getLastRecord(RecordType.BodyFat) }
         assertTrue(
-            "Body Fat 18.5 not saved in repository: $savedBf",
-            savedBf != null && kotlin.math.abs(savedBf.value - 18.5) < 0.01,
+            "Body Fat 18.5 not saved in repository",
+            pollUntil(TIMEOUT_MS) {
+                val saved = runBlocking { repo.getLastRecord(RecordType.BodyFat) }
+                saved != null && kotlin.math.abs(saved.value - 18.5) < 0.01
+            },
         )
+        val savedBf = runBlocking { repo.getLastRecord(RecordType.BodyFat) }
         runBlocking { repo.deleteByIds(listOf(savedBf!!.id)) }
         assertEquals(packageName, device.currentPackageName)
     }
@@ -238,15 +242,21 @@ class HealthExpandedE2eTest {
             waitText("Allergies")
 
             // 1. Add Food Allergy (Type -> Food, Allergen -> E2E Peanuts).
-            tapFabToggle()
+            openFabMenu()
             tapText("Add allergy")
             waitText("Add allergy")
             tapText("Medication")
             tapText("Food")
+            // The first EditText is the read-only Type dropdown ("Food"); Allergen is the first empty EditText.
             val allergyFields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
             assertNotNull("allergy text fields missing", allergyFields)
-            allergyFields!!.first().click()
-            allergyFields.first().setText(ALLERGY_NAME)
+            val allergenField =
+                allergyFields!!
+                    .sortedBy { it.visibleBounds.top }
+                    .firstOrNull { it.text.isNullOrEmpty() }
+            assertNotNull("allergen text field missing", allergenField)
+            allergenField!!.click()
+            allergenField.setText(ALLERGY_NAME)
             tapText("Save")
             assertTrue(
                 "allergy not persisted",
@@ -256,7 +266,7 @@ class HealthExpandedE2eTest {
             )
 
             // 2. Add Condition via catalog fixture.
-            tapFabToggle()
+            openFabMenu()
             tapText("Add condition")
             waitText("Add condition")
             tapText("Choose a condition")
@@ -275,7 +285,7 @@ class HealthExpandedE2eTest {
             )
 
             // 3. Add Lab Result via catalog fixture.
-            tapFabToggle()
+            openFabMenu()
             tapText("Add lab result")
             waitText("Add lab result")
             tapText("Choose a test")
@@ -540,6 +550,101 @@ class HealthExpandedE2eTest {
         val b = obj.visibleBounds
         device.click(b.centerX(), b.centerY())
         Thread.sleep(SETTLE_MS)
+    }
+
+    private fun openFabMenu() {
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            if (device.findObject(By.desc("Close")) != null) return
+            val addIcon = device.findObject(By.desc("Add"))
+            val candidate =
+                if (addIcon != null &&
+                    addIcon.visibleBounds.centerX() > device.displayWidth * 0.6 &&
+                    addIcon.visibleBounds.centerY() > device.displayHeight * 0.5 &&
+                    addIcon.visibleBounds.centerY() < device.displayHeight * 0.88
+                ) {
+                    addIcon
+                } else {
+                    device
+                        .findObjects(By.clickable(true))
+                        .orEmpty()
+                        .filter {
+                            it.visibleBounds.width() < device.displayWidth * 0.35 &&
+                                it.visibleBounds.centerX() > device.displayWidth * 0.6 &&
+                                it.visibleBounds.centerY() > device.displayHeight * 0.5 &&
+                                it.visibleBounds.centerY() < device.displayHeight * 0.88
+                        }.maxByOrNull { it.visibleBounds.centerY() }
+                }
+            if (candidate != null) {
+                clickCenter(candidate)
+                if (device.wait(Until.findObject(By.desc("Close")), 2_000L) != null) {
+                    Thread.sleep(SETTLE_MS)
+                    return
+                }
+            }
+            Thread.sleep(POLL_MS)
+        }
+        throw AssertionError("FAB menu did not open")
+    }
+
+    private fun tapBodyFabItem(label: String) {
+        openFabMenu()
+        val deadline = System.currentTimeMillis() + TIMEOUT_MS
+        while (System.currentTimeMillis() < deadline) {
+            // Body Composition rows sit on the left half; FAB menu items sit on the right half.
+            val fabItem =
+                device
+                    .findObjects(By.text(label))
+                    .orEmpty()
+                    .firstOrNull { it.visibleBounds.centerX() > device.displayWidth / 2 }
+            if (fabItem != null) {
+                clickCenter(fabItem)
+                return
+            }
+            Thread.sleep(POLL_MS)
+        }
+        throw AssertionError("Body FAB menu item never appeared: $label")
+    }
+
+    private fun scrollToTextBelow(
+        anchorText: String,
+        targetText: String,
+    ): UiObject2 {
+        repeat(8) {
+            val anchor = device.findObject(By.text(anchorText))
+            if (anchor != null) {
+                val below =
+                    device
+                        .findObjects(By.text(targetText))
+                        .orEmpty()
+                        .firstOrNull { it.visibleBounds.top >= anchor.visibleBounds.bottom }
+                if (below != null) return below
+            }
+            device.swipe(
+                device.displayWidth / 2,
+                (device.displayHeight * 0.75).toInt(),
+                device.displayWidth / 2,
+                (device.displayHeight * 0.30).toInt(),
+                18,
+            )
+            Thread.sleep(350L)
+        }
+        throw AssertionError("never appeared below $anchorText: $targetText")
+    }
+
+    private fun scrollUpToText(text: String): UiObject2 {
+        repeat(8) {
+            device.findObject(By.text(text))?.let { return it }
+            device.swipe(
+                device.displayWidth / 2,
+                (device.displayHeight * 0.30).toInt(),
+                device.displayWidth / 2,
+                (device.displayHeight * 0.80).toInt(),
+                18,
+            )
+            Thread.sleep(350L)
+        }
+        return waitText(text)
     }
 
     private fun scrollToText(text: String): UiObject2 {

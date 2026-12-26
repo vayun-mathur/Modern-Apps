@@ -147,6 +147,20 @@ class HealthFeatureGapTest {
 
             // Save Recipe requires at least one ingredient (RecipeEditorPage.saveEnabled).
             tapText("Add")
+            waitText("Search Ingredient")
+            val searchField =
+                device
+                    .wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+                    ?.firstOrNull { it.text != RECIPE_NAME }
+            assertNotNull("ingredient search field missing", searchField)
+            searchField!!.click()
+            searchField.setText("E2E Gap")
+            Thread.sleep(SETTLE_MS)
+            val searchButton =
+                device.findObjects(By.text("Search")).orEmpty().maxByOrNull { it.visibleBounds.centerX() }
+            assertNotNull("ingredient search button missing", searchButton)
+            val sb = searchButton!!.visibleBounds
+            device.click(sb.centerX(), sb.centerY())
             val ingRow = device.wait(Until.findObject(By.text(RECIPE_INGREDIENT_NAME)), CONTENT_TIMEOUT_MS)
             assertNotNull("seeded local ingredient missing in Recipe ingredient search", ingRow)
             ingRow!!.click()

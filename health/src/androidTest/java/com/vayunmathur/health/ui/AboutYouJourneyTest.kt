@@ -59,9 +59,20 @@ class AboutYouJourneyTest {
         assertNotNull("smoking row never appeared", smoking)
         smoking!!.click()
 
+        // Wait for dialog options that cannot both be the row subtitle so we never
+        // match an already-saved "Former smoker" subtitle behind the opening dialog.
+        assertNotNull(
+            "smoking dialog never appeared",
+            device.wait(Until.findObject(By.text("Never smoked")), 10_000L),
+        )
+        assertNotNull(
+            "smoking dialog options missing",
+            device.wait(Until.findObject(By.text("Currently smokes")), 10_000L),
+        )
         val former = device.wait(Until.findObject(By.text("Former smoker")), 10_000L)
         assertNotNull("smoking dialog never appeared", former)
-        former!!.click()
+        val bounds = former!!.visibleBounds
+        device.click(bounds.centerX(), bounds.centerY())
 
         // Give the save + mirror a moment to run in the app process; the
         // row's supporting-text update is pinned by the JVM dialog tests.

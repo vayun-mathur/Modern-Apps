@@ -16,7 +16,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.unit.dp
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.Lifecycle
@@ -45,7 +44,6 @@ import com.vayunmathur.library.ui.IconUpload
 import com.vayunmathur.library.ui.IconVaccine
 import com.vayunmathur.library.ui.IconWarning
 import com.vayunmathur.library.ui.LazyListScaffold
-import com.vayunmathur.library.ui.SwipeActionsBox
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleFloatingActionButton
 import com.vayunmathur.library.ui.rememberMessenger
@@ -246,13 +244,11 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 itemCount = vaccinations.size,
             ) { index ->
                 val entry = vaccinations[index]
-                val deleteLabel = stringResource(R.string.a11y_delete_vaccination)
-                SwipeActionsBox(
-                    enableStartToEnd = false,
-                    onEndToStart = { pendingVaccinationDeleteId = entry.id },
-                    accessibilityActions = listOf(
-                        CustomAccessibilityAction(deleteLabel) { pendingVaccinationDeleteId = entry.id; true },
-                    ),
+                MedicalSwipeDeleteRow(
+                    entryId = entry.id,
+                    isPendingDelete = pendingVaccinationDeleteId == entry.id,
+                    deleteLabel = stringResource(R.string.a11y_delete_vaccination),
+                    onDelete = { pendingVaccinationDeleteId = entry.id },
                 ) {
                     HealthRow(
                         headline = entry.displayName,
@@ -277,13 +273,11 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 itemCount = allergies.size,
             ) { index ->
                 val entry = allergies[index]
-                val deleteLabel = stringResource(R.string.a11y_delete_allergy)
-                SwipeActionsBox(
-                    enableStartToEnd = false,
-                    onEndToStart = { pendingAllergyDeleteId = entry.id },
-                    accessibilityActions = listOf(
-                        CustomAccessibilityAction(deleteLabel) { pendingAllergyDeleteId = entry.id; true },
-                    ),
+                MedicalSwipeDeleteRow(
+                    entryId = entry.id,
+                    isPendingDelete = pendingAllergyDeleteId == entry.id,
+                    deleteLabel = stringResource(R.string.a11y_delete_allergy),
+                    onDelete = { pendingAllergyDeleteId = entry.id },
                 ) {
                     HealthRow(
                         headline = entry.displayName,
@@ -309,6 +303,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     backStack.add(Route.EditCondition(id))
                 },
                 onDelete = { pendingConditionDeleteId = it.id },
+                pendingDeleteId = pendingConditionDeleteId,
             )
         }
 
@@ -322,6 +317,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                     backStack.add(Route.EditLabResult(id))
                 },
                 onDelete = { pendingLabDeleteId = it.id },
+                pendingDeleteId = pendingLabDeleteId,
             )
         }
 
@@ -338,6 +334,7 @@ fun MedicalPage(backStack: NavBackStack<Route>, viewModel: MedicalViewModel) {
                 },
                 onDelete = { pendingMedicationDeleteId = it.id },
                 onTakeDose = { viewModel.recordDoseTaken(it) },
+                pendingDeleteId = pendingMedicationDeleteId,
             )
         }
     }

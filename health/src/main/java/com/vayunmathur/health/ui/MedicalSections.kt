@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
@@ -44,12 +45,33 @@ import com.vayunmathur.library.ui.animatedDp
  * `ui`-package file-length limit. The expandable-group kit lives in MedicalCategoryGroup.kt.
  */
 @Composable
+internal fun MedicalSwipeDeleteRow(
+    entryId: String,
+    isPendingDelete: Boolean,
+    deleteLabel: String,
+    onDelete: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    key(entryId, isPendingDelete) {
+        SwipeActionsBox(
+            enableStartToEnd = false,
+            onEndToStart = onDelete,
+            accessibilityActions = listOf(
+                CustomAccessibilityAction(deleteLabel) { onDelete(); true },
+            ),
+            content = content,
+        )
+    }
+}
+
+@Composable
 internal fun MedicalConditionsSection(
     entries: List<ConditionEntry>,
     isExpanded: Boolean,
     onToggle: () -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (ConditionEntry) -> Unit,
+    pendingDeleteId: String? = null,
 ) {
     MedicalCategoryGroup(
         title = stringResource(R.string.conditions),
@@ -59,13 +81,11 @@ internal fun MedicalConditionsSection(
         itemCount = entries.size,
     ) { index ->
         val entry = entries[index]
-        val deleteLabel = stringResource(R.string.a11y_delete_condition)
-        SwipeActionsBox(
-            enableStartToEnd = false,
-            onEndToStart = { onDelete(entry) },
-            accessibilityActions = listOf(
-                CustomAccessibilityAction(deleteLabel) { onDelete(entry); true },
-            ),
+        MedicalSwipeDeleteRow(
+            entryId = entry.id,
+            isPendingDelete = pendingDeleteId == entry.id,
+            deleteLabel = stringResource(R.string.a11y_delete_condition),
+            onDelete = { onDelete(entry) },
         ) {
             HealthRow(
                 headline = entry.displayName,
@@ -85,6 +105,7 @@ internal fun MedicalLabSection(
     onToggle: () -> Unit,
     onEdit: (String) -> Unit,
     onDelete: (LabResultEntry) -> Unit,
+    pendingDeleteId: String? = null,
 ) {
     MedicalCategoryGroup(
         title = stringResource(R.string.lab_results),
@@ -94,13 +115,11 @@ internal fun MedicalLabSection(
         itemCount = entries.size,
     ) { index ->
         val entry = entries[index]
-        val deleteLabel = stringResource(R.string.a11y_delete_lab_result)
-        SwipeActionsBox(
-            enableStartToEnd = false,
-            onEndToStart = { onDelete(entry) },
-            accessibilityActions = listOf(
-                CustomAccessibilityAction(deleteLabel) { onDelete(entry); true },
-            ),
+        MedicalSwipeDeleteRow(
+            entryId = entry.id,
+            isPendingDelete = pendingDeleteId == entry.id,
+            deleteLabel = stringResource(R.string.a11y_delete_lab_result),
+            onDelete = { onDelete(entry) },
         ) {
             HealthRow(
                 headline = entry.displayName,
@@ -129,6 +148,7 @@ internal fun MedicalMedicationsSection(
     onEdit: (String) -> Unit,
     onDelete: (MedicationEntry) -> Unit,
     onTakeDose: (String) -> Unit,
+    pendingDeleteId: String? = null,
 ) {
     val current = entries.filter { it.status == MedicationStatus.Active }
     val past = entries.filter { it.status != MedicationStatus.Active }
@@ -141,13 +161,11 @@ internal fun MedicalMedicationsSection(
     ) { index ->
         if (index < current.size) {
             val entry = current[index]
-            val deleteLabel = stringResource(R.string.a11y_delete_medication)
-            SwipeActionsBox(
-                enableStartToEnd = false,
-                onEndToStart = { onDelete(entry) },
-                accessibilityActions = listOf(
-                    CustomAccessibilityAction(deleteLabel) { onDelete(entry); true },
-                ),
+            MedicalSwipeDeleteRow(
+                entryId = entry.id,
+                isPendingDelete = pendingDeleteId == entry.id,
+                deleteLabel = stringResource(R.string.a11y_delete_medication),
+                onDelete = { onDelete(entry) },
             ) {
                 HealthRow(
                     headline = listOfNotNull(
@@ -222,13 +240,11 @@ internal fun MedicalMedicationsSection(
                                 ),
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                             ) {
-                                val deleteLabel = stringResource(R.string.a11y_delete_medication)
-                                SwipeActionsBox(
-                                    enableStartToEnd = false,
-                                    onEndToStart = { onDelete(entry) },
-                                    accessibilityActions = listOf(
-                                        CustomAccessibilityAction(deleteLabel) { onDelete(entry); true },
-                                    ),
+                                MedicalSwipeDeleteRow(
+                                    entryId = entry.id,
+                                    isPendingDelete = pendingDeleteId == entry.id,
+                                    deleteLabel = stringResource(R.string.a11y_delete_medication),
+                                    onDelete = { onDelete(entry) },
                                 ) {
                                     HealthRow(
                                         headline = listOfNotNull(

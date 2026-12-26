@@ -8,6 +8,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import com.vayunmathur.health.data.HealthAPI
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.RecordType
 import com.vayunmathur.health.domain.Kilograms
@@ -67,8 +68,8 @@ class ComprehensiveE2eTest {
         clickText("Today")
         assertEquals(packageName, device.currentPackageName)
 
-        // Clean up the logged record and assert deletion.
-        runBlocking { repo.deleteByIds(listOf(last!!.id)) }
+        // Clean up the logged record (Room + Health Connect) and assert deletion.
+        runBlocking { HealthAPI.deleteRecord(last!!) }
         assertNull(
             "deleted weight still in repository",
             runBlocking { repo.getLastRecord(RecordType.Weight) }?.takeIf { it.id == last!!.id },
@@ -79,7 +80,12 @@ class ComprehensiveE2eTest {
     fun weight_seedAndAssertOnBody() =
         runBlocking {
             val repo = HealthRepository.get(targetContext)
-            repo.upsertWeight(SEEDED_ID, Instant.ofEpochMilli(FIXED_TS), Kilograms(71.0))
+            val seedTs =
+                maxOf(
+                    FIXED_TS,
+                    (repo.getLastRecord(RecordType.Weight)?.startTime?.toEpochMilli() ?: 0L) + 1_000L,
+                )
+            repo.upsertWeight(SEEDED_ID, Instant.ofEpochMilli(seedTs), Kilograms(71.0))
             try {
                 assertEquals(71.0, repo.getLastRecord(RecordType.Weight)?.value ?: -1.0, 0.01)
                 launch()

@@ -32,10 +32,8 @@ fun MedicalDeleteDialogs(
     onMedicationDeleteChange: (MedicationEntry?) -> Unit,
 ) {
     pendingVaccinationDelete?.let { entry ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(R.string.delete),
-            destructive = true,
+        MedicalDeleteConfirmDialog(
+            displayName = entry.displayName,
             onConfirm = {
                 viewModel.deleteVaccination(entry)
                 onVaccinationDeleteChange(null)
@@ -44,10 +42,8 @@ fun MedicalDeleteDialogs(
         )
     }
     pendingAllergyDelete?.let { entry ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(R.string.delete),
-            destructive = true,
+        MedicalDeleteConfirmDialog(
+            displayName = entry.displayName,
             onConfirm = {
                 viewModel.deleteAllergy(entry)
                 onAllergyDeleteChange(null)
@@ -56,10 +52,8 @@ fun MedicalDeleteDialogs(
         )
     }
     pendingConditionDelete?.let { entry ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(R.string.delete),
-            destructive = true,
+        MedicalDeleteConfirmDialog(
+            displayName = entry.displayName,
             onConfirm = {
                 viewModel.deleteCondition(entry)
                 onConditionDeleteChange(null)
@@ -68,10 +62,8 @@ fun MedicalDeleteDialogs(
         )
     }
     pendingLabDelete?.let { entry ->
-        ConfirmDialog(
-            title = stringResource(R.string.delete_record_confirm, entry.displayName),
-            confirmLabel = stringResource(R.string.delete),
-            destructive = true,
+        MedicalDeleteConfirmDialog(
+            displayName = entry.displayName,
             onConfirm = {
                 viewModel.deleteLabResult(entry)
                 onLabDeleteChange(null)
@@ -100,6 +92,7 @@ internal fun MedicalDeleteConfirmDialog(
     ConfirmDialog(
         title = stringResource(R.string.delete_record_confirm, displayName),
         confirmLabel = stringResource(R.string.delete),
+        dismissLabel = stringResource(R.string.cancel),
         destructive = true,
         onConfirm = onConfirm,
         onDismiss = onDismiss,
