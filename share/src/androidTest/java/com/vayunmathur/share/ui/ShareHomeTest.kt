@@ -1,114 +1,79 @@
 package com.vayunmathur.share.ui
 
-import android.app.UiAutomation
 import android.content.Intent
-import android.content.pm.PackageManager
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.share.MainActivity
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Share home journey: grants the nearby-share batch, launches past the gate,
- * and asserts the send screen is showing.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Share home journey: grants the nearby-share permission batch, launches past
+ * `AppPermissionsGate` and `Route.Loading`, and asserts the `Route.Share` send
+ * screen chrome, active initial scan state, and recreation stability.
  */
 @RunWith(AndroidJUnit4::class)
 class ShareHomeTest {
-
     @Test
     fun launch_grantsPermissions_showsSendScreen() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        val device = ShareE2eHarness.launchMainActivity()
 
-        grantAllRequestedPermissions(
-            instrumentation.uiAutomation,
-            targetContext.packageManager,
-            packageName
+        ShareE2eHarness.waitForText(device, ShareE2eHarness.APP_TITLE)
+        ShareE2eHarness.waitForText(device, ShareE2eHarness.NEARBY_DEVICES_TITLE)
+        ShareE2eHarness.waitForText(device, ShareE2eHarness.NO_FILES_SELECTED)
+        ShareE2eHarness.waitForText(device, ShareE2eHarness.PICK_FILES_LABEL)
+
+        // DisposableEffect in Navigation calls startScan() on entry, so the send screen
+        // enters scanning mode (or settles to no devices if discovery stops immediately).
+        assertTrue(
+            "expected scanning/stop or no-devices state on send screen",
+            ShareE2eHarness.pollUntil {
+                device.findObject(
+                    androidx.test.uiautomator.By
+                        .text(ShareE2eHarness.STOP_LABEL),
+                ) != null ||
+                    device.findObject(
+                        androidx.test.uiautomator.By
+                            .text(ShareE2eHarness.SCANNING_LABEL),
+                    ) != null ||
+                    device.findObject(
+                        androidx.test.uiautomator.By
+                            .text(ShareE2eHarness.NO_DEVICES_FOUND),
+                    ) != null
+            },
         )
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // send screen header is showing.
         assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            "Clear button must not appear when no files are selected",
+            device.findObject(
+                androidx.test.uiautomator.By
+                    .text(ShareE2eHarness.CLEAR_LABEL),
+            ),
         )
-        assertNotNull(
-            "send screen never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(NEARBY_DEVICES_TITLE)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "pick-files entry never appeared; the send screen did not load",
-            device.wait(Until.findObject(By.text(PICK_FILES_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        assertEquals(ShareE2eHarness.targetPackage(), device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
+    @Test
+    fun mainActivity_recreateKeepsSendScreenResponsive() {
+        ShareE2eHarness.grantAllRequestedPermissions()
+        val context = ShareE2eHarness.instrumentation().targetContext
+        val device = ShareE2eHarness.device()
+        val intent =
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val NEARBY_DEVICES_TITLE = "Nearby devices"
-        private const val PICK_FILES_LABEL = "Pick files"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            ShareE2eHarness.waitForText(device, ShareE2eHarness.NEARBY_DEVICES_TITLE)
+            ShareE2eHarness.waitForText(device, ShareE2eHarness.PICK_FILES_LABEL)
 
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+            scenario.recreate()
+
+            ShareE2eHarness.waitForText(device, ShareE2eHarness.NEARBY_DEVICES_TITLE)
+            ShareE2eHarness.waitForText(device, ShareE2eHarness.NO_FILES_SELECTED)
+            ShareE2eHarness.waitForText(device, ShareE2eHarness.PICK_FILES_LABEL)
+            assertEquals(context.packageName, device.currentPackageName)
+        }
     }
 }
