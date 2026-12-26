@@ -105,7 +105,7 @@ class FeatureGapE2eTest {
         }
         // Empty validation: Claim stays disabled and tapping its area
         // claims nothing.
-        val claimButton = waitText(device, CLAIM_ACTION)
+        val claimButton = findButtonForText(device, CLAIM_ACTION)
         assertFalse("Claim must stay disabled for an empty SIM ID", claimButton.isEnabled)
         val bounds = claimButton.visibleBounds
         device.click(bounds.centerX(), bounds.centerY())
@@ -116,6 +116,7 @@ class FeatureGapE2eTest {
         // it can never produce the claimed success message, and the
         // claim card stays on Purchase.
         fillField(device, CLAIM_FIELD_INDEX, MALFORMED_SIM_ID)
+        dismissKeyboardIfHiding(device, CLAIM_ACTION)
         clickText(device, CLAIM_ACTION)
         Thread.sleep(1200)
         assertNull(
@@ -147,6 +148,27 @@ class FeatureGapE2eTest {
             device.wait(Until.findObject(By.text(GATE)), GATE_MS),
         )
         return device
+    }
+
+    private fun findButtonForText(
+        device: UiDevice,
+        label: String,
+    ): UiObject2 {
+        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(label))), TIMEOUT_MS)
+        if (clickable != null) return clickable
+        return waitText(device, label)
+    }
+
+    private fun dismissKeyboardIfHiding(
+        device: UiDevice,
+        label: String,
+    ) {
+        Thread.sleep(600)
+        repeat(2) {
+            if (device.findObject(By.text(label)) != null) return
+            device.pressBack()
+            Thread.sleep(600)
+        }
     }
 
     private fun waitText(

@@ -189,12 +189,28 @@ class ComprehensiveEffectE2eTest {
             }
         assertTrue("missing field $index", fields.size > index)
         fields[index].click()
-        fields[index].setText(value)
+        Thread.sleep(FIELD_SETTLE_MS)
+        val refreshed =
+            checkNotNull(device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)) {
+                "no edit fields"
+            }
+        assertTrue("missing field $index", refreshed.size > index)
+        if (!refreshed[index].text.isNullOrEmpty()) {
+            refreshed[index].clear()
+            Thread.sleep(FIELD_SETTLE_MS)
+        }
+        val target =
+            checkNotNull(device.wait(Until.findObjects(By.clazz("android.widget.EditText")), TIMEOUT_MS)) {
+                "no edit fields"
+            }
+        assertTrue("missing field $index", target.size > index)
+        target[index].setText(value)
     }
 
     private companion object {
         const val TIMEOUT_MS = 20_000L
         const val GATE_MS = 5_000L
+        const val FIELD_SETTLE_MS = 200L
         const val GATE = "Grant Required Permissions"
         const val NO_MATCH_QUERY = "Zzzqxnomatch"
         val SPECIAL =

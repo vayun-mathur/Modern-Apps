@@ -57,8 +57,14 @@ class ApnSetupE2eTest {
         assertTrue("Copy APN should be enabled", copyApn.isEnabled)
         assertNotNull("Copy APN type action missing", scrollToDesc(device, "Copy APN type"))
         copyApn.click()
-        Thread.sleep(SETTLE_MS)
+        assertNotNull(
+            "APN copied snackbar missing",
+            device.wait(Until.findObject(By.text(APN_COPIED_MESSAGE)), SHORT_MS),
+        )
         assertEquals(packageName(), device.currentPackageName)
+        // Wait for the transient snackbar to clear so it does not occlude Connection tips at the bottom.
+        device.wait(Until.gone(By.text(APN_COPIED_MESSAGE)), SNACKBAR_DISMISS_MS)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
 
         // Verify Open APN settings button and connection tips (including 1 GB credit advice).
         val openSettings = scrollToText(device, OPEN_APN_SETTINGS)
@@ -133,18 +139,20 @@ class ApnSetupE2eTest {
 
     private fun swipeUp(device: UiDevice) {
         val x = device.displayWidth / 2
-        val startY = (device.displayHeight * 3) / 4
-        val endY = device.displayHeight / 4
+        val startY = (device.displayHeight * 60) / 100
+        val endY = (device.displayHeight * 20) / 100
         device.swipe(x, startY, x, endY, SWIPE_STEPS)
         Thread.sleep(SCROLL_SETTLE_MS)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
     }
 
     private fun swipeDown(device: UiDevice) {
         val x = device.displayWidth / 2
-        val startY = device.displayHeight / 4
-        val endY = (device.displayHeight * 3) / 4
+        val startY = (device.displayHeight * 20) / 100
+        val endY = (device.displayHeight * 60) / 100
         device.swipe(x, startY, x, endY, SWIPE_STEPS)
         Thread.sleep(SCROLL_SETTLE_MS)
+        InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
     }
 
     private fun grantAll(
@@ -165,15 +173,17 @@ class ApnSetupE2eTest {
     private companion object {
         const val TIMEOUT_MS = 20_000L
         const val SHORT_MS = 3_000L
+        const val SNACKBAR_DISMISS_MS = 8_000L
         const val GATE_MS = 4_000L
         const val SETTLE_MS = 600L
         const val SCROLL_SETTLE_MS = 350L
-        const val SWIPE_STEPS = 16
+        const val SWIPE_STEPS = 30
         const val MAX_SCROLLS = 5
         const val GATE = "Grant Required Permissions"
 
         const val TOPUP_LABEL = "Top up amount (USD)"
         const val APN_SETUP_TITLE = "Connection & APN setup"
+        const val APN_COPIED_MESSAGE = "APN copied"
         const val OPEN_APN_SETTINGS = "Open APN settings"
         const val CONNECTION_TIPS_TITLE = "Connection tips"
         const val ROAMING_TIP =

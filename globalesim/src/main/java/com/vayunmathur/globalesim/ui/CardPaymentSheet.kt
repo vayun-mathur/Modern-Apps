@@ -42,7 +42,9 @@ import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ModalBottomSheet
 import com.vayunmathur.library.ui.OutlinedTextField
+import com.vayunmathur.library.ui.SheetValue
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.rememberBottomSheetState
 
 private val SHEET_CONTENT_MAX_WIDTH = 560.dp
 private val MIN_TOUCH_TARGET = 48.dp
@@ -70,7 +72,12 @@ fun CardPaymentSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
+    val sheetState =
+        rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        )
+    ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier, sheetState = sheetState) {
         CardPaymentForm(
             amountCents = amountCents,
             busy = busy,

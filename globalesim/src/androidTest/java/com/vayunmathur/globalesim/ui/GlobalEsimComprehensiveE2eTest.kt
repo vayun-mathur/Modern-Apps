@@ -132,7 +132,9 @@ class GlobalEsimComprehensiveE2eTest {
 
         val fieldsForExpired = findSheetEditFields(device)
         fieldsForExpired[1].click()
-        fieldsForExpired[1].setText("01/20")
+        fieldsForExpired[1].clear()
+        Thread.sleep(POLL_MS)
+        findSheetEditFields(device)[1].setText("01/20")
         waitText(device, "Card expired.")
 
         // Short CVC -> inline error.
@@ -170,6 +172,7 @@ class GlobalEsimComprehensiveE2eTest {
         // Empty and whitespace-only values keep Claim disabled.
         assertFalse("Claim must be disabled when blank", findButtonForText(device, CLAIM_ACTION).isEnabled)
         fillField(device, CLAIM_FIELD_INDEX, "   ")
+        dismissKeyboardIfHiding(device, CLAIM_ACTION)
         Thread.sleep(SETTLE_MS)
         assertFalse(
             "Claim must be disabled for whitespace-only SIM ID",
@@ -178,6 +181,7 @@ class GlobalEsimComprehensiveE2eTest {
 
         // Malformed SIM ID enables submit and is rejected without claiming.
         fillField(device, CLAIM_FIELD_INDEX, "not-a-valid-uuid")
+        dismissKeyboardIfHiding(device, CLAIM_ACTION)
         Thread.sleep(SETTLE_MS)
         assertTrue("Claim should enable for non-blank SIM ID", findButtonForText(device, CLAIM_ACTION).isEnabled)
         clickText(device, CLAIM_ACTION)
@@ -187,6 +191,7 @@ class GlobalEsimComprehensiveE2eTest {
 
         // Syntactically valid UUIDv4 when offline or unknown must not crash or falsely claim.
         fillField(device, CLAIM_FIELD_INDEX, "00000000-0000-4000-8000-000000000001")
+        dismissKeyboardIfHiding(device, CLAIM_ACTION)
         Thread.sleep(SETTLE_MS)
         clickText(device, CLAIM_ACTION)
         Thread.sleep(1_200L)
@@ -260,6 +265,18 @@ class GlobalEsimComprehensiveE2eTest {
         return device
     }
 
+    private fun dismissKeyboardIfHiding(
+        device: UiDevice,
+        label: String,
+    ) {
+        Thread.sleep(SETTLE_MS)
+        repeat(2) {
+            if (device.findObject(By.text(label)) != null) return
+            device.pressBack()
+            Thread.sleep(SETTLE_MS)
+        }
+    }
+
     private fun findButtonForText(
         device: UiDevice,
         label: String,
@@ -327,7 +344,22 @@ class GlobalEsimComprehensiveE2eTest {
             }
         assertTrue("missing field $index of ${fields.size}", fields.size > index)
         fields[index].click()
-        fields[index].setText(value)
+        Thread.sleep(POLL_MS)
+        val refreshed =
+            checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)) {
+                "no edit fields"
+            }
+        assertTrue("missing field $index of ${refreshed.size}", refreshed.size > index)
+        if (!refreshed[index].text.isNullOrEmpty()) {
+            refreshed[index].clear()
+            Thread.sleep(POLL_MS)
+        }
+        val target =
+            checkNotNull(device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)) {
+                "no edit fields"
+            }
+        assertTrue("missing field $index of ${target.size}", target.size > index)
+        target[index].setText(value)
     }
 
     private fun grantAll(
