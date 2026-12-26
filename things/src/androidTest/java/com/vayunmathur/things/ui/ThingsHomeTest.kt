@@ -1,115 +1,132 @@
 package com.vayunmathur.things.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.things.data.ThingsPrefs
+import com.vayunmathur.things.platform.DeviceController
+import com.vayunmathur.things.ui.ThingsE2eHarness.ADD_DEVICE
+import com.vayunmathur.things.ui.ThingsE2eHarness.APP_NAME
+import com.vayunmathur.things.ui.ThingsE2eHarness.BACK_DESC
+import com.vayunmathur.things.ui.ThingsE2eHarness.BOTTLE_STATUS
+import com.vayunmathur.things.ui.ThingsE2eHarness.CONNECT_BOTTLE
+import com.vayunmathur.things.ui.ThingsE2eHarness.CONNECT_SCALE
+import com.vayunmathur.things.ui.ThingsE2eHarness.FORGET_DEVICE
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_BOTTLE_ADDRESS
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_BOTTLE_TEMP
+import com.vayunmathur.things.ui.ThingsE2eHarness.LABEL_BATTERY
+import com.vayunmathur.things.ui.ThingsE2eHarness.LABEL_PURITY
+import com.vayunmathur.things.ui.ThingsE2eHarness.LABEL_TEMPERATURE
+import com.vayunmathur.things.ui.ThingsE2eHarness.LABEL_WATER_LEVEL
+import com.vayunmathur.things.ui.ThingsE2eHarness.LAST_UPDATED_PREFIX
+import com.vayunmathur.things.ui.ThingsE2eHarness.NO_DEVICES
+import com.vayunmathur.things.ui.ThingsE2eHarness.WAITING_FOR_DATA
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Home journey: launch past the Bluetooth plus Health Connect runtime gates
- * and assert the home empty state and the Health Connect entry point render.
- *
- * A fresh install pairs nothing, so the marker is the "No devices added" empty
- * state rather than any device card. The grant pass clears the gate headlessly
- * with manifest-discovered pm grants, so no system UI is touched.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Home journeys: empty state, top-bar Devices entry + back navigation, and seeded
+ * bottle telemetry states (waiting for data, full metrics with timestamp, charging,
+ * and forgetting the paired bottle).
  */
 @RunWith(AndroidJUnit4::class)
 class ThingsHomeTest {
+    @Before
+    fun setUp() {
+        ThingsE2eHarness.resetState()
+    }
+
+    @After
+    fun tearDown() {
+        ThingsE2eHarness.resetState()
+    }
 
     @Test
     fun launch_pastGates_showsHomeEmptyState() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // home empty state is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "home empty state never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(EMPTY_STATE)), CONTENT_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "Health Connect entry point never appeared on home",
-            device.wait(Until.findObject(By.text(HEALTH_CONNECT_BUTTON)), SHORT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
-        assertEquals(packageName, device.currentPackageName)
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = NO_DEVICES)
+        ThingsE2eHarness.waitText(APP_NAME)
+        ThingsE2eHarness.waitText(NO_DEVICES)
+        ThingsE2eHarness.waitText(ADD_DEVICE)
+        ThingsE2eHarness.waitDesc(ADD_DEVICE)
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun home_topBarAction_opensDevicesAndBackReturnsHome() {
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = NO_DEVICES)
+        ThingsE2eHarness.clickDesc(ADD_DEVICE)
+        ThingsE2eHarness.waitText(CONNECT_BOTTLE)
+        ThingsE2eHarness.waitText(CONNECT_SCALE)
+
+        ThingsE2eHarness.clickDesc(BACK_DESC)
+        ThingsE2eHarness.waitText(NO_DEVICES)
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val EMPTY_STATE = "No devices added"
-        private const val HEALTH_CONNECT_BUTTON = "Health Connect"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
+    @Test
+    fun home_seededBottleWaitingForData_showsPlaceholderAndForgetReturnsEmpty() {
+        ThingsE2eHarness.seedPairedBottle(
+            tempC = null,
+            tds = null,
+            batteryPct = null,
+            charging = false,
+            volumePct = null,
+            lastUpdatedMillis = null,
         )
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = BOTTLE_STATUS)
+
+        ThingsE2eHarness.waitText(WAITING_FOR_DATA)
+        ThingsE2eHarness.waitText(FORGET_DEVICE)
+        ThingsE2eHarness.clickText(FORGET_DEVICE)
+
+        ThingsE2eHarness.waitText(NO_DEVICES)
+        assertFalse(DeviceController.bottlePaired.value)
+        val prefs = ThingsPrefs.open(ThingsE2eHarness.targetContext)
+        assertNull(ThingsPrefs.getString(prefs, KEY_BOTTLE_ADDRESS))
+        assertNull(ThingsPrefs.getIntOrNull(prefs, KEY_BOTTLE_TEMP))
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
+
+    @Test
+    fun home_seededBottleFullTelemetry_rendersAllRowsAndTimestamp() {
+        ThingsE2eHarness.seedPairedBottle(
+            tempC = 22,
+            tds = 45,
+            batteryPct = 80,
+            charging = false,
+            volumePct = 65,
+        )
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = BOTTLE_STATUS)
+
+        ThingsE2eHarness.waitTextContains(LABEL_BATTERY)
+        ThingsE2eHarness.waitTextContains("80%")
+        ThingsE2eHarness.waitTextContains(LABEL_WATER_LEVEL)
+        ThingsE2eHarness.waitTextContains("65%")
+        ThingsE2eHarness.waitTextContains(LABEL_TEMPERATURE)
+        ThingsE2eHarness.waitTextContains("22°C")
+        ThingsE2eHarness.waitTextContains(LABEL_PURITY)
+        ThingsE2eHarness.waitTextContains("45 ppm")
+        ThingsE2eHarness.waitTextContains(LAST_UPDATED_PREFIX)
+        ThingsE2eHarness.waitText(FORGET_DEVICE)
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
+
+    @Test
+    fun home_seededBottleCharging_rendersChargingBatteryState() {
+        ThingsE2eHarness.seedPairedBottle(
+            tempC = 21,
+            tds = 60,
+            batteryPct = 75,
+            charging = true,
+            volumePct = 90,
+        )
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = BOTTLE_STATUS)
+
+        ThingsE2eHarness.waitTextContains("75% (charging)")
+        ThingsE2eHarness.waitTextContains("90%")
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
     }
 }

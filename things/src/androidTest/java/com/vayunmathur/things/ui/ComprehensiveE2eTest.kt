@@ -1,126 +1,208 @@
 package com.vayunmathur.things.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
 import com.vayunmathur.things.data.ThingsPrefs
-
+import com.vayunmathur.things.platform.DeviceController
+import com.vayunmathur.things.platform.Sex
+import com.vayunmathur.things.platform.loadScaleProfile
+import com.vayunmathur.things.platform.scaleResetPending
+import com.vayunmathur.things.ui.ThingsE2eHarness.ADD_DEVICE
+import com.vayunmathur.things.ui.ThingsE2eHarness.ATHLETE_MODE
+import com.vayunmathur.things.ui.ThingsE2eHarness.BOTTLE_STATUS
+import com.vayunmathur.things.ui.ThingsE2eHarness.CANCEL
+import com.vayunmathur.things.ui.ThingsE2eHarness.CONNECT_BOTTLE
+import com.vayunmathur.things.ui.ThingsE2eHarness.CONNECT_SCALE
+import com.vayunmathur.things.ui.ThingsE2eHarness.FORGET_DEVICE
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_BOTTLE_ADDRESS
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_ADDRESS
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_AGE
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_ATHLETE
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_HEIGHT
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_SEX
+import com.vayunmathur.things.ui.ThingsE2eHarness.KEY_SCALE_USER_INDEX
+import com.vayunmathur.things.ui.ThingsE2eHarness.NO_DEVICES
+import com.vayunmathur.things.ui.ThingsE2eHarness.NO_DEVICES_FOUND
+import com.vayunmathur.things.ui.ThingsE2eHarness.PICKER_TITLE
+import com.vayunmathur.things.ui.ThingsE2eHarness.RESET
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_PROFILE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_RESET_MESSAGE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_RESET_SCHEDULED
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_RESET_TITLE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_RESET_USERS
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_TITLE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SCALE_USER_UNREGISTERED
+import com.vayunmathur.things.ui.ThingsE2eHarness.SEARCHING
+import com.vayunmathur.things.ui.ThingsE2eHarness.SEX_FEMALE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SEX_MALE
+import com.vayunmathur.things.ui.ThingsE2eHarness.SYNCS_TO_HEALTH_CONNECT
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Comprehensive e2e: devices scan, home empty state, settings persistence.
- * Things has no Settings route: the scale profile on Home is the persisted
- * settings surface (ThingsPrefs, keys scale_age/scale_height/scale_athlete).
- * Persistence is asserted in-process through ThingsPrefs after a UI toggle
- * where the profile controls are rendered; the scan asserts the picker. */
+/**
+ * Comprehensive E2E coverage across all `:things` user actions and states:
+ * - Devices scan & picker dismissal
+ * - ScaleCard profile editing (Sex chips, Age/Height inputs, Athlete toggle) and persistence across relaunch
+ * - ResetScaleConfirmDialog Cancel & Confirm paths (slot preservation vs reset scheduling + snackbar)
+ * - Dual-device seeded Home state with independent Forget actions returning to empty state
+ * - Corrupt ThingsPrefs recovery on launch
+ */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
-
-    private fun launch() {
-        grantAll()
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    private fun grantAll() {
-        val ua = instrumentation.uiAutomation; val pm = targetContext.packageManager
-        val info = try { pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) } catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package not installed", e) }
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $packageName $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(packageName)).close() } catch (e: Exception) {}
-    }
-    private fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), timeout)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    private fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(text)), timeout)
-        assertNotNull("never appeared (contains): $text", o); return o!!
-    }
-    private fun waitDesc(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(text)), timeout)
-        assertNotNull("never appeared desc: $text", o); return o!!
-    }
-    private fun waitAny(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    private fun clickText(text: String) {
-        val o = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), 3000)
-        if (clickable != null) clickable.click() else { val b = o.visibleBounds; device.click(b.centerX(), b.centerY()) }
-        Thread.sleep(700)
-    }
-    private fun clickDesc(text: String) { waitDesc(text).click(); Thread.sleep(700) }
-    private fun clickTextIfPresent(text: String, waitMs: Long = 3000): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700); return true
-    }
-    private fun fillField(index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400)
-    }
-    private fun fillFieldIfPresent(index: Int, value: String): Boolean {
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        if (fields.size <= index) return false
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400); return true
-    }
-    private fun swipeUp() { device.swipe(device.displayWidth/2, (device.displayHeight*0.75).toInt(), device.displayWidth/2, (device.displayHeight*0.35).toInt(), 20); Thread.sleep(400) }
-    private fun scrollToText(text: String): UiObject2 {
-        repeat(8) { device.findObject(By.text(text))?.let { return it }; swipeUp() }
-        return waitText(text, 3000)
+    @Before
+    fun setUp() {
+        ThingsE2eHarness.resetState()
     }
 
-    @Test fun devicesScan_openBottlePicker_showsPickerOrHonestNoDevices() {
-        launch(); waitText("No devices added"); clickText("Add device")
-        waitText("Connect new water bottle"); waitText("Connect new scale")
-        clickText("Connect new water bottle")
-        waitAny("Select a device", "Searching…", "No devices found")
-        device.pressBack(); waitText("Connect new water bottle")
-        assertEquals(packageName, device.currentPackageName)
-    }
-    @Test fun homeEmpty_thenSettingsProfilePersists() {
-        launch(); waitText("No devices added")
-        // Persist a scale profile through the same prefs owner the UI writes.
-        val prefs = ThingsPrefs.open(targetContext)
-        ThingsPrefs.safeEdit(prefs, "e2e scale profile") { putString("scale_height", "181"); putInt("scale_age", 33); putString("scale_athlete", "true") }
-        assertEquals("181", ThingsPrefs.getString(prefs, "scale_height"))
-        assertEquals(33, ThingsPrefs.getIntOrNull(prefs, "scale_age"))
-        assertTrue(ThingsPrefs.getAthlete(prefs, "scale_athlete", false))
-        // Relaunch: app must still render home without crashing with persisted profile.
-        launch(); waitAny("No devices added", "Add device", "Body Scale")
-        assertEquals(packageName, device.currentPackageName)
+    @After
+    fun tearDown() {
+        ThingsE2eHarness.resetState()
     }
 
-    private companion object {
-        const val TIMEOUT_MS = 30_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
+    @Test
+    fun devicesScan_openBottlePicker_showsPickerOrHonestNoDevices() {
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = NO_DEVICES)
+        ThingsE2eHarness.clickText(ADD_DEVICE)
+        ThingsE2eHarness.waitText(CONNECT_BOTTLE)
+        ThingsE2eHarness.waitText(CONNECT_SCALE)
+        ThingsE2eHarness.clickText(CONNECT_BOTTLE)
+        ThingsE2eHarness.waitAny(PICKER_TITLE, SEARCHING, NO_DEVICES_FOUND)
+        ThingsE2eHarness.device.pressBack()
+        ThingsE2eHarness.waitText(CONNECT_BOTTLE)
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
 
+    @Test
+    fun scaleCard_profileControlsEditAndPersistAcrossRelaunch() {
+        ThingsE2eHarness.seedPairedScale(
+            userSlot = 3,
+            sex = Sex.Male,
+            age = 30,
+            height = "175",
+            athlete = false,
+        )
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = SCALE_TITLE)
+
+        ThingsE2eHarness.waitText("Scale user 3 of 8")
+        ThingsE2eHarness.waitText(SCALE_PROFILE)
+        ThingsE2eHarness.waitText(SYNCS_TO_HEALTH_CONNECT)
+
+        // Drive every ScaleCard profile control through the live UI.
+        ThingsE2eHarness.clickText(SEX_FEMALE)
+        ThingsE2eHarness.setEditFieldText(index = 0, value = "34")
+        ThingsE2eHarness.setEditFieldText(index = 1, value = "181.5")
+        ThingsE2eHarness.scrollToText(ATHLETE_MODE)
+        ThingsE2eHarness.clickText(ATHLETE_MODE)
+
+        val prefs = ThingsPrefs.open(ThingsE2eHarness.targetContext)
+        assertEquals(Sex.Female, DeviceController.scaleSex.value)
+        assertEquals(Sex.Female, ThingsPrefs.getSex(prefs, KEY_SCALE_SEX))
+        assertEquals("34", DeviceController.scaleAge.value)
+        assertEquals(34, ThingsPrefs.getIntOrNull(prefs, KEY_SCALE_AGE))
+        assertEquals("181.5", DeviceController.scaleHeight.value)
+        assertEquals("181.5", ThingsPrefs.getString(prefs, KEY_SCALE_HEIGHT))
+        assertTrue(DeviceController.scaleAthlete.value)
+        assertTrue(ThingsPrefs.getAthlete(prefs, KEY_SCALE_ATHLETE, false))
+
+        // Relaunch MainActivity and verify the edited profile renders and persists intact.
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = SCALE_TITLE)
+        ThingsE2eHarness.waitText("Scale user 3 of 8")
+        ThingsE2eHarness.waitText("34")
+        ThingsE2eHarness.waitText("181.5")
+
+        // Flip Sex and Athlete back to confirm bidirectional persistence.
+        ThingsE2eHarness.clickText(SEX_MALE)
+        ThingsE2eHarness.scrollToText(ATHLETE_MODE)
+        ThingsE2eHarness.clickText(ATHLETE_MODE)
+        assertEquals(Sex.Male, ThingsPrefs.getSex(prefs, KEY_SCALE_SEX))
+        assertFalse(ThingsPrefs.getAthlete(prefs, KEY_SCALE_ATHLETE, true))
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
+
+    @Test
+    fun resetScaleDialog_cancelPreservesSlot_confirmSchedulesResetAndClearsSlot() {
+        ThingsE2eHarness.seedPairedScale(userSlot = 3)
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = SCALE_TITLE)
+        ThingsE2eHarness.waitText("Scale user 3 of 8")
+
+        // Open ResetScaleConfirmDialog and tap Cancel.
+        ThingsE2eHarness.scrollToText(SCALE_RESET_USERS)
+        ThingsE2eHarness.clickText(SCALE_RESET_USERS)
+        ThingsE2eHarness.waitText(SCALE_RESET_TITLE)
+        ThingsE2eHarness.waitText(SCALE_RESET_MESSAGE)
+        ThingsE2eHarness.waitText(RESET)
+        ThingsE2eHarness.waitText(CANCEL)
+
+        ThingsE2eHarness.clickText(CANCEL)
+        ThingsE2eHarness.waitTextGone(SCALE_RESET_TITLE)
+        ThingsE2eHarness.waitText("Scale user 3 of 8")
+        assertFalse(DeviceController.scaleResetPending())
+        assertEquals(3, DeviceController.scaleUserSlot.value)
+
+        // Re-open ResetScaleConfirmDialog and confirm Reset.
+        ThingsE2eHarness.scrollToText(SCALE_RESET_USERS)
+        ThingsE2eHarness.clickText(SCALE_RESET_USERS)
+        ThingsE2eHarness.waitText(SCALE_RESET_TITLE)
+        ThingsE2eHarness.clickText(RESET)
+
+        ThingsE2eHarness.waitTextGone(SCALE_RESET_TITLE)
+        ThingsE2eHarness.waitText(SCALE_USER_UNREGISTERED)
+        ThingsE2eHarness.waitText(SCALE_RESET_SCHEDULED)
+        assertTrue(DeviceController.scaleResetPending())
+        assertNull(DeviceController.scaleUserSlot.value)
+        val prefs = ThingsPrefs.open(ThingsE2eHarness.targetContext)
+        assertNull(ThingsPrefs.getIntOrNull(prefs, KEY_SCALE_USER_INDEX))
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
+
+    @Test
+    fun bothDevicesPaired_forgetEachIndependently_returnsToEmptyState() {
+        ThingsE2eHarness.seedPairedBottle(tempC = 20, tds = 50, batteryPct = 85, volumePct = 70)
+        ThingsE2eHarness.seedPairedScale(userSlot = null)
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = BOTTLE_STATUS)
+
+        ThingsE2eHarness.waitTextContains("85%")
+        ThingsE2eHarness.waitTextContains("20°C")
+
+        // Bottle card is rendered first; forgetting it keeps the Scale card intact.
+        ThingsE2eHarness.clickText(FORGET_DEVICE)
+        ThingsE2eHarness.waitTextGone(BOTTLE_STATUS)
+        ThingsE2eHarness.waitText(SCALE_TITLE)
+        ThingsE2eHarness.waitText(SCALE_USER_UNREGISTERED)
+
+        val prefs = ThingsPrefs.open(ThingsE2eHarness.targetContext)
+        assertFalse(DeviceController.bottlePaired.value)
+        assertTrue(DeviceController.scalePaired.value)
+        assertNull(ThingsPrefs.getString(prefs, KEY_BOTTLE_ADDRESS))
+
+        // Forgetting the remaining Scale card returns Home to the empty state.
+        ThingsE2eHarness.scrollToText(FORGET_DEVICE)
+        ThingsE2eHarness.clickText(FORGET_DEVICE)
+        ThingsE2eHarness.waitText(NO_DEVICES)
+        assertFalse(DeviceController.scalePaired.value)
+        assertNull(ThingsPrefs.getString(prefs, KEY_SCALE_ADDRESS))
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
+    }
+
+    @Test
+    fun corruptScalePreferences_recoverToDefaultsOnLaunch() {
+        ThingsE2eHarness.seedPairedScale(userSlot = 2)
+        val prefs = ThingsPrefs.open(ThingsE2eHarness.targetContext)
+        prefs.edit()
+            .putString(KEY_SCALE_SEX, "INVALID_ENUM")
+            .putString(KEY_SCALE_ATHLETE, "not_a_boolean")
+            .commit()
+        ThingsE2eHarness.instrumentation.runOnMainSync { DeviceController.loadScaleProfile() }
+
+        ThingsE2eHarness.launchMainActivity(expectedHomeText = SCALE_TITLE)
+        ThingsE2eHarness.waitText("Scale user 2 of 8")
+        assertEquals(Sex.Male, DeviceController.scaleSex.value)
+        assertFalse(DeviceController.scaleAthlete.value)
+        assertEquals(ThingsE2eHarness.packageName, ThingsE2eHarness.device.currentPackageName)
     }
 }
