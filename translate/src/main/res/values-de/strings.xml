@@ -23,7 +23,7 @@
     <string name="no_languages_match">Keine Sprachen passen zu \"<xliff:g id="query" example="xyz">%1$s</xliff:g>\"</string>
     <string name="history">Verlauf</string>
     <string name="shared_image_too_large">Bild ist zu groß</string>
-    <string name="translation_placeholder">Übersetzung wird hier erscheinen</string>
+    <string name="translation_placeholder">Übersetzung erscheint hier</string>
     <string name="listening">Höre zu...</string>
     <string name="transcribing">Transkribiere...</string>
     <string name="pick_another_image">Wählen Sie ein anderes Bild</string>
