@@ -1,143 +1,304 @@
 package com.vayunmathur.parentalcontrols.ui
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Intent
-import android.content.pm.PackageManager
+
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import com.vayunmathur.parentalcontrols.MainActivity
+import com.vayunmathur.parentalcontrols.data.ParentPin
+import com.vayunmathur.parentalcontrols.data.ParentalControlsPrefs
+import com.vayunmathur.parentalcontrols.intents.ParentalControlsIntentContract
+import com.vayunmathur.parentalcontrols.platform.SupervisionMaster
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.IOException
+
 /**
- * Comprehensive effect-based e2e (UiAutomator polling, grant+launch per FullE2eTest).
- * Asserts visible effects/persistence, not just launch. Where a flow needs a
- * physical device, microphone, IME in another app, or a real emergency call,
- * the test asserts the honest unavailable/denied state instead of faking a pass.
+ * Comprehensive effect-based E2E for setup, PIN, role/intent routing, master switch, and
+ * lifecycle re-challenge flows in Parental Controls.
+ *
+ * Covers:
+ * - First-run PIN setup validation (short PIN, mismatch error, Cancel, Save)
+ * - PIN gate validation (short PIN, wrong PIN, Cancel, 5-attempt brute-force lockout)
+ * - PIN change through Manage your PIN (verifies old PIN rejected and new PIN accepted)
+ * - Master switch ("Controls for this phone") PIN-gated Cancel & Confirm + persistence
+ * - Direct host entry intents (`EXTRA_PIN_SETUP`, `ACTION_*` gated routes) & unprivileged `SetupActivity`
+ * - Background pause/resume re-challenge revoking verification and dismissing open dialogs
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
 
-    @Test fun setDailyLimitPersists_wrongPinRejected() {
-        val device = device(); launch(device)
-        assertText(device, "Controls for this phone")
-        assertNull(waitText(device, "Set parent PIN", SHORT_TIMEOUT_MS) ?: waitText(device, "PIN setup", SHORT_TIMEOUT_MS))
-        // Wrong-PIN rejected: if a PIN gate appears, a wrong PIN must be refused.
-        assertTrue(clickTextContains(device, "Daily limit") || clickText(device, "Daily time limits per app") || clickTextContains(device, "App limits"))
-        if (waitText(device, "Enter the parent PIN to continue.", SHORT_TIMEOUT_MS) != null || waitTextContains(device, "Parent PIN", SHORT_TIMEOUT_MS) != null) {
-            setEdit(device, 0, "0000"); clickText(device, "Continue"); clickText(device, "OK"); clickText(device, "Unlock")
-            assertTrue("wrong PIN rejected", anyOfTexts(device, listOf("Wrong PIN. Try again.", "Enter the parent PIN")) != null)
+    @Before
+    fun setUp() {
+        ParentalControlsE2eHarness.grantAllRequestedPermissions()
+        ParentalControlsE2eHarness.resetAppState()
+    }
+
+    @Test
+    fun pinSetup_validationCancelAndSave_works() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.MANAGE_PIN_ROW)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_SETUP_TITLE)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_SETUP_HINT)
+
+        // Short PIN (<4 digits) keeps Save disabled.
+        ParentalControlsE2eHarness.fillField(device, 0, "12")
+        ParentalControlsE2eHarness.fillField(device, 1, "12")
+        assertFalse(
+            "Save must be disabled for a 2-digit PIN",
+            ParentalControlsE2eHarness.isEffectivelyEnabled(device, ParentalControlsE2eHarness.SAVE),
+        )
+
+        // Mismatched PINs show error and keep Save disabled.
+        ParentalControlsE2eHarness.fillField(device, 0, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.fillField(device, 1, ParentalControlsE2eHarness.WRONG_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_MISMATCH)
+        assertFalse(
+            "Save must be disabled when PINs do not match",
+            ParentalControlsE2eHarness.isEffectivelyEnabled(device, ParentalControlsE2eHarness.SAVE),
+        )
+
+        // Cancel returns to Dashboard without storing a PIN.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertFalse("Cancel must not create a PIN", ParentPin.get(context).isSet())
+
+        // Valid matching PIN saves and returns to Dashboard.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.MANAGE_PIN_ROW)
+        ParentalControlsE2eHarness.createPinFromSetupScreen(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertTrue("PIN must be stored after Save", ParentPin.get(context).isSet())
+    }
+
+    @Test
+    fun pinGate_shortEntryWrongPinCancelAndBruteForceLockout() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentPin.get(context).set(ParentalControlsE2eHarness.TEST_PIN)
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // Open a gated destination -> lands on Parent PIN challenge, not the editor.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_LIMIT_ROW)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_GATE_TITLE)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+
+        // Short entry keeps Unlock disabled.
+        ParentalControlsE2eHarness.fillField(device, 0, "12")
+        assertFalse(
+            "Unlock must stay disabled for <4 digits",
+            ParentalControlsE2eHarness.isEffectivelyEnabled(device, ParentalControlsE2eHarness.PIN_UNLOCK),
+        )
+
+        // Wrong PIN is rejected with explicit error.
+        ParentalControlsE2eHarness.fillField(device, 0, ParentalControlsE2eHarness.WRONG_PIN)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.PIN_UNLOCK)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_WRONG)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+
+        // Cancel leaves gate back to Dashboard without exposing editor.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // Trigger 4 more wrong attempts (5 total = FREE_ATTEMPTS) to verify brute-force lockout.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_LIMIT_ROW)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        val prefs = ParentalControlsPrefs.get(context)
+        val wrongAttempts = listOf("1111", "2222", "3333", "4444")
+        wrongAttempts.forEachIndexed { offset, attempt ->
+            val expectedCount = offset + 2
+            ParentalControlsE2eHarness.fillField(device, 0, attempt)
+            ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.PIN_UNLOCK)
+            ParentalControlsE2eHarness.waitUntil("failed attempt count >= $expectedCount") {
+                prefs.pinFailedAttempts() >= expectedCount
+            }
+        }
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_LOCKED_OUT)
+        assertTrue("ParentPin should report lockout after 5 failures", ParentPin.get(context).isLockedOut())
+        assertFalse(
+            "Unlock must be disabled during lockout",
+            ParentalControlsE2eHarness.isEffectivelyEnabled(device, ParentalControlsE2eHarness.PIN_UNLOCK),
+        )
+    }
+
+    @Test
+    fun managePin_requiresCurrentPinAndReplacesVerifier() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentPin.get(context).set(ParentalControlsE2eHarness.TEST_PIN)
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // With a PIN already set, Manage your PIN must challenge the existing PIN first.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.MANAGE_PIN_ROW)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.PIN_SETUP_TITLE)
+
+        // Cancel returns to Dashboard without changing the PIN.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // Unlock with old PIN -> reach Set parent PIN -> replace with ALT_PIN.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.MANAGE_PIN_ROW)
+        ParentalControlsE2eHarness.unlockPinGate(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.createPinFromSetupScreen(device, ParentalControlsE2eHarness.ALT_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // Old PIN must now fail; new PIN must unlock a gated editor.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_LIMIT_ROW)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.fillField(device, 0, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.PIN_UNLOCK)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_WRONG)
+
+        ParentalControlsE2eHarness.fillField(device, 0, ParentalControlsE2eHarness.ALT_PIN)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.PIN_UNLOCK)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+    }
+
+    @Test
+    fun masterSwitch_pinGatedCancelAndConfirm_persistsAcrossRelaunch() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE))
+
+        // First-run toggle without PIN: setup -> PIN gate -> Cancel must drop pending toggle.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.createPinFromSetupScreen(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertTrue(
+            "cancelling PIN gate must leave Controls for this phone ON",
+            ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE),
+        )
+        assertTrue(SupervisionMaster.isEnabled(context))
+
+        // With PIN set: toggle -> Cancel keeps ON.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE))
+
+        // Confirm OFF -> persists across full relaunch.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.unlockPinGate(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertFalse(
+            "master switch must flip OFF after PIN unlock",
+            ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE),
+        )
+        assertFalse(SupervisionMaster.isEnabled(context))
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertFalse(
+            "master switch OFF state must persist across relaunch",
+            ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE),
+        )
+
+        // Confirm back ON -> persists across full relaunch.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.unlockPinGate(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE))
+        assertTrue(SupervisionMaster.isEnabled(context))
+    }
+
+    @Test
+    fun entryIntentsAndSetupActivity_enforceGateAndHonestFallback() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+
+        // 1. Direct EXTRA_PIN_SETUP with no PIN -> lands on Set parent PIN; Cancel returns to Dashboard.
+        ParentalControlsE2eHarness.launchMain(
+            device = device,
+            context = context,
+            extras = { putExtra(ParentalControlsIntentContract.EXTRA_PIN_SETUP, true) },
+        )
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_SETUP_TITLE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // 2. SetupActivity (ACTION_INSTALL_SUPERVISION_APP) with no PIN -> launches PIN setup cleanly
+        //    even when platform ENABLE_SUPERVISION is unavailable on an unprivileged device.
+        ParentalControlsE2eHarness.launchSetupActivity(context)
+        SystemClock.sleep(800L)
+        if (device.currentPackageName != context.packageName) {
+            // Platform Settings opened on an image that handles ENABLE_SUPERVISION: return to our task.
             device.pressBack()
-            assertTrue(clickTextContains(device, "Daily limit") || clickTextContains(device, "App limits"))
+            SystemClock.sleep(600L)
         }
-        // If PIN setup appears instead, create a PIN first (1234) via its UI.
-        if (waitText(device, "Set parent PIN", SHORT_TIMEOUT_MS) != null) {
-            setEdit(device, 0, "1234"); setEdit(device, 1, "1234"); clickText(device, "Save"); clickText(device, "Set PIN"); clickText(device, "Continue")
-        }
-        // Set daily limit value where UI allows (picker/choice), then reopen.
-        clickText(device, "No limit"); clickTextContains(device, "hour")
-        val picked = clickText(device, "2 hours") || clickText(device, "1 hour") || clickText(device, "30 minutes")
-        if (!picked) { val edits = editTexts(device); if (edits.isNotEmpty()) setEdit(device, 0, "60") }
-        clickText(device, "Save"); clickText(device, "OK"); device.pressBack(); Thread.sleep(700)
-        relaunch(device); assertText(device, "Controls for this phone")
-        assertTrue(clickTextContains(device, "Daily limit") || clickTextContains(device, "App limits"))
-        assertTrue("daily limit value persists (not 'No limit'/Not set everywhere)",
-            anyOfTexts(device, listOf("2 hours", "1 hour", "60", "Daily limit")) != null)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_SETUP_TITLE)
+        assertEquals(context.packageName, device.currentPackageName)
+
+        // 3. Direct ACTION_BEDTIME with no PIN -> starts at PinSetup -> PinGate -> BedtimeScreen.
+        ParentalControlsE2eHarness.launchMain(
+            device = device,
+            context = context,
+            action = MainActivity.ACTION_BEDTIME,
+        )
+        ParentalControlsE2eHarness.createPinFromSetupScreen(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.unlockPinGate(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.BEDTIME_ENABLE)
+
+        // 4. Direct EXTRA_PIN_SETUP when PIN IS already set -> defence-in-depth opens PinGate, not PinSetup.
+        ParentalControlsE2eHarness.launchMain(
+            device = device,
+            context = context,
+            extras = { putExtra(ParentalControlsIntentContract.EXTRA_PIN_SETUP, true) },
+        )
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.PIN_SETUP_TITLE)
+
+        // 5. Direct ACTION_DAILY_LIMIT when PIN is set -> starts at PinGate -> unlocks DailyLimitScreen.
+        ParentalControlsE2eHarness.launchMain(
+            device = device,
+            context = context,
+            action = MainActivity.ACTION_DAILY_LIMIT,
+        )
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+        ParentalControlsE2eHarness.unlockPinGate(device, ParentalControlsE2eHarness.TEST_PIN)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
     }
 
-    // --- UiAutomator helpers (polling, not compose-test: see FullE2eTest) ---
-    private fun launch(device: UiDevice) {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        onLaunch(instrumentation, targetContext, packageName)
-        device.wait(Until.hasObject(By.pkg(packageName)), CONTENT_TIMEOUT_MS)
-    }
-    private fun relaunch(device: UiDevice) = launch(device)
-    private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
-    private fun waitDescContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.descContains(part)), timeout)
-    private fun assertText(device: UiDevice, text: String) =
-        assertNotNull("expected text '$text'", waitText(device, text))
-    private fun assertTextContains(device: UiDevice, part: String) =
-        assertNotNull("expected text containing '$part'", waitTextContains(device, part))
-    private fun assertNoText(device: UiDevice, text: String) =
-        assertNull("unexpected text '$text'", device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS))
-    private fun clickText(device: UiDevice, text: String): Boolean {
-        val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS); Thread.sleep(600); return true
-    }
-    private fun clickTextContains(device: UiDevice, part: String): Boolean {
-        val o = waitTextContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
-        val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun clickDescContains(device: UiDevice, part: String): Boolean {
-        val o = waitDescContains(device, part, SHORT_TIMEOUT_MS) ?: return false
-        o.click(); Thread.sleep(600); return true
-    }
-    private fun editTexts(device: UiDevice) =
-        device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
-        val fields = editTexts(device); if (index >= fields.size) return false
-        val f = fields[index]; f.click(); f.setText(value); Thread.sleep(500); return true
-    }
-    private fun checkables(device: UiDevice): List<androidx.test.uiautomator.UiObject2> =
-        device.findObjects(By.checkable(true))
-    private fun checkedStates(device: UiDevice): List<Boolean> = checkables(device).map { it.isChecked }
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
-            Thread.sleep(300)
-        }
-        return null
-    }
-    private fun grantAllRequestedPermissions(uiAutomation: android.app.UiAutomation, packageManager: PackageManager, packageName: String) {
-        val info = try { packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) }
-            catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package $packageName not installed", e) }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try { uiAutomation.executeShellCommand("pm grant $packageName $permission").close() } catch (ignored: Exception) {}
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try { uiAutomation.executeShellCommand(command.format(packageName)).close() } catch (ignored: Exception) {}
-        }
-    }
+    @Test
+    fun rechallenge_onPauseAndResume_dismissesDialogAndRePromptsPin() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentPin.get(context).set(ParentalControlsE2eHarness.TEST_PIN)
 
-    private fun onLaunch(instrumentation: android.app.Instrumentation, targetContext: android.content.Context, packageName: String) {
-        val intent = Intent(Intent.ACTION_MAIN).setComponent(ComponentName(packageName, "com.vayunmathur.parentalcontrols.MainActivity"))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-    }
-    companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-                "appops set %s GET_USAGE_STATS allow",
-                "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-            )
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        // Unlock Daily limit and open its picker dialog route.
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.DAILY_LIMIT_ROW,
+            ParentalControlsE2eHarness.DAILY_BUDGET,
+        )
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CANCEL)
+
+        // Pause MainActivity by starting an in-app lock activity on top, then dismiss it to resume MainActivity.
+        ParentalControlsE2eHarness.launchLockActivity(context, BedtimeLockActivity::class.java)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.LOCK_BEDTIME_TITLE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.LOCK_OK)
+
+        // Returning to MainActivity must revoke verification, pop the picker dialog, and show Parent PIN.
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.PIN_CHALLENGE_HINT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.DAILY_BUDGET)
     }
 }

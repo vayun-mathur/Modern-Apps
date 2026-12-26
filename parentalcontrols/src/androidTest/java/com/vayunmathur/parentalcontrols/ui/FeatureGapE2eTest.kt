@@ -1,259 +1,407 @@
 package com.vayunmathur.parentalcontrols.ui
 
-import android.app.UiAutomation
-import android.content.ComponentName
-import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.parentalcontrols.data.ParentPin
+import com.vayunmathur.parentalcontrols.data.SupervisionRules
+import com.vayunmathur.parentalcontrols.domain.TimeWindow
+import com.vayunmathur.parentalcontrols.platform.SupervisionAvailability
+import com.vayunmathur.parentalcontrols.platform.WebContentFilters
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Feature-gap e2e for Parental Controls: Bedtime and WebFilters save flows.
+ * Full user-action and persistence E2E for every rule editor in Parental Controls:
+ * Daily limit, App limits, Bedtime, Downtime, School time, and Web content filters.
  *
- * Both destinations are PIN-gated. On a clean state this test first creates
- * the deterministic parent PIN through the real Manage-PIN flow (the same
- * PIN CoreJourneyTest uses); on a state where a PIN already exists it
- * answers the real PIN challenge with that PIN. It never bypasses the gate.
- *
- * Save is asserted as a UI effect: the Bedtime time picker saves back onto
- * the Bedtime screen, and the WebFilters toggle flips its checked state and
- * keeps that state after leaving and re-entering the screen. Enforcement is
- * system-mediated and cannot be proven from this UI, so the WebFilters
- * screen's own honest supporting text ("Saved, not yet enforced" or
- * "Supervised devices only") is asserted instead of any filtering effect.
- *
- * UiDevice polling, not compose-test (see FullE2eTest for why).
+ * Asserts disabled-state guards, dialog Cancel & Confirm paths, day-chip and per-app toggles,
+ * dashboard summary updates, honest unprivileged copy, and persistence across full relaunches.
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
 
-    @Test
-    fun bedtime_openViaPinGate_timePickerSavesBackToBedtime() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        launchComponent(packageName, MAIN_ACTIVITY, device, targetContext)
-        openDashboardWithPin(device)
-        clickText(device, BEDTIME_ROW)
-        answerPinChallengeIfPresent(device)
-        waitText(device, BEDTIME_TITLE)
-        waitText(device, BEDTIME_ENABLE)
-        ensureScheduleEnabled(device, BEDTIME_ENABLE)
-        clickText(device, STARTS_AT)
-        waitText(device, SAVE)
-        clickText(device, SAVE)
-        // Saved: the picker is gone and the schedule screen owns the display.
-        waitText(device, BEDTIME_TITLE)
-        waitText(device, ENDS_AT)
-        waitText(device, DAYS)
-        assertEquals(packageName, device.currentPackageName)
+    @Before
+    fun setUp() {
+        ParentalControlsE2eHarness.grantAllRequestedPermissions()
+        ParentalControlsE2eHarness.resetAppState()
+        ParentPin.get(ParentalControlsE2eHarness.targetContext()).set(ParentalControlsE2eHarness.TEST_PIN)
     }
 
     @Test
-    fun webFilters_openViaPinGate_toggleSavesAndPersistsAcrossReentry() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAll(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        launchComponent(packageName, MAIN_ACTIVITY, device, targetContext)
-        openDashboardWithPin(device)
-        clickText(device, WEB_FILTERS_ROW)
-        answerPinChallengeIfPresent(device)
-        waitText(device, FILTER_TOGGLE)
-        val before = switchCheckedNear(device, FILTER_TOGGLE)
-        // The screen must name its enforcement honesty, whichever tier applies.
-        waitAny(device, SAVED_NOT_ENFORCED, SUPERVISED_ONLY)
-        clickText(device, FILTER_TOGGLE)
-        val after = switchCheckedNear(device, FILTER_TOGGLE)
-        if (before != null && after != null) {
-            assertNotEquals("web-filter toggle did not change state on tap", before, after)
+    fun dailyLimit_dialogCancelConfirmAndClear_persistsAcrossRelaunch() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.DAILY_LIMIT_ROW,
+            ParentalControlsE2eHarness.DAILY_BUDGET,
+        )
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.NO_LIMIT)
+
+        // Dialog Cancel leaves budget unchanged.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.NO_LIMIT)
+
+        // Dialog Confirm ("2 h") updates screen, DB, and Dashboard summary.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+        ParentalControlsE2eHarness.clickInDialog(device, "2 h")
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, "2 h")
+        ParentalControlsE2eHarness.waitUntil("dailyLimit == 120") {
+            runBlocking { SupervisionRules.get(context).dailyLimitNow() == 120 }
         }
+
         device.pressBack()
-        waitText(device, DASHBOARD_HEADING)
-        clickText(device, WEB_FILTERS_ROW)
-        answerPinChallengeIfPresent(device)
-        waitText(device, FILTER_TOGGLE)
-        val persisted = switchCheckedNear(device, FILTER_TOGGLE)
-        if (after != null && persisted != null) {
-            assertEquals("web-filter toggle state did not persist across re-entry", after, persisted)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "2 h")
+
+        // Persists across full relaunch, then clear back to No limit.
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "2 h")
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.DAILY_LIMIT_ROW,
+            ParentalControlsE2eHarness.DAILY_BUDGET,
+        )
+        ParentalControlsE2eHarness.waitText(device, "2 h")
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.DAILY_BUDGET)
+        ParentalControlsE2eHarness.clickInDialog(device, ParentalControlsE2eHarness.NO_LIMIT)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.NO_LIMIT)
+        ParentalControlsE2eHarness.waitUntil("dailyLimit cleared") {
+            runBlocking { SupervisionRules.get(context).dailyLimitNow() == null }
         }
-        assertEquals(packageName, device.currentPackageName)
+
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.SUMMARY_NOT_SET)
     }
 
-    private fun openDashboardWithPin(device: UiDevice) {
-        waitText(device, DASHBOARD_HEADING)
-        if (device.findObject(By.text(SET_PIN_TITLE)) != null) {
-            createPin(device)
+    @Test
+    fun appLimits_dialogCancelConfirmAndClear_persistsAcrossRelaunch() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        val targetApp = ParentalControlsE2eHarness.firstSupervisableApp(context)
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.APP_LIMITS_ROW,
+            ParentalControlsE2eHarness.APP_LIMITS_ROW,
+        )
+
+        if (targetApp == null) {
+            ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.APPS_EMPTY)
             return
         }
-        clickTextIfPresent(device, MANAGE_PIN)
-        if (device.findObject(By.text(SET_PIN_TITLE)) != null) {
-            createPin(device)
-        } else {
-            // A PIN already exists: the challenge is answered in the gated
-            // navigation itself; return to the dashboard heading first.
-            answerPinChallengeIfPresent(device)
-            if (device.findObject(By.text(DASHBOARD_HEADING)) == null) {
-                device.pressBack()
-                waitText(device, DASHBOARD_HEADING)
-            }
+
+        val (pkg, label) = targetApp
+        ParentalControlsE2eHarness.scrollToText(device, label)
+
+        // Dialog Cancel leaves app uncapped.
+        ParentalControlsE2eHarness.clickText(device, label)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        assertEquals(null, runBlocking { SupervisionRules.get(context).rule(pkg)?.dailyLimitMinutes })
+
+        // Dialog Confirm ("30 min") saves cap and updates Dashboard summary.
+        ParentalControlsE2eHarness.clickText(device, label)
+        ParentalControlsE2eHarness.clickInDialog(device, "30 min")
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitText(device, "30 min")
+        ParentalControlsE2eHarness.waitUntil("app limit == 30") {
+            runBlocking { SupervisionRules.get(context).rule(pkg)?.dailyLimitMinutes == 30 }
         }
-    }
 
-    private fun createPin(device: UiDevice) {
-        waitText(device, SET_PIN_TITLE)
-        fillField(device, 0, PIN)
-        fillField(device, 1, PIN)
-        clickText(device, SAVE)
-        waitText(device, DASHBOARD_HEADING)
-    }
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.SUMMARY_APP_LIMITS_SET)
 
-    private fun answerPinChallengeIfPresent(device: UiDevice) {
-        val challenge = device.wait(Until.findObject(By.text(PIN_CHALLENGE)), SHORT_MS) ?: return
-        assertNotNull(challenge)
-        fillField(device, 0, PIN)
-        clickText(device, UNLOCK)
-    }
-
-    private fun ensureScheduleEnabled(device: UiDevice, rowText: String) {
-        val checked = switchCheckedNear(device, rowText)
-        if (checked == false) {
-            clickText(device, rowText)
-        }
-    }
-
-    private fun switchCheckedNear(device: UiDevice, rowText: String): Boolean? {
-        val row = device.findObject(By.text(rowText)) ?: return null
-        val rowY = row.visibleBounds.centerY()
-        return device.findObjects(By.checkable(true))
-            .firstOrNull { kotlin.math.abs(it.visibleBounds.centerY() - rowY) < ROW_TOLERANCE_PX }
-            ?.isChecked
-    }
-
-    fun launchComponent(
-        pkg: String,
-        cls: String,
-        device: UiDevice,
-        ctx: Context,
-        action: String? = null,
-    ) {
-        val intent = Intent()
-        if (action != null) intent.action = action
-        intent
-            .setComponent(ComponentName(pkg, cls))
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        assertGateAbsent(device)
-    }
-
-    fun assertGateAbsent(device: UiDevice) {
-        org.junit.Assert.assertNull(
-            "permission gate showing",
-            device.wait(Until.findObject(By.text(GATE)), GATE_MS),
+        // Persists across full relaunch, then clear back to No limit.
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.SUMMARY_APP_LIMITS_SET)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.APP_LIMITS_ROW,
+            ParentalControlsE2eHarness.APP_LIMITS_ROW,
         )
-    }
+        ParentalControlsE2eHarness.scrollToText(device, label)
+        ParentalControlsE2eHarness.waitText(device, "30 min")
 
-    fun waitText(device: UiDevice, text: String): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("never appeared: $text", o)
-        return requireNotNull(o)
-    }
-
-    fun waitAny(device: UiDevice, vararg texts: String): String {
-        val deadline = System.currentTimeMillis() + TIMEOUT_MS
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) {
-                device.findObject(By.text(t))?.let { return t }
-            }
-            Thread.sleep(POLL_MS)
+        ParentalControlsE2eHarness.clickText(device, label)
+        ParentalControlsE2eHarness.clickInDialog(device, ParentalControlsE2eHarness.NO_LIMIT)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitUntil("app rule deleted") {
+            runBlocking { SupervisionRules.get(context).rule(pkg) == null }
         }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
+
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.SUMMARY_NO_APP_LIMITS)
     }
 
-    fun clickText(device: UiDevice, text: String) {
-        val o = waitText(device, text)
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
-    }
+    @Test
+    fun bedtime_disabledGuard_timePickersCancelAndSave_daysAndAppPersist() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        val targetApp = ParentalControlsE2eHarness.firstSupervisableApp(context)
 
-    fun clickTextIfPresent(device: UiDevice, text: String): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), SHORT_MS) ?: return false
-        val b = o.visibleBounds
-        device.click(b.centerX(), b.centerY())
-        Thread.sleep(CLICK_SETTLE_MS)
-        return true
-    }
-
-    fun fillField(device: UiDevice, index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields)
-        assertTrue("missing field $index", requireNotNull(fields).size > index)
-        fields[index].click()
-        fields[index].setText(value)
-    }
-
-    fun grantAll(ua: UiAutomation, pm: PackageManager, pkg: String) {
-        val info = pm.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        for (p in info.requestedPermissions.orEmpty()) {
-            try {
-                ua.executeShellCommand("pm grant $pkg $p").close()
-            } catch (_: Exception) {
-            }
-        }
-        for (c in SPECIAL) {
-            try {
-                ua.executeShellCommand(c.format(pkg)).close()
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    private companion object {
-        const val TIMEOUT_MS = 20_000L
-        const val SHORT_MS = 3_000L
-        const val GATE_MS = 5_000L
-        const val POLL_MS = 250L
-        const val CLICK_SETTLE_MS = 600L
-        const val ROW_TOLERANCE_PX = 48
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        const val MAIN_ACTIVITY = "com.vayunmathur.parentalcontrols.MainActivity"
-        const val PIN = "2468"
-        const val DASHBOARD_HEADING = "Controls for this phone"
-        const val MANAGE_PIN = "Manage your PIN"
-        const val SET_PIN_TITLE = "Set parent PIN"
-        const val PIN_CHALLENGE = "Enter the parent PIN to continue."
-        const val UNLOCK = "Unlock"
-        const val SAVE = "Save"
-        const val BEDTIME_ROW = "Child bedtime"
-        const val BEDTIME_TITLE = "Child bedtime"
-        const val BEDTIME_ENABLE = "Use a bedtime schedule"
-        const val STARTS_AT = "Starts at"
-        const val ENDS_AT = "Ends at"
-        const val DAYS = "Days"
-        const val WEB_FILTERS_ROW = "Web content filters"
-        const val FILTER_TOGGLE = "Filter explicit sites"
-        const val SAVED_NOT_ENFORCED = "Saved, not yet enforced"
-        const val SUPERVISED_ONLY = "Supervised devices only"
-        val SPECIAL = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.BEDTIME_ROW,
+            ParentalControlsE2eHarness.BEDTIME_ENABLE,
         )
+
+        // Disabled by default: default window 21:00-07:00 shown, Starts at tap does not open dialog.
+        assertFalse(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.BEDTIME_ENABLE))
+        ParentalControlsE2eHarness.waitText(device, "21:00")
+        ParentalControlsE2eHarness.waitText(device, "07:00")
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.SAVE)
+
+        // Enable bedtime schedule.
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.BEDTIME_ENABLE, true)
+
+        // Starts at picker: Cancel then Save.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        // Ends at picker: Cancel then Save.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.ENDS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.ENDS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        // Toggle Monday day chip OFF (bit 0 cleared).
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.DAYS)
+        ParentalControlsE2eHarness.clickDesc(device, "Monday")
+        ParentalControlsE2eHarness.waitUntil("Monday toggled off in BedtimeSchedule") {
+            runBlocking { !SupervisionRules.get(context).scheduleNow().isDaySet(0) }
+        }
+
+        // Toggle first supervisable app bedtime block ON (when available).
+        if (targetApp != null) {
+            val (pkg, label) = targetApp
+            ParentalControlsE2eHarness.ensureSwitchState(device, label, true)
+            ParentalControlsE2eHarness.waitUntil("app bedtime block persisted") {
+                runBlocking { SupervisionRules.get(context).rule(pkg)?.blockedAtBedtime == true }
+            }
+        }
+
+        // Dashboard shows active window summary and state persists across relaunch.
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "9:00 PM – 7:00 AM")
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "9:00 PM – 7:00 AM")
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.BEDTIME_ROW,
+            ParentalControlsE2eHarness.BEDTIME_ENABLE,
+        )
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.BEDTIME_ENABLE))
+        assertFalse(runBlocking { SupervisionRules.get(context).scheduleNow().isDaySet(0) })
+
+        // Disabling returns Dashboard summary to Off.
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.BEDTIME_ENABLE, false)
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.assertTextAbsent(device, "9:00 PM – 7:00 AM")
+    }
+
+    @Test
+    fun downtime_disabledGuard_timePickersCancelAndSave_daysAndAppPersist() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        val targetApp = ParentalControlsE2eHarness.firstSupervisableApp(context)
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.DOWNTIME_ROW,
+            ParentalControlsE2eHarness.DOWNTIME_ENABLE,
+        )
+
+        assertFalse(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.DOWNTIME_ENABLE))
+        ParentalControlsE2eHarness.waitText(device, "12:00")
+        ParentalControlsE2eHarness.waitText(device, "14:00")
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.assertTextAbsent(device, ParentalControlsE2eHarness.SAVE)
+
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.DOWNTIME_ENABLE, true)
+
+        // Starts at & Ends at dialogs: Cancel and Save.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.ENDS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        // Toggle Tuesday chip OFF (bit 1).
+        ParentalControlsE2eHarness.clickDesc(device, "Tuesday")
+        ParentalControlsE2eHarness.waitUntil("Tuesday toggled off in DowntimeSchedule") {
+            val maskAfter = runBlocking { SupervisionRules.get(context).downtimeNow().daysMask }
+            ((maskAfter shr 1) and 1) == 0
+        }
+
+        // Toggle first supervisable approved app ON.
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.DOWNTIME_APPS)
+        if (targetApp != null) {
+            val (pkg, label) = targetApp
+            ParentalControlsE2eHarness.ensureSwitchState(device, label, true)
+            ParentalControlsE2eHarness.waitUntil("approved app persisted") {
+                runBlocking { SupervisionRules.get(context).rule(pkg)?.allowedInDowntime == true }
+            }
+        }
+
+        // Relaunch and confirm Dashboard summary + persisted state.
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "12:00 PM – 2:00 PM")
+    }
+
+    @Test
+    fun schoolTime_weekdayDefaults_timePickersCancelAndSave_daysAndAppPersist() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        val targetApp = ParentalControlsE2eHarness.firstSupervisableApp(context)
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.SCHOOL_TIME_ROW,
+            ParentalControlsE2eHarness.SCHOOL_ENABLE,
+        )
+
+        assertFalse(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.SCHOOL_ENABLE))
+        ParentalControlsE2eHarness.waitText(device, "08:00")
+        ParentalControlsE2eHarness.waitText(device, "15:00")
+        assertEquals(
+            TimeWindow.WEEKDAYS,
+            runBlocking { SupervisionRules.get(context).schoolTimeNow().daysMask },
+        )
+
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.SCHOOL_ENABLE, true)
+
+        // Starts at & Ends at dialogs: Cancel and Save.
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.STARTS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.ENDS_AT)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.SAVE)
+        ParentalControlsE2eHarness.clickText(device, ParentalControlsE2eHarness.CANCEL)
+        ParentalControlsE2eHarness.waitGone(device, ParentalControlsE2eHarness.SAVE)
+
+        // Toggle Saturday chip ON (bit 5).
+        ParentalControlsE2eHarness.clickDesc(device, "Saturday")
+        ParentalControlsE2eHarness.waitUntil("Saturday toggled on in SchoolTimeSchedule") {
+            val maskAfter = runBlocking { SupervisionRules.get(context).schoolTimeNow().daysMask }
+            ((maskAfter shr 5) and 1) == 1
+        }
+
+        // Toggle first supervisable learning app ON.
+        ParentalControlsE2eHarness.scrollToText(device, ParentalControlsE2eHarness.SCHOOL_APPS)
+        if (targetApp != null) {
+            val (pkg, label) = targetApp
+            ParentalControlsE2eHarness.ensureSwitchState(device, label, true)
+            ParentalControlsE2eHarness.waitUntil("learning app persisted") {
+                runBlocking { SupervisionRules.get(context).rule(pkg)?.allowedInDowntime == true }
+            }
+        }
+
+        // Relaunch and confirm Dashboard summary.
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.scrollToText(device, "8:00 AM – 3:00 PM")
+    }
+
+    @Test
+    fun webFilters_honestEnforcementCopyAndToggle_persistsAcrossReentryAndRelaunch() {
+        val device = ParentalControlsE2eHarness.device()
+        val context = ParentalControlsE2eHarness.targetContext()
+        val expectedHonestCopy =
+            if (SupervisionAvailability.isAvailable(context)) {
+                ParentalControlsE2eHarness.WEB_FILTERS_NOT_ENFORCED
+            } else {
+                ParentalControlsE2eHarness.WEB_FILTERS_SUPERVISED_ONLY
+            }
+
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.WEB_FILTERS_ROW,
+            ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES,
+        )
+
+        ParentalControlsE2eHarness.waitText(device, expectedHonestCopy)
+        assertFalse(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES))
+
+        // Flip ON and verify both UI and backing preference.
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES, true)
+        assertTrue(WebContentFilters.isEnabled(context))
+
+        // Back and re-enter preserves ON state.
+        device.pressBack()
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.WEB_FILTERS_ROW,
+            ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES,
+        )
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES))
+
+        // Full relaunch preserves ON state, then toggle back OFF and verify persistence.
+        ParentalControlsE2eHarness.launchMain(device, context)
+        ParentalControlsE2eHarness.waitText(device, ParentalControlsE2eHarness.CONTROLS_FOR_PHONE)
+        ParentalControlsE2eHarness.openGatedScreen(
+            device,
+            ParentalControlsE2eHarness.WEB_FILTERS_ROW,
+            ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES,
+        )
+        assertTrue(ParentalControlsE2eHarness.switchChecked(device, ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES))
+
+        ParentalControlsE2eHarness.ensureSwitchState(device, ParentalControlsE2eHarness.FILTER_EXPLICIT_SITES, false)
+        assertFalse(WebContentFilters.isEnabled(context))
+        assertEquals(context.packageName, device.currentPackageName)
     }
 }
