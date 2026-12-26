@@ -45,16 +45,16 @@
     <string name="wear_thinking">Denke nach...</string>
     <string name="wear_watch_app_missing">Uhr-App nicht installiert</string>
     <string name="wear_tap_to_talk">Tippen Sie das Mikro und fragen Sie</string>
-    <string name="error_inference_timeout">Inference mit Zeitüberschreitung</string>
+    <string name="error_inference_timeout">AI-Engine mit Zeitüberschreitung</string>
     <string name="error_request_expired">Anfrage in Warteschlange abgelaufen</string>
-    <string name="processing_ai_inference">Verarbeite AI-Inference</string>
-    <string name="inference_service">AI-Inference-Dienst</string>
+    <string name="processing_ai_inference">Verarbeitung mit AI-Engine...</string>
+    <string name="inference_service">AI-Engine-Dienst</string>
     <string name="wake_word_state_listening">Warte auf \"Hey Assistant\"</string>
     <string name="error_ai_json_schema_mismatch">Ungültige JOSN-Antwort</string>
     <string name="wake_word_title">Aktivierungswort</string>
     <string name="wake_word_state_unsupported">Kein DSP-Modell auf diesem Gerät für \"Hey Assistant\"</string>
     <string name="wake_word_state_hardware_unavailable">Keine DSP für Aktivierungswort auf diesem Gerät</string>
-    <string name="perm_desc_inference">Erlaube anderen Apps die geräteeigene AI-Engine zu nutzen</string>
+    <string name="perm_desc_inference">Erlaube anderen Apps, die geräteeigene AI-Engine zu nutzen</string>
     <string name="system_prompt">System-Prompt</string>
     <string name="enrollment_progress">Aufnahme <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <string name="enrollment_title">Aktivierungswort trainieren</string>
