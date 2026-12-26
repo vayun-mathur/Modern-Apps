@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
-
     @Before
     fun resetSimpleMode() {
         runBlocking {
@@ -52,12 +51,12 @@ class ComprehensiveE2eTest {
         assertNotNull("7+8 must show exact 15", waitText(device, "15"))
         assertNotNull("expression history must show 7", waitTextContains(device, "7"))
 
-        // Units: open Category dropdown explicitly, choose Length, select Kilometer -> Meter, assert 1000.
+        // Units: open Category dropdown explicitly, choose Length, select Kilometre -> Metre, assert 1000.
         assertTrue("Units tab", clickText(device, "Units"))
         selectCategory(device, "Length")
         assertTrue("value field", setEdit(device, 0, "1"))
-        selectUnit(device, "From:", "Kilometer")
-        selectUnit(device, "To:", "Meter")
+        selectUnit(device, "From:", "Kilometre")
+        selectUnit(device, "To:", "Metre")
         assertTrue("1km->1000m", anyOfTexts(device, listOf("1000", "1,000")) != null)
 
         // Graph: plot a function, assert analysis/row appears.
@@ -100,18 +99,49 @@ class ComprehensiveE2eTest {
         assertEquals(pkg(), device.currentPackageName)
     }
 
-    private fun selectCategory(device: UiDevice, category: String) {
+    private fun selectCategory(
+        device: UiDevice,
+        category: String,
+    ) {
         val btn = device.wait(Until.findObject(By.descStartsWith("Category:")), CONTENT_TIMEOUT_MS)
         assertNotNull("Category selector missing", btn)
         if (btn!!.contentDescription == "Category: $category") return
         btn.click()
-        val opt = waitText(device, category)
+        var opt = waitText(device, category, 2_000L)
+        if (opt == null) {
+            repeat(8) {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+                }
+                val menu =
+                    device.findObjects(By.scrollable(true)).lastOrNull()
+                        ?: device.findObject(By.text("Length"))?.parent
+                        ?: device.findObject(By.text("Area"))?.parent
+                val b = menu?.visibleBounds
+                val x = b?.centerX() ?: (device.displayWidth / 4)
+                val startY =
+                    if (b != null) b.bottom - (b.height() * 0.15f).toInt() else (device.displayHeight * 0.55f).toInt()
+                val endY =
+                    if (b != null) b.top + (b.height() * 0.15f).toInt() else (device.displayHeight * 0.20f).toInt()
+                device.swipe(x, startY, x, endY, 18)
+                Thread.sleep(300)
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                    InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+                }
+                opt = device.findObject(By.text(category))
+                if (opt != null) return@repeat
+            }
+        }
         assertNotNull("Category option '$category' missing", opt)
         opt!!.click()
         Thread.sleep(500)
     }
 
-    private fun selectUnit(device: UiDevice, prefix: String, unitNamePart: String) {
+    private fun selectUnit(
+        device: UiDevice,
+        prefix: String,
+        unitNamePart: String,
+    ) {
         val btn = device.wait(Until.findObject(By.descStartsWith(prefix)), CONTENT_TIMEOUT_MS)
         assertNotNull("Unit dropdown '$prefix' missing", btn)
         btn!!.click()
@@ -134,15 +164,31 @@ class ComprehensiveE2eTest {
     }
 
     private fun device(): UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
-    private fun waitText(device: UiDevice, text: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.text(text)), timeout)
-    private fun waitTextContains(device: UiDevice, part: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.textContains(part)), timeout)
-    private fun waitDesc(device: UiDevice, desc: String, timeout: Long = CONTENT_TIMEOUT_MS) =
-        device.wait(Until.findObject(By.desc(desc)), timeout)
 
-    private fun clickText(device: UiDevice, text: String): Boolean {
+    private fun pkg(): String = InstrumentationRegistry.getInstrumentation().targetContext.packageName
+
+    private fun waitText(
+        device: UiDevice,
+        text: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = device.wait(Until.findObject(By.text(text)), timeout)
+
+    private fun waitTextContains(
+        device: UiDevice,
+        part: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = device.wait(Until.findObject(By.textContains(part)), timeout)
+
+    private fun waitDesc(
+        device: UiDevice,
+        desc: String,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ) = device.wait(Until.findObject(By.desc(desc)), timeout)
+
+    private fun clickText(
+        device: UiDevice,
+        text: String,
+    ): Boolean {
         val o = waitText(device, text, SHORT_TIMEOUT_MS) ?: return false
         o.click()
         device.wait(Until.findObject(By.pkg(pkg())), SHORT_TIMEOUT_MS)
@@ -150,7 +196,10 @@ class ComprehensiveE2eTest {
         return true
     }
 
-    private fun clickDesc(device: UiDevice, desc: String): Boolean {
+    private fun clickDesc(
+        device: UiDevice,
+        desc: String,
+    ): Boolean {
         val o = waitDesc(device, desc, SHORT_TIMEOUT_MS) ?: return false
         o.click()
         Thread.sleep(500)
@@ -160,7 +209,11 @@ class ComprehensiveE2eTest {
     private fun editTexts(device: UiDevice) =
         device.wait(Until.findObjects(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS).orEmpty()
 
-    private fun setEdit(device: UiDevice, index: Int, value: String): Boolean {
+    private fun setEdit(
+        device: UiDevice,
+        index: Int,
+        value: String,
+    ): Boolean {
         val fields = editTexts(device)
         if (index >= fields.size) return false
         val f = fields[index]
@@ -170,7 +223,11 @@ class ComprehensiveE2eTest {
         return true
     }
 
-    private fun anyOfTexts(device: UiDevice, texts: List<String>, timeout: Long = CONTENT_TIMEOUT_MS): String? {
+    private fun anyOfTexts(
+        device: UiDevice,
+        texts: List<String>,
+        timeout: Long = CONTENT_TIMEOUT_MS,
+    ): String? {
         val deadline = System.currentTimeMillis() + timeout
         while (System.currentTimeMillis() < deadline) {
             for (t in texts) if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) return t
@@ -184,11 +241,12 @@ class ComprehensiveE2eTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -206,11 +264,11 @@ class ComprehensiveE2eTest {
     companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-            "appops set %s GET_USAGE_STATS allow",
-            "appops set --uid %s MANAGE_EXTERNAL_STORAGE allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+                "appops set %s GET_USAGE_STATS allow",
+            )
     }
 }

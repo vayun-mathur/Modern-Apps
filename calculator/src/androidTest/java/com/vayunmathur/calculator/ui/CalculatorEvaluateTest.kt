@@ -52,10 +52,11 @@ class CalculatorEvaluateTest {
 
         // Standard precedence: 2 + 3 x 4 evaluates to 14.
         for (key in arrayOf("2", "+", "3", "×", "4", EQUALS_KEY)) {
-            val button = device.wait(
-                Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
-                SHORT_TIMEOUT_MS,
-            )
+            val button =
+                device.wait(
+                    Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
+                    SHORT_TIMEOUT_MS,
+                )
             assertNotNull("keypad key $key never appeared", button)
             button!!.click()
         }
@@ -71,10 +72,12 @@ class CalculatorEvaluateTest {
         }
         device.wait(Until.findObject(By.desc("Backspace")), SHORT_TIMEOUT_MS)!!.click()
         for (key in arrayOf("−", "4", EQUALS_KEY)) {
-            device.wait(
-                Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
-                SHORT_TIMEOUT_MS,
-            )!!.click()
+            device
+                .wait(
+                    Until.findObject(if (key == EQUALS_KEY) By.desc(key) else By.text(key)),
+                    SHORT_TIMEOUT_MS,
+                )!!
+                .click()
         }
         assertNotNull(
             "9 - 4 after backspace must evaluate to 5",
@@ -88,13 +91,15 @@ class CalculatorEvaluateTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
+        val commands =
+            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
@@ -112,9 +117,10 @@ class CalculatorEvaluateTest {
         private const val EXPECTED_RESULT = "14"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

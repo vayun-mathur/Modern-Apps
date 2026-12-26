@@ -3,10 +3,13 @@ package com.vayunmathur.calculator.ui
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -82,25 +85,78 @@ class CalculatorGraphTest {
         )
 
         // Collapse and re-expand the function list.
-        val collapse = device.wait(Until.findObject(By.desc("Collapse function list")), SHORT_TIMEOUT_MS)
+        val collapse = waitFor(device, By.desc("Collapse function list"), SHORT_TIMEOUT_MS)
         assertNotNull("collapse button missing", collapse)
         collapse!!.click()
-        val expand = device.wait(Until.findObject(By.desc("Expand function list")), SHORT_TIMEOUT_MS)
+        val expand = waitFor(device, By.desc("Expand function list"), SHORT_TIMEOUT_MS)
         assertNotNull("expand button never appeared after collapse", expand)
         expand!!.click()
 
         // Remove all function rows via "Remove function" and verify the list clears.
-        val removeButtons = device.wait(Until.findObjects(By.desc("Remove function")), SHORT_TIMEOUT_MS).orEmpty()
+        val removeButtons = waitForAll(device, By.desc("Remove function"), SHORT_TIMEOUT_MS)
         assertTrue("expected at least one Remove function button", removeButtons.isNotEmpty())
         repeat(removeButtons.size) {
-            device.wait(Until.findObject(By.desc("Remove function")), SHORT_TIMEOUT_MS)?.click()
+            waitFor(device, By.desc("Remove function"), SHORT_TIMEOUT_MS)?.click()
             device.waitForIdle()
+            clearAccessibilityCache()
         }
-        assertNull(
+        assertTrue(
             "plotted function should be cleared after removing all rows",
-            device.wait(Until.findObject(By.text("x^2-4")), SHORT_TIMEOUT_MS),
+            waitGone(device, By.text("x^2-4"), SHORT_TIMEOUT_MS),
         )
         assertEquals(packageName, device.currentPackageName)
+    }
+
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    private fun waitFor(
+        device: UiDevice,
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
+    private fun waitForAll(
+        device: UiDevice,
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long,
+    ): List<UiObject2> {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            val found = device.findObjects(selector)
+            if (found.isNotEmpty()) return found
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return device.findObjects(selector)
+    }
+
+    private fun waitGone(
+        device: UiDevice,
+        selector: androidx.test.uiautomator.BySelector,
+        timeoutMs: Long,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (!device.hasObject(selector)) return true
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        return !device.hasObject(selector)
     }
 
     private fun grantAllRequestedPermissions(
@@ -108,13 +164,15 @@ class CalculatorGraphTest {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        val commands = info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
-            SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
+        val commands =
+            info.requestedPermissions.orEmpty().map { "pm grant $packageName $it" } +
+                SPECIAL_ACCESS_COMMANDS.map { it.format(packageName) }
         for (command in commands) {
             try {
                 uiAutomation.executeShellCommand(command).close()
@@ -132,9 +190,10 @@ class CalculatorGraphTest {
         private const val FUNCTION_PLACEHOLDER = "f(x)"
         private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }
