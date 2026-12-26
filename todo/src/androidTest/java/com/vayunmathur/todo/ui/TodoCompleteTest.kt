@@ -1,157 +1,203 @@
 package com.vayunmathur.todo.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.todo.data.Todo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Complete journey: create a todo, reopen it, tap its checkbox, and assert
- * the checked done state.
- *
- * The test is self-contained: it creates its own uniquely titled todo first,
- * so earlier runs cannot collide with it. The done state is read back from
- * the checkbox node itself via isChecked, which is the same state the list
- * row renders. A short settle covers the editor's debounced write.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Complete / uncomplete / undo / clear-completed / swipe journeys.
  */
 @RunWith(AndroidJUnit4::class)
 class TodoCompleteTest {
 
-    @Test
-    fun createTodo_toggleCheckbox_showsDone() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // todo list search field is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "todo list never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), CONTENT_TIMEOUT_MS),
-        )
-
-        val fab = device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), SHORT_TIMEOUT_MS)
-        assertNotNull("create-todo FAB never appeared", fab)
-        fab!!.click()
-        assertNotNull(
-            "todo editor never opened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("editor fields never appeared", fields)
-        fields!![0].click()
-        fields[0].setText(TASK_TITLE)
-        // The editor debounces writes briefly; settle before leaving so the row persists.
-        Thread.sleep(SAVE_SETTLE_MS)
-        device.pressBack()
-
-        val row = device.wait(Until.findObject(By.text(TASK_TITLE)), CONTENT_TIMEOUT_MS)
-        assertNotNull("created todo is not listed", row)
-        row!!.click()
-        assertNotNull(
-            "todo editor never reopened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-
-        // The detail screen owns a single checkbox bound to the done flag.
-        val checkbox = device.wait(Until.findObject(By.checkable(true)), CONTENT_TIMEOUT_MS)
-        assertNotNull("done checkbox never appeared", checkbox)
-        checkbox!!.click()
-        val toggled = device.wait(Until.findObject(By.checkable(true)), CONTENT_TIMEOUT_MS)
-        assertNotNull("done checkbox vanished after toggle", toggled)
-        assertTrue("todo is not marked done after toggle", toggled!!.isChecked)
-        Thread.sleep(SAVE_SETTLE_MS)
-        device.pressBack()
-
-        // Done tasks collapse into the "Completed (n)" section under the open ones.
-        assertNotNull(
-            "completed section is not shown after returning",
-            device.wait(Until.findObject(By.textStartsWith(COMPLETED_HEADER)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash through the journey.
-        assertEquals(packageName, device.currentPackageName)
+    @Before
+    fun setUp() {
+        TodoE2eHarness.resetAppState()
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun createTodo_completeAndUncompleteInDetail_updatesListAndCompletedSection() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        TodoE2eHarness.createTodoViaFab(TASK_TITLE, expectedSearchPlaceholder = TodoE2eHarness.SEARCH_TODAY, dev = device)
+
+        // Open task and mark done via detail checkbox.
+        device.findObject(By.text(TASK_TITLE))!!.click()
+        assertNotNull(
+            "todo editor never reopened",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val checkbox = device.wait(Until.findObject(By.desc("Mark done")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("done checkbox never appeared", checkbox)
+        checkbox!!.click()
+        val checkedBox = device.wait(Until.findObject(By.desc("Mark not done")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("checkbox did not flip to Mark not done", checkedBox)
+        assertTrue("todo is not marked done after toggle", checkedBox!!.isChecked)
+        SystemClock.sleep(TodoE2eHarness.SAVE_SETTLE_MS)
+        TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
+
+        // Done tasks collapse into "Completed (1)" under All done!.
+        val completedHeader = device.wait(Until.findObject(By.text("Completed (1)")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("completed section is not shown after returning", completedHeader)
+        assertNotNull(
+            "All done! state not shown when only task is completed",
+            device.wait(Until.findObject(By.text("All done!")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+
+        // Expand completed section, reopen task, and uncomplete it.
+        completedHeader!!.click()
+        val doneRow = device.wait(Until.findObject(By.text(TASK_TITLE)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("completed task did not appear when Completed section expanded", doneRow)
+        doneRow!!.click()
+        assertNotNull(
+            "todo editor never reopened from Completed section",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val uncheckBox = device.wait(Until.findObject(By.desc("Mark not done")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("checked box missing in detail", uncheckBox)
+        uncheckBox!!.click()
+        val reopenedBox = device.wait(Until.findObject(By.desc("Mark done")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("checkbox did not flip back to Mark done", reopenedBox)
+        assertFalse("todo still checked after uncomplete", reopenedBox!!.isChecked)
+        SystemClock.sleep(TodoE2eHarness.SAVE_SETTLE_MS)
+        TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
+
+        assertNotNull(
+            "uncompleted task should reappear in open list",
+            device.wait(Until.findObject(By.text(TASK_TITLE)), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertTrue(
+            "Completed header should disappear once task is uncompleted",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.textStartsWith("Completed (")) == null
+            },
+        )
+        assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun listRow_completeUndoAndClearCompleted() {
+        TodoE2eHarness.seedTodos(
+            Todo(
+                syncId = "cmp-row-1",
+                title = "Undoable Task",
+                dueAt = TodoE2eHarness.FIXED_PAST_DUE_MS,
+                position = 1.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+            Todo(
+                syncId = "cmp-row-2",
+                title = "Open Sibling",
+                dueAt = TodoE2eHarness.FIXED_PAST_DUE_MS,
+                position = 2.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+        )
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        assertNotNull(
+            "seeded task missing",
+            device.wait(Until.findObject(By.text("Undoable Task")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+
+        // Tap checkbox on first row -> snackbar "Task completed" + "Undo".
+        val checkboxes = device.findObjects(By.desc("Mark done"))
+        assertTrue("expected two checkboxes", checkboxes.size >= 2)
+        checkboxes[0].click()
+        val undoButton = device.wait(Until.findObject(By.text("Undo")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("Undo snackbar action never appeared", undoButton)
+        undoButton!!.click()
+
+        // Both tasks should be open again after Undo.
+        assertTrue(
+            "Undo did not restore task to open state",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text("Undoable Task")) != null &&
+                    device.findObject(By.textStartsWith("Completed (")) == null
+            },
+        )
+
+        // Complete again and clear the completed section via "Clear".
+        device.findObjects(By.desc("Mark done")).first().click()
+        assertNotNull(
+            "Completed (1) header never appeared",
+            device.wait(Until.findObject(By.text("Completed (1)")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val clearButton = device.wait(Until.findObject(By.text("Clear")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("Clear completed button missing", clearButton)
+        clearButton!!.click()
+
+        assertTrue(
+            "Completed section did not disappear after Clear",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.textStartsWith("Completed (")) == null
+            },
+        )
+        assertTrue(
+            "cleared task should be deleted from repository",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                TodoE2eHarness.sync { TodoE2eHarness.repo.getAll().size } == 1
+            },
+        )
+    }
+
+    @Test
+    fun listRow_swipeRightCompletes_swipeLeftDeletesWithUndo() {
+        TodoE2eHarness.seedTodos(
+            Todo(
+                syncId = "swipe-complete-1",
+                title = "Swipe To Complete",
+                position = 1.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+            Todo(
+                syncId = "swipe-delete-2",
+                title = "Swipe To Delete",
+                position = 2.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+        )
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        TodoE2eHarness.openDrawerView("Inbox", TodoE2eHarness.SEARCH_INBOX, device)
+
+        val completeRow = device.wait(Until.findObject(By.text("Swipe To Complete")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("Swipe To Complete row missing", completeRow)
+        TodoE2eHarness.swipeRow(completeRow!!, startToEnd = true, dev = device)
+        assertTrue(
+            "swipe right did not complete task",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                TodoE2eHarness.sync { TodoE2eHarness.repo.getBySyncId("swipe-complete-1")?.done == true }
+            },
+        )
+
+        val deleteRow = device.wait(Until.findObject(By.text("Swipe To Delete")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("Swipe To Delete row missing", deleteRow)
+        TodoE2eHarness.swipeRow(deleteRow!!, startToEnd = false, dev = device)
+        assertTrue(
+            "swipe left did not delete task",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                TodoE2eHarness.sync { TodoE2eHarness.repo.getBySyncId("swipe-delete-2")?.deleted == true }
+            },
+        )
+        val undo = device.wait(Until.findObject(By.text("Undo")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("Undo snackbar after swipe delete missing", undo)
+        undo!!.click()
+        assertTrue(
+            "Undo after swipe delete did not restore task",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                TodoE2eHarness.sync { TodoE2eHarness.repo.getBySyncId("swipe-delete-2")?.deleted == false }
+            },
+        )
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val SAVE_SETTLE_MS = 1_000L
-        private const val COMPLETED_HEADER = "Completed ("
-        private const val SEARCH_PLACEHOLDER = "Search Today"
-        private const val EDITOR_NOTES_LABEL = "Notes"
-        private const val ADD_DESCRIPTION = "Add"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val TASK_TITLE = "Journey Done Alpha"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }

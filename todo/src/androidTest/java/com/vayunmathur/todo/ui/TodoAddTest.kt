@@ -1,73 +1,48 @@
 package com.vayunmathur.todo.ui
 
-import android.app.UiAutomation
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.todo.MainActivity
+import com.vayunmathur.todo.platform.IntentRouter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Add journey: FAB into the editor, type a title, back out, list shows it.
- *
- * The editor debounces writes briefly before persisting, so the test settles
- * before leaving; the list assertion then proves the row was stored, not just
- * composed. The title is unique per journey so earlier runs cannot collide.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Task creation journeys: FAB editor create (with notes and blank discard),
+ * inline QuickAddBar with natural-language tokens, QuickAddSheet intent,
+ * and multi-line paste confirmation (Add as one task + Add N tasks).
  */
 @RunWith(AndroidJUnit4::class)
 class TodoAddTest {
 
+    @Before
+    fun setUp() {
+        TodoE2eHarness.resetAppState()
+    }
+
     @Test
-    fun fabCreate_typeTitle_backToList_showsTodo() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // todo list search field is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "todo list never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), CONTENT_TIMEOUT_MS),
-        )
-
-        val fab = device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), SHORT_TIMEOUT_MS)
+    fun fabCreate_typeTitleAndNotes_backToList_showsTodo() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        val fab = device.wait(Until.findObject(By.desc("Add")), TodoE2eHarness.SHORT_TIMEOUT_MS)
         assertNotNull("create-todo FAB never appeared", fab)
         fab!!.click()
         assertNotNull(
             "todo editor never opened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
         assertNotNull(
-            "todo due-date row never appeared in the editor",
-            device.wait(Until.findObject(By.text(NO_DUE_DATE)), SHORT_TIMEOUT_MS),
+            "task-type toggle never appeared in the editor",
+            device.wait(Until.findObject(By.text("Repeating")), TodoE2eHarness.SHORT_TIMEOUT_MS),
         )
 
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
         assertNotNull("editor fields never appeared", fields)
         fields!![0].click()
         fields[0].setText(TASK_TITLE)
@@ -75,72 +50,128 @@ class TodoAddTest {
             fields[1].click()
             fields[1].setText(TASK_NOTES)
         }
-        // The editor debounces writes briefly; settle before leaving so the row persists.
-        Thread.sleep(SAVE_SETTLE_MS)
-        device.pressBack()
+        SystemClock.sleep(TodoE2eHarness.SAVE_SETTLE_MS)
+        TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
 
         assertNotNull(
             "created todo is not listed",
-            device.wait(Until.findObject(By.text(TASK_TITLE)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.text(TASK_TITLE)), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        // Still alive in front: the process did not crash through the journey.
-        assertEquals(packageName, device.currentPackageName)
+        assertNotNull(
+            "created todo notes preview not shown",
+            device.wait(Until.findObject(By.text(TASK_NOTES)), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+        assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
+    @Test
+    fun fabCreate_blankTitle_discardedOnBack() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        val fab = device.wait(Until.findObject(By.desc("Add")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("create-todo FAB never appeared", fab)
+        fab!!.click()
+        assertNotNull(
+            "todo editor never opened",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
+        assertNotNull(
+            "empty state should remain when blank task is discarded",
+            device.wait(Until.findObject(By.text("No tasks")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertTrue(
+            "blank task should not be persisted",
+            TodoE2eHarness.sync { TodoE2eHarness.repo.getAll().isEmpty() },
+        )
+    }
+
+    @Test
+    fun quickAddBar_inlineWithTokens_createsTaskWithTagAndPriority() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        val quickAddHint = device.wait(Until.findObject(By.text("Add a task")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("QuickAddBar placeholder missing", quickAddHint)
+        quickAddHint!!.click()
+        val fields = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS))
+        assertTrue("expected search + quick-add fields", fields.size >= 2)
+        fields[1].setText("Buy apples !1 #fruit")
+
+        // Parsed preview chips appear under the bar before submission.
+        assertNotNull(
+            "parsed priority chip missing",
+            device.wait(Until.findObject(By.text("Priority 1")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "parsed tag chip missing",
+            device.wait(Until.findObject(By.text("#fruit")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+
+        val submit = device.wait(Until.findObject(By.desc("Add task")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("QuickAdd submit button missing", submit)
+        submit!!.click()
+
+        assertNotNull(
+            "quick-added task never appeared in list",
+            device.wait(Until.findObject(By.text("Buy apples")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val stored = TodoE2eHarness.sync {
+            TodoE2eHarness.repo.getAll().firstOrNull { it.title == "Buy apples" }
         }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+        assertNotNull("quick-added task not persisted", stored)
+        assertEquals(1, stored!!.priority)
+        assertEquals(listOf("fruit"), stored.tags)
+    }
+
+    @Test
+    fun quickAddSheet_multiLinePaste_addAsOneAndAddMultiple() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        val context = TodoE2eHarness.context
+
+        // First trigger multi-line QuickAddSheet and pick "Add as one task".
+        val pasteIntent1 = Intent(context, MainActivity::class.java)
+            .setAction(IntentRouter.ACTION_QUICK_ADD)
+            .putExtra(Intent.EXTRA_TEXT, "Joined Part One\nJoined Part Two")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(pasteIntent1)
+        assertNotNull(
+            "multi-line paste confirmation never appeared",
+            device.wait(Until.findObject(By.text("Add several tasks?")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        TodoE2eHarness.clickDialogButton("Add several tasks?", "Add as one task", dev = device)
+        assertNotNull(
+            "joined text never populated quick-add input",
+            device.wait(Until.findObject(By.text("Joined Part One Joined Part Two")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val submit = device.wait(Until.findObject(By.desc("Add task")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("QuickAddSheet submit button missing", submit)
+        submit!!.click()
+        assertNotNull(
+            "joined single task never appeared in list",
+            device.wait(Until.findObject(By.text("Joined Part One Joined Part Two")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+
+        // Second trigger multi-line QuickAddSheet and pick "Add 2 tasks".
+        val pasteIntent2 = Intent(context, MainActivity::class.java)
+            .setAction(IntentRouter.ACTION_QUICK_ADD)
+            .putExtra(Intent.EXTRA_TEXT, "Split Task One\nSplit Task Two")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(pasteIntent2)
+        assertNotNull(
+            "second multi-line paste confirmation never appeared",
+            device.wait(Until.findObject(By.text("Add several tasks?")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        TodoE2eHarness.clickDialogButton("Add several tasks?", "Add 2 tasks", dev = device)
+        assertNotNull(
+            "Split Task One never appeared",
+            device.wait(Until.findObject(By.text("Split Task One")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Split Task Two never appeared",
+            device.wait(Until.findObject(By.text("Split Task Two")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val SAVE_SETTLE_MS = 1_000L
-        private const val SEARCH_PLACEHOLDER = "Search Today"
-        private const val EDITOR_NOTES_LABEL = "Notes"
-        // Tasks created from Today are due today, so check the always-present task-type toggle.
-        private const val NO_DUE_DATE = "Repeating"
-        private const val ADD_DESCRIPTION = "Add"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val TASK_TITLE = "Journey Todo Alpha"
         private const val TASK_NOTES = "Alpha journey notes"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }

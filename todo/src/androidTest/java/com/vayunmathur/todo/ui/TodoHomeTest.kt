@@ -1,122 +1,105 @@
 package com.vayunmathur.todo.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.todo.data.Todo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Journey: launch onto the list, type in the list search field, the query stays put.
- *
- * Todo is offline-first with no runtime-permission gate; the list search field placeholder
- * (the app name) is always composed, so the content wait keys on it. Typing filters the
- * list in place, and the typed query rendering in the field proves the interaction landed
- * without pushing anywhere or crashing.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Home screen journeys: search input persistence and all three empty states
+ * (No tasks, No matching tasks, All done!).
  */
 @RunWith(AndroidJUnit4::class)
 class TodoHomeTest {
 
+    @Before
+    fun setUp() {
+        TodoE2eHarness.resetAppState()
+    }
+
     @Test
     fun searchField_typeQuery_queryStaysVisible() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the list search shows.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "todo list never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), CONTENT_TIMEOUT_MS),
-        )
-
-        // Core interaction: type in the list search field.
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
         val searchField = fields?.firstOrNull()
         assertNotNull("list search field never appeared", searchField)
         searchField!!.click()
         searchField.setText(QUERY)
-        // The typed query is actually visible: the field kept the interaction.
         assertNotNull(
             "typed query never appeared in the search field",
-            device.wait(Until.findObject(By.text(QUERY)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.text(QUERY)), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        // Still alive in front: the process did not crash after the interaction.
-        assertEquals(packageName, device.currentPackageName)
+        assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun emptyStates_nothingNoSearchMatchesAndAllDone() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        // 1. Empty view state.
+        assertNotNull(
+            "No tasks empty state missing",
+            device.wait(Until.findObject(By.text("No tasks")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Add a task above hint missing",
+            device.wait(Until.findObject(By.text("Add a task above")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+
+        // 2. Empty search state.
+        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("search field missing", fields)
+        fields!![0].click()
+        fields[0].setText("zzzz-no-match")
+        assertNotNull(
+            "No matching tasks empty state missing",
+            device.wait(Until.findObject(By.text("No matching tasks")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val clear = device.wait(Until.findObject(By.desc("Close")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("search clear button missing", clear)
+        clear!!.click()
+        assertTrue(
+            "clearing search did not restore empty view",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text("No tasks")) != null
+            },
+        )
+
+        // 3. All done state: seed one overdue task and complete it via row checkbox.
+        TodoE2eHarness.seedTodos(
+            Todo(
+                syncId = "home-all-done-1",
+                title = "Single Today Task",
+                dueAt = TodoE2eHarness.FIXED_PAST_DUE_MS,
+                position = 1.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+        )
+        assertNotNull(
+            "seeded task never appeared",
+            device.wait(Until.findObject(By.text("Single Today Task")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val checkbox = device.wait(Until.findObject(By.desc("Mark done")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("row checkbox missing", checkbox)
+        checkbox!!.click()
+
+        assertNotNull(
+            "All done! empty state never appeared",
+            device.wait(Until.findObject(By.text("All done!")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Completed (1) section never appeared",
+            device.wait(Until.findObject(By.text("Completed (1)")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SEARCH_PLACEHOLDER = "Search Today"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val QUERY = "hello"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }

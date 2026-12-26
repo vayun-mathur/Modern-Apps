@@ -1,221 +1,243 @@
 package com.vayunmathur.todo.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.todo.data.Todo
+import com.vayunmathur.todo.data.TodoList
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Effect journeys for todo: search hides the non-match, an edit persists, delete removes the row.
- *
- * Each test creates its own uniquely titled tasks (the pattern of TodoAddTest/NotesSearchTest), so
- * the absence assertions are about the filter/edit/delete effect, not about an empty list. The
- * editor debounces writes, so tests settle before leaving it, and persistence is always asserted
- * from the list after returning — never from the editor's own field.
+ * Effect journeys for todo: search filtering and clearing, title/notes editing persistence,
+ * delete confirmation dialog (Cancel and Confirm), plus editor overflow Duplicate and Move to list.
  */
 @RunWith(AndroidJUnit4::class)
 class TodoEffectJourneyTest {
 
+    @Before
+    fun setUp() {
+        TodoE2eHarness.resetAppState()
+    }
+
     @Test
-    fun search_twoTodos_filtersToMatchOnly() {
-        val device = launch()
-        createTodo(device, ALPHA_TITLE)
-        createTodo(device, BETA_TITLE)
-        val search = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+    fun search_twoTodos_filtersToMatchOnly_andClearRestoresBoth() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        TodoE2eHarness.createTodoViaFab(ALPHA_TITLE, dev = device)
+        TodoE2eHarness.createTodoViaFab(BETA_TITLE, dev = device)
+
+        val search = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
         assertNotNull("search field never appeared", search)
-        // The scaffold search field is the first EditText on the list screen.
         search!![0].click()
         search[0].setText(QUERY_BETA)
-        assertTrue("matching todo never appeared under search",
-            pollUntil(CONTENT_TIMEOUT_MS) { device.findObject(By.text(BETA_TITLE)) != null })
+        assertTrue(
+            "matching todo never appeared under search",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(BETA_TITLE)) != null
+            },
+        )
         assertTrue(
             "non-matching todo is still listed; search did not filter",
-            pollUntil(SHORT_TIMEOUT_MS) { device.findObject(By.text(ALPHA_TITLE)) == null },
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.text(ALPHA_TITLE)) == null
+            },
+        )
+
+        val clear = device.wait(Until.findObject(By.desc("Close")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("clear search button missing", clear)
+        clear!!.click()
+        assertTrue(
+            "both todos did not reappear after clearing search",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(ALPHA_TITLE)) != null &&
+                    device.findObject(By.text(BETA_TITLE)) != null
+            },
         )
     }
 
     @Test
-    fun editTitle_reopen_persists() {
-        val device = launch()
-        createTodo(device, ALPHA_TITLE)
+    fun editTitleAndNotes_reopen_persists() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        TodoE2eHarness.createTodoViaFab(ALPHA_TITLE, "Initial note", dev = device)
+
         device.findObject(By.text(ALPHA_TITLE))!!.click()
-        assertNotNull("todo editor never reopened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS))
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
+        assertNotNull(
+            "todo editor never reopened",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
         assertNotNull("editor fields never appeared", fields)
         fields!![0].click()
         fields[0].setText(EDITED_TITLE)
-        Thread.sleep(SAVE_SETTLE_MS)
-        device.pressBack()
-        assertTrue("edited title never appeared in the list",
-            pollUntil(CONTENT_TIMEOUT_MS) { device.findObject(By.text(EDITED_TITLE)) != null })
-        assertTrue("old title still listed after the edit",
-            pollUntil(SHORT_TIMEOUT_MS) { device.findObject(By.text(ALPHA_TITLE)) == null })
-    }
-
-    @Test
-    fun delete_fromEditor_rowRemoved() {
-        val device = launch()
-        createTodo(device, DELETE_TITLE)
-        device.findObject(By.text(DELETE_TITLE))!!.click()
-        assertNotNull("todo editor never reopened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS))
-        // The editor's delete action (trash action in its top bar / overflow) opens the
-        // "Delete task?" confirmation; confirming returns to a list without the row.
-        val deleteAction = device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.desc(DELETE_DESCRIPTION))),
-            CONTENT_TIMEOUT_MS,
-        ) ?: device.wait(Until.findObject(By.desc(DELETE_DESCRIPTION)), SHORT_TIMEOUT_MS)
-        assertNotNull("delete action never appeared in the todo editor", deleteAction)
-        deleteAction!!.click()
-        val confirm = device.wait(Until.findObject(By.text(DELETE_BUTTON)), CONTENT_TIMEOUT_MS)
-        assertNotNull("delete confirmation never appeared", confirm)
-        // Confirm only inside the dialog when it has a title; a bare button is the fallback.
-        if (device.findObject(By.text(DELETE_DIALOG_TITLE)) != null) {
-            clickDialogButton(device, DELETE_DIALOG_TITLE, DELETE_BUTTON, CONTENT_TIMEOUT_MS)
-        } else {
-            confirm!!.click()
+        if (fields.size > 1) {
+            fields[1].click()
+            fields[1].setText(EDITED_NOTES)
         }
+        SystemClock.sleep(TodoE2eHarness.SAVE_SETTLE_MS)
+        TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
+
         assertTrue(
-            "deleted todo is still listed",
-            pollUntil(CONTENT_TIMEOUT_MS) { device.findObject(By.text(DELETE_TITLE)) == null },
+            "edited title never appeared in the list",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(EDITED_TITLE)) != null
+            },
+        )
+        assertTrue(
+            "edited notes never appeared in the list",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.text(EDITED_NOTES)) != null
+            },
+        )
+        assertTrue(
+            "old title still listed after the edit",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.text(ALPHA_TITLE)) == null
+            },
         )
     }
 
-    private fun launch(): UiDevice {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS))
-        assertNotNull("todo list never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SEARCH_PLACEHOLDER)), CONTENT_TIMEOUT_MS))
-        assertEquals(packageName, device.currentPackageName)
-        return device
+    @Test
+    fun delete_fromEditor_cancelKeepsTask_confirmRemovesRow() {
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        TodoE2eHarness.createTodoViaFab(DELETE_TITLE, dev = device)
+
+        device.findObject(By.text(DELETE_TITLE))!!.click()
+        assertNotNull(
+            "todo editor never reopened",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+
+        // First test Cancel on "Delete task?" dialog.
+        val deleteAction = device.wait(Until.findObject(By.desc("Delete")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("delete action never appeared in the todo editor", deleteAction)
+        deleteAction!!.click()
+        assertNotNull(
+            "Delete task? dialog title missing",
+            device.wait(Until.findObject(By.text(DELETE_DIALOG_TITLE)), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Delete task? dialog message missing",
+            device.wait(Until.findObject(By.text("Deleted across synced devices.")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
+        TodoE2eHarness.clickDialogButton(DELETE_DIALOG_TITLE, "Cancel", dev = device)
+        assertTrue(
+            "Delete task? dialog did not close on Cancel",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.text(DELETE_DIALOG_TITLE)) == null
+            },
+        )
+        assertNotNull("editor should stay open after Cancel", device.findObject(By.text("Notes")))
+        assertTrue(
+            "task must remain in repository after Cancel",
+            TodoE2eHarness.sync { TodoE2eHarness.repo.getAll().any { it.title == DELETE_TITLE } },
+        )
+
+        // Now test Confirm ("Delete") on "Delete task?" dialog.
+        device.findObject(By.desc("Delete"))!!.click()
+        TodoE2eHarness.clickDialogButton(DELETE_DIALOG_TITLE, "Delete", dev = device)
+        assertNotNull(
+            "did not return to list after confirming delete",
+            device.wait(Until.findObject(By.text(TodoE2eHarness.SEARCH_TODAY)), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertTrue(
+            "deleted todo is still listed",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text(DELETE_TITLE)) == null
+            },
+        )
+        assertTrue(
+            "deleted todo still active in repository",
+            TodoE2eHarness.sync { TodoE2eHarness.repo.getAll().none { it.title == DELETE_TITLE } },
+        )
     }
 
-    private fun createTodo(device: UiDevice, title: String) {
-        val fab = device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), CONTENT_TIMEOUT_MS)
-        assertNotNull("create-todo FAB never appeared", fab)
-        fab!!.click()
-        assertNotNull("todo editor never opened",
-            device.wait(Until.findObject(By.text(EDITOR_NOTES_LABEL)), CONTENT_TIMEOUT_MS))
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("editor fields never appeared", fields)
-        fields!![0].click()
-        fields[0].setText(title)
-        Thread.sleep(SAVE_SETTLE_MS)
-        device.pressBack()
-        assertTrue("created todo is not listed",
-            pollUntil(CONTENT_TIMEOUT_MS) { device.findObject(By.text(title)) != null })
-    }
+    @Test
+    fun editorOverflow_duplicateAndMoveToListWithCancelAndPick() {
+        TodoE2eHarness.seedLists(
+            TodoList(
+                syncId = "eff-list-proj",
+                name = "Projects",
+                sections = listOf("Phase 1", "Phase 2"),
+                position = 1.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+        )
+        TodoE2eHarness.seedTodos(
+            Todo(
+                syncId = "eff-master-1",
+                title = "Master Plan",
+                dueAt = TodoE2eHarness.FIXED_PAST_DUE_MS,
+                position = 1.0,
+                createdAt = TodoE2eHarness.FIXED_CREATED_AT_MS,
+            ),
+        )
 
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (condition()) return true
-            Thread.sleep(POLL_MS)
+        val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
+        device.wait(Until.findObject(By.text("Master Plan")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "todo editor never opened",
+            device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+
+        // Duplicate from overflow menu.
+        val more = device.wait(Until.findObject(By.desc("More")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("overflow menu button missing", more)
+        more!!.click()
+        val duplicate = device.wait(Until.findObject(By.text("Duplicate")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        assertNotNull("Duplicate menu item missing", duplicate)
+        duplicate!!.click()
+        assertTrue(
+            "duplicate task was not created",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                TodoE2eHarness.sync { TodoE2eHarness.repo.getAll().count { it.title == "Master Plan" } } == 2
+            },
+        )
+
+        // Move to list dialog: first Cancel, then pick section "Phase 1".
+        device.wait(Until.findObject(By.desc("More")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.text("Move to…")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "Move list dialog never appeared",
+            device.wait(Until.findObject(By.text("Projects")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        TodoE2eHarness.clickDialogButton("List", "Cancel", dev = device)
+        assertTrue(
+            "Move dialog did not close on Cancel",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+                device.findObject(By.text("Phase 1")) == null
+            },
+        )
+
+        device.wait(Until.findObject(By.desc("More")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+        device.wait(Until.findObject(By.text("Move to…")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+        val sectionItem = device.wait(Until.findObject(By.text("Phase 1")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        assertNotNull("section Phase 1 missing in move picker", sectionItem)
+        sectionItem!!.click()
+        assertTrue(
+            "task chip did not update to Projects / Phase 1",
+            TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
+                device.findObject(By.text("Projects / Phase 1")) != null
+            },
+        )
+        val moved = TodoE2eHarness.sync {
+            TodoE2eHarness.repo.getAll().firstOrNull { it.listSyncId == "eff-list-proj" }
         }
-        return condition()
-    }
-
-
-    private fun clickDialogButton(device: UiDevice, dialogTitle: String, buttonText: String, timeoutMs: Long) {
-        val title = device.wait(Until.findObject(By.text(dialogTitle)), timeoutMs)
-        assertNotNull("dialog $dialogTitle never appeared", title)
-        var node = title!!.parent
-        repeat(DIALOG_PARENT_DEPTH) {
-            val current = node ?: throw AssertionError("button $buttonText not inside $dialogTitle dialog")
-            val match = findTextInTree(current, buttonText)
-            if (match != null) { match.click(); return }
-            node = current.parent
-        }
-        throw AssertionError("button $buttonText not inside $dialogTitle dialog")
-    }
-
-    private fun findTextInTree(root: UiObject2, text: String): UiObject2? {
-        val queue = ArrayDeque<UiObject2>()
-        queue.add(root)
-        while (queue.isNotEmpty()) {
-            val node = queue.removeFirst()
-            if (node.text == text) return node
-            queue.addAll(node.children)
-        }
-        return null
-    }
-
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info =
-            try {
-                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-            } catch (e: PackageManager.NameNotFoundException) {
-                throw AssertionError("package $packageName not installed", e)
-            }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-            } catch (ignored: IOException) {
-            }
-        }
+        assertNotNull("moved task missing in repository", moved)
+        assertEquals("Phase 1", moved!!.section)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val POLL_MS = 250L
-        private const val SAVE_SETTLE_MS = 1_000L
-        private const val DIALOG_PARENT_DEPTH = 8
-        private const val SEARCH_PLACEHOLDER = "Search Today"
-        private const val EDITOR_NOTES_LABEL = "Notes"
-        private const val ADD_DESCRIPTION = "Add"
-        private const val DELETE_DESCRIPTION = "Delete"
-        private const val DELETE_BUTTON = "Delete"
         private const val DELETE_DIALOG_TITLE = "Delete task?"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
         private const val ALPHA_TITLE = "Journey Effect Alpha"
         private const val BETA_TITLE = "Journey Effect Beta"
         private const val EDITED_TITLE = "Journey Effect Edited"
+        private const val EDITED_NOTES = "Updated journey notes"
         private const val DELETE_TITLE = "Journey Effect Delete Me"
         private const val QUERY_BETA = "Beta"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        private val SPECIAL_ACCESS_COMMANDS =
-            arrayOf(
-                "appops set %s SCHEDULE_EXACT_ALARM allow",
-                "appops set %s USE_FULL_SCREEN_INTENT allow",
-            )
-
     }
 }
