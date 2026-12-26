@@ -13,7 +13,7 @@ _Install: ./install recorder (dev by default)._
 ## Overview
 **Purpose:** Minimal offline voice recorder: record, list, play back, rename, delete, and share voice recordings. 100% offline.
 **Key features:**
-- Record with the microphone (runtime permission) to M4A/AAC in app-private `files/recordings/`, with live elapsed time; stop saves a Room row
+- Record with the microphone (runtime permission) to M4A/AAC in app-private `files/recordings/` via the centered round red record/stop button (fixed red, independent of dynamic theme colors), with live elapsed time; stop saves a Room row
 - Recordings list newest first (title, date, duration, size) with in-app search over title and transcript; detail player with play/pause/seek; rename and delete (delete removes the audio file); share via FileProvider `ACTION_SEND` (audio only)
 - On-device transcription in the detail screen (Transcribe / Re-transcribe), with an editable, persisted transcript
 **Architecture / data-flow:** `ui/` list/detail screens (stateless `*Screen` + binding `*Page`) → `platform/RecorderViewModel` → `data/RecorderRepository` over Room (`Recording` / `RecorderDatabase`); capture in `platform/AudioRecorder` (the one thread-safe `MediaRecorder` owner, driven off the main thread under a mutex), playback in `platform/AudioPlayer` (the one thread-safe `MediaPlayer` owner, prepared on `Dispatchers.IO` with main-thread callbacks, owned by the detail page so leaving stops playback and backgrounding pauses it). Pure title/duration/size/filename-safety rules live in `domain/RecordingFormat`.
@@ -62,6 +62,7 @@ Phone/tablet only in this module. Medium/expanded windows render a two-pane list
 - com/vayunmathur/recorder/ui/RecordingDetailPlaceholder.kt — two-pane detail placeholder shown on medium/expanded screens before a recording is selected
 - com/vayunmathur/recorder/ui/RecordingDetailScreen.kt
 - com/vayunmathur/recorder/ui/RecordingDetailPage.kt
+- com/vayunmathur/recorder/ui/components/RecordButton.kt — centered circular fixed-red record/stop button
 - com/vayunmathur/recorder/ui/components/RecordingRow.kt
 - com/vayunmathur/recorder/ui/dialogs/RenameRecordingDialog.kt
 - com/vayunmathur/recorder/ui/dialogs/DeleteRecordingDialog.kt

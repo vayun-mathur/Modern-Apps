@@ -12,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.abs
 
 /**
  * Core Recorder journeys: permission granted + empty list state, and real
@@ -56,9 +57,28 @@ class RecorderJourneyTest {
         val device = RecorderE2eHarness.launchRecorder()
         RecorderE2eHarness.waitText(device, RecorderE2eHarness.NO_RECORDINGS)
 
-        // Start recording: FAB flips to Stop, active capture card appears, empty state hides.
-        RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.START_RECORDING).click()
-        RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.STOP_RECORDING)
+        // Start recording: centered circular red button flips to centered Stop, active capture card appears, empty state hides.
+        val startButton = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.START_RECORDING)
+        val startBounds = startButton.visibleBounds
+        assertTrue(
+            "Start recording button should be horizontally centered: bounds=$startBounds width=${device.displayWidth}",
+            abs(startBounds.centerX() - device.displayWidth / 2) <= CENTER_TOLERANCE_PX,
+        )
+        assertTrue(
+            "Start recording button should be circular (square bounds): bounds=$startBounds",
+            abs(startBounds.width() - startBounds.height()) <= SHAPE_TOLERANCE_PX,
+        )
+        startButton.click()
+        val stopButton = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.STOP_RECORDING)
+        val stopBounds = stopButton.visibleBounds
+        assertTrue(
+            "Stop recording button should be horizontally centered: bounds=$stopBounds width=${device.displayWidth}",
+            abs(stopBounds.centerX() - device.displayWidth / 2) <= CENTER_TOLERANCE_PX,
+        )
+        assertTrue(
+            "Stop recording button should be circular (square bounds): bounds=$stopBounds",
+            abs(stopBounds.width() - stopBounds.height()) <= SHAPE_TOLERANCE_PX,
+        )
         RecorderE2eHarness.waitText(device, RecorderE2eHarness.RECORDING_STATUS)
         assertTrue(
             "empty state stayed visible while recording",
@@ -142,5 +162,7 @@ class RecorderJourneyTest {
     private companion object {
         private const val CANCELLED_TITLE = "Journey Cancelled Rename"
         private const val RENAMED_TITLE = "Journey Recording Renamed"
+        private const val CENTER_TOLERANCE_PX = 16
+        private const val SHAPE_TOLERANCE_PX = 4
     }
 }

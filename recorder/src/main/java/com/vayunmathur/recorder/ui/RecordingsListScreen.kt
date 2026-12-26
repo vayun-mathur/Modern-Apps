@@ -18,9 +18,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.EmptyState
-import com.vayunmathur.library.ui.FloatingActionButton
+import com.vayunmathur.library.ui.FabPosition
 import com.vayunmathur.library.ui.IconMic
-import com.vayunmathur.library.ui.IconStop
 import com.vayunmathur.library.ui.LazyListScaffold
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
@@ -30,12 +29,13 @@ import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.domain.formatDuration
 import com.vayunmathur.recorder.platform.RecordingsListActions
 import com.vayunmathur.recorder.platform.RecordingsListUiState
+import com.vayunmathur.recorder.ui.components.RecordButton
 import com.vayunmathur.recorder.ui.components.RecordingRow
 
 /**
- * The recordings list with the record control: stateless, so previews
- * render it directly. While a take runs, the elapsed time shows above
- * the list and the FAB becomes the stop button.
+ * The recordings list with the centered round red record/stop button: stateless,
+ * so previews render it directly. While a take runs, the elapsed time shows above
+ * the list and the centered button switches to stop.
  */
 @Composable
 fun RecordingsListScreen(
@@ -43,20 +43,16 @@ fun RecordingsListScreen(
     actions: RecordingsListActions,
     search: ScaffoldSearch,
 ) {
-    val fabDescription = stringResource(if (state.isRecording) R.string.stop_recording else R.string.start_recording)
     LazyListScaffold(
         title = stringResource(R.string.app_name),
         search = search,
         floatingActionButton = {
-            FloatingActionButton(
+            RecordButton(
+                isRecording = state.isRecording,
                 onClick = actions::toggleRecording,
-                modifier = Modifier.semantics { contentDescription = fabDescription },
-            ) {
-                Box(Modifier.clearAndSetSemantics {}) {
-                    if (state.isRecording) IconStop() else IconMic()
-                }
-            }
+            )
         },
+        floatingActionButtonPosition = FabPosition.Center,
     ) {
         if (state.isRecording) {
             item(key = "active-recording") {

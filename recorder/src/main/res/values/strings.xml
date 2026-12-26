@@ -3,15 +3,15 @@
     <string name="app_name">Recorder</string>
     <!-- Used as: empty-state title on the recordings list when no recordings exist yet and no search is active. -->
     <string name="no_recordings">No recordings yet</string>
-    <!-- Used as: empty-state message under 'No recordings yet' on the recordings list; hint to tap the mic FAB (microphone button) to start. -->
-    <string name="no_recordings_hint">Tap the mic to start</string>
+    <!-- Used as: empty-state message under 'No recordings yet' on the recordings list; hint to tap the centered red record button to start. -->
+    <string name="no_recordings_hint">Tap record to start</string>
     <!-- Used as: empty-state title on the recordings list when the in-app search over title/transcript matches nothing. -->
     <string name="no_matching_recordings">No matching recordings</string>
     <!-- Used as: live status heading on the active-capture card (list/placeholder) while capturing; sense: recording (audio capture in progress), verb/noun. -->
     <string name="recording">Recording…</string>
-    <!-- Used as: mic FAB content description and placeholder button to begin capture; sense: start recording = begin audio capture. -->
+    <!-- Used as: centered red record button content description and placeholder button to begin capture; sense: start recording = begin audio capture. -->
     <string name="start_recording">Start recording</string>
-    <!-- Used as: mic FAB content description and placeholder button while capturing; sense: stop recording = end and save the audio capture. -->
+    <!-- Used as: centered red stop button content description and placeholder button while capturing; sense: stop recording = end and save the audio capture. -->
     <string name="stop_recording">Stop recording</string>
     <!-- Used as: click-action label for a recording row in the list; sense: open = navigate to that recording's detail/player, not open a file dialog. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only onClickLabel on RecordingRow, never rendered visually -->

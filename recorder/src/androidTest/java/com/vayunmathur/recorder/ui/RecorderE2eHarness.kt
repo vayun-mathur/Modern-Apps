@@ -60,7 +60,7 @@ internal object RecorderE2eHarness {
     const val APP_NAME = "Recorder"
     const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
     const val NO_RECORDINGS = "No recordings yet"
-    const val NO_RECORDINGS_HINT = "Tap the mic to start"
+    const val NO_RECORDINGS_HINT = "Tap record to start"
     const val NO_MATCHING_RECORDINGS = "No matching recordings"
     const val RECORDING_NOT_FOUND = "Recording not found"
     const val RECORDING_STATUS = "Recording\u2026"

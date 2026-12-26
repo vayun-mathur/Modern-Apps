@@ -37,7 +37,7 @@
     {"shot": "translate/1.png", "preview": "90-empty-list", "box": [368, 1143, 344, 63], "img_size": [1079, 2339]}
   ],
   "no_recordings_hint": [
-    {"shot": "translate/1.png", "preview": "90-empty-list", "box": [377, 1238, 326, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "90-empty-list", "box": [386, 1238, 308, 53], "img_size": [1079, 2339]}
   ],
   "pause_recording": [
     {"shot": "translate/7.png", "preview": "96-detail-playing-no-transcript", "box": [466, 253, 147, 147], "img_size": [1079, 2339]}
@@ -118,15 +118,15 @@
     {"shot": "translate/10.png", "preview": "99-detail-snackbars", "box": [74, 2070, 422, 53], "img_size": [1079, 2339]}
   ],
   "start_recording": [
-    {"shot": "phone/1.png", "preview": "1-recordings-list", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
-    {"shot": "phone/5.png", "preview": "5-loading", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
-    {"shot": "translate/1.png", "preview": "90-empty-list", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
-    {"shot": "translate/2.png", "preview": "91-empty-search", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-recordings-list", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-loading", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-empty-list", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-empty-search", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-detail-placeholder", "box": [417, 1260, 245, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-list-snackbars", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "98-list-snackbars", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]}
   ],
   "stop_recording": [
-    {"shot": "translate/3.png", "preview": "92-active-recording", "box": [890, 2150, 147, 147], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-active-recording", "box": [455, 2129, 168, 168], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-detail-placeholder-recording", "box": [420, 1339, 240, 53], "img_size": [1079, 2339]}
   ],
   "storage_error": [
