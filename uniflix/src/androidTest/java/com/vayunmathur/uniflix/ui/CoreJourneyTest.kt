@@ -27,6 +27,7 @@ import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedBrowseTvDiskCache
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedContinueWatching
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedHomeDiskCache
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedUserListWithItem
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitButtonByText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitDesc
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitTextContains
@@ -81,7 +82,7 @@ class CoreJourneyTest {
         clickText(device, LISTS_TAB)
         waitText(device, NO_LISTS)
         waitText(device, NEW_LIST_LABEL)
-        val addBtn = waitText(device, ADD_BUTTON)
+        val addBtn = waitButtonByText(device, ADD_BUTTON)
         assertFalse("Add must be disabled while list name is blank", addBtn.isEnabled)
 
         // History (Continue watching) tab: empty state.

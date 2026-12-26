@@ -23,6 +23,7 @@ import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedHomeDiskCache
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitButtonByText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitDesc
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitGone
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
@@ -108,12 +109,12 @@ class ComprehensiveEffectE2eTest {
         // 1. Empty state on Lists tab.
         clickText(device, LISTS_TAB)
         waitText(device, NO_LISTS)
-        val initialAdd = waitText(device, ADD_BUTTON)
+        val initialAdd = waitButtonByText(device, ADD_BUTTON)
         assertFalse("Add must be disabled when list name is blank", initialAdd.isEnabled)
 
         // 2. Create a new list.
         fillFieldForLabel(device, NEW_LIST_LABEL, LIST_INITIAL_NAME)
-        val enabledAdd = waitText(device, ADD_BUTTON)
+        val enabledAdd = waitButtonByText(device, ADD_BUTTON)
         assertTrue("Add must be enabled for a non-blank list name", enabledAdd.isEnabled)
         clickCenter(device, enabledAdd)
         waitText(device, LIST_INITIAL_NAME)
@@ -128,7 +129,7 @@ class ComprehensiveEffectE2eTest {
 
         clickDesc(device, "Rename $LIST_INITIAL_NAME")
         fillFieldForLabel(device, LIST_NAME_LABEL, LIST_RENAMED)
-        val confirmRename = waitText(device, RENAME_BUTTON)
+        val confirmRename = waitButtonByText(device, RENAME_BUTTON)
         assertTrue("Rename must be enabled for a non-blank name", confirmRename.isEnabled)
         clickCenter(device, confirmRename)
         waitText(device, LIST_RENAMED)
@@ -139,12 +140,13 @@ class ComprehensiveEffectE2eTest {
         clickText(device, HOME_TAB)
         clickTextContains(device, MOVIE_ORBITAL_TITLE)
         waitText(device, MOVIE_ORBITAL_TITLE)
+        waitText(device, "Year: 2024")
         scrollToText(device, ADD_TO_LIST)
         clickText(device, ADD_TO_LIST)
         waitText(device, CREATE_AND_ADD)
         assertFalse(
             "Create and add must be disabled while new list name is blank",
-            waitText(device, CREATE_AND_ADD).isEnabled,
+            waitButtonByText(device, CREATE_AND_ADD).isEnabled,
         )
         // Add to the existing renamed list.
         clickText(device, LIST_RENAMED)
@@ -152,8 +154,9 @@ class ComprehensiveEffectE2eTest {
 
         // Create a second list with the title filed in one step.
         clickText(device, ADD_TO_LIST)
+        waitText(device, CREATE_AND_ADD)
         fillFieldForLabel(device, NEW_LIST_NAME_LABEL, LIST_CREATED_FROM_DETAIL)
-        val createAndAdd = waitText(device, CREATE_AND_ADD)
+        val createAndAdd = waitButtonByText(device, CREATE_AND_ADD)
         assertTrue("Create and add must be enabled for a non-blank name", createAndAdd.isEnabled)
         clickCenter(device, createAndAdd)
         waitGone(device, By.text(CREATE_AND_ADD), CREATE_AND_ADD)

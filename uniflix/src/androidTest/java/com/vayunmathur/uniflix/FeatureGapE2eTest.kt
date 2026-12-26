@@ -15,12 +15,13 @@ import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clearTransport
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickCenter
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.clickTextContains
-import com.vayunmathur.uniflix.ui.UniflixE2eHarness.fillFieldForLabel
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.fillFirstField
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.installCatalogAndAddonTransport
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.installOfflineTransport
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.launchApp
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToButtonByText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToTextContains
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollUpToText
@@ -105,10 +106,10 @@ class FeatureGapE2eTest {
         scrollToText(device, MORE_LIKE_THIS)
         scrollToTextContains(device, MOVIE_REC_TITLE)
         scrollToText(device, NOTES_HEADING)
-        val disabledSave = scrollToText(device, SAVE_NOTE)
+        val disabledSave = scrollToButtonByText(device, SAVE_NOTE)
         assertFalse("Save note must be disabled while note draft is blank", disabledSave.isEnabled)
-        fillFieldForLabel(device, ADD_A_NOTE, NOTE_BODY)
-        val enabledSave = scrollToText(device, SAVE_NOTE)
+        fillFirstField(device, NOTE_BODY)
+        val enabledSave = scrollToButtonByText(device, SAVE_NOTE)
         assertTrue("Save note must be enabled for a non-blank note", enabledSave.isEnabled)
         clickCenter(device, enabledSave)
         scrollToText(device, NOTE_BODY)
@@ -193,7 +194,6 @@ class FeatureGapE2eTest {
         const val ADDONS_TITLE = "Stream addons"
         const val MORE_LIKE_THIS = "More like this"
         const val NOTES_HEADING = "Notes"
-        const val ADD_A_NOTE = "Add a note"
         const val SAVE_NOTE = "Save note"
         const val NOTE_BODY = "Stunning soundtrack"
         const val DETAIL_FAILED = "Detail failed to load"

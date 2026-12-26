@@ -30,12 +30,14 @@ import com.vayunmathur.uniflix.ui.UniflixE2eHarness.launchApp
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.packageName
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.readClipboardText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.resetState
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToButtonByText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollToText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.scrollUpToText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedJsAddon
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedNetflixJsAddon
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.seedUrlAddon
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.targetContext
+import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitButtonByText
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitDesc
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitGone
 import com.vayunmathur.uniflix.ui.UniflixE2eHarness.waitText
@@ -96,7 +98,7 @@ class AddonManagerE2eTest {
         waitText(device, ADD_STREAM_ADDON)
         waitText(device, ADDON_URL_EXAMPLE)
         waitText(device, IMPORT_JS_INSTEAD)
-        val disabledAdd = waitText(device, ADD_BUTTON)
+        val disabledAdd = waitButtonByText(device, ADD_BUTTON)
         assertFalse("Add must be disabled while addon URL is blank", disabledAdd.isEnabled)
         clickText(device, CANCEL_BUTTON)
         waitGone(device, By.text(ADD_STREAM_ADDON), ADD_STREAM_ADDON)
@@ -133,7 +135,7 @@ class AddonManagerE2eTest {
         clickText(device, ADD_ADDON)
         waitText(device, ADD_STREAM_ADDON)
         fillFirstField(device, ALPHA_MANIFEST_URL)
-        val confirmAdd = waitText(device, ADD_BUTTON)
+        val confirmAdd = waitButtonByText(device, ADD_BUTTON)
         assertTrue("Add must be enabled for a non-blank URL", confirmAdd.isEnabled)
         clickCenter(device, confirmAdd)
         waitGone(device, By.text(ADD_STREAM_ADDON), ADD_STREAM_ADDON)
@@ -283,10 +285,10 @@ class AddonManagerE2eTest {
 
         // 7. Edit & save Settings JSON.
         scrollToText(device, ADDON_SETTINGS_HEADING)
-        val initialSave = scrollToText(device, SAVE_SETTINGS)
+        val initialSave = scrollToButtonByText(device, SAVE_SETTINGS)
         assertFalse("Save settings must be disabled while unchanged", initialSave.isEnabled)
         fillFieldForLabel(device, SETTINGS_JSON_LABEL, UPDATED_CONFIG_JSON)
-        val enabledSave = scrollToText(device, SAVE_SETTINGS)
+        val enabledSave = scrollToButtonByText(device, SAVE_SETTINGS)
         assertTrue("Save settings must be enabled after edit", enabledSave.isEnabled)
         clickCenter(device, enabledSave)
         waitUntil(message = "URL addon configJson never persisted") {
@@ -361,12 +363,12 @@ class AddonManagerE2eTest {
         scrollUpToText(device, NOT_SIGNED_IN)
         assertFalse(
             "Sign in must be disabled while password is blank",
-            scrollToText(device, SIGN_IN).isEnabled,
+            scrollToButtonByText(device, SIGN_IN).isEnabled,
         )
 
         // 6. Sign in via QuickJS login() -> flips back to Signed in + Sign out.
         fillFieldForLabel(device, PASSWORD_LABEL, BETA_SECRET_PASSWORD)
-        val signInBtn = scrollToText(device, SIGN_IN)
+        val signInBtn = scrollToButtonByText(device, SIGN_IN)
         assertTrue("Sign in must be enabled once username and password are set", signInBtn.isEnabled)
         clickCenter(device, signInBtn)
         waitText(device, SIGN_OUT)

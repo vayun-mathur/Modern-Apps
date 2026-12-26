@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -531,6 +532,24 @@ internal object UniflixE2eHarness {
         }
     }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation().uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(150L)
+        }
+    }
+
     fun waitUntil(
         timeoutMs: Long = TIMEOUT_MS,
         message: String = "condition timed out",
@@ -539,9 +558,11 @@ internal object UniflixE2eHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         assertTrue(message, condition())
     }
 
@@ -550,7 +571,7 @@ internal object UniflixE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(device, By.text(text), timeoutMs)
         assertNotNull("never appeared (text): $text", obj)
         return obj!!
     }
@@ -560,7 +581,7 @@ internal object UniflixE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
+        val obj = waitForObject(device, By.textContains(text), timeoutMs)
         assertNotNull("never appeared (textContains): $text", obj)
         return obj!!
     }
@@ -570,9 +591,52 @@ internal object UniflixE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitForObject(device, By.pkg(packageName()).desc(desc), timeoutMs)
         assertNotNull("never appeared (desc): $desc", obj)
         return obj!!
+    }
+
+    fun findButtonByText(
+        device: UiDevice,
+        text: String,
+    ): UiObject2? =
+        try {
+            clearAccessibilityCache()
+            val pkg = packageName()
+            val containers =
+                device.findObjects(By.pkg(pkg).clickable(true).hasDescendant(By.text(text))).orEmpty()
+            containers.minByOrNull { node ->
+                val b = node.visibleBounds
+                b.width().toLong() * b.height().toLong()
+            } ?: device.findObject(By.pkg(pkg).text(text).clickable(true))
+                ?: device.findObject(By.pkg(pkg).text(text))?.let { label ->
+                    label.parent ?: label
+                }
+        } catch (_: StaleObjectException) {
+            null
+        }
+
+    fun waitButtonByText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findButtonByText(device, text)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        val label = waitText(device, text, SHORT_MS)
+        return label.parent ?: label
+    }
+
+    fun scrollToButtonByText(
+        device: UiDevice,
+        text: String,
+        maxSwipes: Int = 8,
+    ): UiObject2 {
+        scrollToText(device, text, maxSwipes)
+        return waitButtonByText(device, text)
     }
 
     fun waitGone(
@@ -581,8 +645,14 @@ internal object UniflixE2eHarness {
         label: String,
         timeoutMs: Long = TIMEOUT_MS,
     ) {
-        val gone = device.wait(Until.gone(selector), timeoutMs)
-        assertTrue("never disappeared: $label", gone)
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (device.findObject(selector) == null) return
+            SystemClock.sleep(150L)
+        }
+        clearAccessibilityCache()
+        assertTrue("never disappeared: $label", device.findObject(selector) == null)
     }
 
     fun waitAnyTextContains(
@@ -592,6 +662,7 @@ internal object UniflixE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
                 if (device.findObject(By.textContains(text)) != null) return text
             }
@@ -606,16 +677,26 @@ internal object UniflixE2eHarness {
         label: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(selector)?.let { return it }
         val x = device.displayWidth / 2
         val startY = (device.displayHeight * 0.72f).toInt()
         val endY = (device.displayHeight * 0.28f).toInt()
         repeat(maxSwipes) {
-            device.swipe(x, startY, x, endY, 16)
+            device.swipe(x, startY, x, endY, 40)
             device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            clearAccessibilityCache()
             device.findObject(selector)?.let { return it }
         }
-        val found = device.wait(Until.findObject(selector), SHORT_MS)
+        repeat(maxSwipes) {
+            device.swipe(x, endY, x, startY, 40)
+            device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+        }
+        val found = waitForObject(device, selector, SHORT_MS)
         assertNotNull("never appeared after scrolling: $label", found)
         return found!!
     }
@@ -638,16 +719,26 @@ internal object UniflixE2eHarness {
         label: String,
         maxSwipes: Int = 8,
     ): UiObject2 {
+        clearAccessibilityCache()
         device.findObject(selector)?.let { return it }
         val x = device.displayWidth / 2
         val startY = (device.displayHeight * 0.28f).toInt()
         val endY = (device.displayHeight * 0.72f).toInt()
         repeat(maxSwipes) {
-            device.swipe(x, startY, x, endY, 16)
+            device.swipe(x, startY, x, endY, 40)
             device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            clearAccessibilityCache()
             device.findObject(selector)?.let { return it }
         }
-        val found = device.wait(Until.findObject(selector), SHORT_MS)
+        repeat(maxSwipes) {
+            device.swipe(x, endY, x, startY, 40)
+            device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+        }
+        val found = waitForObject(device, selector, SHORT_MS)
         assertNotNull("never appeared after scrolling up: $label", found)
         return found!!
     }
@@ -662,24 +753,49 @@ internal object UniflixE2eHarness {
         device: UiDevice,
         text: String,
     ) {
-        val obj = waitText(device, text)
-        clickCenter(device, obj)
+        repeat(2) { attempt ->
+            try {
+                val obj = waitText(device, text)
+                val target = findButtonByText(device, text) ?: obj
+                clickCenter(device, target)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 1) throw e
+                SystemClock.sleep(150L)
+            }
+        }
     }
 
     fun clickTextContains(
         device: UiDevice,
         text: String,
     ) {
-        val obj = waitTextContains(device, text)
-        clickCenter(device, obj)
+        repeat(2) { attempt ->
+            try {
+                val obj = waitTextContains(device, text)
+                clickCenter(device, obj)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 1) throw e
+                SystemClock.sleep(150L)
+            }
+        }
     }
 
     fun clickDesc(
         device: UiDevice,
         desc: String,
     ) {
-        val obj = waitDesc(device, desc)
-        clickCenter(device, obj)
+        repeat(2) { attempt ->
+            try {
+                val obj = waitDesc(device, desc)
+                clickCenter(device, obj)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 1) throw e
+                SystemClock.sleep(150L)
+            }
+        }
     }
 
     fun clickCenter(
@@ -689,6 +805,7 @@ internal object UniflixE2eHarness {
         val bounds = obj.visibleBounds
         device.click(bounds.centerX(), bounds.centerY())
         device.waitForIdle(1_000L)
+        SystemClock.sleep(150L)
     }
 
     /** Finds all objects matching [selector] and clicks the one vertically closest to [anchor]. */
@@ -699,16 +816,28 @@ internal object UniflixE2eHarness {
         label: String,
     ) {
         val anchorY = anchor.visibleBounds.centerY()
-        val candidates = device.wait(Until.findObjects(selector), TIMEOUT_MS).orEmpty()
-        val best = candidates.minByOrNull { abs(it.visibleBounds.centerY() - anchorY) }
+        var best: UiObject2? = null
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        while (SystemClock.uptimeMillis() < deadline && best == null) {
+            clearAccessibilityCache()
+            val candidates = device.findObjects(selector).orEmpty()
+            best = candidates.minByOrNull { abs(it.visibleBounds.centerY() - anchorY) }
+            if (best == null) SystemClock.sleep(150L)
+        }
         assertNotNull("no candidate matched near anchor for $label", best)
         clickCenter(device, best!!)
     }
 
     fun findEditTexts(device: UiDevice): List<UiObject2> {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
-        assertNotNull("no edit field appeared", fields)
-        assertTrue("no edit field appeared", fields!!.isNotEmpty())
+        val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+        var fields: List<UiObject2> = emptyList()
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            fields = device.findObjects(By.clazz(EDIT_TEXT_CLASS)).orEmpty()
+            if (fields.isNotEmpty()) return fields
+            SystemClock.sleep(150L)
+        }
+        assertTrue("no edit field appeared", fields.isNotEmpty())
         return fields
     }
 
@@ -726,7 +855,7 @@ internal object UniflixE2eHarness {
         labelText: String,
         value: String,
     ) {
-        val label = scrollToText(device, labelText)
+        val label = scrollToFieldLabel(device, labelText)
         val target =
             if (label.className == EDIT_TEXT_CLASS) {
                 label
@@ -740,6 +869,44 @@ internal object UniflixE2eHarness {
         setFieldText(device, target, value)
     }
 
+    private fun findFieldLabel(
+        device: UiDevice,
+        labelText: String,
+    ): UiObject2? {
+        clearAccessibilityCache()
+        return device.findObject(By.text(labelText))
+            ?: device.findObject(By.hint(labelText))
+            ?: device.findObjects(By.clazz(EDIT_TEXT_CLASS)).orEmpty().firstOrNull { field ->
+                runCatching { field.hint == labelText || field.text == labelText }.getOrDefault(false)
+            }
+    }
+
+    private fun scrollToFieldLabel(
+        device: UiDevice,
+        labelText: String,
+        maxSwipes: Int = 8,
+    ): UiObject2 {
+        findFieldLabel(device, labelText)?.let { return it }
+        val x = device.displayWidth / 2
+        val startY = (device.displayHeight * 0.72f).toInt()
+        val endY = (device.displayHeight * 0.28f).toInt()
+        repeat(maxSwipes) {
+            device.swipe(x, startY, x, endY, 40)
+            device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            findFieldLabel(device, labelText)?.let { return it }
+        }
+        repeat(maxSwipes) {
+            device.swipe(x, endY, x, startY, 40)
+            device.waitForIdle(1_000L)
+            SystemClock.sleep(250L)
+            findFieldLabel(device, labelText)?.let { return it }
+        }
+        val found = findFieldLabel(device, labelText)
+        assertNotNull("never appeared after scrolling for field label: $labelText", found)
+        return found!!
+    }
+
     fun setFieldText(
         device: UiDevice,
         field: UiObject2,
@@ -748,6 +915,18 @@ internal object UniflixE2eHarness {
         clickCenter(device, field)
         if (value.isEmpty()) field.clear() else field.setText(value)
         device.waitForIdle(1_000L)
+        dismissImeIfShown(device)
+    }
+
+    fun dismissImeIfShown(device: UiDevice) {
+        val shown =
+            runCatching {
+                device.executeShellCommand("dumpsys input_method").contains("mInputShown=true")
+            }.getOrDefault(false)
+        if (shown) {
+            device.pressBack()
+            device.waitForIdle(1_000L)
+        }
     }
 
     /** Reads the primary clipboard text on the main thread (foreground app focus). */
