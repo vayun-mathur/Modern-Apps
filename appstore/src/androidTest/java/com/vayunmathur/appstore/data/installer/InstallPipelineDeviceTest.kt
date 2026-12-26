@@ -9,6 +9,7 @@ import androidx.test.uiautomator.Until
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
@@ -26,7 +27,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.net.ServerSocket
+import java.security.KeyStore
 import java.security.MessageDigest
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManagerFactory
 import kotlin.concurrent.thread
 
 /**
@@ -48,12 +53,15 @@ class InstallPipelineDeviceTest {
     private lateinit var coordinator: InstallCoordinator
     private lateinit var server: ServerSocket
     private lateinit var apkFile: File
+    private lateinit var sslContext: SSLContext
     private var serverThread: Thread? = null
 
     @Before
     fun setUp() {
-        context = InstrumentationRegistry.getInstrumentation().targetContext
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        context = instrumentation.targetContext
         apkFile = File(context.applicationInfo.sourceDir)
+        sslContext = loadLoopbackSslContext(instrumentation.context)
         db =
             com.vayunmathur.appstore.data.AppStoreDatabaseRepository
                 .get(context)
@@ -66,9 +74,26 @@ class InstallPipelineDeviceTest {
                 play = PlayRepository(context),
                 accrescent = AccrescentRepository(context, db),
                 scope = scope,
+                variantRepository = VariantRepository(context),
+                localKindOverride = null,
+                isTvOverride = null,
                 ownSigningCertificates = { ApkCertificates.selfSigners(context) },
+                sslSocketFactoryOverride = sslContext.socketFactory,
             )
         startServer()
+    }
+
+    private fun loadLoopbackSslContext(testContext: Context): SSLContext {
+        val pass = "testpass".toCharArray()
+        val keyStore =
+            KeyStore.getInstance("PKCS12").apply {
+                testContext.assets.open("loopback_test.p12").use { load(it, pass) }
+            }
+        val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keyStore, pass) }
+        val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(keyStore) }
+        return SSLContext.getInstance("TLS").apply {
+            init(kmf.keyManagers, tmf.trustManagers, null)
+        }
     }
 
     @After
@@ -84,7 +109,7 @@ class InstallPipelineDeviceTest {
         statusLine: String = "HTTP/1.1 200 OK",
     ) {
         if (::server.isInitialized && !server.isClosed) server.close()
-        server = ServerSocket(0)
+        server = sslContext.serverSocketFactory.createServerSocket(0)
         serverThread =
             thread(start = true, isDaemon = true) {
                 while (!server.isClosed) {
@@ -116,7 +141,7 @@ class InstallPipelineDeviceTest {
         sha: String? = sha256(apkFile.readBytes()),
         signers: List<String> = ApkCertificates.selfSigners(context).toList(),
         size: Long = apkFile.length(),
-        url: String = "http://127.0.0.1:${server.localPort}/app.apk",
+        url: String = "https://127.0.0.1:${server.localPort}/app.apk",
         pkg: String = context.packageName,
     ) = UnifiedApp(
         packageName = pkg,
@@ -194,7 +219,7 @@ class InstallPipelineDeviceTest {
         runBlocking {
             val deadPort = server.localPort
             server.close()
-            val outcome = coordinator.install(app(url = "http://127.0.0.1:$deadPort/app.apk"))
+            val outcome = coordinator.install(app(url = "https://127.0.0.1:$deadPort/app.apk"))
             assertFalse("a dead server must fail the install, got $outcome", outcome.started)
         }
 

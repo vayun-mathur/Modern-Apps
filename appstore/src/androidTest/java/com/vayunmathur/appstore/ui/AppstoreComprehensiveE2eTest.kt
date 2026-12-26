@@ -46,10 +46,11 @@ class AppstoreComprehensiveE2eTest {
     @Test
     fun homeDiscover_categoryChipsAndBrowseSection() {
         seedCatalog()
+        restoreDefaultSources()
         launch()
 
         // Home renders seeded Modern Apps section and category chips.
-        waitText("From Modern Apps")
+        waitText("New from Modern Apps")
         waitText("All")
         val utilitiesChip = waitText(CAT_UTILITIES)
         clickCenter(utilitiesChip)
@@ -57,7 +58,7 @@ class AppstoreComprehensiveE2eTest {
 
         // Clearing back to All restores the home sections.
         clickCenter(waitText("All"))
-        waitText("From Modern Apps")
+        waitText("New from Modern Apps")
 
         // Browse action opens Route.Browse for the section.
         clickCenter(waitText("Browse"))
@@ -376,21 +377,34 @@ class AppstoreComprehensiveE2eTest {
             .firstOrNull { kotlin.math.abs(it.visibleBounds.centerY() - row.visibleBounds.centerY()) < 100 }
 
     private fun waitText(text: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT)
+        val obj = waitWithClearCache { device.findObject(By.text(text)) }
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
     private fun waitTextContains(snippet: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(snippet)), TIMEOUT)
+        val obj = waitWithClearCache { device.findObject(By.textContains(snippet)) }
         assertNotNull("never appeared (contains): $snippet", obj)
         return obj!!
     }
 
     private fun waitDesc(desc: String): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), TIMEOUT)
+        val obj = waitWithClearCache { device.findObject(By.pkg(packageName).desc(desc)) }
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
+    }
+
+    private fun waitWithClearCache(
+        timeoutMs: Long = TIMEOUT,
+        finder: () -> UiObject2?,
+    ): UiObject2? {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            runCatching { instrumentation.uiAutomation.clearCache() }
+            finder()?.let { return it }
+            Thread.sleep(200L)
+        }
+        return null
     }
 
     private fun scrollToText(text: String): UiObject2 {

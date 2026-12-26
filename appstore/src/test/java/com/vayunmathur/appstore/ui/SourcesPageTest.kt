@@ -137,4 +137,16 @@ class SourcesPageTest {
             )
         }
     }
+
+    @Test
+    fun `sources screen shows all disabled warning when only hidden watch faces source is enabled`() {
+        rule.setContent {
+            SourcesScreen(
+                enabledSources = setOf(AppSource.WATCH_FACES),
+                watchConnected = false,
+            )
+        }
+        rule.onNodeWithText("All sources are off", substring = true)
+            .assertIsDisplayed()
+    }
 }

@@ -46,7 +46,8 @@ fun SourcesScreen(
     watchConnected: Boolean = false,
     onBack: () -> Unit = {},
 ) {
-    val noneEnabled = AppSource.TOGGLEABLE.none { it in enabledSources }
+    val visibleSources = AppSource.PRIORITY.filter { it != AppSource.WATCH_FACES || watchConnected }
+    val noneEnabled = visibleSources.none { it in enabledSources }
     AppScaffold(
         title = stringResource(R.string.nav_sources),
         onNavigateBack = onBack,
@@ -90,12 +91,7 @@ fun SourcesScreen(
                     )
                 }
                 UpdateCheckStatusCard(status = updateCheckStatus)
-                for (source in AppSource.PRIORITY) {
-                    // Watch Faces is a first-party source like Modern Apps,
-                    // but it exists only while a watch is connected: with no
-                    // watch there is nothing it could install to, so the
-                    // option itself is hidden.
-                    if (source == AppSource.WATCH_FACES && !watchConnected) continue
+                for (source in visibleSources) {
                     SourceCard(
                         title = sourceTitle(source),
                         subtitle = sourceSubtitle(source),

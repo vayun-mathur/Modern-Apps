@@ -35,6 +35,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import javax.net.ssl.SSLSocketFactory
 
 /**
  * Where an install has got to.
@@ -76,6 +77,7 @@ class InstallCoordinator internal constructor(
     private val localKindOverride: (() -> VariantRepository.Kind?)?,
     private val isTvOverride: (() -> Boolean)?,
     private val ownSigningCertificates: () -> Set<String>,
+    private val sslSocketFactoryOverride: SSLSocketFactory? = null,
 ) {
     constructor(
         context: Context,
@@ -438,7 +440,7 @@ class InstallCoordinator internal constructor(
         onProgress: (Float) -> Unit,
     ) {
         val rawConnection = URL(url).openConnection()
-        val sslSocketFactory = NetworkClient.defaultSslSocketFactory
+        val sslSocketFactory = sslSocketFactoryOverride ?: NetworkClient.defaultSslSocketFactory
         if (sslSocketFactory != null && rawConnection is HttpsURLConnection) {
             rawConnection.sslSocketFactory = sslSocketFactory
         }
