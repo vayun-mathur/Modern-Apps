@@ -40,6 +40,9 @@ internal data class ExitReasonsSnapshot(
     val hasCrashOrAnr: Boolean,
     val hasAnr: Boolean,
     val latestCrashOrAnrMillis: Long,
+    val latestExitReason: Int? = null,
+    val latestExitTimestampMillis: Long = 0L,
+    val latestExitWasCrashOrAnr: Boolean = false,
 )
 
 /**
@@ -327,11 +330,9 @@ internal object RageShakeCollectors {
                     for (info in reasons) {
                         val reasonName = exitReasonName(info.reason)
                         val isAnr = info.reason == ApplicationExitInfo.REASON_ANR
-                        val isCrash =
-                            info.reason == ApplicationExitInfo.REASON_CRASH ||
-                                info.reason == ApplicationExitInfo.REASON_CRASH_NATIVE
+                        val isCrashOrAnr = isCrashOrAnrExitReason(info.reason)
                         if (isAnr) hasAnr = true
-                        if (isAnr || isCrash) {
+                        if (isCrashOrAnr) {
                             hasCrashOrAnr = true
                             if (info.timestamp > latestCrashTs) latestCrashTs = info.timestamp
                         }
@@ -346,7 +347,7 @@ internal object RageShakeCollectors {
                             append(" desc=").append(it.replace('\n', ' '))
                         }
                         append('\n')
-                        if ((isAnr || isCrash) && !includedTrace) {
+                        if (isCrashOrAnr && !includedTrace) {
                             val trace =
                                 runCatching {
                                     info.traceInputStream?.use { stream ->
@@ -365,9 +366,26 @@ internal object RageShakeCollectors {
                         }
                     }
                 }
-            ExitReasonsSnapshot(text, hasCrashOrAnr, hasAnr, latestCrashTs)
+            val latestExit = reasons.maxByOrNull { it.timestamp }
+            val latestExitReason = latestExit?.reason
+            val latestExitTimestampMillis = latestExit?.timestamp ?: 0L
+            val latestExitWasCrashOrAnr = latestExitReason != null && isCrashOrAnrExitReason(latestExitReason)
+            ExitReasonsSnapshot(
+                text = text,
+                hasCrashOrAnr = hasCrashOrAnr,
+                hasAnr = hasAnr,
+                latestCrashOrAnrMillis = latestCrashTs,
+                latestExitReason = latestExitReason,
+                latestExitTimestampMillis = latestExitTimestampMillis,
+                latestExitWasCrashOrAnr = latestExitWasCrashOrAnr,
+            )
         }.getOrDefault(ExitReasonsSnapshot("", false, false, 0L))
     }
+
+    internal fun isCrashOrAnrExitReason(reason: Int): Boolean =
+        reason == ApplicationExitInfo.REASON_CRASH ||
+            reason == ApplicationExitInfo.REASON_CRASH_NATIVE ||
+            reason == ApplicationExitInfo.REASON_ANR
 
     private fun exitReasonName(reason: Int): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

@@ -25,7 +25,7 @@
 - com/vayunmathur/library/rageshake/RageShakeTrigger.kt — in-process manual trigger channel
 - com/vayunmathur/library/rageshake/RageShakeAttachment.kt — user media attachment model + SAF loader (20 MiB cap, safe zip names)
 - com/vayunmathur/library/rageshake/RageShakeCollectors.kt — screenshot, UI state, system/memory/storage/permissions, `ApplicationExitInfo`, own-PID logcat, and thread-dump collectors
-- com/vayunmathur/library/rageshake/PostCrashPrompt.kt — one-time per-launch unseen crash/ANR watermark check
+- com/vayunmathur/library/rageshake/PostCrashPrompt.kt — one-time per-launch unseen crash/ANR watermark check (suppresses non-crash/ANR latest exits such as install, update, or force-stop unless a newer JVM crash occurred, and ignores crashes older than `PackageInfo.lastUpdateTime`)
 - com/vayunmathur/library/rageshake/RageshakeFileProvider.kt — dedicated `FileProvider` for sharing `cacheDir/rageshake/*.zip`
 - com/vayunmathur/library/rageshake/RageShake.kt — format `"2"` zip builder and `UPLOAD_URL`
 - com/vayunmathur/library/rageshake/RageShakeHost.kt — sensor/trigger/lifecycle/post-crash host composable
