@@ -24,6 +24,12 @@ class WearRewindStore private constructor(filesDir: File) {
         runCatching { file.writeText(json.encodeToString(_segments.value)) }
     }
 
+    @Synchronized
+    fun clear() {
+        _segments.value = emptyList()
+        runCatching { file.delete() }
+    }
+
     companion object {
         @Volatile private var instance: WearRewindStore? = null
         fun get(context: Context): WearRewindStore =

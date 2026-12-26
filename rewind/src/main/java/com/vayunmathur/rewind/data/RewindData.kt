@@ -18,5 +18,6 @@ const val DB_NAME="rewind-db"
 class RewindRepository private constructor(ctx:android.content.Context):RoomRepository<RewindDatabase>(ctx,RewindDatabase::class,DB_NAME){
  private val dao get()=db.dao(); val segments:Flow<List<Segment>> get()=dao.allFlow()
  suspend fun add(s:Segment){ val existing=if(s.syncId.isNotEmpty()) dao.bySync(s.syncId) else null; if(existing!=null) dao.update(existing.copy(text=s.text,speaker=s.speaker,conversationId=s.conversationId)) else dao.insert(s) }
+ suspend fun clear()=dao.clear()
  companion object{ @Volatile private var i:RewindRepository?=null; fun get(c:android.content.Context)=i?:synchronized(this){i?:RewindRepository(c).also{i=it}} }
 }
