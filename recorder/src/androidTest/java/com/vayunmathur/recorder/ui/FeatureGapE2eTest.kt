@@ -90,7 +90,7 @@ class FeatureGapE2eTest {
         RecorderE2eHarness.scrollToText(device, RecorderE2eHarness.TRANSCRIPT)
         assertNotNull(
             "transcript editor field never appeared",
-            device.findObject(By.clazz(RecorderE2eHarness.EDIT_TEXT_CLASS)),
+            device.findObject(By.pkg(RecorderE2eHarness.packageName).clazz(RecorderE2eHarness.EDIT_TEXT_CLASS)),
         )
         RecorderE2eHarness.clickText(device, RecorderE2eHarness.TRANSCRIBE, settleMs = 0L)
         val outcome =
@@ -110,6 +110,16 @@ class FeatureGapE2eTest {
             "transcribe produced an unexpected state: $outcome",
             outcome in HONEST_TRANSCRIBE_OUTCOMES,
         )
+        if (outcome == RecorderE2eHarness.TRANSCRIBING || outcome == RecorderE2eHarness.TRANSCRIPT_PLAYBACK_HINT) {
+            assertTrue(
+                "transcription did not settle before deleting recording",
+                RecorderE2eHarness.pollUntil(TRANSCRIBE_SETTLE_TIMEOUT_MS, RecorderE2eHarness.FAST_POLL_MS) {
+                    device.findObject(
+                        By.pkg(RecorderE2eHarness.packageName).text(RecorderE2eHarness.TRANSCRIBING),
+                    ) == null
+                },
+            )
+        }
 
         RecorderE2eHarness.deleteRecordingFromDetail(device)
         assertEquals(RecorderE2eHarness.packageName, device.currentPackageName)
@@ -162,6 +172,7 @@ class FeatureGapE2eTest {
 
     private companion object {
         private const val DETAIL_RECORD_MS = 2_800L
+        private const val TRANSCRIBE_SETTLE_TIMEOUT_MS = 30_000L
         private const val TITLE_ALPHA = "FeatureGap Alpha Take"
         private const val TITLE_BETA = "FeatureGap Beta Take"
         private const val TITLE_DETAIL = "FeatureGap Detail Take"

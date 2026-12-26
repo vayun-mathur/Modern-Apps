@@ -187,8 +187,8 @@ class RecorderComprehensiveE2eTest {
 
         val playButton = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAY_RECORDING)
         val slider = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAYBACK_POSITION)
-        assertTrue("Play button should be enabled", playButton.isEnabled)
-        assertTrue("Seek slider should be enabled", slider.isEnabled)
+        assertTrue("Play button should be enabled", RecorderE2eHarness.isNodeOrClickableAncestorEnabled(playButton))
+        assertTrue("Seek slider should be enabled", RecorderE2eHarness.isNodeOrClickableAncestorEnabled(slider))
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.ELAPSED_ZERO)
         RecorderE2eHarness.waitDesc(device, "${RecorderE2eHarness.TOTAL_DURATION_PREFIX}0:06")
 
@@ -223,13 +223,7 @@ class RecorderComprehensiveE2eTest {
         // Backgrounding (ON_STOP) must pause active playback.
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAY_RECORDING).click()
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PAUSE_PLAYBACK)
-        device.pressHome()
-        assertTrue(
-            "app never left foreground on Home press",
-            RecorderE2eHarness.pollUntil(RecorderE2eHarness.SHORT_TIMEOUT_MS, RecorderE2eHarness.FAST_POLL_MS) {
-                device.currentPackageName != RecorderE2eHarness.packageName
-            },
-        )
+        RecorderE2eHarness.backgroundRecorder(device)
         RecorderE2eHarness.bringRecorderToFront(device)
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAY_RECORDING)
         assertNull(
@@ -271,7 +265,10 @@ class RecorderComprehensiveE2eTest {
         )
 
         // Type transcript with surrounding whitespace -> Save appears -> Save trims & persists.
-        val field = device.findObject(By.clazz(RecorderE2eHarness.EDIT_TEXT_CLASS))
+        val field =
+            device.findObject(
+                By.pkg(RecorderE2eHarness.packageName).clazz(RecorderE2eHarness.EDIT_TEXT_CLASS),
+            )
         assertNotNull("transcript editor field not found", field)
         requireNotNull(field).click()
         field.setText("  Budget review notes  ")
@@ -303,7 +300,10 @@ class RecorderComprehensiveE2eTest {
         // Reopen detail, confirm transcript persisted, then clear back to empty.
         RecorderE2eHarness.openRecording(device, seeded.title)
         RecorderE2eHarness.scrollToText(device, RecorderE2eHarness.RETRANSCRIBE)
-        val persistedField = device.findObject(By.clazz(RecorderE2eHarness.EDIT_TEXT_CLASS))
+        val persistedField =
+            device.findObject(
+                By.pkg(RecorderE2eHarness.packageName).clazz(RecorderE2eHarness.EDIT_TEXT_CLASS),
+            )
         assertNotNull("transcript editor field not found on reopen", persistedField)
         assertEquals("Budget review notes", requireNotNull(persistedField).text)
 
@@ -449,8 +449,14 @@ class RecorderComprehensiveE2eTest {
         assertFalse("missing audio file must not report ready to play", ready)
         val play = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAY_RECORDING)
         val slider = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.PLAYBACK_POSITION)
-        assertFalse("Play button must stay disabled when file is missing", play.isEnabled)
-        assertFalse("Seek slider must stay disabled when file is missing", slider.isEnabled)
+        assertFalse(
+            "Play button must stay disabled when file is missing",
+            RecorderE2eHarness.isNodeOrClickableAncestorEnabled(play),
+        )
+        assertFalse(
+            "Seek slider must stay disabled when file is missing",
+            RecorderE2eHarness.isNodeOrClickableAncestorEnabled(slider),
+        )
 
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.SHARE_RECORDING).click()
         RecorderE2eHarness.waitText(device, RecorderE2eHarness.SHARE_FAILED)

@@ -133,6 +133,7 @@ class RecorderJourneyTest {
             RecorderE2eHarness.pollUntil { device.findObject(By.text(RENAMED_TITLE)) != null },
         )
         RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.BACK_DESC).click()
+        RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.START_RECORDING)
         assertTrue(
             "renamed recording was not listed under its new title",
             RecorderE2eHarness.pollUntil { device.findObject(By.text(RENAMED_TITLE)) != null },

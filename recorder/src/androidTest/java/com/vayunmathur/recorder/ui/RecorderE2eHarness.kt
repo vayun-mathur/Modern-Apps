@@ -7,13 +7,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Build
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.recorder.data.RecorderRepository
 import com.vayunmathur.recorder.data.Recording
 import kotlinx.coroutines.runBlocking
@@ -39,12 +39,15 @@ import kotlin.math.sin
 internal object RecorderE2eHarness {
     const val TIMEOUT_MS = 20_000L
     const val SHORT_TIMEOUT_MS = 5_000L
+    const val HOME_KEY_TIMEOUT_MS = 2_000L
+    const val BACK_SETTLE_MS = 1_500L
     const val POLL_MS = 200L
     const val FAST_POLL_MS = 100L
     const val CLICK_SETTLE_MS = 400L
     const val RECORD_MS = 2_200L
     const val DIALOG_PARENT_DEPTH = 10
     const val MAX_SCROLLS = 6
+    const val MAX_BACK_CLEAR_ATTEMPTS = 4
     const val SCROLL_STEPS = 12
     const val SCROLL_DOWN_FROM = 0.75
     const val SCROLL_DOWN_TO = 0.30
@@ -254,9 +257,11 @@ internal object RecorderE2eHarness {
         assertNotNull("no launcher intent for $packageName", intent)
         requireNotNull(intent).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        assertNotNull(
+        assertTrue(
             "recordings list never appeared; app may have crashed or blocked on a gate",
-            device.wait(Until.findObject(By.desc(START_RECORDING)), TIMEOUT_MS),
+            pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
+                device.findObject(By.pkg(packageName).desc(START_RECORDING)) != null
+            },
         )
         assertNull(
             "unexpected permission gate wall is showing after granting permissions",
@@ -264,6 +269,29 @@ internal object RecorderE2eHarness {
         )
         assertEquals(packageName, device.currentPackageName)
         return device
+    }
+
+    fun backgroundRecorder(device: UiDevice) {
+        device.pressHome()
+        val leftOnHomeKey =
+            pollUntil(HOME_KEY_TIMEOUT_MS, FAST_POLL_MS) {
+                device.currentPackageName != packageName
+            }
+        if (!leftOnHomeKey) {
+            // Headless AVD snapshots with user_setup_complete=0 ignore KEYCODE_HOME in WindowManager;
+            // launching CATEGORY_HOME directly brings the launcher forward and delivers ON_STOP.
+            val homeIntent =
+                Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            targetContext.startActivity(homeIntent)
+        }
+        assertTrue(
+            "app never left foreground on Home press",
+            pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
+                device.currentPackageName != packageName
+            },
+        )
     }
 
     fun bringRecorderToFront(device: UiDevice) {
@@ -277,6 +305,15 @@ internal object RecorderE2eHarness {
         )
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            } catch (_: RuntimeException) {
+            }
+        }
+    }
+
     fun pollUntil(
         timeoutMs: Long = TIMEOUT_MS,
         pollMs: Long = POLL_MS,
@@ -284,9 +321,11 @@ internal object RecorderE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
@@ -295,9 +334,14 @@ internal object RecorderE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
-        assertNotNull("never appeared: $text", obj)
-        return requireNotNull(obj)
+        val selector = By.pkg(packageName).text(text)
+        var found: UiObject2? = null
+        pollUntil(timeoutMs, FAST_POLL_MS) {
+            found = device.findObject(selector)
+            found != null
+        }
+        assertNotNull("never appeared: $text", found)
+        return requireNotNull(found)
     }
 
     fun waitDesc(
@@ -305,9 +349,30 @@ internal object RecorderE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
-        assertNotNull("never appeared desc: $desc", obj)
-        return requireNotNull(obj)
+        val selector = By.pkg(packageName).desc(desc)
+        var found: UiObject2? = null
+        pollUntil(timeoutMs, FAST_POLL_MS) {
+            found = device.findObject(selector)
+            found != null
+        }
+        if (found == null) {
+            clearAccessibilityCache()
+            val visibleDescs =
+                device
+                    .findObjects(By.pkg(packageName))
+                    .mapNotNull { it.contentDescription }
+                    .distinct()
+            val visibleTexts =
+                device
+                    .findObjects(By.pkg(packageName))
+                    .mapNotNull { it.text }
+                    .filter { it.isNotBlank() }
+                    .distinct()
+            throw AssertionError(
+                "never appeared desc: $desc (pkg=${device.currentPackageName}, descs=$visibleDescs, texts=$visibleTexts)",
+            )
+        }
+        return requireNotNull(found)
     }
 
     fun waitAnyText(
@@ -317,8 +382,9 @@ internal object RecorderE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (text in texts) {
-                if (device.findObject(By.text(text)) != null) return text
+                if (device.findObject(By.pkg(packageName).text(text)) != null) return text
             }
             SystemClock.sleep(FAST_POLL_MS)
         }
@@ -332,8 +398,12 @@ internal object RecorderE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (target in targets) {
-                if (device.findObject(By.desc(target)) != null || device.findObject(By.text(target)) != null) {
+                if (
+                    device.findObject(By.pkg(packageName).desc(target)) != null ||
+                    device.findObject(By.pkg(packageName).text(target)) != null
+                ) {
                     return target
                 }
             }
@@ -358,14 +428,18 @@ internal object RecorderE2eHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        device.findObject(By.text(text))?.let { return it }
+        val selector = By.pkg(packageName).text(text)
+        clearAccessibilityCache()
+        device.findObject(selector)?.let { return it }
         repeat(MAX_SCROLLS) {
             swipeVertical(device, SCROLL_DOWN_FROM, SCROLL_DOWN_TO)
-            device.findObject(By.text(text))?.let { return it }
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
         }
         repeat(MAX_SCROLLS) {
             swipeVertical(device, SCROLL_UP_FROM, SCROLL_UP_TO)
-            device.findObject(By.text(text))?.let { return it }
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
         }
         return waitText(device, text, timeoutMs)
     }
@@ -375,14 +449,18 @@ internal object RecorderE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        device.findObject(By.desc(desc))?.let { return it }
+        val selector = By.pkg(packageName).desc(desc)
+        clearAccessibilityCache()
+        device.findObject(selector)?.let { return it }
         repeat(MAX_SCROLLS) {
             swipeVertical(device, SCROLL_DOWN_FROM, SCROLL_DOWN_TO)
-            device.findObject(By.desc(desc))?.let { return it }
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
         }
         repeat(MAX_SCROLLS) {
             swipeVertical(device, SCROLL_UP_FROM, SCROLL_UP_TO)
-            device.findObject(By.desc(desc))?.let { return it }
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
         }
         return waitDesc(device, desc, timeoutMs)
     }
@@ -459,9 +537,13 @@ internal object RecorderE2eHarness {
         device: UiDevice,
         query: String,
     ) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), TIMEOUT_MS)
-        assertNotNull("search field never appeared", fields)
-        assertTrue("no search field on recordings list", requireNotNull(fields).isNotEmpty())
+        val selector = By.pkg(packageName).clazz(EDIT_TEXT_CLASS)
+        var fields: List<UiObject2> = emptyList()
+        pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
+            fields = device.findObjects(selector)
+            fields.isNotEmpty()
+        }
+        assertTrue("no search field on recordings list", fields.isNotEmpty())
         val field = fields[0]
         field.click()
         field.setText(query)
@@ -473,21 +555,31 @@ internal object RecorderE2eHarness {
         close.click()
         assertTrue(
             "search clear button did not disappear after tapping Close",
-            pollUntil(TIMEOUT_MS, FAST_POLL_MS) { device.findObject(By.desc(CLOSE_DESC)) == null },
+            pollUntil(TIMEOUT_MS, FAST_POLL_MS) { device.findObject(By.pkg(packageName).desc(CLOSE_DESC)) == null },
         )
     }
 
     fun clearSearchViaBack(device: UiDevice) {
-        // First Back may dismiss the IME; second Back hits RecordingsListPage's BackHandler.
-        repeat(2) {
-            if (device.findObject(By.desc(CLOSE_DESC)) == null) return
+        // First Back(s) may dismiss the IME (especially on a cold/slow Gboard launch);
+        // the next Back hits RecordingsListPage's BackHandler and clears the query.
+        val closeSelector = By.pkg(packageName).desc(CLOSE_DESC)
+        repeat(MAX_BACK_CLEAR_ATTEMPTS) {
+            clearAccessibilityCache()
+            if (device.findObject(closeSelector) == null) {
+                assertEquals(packageName, device.currentPackageName)
+                return
+            }
             device.pressBack()
-            SystemClock.sleep(CLICK_SETTLE_MS)
+            if (pollUntil(BACK_SETTLE_MS, FAST_POLL_MS) { device.findObject(closeSelector) == null }) {
+                assertEquals(packageName, device.currentPackageName)
+                return
+            }
         }
         assertTrue(
             "search query was not cleared via Back",
-            pollUntil(TIMEOUT_MS, FAST_POLL_MS) { device.findObject(By.desc(CLOSE_DESC)) == null },
+            pollUntil(TIMEOUT_MS, FAST_POLL_MS) { device.findObject(closeSelector) == null },
         )
+        assertEquals(packageName, device.currentPackageName)
     }
 
     fun recordTake(
@@ -497,16 +589,20 @@ internal object RecorderE2eHarness {
         waitDesc(device, START_RECORDING).click()
         waitDesc(device, STOP_RECORDING)
         waitText(device, RECORDING_STATUS)
-        assertNotNull(
+        assertTrue(
             "live elapsed time description never appeared while recording",
-            device.wait(Until.findObject(By.descContains(ELAPSED_PREFIX)), SHORT_TIMEOUT_MS),
+            pollUntil(SHORT_TIMEOUT_MS, FAST_POLL_MS) {
+                device.findObject(By.pkg(packageName).descContains(ELAPSED_PREFIX)) != null
+            },
         )
         SystemClock.sleep(durationMs)
         waitDesc(device, STOP_RECORDING).click()
         waitDesc(device, START_RECORDING)
         assertTrue(
             "active recording card did not disappear after Stop",
-            pollUntil(TIMEOUT_MS, FAST_POLL_MS) { device.findObject(By.text(RECORDING_STATUS)) == null },
+            pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
+                device.findObject(By.pkg(packageName).text(RECORDING_STATUS)) == null
+            },
         )
     }
 
@@ -514,7 +610,7 @@ internal object RecorderE2eHarness {
         device: UiDevice,
         title: String,
     ) {
-        scrollToText(device, title).click()
+        clickText(device, title)
         waitDesc(device, SHARE_RECORDING)
     }
 
@@ -541,14 +637,15 @@ internal object RecorderE2eHarness {
 
     fun waitForPlayButtonReadyOrFailed(device: UiDevice): Boolean {
         var ready = false
+        val playSelector = By.pkg(packageName).desc(PLAY_RECORDING)
         val settled =
             pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
-                val play = device.findObject(By.desc(PLAY_RECORDING))
-                if (play != null && play.isEnabled) {
+                val play = device.findObject(playSelector)
+                if (play != null && isNodeOrClickableAncestorEnabled(play)) {
                     ready = true
                     true
                 } else {
-                    device.findObject(By.text(PLAYBACK_FAILED)) != null
+                    device.findObject(By.pkg(packageName).text(PLAYBACK_FAILED)) != null
                 }
             }
         assertTrue("player neither prepared Play button nor reported Playback failed", settled)
