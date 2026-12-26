@@ -42,7 +42,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class WordInputAndFeedbackE2eTest {
-
     @Test
     fun swipeSubmission_invalidSolutionAlreadyFoundAndDefinitionDialog() {
         val session = launchFreshOnLevel1()

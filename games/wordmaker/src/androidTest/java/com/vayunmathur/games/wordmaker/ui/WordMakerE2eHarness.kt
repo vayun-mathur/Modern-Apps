@@ -255,19 +255,45 @@ internal object WordMakerE2eHarness {
     fun filledBoardCellCount(
         device: UiDevice,
         letters: List<String>,
-    ): Int =
-        letters.sumOf { letter ->
-            device.findObjects(By.text(letter)).count { it.contentDescription == null }
+    ): Int {
+        clearA11yCache()
+        return letters.sumOf { letter ->
+            device.findObjects(By.text(letter)).count { !isWheelTileText(it) }
         }
+    }
 
     /** Finds a filled clickable crossword board cell showing [letter] (not a wheel tile). */
     fun findClickableBoardCell(
         device: UiDevice,
         letter: String,
-    ): UiObject2? =
-        device.findObjects(By.text(letter)).firstOrNull { node ->
-            node.contentDescription == null && node.isClickable
+    ): UiObject2? {
+        clearA11yCache()
+        return device.findObjects(By.text(letter)).firstNotNullOfOrNull { node ->
+            when {
+                isWheelTileText(node) -> null
+                node.isClickable -> node
+                else -> node.parent?.takeIf { it.isClickable }
+            }
         }
+    }
+
+    private fun isWheelTileText(node: UiObject2): Boolean =
+        node.contentDescription?.startsWith(LETTER_PREFIX) == true ||
+            node.parent?.contentDescription?.startsWith(LETTER_PREFIX) == true
+
+    /**
+     * Checks enabled state on a Material3 button/icon-button control, walking up to its
+     * clickable container (which carries `enabled=false` while inner icon/text nodes stay enabled).
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(4) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return true
+        }
+        return true
+    }
 
     /** Captures current centre coordinates of wheel tiles for [letters]. */
     fun wheelTileCenters(
@@ -296,14 +322,22 @@ internal object WordMakerE2eHarness {
             node.contentDescription?.toString()?.contains(substring) == true
         } != null
 
-    /** Reads the TalkBack stateDescription for the node with exact [contentDesc]. */
+    /** Reads the TalkBack stateDescription for the node with exact [contentDesc] or its container. */
     fun stateDescriptionOf(
         instrumentation: Instrumentation,
         contentDesc: String,
-    ): String? =
-        findA11yNode(instrumentation) { node ->
-            node.contentDescription?.toString() == contentDesc
-        }?.stateDescription?.toString()
+    ): String? {
+        var cur =
+            findA11yNode(instrumentation) { node ->
+                node.contentDescription?.toString() == contentDesc
+            } ?: return null
+        repeat(4) {
+            val state = cur.stateDescription?.toString()
+            if (state != null) return state
+            cur = cur.parent ?: return null
+        }
+        return null
+    }
 
     /** Reads the checked state of a SettingsSwitchRow identified by its visible [rowTitle]. */
     fun isSwitchChecked(
@@ -324,6 +358,7 @@ internal object WordMakerE2eHarness {
         instrumentation: Instrumentation,
         predicate: (AccessibilityNodeInfo) -> Boolean,
     ): AccessibilityNodeInfo? {
+        clearA11yCache(instrumentation.uiAutomation)
         val root = instrumentation.uiAutomation.rootInActiveWindow ?: return null
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
@@ -337,15 +372,23 @@ internal object WordMakerE2eHarness {
         return null
     }
 
+    fun clearA11yCache(uiAutomation: UiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            uiAutomation.clearCache()
+        }
+    }
+
     fun pollUntil(
         timeoutMs: Long,
         condition: () -> Boolean,
     ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        clearA11yCache()
         return condition()
     }
 

@@ -14,6 +14,7 @@ import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.SHUFFLE_DESC
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.YES_BUTTON
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.filledBoardCellCount
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.hasContentDescription
+import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.isControlEnabled
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.launchFreshOnLevel1
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.pollUntil
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.stateDescriptionOf
@@ -35,7 +36,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ShuffleHintBonusE2eTest {
-
     @Test
     fun shuffle_permutesWheelTilePositions_keepsAllLettersAndBoard() {
         val session = launchFreshOnLevel1()
@@ -68,11 +68,11 @@ class ShuffleHintBonusE2eTest {
 
         val hintButton = device.wait(Until.findObject(By.desc(HINT_DESC)), CONTENT_TIMEOUT_MS)
         assertNotNull("Hint button never appeared on Level 1", hintButton)
-        assertTrue("Hint button should start enabled", hintButton!!.isEnabled)
+        assertTrue("Hint button should start enabled", isControlEnabled(hintButton))
         assertEquals(0, filledBoardCellCount(device, LEVEL_1_LETTERS))
 
         // Open hint confirmation dialog and cancel with No.
-        hintButton.click()
+        hintButton!!.click()
         assertNotNull(
             "Hint confirmation dialog never appeared",
             device.wait(Until.findObject(By.text(HINT_DIALOG_TITLE)), CONTENT_TIMEOUT_MS),
@@ -91,7 +91,7 @@ class ShuffleHintBonusE2eTest {
         )
         assertTrue(
             "Hint button should remain enabled after cancelling",
-            device.findObject(By.desc(HINT_DESC))?.isEnabled == true,
+            isControlEnabled(device.findObject(By.desc(HINT_DESC))),
         )
 
         // Open hint dialog again and confirm with Yes -> reveals a cell and enters 30s cooldown.
@@ -113,7 +113,7 @@ class ShuffleHintBonusE2eTest {
             pollUntil(SHORT_TIMEOUT_MS) {
                 val btn = device.findObject(By.desc(HINT_DESC))
                 val state = stateDescriptionOf(inst, HINT_DESC)
-                btn != null && !btn.isEnabled && state != null && state.startsWith(COOLDOWN_PREFIX)
+                btn != null && !isControlEnabled(btn) && state != null && state.startsWith(COOLDOWN_PREFIX)
             },
         )
         assertEquals(session.packageName, device.currentPackageName)
@@ -128,7 +128,10 @@ class ShuffleHintBonusE2eTest {
         // Initially no bonus words have been found -> Bonus Words button is disabled.
         val bonusBefore = device.wait(Until.findObject(By.desc(BONUS_WORDS_DESC)), CONTENT_TIMEOUT_MS)
         assertNotNull("Bonus Words button never appeared", bonusBefore)
-        assertFalse("Bonus Words button should be disabled before any bonus word is found", bonusBefore!!.isEnabled)
+        assertFalse(
+            "Bonus Words button should be disabled before any bonus word is found",
+            isControlEnabled(bonusBefore),
+        )
 
         // Swipe deterministic Level 1 bonus word TAC.
         swipeWord(device, "TAC")
@@ -136,7 +139,7 @@ class ShuffleHintBonusE2eTest {
             "bonus word TAC did not announce addition and enable Bonus Words button",
             pollUntil(CONTENT_TIMEOUT_MS) {
                 hasContentDescription(inst, "TAC added to bonus words") &&
-                    device.findObject(By.desc(BONUS_WORDS_DESC))?.isEnabled == true &&
+                    isControlEnabled(device.findObject(By.desc(BONUS_WORDS_DESC))) &&
                     stateDescriptionOf(inst, BONUS_WORDS_DESC) == BONUS_ONE_TITLE
             },
         )

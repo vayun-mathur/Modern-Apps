@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -106,10 +107,12 @@ fun WordGameWheel(
                 Box(contentAlignment = Alignment.Center) {
                     Box(
                         modifier =
-                            Modifier.semantics {
-                                liveRegion = LiveRegionMode.Polite
-                                contentDescription = levelCompleteText
-                            },
+                            Modifier
+                                .size(1.dp)
+                                .semantics {
+                                    liveRegion = LiveRegionMode.Polite
+                                    contentDescription = levelCompleteText
+                                },
                     )
                     Button(onClick = { actions.saveLevel(currentLevel + 1) }) {
                         Text(stringResource(R.string.next_level))

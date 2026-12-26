@@ -24,6 +24,7 @@ import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.SHUFFLE_DESC
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.START_BUTTON
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.YES_BUTTON
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.filledBoardCellCount
+import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.isControlEnabled
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.launchFreshOnLevel1
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.pollUntil
 import com.vayunmathur.games.wordmaker.ui.WordMakerE2eHarness.relaunchPreservingState
@@ -45,7 +46,6 @@ import java.util.regex.Pattern
  */
 @RunWith(AndroidJUnit4::class)
 class ModesAndDailyE2eTest {
-
     @Test
     fun competitiveLobby_difficultySelection_updatesTimeLimitsAndPersists() {
         val session = launchFreshOnLevel1()
@@ -236,7 +236,7 @@ class ModesAndDailyE2eTest {
         device.wait(Until.findObject(By.text(YES_BUTTON)), CONTENT_TIMEOUT_MS)!!.click()
         assertTrue(
             "Hint button did not enter cooldown on Daily board",
-            pollUntil(SHORT_TIMEOUT_MS) { device.findObject(By.desc(HINT_DESC))?.isEnabled == false },
+            pollUntil(SHORT_TIMEOUT_MS) { !isControlEnabled(device.findObject(By.desc(HINT_DESC))) },
         )
 
         // Returning to Casual Level 1 must not inherit the Daily hint reveal.

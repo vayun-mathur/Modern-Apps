@@ -1,22 +1,21 @@
 package com.vayunmathur.games.wordmaker.ui
 
-import android.graphics.Point
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.IOException
 
 /**
  * Effect journey: spelling CAT on the wheel fills its crossword cells.
@@ -30,7 +29,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class EffectJourneyTest {
-
     @Test
     fun swipeCat_solutionWord_fillsCrossword() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -43,17 +41,22 @@ class EffectJourneyTest {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        assertNull("permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS))
-        assertNotNull("wordmaker board never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.desc(SHUFFLE_BUTTON_DESC)), CONTENT_TIMEOUT_MS))
+        assertNull(
+            "permission gate is showing; grants did not clear it",
+            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "wordmaker board never appeared; the app may have crashed on launch",
+            device.wait(Until.findObject(By.desc(SHUFFLE_BUTTON_DESC)), CONTENT_TIMEOUT_MS),
+        )
 
-        val tiles = listOf(LETTER_C, LETTER_A, LETTER_T).map { letter ->
-            val tile = device.wait(Until.findObject(By.desc(letter)), CONTENT_TIMEOUT_MS)
-            assertNotNull("wheel tile $letter never appeared on level 1", tile)
-            val bounds = tile!!.visibleBounds
-            Point(bounds.centerX(), bounds.centerY())
-        }
+        val tiles =
+            listOf(LETTER_C, LETTER_A, LETTER_T).map { letter ->
+                val tile = device.wait(Until.findObject(By.desc(letter)), CONTENT_TIMEOUT_MS)
+                assertNotNull("wheel tile $letter never appeared on level 1", tile)
+                val bounds = tile!!.visibleBounds
+                Point(bounds.centerX(), bounds.centerY())
+            }
         val cCountBefore = device.findObjects(By.text(LETTER_TEXT_C)).size
 
         // Spell CAT: one continuous swipe through the three tile centres.
@@ -71,15 +74,19 @@ class EffectJourneyTest {
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    private fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            WordMakerE2eHarness.clearA11yCache()
             if (condition()) return true
             Thread.sleep(POLL_MS)
         }
+        WordMakerE2eHarness.clearA11yCache()
         return condition()
     }
-
 
     private fun grantAllRequestedPermissions(
         uiAutomation: UiAutomation,
@@ -126,6 +133,5 @@ class EffectJourneyTest {
                 "appops set %s SCHEDULE_EXACT_ALARM allow",
                 "appops set %s USE_FULL_SCREEN_INTENT allow",
             )
-
     }
 }

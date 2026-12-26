@@ -43,7 +43,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class StatsAndSettingsE2eTest {
-
     @Test
     fun gameCenter_listsAchievements_andReflectsLevelAndBonusProgress() {
         val session = launchFreshOnLevel1()
