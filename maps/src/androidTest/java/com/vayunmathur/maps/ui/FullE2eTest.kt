@@ -1,117 +1,241 @@
 package com.vayunmathur.maps.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.maps.data.MapPreferences
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto the map.
+ * First-launch E2E: archive-absent download gate, permission clearance onto
+ * the map with its core chrome, and the first-launch Google services opt-in
+ * consent dialog (Keep offline vs Enable).
  *
- * Maps gates first launch on the offline basemap archive
- * (InitialDownloadChecker) and then on ACCESS_FINE_LOCATION (+
- * POST_NOTIFICATIONS on API 33+) through the shared AppPermissionsGate. The
- * grant pass discovers permissions from the manifest at runtime and issues
- * headless `pm grant`s, so the gate clears without touching system UI.
- *
- * On a device that already holds the archive the test lands on the map
- * quickly; on a fresh device the checker downloads the archive first, which
- * takes a while — so the content wait is generous and the download is allowed
- * to finish.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Runs fully offline on a headless phone without the 50 GB planet archive.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
 
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val device get() = UiDevice.getInstance(instrumentation)
+    private val targetContext get() = instrumentation.targetContext
+    private val packageName get() = targetContext.packageName
+
+    @After
+    fun tearDown() {
+        MapsE2eHarness.tearDown(targetContext)
+    }
+
     @Test
-    fun launch_grantsPermissions_showsMap() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun launch_archiveAbsent_showsDownloadGateOffline() {
+        assumeFalse(
+            "real planet archive already installed on device; skipping archive-absent gate test",
+            MapsE2eHarness.hasRealArchive(targetContext),
+        )
+        MapsE2eHarness.grantAllRequestedPermissions(instrumentation, targetContext)
+        MapsE2eHarness.removeOfflineArchiveStub(targetContext)
+        MapsE2eHarness.resetAppState(targetContext)
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        MapsE2eHarness.launchLauncherIntent(targetContext)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // map search field is showing. On a fresh device the checker downloads
-        // the basemap archive first, so the wait is generous.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        assertNotNull(
+            "archive-absent download gate title never appeared",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.DOWNLOAD_GATE_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
         )
         assertNotNull(
-            "map search never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(SEARCH_HINT)), CONTENT_TIMEOUT_MS),
+            "archive-absent download gate subtitle never appeared",
+            device.wait(
+                Until.findObject(By.text(MapsE2eHarness.DOWNLOAD_GATE_SUBTITLE)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            ),
         )
-        // Still alive in front: the process did not crash after painting content.
+        assertNotNull(
+            "basemap download item label never appeared",
+            device.wait(
+                Until.findObject(By.text(MapsE2eHarness.DOWNLOAD_BASEMAP_LABEL)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            ),
+        )
+        val status = MapsE2eHarness.waitAnyText(
+            device,
+            "Downloading",
+            "Download failed.",
+            timeoutMs = MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("download gate showed neither progress nor failure status", status)
+        assertNull(
+            "map search pill must stay gated while archive is absent",
+            device.findObject(By.text(MapsE2eHarness.SEARCH_PILL)),
+        )
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun launch_grantsPermissions_showsMap() {
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+
+        assertNotNull(
+            "search pill missing on map",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.SEARCH_PILL)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "settings gear missing on map",
+            device.wait(Until.findObject(By.desc(MapsE2eHarness.SETTINGS_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "layers FAB missing on map",
+            device.wait(Until.findObject(By.desc(MapsE2eHarness.LAYERS_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "parking FAB missing on map",
+            device.wait(Until.findObject(By.desc(MapsE2eHarness.PARKING_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "my-location FAB missing on map",
+            device.wait(Until.findObject(By.desc(MapsE2eHarness.MY_LOCATION_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "browse category chips missing on map",
+            device.wait(Until.findObject(By.text("Restaurants")), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNull(
+            "Street View peg must stay hidden while Google services is off",
+            device.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
+        )
+        assertEquals(packageName, device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SEARCH_HINT = "Search places & addresses…"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
+    @Test
+    fun googleConsentDialog_keepOffline_persistsAndDoesNotReappear() {
+        MapsE2eHarness.launchOntoMap(
+            device = device,
+            instrumentation = instrumentation,
+            context = targetContext,
+            consentAsked = false,
+            googleServices = false,
         )
+
+        assertNotNull(
+            "Google consent dialog never appeared on first launch",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Google consent message missing",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_MESSAGE)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val keepOffline = device.wait(
+            Until.findObject(By.text(MapsE2eHarness.CONSENT_KEEP_OFFLINE)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("Keep offline button missing", keepOffline)
+        keepOffline!!.click()
+
+        assertTrue(
+            "Google consent dialog did not dismiss after Keep offline",
+            device.wait(Until.gone(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "map search pill missing after dismissing consent",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.SEARCH_PILL)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNull(
+            "Street View peg must stay hidden after Keep offline",
+            device.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
+        )
+
+        MapsE2eHarness.openSettings(device)
+        val googleSwitch = MapsE2eHarness.switchNear(device, "Google services")
+        assertNotNull("Google services switch missing in Settings", googleSwitch)
+        assertFalse("Google services must stay off after Keep offline", googleSwitch!!.isChecked)
+
+        val ds = DataStoreUtils.getInstance(targetContext)
+        assertTrue(
+            "consent-asked flag was not persisted",
+            MapsE2eHarness.waitUntil { ds.getBoolean(MapPreferences.KEY_GOOGLE_CONSENT_ASKED, false) },
+        )
+        assertFalse(
+            "Google services pref unexpectedly enabled",
+            ds.getBoolean(MapPreferences.KEY_GOOGLE_SERVICES, false),
+        )
+
+        // Relaunching must not show the consent dialog a second time.
+        MapsE2eHarness.launchLauncherIntent(targetContext)
+        assertNotNull(
+            "map search pill missing on relaunch",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.SEARCH_PILL)), MapsE2eHarness.CONTENT_TIMEOUT_MS),
+        )
+        assertNull(
+            "Google consent dialog reappeared after already answered",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.SHORT_TIMEOUT_MS),
+        )
+        assertEquals(packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun googleConsentDialog_enable_persistsAndShowsStreetViewPeg() {
+        MapsE2eHarness.launchOntoMap(
+            device = device,
+            instrumentation = instrumentation,
+            context = targetContext,
+            consentAsked = false,
+            googleServices = false,
+        )
+
+        assertNotNull(
+            "Google consent dialog never appeared on first launch",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val enable = device.wait(
+            Until.findObject(By.text(MapsE2eHarness.CONSENT_ENABLE)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("Enable button missing", enable)
+        enable!!.click()
+
+        assertTrue(
+            "Google consent dialog did not dismiss after Enable",
+            device.wait(Until.gone(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Street View peg never appeared after enabling Google services",
+            device.wait(
+                Until.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
+                MapsE2eHarness.NAV_TIMEOUT_MS,
+            ),
+        )
+
+        MapsE2eHarness.openSettings(device)
+        val googleSwitch = MapsE2eHarness.switchNear(device, "Google services")
+        assertNotNull("Google services switch missing in Settings", googleSwitch)
+        assertTrue(
+            "Google services switch must be checked after Enable",
+            MapsE2eHarness.awaitSwitchStateNear(device, "Google services", expected = true),
+        )
+
+        // Relaunching must keep Google enabled without re-prompting.
+        MapsE2eHarness.launchLauncherIntent(targetContext)
+        assertNotNull(
+            "Street View peg missing on relaunch with Google enabled",
+            device.wait(
+                Until.findObject(By.desc(MapsE2eHarness.STREET_VIEW_PEG_DESC)),
+                MapsE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
+        )
+        assertNull(
+            "Google consent dialog reappeared after Enable",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.CONSENT_TITLE)), MapsE2eHarness.SHORT_TIMEOUT_MS),
+        )
+        assertEquals(packageName, device.currentPackageName)
     }
 }

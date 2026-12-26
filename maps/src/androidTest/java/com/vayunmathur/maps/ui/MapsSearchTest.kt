@@ -1,132 +1,225 @@
 package com.vayunmathur.maps.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Maps search journey: launch through the download + location gates,
- * open search from the map pill, type a query, and see results start.
- *
- * The outer gate is the basemap archive (InitialDownloadChecker) and the
- * inner gate is ACCESS_FINE_LOCATION. Both clear headlessly via pm grant
- * while the download itself is allowed to finish. GPS relies on the LA
- * fallback, so no mock location is needed.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects
- * on hidden InputManager APIs that no longer exist on current releases.
+ * Search and recent-searches E2E: idle prompt, short-query guard, clear button,
+ * offline POI name search, category-chip search, coordinate-query resolution,
+ * honest empty state, recent searches record/tap/clear, and browse category
+ * chip toggle.
  */
 @RunWith(AndroidJUnit4::class)
 class MapsSearchTest {
 
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val device get() = UiDevice.getInstance(instrumentation)
+    private val targetContext get() = instrumentation.targetContext
+    private val packageName get() = targetContext.packageName
+
+    @After
+    fun tearDown() {
+        MapsE2eHarness.tearDown(targetContext)
+    }
+
     @Test
     fun search_typeQuery_leavesIdlePrompt() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+        MapsE2eHarness.openSearch(device)
 
-        grantAllRequestedPermissions(
-            instrumentation.uiAutomation,
-            targetContext.packageManager,
-            packageName,
-        )
+        val idle = device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("search sheet idle prompt never appeared", idle)
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Outer download gate first: wait through "Initializing System"
-        // while the basemap archive downloads, then the inner location
-        // gate must never appear and the map search pill must show.
-        device.wait(Until.gone(By.text(DOWNLOAD_GATE_TITLE)), CONTENT_TIMEOUT_MS)
-        assertNull(
-            "location gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(LOCATION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        val pill = device.wait(Until.findObject(By.text(SEARCH_PILL)), CONTENT_TIMEOUT_MS)
-        assertNotNull("map search pill never appeared", pill)
-        pill!!.click()
-
-        // Search sheet idle state shows before any query runs.
-        val idle = device.wait(Until.findObject(By.text(IDLE_PROMPT)), CONTENT_TIMEOUT_MS)
-        assertNotNull("search sheet never opened", idle)
         val field = device.wait(
-            Until.findObject(By.clazz("android.widget.EditText")),
-            GATE_TIMEOUT_MS,
+            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
         )
         assertNotNull("search field never appeared", field)
         field!!.click()
-        field.setText(QUERY)
+        field.setText(MapsE2eHarness.FIXTURE_CAFE_NAME)
 
-        // Typing clears the idle prompt: results, recents, or the
-        // no-results empty state replace it once the query runs.
-        val leftIdle = device.wait(Until.gone(By.text(IDLE_PROMPT)), SEARCH_TIMEOUT_MS)
-        assertTrue("query never ran; idle prompt is still showing", leftIdle)
+        val row = MapsE2eHarness.waitResultRow(device, MapsE2eHarness.FIXTURE_CAFE_NAME)
+        assertNotNull("offline POI result row never appeared", row)
+        assertTrue(
+            "idle prompt still showing after results arrived",
+            device.wait(Until.gone(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
         assertEquals(packageName, device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun search_shortQueryClearButtonAndBackArrow_workCleanly() {
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+        MapsE2eHarness.openSearch(device)
+
+        assertNotNull(
+            "idle prompt never appeared",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val field = device.wait(
+            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("search field missing", field)
+        field!!.click()
+        field.setText("a")
+
+        // Queries shorter than 2 characters stay on the idle prompt and reveal the Clear icon.
+        assertNotNull(
+            "idle prompt disappeared for 1-char query",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val clearIcon = device.wait(Until.findObject(By.desc(MapsE2eHarness.CLEAR_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("clear query icon never appeared", clearIcon)
+        clearIcon!!.click()
+
+        assertTrue(
+            "clear icon did not disappear after clearing query",
+            device.wait(Until.gone(By.desc(MapsE2eHarness.CLEAR_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val back = device.wait(Until.findObject(By.desc(MapsE2eHarness.BACK_DESC)), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("search back arrow never appeared", back)
+        back!!.click()
+
+        assertNotNull(
+            "browse map search pill did not return after closing search",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.SEARCH_PILL)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertEquals(packageName, device.currentPackageName)
     }
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 300_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SEARCH_TIMEOUT_MS = 60_000L
-        private const val SEARCH_PILL = "Search."
-        private const val IDLE_PROMPT = "Type at least 2 characters to search"
-        private const val DOWNLOAD_GATE_TITLE = "Initializing System"
-        private const val LOCATION_GATE_TITLE = "Grant Location Permission"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-        private const val QUERY = "Los Angeles"
+    @Test
+    fun search_categoryChipAndCoordinateQueryAndEmptyState() {
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+        MapsE2eHarness.openSearch(device)
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        // Category chip inside SearchSheet runs the category search offline.
+        val restaurantsChip = device.wait(Until.findObject(By.text("Restaurants")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("Restaurants category chip missing in SearchSheet", restaurantsChip)
+        restaurantsChip!!.click()
+        assertNotNull(
+            "Restaurants chip did not return offline restaurant fixture",
+            MapsE2eHarness.waitResultRow(device, MapsE2eHarness.FIXTURE_RESTAURANT_NAME),
         )
+
+        // Coordinate query resolves directly without needing any archive or POI index.
+        val field = device.wait(
+            Until.findObject(By.clazz(MapsE2eHarness.EDIT_TEXT_CLASS)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("search field missing", field)
+        field!!.setText("37.7749, -122.4194")
+        val coordRow = MapsE2eHarness.waitResultRow(device, "37.77490, -122.41940")
+        assertNotNull("coordinate query did not resolve offline", coordRow)
+
+        // Non-existent query shows honest empty state.
+        field.setText("zzzznonexistentplace999")
+        assertNotNull(
+            "no-results empty state never appeared",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.NO_RESULTS_TEXT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+
+        // Picking the coordinate result opens its PlaceSheet.
+        field.setText("37.7749, -122.4194")
+        val pickedCoord = MapsE2eHarness.waitResultRow(device, "37.77490, -122.41940")
+        assertNotNull("coordinate result missing on re-entry", pickedCoord)
+        pickedCoord!!.click()
+        assertNotNull(
+            "PlaceSheet never opened for coordinate result",
+            device.wait(Until.findObject(By.text("Directions")), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertEquals(packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun search_recentSearches_recordReplayAndClear() {
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+
+        // Selecting a search result records it in RecentSearchStore.
+        MapsE2eHarness.openPlaceSheetViaSearch(device, MapsE2eHarness.FIXTURE_CAFE_NAME)
+        device.pressBack()
+        assertNotNull(
+            "search pill did not return after closing PlaceSheet",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.SEARCH_PILL)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+
+        // Reopening search now shows the Recent section with the recorded query.
+        MapsE2eHarness.openSearch(device)
+        assertNotNull(
+            "Recent searches header never appeared",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.RECENT_HEADER)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        val recentRow = MapsE2eHarness.waitResultRow(device, MapsE2eHarness.FIXTURE_CAFE_NAME)
+        assertNotNull("recorded recent query missing", recentRow)
+
+        // Tapping a recent row replays the query and shows matching results.
+        recentRow!!.click()
+        assertNotNull(
+            "tapping recent row did not show result row",
+            MapsE2eHarness.waitResultRow(device, "Cafe"),
+        )
+
+        // Clear the query text so the Recent list returns, then tap Clear recents.
+        val clearQuery = device.wait(
+            Until.findObject(By.desc(MapsE2eHarness.CLEAR_DESC)),
+            MapsE2eHarness.NAV_TIMEOUT_MS,
+        )
+        assertNotNull("clear query icon missing", clearQuery)
+        clearQuery!!.click()
+        val clearRecents = device.wait(Until.findObject(By.text("Clear")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("Clear recents button never appeared", clearRecents)
+        clearRecents!!.click()
+
+        assertTrue(
+            "Recent header stayed visible after clearing recents",
+            device.wait(Until.gone(By.text(MapsE2eHarness.RECENT_HEADER)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "idle prompt did not return after clearing recents",
+            device.wait(Until.findObject(By.text(MapsE2eHarness.IDLE_PROMPT)), MapsE2eHarness.NAV_TIMEOUT_MS),
+        )
+        assertEquals(packageName, device.currentPackageName)
+    }
+
+    @Test
+    fun browseCategoryChips_tapTogglesSelectedState() {
+        MapsE2eHarness.launchOntoMap(device, instrumentation, targetContext)
+
+        val chip = device.wait(Until.findObject(By.text("Coffee")), MapsE2eHarness.NAV_TIMEOUT_MS)
+        assertNotNull("Coffee browse chip never appeared", chip)
+        val initialActive = chip!!.isSelected || chip.isChecked
+        assertFalse("Coffee chip should start unselected", initialActive)
+
+        chip.click()
+        SystemClock.sleep(MapsE2eHarness.SETTLE_MS)
+        assertTrue(
+            "Coffee chip did not become selected on tap",
+            MapsE2eHarness.waitUntil {
+                val node = device.findObject(By.text("Coffee"))
+                node != null && (node.isSelected || node.isChecked)
+            },
+        )
+
+        device.findObject(By.text("Coffee"))!!.click()
+        SystemClock.sleep(MapsE2eHarness.SETTLE_MS)
+        assertTrue(
+            "Coffee chip did not toggle back off on second tap",
+            MapsE2eHarness.waitUntil {
+                val node = device.findObject(By.text("Coffee"))
+                node != null && !node.isSelected && !node.isChecked
+            },
+        )
+        assertEquals(packageName, device.currentPackageName)
     }
 }
