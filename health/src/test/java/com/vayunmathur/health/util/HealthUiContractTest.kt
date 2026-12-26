@@ -37,6 +37,40 @@ class HealthUiContractTest {
         assertEquals(0L, state.wheelchairPushes)
         assertEquals(0L, state.exerciseMinutes)
         assertEquals(MainPageMetrics(), state.metrics)
+        assertEquals(false, state.showAllMetrics)
+        assertEquals(false, state.hasAnySectionData)
+    }
+
+    @Test
+    fun `today availability predicates hide rounded zero values`() {
+        val tinyZero = TodayUiState(
+            distanceKm = 0.001,
+            floors = 0.01,
+            elevationMeters = 0.01,
+            hydrationMl = 0.5,
+            metrics = MainPageMetrics(
+                sleepMinutes = 0L,
+                bloodPressure = 0.0 to 0.0,
+                spo2 = 0.01,
+                rhr = 0L,
+            ),
+        )
+        assertEquals(false, tinyZero.hasDistance)
+        assertEquals(false, tinyZero.hasFloors)
+        assertEquals(false, tinyZero.hasElevation)
+        assertEquals(false, tinyZero.hasHydration)
+        assertEquals(false, tinyZero.hasSleep)
+        assertEquals(false, tinyZero.hasBloodPressure)
+        assertEquals(false, tinyZero.hasSpo2)
+        assertEquals(false, tinyZero.hasRhr)
+        assertEquals(false, tinyZero.hasAnySectionData)
+
+        val populated = TodayUiState(steps = 1L, distanceKm = 0.01, hydrationMl = 1.0)
+        assertEquals(true, populated.hasSteps)
+        assertEquals(true, populated.hasDistance)
+        assertEquals(true, populated.hasHydration)
+        assertEquals(true, populated.hasAnyQuickStat)
+        assertEquals(true, populated.hasAnySectionData)
     }
 
     @Test
@@ -46,6 +80,7 @@ class HealthUiContractTest {
         noop.openSleepDetails()
         noop.openExerciseDetails()
         noop.openMetric(HealthMetricConfig.STEPS)
+        noop.setShowAllMetrics(true)
     }
 
     @Test

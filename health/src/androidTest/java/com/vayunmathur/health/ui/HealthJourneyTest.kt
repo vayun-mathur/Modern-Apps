@@ -46,7 +46,7 @@ class HealthJourneyTest {
         targetContext.startActivity(intent)
         assertNotNull(
             "today content never appeared",
-            device.wait(Until.findObject(By.text("Quick stats")), 15_000L),
+            device.wait(Until.findObject(By.text("Available")), 15_000L),
         )
     }
 
@@ -85,19 +85,26 @@ class HealthJourneyTest {
         tapTab("Body", "Body Composition")
         tapTab("Medical", "Vaccinations")
         tapTab("Nutrition", "Protein")
-        tapTab("Today", "Quick stats")
+        tapTab("Today", "Available")
     }
 
     @Test
     fun chartAndFormJourney_opensDetailsAndAddForms() {
         launchApp()
-        tapTab("Today", "Quick stats")
-        val sleep = device.wait(Until.findObject(By.text("Sleep")), 5_000L)
-        assertNotNull("sleep row not found", sleep)
-        sleep!!.click()
-        device.wait(Until.findObject(By.text("Sleep")), 10_000L)
-        device.pressBack()
-        device.wait(Until.findObject(By.text("Quick stats")), 10_000L)
+        tapTab("Today", "Available")
+        val allToggle = device.wait(Until.findObject(By.text("All")), 5_000L)
+        assertNotNull("All filter toggle not found", allToggle)
+        allToggle!!.click()
+        try {
+            val sleep = device.wait(Until.findObject(By.text("Sleep")), 5_000L)
+            assertNotNull("sleep row not found", sleep)
+            sleep!!.click()
+            device.wait(Until.findObject(By.text("Sleep")), 10_000L)
+            device.pressBack()
+            device.wait(Until.findObject(By.text("Quick stats")), 10_000L)
+        } finally {
+            device.wait(Until.findObject(By.text("Available")), 5_000L)?.click()
+        }
 
         // Medical -> add-vaccination form via the FAB speed dial.
         tapTab("Medical", "Vaccinations")

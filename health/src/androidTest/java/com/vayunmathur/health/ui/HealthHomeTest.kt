@@ -49,7 +49,7 @@ class HealthHomeTest {
 
         // Either Today painted or the Health Connect wall is explaining itself. Both
         // prove the app launched without crashing; only silence is a failure.
-        val content = device.wait(Until.findObject(By.text(QUICK_STATS_HEADER)), CONTENT_TIMEOUT_MS)
+        val content = device.wait(Until.findObject(By.text(TODAY_FILTER_AVAILABLE)), CONTENT_TIMEOUT_MS)
         if (content == null) {
             assertNotNull(
                 "neither Today content nor the gate appeared; the app may have crashed",
@@ -101,7 +101,7 @@ class HealthHomeTest {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
         private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val QUICK_STATS_HEADER = "Quick stats"
+        private const val TODAY_FILTER_AVAILABLE = "Available"
         private const val TODAY_TAB = "Today"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 

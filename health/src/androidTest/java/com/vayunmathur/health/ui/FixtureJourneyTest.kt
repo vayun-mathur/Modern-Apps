@@ -133,7 +133,7 @@ class FixtureJourneyTest {
         assertNotNull("no launcher intent", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        assertNotNull("today never appeared", device.wait(Until.findObject(By.text("Quick stats")), 15_000L))
+        assertNotNull("today never appeared", device.wait(Until.findObject(By.text("Available")), 15_000L))
     }
 
     private fun tapFabToggle() {

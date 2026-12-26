@@ -9,21 +9,50 @@ import com.vayunmathur.library.util.DataStoreUtils
 /**
  * Single preferences owner for `:health`.
  *
- * Owns both the `"sync"` [SharedPreferences] (Health Connect PHR data source
- * cache) and the [DataStoreUtils] Health Connect fitness changes token. Every
- * read guards against type corruption ([ClassCastException]) by clearing the
- * malformed key and returning its documented default.
+ * Owns the `"sync"` [SharedPreferences] (Health Connect PHR data source cache),
+ * the `"ui"` [SharedPreferences] (Today screen filter preference), and the
+ * [DataStoreUtils] Health Connect fitness changes token. Every read guards
+ * against type corruption ([ClassCastException]) by clearing the malformed key
+ * and returning its documented default.
  */
 object HealthPrefs {
     private const val TAG = "HealthPrefs"
     private const val SYNC_PREFS_NAME = "sync"
+    private const val UI_PREFS_NAME = "ui"
     private const val KEY_PHR_DATA_SOURCE_ID = "phr_data_source_id"
     private const val KEY_PHR_OWNED_DATA_SOURCE_IDS = "phr_owned_data_source_ids"
+    private const val KEY_TODAY_SHOW_ALL_METRICS = "today_show_all_metrics"
     private const val KEY_HC_CHANGES_TOKEN = "hc_token"
 
     /** Opens the `"sync"` [SharedPreferences] backing Health Connect sync metadata. */
     fun syncPreferences(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(SYNC_PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Opens the `"ui"` [SharedPreferences] backing user-facing display preferences. */
+    fun uiPreferences(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(UI_PREFS_NAME, Context.MODE_PRIVATE)
+
+    /** Whether Today shows empty/zero metrics (`true` = All) or only populated ones (`false` = Available). */
+    fun todayShowAllMetrics(context: Context): Boolean {
+        val prefs = uiPreferences(context)
+        return try {
+            prefs.getBoolean(KEY_TODAY_SHOW_ALL_METRICS, false)
+        } catch (e: ClassCastException) {
+            Log.error(TAG, "Corrupted $KEY_TODAY_SHOW_ALL_METRICS preference; resetting to default", e)
+            prefs.edit { remove(KEY_TODAY_SHOW_ALL_METRICS) }
+            false
+        }
+    }
+
+    /** Persists whether Today shows all metrics (`true`) or only available ones (`false`). */
+    fun setTodayShowAllMetrics(
+        context: Context,
+        showAll: Boolean,
+    ) {
+        uiPreferences(context).edit {
+            putBoolean(KEY_TODAY_SHOW_ALL_METRICS, showAll)
+        }
+    }
 
     /** Cached PHR data source id, or `null` if unset or corrupted. */
     fun phrDataSourceId(context: Context): String? {

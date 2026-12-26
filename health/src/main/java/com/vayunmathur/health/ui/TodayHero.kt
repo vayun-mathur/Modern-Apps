@@ -31,6 +31,7 @@ internal fun ActivityRingsHero(
     stepsToday: Long,
     activeCaloriesToday: Long,
     mindfulnessToday: Long,
+    showAllMetrics: Boolean = false,
 ) {
     val stepsGoal = HealthMetricConfig.STEPS.dailyGoal
     val energyGoal = HealthMetricConfig.ACTIVE_CALORIES.dailyGoal
@@ -38,6 +39,9 @@ internal fun ActivityRingsHero(
     val stepsPct = (stepsToday.toFloat() / stepsGoal.toFloat()).coerceIn(0f, 1f)
     val energyPct = (activeCaloriesToday.toFloat() / energyGoal.toFloat()).coerceIn(0f, 1f)
     val mindfulPct = (mindfulnessToday.toFloat() / mindfulGoal.toFloat()).coerceIn(0f, 1f)
+    val showSteps = showAllMetrics || stepsToday > 0L
+    val showActive = showAllMetrics || activeCaloriesToday > 0L
+    val showMindfulness = showAllMetrics || mindfulnessToday > 0L
 
     Surface(
         modifier = Modifier
@@ -76,24 +80,37 @@ internal fun ActivityRingsHero(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                RingLegendItem(
-                    color = HealthColors.Activity,
-                    label = stringResource(R.string.metric_steps),
-                    value = "$stepsToday",
-                    unit = stringResource(R.string.metric_steps),
-                )
-                RingLegendItem(
-                    color = HealthColors.Nutrition,
-                    label = stringResource(R.string.label_active),
-                    value = "$activeCaloriesToday",
-                    unit = stringResource(R.string.unit_cal),
-                )
-                RingLegendItem(
-                    color = HealthColors.Sleep,
-                    label = stringResource(R.string.label_mindfulness),
-                    value = "$mindfulnessToday",
-                    unit = stringResource(R.string.unit_min),
-                )
+                if (showSteps) {
+                    RingLegendItem(
+                        color = HealthColors.Activity,
+                        label = stringResource(R.string.metric_steps),
+                        value = "$stepsToday",
+                        unit = stringResource(R.string.metric_steps),
+                    )
+                }
+                if (showActive) {
+                    RingLegendItem(
+                        color = HealthColors.Nutrition,
+                        label = stringResource(R.string.label_active),
+                        value = "$activeCaloriesToday",
+                        unit = stringResource(R.string.unit_cal),
+                    )
+                }
+                if (showMindfulness) {
+                    RingLegendItem(
+                        color = HealthColors.Sleep,
+                        label = stringResource(R.string.label_mindfulness),
+                        value = "$mindfulnessToday",
+                        unit = stringResource(R.string.unit_min),
+                    )
+                }
+                if (!showSteps && !showActive && !showMindfulness) {
+                    Text(
+                        text = stringResource(R.string.today_no_activity),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

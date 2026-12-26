@@ -94,6 +94,7 @@ class AboutYouAndNavTest {
 
     @Test
     fun `navigation shows today tab by default`() {
+        com.vayunmathur.health.data.HealthPrefs.setTodayShowAllMetrics(context, false)
         val viewModel = vm()
         rule.setContent {
             CompositionLocalProvider(LocalNavResultRegistry provides NavResultRegistry()) {
@@ -101,9 +102,10 @@ class AboutYouAndNavTest {
             }
         }
         rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodesWithText("Last night").fetchSemanticsNodes().isNotEmpty()
+            rule.onAllNodesWithText("Available").fetchSemanticsNodes().isNotEmpty()
         }
-        rule.onNodeWithText("Last night").assertIsDisplayed()
+        rule.onNodeWithText("Available").assertIsDisplayed()
+        rule.onNodeWithText("All").assertIsDisplayed()
         assertTrue(viewModel.hasLoaded.value)
     }
 

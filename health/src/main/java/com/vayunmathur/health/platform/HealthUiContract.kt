@@ -2,6 +2,7 @@ package com.vayunmathur.health.platform
 import com.vayunmathur.health.data.NutritionData
 import com.vayunmathur.health.ui.HealthMetricConfig
 import com.vayunmathur.health.ui.MetricDashboardData
+import com.vayunmathur.library.util.round
 import kotlinx.datetime.LocalDate
 
 /**
@@ -35,17 +36,48 @@ data class TodayUiState(
     val wheelchairPushes: Long = 0L,
     val exerciseMinutes: Long = 0L,
     val metrics: MainPageMetrics = MainPageMetrics(),
-)
+    /** False = Available (hide empty/zero metrics); true = All (show every metric and section). */
+    val showAllMetrics: Boolean = false,
+) {
+    val hasSteps: Boolean get() = steps > 0L
+    val hasActiveCalories: Boolean get() = activeCalories > 0L
+    val hasMindfulness: Boolean get() = mindfulnessMinutes > 0L
+    val hasSleep: Boolean get() = (metrics.sleepMinutes ?: 0L) > 0L
+    val hasHeartRate: Boolean get() = heartRateMax > 0L
+    val hasBloodPressure: Boolean
+        get() = metrics.bloodPressure?.let { it.first > 0.0 || it.second > 0.0 } == true
+    val hasSpo2: Boolean get() = (metrics.spo2?.round(1) ?: 0.0) > 0.0
+    val hasRhr: Boolean get() = (metrics.rhr ?: 0L) > 0L
+    val hasAnyVital: Boolean get() = hasHeartRate || hasBloodPressure || hasSpo2 || hasRhr
+    val hasDistance: Boolean get() = distanceKm.round(2) > 0.0
+    val hasFloors: Boolean get() = floors.round(1) > 0.0
+    val hasElevation: Boolean get() = elevationMeters.round(1) > 0.0
+    val hasWheelchairPushes: Boolean get() = wheelchairPushes > 0L
+    val hasExercise: Boolean get() = exerciseMinutes > 0L
+    val hasHydration: Boolean get() = hydrationMl.toInt() > 0
+    val hasAnyQuickStat: Boolean
+        get() =
+            hasSteps ||
+                hasActiveCalories ||
+                hasDistance ||
+                hasFloors ||
+                hasElevation ||
+                hasWheelchairPushes ||
+                hasExercise ||
+                hasHydration
+    val hasAnySectionData: Boolean get() = hasSleep || hasAnyVital || hasAnyQuickStat
+}
 
 /**
- * Today's callbacks — all navigation. Every method has a no-op default so a preview can
- * render the screen without supplying behaviour; [Noop] is the whole implementation a
- * preview needs.
+ * Today's callbacks — navigation and the Available/All filter toggle. Every method has a
+ * no-op default so a preview can render the screen without supplying behaviour; [Noop] is
+ * the whole implementation a preview needs.
  */
 interface TodayActions {
     fun openSleepDetails() {}
     fun openExerciseDetails() {}
     fun openMetric(config: HealthMetricConfig) {}
+    fun setShowAllMetrics(showAll: Boolean) {}
 
     /** Shared constants and helpers for TodayActions. */
     companion object {

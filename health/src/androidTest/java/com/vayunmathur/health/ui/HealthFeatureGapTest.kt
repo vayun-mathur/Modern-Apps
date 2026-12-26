@@ -213,8 +213,8 @@ class HealthFeatureGapTest {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        val marker = waitAny("Quick stats", "Grant Required Permissions")
-        assertTrue("health home never appeared (saw: $marker)", marker == "Quick stats")
+        val marker = waitAny("Available", "Grant Required Permissions")
+        assertTrue("health home never appeared (saw: $marker)", marker == "Available")
     }
 
     private fun tapFabToggle() {

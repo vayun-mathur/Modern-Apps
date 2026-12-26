@@ -205,6 +205,16 @@
     <string name="section_last_night">Last night</string>
     <!-- TodayPage: Section header for quick stats mini-cards. Noun phrase -->
     <string name="section_quick_stats">Quick stats</string>
+    <!-- TodayScreen: Segmented toggle option hiding empty and zero-value metrics on Today. Adjective -->
+    <string name="today_filter_available">Available</string>
+    <!-- TodayScreen: Segmented toggle option showing every metric and section on Today, including empty and zero values. Adjective -->
+    <string name="today_filter_all">All</string>
+    <!-- TodayHero: Shown beside the activity rings when Steps, Active calories, and Mindfulness are all zero in Available mode. Sentence -->
+    <string name="today_no_activity">No activity yet today</string>
+    <!-- TodayScreen: Empty-state title when every metric on Today is empty or zero in Available mode. Sentence -->
+    <string name="today_no_metrics_title">No data yet today</string>
+    <!-- TodayScreen: Empty-state hint explaining how to reveal hidden empty metrics. Sentence -->
+    <string name="today_no_metrics_message">Switch to All to view every metric.</string>
 
     <!-- ExerciseDetailsPage: Empty state when no workouts are in the list. Sentence; "recorded" here means logged as entries, not audio/video captured. -->
     <string name="no_workouts">No workouts recorded</string>

@@ -83,11 +83,15 @@ class ScheduleAndTodayPageTest {
 
     @Test
     fun `today page binding shows rings and navigates on sleep click`() {
+        com.vayunmathur.health.data.HealthPrefs.setTodayShowAllMetrics(context, false)
         val backStack = NavBackStack<Route>(arrayOf(Route.Today))
         rule.setContent { TodayPage(backStack, vm()) }
+        rule.onNodeWithText("Available").assertIsDisplayed()
+        rule.onNodeWithText("All").performClick()
         rule.onNodeWithText("Last night").assertIsDisplayed()
         rule.onNodeWithText("Sleep").performClick()
         assertEquals(Route.SleepDetails, backStack.last())
+        com.vayunmathur.health.data.HealthPrefs.setTodayShowAllMetrics(context, false)
     }
 
 }

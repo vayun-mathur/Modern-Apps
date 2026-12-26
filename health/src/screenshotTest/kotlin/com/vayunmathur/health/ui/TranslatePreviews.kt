@@ -56,6 +56,8 @@ import com.vayunmathur.health.platform.MetricDetailsActions
 import com.vayunmathur.health.platform.MetricDetailsUiState
 import com.vayunmathur.health.platform.NutritionActions
 import com.vayunmathur.health.platform.NutritionUiState
+import com.vayunmathur.health.platform.TodayActions
+import com.vayunmathur.health.platform.TodayUiState
 import com.vayunmathur.health.ui.components.AnswerPickerDialog
 import com.vayunmathur.health.ui.components.DosageTimingSection
 import com.vayunmathur.health.ui.components.MedicalStorageNotice
@@ -104,6 +106,7 @@ import kotlinx.serialization.json.Json
 import java.time.Instant
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
+private const val EXPANDED = "spec:width=1280dp,height=800dp,dpi=240"
 private val TODAY = LocalDate(2026, 1, 17)
 private val FIXED_INSTANT = Instant.parse("2026-01-17T08:00:00Z")
 private val FIXED_PRIOR_INSTANT = Instant.parse("2025-11-10T08:00:00Z")
@@ -1422,6 +1425,30 @@ class TranslatePreviews {
                     Snackbar { Text(stringResource(R.string.full_screen_intent_settings_unavailable)) }
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "141-today-all", device = EXPANDED, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview141TodayAll() {
+        DynamicTheme(darkTheme = true) {
+            TodayScreen(
+                state = TodayUiState(showAllMetrics = true),
+                actions = TodayActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "142-today-empty", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview142TodayEmpty() {
+        DynamicTheme(darkTheme = true) {
+            TodayScreen(
+                state = TodayUiState(showAllMetrics = false),
+                actions = TodayActions.Noop,
+            )
         }
     }
 }

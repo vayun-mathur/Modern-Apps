@@ -48,20 +48,27 @@ class HealthExpandedE2eTest {
     @Test
     fun tabsAndMetricChartPeriods_composeAndSwitch() {
         launch()
-        // Today sections & metric chart Day/Week/Month/Year switching.
-        waitText("Last night")
-        waitText("Latest vitals")
-        waitText("Quick stats")
-        scrollToText("Steps").click()
-        waitText("Day")
-        waitText("Week")
-        waitText("Month")
-        waitText("Year")
-        tapText("Day")
-        tapText("Month")
-        tapText("Year")
-        device.pressBack()
-        waitText("Quick stats")
+        // Today filter toggle (Available / All), sections & metric chart Day/Week/Month/Year switching.
+        waitText("Available")
+        waitText("All")
+        tapText("All")
+        try {
+            waitText("Last night")
+            waitText("Latest vitals")
+            waitText("Quick stats")
+            scrollToText("Steps").click()
+            waitText("Day")
+            waitText("Week")
+            waitText("Month")
+            waitText("Year")
+            tapText("Day")
+            tapText("Month")
+            tapText("Year")
+            device.pressBack()
+            waitText("Quick stats")
+        } finally {
+            tapText("Available")
+        }
 
         // Nutrition tab.
         tapText("Nutrition")
@@ -493,7 +500,7 @@ class HealthExpandedE2eTest {
         assertNotNull("no launcher intent", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         targetContext.startActivity(intent)
-        waitText("Quick stats")
+        waitText("Available")
     }
 
     private fun tapFabToggle() {

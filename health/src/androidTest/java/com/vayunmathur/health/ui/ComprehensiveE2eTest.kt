@@ -36,7 +36,7 @@ class ComprehensiveE2eTest {
     fun logBodyMetric_viaUi_persistsAndRenders_thenDelete() {
         val repo = HealthRepository.get(targetContext)
         launch()
-        waitText("Quick stats")
+        waitText("Available")
         clickText("Body")
         waitText("Body Composition")
 
@@ -83,7 +83,7 @@ class ComprehensiveE2eTest {
             try {
                 assertEquals(71.0, repo.getLastRecord(RecordType.Weight)?.value ?: -1.0, 0.01)
                 launch()
-                waitText("Quick stats")
+                waitText("Available")
                 clickText("Body")
                 waitText("Body Composition")
                 assertEquals(packageName, device.currentPackageName)

@@ -23,9 +23,9 @@ import java.io.IOException
  * permissions from the manifest at runtime and issues headless `pm grant`s, so
  * the gate clears without touching system UI.
  *
- * Past the gate the first destination is Today (Route.Today), whose Quick stats
- * section header paints on first composition even with no health data, so it is
- * a stable first-paint marker.
+ * Past the gate the first destination is Today (Route.Today), whose Available / All
+ * filter toggle paints on first composition even with no health data, so it is a
+ * stable first-paint marker.
  *
  * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
  * hidden InputManager APIs that no longer exist on current releases, so every
@@ -49,14 +49,14 @@ class FullE2eTest {
         targetContext.startActivity(intent)
 
         // Past the permission screen: the gate wall never appears and the
-        // Today Quick stats section is showing.
+        // Today filter toggle is showing.
         assertNull(
             "permission gate is showing; grants did not clear it",
             device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
         )
         assertNotNull(
             "today content never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(QUICK_STATS_HEADER)), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.text(TODAY_FILTER_AVAILABLE)), CONTENT_TIMEOUT_MS),
         )
         // Still alive in front: the process did not crash after painting content.
         assertEquals(packageName, device.currentPackageName)
@@ -97,7 +97,7 @@ class FullE2eTest {
     private companion object {
         private const val CONTENT_TIMEOUT_MS = 15_000L
         private const val GATE_TIMEOUT_MS = 5_000L
-        private const val QUICK_STATS_HEADER = "Quick stats"
+        private const val TODAY_FILTER_AVAILABLE = "Available"
         private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
 
         /**

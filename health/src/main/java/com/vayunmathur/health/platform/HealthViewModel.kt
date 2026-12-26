@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.R
 import com.vayunmathur.health.data.HealthDao
+import com.vayunmathur.health.data.HealthPrefs
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.Ingredient
 import com.vayunmathur.health.data.NutritionData
@@ -185,6 +186,17 @@ class HealthViewModel(
 
     private val _todayTotals = MutableStateFlow(TodayDailyTotals())
     val todayTotals: StateFlow<TodayDailyTotals> = _todayTotals.asStateFlow()
+
+    private val _todayShowAllMetrics = MutableStateFlow(HealthPrefs.todayShowAllMetrics(application))
+
+    /** Whether the Today screen shows every metric (`true` = All) or hides empty/zero ones (`false` = Available). */
+    val todayShowAllMetrics: StateFlow<Boolean> = _todayShowAllMetrics.asStateFlow()
+
+    fun setTodayShowAllMetrics(showAll: Boolean) {
+        if (_todayShowAllMetrics.value == showAll) return
+        _todayShowAllMetrics.value = showAll
+        HealthPrefs.setTodayShowAllMetrics(getApplication(), showAll)
+    }
 
     private val _todayNutrition = MutableStateFlow(TodayNutritionTotals())
     val todayNutrition: StateFlow<TodayNutritionTotals> = _todayNutrition.asStateFlow()
