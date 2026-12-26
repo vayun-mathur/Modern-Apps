@@ -1,135 +1,157 @@
 package com.vayunmathur.flashcards.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.flashcards.data.getAllDecksImpl
+import com.vayunmathur.flashcards.data.getNotesByDeckImpl
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Deck journey: launch onto the decks tab, create a deck through the FAB
- * dialog, and assert the new deck row renders in the list.
- *
- * The deck name is unique per journey so earlier runs cannot collide with it.
- * The dialog only confirms non-blank names, so typing before confirming is
- * part of the asserted flow rather than setup.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Deck CRUD journeys: empty & seeded deck lists, create-deck dialog blank guard,
+ * Cancel & Confirm, and delete-deck dialog Cancel, Confirm, and Undo snackbar.
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsDeckTest {
 
+    private val harness = FlashcardsTestHarness()
+
     @Test
-    fun fabCreateDeck_typeName_showsDeckInList() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val targetContext = instrumentation.targetContext
-        val packageName = targetContext.packageName
+    fun fabCreateDeck_blankGuardCancelAndConfirm_showsDeckInList() {
+        harness.resetAppState()
+        harness.launchApp()
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        harness.waitText("No decks yet")
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-
-        // Past the permission screen: the gate wall never appears and the
-        // decks tab is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+        // Open New deck dialog: Add is disabled while name is blank.
+        harness.waitDesc("Add").click()
+        harness.waitText("New deck")
+        val disabledAdd = harness.device.wait(
+            Until.findObject(By.text("Add")),
+            FlashcardsTestHarness.SHORT_TIMEOUT_MS,
         )
-        assertNotNull(
-            "decks tab never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(DECKS_TAB)), CONTENT_TIMEOUT_MS),
+        assertNotNull("Add confirm button never appeared", disabledAdd)
+        assertFalse("Add button should be disabled when deck name is blank", disabledAdd!!.isEnabled)
+
+        // Type a name, then tap Cancel: dialog dismisses and no deck is created.
+        val cancelFields = harness.device.wait(
+            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+        )
+        assertNotNull("deck name field never appeared", cancelFields)
+        cancelFields!![0].click()
+        cancelFields[0].setText(CANCELED_DECK_NAME)
+        harness.clickDialogButton("Cancel")
+        assertTrue("new-deck dialog did not dismiss on Cancel", harness.waitGoneText("New deck"))
+        harness.waitText("No decks yet")
+        assertTrue(
+            "canceled deck must not be persisted",
+            harness.sync { harness.repository.getAllDecksImpl() }.none { it.name == CANCELED_DECK_NAME },
         )
 
-        val fab = device.wait(Until.findObject(By.desc(ADD_DESCRIPTION)), SHORT_TIMEOUT_MS)
-        assertNotNull("create-deck FAB never appeared", fab)
-        fab!!.click()
-        assertNotNull(
-            "new-deck dialog never opened",
-            device.wait(Until.findObject(By.text(NEW_DECK_TITLE)), CONTENT_TIMEOUT_MS),
+        // Re-open New deck dialog, type name, and Confirm.
+        harness.waitDesc("Add").click()
+        harness.waitText("New deck")
+        val confirmFields = harness.device.wait(
+            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
         )
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("deck name field never appeared", fields)
-        fields!![0].click()
-        fields[0].setText(DECK_NAME)
-        val confirm = device.wait(Until.findObject(By.text(ADD_CONFIRM)), SHORT_TIMEOUT_MS)
-        assertNotNull("deck dialog confirm never appeared", confirm)
-        confirm!!.click()
+        assertNotNull("deck name field never appeared on reopen", confirmFields)
+        confirmFields!![0].click()
+        confirmFields[0].setText(DECK_NAME)
+        harness.clickDialogButton("Add")
 
-        assertNotNull(
-            "created deck is not listed",
-            device.wait(Until.findObject(By.text(DECK_NAME)), CONTENT_TIMEOUT_MS),
+        harness.waitText(DECK_NAME)
+        harness.waitText("0 due · 0 new · 0 cards")
+        assertTrue(
+            "created deck was not persisted in repository",
+            harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
+                harness.sync { harness.repository.getAllDecksImpl() }.any { it.name == DECK_NAME }
+            },
         )
-        // Still alive in front: the process did not crash through the journey.
-        assertEquals(packageName, device.currentPackageName)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
+    @Test
+    fun seededDecks_deleteDeckDialog_cancelConfirmAndUndo() {
+        harness.resetAppState()
+        val bioDeckId = harness.seedDeck(SEEDED_BIO_DECK, position = 0.0)
+        harness.seedBasicCard(
+            deckId = bioDeckId,
+            front = "Cell powerhouse",
+            back = "Mitochondria",
+            guid = "0000000000000101",
+        )
+        harness.seedDeck(SEEDED_HISTORY_DECK, position = 1.0)
+        harness.launchApp()
+
+        // Seeded deck rows show accurate due/new/total counts.
+        val bioRow = harness.waitText(SEEDED_BIO_DECK)
+        harness.waitText("0 due · 1 new · 1 card")
+        harness.waitText(SEEDED_HISTORY_DECK)
+        harness.waitText("0 due · 0 new · 0 cards")
+
+        // Long-press Biology Deck -> Delete dialog -> Cancel keeps the deck intact.
+        harness.longPress(bioRow)
+        harness.waitText("Delete \"$SEEDED_BIO_DECK\" and all its cards?")
+        harness.clickDialogButton("Cancel")
+        assertTrue(
+            "delete-deck dialog did not dismiss on Cancel",
+            harness.waitGoneText("Delete \"$SEEDED_BIO_DECK\" and all its cards?"),
+        )
+        harness.waitText(SEEDED_BIO_DECK)
+        assertTrue(
+            "canceled delete removed deck from repository",
+            harness.sync { harness.repository.getAllDecksImpl() }.any { it.name == SEEDED_BIO_DECK },
+        )
+
+        // Long-press Biology Deck -> Confirm Delete -> Undo restores deck and its card.
+        harness.longPress(harness.waitText(SEEDED_BIO_DECK))
+        harness.waitText("Delete \"$SEEDED_BIO_DECK\" and all its cards?")
+        harness.clickDialogButton("Delete")
+        assertTrue("deleted deck remained visible", harness.waitGoneText(SEEDED_BIO_DECK))
+        assertTrue(
+            "deleted deck still in repository before Undo",
+            harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
+                harness.sync { harness.repository.getAllDecksImpl() }.none { it.name == SEEDED_BIO_DECK }
+            },
+        )
+        harness.waitText("Undo").click()
+        harness.waitText(SEEDED_BIO_DECK)
+        assertTrue(
+            "Undo did not restore deck and card in repository",
+            harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
+                val restored = harness.sync {
+                    harness.repository.getAllDecksImpl().firstOrNull { it.name == SEEDED_BIO_DECK }
+                }
+                restored != null && harness.sync { harness.repository.getNotesByDeckImpl(restored.id) }.size == 1
+            },
+        )
+
+        // Confirm delete on History Deck without Undo removes it permanently.
+        harness.longPress(harness.waitText(SEEDED_HISTORY_DECK))
+        harness.waitText("Delete \"$SEEDED_HISTORY_DECK\" and all its cards?")
+        harness.clickDialogButton("Delete")
+        assertTrue("deleted History deck remained visible", harness.waitGoneText(SEEDED_HISTORY_DECK))
+        assertTrue(
+            "History deck still in repository after confirmed delete",
+            harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
+                harness.sync { harness.repository.getAllDecksImpl() }.none { it.name == SEEDED_HISTORY_DECK }
+            },
+        )
+        harness.waitText(SEEDED_BIO_DECK)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val SHORT_TIMEOUT_MS = 5_000L
-        private const val DECKS_TAB = "Decks"
-        private const val NEW_DECK_TITLE = "New deck"
-        private const val ADD_DESCRIPTION = "Add"
-        private const val ADD_CONFIRM = "Add"
-        private const val EDIT_TEXT_CLASS = "android.widget.EditText"
+        private const val CANCELED_DECK_NAME = "Canceled Deck"
         private const val DECK_NAME = "Journey Deck Alpha"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private const val SEEDED_BIO_DECK = "Biology Deck"
+        private const val SEEDED_HISTORY_DECK = "History Deck"
     }
 }
