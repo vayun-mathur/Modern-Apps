@@ -24,6 +24,7 @@ import com.vayunmathur.flashcards.platform.reorderNotesImpl
 import com.vayunmathur.flashcards.platform.setNotesSuspendedImpl
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.NavBackStack
+import kotlinx.coroutines.flow.map
 
 /** Binds the deck with [deckId] to the stateless [NoteListScreen]. */
 @Composable
@@ -35,9 +36,14 @@ fun NoteListPage(
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.share_deck)
     val decks by viewModel.decks.collectAsStateWithLifecycle()
-    val hasLoaded by viewModel.hasLoadedNotes.collectAsStateWithLifecycle()
-    val notes by remember(deckId) { viewModel.notesForImpl(deckId) }
-        .collectAsStateWithLifecycle(emptyList())
+    // Derive per-deck load completion directly from this deck's flow: NoteListPage does not
+    // collect viewModel.notes (WhileSubscribed), so viewModel.hasLoadedNotes would stay false
+    // and leave an empty deck stuck on the loading state forever.
+    val notesState by remember(deckId) {
+        viewModel.notesForImpl(deckId).map<List<Note>, List<Note>?> { it }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val hasLoaded = notesState != null
+    val notes = notesState.orEmpty()
     val cards by remember(deckId) { viewModel.cardsForImpl(deckId) }
         .collectAsStateWithLifecycle(emptyList())
 

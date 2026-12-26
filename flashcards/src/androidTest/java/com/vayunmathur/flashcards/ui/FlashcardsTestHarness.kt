@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -31,16 +33,16 @@ import com.vayunmathur.flashcards.data.upsertNoteImpl
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
 import com.vayunmathur.flashcards.platform.FlashcardsViewModelHelper
 import com.vayunmathur.library.util.DataStoreUtils
-import java.io.File
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Shared UIAutomator harness for `:flashcards` instrumented E2E tests.
@@ -94,9 +96,13 @@ internal class FlashcardsTestHarness {
 
     fun sharedDecksDir(): File = File(targetContext.cacheDir, "shared_decks")
 
-    fun seedDeck(name: String, position: Double = 0.0): Long = sync {
-        repository.upsertDeckImpl(Deck(name = name, position = position))
-    }
+    fun seedDeck(
+        name: String,
+        position: Double = 0.0,
+    ): Long =
+        sync {
+            repository.upsertDeckImpl(Deck(name = name, position = position))
+        }
 
     fun seedBasicCard(
         deckId: Long,
@@ -108,34 +114,37 @@ internal class FlashcardsTestHarness {
         state: Int = CardState.NEW,
         dueDate: Long = 0L,
         suspended: Int = 0,
-    ): Pair<Long, Long> = sync {
-        val repo = repository
-        FlashcardsViewModelHelper.ensureBuiltInNoteTypes(repo)
-        val noteId = repo.upsertNoteImpl(
-            Note(
-                noteTypeId = FlashcardsViewModel.BASIC_NOTE_TYPE_ID,
-                deckId = deckId,
-                guid = guid,
-                flds = "$front$FIELD_SEPARATOR$back",
-                sortField = front,
-                tags = tags,
-                mod = FIXED_MOD_SECONDS,
-                position = position,
-            ),
-        )
-        val cardId = repo.upsertCardImpl(
-            Card(
-                noteId = noteId,
-                templateOrd = 0,
-                deckId = deckId,
-                state = state,
-                dueDate = dueDate,
-                suspended = suspended,
-                position = position,
-            ),
-        )
-        noteId to cardId
-    }
+    ): Pair<Long, Long> =
+        sync {
+            val repo = repository
+            FlashcardsViewModelHelper.ensureBuiltInNoteTypes(repo)
+            val noteId =
+                repo.upsertNoteImpl(
+                    Note(
+                        noteTypeId = FlashcardsViewModel.BASIC_NOTE_TYPE_ID,
+                        deckId = deckId,
+                        guid = guid,
+                        flds = "$front$FIELD_SEPARATOR$back",
+                        sortField = front,
+                        tags = tags,
+                        mod = FIXED_MOD_SECONDS,
+                        position = position,
+                    ),
+                )
+            val cardId =
+                repo.upsertCardImpl(
+                    Card(
+                        noteId = noteId,
+                        templateOrd = 0,
+                        deckId = deckId,
+                        state = state,
+                        dueDate = dueDate,
+                        suspended = suspended,
+                        position = position,
+                    ),
+                )
+            noteId to cardId
+        }
 
     fun launchApp() {
         grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
@@ -153,50 +162,161 @@ internal class FlashcardsTestHarness {
         )
     }
 
-    fun waitText(text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    fun waitSelector(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val uiAutomation = instrumentation.uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            val found =
+                try {
+                    device.findObject(selector)
+                } catch (_: StaleObjectException) {
+                    null
+                }
+            if (found != null) return found
+            SystemClock.sleep(POLL_MS)
+        }
+        uiAutomation.clearCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    fun waitText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitSelector(By.text(text), timeoutMs)
         assertNotNull("expected text '$text' never appeared", obj)
         return obj!!
     }
 
-    fun waitTextContains(substring: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+    fun waitTextContains(
+        substring: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = waitSelector(By.textContains(substring), timeoutMs)
         assertNotNull("expected text containing '$substring' never appeared", obj)
         return obj!!
     }
 
-    fun waitDesc(description: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(description)), timeoutMs)
+    fun waitDesc(
+        description: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val selector = if (description == "Back") By.pkg(packageName).desc(description) else By.desc(description)
+        val obj = waitSelector(selector, timeoutMs)
         assertNotNull("expected control with contentDescription '$description' never appeared", obj)
         return obj!!
     }
 
-    fun waitGoneText(text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): Boolean =
-        pollUntil(timeoutMs) { device.findObject(By.text(text)) == null }
+    /**
+     * Finds a clickable control carrying [description] (either directly or on a descendant icon),
+     * skipping non-clickable decorative icons (e.g. EmptyState's IconAdd) that share the same desc.
+     */
+    fun waitClickableDesc(
+        description: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        var target: UiObject2? = null
+        val found =
+            pollUntil(timeoutMs) {
+                val base = if (description == "Back") By.pkg(packageName).desc(description) else By.desc(description)
+                val direct =
+                    device.findObjects(base).firstOrNull { node ->
+                        var cur: UiObject2? = node
+                        var clickable: UiObject2? = null
+                        repeat(4) {
+                            val c = cur ?: return@repeat
+                            if (c.isClickable) {
+                                clickable = c
+                                return@repeat
+                            }
+                            cur = c.parent
+                        }
+                        clickable != null
+                    }
+                target =
+                    direct?.let { node ->
+                        var cur: UiObject2? = node
+                        var clickable: UiObject2? = null
+                        repeat(4) {
+                            val c = cur ?: return@repeat
+                            if (c.isClickable) {
+                                clickable = c
+                                return@repeat
+                            }
+                            cur = c.parent
+                        }
+                        clickable
+                    }
+                target != null
+            }
+        assertTrue("expected clickable control with contentDescription '$description' never appeared", found)
+        return target!!
+    }
+
+    /**
+     * Checks enabled state on the control's clickable ancestor container (or [node] itself),
+     * since Material3 Button/TextButton/IconButton puts `enabled=false` on the clickable wrapper.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        var cur = node ?: return false
+        repeat(6) {
+            if (!cur.isEnabled) return false
+            if (cur.isClickable) return true
+            cur = cur.parent ?: return cur.isEnabled
+        }
+        return true
+    }
+
+    fun waitGoneText(
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): Boolean = pollUntil(timeoutMs) { device.findObject(By.text(text)) == null }
 
     /**
      * Clicks a dialog action button by [label], avoiding non-clickable dialog titles
      * that share the same text (e.g., ConfirmDialog's "Delete" or "Reset scheduling").
      */
-    fun clickDialogButton(label: String, timeoutMs: Long = CONTENT_TIMEOUT_MS) {
+    fun clickDialogButton(
+        label: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ) {
         var target: UiObject2? = null
-        val found = pollUntil(timeoutMs) {
-            target = device.findObject(By.text(label).clickable(true))
-                ?: device.findObject(By.clickable(true).hasDescendant(By.text(label)))
-                ?: device.findObjects(By.text(label)).lastOrNull()
-            target != null
-        }
-        assertTrue("dialog button '$label' never appeared", found)
+        val found =
+            pollUntil(timeoutMs) {
+                val candidate =
+                    device.findObject(By.text(label).clickable(true))
+                        ?: device.findObject(By.clickable(true).hasDescendant(By.text(label)))
+                        ?: device.findObjects(By.text(label)).lastOrNull()
+                if (candidate != null && isControlEnabled(candidate)) {
+                    target = candidate
+                    true
+                } else {
+                    false
+                }
+            }
+        assertTrue("enabled dialog button '$label' never appeared", found)
         target!!.click()
     }
 
     /** Long-presses [target] reliably using UiObject2.longClick(). */
     fun longPress(target: UiObject2) {
+        device.waitForIdle(300L)
         target.longClick()
     }
 
     /** Scrolls vertically down until an element with exact [text] is visible. */
-    fun scrollToText(text: String, maxSwipes: Int = 6): UiObject2 {
+    fun scrollToText(
+        text: String,
+        maxSwipes: Int = 6,
+    ): UiObject2 {
         device.wait(Until.findObject(By.text(text)), SHORT_TIMEOUT_MS)?.let { return it }
         val cx = device.displayWidth / 2
         val startY = (device.displayHeight * 3) / 4
@@ -222,13 +342,29 @@ internal class FlashcardsTestHarness {
         }
     }
 
-    fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
+        val uiAutomation = instrumentation.uiAutomation
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return true
+            uiAutomation.clearCache()
+            val met =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (met) return true
             SystemClock.sleep(POLL_MS)
         }
-        return condition()
+        uiAutomation.clearCache()
+        return try {
+            condition()
+        } catch (_: StaleObjectException) {
+            false
+        }
     }
 
     fun <T> sync(block: suspend () -> T): T {
@@ -255,11 +391,12 @@ internal class FlashcardsTestHarness {
         packageManager: PackageManager,
         pkg: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $pkg $permission").close()
@@ -293,13 +430,15 @@ internal class FlashcardsTestHarness {
         const val STATS_TAB = "Stats"
         const val SETTINGS_TAB = "Settings"
         const val FIXED_MOD_SECONDS = 1_700_000_000L
+
         /** Fixed future timestamp (2100-01-01T00:00:00Z) so reviewed fixture cards stay non-due. */
         const val FUTURE_DUE_MS = 4_102_444_800_000L
         private const val DEFAULT_REMINDER_MINUTES = 20L * 60L
 
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
+        private val SPECIAL_ACCESS_COMMANDS =
+            arrayOf(
+                "appops set %s SCHEDULE_EXACT_ALARM allow",
+                "appops set %s USE_FULL_SCREEN_INTENT allow",
+            )
     }
 }

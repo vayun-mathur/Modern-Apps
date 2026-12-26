@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsGradePersistTest {
-
     private val harness = FlashcardsTestHarness()
 
     @Test
@@ -29,10 +28,11 @@ class FlashcardsGradePersistTest {
         // Create deck + one fresh (due) card.
         harness.waitDesc("Add").click()
         harness.waitText("New deck")
-        val nameFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val nameFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("deck name field never appeared", nameFields)
         nameFields!![0].click()
         nameFields[0].setText(DECK_NAME)
@@ -40,12 +40,13 @@ class FlashcardsGradePersistTest {
         harness.waitText(DECK_NAME).click()
 
         harness.waitText("No cards yet")
-        harness.waitDesc("Add").click()
+        harness.waitClickableDesc("Add").click()
         harness.waitText("New card")
-        val cardFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val cardFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("card fields never appeared", cardFields)
         assertTrue("card editor missing front/back fields", cardFields!!.size > 1)
         cardFields[0].click()
@@ -59,7 +60,7 @@ class FlashcardsGradePersistTest {
         harness.waitText("Study").click()
         harness.waitText(FRONT_TEXT)
         harness.waitText("Show answer").click()
-        harness.waitText(BACK_TEXT)
+        harness.waitTextContains(BACK_TEXT)
         harness.waitText("Good").click()
         harness.waitText("All caught up!")
 

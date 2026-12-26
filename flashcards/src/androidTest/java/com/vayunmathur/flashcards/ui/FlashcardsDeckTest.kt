@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsDeckTest {
-
     private val harness = FlashcardsTestHarness()
 
     @Test
@@ -31,18 +30,23 @@ class FlashcardsDeckTest {
         // Open New deck dialog: Add is disabled while name is blank.
         harness.waitDesc("Add").click()
         harness.waitText("New deck")
-        val disabledAdd = harness.device.wait(
-            Until.findObject(By.text("Add")),
-            FlashcardsTestHarness.SHORT_TIMEOUT_MS,
-        )
+        val disabledAdd =
+            harness.waitSelector(
+                By.text("Add"),
+                FlashcardsTestHarness.SHORT_TIMEOUT_MS,
+            )
         assertNotNull("Add confirm button never appeared", disabledAdd)
-        assertFalse("Add button should be disabled when deck name is blank", disabledAdd!!.isEnabled)
+        assertFalse(
+            "Add button should be disabled when deck name is blank",
+            harness.isControlEnabled(disabledAdd),
+        )
 
         // Type a name, then tap Cancel: dialog dismisses and no deck is created.
-        val cancelFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val cancelFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("deck name field never appeared", cancelFields)
         cancelFields!![0].click()
         cancelFields[0].setText(CANCELED_DECK_NAME)
@@ -57,10 +61,11 @@ class FlashcardsDeckTest {
         // Re-open New deck dialog, type name, and Confirm.
         harness.waitDesc("Add").click()
         harness.waitText("New deck")
-        val confirmFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val confirmFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("deck name field never appeared on reopen", confirmFields)
         confirmFields!![0].click()
         confirmFields[0].setText(DECK_NAME)
@@ -126,9 +131,10 @@ class FlashcardsDeckTest {
         assertTrue(
             "Undo did not restore deck and card in repository",
             harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
-                val restored = harness.sync {
-                    harness.repository.getAllDecksImpl().firstOrNull { it.name == SEEDED_BIO_DECK }
-                }
+                val restored =
+                    harness.sync {
+                        harness.repository.getAllDecksImpl().firstOrNull { it.name == SEEDED_BIO_DECK }
+                    }
                 restored != null && harness.sync { harness.repository.getNotesByDeckImpl(restored.id) }.size == 1
             },
         )

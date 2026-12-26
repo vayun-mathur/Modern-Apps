@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsCardCrudSearchTest {
-
     private val harness = FlashcardsTestHarness()
 
     @Test
@@ -38,13 +37,14 @@ class FlashcardsCardCrudSearchTest {
         harness.waitText("Tap + to add or import cards")
 
         // Add card with front, back, and tag.
-        harness.waitDesc("Add").click()
+        harness.waitClickableDesc("Add").click()
         harness.waitText("New card")
         harness.waitText("Basic")
-        val createFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val createFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("card editor fields never appeared", createFields)
         assertTrue("expected front, back, and tags fields", createFields!!.size >= 3)
         createFields[0].click()
@@ -64,10 +64,11 @@ class FlashcardsCardCrudSearchTest {
         harness.waitText("Hola").click()
         harness.waitText("Edit card")
         harness.waitText("Hola")
-        val editFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val editFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("edit fields never appeared", editFields)
         assertTrue("expected front, back, and tags fields on edit", editFields!!.size >= 3)
         editFields[0].click()
@@ -167,10 +168,11 @@ class FlashcardsCardCrudSearchTest {
         harness.waitText("Gravity")
 
         // Search matching one card.
-        val searchField = harness.device.wait(
-            Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val searchField =
+            harness.device.wait(
+                Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("note list search bar never appeared", searchField)
         searchField!!.click()
         searchField.setText("Gravity")
@@ -178,10 +180,11 @@ class FlashcardsCardCrudSearchTest {
         assertTrue("non-matching card stayed visible during search", harness.waitGoneText("Photosynthesis"))
 
         // Search matching zero cards -> "No matching cards".
-        val activeSearch = harness.device.wait(
-            Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val activeSearch =
+            harness.device.wait(
+                Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("search field missing while active", activeSearch)
         activeSearch!!.setText("NoSuchFlashcardTerm")
         harness.waitText("No matching cards")
@@ -207,15 +210,16 @@ class FlashcardsCardCrudSearchTest {
         harness.resetAppState()
         val sourceDeckId = harness.seedDeck(SOURCE_DECK, position = 0.0)
         val targetDeckId = harness.seedDeck(TARGET_DECK, position = 1.0)
-        val (_, card1Id) = harness.seedBasicCard(
-            deckId = sourceDeckId,
-            front = "Bulk Card One",
-            back = "Bulk Answer One",
-            guid = "0000000000000311",
-            position = 1.0,
-            state = CardState.REVIEW,
-            dueDate = FlashcardsTestHarness.FUTURE_DUE_MS,
-        )
+        val (_, card1Id) =
+            harness.seedBasicCard(
+                deckId = sourceDeckId,
+                front = "Bulk Card One",
+                back = "Bulk Answer One",
+                guid = "0000000000000311",
+                position = 1.0,
+                state = CardState.REVIEW,
+                dueDate = FlashcardsTestHarness.FUTURE_DUE_MS,
+            )
         harness.seedBasicCard(
             deckId = sourceDeckId,
             front = "Bulk Card Two",
@@ -255,10 +259,11 @@ class FlashcardsCardCrudSearchTest {
         harness.waitText("1 selected")
         harness.waitDesc("More").click()
         harness.waitText("Add tag").click()
-        val addTagField = harness.device.wait(
-            Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val addTagField =
+            harness.device.wait(
+                Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("tag input field never appeared", addTagField)
         addTagField!!.click()
         addTagField.setText("exam")
@@ -270,10 +275,11 @@ class FlashcardsCardCrudSearchTest {
         harness.waitText("1 selected")
         harness.waitDesc("More").click()
         harness.waitText("Remove tag").click()
-        val removeTagField = harness.device.wait(
-            Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val removeTagField =
+            harness.device.wait(
+                Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("remove-tag input field never appeared", removeTagField)
         removeTagField!!.click()
         removeTagField.setText("exam")
@@ -293,7 +299,12 @@ class FlashcardsCardCrudSearchTest {
         )
         assertEquals(
             CardState.REVIEW,
-            harness.sync { harness.repository.getCardsByDeckImpl(sourceDeckId).first { it.id == card1Id }.state },
+            harness.sync {
+                harness.repository
+                    .getCardsByDeckImpl(sourceDeckId)
+                    .first { it.id == card1Id }
+                    .state
+            },
         )
 
         harness.longPress(harness.waitText("Bulk Card One"))
@@ -305,9 +316,10 @@ class FlashcardsCardCrudSearchTest {
         assertTrue(
             "Reset scheduling did not reset card to NEW and clear logs",
             harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
-                val card = harness.sync {
-                    harness.repository.getCardsByDeckImpl(sourceDeckId).first { it.id == card1Id }
-                }
+                val card =
+                    harness.sync {
+                        harness.repository.getCardsByDeckImpl(sourceDeckId).first { it.id == card1Id }
+                    }
                 val logs = harness.sync { harness.repository.getReviewLogsByDeckOrderedImpl(sourceDeckId) }
                 card.state == CardState.NEW && logs.isEmpty()
             },
@@ -344,7 +356,8 @@ class FlashcardsCardCrudSearchTest {
         assertTrue(
             "moved card did not arrive in Target Deck",
             harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
-                harness.sync { harness.repository.getNotesByDeckImpl(targetDeckId) }
+                harness
+                    .sync { harness.repository.getNotesByDeckImpl(targetDeckId) }
                     .any { it.sortField == "Bulk Card One" }
             },
         )

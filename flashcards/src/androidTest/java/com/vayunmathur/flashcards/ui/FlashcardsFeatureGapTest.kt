@@ -15,12 +15,12 @@ import com.vayunmathur.flashcards.data.getCardsByDeckImpl
 import com.vayunmathur.flashcards.data.getNotesByDeckImpl
 import com.vayunmathur.flashcards.data.getReviewLogsByDeckOrderedImpl
 import com.vayunmathur.flashcards.platform.FlashcardsViewModel
-import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Feature journeys for Flashcards:
@@ -33,7 +33,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsFeatureGapTest {
-
     private val harness = FlashcardsTestHarness()
 
     @Test
@@ -138,7 +137,7 @@ class FlashcardsFeatureGapTest {
 
         harness.waitText("Cram Front")
         harness.waitText("Show answer").click()
-        harness.waitText("Cram Back")
+        harness.waitTextContains("Cram Back")
         harness.waitText("Good").click()
         harness.waitText("All caught up!")
 
@@ -229,9 +228,10 @@ class FlashcardsFeatureGapTest {
         harness.waitText(EXPORT_DECK).click()
         harness.waitText("Alpha Front")
         harness.waitText("Beta Front")
-        val importedDeck = harness.sync {
-            harness.repository.getAllDecksImpl().first { it.name == EXPORT_DECK }
-        }
+        val importedDeck =
+            harness.sync {
+                harness.repository.getAllDecksImpl().first { it.name == EXPORT_DECK }
+            }
         assertEquals(2, harness.sync { harness.repository.getNotesByDeckImpl(importedDeck.id) }.size)
 
         // Export full collection from Settings -> Data -> Export collection.
@@ -272,10 +272,11 @@ class FlashcardsFeatureGapTest {
         // Create a custom note type via FAB.
         harness.waitDesc("Add").click()
         harness.waitText("New note type")
-        val createFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val createFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("note type editor name field missing", createFields)
         createFields!![0].click()
         createFields[0].setText(CUSTOM_NOTE_TYPE)
@@ -286,10 +287,11 @@ class FlashcardsFeatureGapTest {
         harness.waitText(CUSTOM_NOTE_TYPE).click()
         harness.waitText("Edit note type")
         harness.waitText(CUSTOM_NOTE_TYPE)
-        val editFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val editFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("note type rename field missing", editFields)
         editFields!![0].click()
         editFields[0].setText(RENAMED_NOTE_TYPE)
@@ -313,7 +315,8 @@ class FlashcardsFeatureGapTest {
         assertTrue(
             "deleted note type remained in repository",
             harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
-                harness.sync { harness.repository.getAllNoteTypesImpl() }
+                harness
+                    .sync { harness.repository.getAllNoteTypesImpl() }
                     .none { it.name == RENAMED_NOTE_TYPE }
             },
         )
@@ -385,10 +388,11 @@ class FlashcardsFeatureGapTest {
         assertTrue("Preset dialog did not dismiss on Cancel", harness.waitGoneText("Preset name"))
 
         harness.scrollToText("Save preset").click()
-        val presetField = harness.device.wait(
-            Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val presetField =
+            harness.device.wait(
+                Until.findObject(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("preset name field never appeared", presetField)
         presetField!!.click()
         presetField.setText(PRESET_NAME)

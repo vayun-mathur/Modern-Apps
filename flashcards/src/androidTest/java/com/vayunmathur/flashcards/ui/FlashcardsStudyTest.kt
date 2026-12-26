@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FlashcardsStudyTest {
-
     private val harness = FlashcardsTestHarness()
 
     @Test
@@ -31,10 +30,11 @@ class FlashcardsStudyTest {
         // Create deck through FAB dialog.
         harness.waitDesc("Add").click()
         harness.waitText("New deck")
-        val nameFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val nameFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("deck name field never appeared", nameFields)
         nameFields!![0].click()
         nameFields[0].setText(DECK_NAME)
@@ -44,12 +44,13 @@ class FlashcardsStudyTest {
         // Empty deck marker, then add a card.
         harness.waitText("No cards yet")
         harness.waitText("Tap + to add or import cards")
-        harness.waitDesc("Add").click()
+        harness.waitClickableDesc("Add").click()
         harness.waitText("New card")
-        val cardFields = harness.device.wait(
-            Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
-            FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
-        )
+        val cardFields =
+            harness.device.wait(
+                Until.findObjects(By.clazz(FlashcardsTestHarness.EDIT_TEXT_CLASS)),
+                FlashcardsTestHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("card fields never appeared", cardFields)
         assertTrue("card editor has no front and back fields", cardFields!!.size > 1)
         cardFields[0].click()
@@ -63,7 +64,7 @@ class FlashcardsStudyTest {
         harness.waitText("Study").click()
         harness.waitText(FRONT_TEXT)
         harness.waitText("Show answer").click()
-        harness.waitText(BACK_TEXT)
+        harness.waitTextContains(BACK_TEXT)
         harness.waitText("Again")
         harness.waitText("Hard")
         harness.waitText("Good")
@@ -80,27 +81,30 @@ class FlashcardsStudyTest {
     fun seededStudy_allFourGrades_tapToFlip_undoSuspendAndCompletion() {
         harness.resetAppState()
         val deckId = harness.seedDeck(REVIEW_DECK_NAME)
-        val (_, card1Id) = harness.seedBasicCard(
-            deckId = deckId,
-            front = "Capital of France",
-            back = "Paris",
-            guid = "0000000000000201",
-            position = 1.0,
-        )
-        val (_, card2Id) = harness.seedBasicCard(
-            deckId = deckId,
-            front = "Capital of Japan",
-            back = "Tokyo",
-            guid = "0000000000000202",
-            position = 2.0,
-        )
-        val (_, card3Id) = harness.seedBasicCard(
-            deckId = deckId,
-            front = "Capital of Peru",
-            back = "Lima",
-            guid = "0000000000000203",
-            position = 3.0,
-        )
+        val (_, card1Id) =
+            harness.seedBasicCard(
+                deckId = deckId,
+                front = "Capital of France",
+                back = "Paris",
+                guid = "0000000000000201",
+                position = 1.0,
+            )
+        val (_, card2Id) =
+            harness.seedBasicCard(
+                deckId = deckId,
+                front = "Capital of Japan",
+                back = "Tokyo",
+                guid = "0000000000000202",
+                position = 2.0,
+            )
+        val (_, card3Id) =
+            harness.seedBasicCard(
+                deckId = deckId,
+                front = "Capital of Peru",
+                back = "Lima",
+                guid = "0000000000000203",
+                position = 3.0,
+            )
         harness.launchApp()
 
         // Launch review directly from the deck row's Play button.
@@ -109,7 +113,7 @@ class FlashcardsStudyTest {
 
         // Card 1: tap card face itself to reveal answer, then grade Again (re-queues in session).
         harness.waitText("Capital of France").click()
-        harness.waitText("Paris")
+        harness.waitTextContains("Paris")
         harness.waitText("Again").click()
 
         // Advances to Card 2; tap Undo to revert the Again grade and bring Card 1 back.
@@ -119,13 +123,13 @@ class FlashcardsStudyTest {
 
         // Card 1: reveal via Show answer and grade Hard (new card Hard -> learning, re-queues).
         harness.waitText("Show answer").click()
-        harness.waitText("Paris")
+        harness.waitTextContains("Paris")
         harness.waitText("Hard").click()
 
         // Card 2: reveal and grade Easy (graduates to REVIEW immediately).
         harness.waitText("Capital of Japan")
         harness.waitText("Show answer").click()
-        harness.waitText("Tokyo")
+        harness.waitTextContains("Tokyo")
         harness.waitText("Easy").click()
 
         // Card 3: suspend mid-session via Hide icon (removed from queue and marked suspended).
@@ -135,7 +139,7 @@ class FlashcardsStudyTest {
         // Card 1 resurfaces from Hard learning step: reveal and grade Good to graduate & finish.
         harness.waitText("Capital of France")
         harness.waitText("Show answer").click()
-        harness.waitText("Paris")
+        harness.waitTextContains("Paris")
         harness.waitText("Good").click()
 
         // Completion state.
@@ -146,8 +150,10 @@ class FlashcardsStudyTest {
         assertTrue(
             "expected Card 1 & 2 graduated to REVIEW and Card 3 suspended",
             harness.pollUntil(FlashcardsTestHarness.CONTENT_TIMEOUT_MS) {
-                val cards = harness.sync { harness.repository.getCardsByDeckImpl(deckId) }
-                    .associateBy { it.id }
+                val cards =
+                    harness
+                        .sync { harness.repository.getCardsByDeckImpl(deckId) }
+                        .associateBy { it.id }
                 cards[card1Id]?.state == CardState.REVIEW &&
                     cards[card2Id]?.state == CardState.REVIEW &&
                     cards[card3Id]?.isSuspended == true
