@@ -33,7 +33,7 @@ class ComprehensiveEffectE2eTest {
         ShopE2eHarness.waitText(device, ShopE2eFixtures.SEARCH_INITIAL_TITLE)
         ShopE2eHarness.submitSearch(device, ShopE2eFixtures.SEARCH_TERM)
         ShopE2eHarness.waitText(device, ShopE2eFixtures.SEEDED_PRODUCT_TITLE)
-        ShopE2eHarness.waitText(device, ShopE2eFixtures.SEEDED_PRICE)
+        ShopE2eHarness.waitText(device, ShopE2eFixtures.SEEDED_PRICE_FROM)
         ShopE2eHarness.waitText(device, ShopE2eFixtures.STORE_TRAIL)
         ShopE2eHarness.assertForeground(device)
     }

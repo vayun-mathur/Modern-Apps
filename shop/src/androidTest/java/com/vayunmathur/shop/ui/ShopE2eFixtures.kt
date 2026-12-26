@@ -89,6 +89,7 @@ internal object ShopE2eFixtures {
     const val STORE_KITCHEN = "Kitchen Goods"
     const val STORE_KITCHEN_DOMAIN = "kitchen.example.com"
     const val SEEDED_PRICE = "$50.00"
+    const val SEEDED_PRICE_FROM = "From $50.00"
     const val CART_LINE_QTY_TWO = "$50.00 × 2"
     const val CART_LINE_QTY_FOUR = "$50.00 × 4"
     const val CART_SUBTOTAL_TWO = "$100.00"

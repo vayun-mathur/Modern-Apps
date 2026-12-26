@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
@@ -207,12 +208,24 @@ internal object ShopE2eHarness {
         return launch(device)
     }
 
+    private fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
     fun waitText(
         device: UiDevice,
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.text(text))?.let { return it }
+            Thread.sleep(200)
+        }
+        val obj = device.wait(Until.findObject(By.text(text)), 500)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -222,7 +235,13 @@ internal object ShopE2eHarness {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.textContains(substring))?.let { return it }
+            Thread.sleep(200)
+        }
+        val obj = device.wait(Until.findObject(By.textContains(substring)), 500)
         assertNotNull("never appeared containing: $substring", obj)
         return obj!!
     }
@@ -232,7 +251,13 @@ internal object ShopE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(By.desc(desc))?.let { return it }
+            Thread.sleep(200)
+        }
+        val obj = device.wait(Until.findObject(By.desc(desc)), 500)
         assertNotNull("contentDescription never appeared: $desc", obj)
         return obj!!
     }
@@ -244,6 +269,7 @@ internal object ShopE2eHarness {
     ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.text(text)) == null) return
             Thread.sleep(200)
         }
@@ -257,6 +283,7 @@ internal object ShopE2eHarness {
     ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (device.findObject(By.desc(desc)) == null) return
             Thread.sleep(200)
         }
@@ -379,6 +406,7 @@ internal object ShopE2eHarness {
     ) {
         val deadline = System.currentTimeMillis() + TIMEOUT_MS
         while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
             val button =
                 device.findObject(By.clickable(true).enabled(true).hasDescendant(By.text(text)))
                     ?: device.findObject(By.text(text))?.takeIf { it.isEnabled }
@@ -398,6 +426,7 @@ internal object ShopE2eHarness {
         text: String,
     ) {
         val obj = scrollDownToText(device, text)
+        clearAccessibilityCache()
         val clickable = device.findObject(By.clickable(true).hasDescendant(By.text(text))) ?: obj
         assertFalse("expected '$text' button to be disabled", clickable.isEnabled)
     }
@@ -409,6 +438,7 @@ internal object ShopE2eHarness {
     ) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
+            clearAccessibilityCache()
             val obj =
                 device.findObject(By.clickable(true).hasDescendant(By.text(text)))
                     ?: device.findObject(By.text(text))
