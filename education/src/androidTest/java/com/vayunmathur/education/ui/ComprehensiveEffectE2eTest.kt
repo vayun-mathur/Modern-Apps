@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveEffectE2eTest {
-
     @Test
     fun catalogSubjectsAndCourseToLesson_showsAllBundledContent() {
         val device = EducationE2eHarness.launchClean()

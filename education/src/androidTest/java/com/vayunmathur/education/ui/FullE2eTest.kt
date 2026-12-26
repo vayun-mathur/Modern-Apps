@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Test
     fun launch_grantsPermissions_showsLearnCatalog() {
         val device = EducationE2eHarness.launchClean()

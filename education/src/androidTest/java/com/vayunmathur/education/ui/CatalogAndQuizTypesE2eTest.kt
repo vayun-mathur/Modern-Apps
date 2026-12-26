@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class CatalogAndQuizTypesE2eTest {
-
     @Test
     fun quiz_hintsWrongAnswersAndZeroStarResults_keepGoingReturnsToLesson() {
         val device = EducationE2eHarness.launchClean()
@@ -31,7 +30,7 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.waitText(device, QUESTION_ONE_OF_THREE)
         assertFalse(
             "Check should start disabled before an answer is selected",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         EducationE2eHarness.clickText(device, SHOW_HINT_BUTTON)
         EducationE2eHarness.waitTextContains(device, READING_HINT_TEXT)
@@ -43,7 +42,7 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.clickText(device, READING_Q1_WRONG)
         assertTrue(
             "Check should enable after picking a choice",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         EducationE2eHarness.clickText(device, CHECK_BUTTON)
         EducationE2eHarness.waitTextContains(device, NOT_QUITE_FEEDBACK)
@@ -88,7 +87,7 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.waitText(device, QUESTION_THREE_BY_FOUR)
         assertFalse(
             "Check should start disabled for blank numeric input",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         EducationE2eHarness.enterSingleEditText(device, ANSWER_TWELVE)
         EducationE2eHarness.clickText(device, CHECK_BUTTON)
@@ -99,18 +98,18 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.waitText(device, QUESTION_MATCH_MULT)
         assertFalse(
             "Check should stay disabled until every matching pair is chosen",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         pickNextMatch(device, MATCH_OPT_SIX)
         assertFalse(
             "Check should stay disabled with unmatched rows remaining",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         pickNextMatch(device, MATCH_OPT_SIXTEEN)
         pickNextMatch(device, MATCH_OPT_TEN)
         assertTrue(
             "Check should enable once all matching rows are selected",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         EducationE2eHarness.clickText(device, CHECK_BUTTON)
         EducationE2eHarness.waitTextContains(device, CORRECT_FEEDBACK)
@@ -143,12 +142,12 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.clickText(device, CELL_CHOICE_WRONG)
         assertTrue(
             "Check should enable after checking one option",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
         EducationE2eHarness.clickText(device, CELL_CHOICE_WRONG)
         assertFalse(
             "Check should disable again after unchecking the only option",
-            EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
         )
 
         // Select all three true cell-theory tenets.
@@ -207,12 +206,12 @@ class CatalogAndQuizTypesE2eTest {
         for ((idx, glyph) in listOf("1", "2", "3").withIndex()) {
             assertFalse(
                 "Check should start disabled before tracing $glyph",
-                EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+                EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
             )
             EducationE2eHarness.traceGlyph(device, "Trace $glyph")
             assertTrue(
                 "Check should enable after tracing $glyph",
-                EducationE2eHarness.waitText(device, CHECK_BUTTON).isEnabled,
+                EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, CHECK_BUTTON)),
             )
             EducationE2eHarness.clickText(device, CHECK_BUTTON)
             EducationE2eHarness.waitTextContains(device, CORRECT_FEEDBACK)
@@ -250,7 +249,10 @@ class CatalogAndQuizTypesE2eTest {
         assertEquals(EducationE2eHarness.packageName(), device.currentPackageName)
     }
 
-    private fun pickNextMatch(device: UiDevice, optionText: String) {
+    private fun pickNextMatch(
+        device: UiDevice,
+        optionText: String,
+    ) {
         EducationE2eHarness.scrollUntilVisible(device, CHOOSE_LABEL)
         val buttons = device.findObjects(By.text(CHOOSE_LABEL))
         assertTrue("expected an unselected '$CHOOSE_LABEL' button", buttons.isNotEmpty())
@@ -260,16 +262,20 @@ class CatalogAndQuizTypesE2eTest {
         EducationE2eHarness.clickText(device, optionText)
     }
 
-    private fun sortOrderingItems(device: UiDevice, desiredOrder: List<String>) {
+    private fun sortOrderingItems(
+        device: UiDevice,
+        desiredOrder: List<String>,
+    ) {
         for (targetIdx in desiredOrder.indices) {
             val target = desiredOrder[targetIdx]
             val laterItems = desiredOrder.drop(targetIdx + 1)
             repeat(desiredOrder.size) {
                 val targetY = EducationE2eHarness.waitText(device, target).visibleBounds.centerY()
-                val anyLaterAbove = laterItems.any { later ->
-                    val laterObj = device.findObject(By.text(later))
-                    laterObj != null && laterObj.visibleBounds.centerY() < targetY
-                }
+                val anyLaterAbove =
+                    laterItems.any { later ->
+                        val laterObj = device.findObject(By.text(later))
+                        laterObj != null && laterObj.visibleBounds.centerY() < targetY
+                    }
                 if (!anyLaterAbove) return@repeat
                 EducationE2eHarness.clickDescContains(device, "Move $target up")
             }

@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class ParentSettingsAndBandsE2eTest {
-
     @Test
     fun parentSettings_nameGoalGradeAndBandOverride_switchShellsAndPersistAcrossRelaunch() {
         val device = EducationE2eHarness.launchClean()
@@ -30,7 +29,7 @@ class ParentSettingsAndBandsE2eTest {
         EducationE2eHarness.waitText(device, DAILY_GOAL_1)
         assertFalse(
             "Decrease daily goal should be disabled at goal = 1",
-            EducationE2eHarness.waitDesc(device, DECREASE_GOAL_DESC).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitDesc(device, DECREASE_GOAL_DESC)),
         )
         EducationE2eHarness.scrollUntilVisible(device, ZERO_SKILLS_WITH_STARS)
         EducationE2eHarness.waitText(device, ZERO_SKILLS_WITH_STARS)
@@ -43,7 +42,7 @@ class ParentSettingsAndBandsE2eTest {
         EducationE2eHarness.waitText(device, DAILY_GOAL_2)
         assertTrue(
             "Decrease daily goal should enable when goal > 1",
-            EducationE2eHarness.waitDesc(device, DECREASE_GOAL_DESC).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitDesc(device, DECREASE_GOAL_DESC)),
         )
         EducationE2eHarness.clickDesc(device, INCREASE_GOAL_DESC)
         EducationE2eHarness.waitText(device, DAILY_GOAL_3)

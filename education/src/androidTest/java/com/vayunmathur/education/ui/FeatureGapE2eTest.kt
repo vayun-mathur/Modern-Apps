@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
-
     @Test
     fun videoPlayer_fromK2Lesson_showsPlayerChromeAndHandlesRetry() {
         val device = EducationE2eHarness.launchClean()
@@ -111,12 +110,12 @@ class FeatureGapE2eTest {
         EducationE2eHarness.enterEditTextNear(device, EducationE2eHarness.SAVE_LABEL, SHORT_PIN)
         assertFalse(
             "Save should stay disabled for a 3-digit PIN",
-            EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL)),
         )
         EducationE2eHarness.enterEditTextNear(device, EducationE2eHarness.SAVE_LABEL, CORRECT_PIN)
         assertTrue(
             "Save should enable for a 4-digit PIN",
-            EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, EducationE2eHarness.SAVE_LABEL)),
         )
         EducationE2eHarness.clickText(device, EducationE2eHarness.SAVE_LABEL)
         EducationE2eHarness.waitText(device, EducationE2eHarness.SAVED_LABEL)
@@ -140,7 +139,7 @@ class FeatureGapE2eTest {
         EducationE2eHarness.enterSingleEditText(device, SHORT_PIN)
         assertFalse(
             "Enter should stay disabled for a 3-digit PIN",
-            EducationE2eHarness.waitText(device, EducationE2eHarness.ENTER_LABEL).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, EducationE2eHarness.ENTER_LABEL)),
         )
 
         EducationE2eHarness.enterSingleEditText(device, WRONG_PIN)
@@ -190,7 +189,10 @@ class FeatureGapE2eTest {
         EducationE2eHarness.clickButtonInRow(device, DEADLINE_UNIT_TITLE, SET_DATE_LABEL)
         val initialOk = EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL)
         EducationE2eHarness.waitText(device, EducationE2eHarness.CANCEL_LABEL)
-        assertFalse("OK should start disabled when no date is selected", initialOk.isEnabled)
+        assertFalse(
+            "OK should start disabled when no date is selected",
+            EducationE2eHarness.isControlEnabled(initialOk),
+        )
         EducationE2eHarness.clickText(device, EducationE2eHarness.CANCEL_LABEL)
         EducationE2eHarness.waitText(device, EducationE2eHarness.PARENT_TITLE)
         assertNull(
@@ -202,7 +204,7 @@ class FeatureGapE2eTest {
         EducationE2eHarness.clickButtonInRow(device, DEADLINE_UNIT_TITLE, SET_DATE_LABEL)
         EducationE2eHarness.selectNextMonthDay15(device)
         val enabledOk = EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL)
-        assertTrue("OK should enable after selecting a date", enabledOk.isEnabled)
+        assertTrue("OK should enable after selecting a date", EducationE2eHarness.isControlEnabled(enabledOk))
         EducationE2eHarness.clickText(device, EducationE2eHarness.OK_LABEL)
 
         // Effect on ParentPage: row updates to "Due ...", button reads "Change", Delete appears.
@@ -228,7 +230,7 @@ class FeatureGapE2eTest {
         EducationE2eHarness.clickText(device, CHANGE_LABEL)
         assertTrue(
             "OK should already be enabled when editing an existing deadline",
-            EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL).isEnabled,
+            EducationE2eHarness.isControlEnabled(EducationE2eHarness.waitText(device, EducationE2eHarness.OK_LABEL)),
         )
         EducationE2eHarness.clickText(device, EducationE2eHarness.CANCEL_LABEL)
         EducationE2eHarness.waitText(device, CHANGE_LABEL)
@@ -257,6 +259,7 @@ class FeatureGapE2eTest {
     private fun waitForVideoChrome(device: UiDevice): Boolean {
         val deadlineNanos = System.nanoTime() + EducationE2eHarness.CONTENT_TIMEOUT_MS * 1_000_000L
         while (System.nanoTime() < deadlineNanos) {
+            EducationE2eHarness.clearA11yCache()
             if (device.findObject(By.desc(VIDEO_SEEK_DESC)) != null) return true
             if (device.findObject(By.text(RETRY_LABEL)) != null) return true
             device.waitForIdle(250L)

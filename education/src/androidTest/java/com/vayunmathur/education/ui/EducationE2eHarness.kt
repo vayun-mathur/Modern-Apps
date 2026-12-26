@@ -4,11 +4,13 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
 import com.vayunmathur.education.data.EducationRepository
 import com.vayunmathur.education.data.Learner
 import com.vayunmathur.education.data.SkillProgress
@@ -31,10 +33,10 @@ import kotlin.math.abs
  * isolated and order-independent within a single instrumentation process.
  */
 internal object EducationE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 20_000L
     const val SHORT_TIMEOUT_MS = 3_000L
     const val GATE_TIMEOUT_MS = 5_000L
+    const val POLL_INTERVAL_MS = 150L
     const val MAX_SCROLLS = 10
     const val SCROLL_STEPS = 20
 
@@ -61,14 +63,84 @@ internal object EducationE2eHarness {
     private const val SWITCH_TO_INPUT_MODE_DESC = "Switch to text input mode"
     private const val FALLBACK_FUTURE_DATE_INPUT = "06152030"
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     fun targetContext(): Context = InstrumentationRegistry.getInstrumentation().targetContext
 
     fun packageName(): String = targetContext().packageName
+
+    fun clearA11yCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        }
+    }
+
+    /**
+     * Material3 `Button`/`IconButton` puts `enabled=false` on the clickable or
+     * `android.widget.Button` container rather than the inner `TextView` or icon child.
+     */
+    fun isControlEnabled(node: UiObject2?): Boolean {
+        if (node == null) return false
+        var current: UiObject2? = node
+        while (current != null) {
+            if (!current.isEnabled) return false
+            if (current.isClickable) return true
+            current = current.parent
+        }
+        val buttonChild = node.findObject(By.clazz("android.widget.Button"))
+        if (buttonChild != null && !buttonChild.isEnabled) return false
+        return node.isEnabled
+    }
+
+    fun findFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearA11yCache()
+        return device.findObject(selector)
+    }
+
+    fun findObjectsFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): List<UiObject2> {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            val found = device.findObjects(selector)
+            if (found.isNotEmpty()) return found
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearA11yCache()
+        return device.findObjects(selector)
+    }
+
+    fun waitGoneFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearA11yCache()
+            if (device.findObject(selector) == null) return true
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearA11yCache()
+        return device.findObject(selector) == null
+    }
 
     /**
      * Resets the learner row, skill progress, deadlines, and badge DataStore
@@ -121,11 +193,11 @@ internal object EducationE2eHarness {
 
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            findFresh(device, By.text(PERMISSION_GATE_TITLE), GATE_TIMEOUT_MS),
         )
         assertNotNull(
             "home catalog ($expectedTitle) never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(expectedTitle)), CONTENT_TIMEOUT_MS),
+            findFresh(device, By.text(expectedTitle), CONTENT_TIMEOUT_MS),
         )
         return device
     }
@@ -135,11 +207,12 @@ internal object EducationE2eHarness {
         packageManager: PackageManager,
         packageName: String,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
+        val info =
+            try {
+                packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $packageName not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
             try {
                 uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
@@ -162,10 +235,11 @@ internal object EducationE2eHarness {
 
     /** Dismisses any transient achievement toast banner so it never obscures top-bar controls. */
     fun dismissAchievementBannerIfPresent(device: UiDevice) {
+        clearA11yCache()
         val banner = device.findObject(By.text(ACHIEVEMENT_BANNER_TITLE))
         if (banner != null) {
             banner.click()
-            device.wait(Until.gone(By.text(ACHIEVEMENT_BANNER_TITLE)), SHORT_TIMEOUT_MS)
+            waitGoneFresh(device, By.text(ACHIEVEMENT_BANNER_TITLE), SHORT_TIMEOUT_MS)
             device.waitForIdle()
         }
     }
@@ -180,9 +254,12 @@ internal object EducationE2eHarness {
         clickDesc(device, SETTINGS_DESC)
     }
 
-    fun openParentSettings(device: UiDevice, pin: String? = null) {
+    fun openParentSettings(
+        device: UiDevice,
+        pin: String? = null,
+    ) {
         openParentArea(device)
-        val gate = device.wait(Until.findObject(By.text(GATE_TITLE)), SHORT_TIMEOUT_MS)
+        val gate = findFresh(device, By.text(GATE_TITLE), SHORT_TIMEOUT_MS)
         if (gate != null) {
             assertNotNull("parent gate opened unexpectedly without a test PIN", pin)
             enterSingleEditText(device, pin!!)
@@ -196,26 +273,43 @@ internal object EducationE2eHarness {
         clickDesc(device, BACK_DESC)
     }
 
-    fun waitText(device: UiDevice, text: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    fun waitText(
+        device: UiDevice,
+        text: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = findFresh(device, By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
 
-    fun waitTextContains(device: UiDevice, snippet: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(snippet)), timeoutMs)
+    fun waitTextContains(
+        device: UiDevice,
+        snippet: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = findFresh(device, By.textContains(snippet), timeoutMs)
         assertNotNull("never appeared (contains): $snippet", obj)
         return obj!!
     }
 
-    fun waitDesc(device: UiDevice, desc: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    fun waitDesc(
+        device: UiDevice,
+        desc: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val selector = By.pkg(packageName()).desc(desc)
+        val obj = findFresh(device, selector, timeoutMs)
         assertNotNull("never appeared (desc): $desc", obj)
         return obj!!
     }
 
-    fun waitDescContains(device: UiDevice, snippet: String, timeoutMs: Long = CONTENT_TIMEOUT_MS): UiObject2 {
-        val obj = device.wait(Until.findObject(By.descContains(snippet)), timeoutMs)
+    fun waitDescContains(
+        device: UiDevice,
+        snippet: String,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2 {
+        val obj = findFresh(device, By.pkg(packageName()).descContains(snippet), timeoutMs)
         assertNotNull("never appeared (descContains): $snippet", obj)
         return obj!!
     }
@@ -236,101 +330,146 @@ internal object EducationE2eHarness {
         device.waitForIdle()
     }
 
-    fun scrollUntilVisible(device: UiDevice, text: String) {
-        if (device.findObject(By.text(text)) != null) return
+    fun scrollUntilVisible(
+        device: UiDevice,
+        text: String,
+    ) {
+        if (findFresh(device, By.text(text), SHORT_TIMEOUT_MS) != null) return
         repeat(MAX_SCROLLS) {
             swipeDown(device)
+            clearA11yCache()
             if (device.findObject(By.text(text)) != null) return
         }
         repeat(MAX_SCROLLS) {
             swipeUp(device)
+            clearA11yCache()
             if (device.findObject(By.text(text)) != null) return
         }
     }
 
-    fun scrollUntilVisibleContains(device: UiDevice, snippet: String) {
-        if (device.findObject(By.textContains(snippet)) != null) return
+    fun scrollUntilVisibleContains(
+        device: UiDevice,
+        snippet: String,
+    ) {
+        if (findFresh(device, By.textContains(snippet), SHORT_TIMEOUT_MS) != null) return
         repeat(MAX_SCROLLS) {
             swipeDown(device)
+            clearA11yCache()
             if (device.findObject(By.textContains(snippet)) != null) return
         }
         repeat(MAX_SCROLLS) {
             swipeUp(device)
+            clearA11yCache()
             if (device.findObject(By.textContains(snippet)) != null) return
         }
     }
 
-    fun scrollUntilDescVisible(device: UiDevice, desc: String) {
-        if (device.findObject(By.desc(desc)) != null) return
+    fun scrollUntilDescVisible(
+        device: UiDevice,
+        desc: String,
+    ) {
+        val sel = By.pkg(packageName()).desc(desc)
+        if (findFresh(device, sel, SHORT_TIMEOUT_MS) != null) return
         repeat(MAX_SCROLLS) {
             swipeDown(device)
-            if (device.findObject(By.desc(desc)) != null) return
+            clearA11yCache()
+            if (device.findObject(sel) != null) return
         }
         repeat(MAX_SCROLLS) {
             swipeUp(device)
-            if (device.findObject(By.desc(desc)) != null) return
+            clearA11yCache()
+            if (device.findObject(sel) != null) return
         }
     }
 
-    fun scrollUntilDescContainsVisible(device: UiDevice, snippet: String) {
-        if (device.findObject(By.descContains(snippet)) != null) return
+    fun scrollUntilDescContainsVisible(
+        device: UiDevice,
+        snippet: String,
+    ) {
+        val sel = By.pkg(packageName()).descContains(snippet)
+        if (findFresh(device, sel, SHORT_TIMEOUT_MS) != null) return
         repeat(MAX_SCROLLS) {
             swipeDown(device)
-            if (device.findObject(By.descContains(snippet)) != null) return
+            clearA11yCache()
+            if (device.findObject(sel) != null) return
         }
         repeat(MAX_SCROLLS) {
             swipeUp(device)
-            if (device.findObject(By.descContains(snippet)) != null) return
+            clearA11yCache()
+            if (device.findObject(sel) != null) return
         }
     }
 
-    fun clickText(device: UiDevice, text: String) {
+    fun clickText(
+        device: UiDevice,
+        text: String,
+    ) {
         scrollUntilVisible(device, text)
+        SystemClock.sleep(200L)
         val obj = waitText(device, text)
-        val clickable = device.wait(
-            Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
-            SHORT_TIMEOUT_MS,
-        )
-        if (clickable != null) {
-            clickable.click()
-        } else if (obj.isClickable) {
-            obj.click()
+        var target: UiObject2? = obj
+        while (target != null && !target.isClickable) {
+            target = target.parent
+        }
+        if (target != null && target.isClickable) {
+            target.click()
         } else {
             val bounds = obj.visibleBounds
             device.click(bounds.centerX(), bounds.centerY())
         }
         device.waitForIdle()
+        SystemClock.sleep(250L)
     }
 
-    fun clickDesc(device: UiDevice, desc: String) {
+    fun clickDesc(
+        device: UiDevice,
+        desc: String,
+    ) {
         scrollUntilDescVisible(device, desc)
+        SystemClock.sleep(150L)
         val obj = waitDesc(device, desc)
-        if (obj.isClickable) {
-            obj.click()
+        var target: UiObject2? = obj
+        while (target != null && !target.isClickable) {
+            target = target.parent
+        }
+        if (target != null && target.isClickable) {
+            target.click()
         } else {
             val bounds = obj.visibleBounds
             device.click(bounds.centerX(), bounds.centerY())
         }
         device.waitForIdle()
+        SystemClock.sleep(250L)
     }
 
-    fun clickDescContains(device: UiDevice, snippet: String) {
+    fun clickDescContains(
+        device: UiDevice,
+        snippet: String,
+    ) {
         scrollUntilDescContainsVisible(device, snippet)
+        SystemClock.sleep(150L)
         val obj = waitDescContains(device, snippet)
-        if (obj.isClickable) {
-            obj.click()
+        var target: UiObject2? = obj
+        while (target != null && !target.isClickable) {
+            target = target.parent
+        }
+        if (target != null && target.isClickable) {
+            target.click()
         } else {
             val bounds = obj.visibleBounds
             device.click(bounds.centerX(), bounds.centerY())
         }
         device.waitForIdle()
+        SystemClock.sleep(250L)
     }
 
     /** Enters [value] into the single visible EditText (ParentGate PIN or Quiz text/numeric input). */
-    fun enterSingleEditText(device: UiDevice, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("EditText field never appeared", fields)
-        assertTrue("EditText field missing", fields!!.isNotEmpty())
+    fun enterSingleEditText(
+        device: UiDevice,
+        value: String,
+    ) {
+        val fields = findObjectsFresh(device, By.clazz(EDIT_TEXT_CLASS), CONTENT_TIMEOUT_MS)
+        assertTrue("EditText field missing", fields.isNotEmpty())
         fields[0].click()
         fields[0].setText(value)
         device.waitForIdle()
@@ -340,12 +479,15 @@ internal object EducationE2eHarness {
      * Finds the EditText closest vertically to [anchorText] (for multi-field screens
      * like ParentPage where Name, Grade, Band override, and New PIN all expose EditText).
      */
-    fun enterEditTextNear(device: UiDevice, anchorText: String, value: String) {
+    fun enterEditTextNear(
+        device: UiDevice,
+        anchorText: String,
+        value: String,
+    ) {
         scrollUntilVisible(device, anchorText)
         val anchorY = waitText(device, anchorText).visibleBounds.centerY()
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT_CLASS)), CONTENT_TIMEOUT_MS)
-        assertNotNull("no EditText fields found near $anchorText", fields)
-        val target = fields!!.minByOrNull { abs(it.visibleBounds.centerY() - anchorY) }
+        val fields = findObjectsFresh(device, By.clazz(EDIT_TEXT_CLASS), CONTENT_TIMEOUT_MS)
+        val target = fields.minByOrNull { abs(it.visibleBounds.centerY() - anchorY) }
         assertNotNull("EditText near $anchorText not found", target)
         target!!.click()
         target.setText(value)
@@ -353,9 +495,14 @@ internal object EducationE2eHarness {
     }
 
     /** Clicks the button with [buttonText] in the same row as [rowTitle] (e.g. a specific unit's Set date). */
-    fun clickButtonInRow(device: UiDevice, rowTitle: String, buttonText: String) {
+    fun clickButtonInRow(
+        device: UiDevice,
+        rowTitle: String,
+        buttonText: String,
+    ) {
         scrollUntilVisible(device, rowTitle)
         val rowY = waitText(device, rowTitle).visibleBounds.centerY()
+        clearA11yCache()
         val candidates = device.findObjects(By.text(buttonText))
         val target = candidates.minByOrNull { abs(it.visibleBounds.centerY() - rowY) }
         assertNotNull("button '$buttonText' not found in row '$rowTitle'", target)
@@ -370,14 +517,16 @@ internal object EducationE2eHarness {
      * calendar date without calling any runtime clock APIs.
      */
     fun selectNextMonthDay15(device: UiDevice) {
-        val nextMonth = device.wait(Until.findObject(By.desc(NEXT_MONTH_DESC)), CONTENT_TIMEOUT_MS)
+        val nextMonth = findFresh(device, By.desc(NEXT_MONTH_DESC), CONTENT_TIMEOUT_MS)
         if (nextMonth != null) {
             nextMonth.click()
             device.waitForIdle()
-            val day15 = device.wait(
-                Until.findObject(By.clickable(true).textContains(" 15,")),
-                SHORT_TIMEOUT_MS,
-            )
+            val day15 =
+                findFresh(
+                    device,
+                    By.clickable(true).textContains(" 15,"),
+                    SHORT_TIMEOUT_MS,
+                )
             if (day15 != null) {
                 day15.click()
                 device.waitForIdle()
@@ -385,7 +534,7 @@ internal object EducationE2eHarness {
             }
         }
         // Fallback for non-en-US date formatting: switch to Material3 text input mode.
-        val switchInput = device.wait(Until.findObject(By.desc(SWITCH_TO_INPUT_MODE_DESC)), CONTENT_TIMEOUT_MS)
+        val switchInput = findFresh(device, By.desc(SWITCH_TO_INPUT_MODE_DESC), CONTENT_TIMEOUT_MS)
         assertNotNull("DatePicker day 15 cell and text-input toggle both unavailable", switchInput)
         switchInput!!.click()
         device.waitForIdle()
@@ -393,7 +542,10 @@ internal object EducationE2eHarness {
     }
 
     /** Traces across a TracingCanvas identified by its contentDescription until Check enables. */
-    fun traceGlyph(device: UiDevice, traceDesc: String) {
+    fun traceGlyph(
+        device: UiDevice,
+        traceDesc: String,
+    ) {
         val canvas = waitDesc(device, traceDesc)
         val bounds = canvas.visibleBounds
         val padX = bounds.width() / 5
