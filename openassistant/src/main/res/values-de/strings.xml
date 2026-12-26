@@ -67,4 +67,5 @@
     <string name="wake_word_state_needs_enrollment">Schlüsselphrase ist auf diesem Gerät nicht registriert</string>
     <string name="wake_word_state_error">Aktivierungswort nicht verfügbar (Fehler im Erkennungsmodul)</string>
     <string name="wake_word_state_permission_denied">Aktivierungswort erfordert MAOS-System-Installation (Aktivierungswort-Berechtigung für diese Installation nicht gewährt)</string>
+    <string name="enrollment_instructions">Sagen Sie \"<xliff:g id="keyphrase" example="Hey Assistant">%1$s</xliff:g>\", wenn Sie dazu aufgefordert werden. Jede Aufzeichnung wird nur auf diesem Gerät als Teil des Erkennungs-Stimmenmoduls gespeichert.</string>
 </resources>
