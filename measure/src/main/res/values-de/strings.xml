@@ -72,4 +72,23 @@
     <string name="ar_tracking_initialising">Seitwärts bewegen, um Tracking zu starten</string>
     <string name="ar_area_unreliable">Nicht flach — Fläche nicht verfügbar</string>
     <string name="settings_keep_screen_on_summary">Während des Messens</string>
+    <string name="settings_fractional_inches">Zoll-Unterteilungen</string>
+    <string name="diagnostics_section_tracking">Nachverfolgung</string>
+    <string name="diagnostics_principal_point">Optischer Mittelpunkt</string>
+    <string name="diagnostics_focal_length">Brennweite</string>
+    <string name="diagnostics_landmarks">Fokuspunkte</string>
+    <string name="diagnostics_imu_rate">IMU-Rate</string>
+    <string name="diagnostics_native_engine">Native Engine</string>
+    <string name="ar_scanning_timeout">Keine Nachverfolgung — Licht und Textur prüfen</string>
+    <string name="settings_tracking_diagnostics">Nachverfolgungs-Diagnostik</string>
+    <string name="ar_tracking_limited">Schwache Nachverfolgung — langsam bewegen</string>
+    <string name="diagnostics_section_intrinsics">Intrinsische Kamera-Parameter</string>
+    <string name="diagnostics_features_tracked">Bildeigenschaften nachverfolgt</string>
+    <string name="diagnostics_loaded">geladen</string>
+    <string name="diagnostics_features_detected">Bildeigenschaften erkannt</string>
+    <string name="diagnostics_clock_skew">Kamera/IMU-Takt-Versatz</string>
+    <string name="ar_lost_timeout">Nachverfolgung konnte nicht wiederhergestellt werden</string>
+    <string name="diagnostics_scale_confidence">Richtigkeits-Wahrscheinlichkeit</string>
+    <string name="diagnostics_section_engine">Engine</string>
+    <string name="ar_tracking_lost">Nachverfolgung verloren — auf texturierte Oberfläche richten</string>
 </resources>
