@@ -219,15 +219,8 @@ internal fun NewMessagePicker(
                         value = withContext(Dispatchers.IO) { CommunicateRepository.loadContacts(context) }
                     }
                     val q = query.trim()
-                    val qDigits = q.filter { it.isDigit() }
-                    val filtered = if (q.isEmpty()) {
-                        contacts
-                    } else {
-                        contacts.filter { c ->
-                            c.name.contains(q, ignoreCase = true) ||
-                                (qDigits.isNotEmpty() && c.phoneNumber.filter { it.isDigit() }.contains(qDigits))
-                        }
-                    }
+                    val qDigits = phoneQueryDigits(q)
+                    val filtered = filterPickerContacts(contacts, q)
                     val exactExists = qDigits.isNotEmpty() &&
                         contacts.any { it.phoneNumber.filter { c -> c.isDigit() }.endsWith(qDigits) }
                     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp)) {
@@ -275,6 +268,30 @@ internal fun NewMessagePicker(
             null
         },
     )
+}
+
+/**
+ * Extracts phone digits from a picker query only when the query is phone-shaped
+ * (contains no letters). Prevents alphanumeric names like "E2ECommAlice" or "3M"
+ * from stripping down to bare digits ("2"/"3") and falsely matching unrelated phone numbers.
+ */
+internal fun phoneQueryDigits(query: String): String {
+    val trimmed = query.trim()
+    return if (trimmed.none { it.isLetter() }) trimmed.filter { it.isDigit() } else ""
+}
+
+/** Filters contacts in [NewMessagePicker] by display name or phone-shaped digit query. */
+internal fun filterPickerContacts(
+    contacts: List<CommunicateContact>,
+    query: String,
+): List<CommunicateContact> {
+    val q = query.trim()
+    if (q.isEmpty()) return contacts
+    val qDigits = phoneQueryDigits(q)
+    return contacts.filter { c ->
+        c.name.contains(q, ignoreCase = true) ||
+            (qDigits.isNotEmpty() && c.phoneNumber.filter { it.isDigit() }.contains(qDigits))
+    }
 }
 
 /** Device region (SIM > network > locale) for phone-number formatting/parsing. */

@@ -1,8 +1,6 @@
 package com.vayunmathur.communicate.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.Until
 import com.vayunmathur.communicate.data.CommunicatePrefs
 import com.vayunmathur.communicate.domain.CallBlockingMode
 import com.vayunmathur.communicate.domain.isNumberBlocked
@@ -10,7 +8,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -109,12 +106,12 @@ class SettingsAndCallBlockingE2eTest {
         // 1. Open AddBlockedNumberDialog: confirm is disabled while empty; Cancel leaves list empty.
         harness.clickText("Add blocked number")
         harness.waitText("Phone number")
-        val disabledConfirm = harness.waitText("Block this number")
+        val disabledConfirm = harness.waitButtonByText("Block this number")
         assertFalse("Block this number must be disabled when field is empty", disabledConfirm.isEnabled)
         harness.clickText("Cancel")
-        assertNull(
+        assertTrue(
             "AddBlockedNumberDialog did not dismiss on Cancel",
-            harness.device.wait(Until.findObject(By.text("Block this number")), CommunicateE2eHarness.SHORT_TIMEOUT_MS),
+            harness.waitGoneText("Block this number", CommunicateE2eHarness.SHORT_TIMEOUT_MS),
         )
         harness.waitText("No numbers blocked")
         assertTrue(
@@ -126,8 +123,12 @@ class SettingsAndCallBlockingE2eTest {
         harness.clickText("Add blocked number")
         harness.waitText("Phone number")
         harness.fillField(0, BLOCKED_NUMBER)
-        val enabledConfirm = harness.waitText("Block this number")
-        assertTrue("Block this number must enable once digits are entered", enabledConfirm.isEnabled)
+        assertTrue(
+            "Block this number must enable once digits are entered",
+            harness.waitForCondition(CommunicateE2eHarness.SHORT_TIMEOUT_MS) {
+                harness.waitButtonByText("Block this number", CommunicateE2eHarness.SHORT_TIMEOUT_MS).isEnabled
+            },
+        )
         harness.clickText("Block this number")
 
         harness.waitTextContains(BLOCKED_NUMBER_TAIL)

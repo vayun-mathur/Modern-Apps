@@ -7,6 +7,7 @@ import android.telecom.Call
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.communicate.data.CommunicateContact
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.call.CallCapabilities
 import com.vayunmathur.communicate.data.call.InAppCallController
@@ -31,6 +32,8 @@ import com.vayunmathur.communicate.telephony.RcsSyncService
 import com.vayunmathur.communicate.telephony.SimCallBridge
 import com.vayunmathur.communicate.telephony.bufferLargeChunk
 import com.vayunmathur.communicate.telephony.parseInbound
+import com.vayunmathur.communicate.ui.filterPickerContacts
+import com.vayunmathur.communicate.ui.phoneQueryDigits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -278,5 +281,18 @@ class CommunicateBugFixRegressionTest {
         // A second 401 during periodic re-registration must challenge-retry, not fail the call/registration.
         client.handleIncomingForTest(challenge2)
         assertEquals(listOf("registered"), events)
+    }
+
+    @Test
+    fun newMessagePickerSearchDoesNotMatchAlphanumericDigitsAgainstPhoneNumbers() {
+        val alice = CommunicateContact(1L, "E2ECommAlice", "5550171111", "Mobile")
+        val bob = CommunicateContact(2L, "E2ECommBob", "5550172222", "Mobile")
+        val contacts = listOf(alice, bob)
+
+        assertEquals("", phoneQueryDigits("E2ECommAlice"))
+        assertEquals(listOf(alice), filterPickerContacts(contacts, "E2ECommAlice"))
+
+        assertEquals("5550172222", phoneQueryDigits("(555) 017-2222"))
+        assertEquals(listOf(bob), filterPickerContacts(contacts, "017-2222"))
     }
 }

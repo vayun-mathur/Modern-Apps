@@ -45,11 +45,15 @@ class ConversationAndContactTapE2eTest {
         harness.waitTextContains("5550182222")
 
         // ComposeSmsRow: Send is disabled while draft is empty, enabled once text is typed.
-        val sendDisabled = harness.waitDesc("Send message")
+        val sendDisabled = harness.waitButtonByDesc("Send message")
         assertFalse("Send must be disabled with an empty draft", sendDisabled.isEnabled)
         harness.fillField(0, "Deterministic E2E draft")
-        val sendEnabled = harness.waitDesc("Send message")
-        assertTrue("Send must be enabled with non-blank draft", sendEnabled.isEnabled)
+        assertTrue(
+            "Send must be enabled with non-blank draft",
+            harness.waitForCondition(CommunicateE2eHarness.SHORT_TIMEOUT_MS) {
+                harness.waitButtonByDesc("Send message", CommunicateE2eHarness.SHORT_TIMEOUT_MS).isEnabled
+            },
+        )
 
         // Attachment overflow menu shows Photo or video + File options.
         harness.clickDesc("Attachment")
@@ -89,7 +93,7 @@ class ConversationAndContactTapE2eTest {
 
         harness.waitTextContains("5550183333")
         // Prefilled body enables Send immediately.
-        val send = harness.waitDesc("Send message")
+        val send = harness.waitButtonByDesc("Send message")
         assertTrue("Send must be enabled when prefilled draft is non-blank", send.isEnabled)
 
         // Overflow menu for an unknown number exposes Create new contact + Add to existing contact.

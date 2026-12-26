@@ -122,9 +122,9 @@ class FeatureGapE2eTest {
         // Search filters seeded contacts by name.
         harness.fillField(0, ALICE_NAME)
         harness.waitText(ALICE_NAME)
-        assertNull(
+        assertTrue(
             "non-matching contact should vanish in NewMessagePicker search",
-            harness.device.wait(Until.findObject(By.text(BOB_NAME)), 2_000L),
+            harness.waitGoneText(BOB_NAME, 2_000L),
         )
 
         // If the Group switch is available (SIM/dev line present), verify Group mode toggle.
@@ -154,11 +154,18 @@ class FeatureGapE2eTest {
         }
 
         // ConversationComposeRow: Send is disabled while empty and enabled once text is typed.
-        assertFalse("Send must be disabled with an empty draft", sendButton.isEnabled)
+        assertFalse(
+            "Send must be disabled with an empty draft",
+            harness.waitButtonByDesc("Send message", CommunicateE2eHarness.SHORT_TIMEOUT_MS).isEnabled,
+        )
         harness.fillField(0, "E2E hello")
         harness.waitTextContains("E2E hello")
-        val enabledSend = harness.waitDesc("Send message")
-        assertTrue("Send must enable once a body is typed", enabledSend.isEnabled)
+        assertTrue(
+            "Send must enable once a body is typed",
+            harness.waitForCondition(CommunicateE2eHarness.SHORT_TIMEOUT_MS) {
+                harness.waitButtonByDesc("Send message", CommunicateE2eHarness.SHORT_TIMEOUT_MS).isEnabled
+            },
+        )
         assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 

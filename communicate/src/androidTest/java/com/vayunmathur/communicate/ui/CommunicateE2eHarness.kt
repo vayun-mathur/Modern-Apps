@@ -10,6 +10,8 @@ import android.os.SystemClock
 import android.provider.ContactsContract
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -109,11 +111,28 @@ internal class CommunicateE2eHarness {
             }
         }
 
+    fun clearAccessibilityCache() {
+        runCatching { instrumentation.uiAutomation.clearCache() }
+    }
+
+    fun waitForObject(
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (true) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            if (SystemClock.uptimeMillis() >= deadline) return null
+            SystemClock.sleep(POLL_MS)
+        }
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitForObject(By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -122,7 +141,7 @@ internal class CommunicateE2eHarness {
         substring: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(substring)), timeoutMs)
+        val obj = waitForObject(By.textContains(substring), timeoutMs)
         assertNotNull("never appeared (contains): $substring", obj)
         return obj!!
     }
@@ -131,9 +150,89 @@ internal class CommunicateE2eHarness {
         desc: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+        val obj = waitForObject(By.pkg(packageName).desc(desc), timeoutMs)
         assertNotNull("never appeared desc: $desc", obj)
         return obj!!
+    }
+
+    /**
+     * Resolves the Material 3 clickable button container wrapping [text].
+     *
+     * In Compose Material 3 `Button`/`TextButton`, the outer clickable container
+     * carries `enabled`, while the inner `TextView` child always reports `enabled = true`.
+     */
+    fun waitButtonByText(
+        text: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                clearAccessibilityCache()
+                val containers =
+                    device.findObjects(By.pkg(packageName).clickable(true).hasDescendant(By.text(text))).orEmpty()
+                val innermost =
+                    containers.minByOrNull { node ->
+                        val b = node.visibleBounds
+                        b.width().toLong() * b.height().toLong()
+                    }
+                if (innermost != null) return innermost
+                val direct = device.findObject(By.pkg(packageName).text(text).clickable(true))
+                if (direct != null) return direct
+            } catch (_: StaleObjectException) {
+            }
+            SystemClock.sleep(POLL_MS)
+        }
+        val label = waitText(text, SHORT_TIMEOUT_MS)
+        return label.parent ?: label
+    }
+
+    /**
+     * Resolves the Material 3 clickable button container associated with contentDescription [desc].
+     */
+    fun waitButtonByDesc(
+        desc: String,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2 {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            try {
+                clearAccessibilityCache()
+                val containers =
+                    device.findObjects(By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc))).orEmpty()
+                val innermost =
+                    containers.minByOrNull { node ->
+                        val b = node.visibleBounds
+                        b.width().toLong() * b.height().toLong()
+                    }
+                if (innermost != null) return innermost
+                val direct = device.findObject(By.pkg(packageName).desc(desc).clickable(true))
+                if (direct != null) return direct
+                val labelled = device.findObject(By.pkg(packageName).desc(desc))
+                if (labelled != null) {
+                    val childClickable = labelled.findObject(By.clickable(true))
+                    if (childClickable != null) return childClickable
+                    return labelled
+                }
+            } catch (_: StaleObjectException) {
+            }
+            SystemClock.sleep(POLL_MS)
+        }
+        return waitDesc(desc, SHORT_TIMEOUT_MS)
+    }
+
+    fun waitGoneText(
+        text: String,
+        timeoutMs: Long = SHORT_TIMEOUT_MS,
+    ): Boolean {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            if (device.findObject(By.text(text)) == null) return true
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(By.text(text)) == null
     }
 
     fun waitAny(
@@ -142,6 +241,7 @@ internal class CommunicateE2eHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) {
                 if (device.findObject(By.text(t)) != null) return t
             }
@@ -156,8 +256,8 @@ internal class CommunicateE2eHarness {
     ) {
         val obj = waitText(text, timeoutMs)
         val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.text(text))),
+            waitForObject(
+                By.pkg(packageName).clickable(true).hasDescendant(By.text(text)),
                 SHORT_TIMEOUT_MS,
             )
         if (clickable != null) {
@@ -185,10 +285,14 @@ internal class CommunicateE2eHarness {
     ) {
         val obj = waitDesc(desc, timeoutMs)
         val clickable =
-            device.wait(
-                Until.findObject(By.clickable(true).hasDescendant(By.desc(desc))),
-                SHORT_TIMEOUT_MS,
-            )
+            if (obj.isClickable) {
+                obj
+            } else {
+                waitForObject(
+                    By.pkg(packageName).clickable(true).hasDescendant(By.desc(desc)),
+                    SHORT_TIMEOUT_MS,
+                )
+            }
         if (clickable != null) {
             clickable.click()
         } else {
