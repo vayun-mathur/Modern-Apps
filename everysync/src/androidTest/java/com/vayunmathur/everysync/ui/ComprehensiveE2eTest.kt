@@ -1,145 +1,247 @@
 package com.vayunmathur.everysync.ui
 
-import android.app.UiAutomation
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
+import com.vayunmathur.everysync.data.AccountStore
 import com.vayunmathur.everysync.data.Settings
 import com.vayunmathur.everysync.provider.ProviderRegistry
 import kotlinx.coroutines.runBlocking
-
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Comprehensive e2e: add-account validation + settings persistence.
- * There is no URL form in this app: Add account is a provider chooser (the
- * only provider is Personal vaults). The honest validation analogue is that
- * choosing the sole valid provider is the only way forward (no free-form URL
- * field exists to accept an invalid URL), and Settings rejects intervals
- * below the 15-minute minimum while persisting valid ones (asserted in-process
- * via Settings, the prefs owner). */
+/**
+ * Comprehensive E2E coverage for Add Account chooser + Global Settings:
+ * - Add Account chooser via both empty-state button and FAB, Back cancellation,
+ *   no free-form URL field, and creating the sole Personal vaults provider.
+ * - Sync interval persistence, boundary (15 min), and below-minimum/empty
+ *   validation rejection without overwriting stored preferences.
+ * - Network constraint toggle ("Sync on Wi-Fi only") persistence across relaunch.
+ * - Conflict resolution policy ("Last writer wins" / "Prefer server" /
+ *   "Prefer device") selection and persistence across relaunch.
+ * - Direct settings entry via [Intent.ACTION_APPLICATION_PREFERENCES].
+ */
 @RunWith(AndroidJUnit4::class)
 class ComprehensiveE2eTest {
+    private val harness = EverySyncE2eHarness()
 
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
+    @Before
+    fun setUp() {
+        harness.resetAppState()
+        harness.installRelay()
+    }
 
-    private fun launch() {
-        grantAll()
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
+    @After
+    fun tearDown() {
+        harness.resetAppState()
+        harness.uninstallRelay()
     }
-    private fun grantAll() {
-        val ua = instrumentation.uiAutomation; val pm = targetContext.packageManager
-        val info = try { pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) } catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package not installed", e) }
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $packageName $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(packageName)).close() } catch (e: Exception) {}
-    }
-    private fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), timeout)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    private fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(text)), timeout)
-        assertNotNull("never appeared (contains): $text", o); return o!!
-    }
-    private fun waitDesc(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(text)), timeout)
-        assertNotNull("never appeared desc: $text", o); return o!!
-    }
-    private fun waitAny(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
+
+    @Test
+    fun addAccount_chooserShowsOnlyValidProvider_noUrlField_backCancels_thenAddsAccount() {
+        val provider = ProviderRegistry.all.single()
+        harness.launch()
+        harness.waitText("No accounts yet")
+
+        // Open Add Account from the empty-state button and cancel with Back.
+        harness.clickText("Add account")
+        harness.waitText("Add account")
+        harness.waitText(provider.displayName)
+        assertTrue(
+            "unexpected editable URL field on add-account chooser",
+            harness.device
+                .findObjects(By.clazz(EverySyncE2eHarness.EDIT_TEXT))
+                .orEmpty()
+                .isEmpty(),
+        )
+        harness.device.pressBack()
+        harness.waitText("No accounts yet")
+        assertTrue(
+            "Back cancellation created an account",
+            AccountStore.getInstance(harness.targetContext).getAll().isEmpty(),
+        )
+
+        // Open Add Account via FAB and confirm by tapping the sole provider.
+        harness.clickDesc("Add account")
+        harness.waitText("Add account")
+        harness.clickText(provider.displayName)
+
+        // Account row is now persisted with all five capabilities enabled.
+        harness.waitText(provider.displayName)
+        harness.waitCondition("Personal vaults account persisted") {
+            val saved = AccountStore.getInstance(harness.targetContext).get(provider.displayName)
+            saved != null && saved.enabledTypes == provider.capabilities
         }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    private fun clickText(text: String) {
-        val o = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), 3000)
-        if (clickable != null) clickable.click() else { val b = o.visibleBounds; device.click(b.centerX(), b.centerY()) }
-        Thread.sleep(700)
-    }
-    private fun clickDesc(text: String) { waitDesc(text).click(); Thread.sleep(700) }
-    private fun clickTextIfPresent(text: String, waitMs: Long = 3000): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700); return true
-    }
-    private fun fillField(index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400)
-    }
-    private fun fillFieldIfPresent(index: Int, value: String): Boolean {
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        if (fields.size <= index) return false
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400); return true
-    }
-    private fun swipeUp() { device.swipe(device.displayWidth/2, (device.displayHeight*0.75).toInt(), device.displayWidth/2, (device.displayHeight*0.35).toInt(), 20); Thread.sleep(400) }
-    private fun scrollToText(text: String): UiObject2 {
-        repeat(8) { device.findObject(By.text(text))?.let { return it }; swipeUp() }
-        return waitText(text, 3000)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    @Test fun addAccount_chooserShowsOnlyValidProvider_noUrlField() {
-        launch(); waitAny("No accounts yet", "EverySync")
-        // Open add-account via the + / Add account affordance if present.
-        val fab = device.wait(Until.findObject(By.descContains("Add")), 5000) ?: device.findObject(By.textContains("+"))
-        fab?.click(); Thread.sleep(800)
-        val provider = ProviderRegistry.all.single().displayName
-        val seen = waitAny("Add account", provider, "No accounts yet")
-        assertTrue("add-account chooser did not show the valid provider", seen == provider || device.findObject(By.text(provider)) != null)
-        // No editable URL field is offered on the chooser (invalid URLs cannot be entered).
-        assertTrue("unexpected URL form on add-account chooser", device.findObjects(By.clazz(EDIT_TEXT)).orEmpty().isEmpty() || device.findObject(By.text("Add account")) != null)
-        assertEquals(packageName, device.currentPackageName)
-    }
-    @Test fun settings_intervalChange_persistsInProcess() {
-        runBlocking { Settings.setIntervalMinutes(targetContext, 45L) }
-        assertEquals(45L, runBlocking { Settings.intervalMinutesAwait(targetContext) })
-        launch()
-        val settingsBtn = device.wait(Until.findObject(By.desc("Settings")), TIMEOUT_MS)
-        assertNotNull("settings action missing", settingsBtn); settingsBtn!!.click()
-        waitText("Settings"); waitTextContains("Sync interval")
-        // The persisted value is rendered (45) in an editable field.
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        assertTrue("interval field not showing persisted 45: ${fields.map{it.text}}", fields.any { it.text == "45" })
-        device.pressBack(); assertEquals(packageName, device.currentPackageName)
-    }
-    @Test fun settings_invalidInterval_belowMinimumRejectedInProcess() {
-        runBlocking { Settings.setIntervalMinutes(targetContext, 30L) }
-        // UI validation: typing 5 must surface the minimum hint / error and not persist 5.
-        launch()
-        device.wait(Until.findObject(By.desc("Settings")), TIMEOUT_MS)?.click()
-        waitText("Settings")
-        fillField(0, "5")
-        val hint = device.wait(Until.findObject(By.textContains("Minimum 15")), 8000)
-        assertNotNull("below-minimum interval was not rejected in UI", hint)
-        assertTrue("invalid interval persisted", runBlocking { Settings.intervalMinutesAwait(targetContext) } != 5L)
+    @Test
+    fun settings_intervalChange_validAndBoundary_persistsAcrossRelaunch() {
+        harness.launch()
+        harness.waitText("No accounts yet")
+
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+        harness.waitText("Sync interval (minutes)")
+
+        val initialFields = harness.device.findObjects(By.clazz(EverySyncE2eHarness.EDIT_TEXT)).orEmpty()
+        assertTrue(
+            "default interval 60 not rendered: ${initialFields.map { it.text }}",
+            initialFields.any { it.text == "60" },
+        )
+
+        // Change interval to 45 via UI and verify persistence.
+        harness.fillField(0, "45")
+        harness.waitCondition("interval 45 persisted") {
+            runBlocking { Settings.intervalMinutesAwait(harness.targetContext) == 45L }
+        }
+        assertNull(
+            "valid interval 45 showed minimum error hint",
+            harness.device.findObject(By.textContains("Minimum 15")),
+        )
+
+        // Relaunch app and confirm 45 survives process/activity restart.
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+        val reloadedFields = harness.device.findObjects(By.clazz(EverySyncE2eHarness.EDIT_TEXT)).orEmpty()
+        assertTrue(
+            "interval field did not retain persisted 45: ${reloadedFields.map { it.text }}",
+            reloadedFields.any { it.text == "45" },
+        )
+
+        // Exact minimum boundary (15 minutes) is accepted cleanly.
+        harness.fillField(0, "15")
+        harness.waitCondition("boundary interval 15 persisted") {
+            runBlocking { Settings.intervalMinutesAwait(harness.targetContext) == 15L }
+        }
+        assertNull(
+            "boundary interval 15 showed minimum error hint",
+            harness.device.findObject(By.textContains("Minimum 15")),
+        )
+        harness.device.pressBack()
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
-    private companion object {
-        const val TIMEOUT_MS = 30_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
+    @Test
+    fun settings_invalidInterval_belowMinimumAndEmpty_rejectedWithoutPersisting() {
+        runBlocking { Settings.setIntervalMinutes(harness.targetContext, 30L) }
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
 
+        // Below-minimum interval shows hint and leaves 30 persisted.
+        harness.fillField(0, "5")
+        assertNotNull(
+            "below-minimum interval was not rejected in UI",
+            harness.device.wait(Until.findObject(By.textContains("Minimum 15")), 8_000L),
+        )
+        assertEquals(30L, runBlocking { Settings.intervalMinutesAwait(harness.targetContext) })
+
+        // Empty input also keeps the error hint and preserves 30.
+        harness.fillField(0, "")
+        harness.waitTextContains("Minimum 15")
+        assertEquals(30L, runBlocking { Settings.intervalMinutesAwait(harness.targetContext) })
+
+        // Recovering with a valid value clears the error hint and persists 25.
+        harness.fillField(0, "25")
+        harness.waitCondition("interval 25 persisted") {
+            runBlocking { Settings.intervalMinutesAwait(harness.targetContext) == 25L }
+        }
+        assertTrue(
+            "minimum hint did not clear after valid interval",
+            harness.device.wait(Until.gone(By.textContains("Minimum 15")), 5_000L),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun settings_wifiOnlyConstraint_togglesAndPersistsAcrossRelaunch() {
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+
+        val rowBefore = harness.findSwitchRow("Sync on Wi-Fi only")
+        assertFalse("Wi-Fi only should default to unchecked", rowBefore.isChecked)
+
+        // Enable Wi-Fi-only network constraint.
+        harness.clickText("Sync on Wi-Fi only")
+        harness.waitCondition("wifiOnly=true persisted") {
+            runBlocking { Settings.wifiOnlyAwait(harness.targetContext) }
+        }
+        assertTrue(
+            "Wi-Fi only switch did not reflect checked state",
+            harness.findSwitchRow("Sync on Wi-Fi only").isChecked,
+        )
+
+        // Relaunch and confirm constraint persists.
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+        assertTrue("Wi-Fi only did not survive relaunch", harness.findSwitchRow("Sync on Wi-Fi only").isChecked)
+
+        // Toggle back OFF and verify persistence.
+        harness.clickText("Sync on Wi-Fi only")
+        harness.waitCondition("wifiOnly=false persisted") {
+            runBlocking { !Settings.wifiOnlyAwait(harness.targetContext) }
+        }
+        assertFalse("Wi-Fi only switch did not uncheck", harness.findSwitchRow("Sync on Wi-Fi only").isChecked)
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun settings_conflictResolution_allPoliciesPersistAcrossRelaunch() {
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+        harness.scrollToText("Conflict resolution")
+        harness.waitText("Last writer wins")
+        harness.waitText("Prefer server")
+        harness.waitText("Prefer device")
+
+        // Switch to Prefer server and verify persistence across relaunch.
+        harness.clickText("Prefer server")
+        harness.waitCondition("conflictPolicy=remote persisted") {
+            runBlocking { Settings.conflictPolicyAwait(harness.targetContext) == Settings.CONFLICT_REMOTE }
+        }
+
+        harness.launch()
+        harness.clickDesc("Settings")
+        harness.waitText("Settings")
+        harness.scrollToText("Conflict resolution")
+        assertEquals(Settings.CONFLICT_REMOTE, runBlocking { Settings.conflictPolicyAwait(harness.targetContext) })
+
+        // Switch to Prefer device, then back to Last writer wins.
+        harness.clickText("Prefer device")
+        harness.waitCondition("conflictPolicy=local persisted") {
+            runBlocking { Settings.conflictPolicyAwait(harness.targetContext) == Settings.CONFLICT_LOCAL }
+        }
+
+        harness.clickText("Last writer wins")
+        harness.waitCondition("conflictPolicy=lww persisted") {
+            runBlocking { Settings.conflictPolicyAwait(harness.targetContext) == Settings.CONFLICT_LWW }
+        }
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun settings_applicationPreferencesIntent_opensSettingsDirectly() {
+        harness.launchIntent(Intent(Intent.ACTION_APPLICATION_PREFERENCES))
+        harness.waitText("Settings")
+        harness.waitText("Sync interval (minutes)")
+        harness.waitText("Sync on Wi-Fi only")
+        harness.waitText("Conflict resolution")
+
+        harness.device.pressBack()
+        harness.waitAny("No accounts yet", "EverySync")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 }

@@ -1,245 +1,283 @@
 package com.vayunmathur.everysync.ui
 
-import android.app.UiAutomation
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
-import java.io.IOException
-import com.vayunmathur.everysync.data.AccountConfig
 import com.vayunmathur.everysync.data.AccountStore
-import com.vayunmathur.everysync.data.VaultMeta
-import com.vayunmathur.everysync.data.VaultStore
 import com.vayunmathur.everysync.intents.EverySyncEntryIntents
+import com.vayunmathur.everysync.provider.CH_LOCAL_READ_FAILED
+import com.vayunmathur.everysync.provider.CH_PULL_TRANSPORT
+import com.vayunmathur.everysync.provider.CH_RELAY_UNAVAILABLE
+import com.vayunmathur.everysync.provider.CH_UNDECRYPTABLE_LOG
+import com.vayunmathur.everysync.provider.DataType
 import com.vayunmathur.everysync.provider.ProviderRegistry
-import com.vayunmathur.everysync.sync.SnapshotStore
-import kotlin.io.encoding.Base64
-import kotlinx.coroutines.runBlocking
-
+import com.vayunmathur.everysync.sync.SyncStatus
+import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.assertFalse
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Feature-gap e2e: surfaces ComprehensiveE2eTest does not cover.
- * - AccountDetail from an added vault: Comprehensive only checks the
- *   add-account chooser shows the provider; it never adds the account or
- *   opens its detail. Choosing the sole provider in the chooser does create
- *   the account (EverySyncViewModel.addRelayAccount upserts an AccountConfig
- *   named after the provider, "Personal vaults"), so this test adds it
- *   through the chooser flow, opens AccountDetail, and asserts the synced-data
- *   effects ("Synced data" section + the five sync toggles + "Sync now").
- * - RestoreSnapshot dialog: seeded in-process via the public stores
- *   ([AccountStore] + [VaultStore] + [SnapshotStore.snapshotVault], the same
- *   seams the ViewModel uses). AccountDetail only renders snapshots whose
- *   vaultId matches a known vault, hence the VaultStore seed. When the
- *   device cannot take the seeded contacts snapshot (e.g. another account
- *   already exists, so SnapshotStore.accountForVault cannot resolve, or the
- *   contacts read is unhealthy), the honest empty state is asserted instead:
- *   the snapshots section is visible because a vault exists, showing
- *   "No snapshots yet" with its "Back up now" affordance.
- * - Join-link intent: `everysync://join/bad` (no owner) is rejected by
- *   [EverySyncEntryIntents] (null), and MainActivity only shows a snackbar
- *   for accepted links, so the honest rejection effect is: no
- *   "Sending join request…" snackbar, no join, Accounts still showing,
- *   app alive in its own package. */
+/**
+ * E2E coverage for Accounts list states, Account Detail actions, and Join-Link entry intents:
+ * - All four account-row sync states: never synced, last synced timestamp, live
+ *   syncing (disabling the row's sync action), and all mapped `VaultSyncAbort`
+ *   sync-error codes.
+ * - `AccountDetailScreen` sync-health error banner and missing/unknown provider
+ *   fallback ("Account not found").
+ * - Toggling every data-type switch (contacts, calendars, passwords, notes,
+ *   todos) OFF and ON with persistence across relaunch, plus "Sync now".
+ * - "Remove account" deletion and empty-state persistence across relaunch.
+ * - Join-link intent rejection (malformed, traversal, unknown type) and valid
+ *   cold-start + warm-start (`onNewIntent`) join requests.
+ */
 @RunWith(AndroidJUnit4::class)
 class FeatureGapE2eTest {
+    private val harness = EverySyncE2eHarness()
+    private lateinit var relay: EverySyncE2eHarness.InMemoryRelay
 
-    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
-    private val device get() = UiDevice.getInstance(instrumentation)
-    private val targetContext get() = instrumentation.targetContext
-    private val packageName get() = targetContext.packageName
-
-    private fun launch() {
-        grantAll()
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
-        assertNull("permission gate showing", device.wait(Until.findObject(By.text(GATE)), GATE_MS))
-    }
-    private fun grantAll() {
-        val ua = instrumentation.uiAutomation; val pm = targetContext.packageManager
-        val info = try { pm.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS) } catch (e: PackageManager.NameNotFoundException) { throw AssertionError("package not installed", e) }
-        for (p in info.requestedPermissions.orEmpty()) try { ua.executeShellCommand("pm grant $packageName $p").close() } catch (e: Exception) {}
-        for (c in SPECIAL) try { ua.executeShellCommand(c.format(packageName)).close() } catch (e: Exception) {}
-    }
-    private fun waitText(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.text(text)), timeout)
-        assertNotNull("never appeared: $text", o); return o!!
-    }
-    private fun waitTextContains(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.textContains(text)), timeout)
-        assertNotNull("never appeared (contains): $text", o); return o!!
-    }
-    private fun waitDesc(text: String, timeout: Long = TIMEOUT_MS): UiObject2 {
-        val o = device.wait(Until.findObject(By.desc(text)), timeout)
-        assertNotNull("never appeared desc: $text", o); return o!!
-    }
-    private fun waitAny(vararg texts: String, timeout: Long = TIMEOUT_MS): String {
-        val deadline = System.currentTimeMillis() + timeout
-        while (System.currentTimeMillis() < deadline) {
-            for (t in texts) device.findObject(By.text(t))?.let { return t }
-            Thread.sleep(250)
-        }
-        throw AssertionError("none appeared: ${texts.joinToString()}")
-    }
-    private fun clickText(text: String) {
-        val o = waitText(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), 3000)
-        if (clickable != null) clickable.click() else { val b = o.visibleBounds; device.click(b.centerX(), b.centerY()) }
-        Thread.sleep(700)
-    }
-    private fun clickDesc(text: String) { waitDesc(text).click(); Thread.sleep(700) }
-    private fun clickTextIfPresent(text: String, waitMs: Long = 3000): Boolean {
-        val o = device.wait(Until.findObject(By.text(text)), waitMs) ?: return false
-        val b = o.visibleBounds; device.click(b.centerX(), b.centerY()); Thread.sleep(700); return true
-    }
-    private fun fillField(index: Int, value: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(EDIT_TEXT)), TIMEOUT_MS)
-        assertNotNull("no edit fields", fields); assertTrue("missing field $index of ${fields!!.size}", fields.size > index)
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400)
-    }
-    private fun fillFieldIfPresent(index: Int, value: String): Boolean {
-        val fields = device.findObjects(By.clazz(EDIT_TEXT)).orEmpty()
-        if (fields.size <= index) return false
-        fields[index].click(); fields[index].setText(value); Thread.sleep(400); return true
-    }
-    private fun swipeUp() { device.swipe(device.displayWidth/2, (device.displayHeight*0.75).toInt(), device.displayWidth/2, (device.displayHeight*0.35).toInt(), 20); Thread.sleep(400) }
-    private fun scrollToText(text: String): UiObject2 {
-        repeat(8) { device.findObject(By.text(text))?.let { return it }; swipeUp() }
-        return waitText(text, 3000)
+    @Before
+    fun setUp() {
+        harness.resetAppState(extraSyncingAccounts = listOf(ACTIVE_ACCOUNT))
+        relay = harness.installRelay()
     }
 
-    @Test fun accountDetail_fromAddedVault_showsSyncedDataToggles() {
-        launch(); waitAny("No accounts yet", "EverySync")
-        val provider = ProviderRegistry.all.single()
-        // Add through the chooser flow if the account does not exist yet:
-        // tapping the sole provider creates the "Personal vaults" account.
-        if (device.findObject(By.text(provider.displayName)) == null) {
-            val fab = device.wait(Until.findObject(By.desc("Add account")), 5000)
-                ?: device.findObject(By.text("Add account"))
-            assertNotNull("add-account affordance missing", fab); fab!!.click(); Thread.sleep(800)
-            waitText("Add account")
-            clickText(provider.displayName)
-        }
-        // Effect of adding: the account row now exists in Accounts.
-        waitText(provider.displayName)
-        clickText(provider.displayName)
-        // AccountDetail effects: synced-data section with all five toggles.
-        waitText("Synced data")
-        scrollToText("Sync contacts")
-        scrollToText("Sync calendars")
-        scrollToText("Sync passwords")
-        scrollToText("Sync notes")
-        scrollToText("Sync todos")
-        scrollToText("Sync now")
-        assertEquals(packageName, device.currentPackageName)
+    @After
+    fun tearDown() {
+        SyncStatus.finish(ACTIVE_ACCOUNT)
+        harness.resetAppState(extraSyncingAccounts = listOf(ACTIVE_ACCOUNT))
+        harness.uninstallRelay()
     }
 
-    @Test fun restoreSnapshot_seededSnapshot_opensRestoreDialog() {
-        // Seed account + vault + (best-effort) snapshot through the public
-        // stores, using the same seams EverySyncViewModel uses.
-        runBlocking {
-            val store = AccountStore.getInstance(targetContext)
-            if (store.get(SEEDED_ACCOUNT) == null) {
-                store.upsert(
-                    AccountConfig(
-                        accountName = SEEDED_ACCOUNT,
-                        providerId = ProviderRegistry.all.single().id,
-                        enabledTypes = ProviderRegistry.all.single().capabilities,
-                    )
-                )
-            }
-            VaultStore.upsert(
-                targetContext,
-                VaultMeta(
-                    vaultId = SEEDED_VAULT_ID,
-                    dataType = "contacts",
-                    title = SEEDED_VAULT_TITLE,
-                    keyB64 = Base64.encode(ByteArray(32) { 42.toByte() }),
-                    ownerDeviceId = SEEDED_DEVICE_ID,
-                ),
-            )
-            SnapshotStore.snapshotVault(targetContext, SEEDED_VAULT_ID, "contacts", FIXED_TS)
-        }
-        val seeded = SnapshotStore.listForVault(targetContext, SEEDED_VAULT_ID).isNotEmpty()
-        try {
-            launch(); waitAny("No accounts yet", "EverySync")
-            clickText(SEEDED_ACCOUNT)
-            waitText("Synced data")
-            scrollToText("Recovery snapshots")
-            if (seeded) {
-                // Tap Restore on the snapshot row and assert the dialog effect.
-                scrollToText("Restore")
-                clickText("Restore")
-                waitText("Restore snapshot?")
-                waitTextContains("Newer edits are kept")
-                clickText("Cancel")
-                assertTrue(
-                    "restore dialog did not dismiss",
-                    device.wait(Until.gone(By.text("Restore snapshot?")), TIMEOUT_MS),
-                )
-                scrollToText("Back up now")
-            } else {
-                // No seedable snapshot on this device: honest empty state.
-                waitText("No snapshots yet")
-                waitText("Back up now")
-            }
-            assertEquals(packageName, device.currentPackageName)
-        } finally {
-            runBlocking {
-                VaultStore.remove(targetContext, SEEDED_VAULT_ID)
-                AccountStore.getInstance(targetContext).remove(SEEDED_ACCOUNT)
-            }
-        }
-    }
-
-    @Test fun joinLink_badIntent_honestlyRejected_noCrash() {
-        val bad = Intent(Intent.ACTION_VIEW, Uri.parse("everysync://join/bad"))
-        // The validated contract rejects it in-process (no owner -> null).
-        assertNull(
-            "bad join link was accepted by the entry contract",
-            EverySyncEntryIntents.parseJoinLinkIntent(bad),
+    @Test
+    fun accountsList_rendersAllSyncStates_neverSynced_lastSynced_syncing_andAllErrors() {
+        harness.seedAccount(NEVER_ACCOUNT, lastSyncEpochMs = 0L, lastSyncError = null)
+        harness.seedAccount(
+            HEALTHY_ACCOUNT,
+            lastSyncEpochMs = EverySyncE2eHarness.FIXED_SYNC_EPOCH_MS,
+            lastSyncError = null,
         )
-        grantAll()
-        bad.setPackage(packageName)
-        bad.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(bad)
-        // Honest rejection effect: Accounts still shows, app alive, and no
-        // join-request snackbar was ever fired for the rejected link.
-        waitAny("No accounts yet", "EverySync")
+        harness.seedAccount(ACTIVE_ACCOUNT, lastSyncEpochMs = 0L, lastSyncError = null)
+        harness.seedAccount(PULL_ERR_ACCOUNT, lastSyncError = CH_PULL_TRANSPORT)
+        harness.seedAccount(DECRYPT_ERR_ACCOUNT, lastSyncError = CH_UNDECRYPTABLE_LOG)
+        harness.seedAccount(LOCAL_ERR_ACCOUNT, lastSyncError = CH_LOCAL_READ_FAILED)
+        harness.seedAccount(RELAY_ERR_ACCOUNT, lastSyncError = CH_RELAY_UNAVAILABLE)
+
+        SyncStatus.begin(ACTIVE_ACCOUNT)
+        try {
+            harness.launch()
+            harness.waitText(NEVER_ACCOUNT)
+            harness.waitText("Never synced")
+
+            harness.scrollToText(HEALTHY_ACCOUNT)
+            harness.waitTextContains("Last synced:")
+
+            harness.scrollToText(ACTIVE_ACCOUNT)
+            harness.waitText("Syncing…")
+            val activeSyncBtn = harness.waitDesc("Sync $ACTIVE_ACCOUNT")
+            assertFalse("sync button must be disabled while account is syncing", activeSyncBtn.isEnabled)
+
+            // Finishing sync transitions the row out of Syncing… and re-enables the button.
+            SyncStatus.finish(ACTIVE_ACCOUNT)
+            assertTrue("Syncing… status never cleared", harness.waitGoneText("Syncing…"))
+            harness.waitCondition("sync button re-enabled after finish") {
+                harness.device.findObject(By.desc("Sync $ACTIVE_ACCOUNT"))?.isEnabled == true
+            }
+
+            // All four stable VaultSyncAbort error codes map to user-facing copy.
+            harness.scrollToText(PULL_ERR_ACCOUNT)
+            harness.waitText("Could not reach sync server")
+
+            harness.scrollToText(DECRYPT_ERR_ACCOUNT)
+            harness.waitText("Could not unlock vault; check vault key")
+
+            harness.scrollToText(LOCAL_ERR_ACCOUNT)
+            harness.waitText("Could not read local data (app may be locked)")
+
+            harness.scrollToText(RELAY_ERR_ACCOUNT)
+            harness.waitText("Sync server unavailable")
+
+            // Triggering the row's sync-now action stays responsive offline.
+            harness.scrollToTop()
+            harness.clickDesc("Sync $NEVER_ACCOUNT")
+            assertEquals(harness.packageName, harness.device.currentPackageName)
+        } finally {
+            SyncStatus.finish(ACTIVE_ACCOUNT)
+        }
+    }
+
+    @Test
+    fun accountDetail_syncErrorBanner_andMissingProviderFallback() {
+        harness.seedAccount(PULL_ERR_ACCOUNT, lastSyncError = CH_PULL_TRANSPORT)
+        harness.seedAccount(UNKNOWN_PROVIDER_ACCOUNT, providerId = "removed_provider")
+
+        harness.launch()
+        harness.clickText(PULL_ERR_ACCOUNT)
+        harness.waitText("Could not reach sync server")
+        harness.waitText("No data changed; resumes on next sync.")
+        harness.waitText("Synced data")
+
+        harness.device.pressBack()
+        harness.waitText(UNKNOWN_PROVIDER_ACCOUNT)
+        harness.clickText(UNKNOWN_PROVIDER_ACCOUNT)
+        harness.waitText("Account not found")
+        assertNull(
+            "unknown provider should not render synced-data toggles",
+            harness.device.findObject(By.text("Synced data")),
+        )
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun accountDetail_fromAddedVault_togglesAllFiveDataTypes_syncNow_andPersists() {
+        val provider = ProviderRegistry.all.single()
+        harness.launch()
+        harness.waitText("No accounts yet")
+
+        // Add via the provider chooser flow.
+        harness.clickDesc("Add account")
+        harness.waitText("Add account")
+        harness.clickText(provider.displayName)
+        harness.waitText(provider.displayName)
+
+        // Open AccountDetail and verify all five toggles start enabled.
+        harness.clickText(provider.displayName)
+        harness.waitText("Synced data")
+
+        val toggles =
+            listOf(
+                "Sync contacts" to DataType.CONTACTS,
+                "Sync calendars" to DataType.CALENDAR,
+                "Sync passwords" to DataType.PASSWORDS,
+                "Sync notes" to DataType.NOTES,
+                "Sync todos" to DataType.TODOS,
+            )
+        for ((label, _) in toggles) {
+            assertTrue("$label should start checked", harness.findSwitchRow(label).isChecked)
+        }
+
+        // Disable all five types and confirm AccountStore reflects each change.
+        for ((label, type) in toggles) {
+            harness.scrollToText(label)
+            harness.clickText(label)
+            harness.waitCondition("$type disabled in AccountStore") {
+                val cfg = AccountStore.getInstance(harness.targetContext).get(provider.displayName)
+                cfg != null && type !in cfg.enabledTypes
+            }
+        }
+
+        // Relaunch and verify disabled state persisted.
+        harness.launch()
+        harness.clickText(provider.displayName)
+        harness.waitText("Synced data")
+        for ((label, _) in toggles) {
+            assertFalse("$label should stay unchecked after relaunch", harness.findSwitchRow(label).isChecked)
+        }
+
+        // Re-enable Contacts and Notes, verify persistence, and trigger Sync now.
+        harness.scrollToTop()
+        harness.clickText("Sync contacts")
+        harness.scrollToText("Sync notes")
+        harness.clickText("Sync notes")
+        harness.waitCondition("CONTACTS + NOTES re-enabled") {
+            val types =
+                AccountStore
+                    .getInstance(harness.targetContext)
+                    .get(provider.displayName)
+                    ?.enabledTypes
+                    .orEmpty()
+            DataType.CONTACTS in types && DataType.NOTES in types
+        }
+
+        harness.scrollToText("Sync now")
+        harness.clickText("Sync now")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun accountDetail_removeAccount_deletesAccountAndPersistsEmptyState() {
+        harness.seedAccount(DISPOSABLE_ACCOUNT)
+        harness.launch()
+        harness.clickText(DISPOSABLE_ACCOUNT)
+        harness.waitText("Synced data")
+
+        harness.scrollToText("Remove account")
+        harness.clickText("Remove account")
+
+        harness.waitText("No accounts yet")
+        harness.waitCondition("account removed from AccountStore") {
+            AccountStore.getInstance(harness.targetContext).get(DISPOSABLE_ACCOUNT) == null
+        }
+
+        // Relaunch confirms deletion persisted.
+        harness.launch()
+        harness.waitText("No accounts yet")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
+    }
+
+    @Test
+    fun joinLink_invalidIntentsRejected_andValidColdAndWarmIntentsHandled() {
+        // Entry contract rejects missing owner, traversal vault id, and unknown data type.
+        val missingOwner = Intent(Intent.ACTION_VIEW, Uri.parse("everysync://join/bad"))
+        val traversal =
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("everysync://join/..?owner=${EverySyncE2eHarness.PEER_DEVICE_ID}"),
+            )
+        val invalidType =
+            Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("everysync://join/v1?owner=${EverySyncE2eHarness.PEER_DEVICE_ID}&type=invalid"),
+            )
+        assertNull("missing owner link accepted", EverySyncEntryIntents.parseJoinLinkIntent(missingOwner))
+        assertNull("traversal link accepted", EverySyncEntryIntents.parseJoinLinkIntent(traversal))
+        assertNull("invalid data type accepted", EverySyncEntryIntents.parseJoinLinkIntent(invalidType))
+
+        // Launching a rejected link keeps Accounts showing and fires no join snackbar.
+        harness.launchIntent(missingOwner)
+        harness.waitText("No accounts yet")
         assertNull(
             "rejected join link fired a join request",
-            device.wait(Until.findObject(By.text("Sending join request…")), 3000),
+            harness.device.wait(Until.findObject(By.text("Sending join request…")), 2_500L),
         )
         assertNull(
-            "rejected join link claimed a sent join request",
-            device.findObject(By.text("Join request sent")),
+            "rejected join link claimed success",
+            harness.device.findObject(By.text("Join request sent")),
         )
-        assertEquals(packageName, device.currentPackageName)
+
+        // Cold-start valid join link against InMemoryRelay delivers a sealed join request.
+        val validJoinUri =
+            Uri.parse(
+                "everysync://join/$JOIN_VAULT_ID?owner=${EverySyncE2eHarness.PEER_DEVICE_ID}&type=contacts",
+            )
+        harness.launchIntent(Intent(Intent.ACTION_VIEW, validJoinUri))
+        harness.waitText("No accounts yet")
+        harness.waitCondition("sealed join request delivered to peer inbox") {
+            relay.channel("inbox:${EverySyncE2eHarness.PEER_DEVICE_ID}").isNotEmpty()
+        }
+
+        // Warm-start (singleTop onNewIntent) valid join link while relay is unreachable fails cleanly.
+        relay.transportDown = true
+        harness.sendWarmIntent(Intent(Intent.ACTION_VIEW, validJoinUri))
+        harness.waitText("Could not send join request")
+        assertEquals(harness.packageName, harness.device.currentPackageName)
     }
 
     private companion object {
-        const val TIMEOUT_MS = 30_000L
-        const val GATE_MS = 5_000L
-        const val GATE = "Grant Required Permissions"
-        const val EDIT_TEXT = "android.widget.EditText"
-        val SPECIAL = arrayOf("appops set %s SCHEDULE_EXACT_ALARM allow", "appops set %s USE_FULL_SCREEN_INTENT allow")
-        const val SEEDED_ACCOUNT = "E2E Vault Account"
-        const val SEEDED_VAULT_ID = "e2e-vault-1"
-        const val SEEDED_VAULT_TITLE = "E2E Vault"
-        const val SEEDED_DEVICE_ID = "e2e-device"
-        const val FIXED_TS = 1_781_000_000_000L
-
+        const val NEVER_ACCOUNT = "E2E Never Synced"
+        const val HEALTHY_ACCOUNT = "E2E Healthy Sync"
+        const val ACTIVE_ACCOUNT = "E2E Active Sync"
+        const val PULL_ERR_ACCOUNT = "E2E Pull Error"
+        const val DECRYPT_ERR_ACCOUNT = "E2E Decrypt Error"
+        const val LOCAL_ERR_ACCOUNT = "E2E Local Read Error"
+        const val RELAY_ERR_ACCOUNT = "E2E Relay Down"
+        const val UNKNOWN_PROVIDER_ACCOUNT = "E2E Unknown Provider"
+        const val DISPOSABLE_ACCOUNT = "E2E Disposable Account"
+        const val JOIN_VAULT_ID = "e2e-join-vault-1"
     }
 }
