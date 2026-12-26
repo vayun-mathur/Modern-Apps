@@ -3,9 +3,12 @@ package com.vayunmathur.music.data
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vayunmathur.music.service.MusicLibraryTree
+import com.vayunmathur.music.ui.MusicE2eHarness
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,21 +16,18 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.ByteArrayOutputStream
 
 /**
  * The library with actual media in it: an MP3 carrying ID3 title/artist/
- * album frames is inserted into MediaStore (the same row the shipped seed
- * script would make), the repository scans it, and the browse tree/search
- * resolve it. This is the populated half of MusicRepository, Util's
- * MediaStore readers and MusicLibraryTree that an empty library cannot
- * reach. An MP3 because the scanner takes artist/album from ID3; a WAV
- * has nowhere to carry them and scans in as <unknown>.
+ * album frames is inserted into MediaStore, the repository scans it, and
+ * the browse tree/search resolve it. This exercises the populated half of
+ * MusicRepository, Util's MediaStore readers, and MusicLibraryTree that an
+ * empty library cannot reach.
  */
 class SeededLibraryDeviceTest {
 
-    private val context: Context
-        get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val context: Context get() = instrumentation.targetContext
 
     private var insertedUri: Uri? = null
     private var songId: Long = -1
@@ -40,7 +40,8 @@ class SeededLibraryDeviceTest {
             val payload = byteArrayOf(3) + text.toByteArray(Charsets.UTF_8)
             tagOut.write(id.toByteArray(Charsets.US_ASCII))
             repeat(4) { tagOut.write(payload.size ushr (24 - 8 * it)) }
-            tagOut.write(0); tagOut.write(0)
+            tagOut.write(0)
+            tagOut.write(0)
             tagOut.write(payload)
         }
         collect("TIT2", "Seeded Tone")
@@ -48,19 +49,23 @@ class SeededLibraryDeviceTest {
         collect("TALB", "Seed Album")
         val tag = tagOut.toByteArray()
         out.write("ID3".toByteArray(Charsets.US_ASCII))
-        out.write(3); out.write(0); out.write(0)
+        out.write(3)
+        out.write(0)
+        out.write(0)
         // Syncsafe size: 7 bits per byte.
         repeat(4) { out.write((tag.size ushr (21 - 7 * it)) and 0x7F) }
         out.write(tag)
-        // ~100 silent frames (header + zeroed side info/main data reads as silence).
         val frame = ByteArray(417)
-        frame[0] = 0xFF.toByte(); frame[1] = 0xFB.toByte(); frame[2] = 0x90.toByte()
+        frame[0] = 0xFF.toByte()
+        frame[1] = 0xFB.toByte()
+        frame[2] = 0x90.toByte()
         repeat(100) { out.write(frame) }
         return out.toByteArray()
     }
 
     @Before
     fun seedSong() {
+        MusicE2eHarness.grantAllRequestedPermissions(instrumentation)
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Audio.Media.DISPLAY_NAME, "Seeded Tone.mp3")
@@ -78,11 +83,10 @@ class SeededLibraryDeviceTest {
         val publish = ContentValues().apply { put(MediaStore.Audio.Media.IS_PENDING, 0) }
         resolver.update(uri, publish, null, null)
 
-        // The scanner fills the derived columns asynchronously; refresh until
-        // the row is visible as music (bounded wait for an external system).
+        // The scanner fills derived columns asynchronously; refresh until visible.
         val repo = MusicRepository.get(context)
-        val deadline = System.currentTimeMillis() + 60_000
-        while (System.currentTimeMillis() < deadline) {
+        val deadline = SystemClock.uptimeMillis() + 60_000L
+        while (SystemClock.uptimeMillis() < deadline) {
             runBlocking { repo.refresh() }
             val song = runBlocking { repo.getAllMusic() }
                 .firstOrNull { it.title == "Seeded Tone" }
@@ -90,15 +94,16 @@ class SeededLibraryDeviceTest {
                 songId = song.id
                 return
             }
-            Thread.sleep(500)
+            SystemClock.sleep(500L)
         }
         throw AssertionError("seeded MP3 never appeared in the music library")
     }
 
     @After
     fun removeSong() {
-        insertedUri?.let { context.contentResolver.delete(it, null, null) }
+        insertedUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
         insertedUri = null
+        runBlocking { MusicRepository.get(context).refresh() }
     }
 
     @Test
@@ -116,12 +121,12 @@ class SeededLibraryDeviceTest {
     fun browseTreeResolvesSeededSong() {
         val tree = MusicLibraryTree(context)
         try {
-            val deadline = System.currentTimeMillis() + 30_000
+            val deadline = SystemClock.uptimeMillis() + 30_000L
             var songs = tree.children(MusicLibraryTree.TAB_SONGS)
             while (songs.none { it.mediaId == songId.toString() } &&
-                System.currentTimeMillis() < deadline
+                SystemClock.uptimeMillis() < deadline
             ) {
-                Thread.sleep(250)
+                SystemClock.sleep(250L)
                 songs = tree.children(MusicLibraryTree.TAB_SONGS)
             }
             assertTrue(

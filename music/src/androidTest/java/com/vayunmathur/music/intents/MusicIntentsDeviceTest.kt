@@ -8,17 +8,19 @@ import android.os.Looper
 import android.os.ResultReceiver
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
+import com.vayunmathur.music.data.MusicRepository
+import com.vayunmathur.music.data.Playlist
+import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * Assistant intent activities on device: they finish synchronously, do
- * their work in the background and answer over a ResultReceiver. The
- * library is empty on the test device, so searches answer empty and plays
- * are no-ops — the IPC contract is what is pinned here.
+ * their work in the background, and answer over a ResultReceiver.
  */
 class MusicIntentsDeviceTest {
 
@@ -41,7 +43,7 @@ class MusicIntentsDeviceTest {
             if (dataJson != null) putExtra("DATA", dataJson)
             putExtra("RECEIVER", receiver)
         }
-        ActivityScenario.launch<Activity>(intent).use { scenario ->
+        ActivityScenario.launch<Activity>(intent).use {
             assertTrue(
                 "intent activity must answer within 30s",
                 receiver.latch.await(30, TimeUnit.SECONDS),
@@ -51,7 +53,7 @@ class MusicIntentsDeviceTest {
     }
 
     @Test
-    fun searchAnswersOkWithAnEmptyResultForAnEmptyLibrary() {
+    fun searchAnswersOkWithResult() {
         val receiver = launchAndCapture(SearchIntent::class.java, "\"anything\"")
         assertEquals(Activity.RESULT_OK, receiver.code)
     }
@@ -93,5 +95,46 @@ class MusicIntentsDeviceTest {
             "{\"id\": 1, \"type\": \"genre\"}",
         )
         assertEquals(Activity.RESULT_OK, receiver.code)
+    }
+
+    @Test
+    fun nowPlayingIntentAnswersOk() {
+        val receiver = launchAndCapture(NowPlayingIntent::class.java, "{}")
+        assertEquals(Activity.RESULT_OK, receiver.code)
+    }
+
+    @Test
+    fun getPlaylistsAndTracksIntentsRoundTripSeededPlaylist() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val repo = MusicRepository.get(context)
+        val playlistId = runBlocking { repo.upsertPlaylist(Playlist(name = "Intent Seeded Mix")) }
+        try {
+            val playlistsReceiver = launchAndCapture(
+                GetPlaylistsIntent::class.java,
+                "{\"query\": \"Intent Seeded Mix\", \"limit\": 10}",
+            )
+            assertEquals(Activity.RESULT_OK, playlistsReceiver.code)
+            val playlistsJson = playlistsReceiver.data?.getString("RESPONSE_DATA").orEmpty()
+            assertTrue(
+                "expected seeded playlist in result: $playlistsJson",
+                playlistsJson.contains("Intent Seeded Mix"),
+            )
+
+            val tracksReceiver = launchAndCapture(
+                GetPlaylistTracksIntent::class.java,
+                "{\"playlistId\": $playlistId, \"query\": \"\", \"limit\": 10}",
+            )
+            assertEquals(Activity.RESULT_OK, tracksReceiver.code)
+            val tracksJson = tracksReceiver.data?.getString("RESPONSE_DATA").orEmpty()
+            assertTrue(
+                "expected playlist name in tracks result: $tracksJson",
+                tracksJson.contains("Intent Seeded Mix"),
+            )
+        } finally {
+            runBlocking {
+                repo.deleteFromRight(playlistId, TYPE_MUSIC_PLAYLIST)
+                repo.deletePlaylistById(playlistId)
+            }
+        }
     }
 }

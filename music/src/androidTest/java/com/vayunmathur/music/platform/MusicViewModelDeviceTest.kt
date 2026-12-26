@@ -1,22 +1,21 @@
 package com.vayunmathur.music.platform
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
 import com.vayunmathur.music.data.MusicRepository
 import com.vayunmathur.music.data.Playlist
 import com.vayunmathur.music.data.TYPE_MUSIC_PLAYLIST
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /**
  * ViewModel playlist actions on device, where the SQLCipher database can
- * actually open (its native library cannot load under Robolectric, and
- * firing these writes there would also leak uncaught IO exceptions into
- * unrelated tests sharing the JVM).
+ * actually open (its native library cannot load under Robolectric).
  */
 class MusicViewModelDeviceTest {
 
@@ -33,35 +32,45 @@ class MusicViewModelDeviceTest {
 
         val created = CountDownLatch(1)
         var createdId = -1L
-        vm.createPlaylist("Device Mix") { id -> createdId = id; created.countDown() }
+        vm.createPlaylist("Device Mix") { id ->
+            createdId = id
+            created.countDown()
+        }
         assertTrue(created.await(15, TimeUnit.SECONDS))
         assertTrue(createdId > 0)
 
-        runBlocking {
-            assertTrue(repo.getAllPlaylists().any { it.id == createdId && it.name == "Device Mix" })
-            // No members yet: the DAO read itself is what must succeed.
-            assertEquals(emptyList<Long>(), vm.getMusicInPlaylist(createdId))
-        }
+        try {
+            runBlocking {
+                assertTrue(repo.getAllPlaylists().any { it.id == createdId && it.name == "Device Mix" })
+                assertEquals(emptyList<Long>(), vm.getMusicInPlaylist(createdId))
+            }
 
-        vm.addMusicToPlaylist(createdId, 4242L)
-        // addMusicToPlaylist has an onDone callback in its full form via the
-        // repository; poll the DAO read until the write lands.
-        val deadline = System.currentTimeMillis() + 15_000
-        var members: List<Long> = emptyList()
-        while (System.currentTimeMillis() < deadline) {
-            members = runBlocking { repo.getFromRight(createdId, TYPE_MUSIC_PLAYLIST) }
-            if (members == listOf(4242L)) break
-            Thread.sleep(100)
-        }
-        assertEquals(listOf(4242L), members)
+            vm.addMusicToPlaylist(createdId, 4242L)
+            val deadline = SystemClock.uptimeMillis() + 15_000L
+            var members: List<Long> = emptyList()
+            while (SystemClock.uptimeMillis() < deadline) {
+                members = runBlocking { repo.getFromRight(createdId, TYPE_MUSIC_PLAYLIST) }
+                if (members == listOf(4242L)) break
+                SystemClock.sleep(100L)
+            }
+            assertEquals(listOf(4242L), members)
 
-        vm.removeMusicFromPlaylist(createdId, 4242L)
-        vm.renamePlaylist(Playlist(id = createdId, name = "Device Mix"), "Device Mix Renamed")
-        val done = CountDownLatch(1)
-        vm.deletePlaylist(Playlist(id = createdId, name = "Device Mix Renamed")) { done.countDown() }
-        assertTrue(done.await(15, TimeUnit.SECONDS))
-        runBlocking {
-            assertTrue(repo.getAllPlaylists().none { it.id == createdId })
+            vm.removeMusicFromPlaylist(createdId, 4242L)
+            vm.renamePlaylist(Playlist(id = createdId, name = "Device Mix"), "Device Mix Renamed")
+            val done = CountDownLatch(1)
+            vm.deletePlaylist(Playlist(id = createdId, name = "Device Mix Renamed")) { done.countDown() }
+            assertTrue(done.await(15, TimeUnit.SECONDS))
+            runBlocking {
+                assertTrue(repo.getAllPlaylists().none { it.id == createdId })
+            }
+            createdId = -1L
+        } finally {
+            if (createdId > 0) {
+                runBlocking {
+                    repo.deleteFromRight(createdId, TYPE_MUSIC_PLAYLIST)
+                    repo.deletePlaylistById(createdId)
+                }
+            }
         }
     }
 }

@@ -1,14 +1,10 @@
 package com.vayunmathur.music.ui
 
-import android.app.UiAutomation
-import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -16,21 +12,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Full e2e test: launches the app, grants every requested permission, and
- * asserts it gets past the permission screen onto the library tabs.
+ * Full E2E entry test for `:music`: covers both the blocking permission gate
+ * (`AppPermissionsGate`, when audio permission is not yet granted on a fresh
+ * install / `pm clear`) and the granted state (all four library tabs visible
+ * and the process stays alive in front).
  *
- * Music gates first launch on READ_MEDIA_AUDIO on API 33+ (READ_EXTERNAL_STORAGE
- * below that) through the shared AppPermissionsGate. The grant pass discovers
- * permissions from the manifest at runtime and issues headless `pm grant`s, so
- * the gate clears without touching system UI.
- *
- * Past the gate the library pager paints with its tab bar pinned, so the Albums
- * tab label is the stable first-paint marker even on an empty library.
- *
- * UiDevice polling, not compose-test: compose's Espresso idle-sync reflects on
- * hidden InputManager APIs that no longer exist on current releases, so every
- * compose-rule test dies before its first line. Text polling works for Compose
- * and non-Compose screens alike.
+ * Note: runtime permissions are never revoked via `pm revoke` inside the
+ * instrumentation process because Android terminates the target process on
+ * permission revocation; when the runner has already granted permissions
+ * before this test runs, the granted path is verified directly.
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
@@ -42,72 +32,50 @@ class FullE2eTest {
         val targetContext = instrumentation.targetContext
         val packageName = targetContext.packageName
 
-        grantAllRequestedPermissions(instrumentation.uiAutomation, targetContext.packageManager, packageName)
+        if (!MusicE2eHarness.hasAudioPermission(targetContext)) {
+            MusicE2eHarness.launchRaw(instrumentation)
+            val (permName, permPurpose) = MusicE2eHarness.permissionGateRowLabels()
+            assertNotNull(
+                "permission gate title never appeared when audio permission was denied",
+                device.wait(
+                    Until.findObject(By.text(MusicE2eHarness.PERMISSION_GATE_TITLE)),
+                    MusicE2eHarness.CONTENT_TIMEOUT_MS,
+                ),
+            )
+            assertNotNull(
+                "permission gate row headline ($permName) missing",
+                device.wait(Until.findObject(By.text(permName)), MusicE2eHarness.CONTENT_TIMEOUT_MS),
+            )
+            assertNotNull(
+                "permission gate row purpose ($permPurpose) missing",
+                device.wait(Until.findObject(By.text(permPurpose)), MusicE2eHarness.CONTENT_TIMEOUT_MS),
+            )
+            assertNotNull(
+                "permission gate Grant button missing",
+                device.wait(
+                    Until.findObject(By.text(MusicE2eHarness.PERMISSION_GRANT_BUTTON)),
+                    MusicE2eHarness.CONTENT_TIMEOUT_MS,
+                ),
+            )
+            assertNull(
+                "library tabs must stay hidden behind the permission gate",
+                device.wait(Until.findObject(By.text(MusicE2eHarness.ALBUMS_TAB)), MusicE2eHarness.GATE_TIMEOUT_MS),
+            )
+        }
 
-        val intent = targetContext.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("no launcher intent for $packageName", intent)
-        intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        targetContext.startActivity(intent)
+        MusicE2eHarness.launchGranted(instrumentation, device)
 
-        // Past the permission screen: the gate wall never appears and the
-        // library tab bar is showing.
-        assertNull(
-            "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
-        )
-        assertNotNull(
-            "library tabs never appeared; the app may have crashed on launch",
-            device.wait(Until.findObject(By.text(ALBUMS_TAB_LABEL)), CONTENT_TIMEOUT_MS),
-        )
-        // Still alive in front: the process did not crash after painting content.
+        for (tab in listOf(
+            MusicE2eHarness.HOME_TAB,
+            MusicE2eHarness.ALBUMS_TAB,
+            MusicE2eHarness.ARTISTS_TAB,
+            MusicE2eHarness.PLAYLISTS_TAB,
+        )) {
+            assertNotNull(
+                "$tab tab never appeared after permissions were granted",
+                device.wait(Until.findObject(By.text(tab)), MusicE2eHarness.CONTENT_TIMEOUT_MS),
+            )
+        }
         assertEquals(packageName, device.currentPackageName)
-    }
-
-    private fun grantAllRequestedPermissions(
-        uiAutomation: UiAutomation,
-        packageManager: PackageManager,
-        packageName: String,
-    ) {
-        val info = try {
-            packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $packageName not installed", e)
-        }
-        for (permission in info.requestedPermissions.orEmpty()) {
-            try {
-                uiAutomation.executeShellCommand("pm grant $packageName $permission").close()
-            } catch (ignored: SecurityException) {
-                // Not a headlessly grantable permission: nothing to do.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the permission stays ungranted and the
-                // content assertions below report it.
-            }
-        }
-        for (command in SPECIAL_ACCESS_COMMANDS) {
-            try {
-                uiAutomation.executeShellCommand(command.format(packageName)).close()
-            } catch (ignored: SecurityException) {
-                // Appop missing on this release: the gate assertion reports it.
-            } catch (ignored: IOException) {
-                // Shell pipe failed: the gate assertion below reports it.
-            }
-        }
-    }
-
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
-        private const val GATE_TIMEOUT_MS = 5_000L
-        private const val ALBUMS_TAB_LABEL = "Albums"
-        private const val PERMISSION_GATE_TITLE = "Grant Required Permissions"
-
-        /**
-         * Special access behind some apps' gates: exact alarms + full-screen intent
-         * have no pm-grantable permission, but the shell can flip their appops.
-         * Ignored where the appop does not exist; the gate assertion reports it.
-         */
-        private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-            "appops set %s SCHEDULE_EXACT_ALARM allow",
-            "appops set %s USE_FULL_SCREEN_INTENT allow",
-        )
     }
 }
