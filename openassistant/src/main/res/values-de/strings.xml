@@ -27,7 +27,7 @@
     <string name="cd_attach_image">Bild anfügen</string>
     <string name="cd_copy_message">Nachricht kopieren</string>
     <string name="cd_increase">Erhöhen</string>
-    <string name="cd_decrease">Absenken</string>
+    <string name="cd_decrease">Verkleinern</string>
     <string name="cd_cancel_recording">Aufnahme abbrechen</string>
     <string name="cd_new_conversation">Neue Konversation</string>
     <string name="cd_open_conversations">Konversationen öffnen</string>
