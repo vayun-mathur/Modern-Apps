@@ -18,6 +18,9 @@ import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.PermissionRequirement
+import com.vayunmathur.library.util.MainNavigation
+import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.share.Route
 import com.vayunmathur.share.domain.protocol.ShareState
 import com.vayunmathur.share.network.transport.Connection
 import com.vayunmathur.share.platform.SendUiState
@@ -432,18 +435,23 @@ class ShareSendStatesE2eTest {
         try {
             ShareE2eHarness
                 .launchCompose {
-                    AppScaffold(title = ShareE2eHarness.APP_TITLE) { padding ->
-                        ShareSendContent(
-                            uiState =
-                                SendUiState(
-                                    discoveredDevices = listOf(peer),
-                                    isScanning = false,
-                                    outgoingUris = emptyList(),
-                                    outgoingDisplayNames = emptyList(),
-                                ),
-                            actions = viewModel,
-                            modifier = Modifier.padding(padding),
-                        )
+                    val backStack = rememberNavBackStack<Route>(Route.Share)
+                    MainNavigation(backStack) {
+                        entry<Route.Share> {
+                            AppScaffold(title = ShareE2eHarness.APP_TITLE) { padding ->
+                                ShareSendContent(
+                                    uiState =
+                                        SendUiState(
+                                            discoveredDevices = listOf(peer),
+                                            isScanning = false,
+                                            outgoingUris = emptyList(),
+                                            outgoingDisplayNames = emptyList(),
+                                        ),
+                                    actions = viewModel,
+                                    modifier = Modifier.padding(padding),
+                                )
+                            }
+                        }
                     }
                 }.use {
                     ShareE2eHarness.waitForText(device, "Pixel 9")

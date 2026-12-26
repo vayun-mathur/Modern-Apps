@@ -4,6 +4,7 @@ import android.app.Instrumentation
 import android.app.UiAutomation
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -153,6 +154,12 @@ internal object ShareE2eHarness {
         return scenario
     }
 
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            runCatching { instrumentation().uiAutomation.clearCache() }
+        }
+    }
+
     /** Monotonic deadline polling using [SystemClock.uptimeMillis]. */
     fun pollUntil(
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
@@ -161,9 +168,11 @@ internal object ShareE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(pollMs)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
@@ -172,7 +181,11 @@ internal object ShareE2eHarness {
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): UiObject2 {
-        val found = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        var found: UiObject2? = null
+        pollUntil(timeoutMs) {
+            found = device.findObject(By.text(text))
+            found != null
+        }
         assertNotNull("expected text never appeared: \"$text\"", found)
         return found!!
     }
