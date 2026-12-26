@@ -5,6 +5,7 @@ import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -96,8 +97,10 @@ internal class MeasureE2eHarness {
         }
     }
 
-    fun revokePermission(permission: String) {
-        execShellQuiet(instrumentation.uiAutomation, "pm revoke $packageName $permission")
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
     }
 
     fun launch(grantPermissions: Boolean = true) {
@@ -160,25 +163,39 @@ internal class MeasureE2eHarness {
         return scenario
     }
 
+    fun findObjectPolling(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        clearAccessibilityCache()
+        return device.findObject(selector)
+    }
+
     fun waitText(
         text: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.text(text)), timeoutMs)
+    ): UiObject2? = findObjectPolling(By.text(text), timeoutMs)
 
     fun waitTextContains(
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.textContains(part)), timeoutMs)
+    ): UiObject2? = findObjectPolling(By.textContains(part), timeoutMs)
 
     fun waitDesc(
         desc: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.desc(desc)), timeoutMs)
+    ): UiObject2? = findObjectPolling(By.desc(desc), timeoutMs)
 
     fun waitDescContains(
         part: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
-    ): UiObject2? = device.wait(Until.findObject(By.descContains(part)), timeoutMs)
+    ): UiObject2? = findObjectPolling(By.descContains(part), timeoutMs)
 
     fun assertText(
         text: String,
@@ -233,7 +250,7 @@ internal class MeasureE2eHarness {
     ) {
         assertNull(
             "unexpected text '$text'",
-            device.wait(Until.findObject(By.text(text)), timeoutMs),
+            waitText(text, timeoutMs),
         )
     }
 
@@ -267,8 +284,14 @@ internal class MeasureE2eHarness {
         label: String,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ) {
-        assertText(label, timeoutMs)
-        val matches = device.findObjects(By.text(label))
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        var matches: List<UiObject2> = emptyList()
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            matches = device.findObjects(By.pkg(packageName).text(label))
+            if (matches.isNotEmpty()) break
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
         assertTrue("bottom tab '$label' not found", matches.isNotEmpty())
         val tab = matches.maxByOrNull { it.visibleBounds.centerY() }!!
         tab.click()
@@ -281,7 +304,10 @@ internal class MeasureE2eHarness {
     }
 
     fun pressTopBarBack() {
-        clickDesc(DESC_BACK)
+        val obj = findObjectPolling(By.pkg(packageName).desc(DESC_BACK), CONTENT_TIMEOUT_MS)
+        assertNotNull("expected contentDescription '$DESC_BACK' in $packageName", obj)
+        obj!!.click()
+        device.waitForIdle(IDLE_TIMEOUT_MS)
     }
 
     fun scrollToText(
@@ -350,7 +376,7 @@ internal class MeasureE2eHarness {
         selector: BySelector,
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
     ): Boolean {
-        val obj = device.wait(Until.findObject(selector), timeoutMs)
+        val obj = findObjectPolling(selector, timeoutMs)
         assertNotNull("control matching $selector not found", obj)
         return effectiveEnabled(obj!!)
     }
@@ -374,6 +400,7 @@ internal class MeasureE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (t in texts) {
                 if (device.hasObject(By.text(t)) || device.hasObject(By.textContains(t))) {
                     return t
@@ -390,6 +417,7 @@ internal class MeasureE2eHarness {
     ): String? {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             for (d in descs) {
                 if (device.hasObject(By.desc(d)) || device.hasObject(By.descContains(d))) {
                     return d
@@ -406,9 +434,11 @@ internal class MeasureE2eHarness {
     ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (predicate()) return true
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearAccessibilityCache()
         return predicate()
     }
 
