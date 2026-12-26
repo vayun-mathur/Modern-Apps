@@ -56,7 +56,7 @@ fun Navigation(viewModel: BackupViewModel) {
         entry<Route.Loading>(metadata = LoadingPage()) { BackupLoadingScreen() }
         entry<Route.Onboarding> {
             OnboardingScreen(
-                state = state,
+                state = viewModel.state,
                 onPickFolder = launchFolderPicker,
                 onSetWebDav = viewModel::setWebDavBackend,
                 onGenerate = viewModel::generateRecoveryCode,
@@ -67,7 +67,7 @@ fun Navigation(viewModel: BackupViewModel) {
         }
         entry<Route.Dashboard> {
             DashboardScreen(
-                state = state,
+                state = viewModel.state,
                 onPickFolder = launchFolderPicker,
                 onSetWebDav = viewModel::setWebDavBackend,
                 onAppBackupToggle = viewModel::setAppBackupEnabled,

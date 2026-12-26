@@ -45,6 +45,7 @@ import java.util.Locale
  */
 @RunWith(AndroidJUnit4::class)
 class BackupRestoreDeviceTest {
+    private val harness = BackupTestHarness()
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val testRoot get() = File(context.cacheDir, TEST_ROOT_DIR)
     private val restoreDir get() = File(requireNotNull(context.getExternalFilesDir(null)), RESTORE_DIR_NAME)
@@ -281,16 +282,17 @@ class BackupRestoreDeviceTest {
             assertNotNull(BackendFactory.create(context, safSettings))
 
             FileBackupWorker.schedule(context, BackendType.SAF)
-            val safWork =
-                WorkManager
-                    .getInstance(context)
-                    .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
-                    .get()
-            assertTrue(
-                "SAF schedule must enqueue FileBackupWorker",
-                safWork.any { it.state == WorkInfo.State.ENQUEUED },
-            )
-            assertEquals(NetworkType.NOT_REQUIRED, safWork.first().constraints.requiredNetworkType)
+            harness.waitUntil(description = "SAF schedule enqueues FileBackupWorker with NOT_REQUIRED") {
+                val safWork =
+                    WorkManager
+                        .getInstance(context)
+                        .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
+                        .get()
+                safWork.any {
+                    (it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING) &&
+                        it.constraints.requiredNetworkType == NetworkType.NOT_REQUIRED
+                }
+            }
 
             // WebDAV config updates WorkManager constraint to NetworkType.CONNECTED.
             config.setWebDavBackend(
@@ -303,22 +305,28 @@ class BackupRestoreDeviceTest {
             assertNotNull(BackendFactory.create(context, webdavSettings))
 
             FileBackupWorker.schedule(context, BackendType.WEBDAV)
-            val webdavWork =
-                WorkManager
-                    .getInstance(context)
-                    .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
-                    .get()
-            assertTrue(webdavWork.any { it.state == WorkInfo.State.ENQUEUED })
-            assertEquals(NetworkType.CONNECTED, webdavWork.first().constraints.requiredNetworkType)
+            harness.waitUntil(description = "WebDAV schedule updates FileBackupWorker to CONNECTED") {
+                val webdavWork =
+                    WorkManager
+                        .getInstance(context)
+                        .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
+                        .get()
+                webdavWork.any {
+                    (it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING) &&
+                        it.constraints.requiredNetworkType == NetworkType.CONNECTED
+                }
+            }
 
             // Cancelling removes active periodic work; clearing resets all BackupConfig fields.
             FileBackupWorker.cancel(context)
-            val cancelledWork =
-                WorkManager
-                    .getInstance(context)
-                    .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
-                    .get()
-            assertTrue(cancelledWork.none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING })
+            harness.waitUntil(description = "FileBackupWorker cancelled") {
+                val cancelledWork =
+                    WorkManager
+                        .getInstance(context)
+                        .getWorkInfosForUniqueWork(FileBackupWorker.WORK_NAME)
+                        .get()
+                cancelledWork.none { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+            }
 
             config.clear()
             val cleared = config.settings.first()

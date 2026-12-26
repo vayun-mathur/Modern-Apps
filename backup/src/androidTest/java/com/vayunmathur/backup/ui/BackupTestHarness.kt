@@ -10,6 +10,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -183,6 +185,31 @@ internal class BackupTestHarness {
         )
     }
 
+    private fun clearCache() {
+        instrumentation.uiAutomation.clearCache()
+    }
+
+    private fun findObjectFresh(selector: BySelector): UiObject2? {
+        clearCache()
+        return try {
+            device.findObject(selector)
+        } catch (_: StaleObjectException) {
+            null
+        }
+    }
+
+    private fun waitSelector(
+        selector: BySelector,
+        timeoutMs: Long = TIMEOUT_MS,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            findObjectFresh(selector)?.let { return it }
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        return findObjectFresh(selector)
+    }
+
     fun waitUntil(
         timeoutMs: Long = TIMEOUT_MS,
         description: String,
@@ -190,9 +217,17 @@ internal class BackupTestHarness {
     ) {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
-            if (condition()) return
+            clearCache()
+            val met =
+                try {
+                    condition()
+                } catch (_: StaleObjectException) {
+                    false
+                }
+            if (met) return
             SystemClock.sleep(POLL_INTERVAL_MS)
         }
+        clearCache()
         assertTrue("timed out waiting for: $description", condition())
     }
 
@@ -200,7 +235,7 @@ internal class BackupTestHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.text(text)), timeoutMs)
+        val obj = waitSelector(By.text(text), timeoutMs)
         assertNotNull("never appeared: $text", obj)
         return obj!!
     }
@@ -209,7 +244,7 @@ internal class BackupTestHarness {
         text: String,
         timeoutMs: Long = TIMEOUT_MS,
     ): UiObject2 {
-        val obj = device.wait(Until.findObject(By.textContains(text)), timeoutMs)
+        val obj = waitSelector(By.textContains(text), timeoutMs)
         assertNotNull("never appeared (contains): $text", obj)
         return obj!!
     }
@@ -220,6 +255,7 @@ internal class BackupTestHarness {
     ): String {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearCache()
             for (text in texts) {
                 if (device.findObject(By.text(text)) != null) return text
             }
@@ -232,7 +268,13 @@ internal class BackupTestHarness {
         text: String,
         timeoutMs: Long = ABSENT_TIMEOUT_MS,
     ) {
-        assertNull("expected absent but found: $text", device.wait(Until.findObject(By.text(text)), timeoutMs))
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            val found = findObjectFresh(By.text(text))
+            assertNull("expected absent but found: $text", found)
+            SystemClock.sleep(POLL_INTERVAL_MS)
+        }
+        assertNull("expected absent but found: $text", findObjectFresh(By.text(text)))
     }
 
     fun swipeUp() {
@@ -241,6 +283,7 @@ internal class BackupTestHarness {
         val endY = (device.displayHeight * SWIPE_HIGH_RATIO).toInt()
         device.swipe(x, startY, x, endY, SWIPE_STEPS)
         SystemClock.sleep(SETTLE_MS)
+        clearCache()
     }
 
     fun swipeDown() {
@@ -249,6 +292,7 @@ internal class BackupTestHarness {
         val endY = (device.displayHeight * SWIPE_LOW_RATIO).toInt()
         device.swipe(x, startY, x, endY, SWIPE_STEPS)
         SystemClock.sleep(SETTLE_MS)
+        clearCache()
     }
 
     fun scrollToTop() {
@@ -263,14 +307,14 @@ internal class BackupTestHarness {
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ): UiObject2 {
-        device.findObject(By.text(text))?.let { return it }
+        findObjectFresh(By.text(text))?.let { return it }
         repeat(MAX_SCROLL_ATTEMPTS) {
             swipeUp()
-            device.findObject(By.text(text))?.let { return it }
+            findObjectFresh(By.text(text))?.let { return it }
         }
         repeat(MAX_SCROLL_ATTEMPTS + 2) {
             swipeDown()
-            device.findObject(By.text(text))?.let { return it }
+            findObjectFresh(By.text(text))?.let { return it }
         }
         return waitText(text, timeoutMs)
     }
@@ -279,14 +323,14 @@ internal class BackupTestHarness {
         text: String,
         timeoutMs: Long = SHORT_TIMEOUT_MS,
     ): UiObject2 {
-        device.findObject(By.textContains(text))?.let { return it }
+        findObjectFresh(By.textContains(text))?.let { return it }
         repeat(MAX_SCROLL_ATTEMPTS) {
             swipeUp()
-            device.findObject(By.textContains(text))?.let { return it }
+            findObjectFresh(By.textContains(text))?.let { return it }
         }
         repeat(MAX_SCROLL_ATTEMPTS + 2) {
             swipeDown()
-            device.findObject(By.textContains(text))?.let { return it }
+            findObjectFresh(By.textContains(text))?.let { return it }
         }
         return waitTextContains(text, timeoutMs)
     }
@@ -294,8 +338,13 @@ internal class BackupTestHarness {
     fun centerNodeInViewport(text: String) {
         val margin = (device.displayHeight * VIEWPORT_MARGIN_RATIO).toInt()
         repeat(MAX_CENTER_ATTEMPTS) {
-            val node = device.findObject(By.text(text)) ?: return
-            val centerY = node.visibleBounds.centerY()
+            val node = findObjectFresh(By.text(text)) ?: return
+            val centerY =
+                try {
+                    node.visibleBounds.centerY()
+                } catch (_: StaleObjectException) {
+                    return@repeat
+                }
             if (centerY in margin until (device.displayHeight - margin)) return
             if (centerY >= device.displayHeight - margin) {
                 swipeUp()
@@ -305,39 +354,56 @@ internal class BackupTestHarness {
         }
     }
 
+    private fun nearestClickable(node: UiObject2): UiObject2? {
+        var cur: UiObject2? = node
+        repeat(6) {
+            val c = cur ?: return null
+            if (c.isClickable) return c
+            cur = c.parent
+        }
+        return null
+    }
+
     fun clickText(text: String) {
         scrollToText(text)
         centerNodeInViewport(text)
-        val clickable = device.wait(Until.findObject(By.clickable(true).hasDescendant(By.text(text))), CLICK_LOOKUP_MS)
+        val node = waitText(text, SHORT_TIMEOUT_MS)
+        val clickable = nearestClickable(node)
         if (clickable != null) {
             clickable.click()
         } else {
-            val node = waitText(text, SHORT_TIMEOUT_MS)
-            if (node.isClickable) {
-                node.click()
-            } else {
-                val bounds = node.visibleBounds
-                device.click(bounds.centerX(), bounds.centerY())
-            }
+            val bounds = node.visibleBounds
+            device.click(bounds.centerX(), bounds.centerY())
         }
         SystemClock.sleep(CLICK_SETTLE_MS)
+        clearCache()
     }
 
     fun isButtonEnabled(text: String): Boolean {
         scrollToText(text)
-        val ancestor = device.findObject(By.clickable(true).hasDescendant(By.text(text)))
-        if (ancestor != null) return ancestor.isEnabled
         val node = waitText(text, SHORT_TIMEOUT_MS)
-        return if (node.isClickable) node.isEnabled else (node.parent?.isEnabled ?: node.isEnabled)
+        var cur: UiObject2? = node
+        repeat(6) {
+            val c = cur ?: return true
+            if (!c.isEnabled) return false
+            if (c.isClickable) return true
+            cur = c.parent
+        }
+        return true
     }
 
     fun isToggleChecked(label: String): Boolean {
         scrollToText(label)
-        val checkableAncestor = device.findObject(By.checkable(true).hasDescendant(By.text(label)))
-        if (checkableAncestor != null) return checkableAncestor.isChecked
         val node = waitText(label, SHORT_TIMEOUT_MS)
-        assertTrue("toggle node for '$label' is not checkable", node.isCheckable)
-        return node.isChecked
+        var cur: UiObject2? = node
+        repeat(6) {
+            val c = cur ?: return@repeat
+            if (c.isCheckable) return c.isChecked
+            cur = c.parent
+        }
+        val checkableAncestor = findObjectFresh(By.checkable(true).hasDescendant(By.text(label)))
+        assertNotNull("toggle node for '$label' is not checkable", checkableAncestor)
+        return checkableAncestor!!.isChecked
     }
 
     fun fillLabeledField(
@@ -355,9 +421,11 @@ internal class BackupTestHarness {
         focusedField.text = value
         SystemClock.sleep(INPUT_SETTLE_MS)
         dismissImeIfShown()
+        clearCache()
     }
 
     private fun findEditFieldForLabel(label: String): UiObject2? {
+        clearCache()
         device.findObject(By.clazz(EDIT_TEXT).hasDescendant(By.text(label)))?.let { return it }
         device.findObject(By.clazz(EDIT_TEXT).text(label))?.let { return it }
         val labelNode = device.findObject(By.text(label)) ?: return null
