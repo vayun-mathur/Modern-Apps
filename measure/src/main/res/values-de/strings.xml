@@ -97,4 +97,11 @@
     <string name="compass_dial_held_description">Kompass-Nadel zeigt nach <xliff:g id="heading" example="45° NE">%1$s</xliff:g>, Richtung markiert nach <xliff:g id="held_bearing" example="90° E">%2$s</xliff:g></string>
     <string name="compass_dial_description">Kompass-Nadel zeigt nach <xliff:g id="heading" example="45° NE">%1$s</xliff:g></string>
     <string name="ruler_scale_description">Bildschirm-Lineal, zum Messen vertikal ziehen</string>
+    <string name="level_surface_bubble_description">Oberflächen-Wasserwaage, Längsneigung <xliff:g id="pitch" example="1.2°">%1$s</xliff:g>, Querneigung <xliff:g id="roll" example="-0.5°">%2$s</xliff:g></string>
+    <string name="ar_remove_anchor_point">Punkt <xliff:g id="index" example="1">%1$d</xliff:g> entfernen</string>
+    <string name="level_edge_bubble_description">Rand-Wasserwaage, <xliff:g id="angle" example="0.8°">%1$s</xliff:g></string>
+    <plurals name="ar_overlay_scanning">
+        <item quantity="one">AR-Sucher scannt, <xliff:g id="count" example="1">%1$d</xliff:g> Punkt gesetzt</item>
+        <item quantity="other">AR-Sucher scannt, <xliff:g id="count" example="3">%1$d</xliff:g> Punkte gesetzt</item>
+    </plurals>
 </resources>
