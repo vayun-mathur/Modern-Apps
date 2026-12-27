@@ -322,4 +322,7 @@
     <string name="a11y_delete_vaccination">Impfung löschen</string>
     <string name="a11y_delete_condition">Erkrankung löschen</string>
     <string name="a11y_record_dose_taken"><xliff:g id="medication" example="Aspirin">%1$s</xliff:g> als eingenommen markieren</string>
+    <string name="a11y_selected_bar"><xliff:g id="label" example="Mon">%1$s</xliff:g>: <xliff:g id="value" example="8,500">%2$s</xliff:g></string>
+    <string name="a11y_select_unit">Einheit: <xliff:g id="unit" example="Liters">%1$s</xliff:g></string>
+    <string name="a11y_standalone_meal_toggle"><xliff:g id="ingredient" example="Oats">%1$s</xliff:g> als einzelne Mahlzeit verwenden</string>
 </resources>
