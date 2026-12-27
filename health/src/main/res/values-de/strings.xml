@@ -261,4 +261,17 @@
     <string name="day_initial_friday">F</string>
     <string name="edit_condition">Erkrankung bearbeiten</string>
     <string name="allergy_category_environment">Umwelt</string>
+    <string name="condition_status_recurrence">Rückfall</string>
+    <string name="edit_lab_result">Laborwerte bearbeiten</string>
+    <string name="field_reference_low">Normale Form</string>
+    <string name="field_reference_high">Normal bei</string>
+    <string name="condition_status_remission">In Remission</string>
+    <string name="lab_import_review_title">Laborwerte prüfen</string>
+    <string name="field_resolved">Vorüber</string>
+    <string name="lab_import_pdf_gone">Ursprungs-PDF nicht verfügbar</string>
+    <string name="add_lab_result">Laborwerte hinzufügen</string>
+    <string name="choose_a_lab_test">Test auswählen</string>
+    <string name="condition_status_resolved">Vorüber</string>
+    <string name="field_lab_test">Test</string>
+    <string name="lab_results">Laborwerte</string>
 </resources>
