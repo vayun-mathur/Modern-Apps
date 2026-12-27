@@ -176,4 +176,7 @@
     <string name="lap">Runde <xliff:g id="lap_index" example="1">%1$s</xliff:g></string>
     <string name="log_body_metric">Eintragen <xliff:g id="metric" example="Weight">%1$s</xliff:g></string>
     <string name="k_format"><xliff:g id="thousands" example="12">%1$s</xliff:g>t</string>
+    <string name="food_database_attribution">Ernährungsdaten aus Open Food Facts, ODbL v1.0</string>
+    <string name="kcal"><xliff:g id="current_cal" example="1200">%1$s</xliff:g> / <xliff:g id="goal_cal" example="2000">%2$s</xliff:g> kcal</string>
+    <string name="route_recorded">Strecke aufgezeichnet</string>
 </resources>
