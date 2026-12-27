@@ -1,4 +1,3 @@
-
 package com.vayunmathur.wallet
 
 import com.vayunmathur.library.util.NavKey
@@ -26,4 +25,32 @@ sealed interface Route : NavKey {
     data class DeletePass(
         val passId: String,
     ) : Route
+
+    @Serializable
+    /** Camera barcode & IATA BCBP boarding-pass scanner. */
+    data object ScanBarcode : Route
+
+    @Serializable
+    /** Create or edit a loyalty, membership, or gift card. */
+    data class EditLoyaltyCard(
+        val passId: String? = null,
+        val initialBarcode: String = "",
+        val initialFormat: String = "",
+    ) : Route
+
+    @Serializable
+    /** Full-screen high-contrast barcode zoom modal. */
+    data class BarcodeZoom(
+        val passId: String,
+    ) : Route
+
+    @Serializable
+    /** Edit personal notes attached to a pass or card. */
+    data class EditPassNotes(
+        val passId: String,
+    ) : Route
+
+    @Serializable
+    /** Paste or type a raw barcode / IATA BCBP boarding-pass payload. */
+    data object PasteBarcodeDialog : Route
 }

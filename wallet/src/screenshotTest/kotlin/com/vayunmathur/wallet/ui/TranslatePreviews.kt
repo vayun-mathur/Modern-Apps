@@ -21,6 +21,11 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.domain.PassField
+import com.vayunmathur.wallet.domain.PassSource
+import com.vayunmathur.wallet.platform.PassDetailActions
+import com.vayunmathur.wallet.platform.PassDetailUiState
+import com.vayunmathur.wallet.platform.PassListActions
+import com.vayunmathur.wallet.platform.PassListUiState
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -36,6 +41,8 @@ private fun translatePass(
     trust: String = "VERIFIED_MANIFEST",
     barcodeFormat: String = "PKBarcodeFormatQR",
     barcodeMessage: String = "WALLET-FIXTURE",
+    source: String = PassSource.PKPASS.name,
+    relevantDate: String? = null,
 ) = Pass(
     id = id,
     serialNumber = id.substringAfter(':'),
@@ -44,10 +51,10 @@ private fun translatePass(
     organizationName = organizationName,
     description = description,
     logoText = description,
-    fileName = "fixture.pkpass",
+    fileName = if (source == PassSource.PKPASS.name) "fixture.pkpass" else "",
     importedAt = FIXED_NOW_MS,
     trust = trust,
-    relevantDate = if (expired) "2026-01-01T08:00:00Z" else "2027-01-01T08:00:00Z",
+    relevantDate = relevantDate ?: if (expired) "2026-01-01T08:00:00Z" else "2027-01-01T08:00:00Z",
     expirationDate = if (expired) "2026-01-02T08:00:00Z" else "2027-01-02T08:00:00Z",
     backgroundColor = "rgb(20, 80, 160)",
     foregroundColor = "rgb(255, 255, 255)",
@@ -57,16 +64,13 @@ private fun translatePass(
     backFieldsJson = "[]",
     barcodeFormat = barcodeFormat,
     barcodeMessage = barcodeMessage,
+    source = source,
 )
 
 /**
  * Translation-context screenshots for `:wallet` (`group = "translate"`).
- *
- * Covers non-store states (empty list, remaining pass categories and expired
- * badge, two-pane detail placeholder, pass-not-found detail, unverified trust
- * badge, Aztec/PDF417/Code 128 barcode formats, and transient snackbars) so
- * every translatable string carries an exact red-box bounding rect in
- * `metadata_data/photos/wallet/strings.json`.
+ * Ensures every translatable string in `strings.xml` carries an exact red-box
+ * bounding rect in `metadata_data/photos/wallet/strings.json`.
  */
 class TranslatePreviews {
     private val json = Json { ignoreUnknownKeys = true }
@@ -84,6 +88,7 @@ class TranslatePreviews {
             description = "Symphony Night",
             barcodeFormat = "PKBarcodeFormatPDF417",
             barcodeMessage = "EVENT-PDF417-A12",
+            relevantDate = "2026-08-12T19:00:00Z",
         )
 
     private val expiredCoupon =
@@ -106,6 +111,7 @@ class TranslatePreviews {
             description = "Rewards Member",
             barcodeFormat = "PKBarcodeFormatCode128",
             barcodeMessage = "STORE-128-987654",
+            source = PassSource.LOYALTY_CARD.name,
         )
 
     private val genericPass =
@@ -152,7 +158,7 @@ class TranslatePreviews {
     fun Preview92DetailPlaceholder() {
         DynamicTheme(darkTheme = true) {
             Surface(modifier = Modifier.fillMaxSize()) {
-                PassDetailPlaceholder(onImport = {})
+                PassDetailPlaceholder(onImport = {}, onScanBarcode = {}, onAddLoyaltyCard = {})
             }
         }
     }
@@ -162,14 +168,8 @@ class TranslatePreviews {
     @Composable
     fun Preview93PassDetailNotFound() {
         DynamicTheme(darkTheme = true) {
-            PassDetailScreen(
-                pass = null,
-                decodeFields = decode,
-                onNavigateBack = {},
-                onShare = {},
-                onDelete = {},
-                nowMs = FIXED_NOW_MS,
-            )
+            PassDetailScreen(pass = null, decodeFields = decode, onNavigateBack = {
+            }, onShare = {}, onDelete = {}, nowMs = FIXED_NOW_MS)
         }
     }
 
@@ -178,101 +178,138 @@ class TranslatePreviews {
     @Composable
     fun Preview94PassDetailUnverifiedAztec() {
         DynamicTheme(darkTheme = true) {
-            PassDetailScreen(
-                pass = expiredCoupon,
-                decodeFields = decode,
-                onNavigateBack = {},
-                onShare = {},
-                onDelete = {},
-                nowMs = FIXED_NOW_MS,
-            )
+            PassDetailScreen(pass = expiredCoupon, decodeFields = decode, onNavigateBack = {
+            }, onShare = {}, onDelete = {}, nowMs = FIXED_NOW_MS)
         }
     }
 
     @PreviewTest
-    @Preview(name = "95-pass-detail-pdf417", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "95-pass-detail-verified-pdf417", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview95PassDetailPdf417() {
         DynamicTheme(darkTheme = true) {
-            PassDetailScreen(
-                pass = eventTicket,
-                decodeFields = decode,
-                onNavigateBack = {},
-                onShare = {},
-                onDelete = {},
-                nowMs = FIXED_NOW_MS,
-            )
+            PassDetailScreen(pass = eventTicket, decodeFields = decode, onNavigateBack = {
+            }, onShare = {}, onDelete = {}, nowMs = FIXED_NOW_MS)
         }
     }
 
     @PreviewTest
-    @Preview(name = "96-pass-detail-code128", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "96-pass-detail-local-code128", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview96PassDetailCode128() {
         DynamicTheme(darkTheme = true) {
             PassDetailScreen(
-                pass = storeCard,
-                decodeFields = decode,
-                onNavigateBack = {},
-                onShare = {},
-                onDelete = {},
-                nowMs = FIXED_NOW_MS,
+                state = PassDetailUiState(pass = storeCard.copy(balance = "$45.00"), nowMs = FIXED_NOW_MS),
+                actions = PassDetailActions(decodeFields = decode, onNavigateBack = {}, onShare = {}, onDelete = {}),
             )
         }
     }
 
     @PreviewTest
-    @Preview(name = "97-wallet-snackbars", device = PHONE, group = "translate", showSystemUi = true)
+    @Preview(name = "97-pass-list-search-no-match", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview97WalletSnackbars() {
+    fun Preview97PassListSearchNoMatch() {
         DynamicTheme(darkTheme = true) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                PassListScreen(
-                    passes = listOf(eventTicket),
-                    decodeFields = decode,
-                    onImport = {},
-                    onPassClick = {},
-                    nowMs = FIXED_NOW_MS,
-                )
-                PreviewSnackbarStack(
-                    messages =
-                        listOf(
-                            stringResource(R.string.pass_added, "Symphony Night"),
-                            stringResource(R.string.pass_deleted),
-                            stringResource(R.string.pass_import_failed),
-                            stringResource(R.string.pass_delete_failed),
-                            stringResource(R.string.pass_share_failed),
-                            stringResource(R.string.pass_picker_unavailable),
-                        ),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
-                )
-            }
+            PassListScreen(
+                state = PassListUiState(passes = listOf(eventTicket), searchQuery = "zzzz", nowMs = FIXED_NOW_MS),
+                actions = PassListActions(decodeFields = decode, onImport = {}, onPassClick = {}),
+                initialSearchOpen = true,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "98-pass-list-fab-menu", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview98PassListFabMenu() {
+        DynamicTheme(darkTheme = true) {
+            PassListScreen(
+                state = PassListUiState(passes = listOf(eventTicket), nowMs = FIXED_NOW_MS),
+                actions = PassListActions(decodeFields = decode, onImport = {}, onPassClick = {}),
+                initialFabExpanded = true,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99-delete-local-card", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99DeleteLocalCard() {
+        DynamicTheme(darkTheme = true) {
+            DeletePassDialog(pass = storeCard, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "100-wallet-snackbars-a", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview100WalletSnackbarsA() {
+        DynamicTheme(darkTheme = true) {
+            PreviewMessageSheet(
+                messages =
+                    listOf(
+                        stringResource(R.string.pass_added, "Symphony Night"),
+                        stringResource(R.string.boarding_pass_added, "UA 402 · SFO → JFK"),
+                        stringResource(R.string.loyalty_card_added, "Corner Market"),
+                        stringResource(R.string.loyalty_card_updated, "Corner Market"),
+                        stringResource(R.string.pass_pinned),
+                        stringResource(R.string.pass_unpinned),
+                        stringResource(R.string.pass_notes_saved),
+                        stringResource(R.string.pass_duplicated),
+                        stringResource(R.string.pass_copied_value, "PNR"),
+                        stringResource(R.string.flight_status_updated),
+                    ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "101-wallet-snackbars-b", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview101WalletSnackbarsB() {
+        DynamicTheme(darkTheme = true) {
+            PreviewMessageSheet(
+                messages =
+                    listOf(
+                        stringResource(R.string.pass_deleted),
+                        stringResource(R.string.pass_import_failed),
+                        stringResource(R.string.pass_delete_failed),
+                        stringResource(R.string.pass_share_failed),
+                        stringResource(R.string.pass_picker_unavailable),
+                        stringResource(R.string.pass_edit_card),
+                        stringResource(R.string.pass_duplicate),
+                        stringResource(R.string.pass_copy_suffix),
+                        stringResource(R.string.pass_brightness_on),
+                        stringResource(R.string.pass_brightness_off),
+                    ),
+            )
         }
     }
 }
 
 @Composable
-private fun PreviewSnackbarStack(
-    messages: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        messages.forEach { msg ->
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(4.dp),
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                shadowElevation = 6.dp,
+internal fun PreviewMessageSheet(messages: List<String>) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = msg,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                )
+                messages.forEach { msg ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(4.dp),
+                        color = MaterialTheme.colorScheme.inverseSurface,
+                        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                        shadowElevation = 4.dp,
+                    ) {
+                        Text(
+                            text = msg,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        )
+                    }
+                }
             }
         }
     }

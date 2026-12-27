@@ -1,6 +1,6 @@
-
 package com.vayunmathur.wallet.data
 
+import androidx.room3.ColumnInfo
 import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
@@ -8,7 +8,7 @@ import androidx.room3.PrimaryKey
 /**
  * Stored pass row. [id] is `passTypeIdentifier:serialNumber`, so the serial +
  * pass-type pair is unique; re-importing the same pass replaces its row.
- * Field lists and the barcode are stored as JSON text (see WalletRepository).
+ * Field lists, barcode, and cached live flight status are stored as text/JSON.
  */
 @Entity(indices = [Index(value = ["serialNumber", "passTypeIdentifier"], unique = true)])
 data class Pass(
@@ -32,4 +32,14 @@ data class Pass(
     val backFieldsJson: String,
     val barcodeFormat: String,
     val barcodeMessage: String,
+    @ColumnInfo(defaultValue = "'PKPASS'")
+    val source: String = "PKPASS",
+    @ColumnInfo(defaultValue = "0")
+    val isPinned: Boolean = false,
+    @ColumnInfo(defaultValue = "''")
+    val notes: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val balance: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val flightStatusJson: String = "",
 )

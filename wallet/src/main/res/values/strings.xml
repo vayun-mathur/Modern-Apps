@@ -4,24 +4,76 @@
     <string name="app_name">Wallet</string>
     <!-- Pass list empty state. "pass" here means a stored .pkpass ticket/card, not a password or to pass. -->
     <string name="pass_list_empty">No passes yet. Import a .pkpass file to add one.</string>
+    <!-- Pass list empty state when a search query or filter chip matches nothing. -->
+    <string name="pass_list_no_matches">No passes match your search or filter.</string>
+    <!-- Button to reset active search and filter chips on the pass list. -->
+    <string name="pass_clear_filters">Clear filters</string>
     <!-- Two-pane placeholder before selection. "pass" here means a .pkpass ticket/card, not a password. -->
     <string name="pass_select_prompt">Select a pass to view details</string>
     <!-- Detail screen and message when the requested pass is missing. "pass" here means a .pkpass ticket/card, not a password. -->
     <string name="pass_not_found">Pass not found</string>
     <!-- Import button in the detail placeholder. "pass" here means a .pkpass ticket/card file, not a password. -->
     <string name="pass_import">Import pass</string>
+    <!-- Search field placeholder in the pass list top bar. -->
+    <string name="wallet_search_hint">Search</string>
+    <!-- Content description for opening the pass list search bar. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="wallet_search_open">Search passes</string>
+    <!-- Content description for closing the pass list search bar. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="wallet_search_close">Close search</string>
+    <!-- FAB menu item to scan a barcode or IATA boarding pass with the camera. -->
+    <string name="wallet_add_scan">Scan barcode / boarding pass</string>
+    <!-- FAB menu item to create a loyalty, membership, or gift card manually. -->
+    <string name="wallet_add_loyalty">Add loyalty card</string>
+    <!-- FAB menu item to import an Apple Wallet .pkpass file. -->
+    <string name="wallet_add_import_pkpass">Import .pkpass</string>
+    <!-- Filter chip showing all passes. -->
+    <string name="filter_all">All</string>
+    <!-- Filter chip for event tickets. -->
+    <string name="filter_tickets">Tickets</string>
+    <!-- Filter chip for loyalty and store cards. -->
+    <string name="filter_loyalty">Loyalty</string>
+    <!-- Toggle chip to hide expired passes from the list. -->
+    <string name="filter_hide_expired">Hide expired</string>
+    <!-- Section header for pinned / favourite passes at the top of the list. -->
+    <string name="pass_section_pinned">Pinned</string>
     <!-- Badge on list, detail and watch when a pass is past expiry. "pass" here means a .pkpass ticket/card, not a password. -->
     <string name="pass_expired">Expired</string>
+    <!-- Countdown badge when a pass is for today. -->
+    <string name="countdown_today">Today</string>
+    <!-- Countdown badge when a pass is for tomorrow. -->
+    <string name="countdown_tomorrow">Tomorrow</string>
+    <!-- Countdown badge when a pass is several days away. -->
+    <string name="countdown_in_days">In <xliff:g id="days" example="3">%1$d</xliff:g> days</string>
     <!-- Detail trust badge: manifest hashes match; Apple chain unchecked. "verified" here means manifest-only, not Apple-signed. -->
     <string name="trust_verified">Manifest verified — Apple signature not verified</string>
     <!-- Detail trust badge: manifest invalid/missing; Apple chain unchecked. "unverified" here means manifest check failed. -->
     <string name="trust_unverified">Unverified — invalid manifest; Apple signature not verified</string>
+    <!-- Detail source badge for locally stored loyalty/membership/gift cards. -->
+    <string name="trust_local_card">Stored on device</string>
+    <!-- Detail source badge for scanned IATA BCBP boarding passes. -->
+    <string name="trust_scanned_bcbp">Scanned IATA boarding pass</string>
     <!-- Detail front-fields section header. "Details" here means the front fields of a pass, not general app details. -->
     <string name="pass_details">Details</string>
     <!-- Detail back-fields section header. "back" here means the reverse/info side of a pass, not navigation back. -->
     <string name="pass_back_fields">Back fields</string>
+    <!-- Detail notes section header. -->
+    <string name="pass_notes_section">Notes</string>
+    <!-- Button to add notes on a pass that currently has none. -->
+    <string name="pass_notes_add">Add note</string>
+    <!-- Button to edit existing notes on a pass. -->
+    <string name="pass_notes_edit">Edit note</string>
+    <!-- Notes editor dialog title. -->
+    <string name="pass_notes_title">Pass notes</string>
+    <!-- Placeholder inside the pass notes text field. -->
+    <string name="pass_notes_placeholder">Gate info, PIN, or reminders</string>
+    <!-- Save button in dialogs and editors. -->
+    <string name="wallet_save">Save</string>
     <!-- Detail barcode caption, {value} is the encoded value. "Barcode" here means the generic pass barcode, format unspecified. -->
     <string name="pass_barcode_message">Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <!-- Hint below the barcode indicating tap-to-zoom full screen. -->
+    <string name="pass_barcode_tap_zoom">Tap barcode to enlarge</string>
     <!-- Barcode content description for QR format, {value} is the encoded value. "QR code" here means the square 2D barcode. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_qr">QR code: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
@@ -34,15 +86,58 @@
     <!-- Barcode content description for Code 128 format, {value} is the encoded value. "Code 128" here means the 1D barcode format. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pass_barcode_code128">Code 128 barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <!-- Barcode content description for Code 39 format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_code39">Code 39 barcode: <xliff:g id="value" example="MEMBER42">%1$s</xliff:g></string>
+    <!-- Barcode content description for EAN-13 format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_ean13">EAN-13 barcode: <xliff:g id="value" example="4006381333931">%1$s</xliff:g></string>
+    <!-- Barcode content description for EAN-8 format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_ean8">EAN-8 barcode: <xliff:g id="value" example="96385074">%1$s</xliff:g></string>
+    <!-- Barcode content description for UPC-A format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_upca">UPC-A barcode: <xliff:g id="value" example="036000291452">%1$s</xliff:g></string>
+    <!-- Barcode content description for Codabar format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_codabar">Codabar barcode: <xliff:g id="value" example="A123456B">%1$s</xliff:g></string>
+    <!-- Barcode content description for ITF format. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_barcode_itf">ITF barcode: <xliff:g id="value" example="12345678">%1$s</xliff:g></string>
     <!-- Detail share button and share-chooser title. "Share pass" here means send the .pkpass file, not share a password. -->
     <string name="pass_share">Share pass</string>
     <!-- Detail delete button label. "pass" here means the stored .pkpass ticket/card, not a password. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pass_delete">Delete pass</string>
+    <!-- Detail pin button content description when unpinned. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_pin">Pin pass</string>
+    <!-- Detail unpin button content description when pinned. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_unpin">Unpin pass</string>
+    <!-- Detail overflow menu action to edit a loyalty card. -->
+    <string name="pass_edit_card">Edit card</string>
+    <!-- Detail overflow menu action to duplicate any pass or card. -->
+    <string name="pass_duplicate">Duplicate pass</string>
+    <!-- Suffix appended to a duplicated pass title. -->
+    <string name="pass_copy_suffix">Copy</string>
+    <!-- Detail overflow menu toggle when auto max screen brightness is enabled. -->
+    <string name="pass_brightness_on">Auto max brightness: On</string>
+    <!-- Detail overflow menu toggle when auto max screen brightness is disabled. -->
+    <string name="pass_brightness_off">Auto max brightness: Off</string>
+    <!-- Full-screen barcode zoom dialog close button. -->
+    <string name="barcode_zoom_close">Close</string>
+    <!-- Full-screen barcode zoom copy button. -->
+    <string name="barcode_copy_code">Copy code</string>
+    <!-- One-tap copy accessibility label for a field or code. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pass_copy_field">Copy <xliff:g id="field" example="PNR">%1$s</xliff:g></string>
     <!-- Delete-confirmation dialog title. "pass" here means the stored .pkpass ticket/card, not a password. -->
     <string name="pass_delete_title">Delete pass?</string>
     <!-- Delete dialog body, {pass_name} is pass name; also deletes its .pkpass file. "pass" here means a .pkpass ticket/card. -->
     <string name="pass_delete_body"><xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g> will be removed, including its stored .pkpass file.</string>
+    <!-- Delete dialog body for a local loyalty card or scanned boarding pass with no stored .pkpass file. -->
+    <string name="pass_delete_body_local"><xliff:g id="pass_name" example="Corner Market">%1$s</xliff:g> will be permanently removed from Wallet.</string>
     <!-- Confirm button in the delete-pass dialog. "Delete" here means permanently remove the pass and its file. -->
     <string name="pass_delete_confirm">Delete</string>
     <!-- Dismiss button in the delete-pass dialog. "Cancel" here means keep the pass and close the dialog. -->
@@ -51,8 +146,28 @@
     <string name="pass_relevant">Relevant: <xliff:g id="date_time" example="May 12, 9:00 AM">%1$s</xliff:g></string>
     <!-- Detail expiry line, {date_time} is the date/time. "Expires" here means the pass validity end date, not a session expiry. -->
     <string name="pass_expires">Expires: <xliff:g id="date_time" example="Dec 31, 2026">%1$s</xliff:g></string>
+    <!-- Detail balance line for loyalty and gift cards. -->
+    <string name="pass_balance">Balance: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
     <!-- Transient message after import, {pass_name} is pass name. "Pass added" here means a .pkpass was imported, not a password saved. -->
     <string name="pass_added">Pass added: <xliff:g id="pass_name" example="Boarding Pass">%1$s</xliff:g></string>
+    <!-- Transient message after scanning a boarding pass. -->
+    <string name="boarding_pass_added">Boarding pass added: <xliff:g id="flight" example="UA 402 · SFO → JFK">%1$s</xliff:g></string>
+    <!-- Transient message after creating a loyalty card. -->
+    <string name="loyalty_card_added">Card added: <xliff:g id="store_name" example="Corner Market">%1$s</xliff:g></string>
+    <!-- Transient message after updating a loyalty card. -->
+    <string name="loyalty_card_updated">Card updated: <xliff:g id="store_name" example="Corner Market">%1$s</xliff:g></string>
+    <!-- Transient message after pinning a pass. -->
+    <string name="pass_pinned">Pinned to top</string>
+    <!-- Transient message after unpinning a pass. -->
+    <string name="pass_unpinned">Removed from pinned</string>
+    <!-- Transient message after saving pass notes. -->
+    <string name="pass_notes_saved">Notes saved</string>
+    <!-- Transient message after duplicating a pass. -->
+    <string name="pass_duplicated">Pass duplicated</string>
+    <!-- Transient message after copying a code or reference. -->
+    <string name="pass_copied_value">Copied <xliff:g id="label" example="PNR">%1$s</xliff:g></string>
+    <!-- Transient message after refreshing live flight status. -->
+    <string name="flight_status_updated">Live flight status updated</string>
     <!-- Transient message after deletion. "Pass deleted" here means the .pkpass ticket/card was removed, not a password. -->
     <string name="pass_deleted">Pass deleted</string>
     <!-- Transient error message when .pkpass import fails. "pass" here means a .pkpass ticket/card file, not a password. -->
@@ -73,4 +188,116 @@
     <string name="pass_kind_store">Store cards</string>
     <!-- List section header for generic/other passes. "Passes" here means .pkpass tickets/cards of no specific kind, not passwords. -->
     <string name="pass_kind_generic">Passes</string>
+    <!-- Loyalty card editor title when creating a new card. -->
+    <string name="loyalty_editor_new_title">Add loyalty card</string>
+    <!-- Loyalty card editor title when editing an existing card. -->
+    <string name="loyalty_editor_edit_title">Edit loyalty card</string>
+    <!-- Loyalty card editor store name input label. -->
+    <string name="loyalty_field_store">Store or club name</string>
+    <!-- Loyalty card editor card number input label. -->
+    <string name="loyalty_field_number">Card or member number</string>
+    <!-- Loyalty card editor barcode format section heading. -->
+    <string name="loyalty_field_format">Barcode format</string>
+    <!-- Loyalty card editor accent color picker heading. -->
+    <string name="loyalty_field_color">Card color</string>
+    <!-- Loyalty card editor category selector heading. -->
+    <string name="loyalty_field_category">Category</string>
+    <!-- Loyalty card editor optional balance input label. -->
+    <string name="loyalty_field_balance">Balance or points (optional)</string>
+    <!-- Loyalty card editor optional expiry input label. -->
+    <string name="loyalty_field_expiry">Expiry date YYYY-MM-DD (optional)</string>
+    <!-- Loyalty card editor optional notes input label. -->
+    <string name="loyalty_field_notes">Notes (optional)</string>
+    <!-- Loyalty card editor validation error for invalid expiry date format. -->
+    <string name="loyalty_error_expiry">Use YYYY-MM-DD format</string>
+    <!-- Loyalty card editor validation error when barcode value does not match chosen format. -->
+    <string name="loyalty_error_barcode_digits">Digits only for this format</string>
+    <!-- Loyalty card editor validation error for wrong barcode digit length. -->
+    <string name="loyalty_error_barcode_length">Invalid length for this format</string>
+    <!-- Loyalty card editor validation error for invalid EAN/UPC check digit. -->
+    <string name="loyalty_error_barcode_checksum">Check digit is invalid</string>
+    <!-- Loyalty card editor validation error for ITF odd digit count. -->
+    <string name="loyalty_error_barcode_even">Must have an even number of digits</string>
+    <!-- Loyalty card editor validation error for unsupported characters. -->
+    <string name="loyalty_error_barcode_chars">Contains unsupported characters</string>
+    <!-- Content description for choosing a card color swatch in the loyalty card editor. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="loyalty_color_option">Card color <xliff:g id="name" example="ocean">%1$s</xliff:g></string>
+    <!-- Barcode scanner screen title. -->
+    <string name="scanner_title">Scan barcode</string>
+    <!-- Barcode scanner viewfinder hint text. -->
+    <string name="scanner_hint">Point camera at a boarding pass or loyalty card barcode</string>
+    <!-- Barcode scanner button to paste or type a barcode / BCBP payload manually. -->
+    <string name="scanner_paste_action">Paste code</string>
+    <!-- Barcode scanner camera error banner. -->
+    <string name="scanner_camera_error">Could not start camera preview</string>
+    <!-- Camera permission wall title. -->
+    <string name="scanner_permission_title">Camera permission needed</string>
+    <!-- Camera permission wall rationale. -->
+    <string name="scanner_permission_rationale">Allow camera access to scan boarding passes and loyalty card barcodes.</string>
+    <!-- Camera permission wall grant button. -->
+    <string name="scanner_permission_grant">Allow camera</string>
+    <!-- Camera permission wall settings button. -->
+    <string name="scanner_permission_settings">Open settings</string>
+    <!-- Content description for camera viewfinder. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="scanner_viewfinder_desc">Barcode scanner viewfinder</string>
+    <!-- Content description for camera torch button. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="scanner_torch_toggle">Toggle flashlight</string>
+    <!-- Paste barcode dialog title. -->
+    <string name="paste_barcode_title">Paste barcode or boarding pass</string>
+    <!-- Paste barcode dialog field label. -->
+    <string name="paste_barcode_label">Barcode or IATA BCBP text</string>
+    <!-- Paste barcode dialog confirm button. -->
+    <string name="paste_barcode_continue">Continue</string>
+    <!-- Boarding pass hero multi-leg chip label. -->
+    <string name="flight_leg_label">Leg <xliff:g id="index" example="1">%1$d</xliff:g>: <xliff:g id="origin" example="SFO">%2$s</xliff:g> → <xliff:g id="dest" example="JFK">%3$s</xliff:g></string>
+    <!-- Boarding pass hero distance badge in miles. -->
+    <string name="flight_distance_miles"><xliff:g id="miles" example="2586">%1$d</xliff:g> mi</string>
+    <!-- Boarding pass passenger label. -->
+    <string name="flight_passenger">Passenger</string>
+    <!-- Boarding pass seat label. -->
+    <string name="flight_seat">Seat</string>
+    <!-- Boarding pass cabin label. -->
+    <string name="flight_cabin">Cabin</string>
+    <!-- Boarding pass PNR / booking reference chip. -->
+    <string name="flight_pnr">Booking ref: <xliff:g id="code" example="ABC123">%1$s</xliff:g></string>
+    <!-- Boarding pass sequence number label. -->
+    <string name="flight_sequence">Seq</string>
+    <!-- Boarding pass date label. -->
+    <string name="flight_date">Date</string>
+    <!-- Boarding pass live flight status section heading. -->
+    <string name="flight_live_section">Live flight info</string>
+    <!-- Boarding pass button to fetch live flight status on demand. -->
+    <string name="flight_live_check">Check live status</string>
+    <!-- Boarding pass button to refresh live flight status. -->
+    <string name="flight_live_refresh">Refresh</string>
+    <!-- Boarding pass note shown when live lookup ran while offline. -->
+    <string name="flight_live_offline">Offline — live flight status unavailable. Showing boarding pass details.</string>
+    <!-- Boarding pass note shown when live lookup returned no matching flight data. -->
+    <string name="flight_live_unavailable">Live status unavailable for this flight right now.</string>
+    <!-- Boarding pass live status phase labels. -->
+    <string name="flight_phase_scheduled">Scheduled</string>
+    <string name="flight_phase_on_time">On time</string>
+    <string name="flight_phase_boarding">Boarding</string>
+    <string name="flight_phase_delayed">Delayed</string>
+    <string name="flight_phase_departed">In flight</string>
+    <string name="flight_phase_landed">Landed</string>
+    <string name="flight_phase_cancelled">Cancelled</string>
+    <string name="flight_phase_unknown">Status pending</string>
+    <!-- Boarding pass live status departure line. -->
+    <string name="flight_live_departure">Departure: <xliff:g id="time" example="08:30">%1$s</xliff:g></string>
+    <!-- Boarding pass live status arrival line. -->
+    <string name="flight_live_arrival">Arrival: <xliff:g id="time" example="17:05">%1$s</xliff:g></string>
+    <!-- Boarding pass live status terminal and gate line. -->
+    <string name="flight_live_terminal_gate">Terminal <xliff:g id="terminal" example="3">%1$s</xliff:g> · Gate <xliff:g id="gate" example="B22">%2$s</xliff:g></string>
+    <!-- Boarding pass live status gate-only line. -->
+    <string name="flight_live_gate_only">Gate <xliff:g id="gate" example="B22">%1$s</xliff:g></string>
+    <!-- Boarding pass live status aircraft line. -->
+    <string name="flight_live_aircraft">Aircraft: <xliff:g id="aircraft" example="Boeing 777-300ER">%1$s</xliff:g></string>
+    <!-- Boarding pass live status altitude line from ADS-B fallback. -->
+    <string name="flight_live_altitude">Altitude: <xliff:g id="feet" example="36000">%1$d</xliff:g> ft</string>
+    <!-- Boarding pass live status delay line. -->
+    <string name="flight_live_delay">Delayed by <xliff:g id="minutes" example="25">%1$d</xliff:g> min</string>
 </resources>

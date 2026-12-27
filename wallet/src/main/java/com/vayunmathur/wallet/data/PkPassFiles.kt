@@ -84,17 +84,44 @@ class PkPassFiles(
         return ImportResult.Success(pass)
     }
 
-    /** Deletes [pass] from Room and removes its stored `.pkpass` bundle. */
+    /** Deletes [pass] from Room and removes its stored `.pkpass` bundle when present. */
     suspend fun deletePass(pass: Pass) {
         repository.deletePass(pass.id)
+        if (pass.fileName.isBlank()) return
         try {
             val file = passFile(pass)
-            if (file.exists() && !file.delete()) {
+            if (file.isFile && !file.delete()) {
                 Log.status(TAG, "could not delete pass file ${file.name}")
             }
         } catch (e: SecurityException) {
             Log.status(TAG, "security denial deleting pass file", e)
         }
+    }
+
+    /** Copies the stored `.pkpass` file for a duplicated pass, returning the new filename or empty. */
+    fun duplicateFile(
+        original: Pass,
+        newSerial: String,
+    ): String {
+        if (original.fileName.isBlank()) return ""
+        val src = passFile(original)
+        if (!src.isFile) return ""
+        val safeSerial =
+            newSerial
+                .map {
+                    if (it.isLetterOrDigit() ||
+                        it == '-' ||
+                        it == '_'
+                    ) {
+                        it
+                    } else {
+                        '_'
+                    }
+                }.joinToString("")
+        val newName = "${safeSerial.take(MAX_PREFIX_CHARS)}.pkpass"
+        val dir = passesDir()
+        val dst = File(dir, newName)
+        return if (writeBytesAtomic(dir, dst, src.readBytes())) newName else ""
     }
 
     private fun passesDirFile(): File = File(context.filesDir, "passes")

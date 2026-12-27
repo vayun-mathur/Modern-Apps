@@ -55,6 +55,7 @@ class FeatureGapE2eTest {
         WalletE2eSupport.waitText(device, WalletE2eSupport.EMPTY_LIST)
 
         WalletE2eSupport.clickDesc(device, WalletE2eSupport.ADD_DESC)
+        WalletE2eSupport.clickText(device, "Import .pkpass")
 
         // Wait for either an external document picker to take focus or the inline fallback.
         val handoffObserved =

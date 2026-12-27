@@ -3,6 +3,8 @@ package com.vayunmathur.wallet.data
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
+import com.vayunmathur.wallet.domain.FlightStatusParser
+import com.vayunmathur.wallet.domain.LiveFlightStatus
 import com.vayunmathur.wallet.domain.PassBarcode
 import com.vayunmathur.wallet.domain.PassField
 import kotlinx.coroutines.flow.Flow
@@ -12,7 +14,12 @@ import kotlinx.serialization.json.Json
 /** Single owner of the wallet Room database. */
 open class WalletRepository internal constructor(
     context: Context,
-) : RoomRepository<WalletDatabase>(context, WalletDatabase::class, DB_NAME) {
+) : RoomRepository<WalletDatabase>(
+        context = context,
+        dbClass = WalletDatabase::class,
+        dbName = DB_NAME,
+        migrations = WalletDatabase.migrations,
+    ) {
     private val dao: PassDao get() = db.passDao()
     private val json = Json { ignoreUnknownKeys = true }
     private val fieldListSerializer = ListSerializer(PassField.serializer())
@@ -27,6 +34,21 @@ open class WalletRepository internal constructor(
 
     open suspend fun upsertPass(pass: Pass) = dao.upsert(pass)
 
+    open suspend fun setPinned(
+        id: String,
+        pinned: Boolean,
+    ) = dao.setPinned(id, pinned)
+
+    open suspend fun updateNotes(
+        id: String,
+        notes: String,
+    ) = dao.updateNotes(id, notes)
+
+    open suspend fun updateFlightStatus(
+        id: String,
+        status: LiveFlightStatus,
+    ) = dao.updateFlightStatus(id, FlightStatusParser.encode(status))
+
     open suspend fun deletePass(id: String) = dao.deleteById(id)
 
     fun encodeFields(fields: List<PassField>): String = json.encodeToString(fieldListSerializer, fields)
@@ -37,6 +59,8 @@ open class WalletRepository internal constructor(
             .onFailure { Log.status(TAG, "failed decoding pass fields JSON", it) }
             .getOrDefault(emptyList())
     }
+
+    fun decodeFlightStatus(text: String): LiveFlightStatus? = FlightStatusParser.decode(text)
 
     fun encodeBarcode(barcode: PassBarcode?): Pair<String, String> =
         (barcode?.format.orEmpty()) to (barcode?.message.orEmpty())

@@ -1,4 +1,3 @@
-
 package com.vayunmathur.wallet.ui
 
 import androidx.compose.runtime.Composable
@@ -9,7 +8,7 @@ import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.data.Pass
 
-/** Delete confirmation (a dialog route) for one stored pass. */
+/** Delete confirmation (a dialog route) for one stored pass or loyalty card. */
 @Composable
 fun DeletePassDialog(
     pass: Pass?,
@@ -17,12 +16,17 @@ fun DeletePassDialog(
     onDismiss: () -> Unit,
 ) {
     val current = pass ?: return
+    val displayName = current.description.ifBlank { current.organizationName }
+    val bodyText =
+        if (current.fileName.isNotBlank()) {
+            stringResource(R.string.pass_delete_body, displayName)
+        } else {
+            stringResource(R.string.pass_delete_body_local, displayName)
+        }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.pass_delete_title)) },
-        text = {
-            Text(stringResource(R.string.pass_delete_body, current.description.ifBlank { current.organizationName }))
-        },
+        text = { Text(bodyText) },
         confirmButton = {
             TextButton(onClick = { onConfirm(current) }) { Text(stringResource(R.string.pass_delete_confirm)) }
         },

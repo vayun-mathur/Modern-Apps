@@ -15,7 +15,7 @@ import com.vayunmathur.wallet.MainActivity
 import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.data.WalletRepository
 import com.vayunmathur.wallet.domain.isoToEpochMs
-import com.vayunmathur.wallet.domain.orderPasses
+import com.vayunmathur.wallet.domain.orderPassesWithPins
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -156,7 +156,14 @@ class WearWalletSync private constructor(
             val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
             lastGeneratedAtMillis = generatedAt
             val now = System.currentTimeMillis()
-            val ordered = orderPasses(repository.getPasses(), { it.relevantDate }, { it.expirationDate }, now)
+            val ordered =
+                orderPassesWithPins(
+                    repository.getPasses(),
+                    { it.isPinned },
+                    { it.relevantDate },
+                    { it.expirationDate },
+                    now,
+                )
             val snapshot = buildWalletSnapshot(ordered.map { it.toWearPass() }, generatedAt)
             val sent =
                 node.putData(

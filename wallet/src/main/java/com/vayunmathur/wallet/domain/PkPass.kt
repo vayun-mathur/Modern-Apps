@@ -6,6 +6,9 @@ import kotlinx.serialization.Serializable
 /** Kind of pass, from the single top-level pass-style object in pass.json. */
 enum class PassKind { BOARDING_PASS, EVENT_TICKET, COUPON, GENERIC, STORE_CARD }
 
+/** Origin of a stored pass row in Wallet. */
+enum class PassSource { PKPASS, LOYALTY_CARD, BCBP_BOARDING_PASS }
+
 /**
  * Manifest trust classification. [VERIFIED_MANIFEST] means only that a signature
  * file is present and every manifest SHA-1 matches the file bytes; it never

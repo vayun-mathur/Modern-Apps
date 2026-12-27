@@ -13,14 +13,20 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconQrCode
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.wallet.R
 
 /** Detail-pane placeholder shown on two-pane tablets/foldables before a pass is selected. */
 @Composable
-fun PassDetailPlaceholder(onImport: () -> Unit) {
+fun PassDetailPlaceholder(
+    onImport: () -> Unit,
+    onScanBarcode: (() -> Unit)? = null,
+    onAddLoyaltyCard: (() -> Unit)? = null,
+) {
     DesktopMaxWidthContainer(contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -36,6 +42,16 @@ fun PassDetailPlaceholder(onImport: () -> Unit) {
             )
             Button(onClick = onImport) {
                 Text(stringResource(R.string.pass_import))
+            }
+            if (onScanBarcode != null) {
+                FilledTonalButton(onClick = onScanBarcode) {
+                    Text(stringResource(R.string.wallet_add_scan))
+                }
+            }
+            if (onAddLoyaltyCard != null) {
+                OutlinedButton(onClick = onAddLoyaltyCard) {
+                    Text(stringResource(R.string.wallet_add_loyalty))
+                }
             }
         }
     }

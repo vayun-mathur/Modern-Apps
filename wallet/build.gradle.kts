@@ -31,7 +31,14 @@ dependencies {
     implementation(libs.androidx.wear.compose.material)
     implementation(libs.androidx.wear.compose.foundation)
     implementation(project(":library:log"))
+    implementation(project(":library:network"))
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
-    // QR / barcode rendering, same ZXing pattern as :euicc (EidDialog).
+    // CameraX preview + frame analysis for barcode & IATA BCBP boarding-pass scanning.
+    implementation(libs.androidx.camera.core)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    // QR / barcode rendering and decoding, same ZXing pattern as :euicc.
     implementation(libs.zxing.core)
 }

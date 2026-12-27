@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -79,7 +81,7 @@ class WalletUiStatesTest {
                 }
             }
         }
-        rule.onNodeWithText("Boarding passes").assertIsDisplayed()
+        rule.onNode(hasText("Boarding passes") and isHeading()).assertIsDisplayed()
         rule.onNodeWithText("Event tickets").assertIsDisplayed()
         rule.onNodeWithText("Skyline 402").assertIsSelected()
         rule.onNodeWithText("Symphony Gala").performClick()
