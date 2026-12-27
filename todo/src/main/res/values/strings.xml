@@ -54,6 +54,35 @@
     <!-- Habit streak unit in TodoRow meta; singular noun: one calendar year in a streak. -->
     <!-- STRING SCREENSHOT EXCEPTION: interpolated unit fragment inside habit_streak (never standalone text) -->
     <string name="habit_unit_year">year</string>
+    <!-- HabitHeatmapCard title in Habits smart view; noun phrase: 12-week completion summary across all habits. -->
+    <string name="habit_heatmap_title">Habit activity</string>
+    <!-- HabitHeatmapCard title in TodoDetailScreen for one recurring task; noun phrase: past completion record. -->
+    <string name="habit_heatmap_habit_title">Habit history</string>
+    <!-- HabitHeatmapCard header count in Habits view; total habit completions logged in the 12-week window. -->
+    <plurals name="habit_heatmap_completions">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> completion</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> completions</item>
+    </plurals>
+    <!-- HabitHeatmapCard legend low-intensity end label; adverb/adjective: fewer completions on a day. -->
+    <string name="habit_heatmap_less">Less</string>
+    <!-- HabitHeatmapCard legend high-intensity end label; adverb/adjective: more completions on a day. -->
+    <string name="habit_heatmap_more">More</string>
+    <!-- HabitHeatmapCard per-habit legend label; adjective: scheduled day that was not completed. -->
+    <string name="habit_heatmap_missed">Missed</string>
+    <!-- HabitHeatmapCard per-habit legend label; adjective: day on which the habit was completed. -->
+    <string name="habit_heatmap_done">Done</string>
+    <!-- HabitHeatmapCard per-habit stat label; noun phrase: active consecutive completion run. -->
+    <string name="habit_stat_current_streak">Current streak</string>
+    <!-- HabitHeatmapCard per-habit stat label; noun phrase: longest consecutive completion run achieved. -->
+    <string name="habit_stat_best_streak">Best streak</string>
+    <!-- HabitHeatmapCard per-habit stat label; noun phrase: completion percentage over the last 28 occurrences/days. -->
+    <string name="habit_stat_rate_label">28-day rate</string>
+    <!-- Accessibility summary of the aggregate habit heatmap grid read aloud to screen readers. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="habit_heatmap_aggregate_description">Habit activity over <xliff:g id="weeks" example="12">%1$d</xliff:g> weeks: <xliff:g id="completions" example="24">%2$d</xliff:g> completions across <xliff:g id="days" example="18">%3$d</xliff:g> days, best current streak <xliff:g id="streak" example="7">%4$d</xliff:g></string>
+    <!-- Accessibility summary of a single habit's heatmap grid and streak stats read aloud to screen readers. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="habit_heatmap_habit_description">Habit history over <xliff:g id="weeks" example="12">%1$d</xliff:g> weeks: <xliff:g id="completions" example="14">%2$d</xliff:g> completions, current streak <xliff:g id="current" example="5">%3$d</xliff:g>, best streak <xliff:g id="best" example="9">%4$d</xliff:g>, 28-day rate <xliff:g id="rate" example="85%">%5$s</xliff:g></string>
     <!-- Smart view title: grocery-tagged and shopping-list tasks. Noun. -->
     <string name="view_groceries">Groceries</string>
     <!-- Grocery view: subject/title of the shared grocery list text. Noun phrase. -->

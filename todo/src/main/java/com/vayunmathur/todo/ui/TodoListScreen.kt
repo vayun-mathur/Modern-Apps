@@ -3,6 +3,8 @@ package com.vayunmathur.todo.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -16,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FloatingActionButton
@@ -91,10 +94,12 @@ fun TodoListScreen(
         } else {
             null
         }
+    val habitHeatmap = state.habitHeatmap?.takeIf { state.searchQuery.isBlank() }
+    val headerItems = 1 + (if (habitHeatmap != null) 1 else 0) + (if (singleGroupHeader != null) 1 else 0)
     val reorder = rememberTodoReorderState(
         todos = openRows.map { it.todo },
         listState = listState,
-        indexOffset = if (singleGroupHeader != null) 2 else 1,
+        indexOffset = headerItems,
         onMoveTick = { haptics.tick() },
         onCommit = { actions.upsertAll(it) },
     ).takeIf { model.canReorder && activeSelected.isEmpty() }
@@ -237,6 +242,11 @@ fun TodoListScreen(
     ) {
         item(key = "quick-add") {
             QuickAddBar(lists = listNames, onAdd = actions::quickAdd, leading = quickAddLeading)
+        }
+        if (habitHeatmap != null) {
+            item(key = "habit-heatmap") {
+                HabitHeatmapCard(habitHeatmap, Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
+            }
         }
         val display = { row: TodoRow ->
             TodoRowDisplay(

@@ -78,8 +78,9 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
         )
         TodoView.smartViews.forEach { view ->
             val count = state.counts[view]
+            val title = ViewTitle.resId(view)?.let { stringResource(it) } ?: viewTitle(view, state.lists)
             NavigationDrawerItem(
-                label = { Text(viewTitle(view, state.lists), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                label = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 selected = state.view == view,
                 onClick = { actions.select(view) },
                 icon = { SmartViewIcon(view) },

@@ -10,6 +10,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.util.localeFirstDayOfWeek
 import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.HabitLog
 import com.vayunmathur.todo.data.Todo
@@ -23,6 +24,7 @@ import com.vayunmathur.todo.data.upsertList
 import com.vayunmathur.todo.data.upsertLists
 import com.vayunmathur.todo.domain.DueDates
 import com.vayunmathur.todo.domain.Grocery
+import com.vayunmathur.todo.domain.HabitHeatmap
 import com.vayunmathur.todo.domain.Habits
 import com.vayunmathur.todo.domain.QuickAddParser
 import com.vayunmathur.todo.domain.Recurrence
@@ -123,6 +125,11 @@ class TodoViewModel(
     val habitLogs = repository.habitLogs
         .onEach { _hasLoadedHabitLogs.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Aggregate 12-week habit heatmap across recurring tasks, or null when no recurring habits exist. */
+    val aggregateHabitHeatmap: StateFlow<HabitHeatmap.Grid?> = combine(todos, habitLogs, clock) { todos, logs, now ->
+        buildAggregateHabitHeatmap(todos, logs, now, TimeZone.currentSystemDefault())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     private data class Params(val query: String, val sort: SortMode, val now: Long)
 
@@ -402,16 +409,41 @@ private fun habitStreaks(
     zone: TimeZone,
 ): Map<String, Int> {
     if (logs.isEmpty()) return emptyMap()
-    val bySync = logs.groupBy { it.todoSyncId }
+    val bySync = parseHabitLogDates(logs)
     val today = DueDates.localDate(now, zone)
     return todos.mapNotNull { todo ->
         val recurrence = Recurrence.parse(todo.recurrence) ?: return@mapNotNull null
         val dates = bySync[todo.syncId].orEmpty()
-            .mapNotNull { runCatching { LocalDate.parse(it.localDate) }.getOrNull() }
-            .sorted()
         if (dates.isEmpty()) null else todo.syncId to Habits.stats(recurrence, dates, today).currentStreak
     }.toMap()
 }
+
+/** Aggregate 12-week heatmap across all top-level recurring habits, or null when none exist. */
+private fun buildAggregateHabitHeatmap(
+    todos: List<Todo>,
+    logs: List<HabitLog>,
+    now: Long,
+    zone: TimeZone,
+): HabitHeatmap.Grid? {
+    val habits = todos.filter { it.parentSyncId == null && Recurrence.parse(it.recurrence) != null }
+    if (habits.isEmpty()) return null
+    val today = DueDates.localDate(now, zone)
+    val bySync = parseHabitLogDates(logs)
+    val habitDates = habits.associate { it.syncId to bySync[it.syncId].orEmpty() }
+    val bestStreak = habitStreaks(habits, logs, now, zone).values.maxOrNull() ?: 0
+    return HabitHeatmap.aggregate(
+        habitLogDates = habitDates,
+        today = today,
+        totalHabits = habits.size,
+        firstDayOfWeek = HabitHeatmap.dayOfWeekFromIso(localeFirstDayOfWeek()),
+    ).copy(bestCurrentStreak = bestStreak)
+}
+
+/** Groups local habit log rows by task syncId as sorted [LocalDate]s, ignoring malformed rows. */
+internal fun parseHabitLogDates(logs: List<HabitLog>): Map<String, List<LocalDate>> =
+    logs.groupBy { it.todoSyncId }.mapValues { (_, entries) ->
+        entries.mapNotNull { runCatching { LocalDate.parse(it.localDate) }.getOrNull() }.sorted()
+    }
 
 /** View context fills what the text left out: the open list, today's date, the tag. */
 private fun newTodoFromTemplate(p: QuickAddParser.Result, view: TodoView, now: Long, zone: TimeZone): Todo {

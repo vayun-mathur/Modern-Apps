@@ -42,6 +42,7 @@ fun TodoListPage(
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val quickAddRequest by viewModel.quickAddRequest.collectAsStateWithLifecycle()
+    val habitHeatmap by viewModel.aggregateHabitHeatmap.collectAsStateWithLifecycle()
     var bulkClearSignal by remember { mutableIntStateOf(0) }
     ResultEffect<Boolean>(BULK_RESULT_KEY) { bulkClearSignal++ }
 
@@ -94,6 +95,7 @@ fun TodoListPage(
             bulkClearSignal = bulkClearSignal,
             hasLoaded = hasLoaded,
             activeTodoId = activeDetail?.id?.takeIf { it != 0L },
+            habitHeatmap = if (view == TodoView.Habits) habitHeatmap else null,
         ),
         actions = actions,
         extraActions = {

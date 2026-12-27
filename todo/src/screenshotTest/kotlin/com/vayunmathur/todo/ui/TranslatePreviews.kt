@@ -41,6 +41,7 @@ import com.vayunmathur.todo.R
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
 import com.vayunmathur.todo.domain.DueDates
+import com.vayunmathur.todo.domain.HabitHeatmap
 import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoQuery
@@ -56,6 +57,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
@@ -193,10 +195,21 @@ class TranslatePreviews {
             Todo(id = 4, syncId = "h4", title = "Renew license", dueAt = day(60), recurrence = Recurrence.Yearly().serialize(), position = 4.0),
         )
         val streaks = mapOf("h1" to 7, "h2" to 3, "h3" to 2, "h4" to 1)
+        val heatmap = HabitHeatmap.aggregate(
+            habitLogDates = mapOf(
+                "h1" to (0..18).filter { it != 4 && it != 11 }.map { TODAY.minus(it, DateTimeUnit.DAY) },
+                "h2" to listOf(0, 2, 7, 9, 14, 21).map { TODAY.minus(it, DateTimeUnit.DAY) },
+                "h3" to listOf(0, 5, 10, 20, 30).map { TODAY.minus(it, DateTimeUnit.DAY) },
+                "h4" to listOf(0, 14).map { TODAY.minus(it, DateTimeUnit.DAY) },
+            ),
+            today = TODAY,
+            totalHabits = todos.size,
+        ).copy(bestCurrentStreak = 7)
         DynamicTheme(darkTheme = true) {
             WithLocals {
                 TodoListScreen(
-                    state = buildListState(todos, TodoView.Habits, habitStreaks = streaks),
+                    state = buildListState(todos, TodoView.Habits, habitStreaks = streaks)
+                        .copy(habitHeatmap = heatmap),
                     actions = TodoListActions.Noop,
                 )
             }
@@ -769,6 +782,58 @@ class TranslatePreviews {
                     }
                 }
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "121-detail-habit-heatmap", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview121DetailHabitHeatmap() {
+        val recurrence = Recurrence.Daily()
+        val logs = (0..27).filter { it != 3 && it != 10 && it != 19 }.map { TODAY.minus(it, DateTimeUnit.DAY) }
+        val heatmap = HabitHeatmap.forHabit(recurrence, logs, TODAY)
+        val state = TodoUiState(
+            todo = Todo(
+                id = 25,
+                syncId = "hab1",
+                title = "Meditate",
+                notes = "",
+                recurrence = recurrence.serialize(),
+                dueAt = day(0),
+                dueAllDay = true,
+                createdAt = day(-40),
+                updatedAt = day(-1),
+            ),
+            lists = lists,
+            now = NOW,
+            habitHeatmap = heatmap,
+        )
+        DynamicTheme(darkTheme = true) {
+            TodoDetailScreen(state = state, actions = TodoActions.Noop)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "122-detail-completed-meta", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview122DetailCompletedMeta() {
+        val state = TodoUiState(
+            todo = Todo(
+                id = 26,
+                syncId = "done-meta",
+                title = "Send status update",
+                notes = "",
+                dueAt = day(0),
+                createdAt = day(-10),
+                updatedAt = day(-1),
+                done = true,
+                completedAt = NOW - 3_600_000L,
+            ),
+            lists = lists,
+            now = NOW,
+        )
+        DynamicTheme(darkTheme = true) {
+            TodoDetailScreen(state = state, actions = TodoActions.Noop)
         }
     }
 }

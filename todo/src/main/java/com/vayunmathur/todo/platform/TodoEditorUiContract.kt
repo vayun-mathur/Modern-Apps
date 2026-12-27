@@ -2,6 +2,7 @@ package com.vayunmathur.todo.platform
 
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
+import com.vayunmathur.todo.domain.HabitHeatmap
 
 /** Everything the todo editor draws. */
 data class TodoUiState(
@@ -14,6 +15,8 @@ data class TodoUiState(
     val blockerCandidates: List<Todo> = emptyList(),
     val isNew: Boolean = false,
     val now: Long = System.currentTimeMillis(),
+    /** Per-habit 12-week heatmap & stats when [todo] recurs, or null. */
+    val habitHeatmap: HabitHeatmap.Grid? = null,
 )
 
 /** Todo editor callbacks, no-op by default for previews. */

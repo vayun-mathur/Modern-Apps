@@ -6,13 +6,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.localeFirstDayOfWeek
 import com.vayunmathur.todo.Route
 import com.vayunmathur.todo.data.Todo
+import com.vayunmathur.todo.domain.DueDates
+import com.vayunmathur.todo.domain.HabitHeatmap
+import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.TodoQuery
 import com.vayunmathur.todo.domain.TodoView
 import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoUiState
 import com.vayunmathur.todo.platform.TodoViewModel
+import com.vayunmathur.todo.platform.parseHabitLogDates
+import kotlinx.datetime.TimeZone
 
 /** Binds a [TodoEditor][com.vayunmathur.todo.platform.TodoEditor] session to the stateless [TodoDetailScreen]. */
 @Composable
@@ -26,6 +32,7 @@ fun TodoDetailPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel, rou
     val subtasks by editor.subtasks.collectAsStateWithLifecycle(emptyList())
     val lists by viewModel.lists.collectAsStateWithLifecycle()
     val allTodos by viewModel.todos.collectAsStateWithLifecycle()
+    val habitLogs by viewModel.habitLogs.collectAsStateWithLifecycle()
 
     val actions = remember(backStack, editor) {
         object : TodoActions {
@@ -58,6 +65,13 @@ fun TodoDetailPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel, rou
 
     val current = todo ?: return
     val excluded = remember(current.syncId, subtasks) { subtasks.map { it.syncId }.toSet() + current.syncId }
+    val today = DueDates.localDate(System.currentTimeMillis(), TimeZone.currentSystemDefault())
+    val firstDay = HabitHeatmap.dayOfWeekFromIso(localeFirstDayOfWeek())
+    val habitHeatmap = remember(current.syncId, current.recurrence, habitLogs, today, firstDay) {
+        val recurrence = Recurrence.parse(current.recurrence) ?: return@remember null
+        val dates = parseHabitLogDates(habitLogs)[current.syncId].orEmpty()
+        HabitHeatmap.forHabit(recurrence, dates, today, firstDayOfWeek = firstDay)
+    }
     TodoDetailScreen(
         state = TodoUiState(
             todo = current,
@@ -66,6 +80,7 @@ fun TodoDetailPage(backStack: NavBackStack<Route>, viewModel: TodoViewModel, rou
             allTags = remember(allTodos) { TodoQuery.allTags(allTodos) },
             blockerCandidates = allTodos.filter { !it.done && it.parentSyncId == null && it.syncId !in excluded },
             isNew = route.id == 0L && current.id == 0L,
+            habitHeatmap = habitHeatmap,
         ),
         actions = actions,
     )

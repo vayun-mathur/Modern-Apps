@@ -45,10 +45,15 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextField
 import com.vayunmathur.library.ui.TextFieldDefaults
 import com.vayunmathur.library.ui.rememberOdfMarkdownEditorController
+import com.vayunmathur.library.util.localeFirstDayOfWeek
 import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.todo.R
+import com.vayunmathur.todo.domain.DueDates
+import com.vayunmathur.todo.domain.HabitHeatmap
+import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.platform.TodoActions
 import com.vayunmathur.todo.platform.TodoUiState
+import kotlinx.datetime.TimeZone
 
 /**
  * The todo editor, with no dependency on the ViewModel or the back stack so it can be
@@ -135,6 +140,19 @@ fun TodoDetailScreen(state: TodoUiState, actions: TodoActions) {
             )
         }
         EditorChips(state, actions, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+        val habitHeatmap = state.habitHeatmap ?: remember(todo.recurrence, state.now) {
+            Recurrence.parse(todo.recurrence)?.let { recurrence ->
+                HabitHeatmap.forHabit(
+                    recurrence = recurrence,
+                    logDates = emptyList(),
+                    today = DueDates.localDate(state.now, TimeZone.currentSystemDefault()),
+                    firstDayOfWeek = HabitHeatmap.dayOfWeekFromIso(localeFirstDayOfWeek()),
+                )
+            }
+        }
+        if (habitHeatmap != null) {
+            HabitHeatmapCard(grid = habitHeatmap, modifier = Modifier.fillMaxWidth())
+        }
         Text(
             stringResource(R.string.todo_notes),
             style = MaterialTheme.typography.labelMedium,

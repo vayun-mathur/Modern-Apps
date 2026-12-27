@@ -2,6 +2,7 @@ package com.vayunmathur.todo.platform
 
 import com.vayunmathur.todo.data.Todo
 import com.vayunmathur.todo.data.TodoList
+import com.vayunmathur.todo.domain.HabitHeatmap
 import com.vayunmathur.todo.domain.SortMode
 import com.vayunmathur.todo.domain.TodoListModel
 import com.vayunmathur.todo.domain.TodoView
@@ -29,6 +30,8 @@ data class TodoListUiState(
     val hasLoaded: Boolean = true,
     /** Currently open task id in two-pane list-detail layout, for active-row highlighting. */
     val activeTodoId: Long? = null,
+    /** 12-week aggregate habit completion heatmap when viewing [TodoView.Habits], or null. */
+    val habitHeatmap: HabitHeatmap.Grid? = null,
 )
 
 /** Every method has a no-op default so a preview can render without behaviour. */
