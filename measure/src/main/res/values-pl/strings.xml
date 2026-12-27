@@ -82,4 +82,5 @@
     <string name="ar_scanning">Przesuwaj powoli na boki, aby zeskanować</string>
     <string name="ar_unavailable_sensors">Do obsługi AR wymagane są czujniki ruchu.</string>
     <string name="ar_searching">Skieruj aparat na powierzchnię</string>
+    <string name="ar_ready_place">Dotknij, aby umieścić punkt</string>
 </resources>
