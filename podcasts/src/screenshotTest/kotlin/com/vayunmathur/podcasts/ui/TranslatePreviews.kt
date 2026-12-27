@@ -23,8 +23,12 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.podcasts.R
 import com.vayunmathur.podcasts.data.DownloadStatus
 import com.vayunmathur.podcasts.data.PodcastEpisode
+import com.vayunmathur.podcasts.data.PodcastShow
+import com.vayunmathur.podcasts.domain.SearchArchiveManifest
 import com.vayunmathur.podcasts.platform.NowPlayingState
+import com.vayunmathur.podcasts.platform.PodcastsSettingsState
 import com.vayunmathur.podcasts.platform.PodcastsUiState
+import com.vayunmathur.podcasts.platform.SearchIndexState
 import com.vayunmathur.podcasts.ui.dialogs.BookmarksDialog
 import com.vayunmathur.podcasts.ui.dialogs.ChaptersDialog
 
@@ -306,6 +310,136 @@ class TranslatePreviews {
                         stringResource(R.string.audiobook_chapters_count, 12),
                         stringResource(R.string.dialog_subscribe_rss_placeholder),
                         stringResource(R.string.dialog_add_bookmark_placeholder),
+                    ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "108-shows-offline-search", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview108ShowsOfflineSearch() {
+        PodcastsPreviewTheme {
+            val offlineShow =
+                PodcastShow(
+                    id = "387129",
+                    title = "99% Invisible",
+                    author = "Roman Mars",
+                    description = "Design and architecture in everyday life.",
+                    feedUrl = "https://static.maproj.org/podcasts/v1/feeds/387129.json",
+                    catalogId = "387129",
+                    categories = "Arts, Design",
+                )
+            ShowsScreen(
+                state =
+                    sampleState.copy(
+                        searchQuery = "invisible",
+                        searchIndex =
+                            SearchIndexState(
+                                isInstalled = true,
+                                installedVersion = "20261227",
+                                installedFeedCount = 853_813L,
+                            ),
+                        offlineSearchResults = listOf(offlineShow),
+                    ),
+                onAction = {},
+                onOpenShow = {},
+                onOpenAddRss = {},
+                launchers = PodcastsSafLaunchers(),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "109-shows-offline-downloading", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview109ShowsOfflineDownloading() {
+        PodcastsPreviewTheme {
+            ShowsScreen(
+                state =
+                    sampleState.copy(
+                        searchIndex =
+                            SearchIndexState(
+                                isDownloading = true,
+                                downloadedBytes = 155L * 1024L * 1024L,
+                                totalBytes = 345L * 1024L * 1024L,
+                            ),
+                    ),
+                onAction = {},
+                onOpenShow = {},
+                onOpenAddRss = {},
+                launchers = PodcastsSafLaunchers(),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "110-shows-offline-update", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview110ShowsOfflineUpdate() {
+        PodcastsPreviewTheme {
+            ShowsScreen(
+                state =
+                    sampleState.copy(
+                        searchIndex =
+                            SearchIndexState(
+                                isInstalled = true,
+                                installedVersion = "20261227",
+                                installedFeedCount = 853_813L,
+                                latestManifest =
+                                    SearchArchiveManifest(
+                                        version = "20261228",
+                                        url = "https://static.maproj.org/podcasts/v1/podcasts_search.db.gz",
+                                        sha256 = "0000",
+                                        sizeBytes = 361_612_182L,
+                                        feedCount = 853_813L,
+                                    ),
+                            ),
+                    ),
+                onAction = {},
+                onOpenShow = {},
+                onOpenAddRss = {},
+                launchers = PodcastsSafLaunchers(),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "111-settings-offline-installed", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview111SettingsOfflineInstalled() {
+        PodcastsPreviewTheme {
+            SettingsScreen(
+                settings = PodcastsSettingsState(),
+                onAction = {},
+                launchers = PodcastsSafLaunchers(),
+                onBack = {},
+                searchIndex =
+                    SearchIndexState(
+                        isInstalled = true,
+                        installedVersion = "20261227",
+                        installedFeedCount = 853_813L,
+                    ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "112-offline-search-messages", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview112OfflineSearchMessages() {
+        PodcastsPreviewTheme {
+            FeedbackStringsSheet(
+                messages =
+                    listOf(
+                        stringResource(R.string.offline_search_downloading),
+                        stringResource(R.string.offline_search_remove_confirm),
+                        stringResource(R.string.msg_offline_search_installed),
+                        stringResource(R.string.msg_offline_search_removed),
+                        stringResource(R.string.msg_offline_search_up_to_date),
+                        stringResource(R.string.msg_offline_search_manifest_ready, "20261227"),
+                        stringResource(R.string.msg_offline_search_failed),
+                        stringResource(R.string.msg_offline_search_check_failed),
                     ),
             )
         }

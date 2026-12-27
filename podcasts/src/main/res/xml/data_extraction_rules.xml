@@ -13,6 +13,8 @@
       Excluded so a restored device never skips its first catalog ingest.
     * files/podcast_downloads/ — large re-downloadable episode audio files.
       Excluded from backup.
+    * files/search_index/ — large re-downloadable offline SQLite + FTS5 podcast
+      search directory (`podcasts_search.db`). Excluded from backup.
 -->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">

@@ -29,10 +29,11 @@ import com.vayunmathur.podcasts.R
 import com.vayunmathur.podcasts.data.PodcastShow
 import com.vayunmathur.podcasts.platform.PodcastAction
 import com.vayunmathur.podcasts.platform.PodcastsUiState
+import com.vayunmathur.podcasts.ui.components.OfflineSearchBanner
 import com.vayunmathur.podcasts.ui.components.ShowRow
 import java.util.Locale
 
-/** Subscribed shows and first-party Discover catalog (`static.maproj.org/podcasts/v1/`). */
+/** Subscribed shows, first-party Discover catalog, and optional 853k offline FTS5 search. */
 @Composable
 fun ShowsScreen(
     state: PodcastsUiState,
@@ -43,8 +44,10 @@ fun ShowsScreen(
 ) {
     val categories = extractCategories(state.allShows)
     val matching = filterShows(state.allShows, state.searchQuery, state.selectedCategory)
+    val matchingIds = matching.mapTo(HashSet()) { it.id }
     val subscribed = matching.filter { it.subscribed }
     val discover = matching.filterNot { it.subscribed }
+    val offlineExtra = state.offlineSearchResults.filterNot { it.id in matchingIds }
 
     AppScaffold(
         title = stringResource(R.string.tab_shows),
@@ -85,7 +88,12 @@ fun ShowsScreen(
                     onSelect = { onAction(PodcastAction.SelectCategory(it)) },
                 )
             }
-            if (subscribed.isEmpty() && discover.isEmpty()) {
+            OfflineSearchBanner(
+                state = state.searchIndex,
+                isSearching = state.searchQuery.isNotBlank(),
+                onAction = onAction,
+            )
+            if (subscribed.isEmpty() && discover.isEmpty() && offlineExtra.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.shows_empty_title),
                     message = stringResource(R.string.shows_empty_message),
@@ -119,6 +127,23 @@ fun ShowsScreen(
                                 show = show,
                                 onOpen = { onOpenShow(show.id) },
                                 onToggleSubscribe = { onAction(PodcastAction.SetSubscribed(show.id, it)) },
+                            )
+                        }
+                    }
+                    if (offlineExtra.isNotEmpty()) {
+                        item(key = "hdr_offline") {
+                            SectionHeading(stringResource(R.string.shows_offline_results_section))
+                        }
+                        items(offlineExtra, key = { "off_${it.id}" }) { show ->
+                            ShowRow(
+                                show = show,
+                                onOpen = {
+                                    onAction(PodcastAction.OpenOfflineShow(show))
+                                    onOpenShow(show.id)
+                                },
+                                onToggleSubscribe = {
+                                    onAction(PodcastAction.SetOfflineShowSubscribed(show, it))
+                                },
                             )
                         }
                     }

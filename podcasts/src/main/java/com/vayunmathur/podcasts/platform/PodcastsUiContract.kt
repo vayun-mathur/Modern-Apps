@@ -9,6 +9,7 @@ import com.vayunmathur.podcasts.domain.ChapterMark
 import com.vayunmathur.podcasts.domain.LatestFilter
 import com.vayunmathur.podcasts.domain.PlayableItem
 import com.vayunmathur.podcasts.domain.PlaybackDomain
+import com.vayunmathur.podcasts.domain.SearchArchiveManifest
 import com.vayunmathur.podcasts.domain.SleepTimerMode
 import com.vayunmathur.podcasts.domain.SleepTimerState
 
@@ -44,6 +45,36 @@ data class PodcastsSettingsState(
     val autoDeletePlayed: Boolean = true,
 )
 
+/** Live install and download status of the offline 853k-feed SQLite + FTS5 search index. */
+data class SearchIndexState(
+    val isInstalled: Boolean = false,
+    val installedVersion: String = "",
+    val installedFeedCount: Long = 0L,
+    val latestManifest: SearchArchiveManifest? = null,
+    val isChecking: Boolean = false,
+    val isDownloading: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = -1L,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null,
+) {
+    /** Determinate progress fraction in `[0f, 1f]` when [totalBytes] is known. */
+    val progressFraction: Float
+        get() =
+            if (totalBytes > 0L) {
+                (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+
+    /** True when a fetched manifest carries a newer version than the installed index. */
+    val hasUpdate: Boolean
+        get() {
+            val latest = latestManifest ?: return false
+            return isInstalled && latest.version.isNotBlank() && latest.version != installedVersion
+        }
+}
+
 /** Complete immutable UI snapshot for the podcasts and audiobooks screens. */
 data class PodcastsUiState(
     val hasLoaded: Boolean = false,
@@ -54,6 +85,8 @@ data class PodcastsUiState(
     val selectedCategory: String? = null,
     val allShows: List<PodcastShow> = emptyList(),
     val showsById: Map<String, PodcastShow> = emptyMap(),
+    val offlineSearchResults: List<PodcastShow> = emptyList(),
+    val searchIndex: SearchIndexState = SearchIndexState(),
     val subscribedEpisodes: List<PodcastEpisode> = emptyList(),
     val downloads: List<PodcastEpisode> = emptyList(),
     val queueEntries: List<QueueEntryUi> = emptyList(),
@@ -222,5 +255,28 @@ sealed interface PodcastAction {
         val skipBackSeconds: Int? = null,
         val skipForwardSeconds: Int? = null,
         val autoDeletePlayed: Boolean? = null,
+    ) : PodcastAction
+
+    /** Checks `static.maproj.org/podcasts/v1/search-manifest.json` for a newer offline search index. */
+    data object CheckSearchIndexManifest : PodcastAction
+
+    /** Streams and installs the first-party 853k-feed offline SQLite + FTS5 search index. */
+    data object DownloadSearchIndex : PodcastAction
+
+    /** Cancels an in-flight offline search index download. */
+    data object CancelSearchIndexDownload : PodcastAction
+
+    /** Deletes the downloaded offline search index from app storage. */
+    data object RemoveSearchIndex : PodcastAction
+
+    /** Persists a show tapped from the offline 853k directory and fetches its feed snapshot if available. */
+    data class OpenOfflineShow(
+        val show: PodcastShow,
+    ) : PodcastAction
+
+    /** Subscribes or unsubscribes a show discovered via the offline 853k directory. */
+    data class SetOfflineShowSubscribed(
+        val show: PodcastShow,
+        val subscribed: Boolean,
     ) : PodcastAction
 }

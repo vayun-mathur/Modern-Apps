@@ -42,8 +42,26 @@
     <!-- Shows & Discover -->
     <string name="shows_subscribed_section">Subscribed</string>
     <string name="shows_discover_section">Discover</string>
+    <string name="shows_offline_results_section">Offline directory</string>
     <string name="shows_empty_title">No shows yet</string>
     <string name="shows_empty_message">Pull to load the catalog, import OPML, or add a private RSS feed.</string>
+    <string name="offline_search_title">Offline search directory</string>
+    <string name="offline_search_banner_desc">Download the full 853k-show directory for instant offline search.</string>
+    <string name="offline_search_installed_summary"><xliff:g id="count" example="853,813">%1$s</xliff:g> shows indexed (<xliff:g id="version" example="20261227">%2$s</xliff:g>)</string>
+    <string name="offline_search_not_installed">Not downloaded</string>
+    <string name="offline_search_searching_hint">Searching <xliff:g id="count" example="853,813">%1$s</xliff:g> offline shows</string>
+    <string name="offline_search_downloading">Downloading offline directory…</string>
+    <string name="offline_search_progress_mb">Downloading <xliff:g id="percent" example="45">%1$d</xliff:g>%% · <xliff:g id="done_mb" example="155">%2$d</xliff:g> / <xliff:g id="total_mb" example="345">%3$d</xliff:g> MB</string>
+    <string name="offline_search_download">Download directory</string>
+    <string name="offline_search_download_desc">Download the full offline podcast search index (~345 MB)</string>
+    <string name="offline_search_check_update">Check for updates</string>
+    <string name="offline_search_check_update_desc">Check for a newer offline search directory</string>
+    <string name="offline_search_update">Update directory</string>
+    <string name="offline_search_update_available">Update available (<xliff:g id="version" example="20261228">%1$s</xliff:g>)</string>
+    <string name="offline_search_remove">Remove offline directory</string>
+    <string name="offline_search_remove_desc">Delete the local search index to free storage</string>
+    <string name="offline_search_remove_confirm">Remove the downloaded offline search directory? You can download it again later.</string>
+    <string name="offline_search_cancel">Cancel download</string>
     <string name="add_rss_feed">Add RSS feed</string>
     <string name="import_opml">Import OPML</string>
     <string name="export_opml">Export OPML</string>
@@ -120,6 +138,7 @@
     <string name="settings_section_downloads">Downloads</string>
     <string name="settings_auto_delete_played">Auto-delete played downloads</string>
     <string name="settings_auto_delete_played_desc">Remove downloaded audio files after an episode finishes</string>
+    <string name="settings_section_offline_search">Offline search directory</string>
     <string name="settings_section_subscriptions">Subscriptions</string>
     <string name="settings_import_opml_desc">Subscribe to feeds from an OPML file</string>
     <string name="settings_export_opml_desc">Save your subscriptions as OPML 2.0 XML</string>
@@ -146,6 +165,12 @@
     <string name="msg_opml_import_failed">Could not import OPML file.</string>
     <string name="msg_opml_exported">Subscriptions exported to OPML</string>
     <string name="msg_opml_export_failed">Could not export OPML file.</string>
+    <string name="msg_offline_search_installed">Offline search directory installed</string>
+    <string name="msg_offline_search_removed">Offline search directory removed</string>
+    <string name="msg_offline_search_up_to_date">Offline search directory is up to date</string>
+    <string name="msg_offline_search_manifest_ready">Directory version <xliff:g id="version" example="20261227">%1$s</xliff:g> available</string>
+    <string name="msg_offline_search_failed">Could not download offline search directory.</string>
+    <string name="msg_offline_search_check_failed">Could not check for directory updates.</string>
 
     <!-- Detail placeholder on wide screens -->
     <string name="detail_placeholder">Select an episode, show, or audiobook.</string>

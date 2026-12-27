@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vayunmathur.podcasts.domain.PlaybackDomain
@@ -34,6 +35,16 @@ data class CatalogCacheMeta(
     val etag: String? = null,
     val lastModified: String? = null,
 )
+
+/** Persisted metadata for the downloaded offline 853k-feed SQLite + FTS5 search index. */
+data class SearchIndexMeta(
+    val version: String = "",
+    val sha256: String = "",
+    val feedCount: Long = 0L,
+    val installedAtMillis: Long = 0L,
+) {
+    val isInstalled: Boolean get() = version.isNotBlank() && feedCount > 0L
+}
 
 /**
  * The app's single preferences owner. User playback settings live in the backed-up
@@ -90,6 +101,20 @@ class PodcastsPrefs(
     /** Current snapshot of [catalogCacheMeta]. */
     suspend fun readCatalogCacheMeta(): CatalogCacheMeta = catalogCacheMeta.first()
 
+    /** Installed metadata for the downloaded offline SQLite + FTS5 search index. */
+    val searchIndexMeta: Flow<SearchIndexMeta> =
+        safeCacheData.map { prefs ->
+            SearchIndexMeta(
+                version = prefs[SEARCH_INDEX_VERSION].orEmpty(),
+                sha256 = prefs[SEARCH_INDEX_SHA256].orEmpty(),
+                feedCount = prefs[SEARCH_INDEX_FEED_COUNT] ?: 0L,
+                installedAtMillis = prefs[SEARCH_INDEX_INSTALLED_AT] ?: 0L,
+            )
+        }
+
+    /** Current snapshot of [searchIndexMeta]. */
+    suspend fun readSearchIndexMeta(): SearchIndexMeta = searchIndexMeta.first()
+
     /** Updates [defaultPlaybackSpeed], clamped to `[0.5, 3.0]`. */
     suspend fun setDefaultPlaybackSpeed(speed: Float) {
         appContext.podcastsDataStore.edit { it[DEFAULT_SPEED] = PlaybackDomain.clampSpeed(speed) }
@@ -127,6 +152,31 @@ class PodcastsPrefs(
         setCatalogCacheMeta(CatalogCacheMeta())
     }
 
+    /** Persists installed offline search directory metadata in the non-backed-up cache store. */
+    suspend fun setSearchIndexMeta(meta: SearchIndexMeta) {
+        appContext.podcastsCatalogCacheDataStore.edit { prefs ->
+            val ver = meta.version.trim()
+            val sha = meta.sha256.trim()
+            if (ver.isEmpty()) prefs.remove(SEARCH_INDEX_VERSION) else prefs[SEARCH_INDEX_VERSION] = ver
+            if (sha.isEmpty()) prefs.remove(SEARCH_INDEX_SHA256) else prefs[SEARCH_INDEX_SHA256] = sha
+            if (meta.feedCount <= 0L) {
+                prefs.remove(SEARCH_INDEX_FEED_COUNT)
+            } else {
+                prefs[SEARCH_INDEX_FEED_COUNT] = meta.feedCount
+            }
+            if (meta.installedAtMillis <= 0L) {
+                prefs.remove(SEARCH_INDEX_INSTALLED_AT)
+            } else {
+                prefs[SEARCH_INDEX_INSTALLED_AT] = meta.installedAtMillis
+            }
+        }
+    }
+
+    /** Clears installed offline search directory metadata. */
+    suspend fun clearSearchIndexMeta() {
+        setSearchIndexMeta(SearchIndexMeta())
+    }
+
     /** Bounds and DataStore preference keys for [PodcastsPrefs]. */
     companion object {
         const val MIN_SKIP_SEC = 5
@@ -141,5 +191,9 @@ class PodcastsPrefs(
         private val CATALOG_STAMP = stringPreferencesKey("catalog_generated_at")
         private val CATALOG_ETAG = stringPreferencesKey("catalog_etag")
         private val CATALOG_LAST_MODIFIED = stringPreferencesKey("catalog_last_modified")
+        private val SEARCH_INDEX_VERSION = stringPreferencesKey("search_index_version")
+        private val SEARCH_INDEX_SHA256 = stringPreferencesKey("search_index_sha256")
+        private val SEARCH_INDEX_FEED_COUNT = longPreferencesKey("search_index_feed_count")
+        private val SEARCH_INDEX_INSTALLED_AT = longPreferencesKey("search_index_installed_at")
     }
 }

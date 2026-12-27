@@ -13,6 +13,7 @@ import com.vayunmathur.podcasts.R
 import com.vayunmathur.podcasts.data.Audiobook
 import com.vayunmathur.podcasts.data.MediaKind
 import com.vayunmathur.podcasts.data.PodcastEpisode
+import com.vayunmathur.podcasts.data.PodcastShow
 import com.vayunmathur.podcasts.data.PodcastsPrefs
 import com.vayunmathur.podcasts.data.PodcastsRepository
 import com.vayunmathur.podcasts.domain.ChapterMark
@@ -21,16 +22,20 @@ import com.vayunmathur.podcasts.domain.LatestFilter
 import com.vayunmathur.podcasts.domain.PlayableItem
 import com.vayunmathur.podcasts.domain.PlaybackDomain
 import com.vayunmathur.podcasts.domain.SleepTimerState
+import com.vayunmathur.podcasts.network.Networking
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** Dependency bundle for constructing [PodcastsViewModel]. */
@@ -39,6 +44,7 @@ data class PodcastsDeps(
     val prefs: PodcastsPrefs,
     val playback: PlaybackController,
     val importer: AudiobookImporter,
+    val offlineCatalogIndex: OfflineCatalogIndex,
     val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 )
@@ -59,6 +65,20 @@ class PodcastsViewModel(
     private val latestFilterFlow = MutableStateFlow(LatestFilter.ALL)
     private val selectedCategoryFlow = MutableStateFlow<String?>(null)
     private val searchQueryFlow = MutableStateFlow(deps.savedStateHandle.get<String>(KEY_SEARCH).orEmpty())
+    private val searchIndexStateFlow = MutableStateFlow(SearchIndexState())
+    private val offlineSearchResultsFlow = MutableStateFlow<List<PodcastShow>>(emptyList())
+    private val offlineIndexBumpFlow = MutableStateFlow(0)
+    private var searchIndexDownloadJob: Job? = null
+
+    private val searchIndexOps =
+        SearchIndexSyncOps(
+            app = application,
+            index = deps.offlineCatalogIndex,
+            prefs = deps.prefs,
+            stateFlow = searchIndexStateFlow,
+            ioDispatcher = deps.ioDispatcher,
+            onIndexChanged = { offlineIndexBumpFlow.value += 1 },
+        )
 
     private val settingsFlow: Flow<PodcastsSettingsState> =
         combine(
@@ -126,10 +146,24 @@ class PodcastsViewModel(
             UiControls(r, f, q, lf, cat)
         }
 
+    private val offlineSearchFlow =
+        combine(searchIndexStateFlow, offlineSearchResultsFlow) { idx, results -> idx to results }
+
     /** Combined immutable UI state observed by all screens. */
     val uiState: StateFlow<PodcastsUiState> =
-        combine(dbSnapshotFlow, controlsFlow, nowPlayingFlow, settingsFlow) { (pod, lib), ctrl, np, settings ->
+        combine(
+            dbSnapshotFlow,
+            controlsFlow,
+            nowPlayingFlow,
+            settingsFlow,
+            offlineSearchFlow,
+        ) { (pod, lib), ctrl, np, settings, (idxState, offlineRaw) ->
             val showsById = pod.first.associateBy { it.id }
+            val syncedOffline =
+                offlineRaw.map { hit ->
+                    val existing = showsById[hit.id]
+                    if (existing != null) existing else hit
+                }
             PodcastsUiState(
                 hasLoaded = true,
                 isRefreshing = ctrl.isRefreshing,
@@ -139,6 +173,8 @@ class PodcastsViewModel(
                 selectedCategory = ctrl.selectedCategory,
                 allShows = pod.first,
                 showsById = showsById,
+                offlineSearchResults = syncedOffline,
+                searchIndex = idxState,
                 subscribedEpisodes = pod.second,
                 downloads = pod.third,
                 queueEntries = resolveQueueEntries(lib.first, pod.second, pod.third, showsById, lib.second),
@@ -151,6 +187,8 @@ class PodcastsViewModel(
 
     init {
         deps.playback.setOnItemCompletedListener(::advanceQueueAfter)
+        viewModelScope.launch { searchIndexOps.refreshInstalledState() }
+        viewModelScope.launch { observeOfflineSearch() }
         viewModelScope.launch {
             deps.repository.allShows.first()
             _hasLoaded.value = true
@@ -159,15 +197,47 @@ class PodcastsViewModel(
         }
     }
 
+    override fun onCleared() {
+        deps.offlineCatalogIndex.close()
+        super.onCleared()
+    }
+
     /** Observes episodes belonging to [showId]. */
     fun episodesForShow(showId: String): Flow<List<PodcastEpisode>> = deps.repository.observeEpisodesForShow(showId)
 
     /** Dispatches any user [PodcastAction] cleanly to playback, Room, network, or SAF. */
     fun dispatch(action: PodcastAction) {
         if (handleFeedAction(action)) return
+        if (handleSearchIndexAction(action)) return
         if (handleQueueAndDownloadAction(action)) return
         if (handlePlaybackAction(action)) return
         handleImportAndSettingsAction(action)
+    }
+
+    private fun handleSearchIndexAction(action: PodcastAction): Boolean {
+        when (action) {
+            PodcastAction.CheckSearchIndexManifest ->
+                viewModelScope.launch { searchIndexOps.checkManifest() }
+            PodcastAction.DownloadSearchIndex -> {
+                if (searchIndexDownloadJob?.isActive != true) {
+                    searchIndexDownloadJob = viewModelScope.launch { searchIndexOps.downloadIndex() }
+                }
+            }
+            PodcastAction.CancelSearchIndexDownload -> {
+                searchIndexDownloadJob?.cancel()
+                searchIndexDownloadJob = null
+            }
+            PodcastAction.RemoveSearchIndex ->
+                viewModelScope.launch { searchIndexOps.removeIndex() }
+            is PodcastAction.OpenOfflineShow ->
+                viewModelScope.launch { deps.repository.ensureOfflineShow(action.show, subscribe = null) }
+            is PodcastAction.SetOfflineShowSubscribed ->
+                viewModelScope.launch {
+                    deps.repository.ensureOfflineShow(action.show, subscribe = action.subscribed)
+                }
+            else -> return false
+        }
+        return true
     }
 
     private fun handleFeedAction(action: PodcastAction): Boolean {
@@ -266,6 +336,29 @@ class PodcastsViewModel(
             is PodcastAction.UpdateSettings -> updateSettings(action)
             else -> Unit
         }
+    }
+
+    private suspend fun observeOfflineSearch() {
+        combine(searchQueryFlow, selectedCategoryFlow, offlineIndexBumpFlow) { q, cat, _ -> q to cat }
+            .collectLatest { (query, category) ->
+                if (query.isBlank()) {
+                    offlineSearchResultsFlow.value = emptyList()
+                    return@collectLatest
+                }
+                val hits =
+                    withContext(deps.ioDispatcher) {
+                        if (!deps.offlineCatalogIndex.isAvailable()) {
+                            emptyList()
+                        } else {
+                            deps.offlineCatalogIndex
+                                .search(query = query, category = category)
+                                .map { entry ->
+                                    OfflineCatalogIndex.toPodcastShow(entry, Networking::feedJsonUrl)
+                                }
+                        }
+                    }
+                offlineSearchResultsFlow.value = hits
+            }
     }
 
     private fun refreshAll() {
@@ -470,6 +563,8 @@ class PodcastsViewModel(
                                 prefs = PodcastsPrefs(application),
                                 playback = PlaybackController.getInstance(application),
                                 importer = AudiobookImporter(application),
+                                offlineCatalogIndex =
+                                    OfflineCatalogIndex(OfflineCatalogIndex.defaultFile(application)),
                             ),
                     )
                 }

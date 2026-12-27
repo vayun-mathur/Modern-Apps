@@ -27,7 +27,7 @@
     {"shot": "phone/3.png", "preview": "3-now-playing", "box": [708, 1580, 105, 105], "img_size": [1079, 2339]}
   ],
   "add_rss_feed": [
-    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1423, 224, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1563, 224, 53], "img_size": [1079, 2339]}
   ],
   "add_to_queue": [
     {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 643, 931, 53], "img_size": [1079, 2339]}
@@ -35,7 +35,10 @@
   "all_categories": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-shows", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [168, 129, 26, 30], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [168, 129, 26, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [84, 226, 44, 53], "img_size": [1079, 2339]}
   ],
   "app_name": [
     {"shot": "phone/11.png", "preview": "12-loading", "box": [43, 47, 239, 74], "img_size": [1079, 2339]},
@@ -83,7 +86,8 @@
     {"shot": "translate/5.png", "preview": "17-bookmarks-dialog", "box": [890, 460, 94, 53], "img_size": [1079, 612]},
     {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [701, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "103-chapters-empty", "box": [546, 342, 94, 53], "img_size": [735, 494]},
-    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [546, 342, 94, 53], "img_size": [735, 494]}
+    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [546, 342, 94, 53], "img_size": [735, 494]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [701, 53, 63, 63], "img_size": [1079, 2339]}
   ],
   "delete_download": [
     {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [683, 458, 271, 53], "img_size": [1079, 2339]}
@@ -136,8 +140,11 @@
     {"shot": "translate/2.png", "preview": "14-playback-speed-dialog", "box": [63, 63, 439, 84], "img_size": [1079, 989]}
   ],
   "dialog_subscribe_rss_confirm": [
-    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 820, 165, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [819, 457, 165, 53], "img_size": [1079, 609]}
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 1100, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [819, 457, 165, 53], "img_size": [1079, 609]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [809, 649, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [809, 1148, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [809, 1042, 165, 53], "img_size": [1079, 2339]}
   ],
   "dialog_subscribe_rss_label": [
     {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [105, 252, 187, 63], "img_size": [1079, 609]}
@@ -147,7 +154,7 @@
   ],
   "dialog_subscribe_rss_title": [
     {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [63, 63, 382, 84], "img_size": [1079, 609]},
-    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1423, 224, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1563, 224, 53], "img_size": [1079, 2339]}
   ],
   "download": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
@@ -190,9 +197,10 @@
   ],
   "downloads_title": [
     {"shot": "phone/6.png", "preview": "7-downloads", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1177, 182, 53], "img_size": [1079, 2339]},
     {"shot": "translate/11.png", "preview": "94-downloads-empty", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [148, 47, 283, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1324, 182, 53], "img_size": [1079, 2339]}
   ],
   "episode_not_found": [
     {"shot": "translate/16.png", "preview": "99-episode-not-found", "box": [358, 410, 364, 63], "img_size": [1079, 2339]}
@@ -205,14 +213,18 @@
     {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [42, 726, 192, 53], "img_size": [1079, 2339]}
   ],
   "export_opml": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1314, 263, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1724, 263, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1871, 263, 63], "img_size": [1079, 2339]}
   ],
   "filter_all": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-shows", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [168, 129, 26, 30], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [84, 226, 44, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [84, 226, 44, 53], "img_size": [1079, 2339]}
   ],
   "filter_downloaded": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
@@ -227,7 +239,8 @@
     {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [233, 226, 152, 53], "img_size": [1079, 2339]}
   ],
   "import_opml": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1167, 266, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1577, 266, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1724, 266, 63], "img_size": [1079, 2339]}
   ],
   "latest_empty_message": [
     {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [122, 1480, 835, 53], "img_size": [1079, 2339]}
@@ -268,6 +281,24 @@
   "msg_downloads_cleared": [
     {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 759, 931, 53], "img_size": [1079, 2339]}
   ],
+  "msg_offline_search_check_failed": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 928, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_offline_search_failed": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 812, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_offline_search_installed": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 348, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_offline_search_manifest_ready": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 696, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_offline_search_removed": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 464, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_offline_search_up_to_date": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 580, 931, 53], "img_size": [1079, 2339]}
+  ],
   "msg_opml_export_failed": [
     {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 527, 931, 53], "img_size": [1079, 2339]}
   ],
@@ -295,6 +326,65 @@
   "now_playing_title": [
     {"shot": "phone/3.png", "preview": "3-now-playing", "box": [148, 47, 316, 74], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "102-now-playing-empty", "box": [148, 47, 316, 74], "img_size": [1079, 2339]}
+  ],
+  "offline_search_banner_desc": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [74, 442, 457, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [74, 274, 457, 126], "img_size": [1079, 2339]}
+  ],
+  "offline_search_cancel": [
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [663, 527, 279, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_search_check_update": [
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1009, 362, 63], "img_size": [1079, 2339]}
+  ],
+  "offline_search_check_update_desc": [
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1072, 620, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_download": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [626, 450, 316, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1009, 385, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [626, 282, 316, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_search_download_desc": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1072, 853, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_downloading": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 63, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_search_installed_summary": [
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 925, 519, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_not_installed": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 925, 241, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_progress_mb": [
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [74, 532, 526, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_remove": [
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1156, 485, 63], "img_size": [1079, 2339]}
+  ],
+  "offline_search_remove_confirm": [
+    {"shot": "translate/29.png", "preview": "112-offline-search-messages", "box": [74, 179, 931, 106], "img_size": [1079, 2339]}
+  ],
+  "offline_search_remove_desc": [
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1219, 650, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_searching_hint": [
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [74, 384, 499, 42], "img_size": [1079, 2339]}
+  ],
+  "offline_search_title": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [74, 384, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [74, 216, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [74, 384, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [74, 397, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 767, 381, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_search_update": [
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [671, 421, 271, 53], "img_size": [1079, 2339]}
+  ],
+  "offline_search_update_available": [
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [74, 455, 422, 42], "img_size": [1079, 2339]}
   ],
   "play": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [817, 454, 63, 63], "img_size": [1079, 2339]},
@@ -371,49 +461,71 @@
     {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [43, 5, 762, 158], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [43, 5, 762, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
   ],
   "season_episode_label": [
     {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 991, 931, 53], "img_size": [1079, 2339]}
   ],
   "settings_auto_delete_played": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 862, 599, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1272, 599, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1419, 599, 63], "img_size": [1079, 2339]}
   ],
   "settings_auto_delete_played_desc": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 925, 816, 84], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1335, 816, 84], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1482, 816, 84], "img_size": [1079, 2339]}
   ],
   "settings_default_speed": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 305, 465, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 305, 465, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 305, 465, 63], "img_size": [1079, 2339]}
   ],
   "settings_export_opml_desc": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1377, 625, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1787, 625, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1934, 625, 42], "img_size": [1079, 2339]}
   ],
   "settings_import_opml_desc": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1230, 554, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1640, 554, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1787, 554, 42], "img_size": [1079, 2339]}
   ],
   "settings_seconds_format": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 515, 169, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 515, 169, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 515, 169, 42], "img_size": [1079, 2339]}
   ],
   "settings_section_downloads": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 182, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1177, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1324, 182, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_section_offline_search": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [74, 384, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [74, 216, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [74, 384, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [74, 397, 381, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 767, 381, 53], "img_size": [1079, 2339]}
   ],
   "settings_section_playback": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 210, 149, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 210, 149, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 210, 149, 53], "img_size": [1079, 2339]}
   ],
   "settings_section_subscriptions": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-shows", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "5-queue", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1072, 227, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1482, 227, 53], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [42, 102, 36, 36], "img_size": [1920, 1200]},
-    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [509, 1027, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [509, 1167, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 1629, 227, 53], "img_size": [1079, 2339]}
   ],
   "settings_skip_back": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 452, 350, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 452, 350, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 452, 350, 63], "img_size": [1079, 2339]}
   ],
   "settings_skip_forward": [
-    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 599, 410, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 599, 410, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [42, 599, 410, 63], "img_size": [1079, 2339]}
   ],
   "settings_title": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
@@ -421,7 +533,8 @@
     {"shot": "phone/11.png", "preview": "12-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "111-settings-offline-installed", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "show_episodes_heading": [
     {"shot": "phone/7.png", "preview": "8-show-detail", "box": [42, 748, 179, 63], "img_size": [1079, 2339]},
@@ -434,16 +547,23 @@
     {"shot": "translate/14.png", "preview": "97-not-found-states", "box": [383, 410, 314, 63], "img_size": [1079, 2339]}
   ],
   "shows_discover_section": [
-    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 666, 144, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 946, 144, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [42, 994, 144, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [42, 888, 144, 53], "img_size": [1079, 2339]}
   ],
   "shows_empty_message": [
-    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [84, 1248, 911, 106], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [84, 1388, 911, 106], "img_size": [1079, 2339]}
   ],
   "shows_empty_title": [
-    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [409, 1153, 261, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [409, 1293, 261, 63], "img_size": [1079, 2339]}
+  ],
+  "shows_offline_results_section": [
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [42, 495, 262, 53], "img_size": [1079, 2339]}
   ],
   "shows_subscribed_section": [
-    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 357, 185, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 637, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [42, 685, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [42, 579, 185, 53], "img_size": [1079, 2339]}
   ],
   "sleep_timer_end_of_episode": [
     {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [210, 1313, 297, 63], "img_size": [1079, 1680]}
@@ -459,11 +579,16 @@
     {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [63, 189, 217, 42], "img_size": [1079, 1680]}
   ],
   "subscribe": [
-    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 820, 165, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "98-show-no-episodes", "box": [105, 468, 165, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 1100, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "98-show-no-episodes", "box": [105, 468, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "108-shows-offline-search", "box": [809, 649, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [809, 1148, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [809, 1042, 165, 53], "img_size": [1079, 2339]}
   ],
   "subscribed": [
-    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 357, 185, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 637, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "109-shows-offline-downloading", "box": [42, 685, 185, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "110-shows-offline-update", "box": [42, 579, 185, 53], "img_size": [1079, 2339]}
   ],
   "tab_audiobooks": [
     {"shot": "phone/1.png", "preview": "1-latest", "box": [894, 2281, 95, 42], "img_size": [1079, 2339]},

@@ -3,13 +3,16 @@ package com.vayunmathur.podcasts.network
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.StaticMirror
 import com.vayunmathur.podcasts.domain.PlaybackDomain
+import com.vayunmathur.podcasts.domain.SearchArchiveManifest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.Locale
 
 /**
@@ -35,6 +38,15 @@ object Networking {
 
     /** Combined latest episodes index across catalog shows. */
     const val LATEST_URL = "$STATIC_BASE/latest.json"
+
+    /** Offline 853k-feed SQLite + FTS5 search index manifest (`TrustBundle.FIRST_PARTY`). */
+    const val SEARCH_MANIFEST_URL = "$STATIC_BASE/search-manifest.json"
+
+    private val manifestJson =
+        Json {
+            ignoreUnknownKeys = true
+            isLenient = true
+        }
 
     /** Per-show feed snapshot URL on `static.maproj.org`. */
     fun feedJsonUrl(catalogId: String): String {
@@ -90,6 +102,61 @@ object Networking {
 
     /** Fetches `https://static.maproj.org/podcasts/v1/latest.json` (`TrustBundle.FIRST_PARTY`). */
     suspend fun fetchServerLatestJson(): String? = StaticMirror.getStatic(LATEST_URL)?.text
+
+    /**
+     * Fetches and validates the first-party offline search directory [SearchArchiveManifest]
+     * from `https://static.maproj.org/podcasts/v1/search-manifest.json` (`TrustBundle.FIRST_PARTY`).
+     */
+    suspend fun fetchSearchManifest(): SearchArchiveManifest {
+        val resp =
+            NetworkClient.execute(
+                url = SEARCH_MANIFEST_URL,
+                headers = mapOf("Accept" to ACCEPT_JSON),
+                connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                readTimeoutMs = READ_TIMEOUT_MS,
+                useSystemTrust = false,
+            )
+        if (!resp.isSuccess) {
+            throw IOException("Search manifest HTTP ${resp.status}")
+        }
+        val manifest = manifestJson.decodeFromString(SearchArchiveManifest.serializer(), resp.text)
+        SearchIndexStaging.requireStaticFirstPartyHttps(manifest.url, FIRST_PARTY_STATIC_HOST)
+        if (manifest.version.isBlank()) {
+            throw IOException("Search manifest missing version")
+        }
+        return manifest
+    }
+
+    /**
+     * Streams the offline SQLite + FTS5 search index from [url] (strictly pinned to
+     * `static.maproj.org` over `TrustBundle.FIRST_PARTY`) to a `.part` sibling, verifies
+     * [expectedSha256], auto-gunzips via stdlib `GZIPInputStream`, and atomically swaps
+     * the completed SQLite file into [destFile].
+     */
+    suspend fun downloadSearchIndex(
+        url: String,
+        destFile: File,
+        expectedSha256: String?,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
+        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    ) {
+        val safeUrl = SearchIndexStaging.requireStaticFirstPartyHttps(url, FIRST_PARTY_STATIC_HOST)
+        val parent = SearchIndexStaging.ensureParentDir(destFile)
+        val rawPart = File(parent, "${destFile.name}.download.part")
+        val finalPart = File(parent, "${destFile.name}.part")
+        rawPart.delete()
+        finalPart.delete()
+        val digest = MessageDigest.getInstance("SHA-256")
+        try {
+            streamSearchArchiveToFile(safeUrl, rawPart, digest, ioDispatcher, onProgress)
+            SearchIndexStaging.verifySha256(digest.digest(), expectedSha256)
+            SearchIndexStaging.prepareSqliteFile(rawPart, finalPart, ioDispatcher)
+            withContext(ioDispatcher) { SearchIndexStaging.replaceAtomically(finalPart, destFile) }
+        } finally {
+            rawPart.delete()
+            finalPart.delete()
+        }
+    }
 
     /**
      * Fetches an explicitly user-entered private RSS/Atom feed URL.
@@ -193,6 +260,45 @@ object Networking {
         return written
     }
 
+    private suspend fun streamSearchArchiveToFile(
+        url: String,
+        rawPart: File,
+        digest: MessageDigest,
+        ioDispatcher: CoroutineDispatcher,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit,
+    ) {
+        var downloaded = 0L
+        val response =
+            NetworkClient.stream(
+                url = url,
+                connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                readTimeoutMs = SEARCH_INDEX_READ_TIMEOUT_MS,
+                useSystemTrust = false,
+            ) { stream, simple ->
+                if (!simple.isSuccess || stream == null) {
+                    throw IOException("Offline search index download failed (HTTP ${simple.status})")
+                }
+                val total = simple.contentLength ?: -1L
+                val buf = ByteArray(STREAM_BUFFER_BYTES)
+                withContext(ioDispatcher) {
+                    FileOutputStream(rawPart).use { out ->
+                        while (true) {
+                            val n = stream.read(buf)
+                            if (n <= 0) break
+                            out.write(buf, 0, n)
+                            digest.update(buf, 0, n)
+                            downloaded += n
+                            onProgress(downloaded, total)
+                        }
+                        out.fd.sync()
+                    }
+                }
+            }
+        if (!response.isSuccess) {
+            throw IOException("Offline search index download failed (HTTP ${response.status})")
+        }
+    }
+
     private suspend fun commitStagedFile(
         partFile: File,
         destFile: File,
@@ -252,6 +358,7 @@ object Networking {
     private const val CONNECT_TIMEOUT_MS = 10_000L
     private const val READ_TIMEOUT_MS = 20_000L
     private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000L
+    private const val SEARCH_INDEX_READ_TIMEOUT_MS = 60_000L
     private const val STREAM_BUFFER_BYTES = 32 * 1024
     private const val MAX_PERCENT = 100
 }

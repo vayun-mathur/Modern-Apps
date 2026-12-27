@@ -73,8 +73,9 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
     }
     entry<Route.ShowDetail>(metadata = ListDetailPage()) { route ->
         val episodes by viewModel.episodesForShow(route.showId).collectAsStateWithLifecycle(emptyList())
+        val show = state.showsById[route.showId] ?: state.offlineSearchResults.firstOrNull { it.id == route.showId }
         ShowDetailScreen(
-            show = state.showsById[route.showId],
+            show = show,
             episodes = episodes,
             onAction = onAction,
             onOpenEpisode = { backStack.add(Route.EpisodeDetail(it)) },
@@ -131,6 +132,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
             onAction = onAction,
             launchers = launchers,
             onBack = { backStack.pop() },
+            searchIndex = state.searchIndex,
         )
     }
 }

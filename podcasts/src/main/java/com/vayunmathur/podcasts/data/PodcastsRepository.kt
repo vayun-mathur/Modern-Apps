@@ -129,6 +129,40 @@ class PodcastsRepository private constructor(
         if (subscribed) refreshShow(showId, nowMillis)
     }
 
+    /**
+     * Persists a show selected from the 853k offline search index into Room (preserving any
+     * existing subscription/speed state unless [subscribe] overrides it) and fetches its
+     * first-party episode snapshot (`static.maproj.org/podcasts/v1/feeds/{id}.json`) if available.
+     */
+    suspend fun ensureOfflineShow(
+        show: PodcastShow,
+        subscribe: Boolean? = null,
+        nowMillis: Long = System.currentTimeMillis(),
+    ): PodcastShow =
+        withContext(ioDispatcher) {
+            val dao = db.showDao()
+            val prev = dao.showById(show.id)
+            val effectiveSubscribed = subscribe ?: prev?.subscribed ?: false
+            val effectiveSubscribedAt =
+                when {
+                    subscribe == true -> prev?.subscribedAtMillis?.takeIf { it > 0L } ?: nowMillis
+                    subscribe == false -> 0L
+                    else -> prev?.subscribedAtMillis ?: 0L
+                }
+            val merged =
+                show.copy(
+                    subscribed = effectiveSubscribed,
+                    subscribedAtMillis = effectiveSubscribedAt,
+                    lastRefreshedMillis = prev?.lastRefreshedMillis ?: 0L,
+                    playbackSpeed = prev?.playbackSpeed ?: PlaybackDomain.DEFAULT_SPEED,
+                )
+            dao.upsertShow(merged)
+            if (subscribe != false) {
+                refreshShow(merged.id, nowMillis)
+            }
+            merged
+        }
+
     /** Imports an OPML XML string and subscribes to every valid feed URL inside it. Returns count added. */
     suspend fun importOpml(
         xml: String,

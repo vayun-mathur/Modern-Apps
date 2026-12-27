@@ -1,6 +1,33 @@
 package com.vayunmathur.podcasts.domain
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+
+/** Manifest describing the downloadable first-party offline SQLite + FTS5 podcast search index. */
+@Serializable
+data class SearchArchiveManifest(
+    val version: String,
+    val url: String,
+    val sha256: String,
+    @SerialName("size_bytes") val sizeBytes: Long,
+    @SerialName("feed_count") val feedCount: Long,
+)
+
+/** One podcast feed entry read from the downloaded offline SQLite + FTS5 search index. */
+data class OfflineFeedEntry(
+    val id: Long,
+    val rank: Int,
+    val title: String,
+    val author: String,
+    val description: String,
+    val rssUrl: String,
+    val artworkUrl: String?,
+    val language: String?,
+    val categories: String,
+    val episodeCount: Int,
+    val newestPubMillis: Long,
+    val popularity: Int,
+)
 
 /** One chapter marker within a podcast episode or local audiobook. */
 @Serializable

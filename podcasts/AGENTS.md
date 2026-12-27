@@ -15,6 +15,7 @@ _Install: ./install <device> podcasts (release by default)._
 
 **Key features:**
 - **First-party podcast catalog & feeds:** conditional GET (`If-None-Match` / `If-Modified-Since`) against `https://static.maproj.org/podcasts/v1/catalog.json` (validators stored in non-backed-up `podcasts_catalog_cache` DataStore; ignored when Room is empty), per-show feeds at `feeds/{id}.json`, category filtering, and pull-to-refresh via `AppScaffold`. When the static dataset is unreachable or not yet published, cached shows remain visible with an honest offline notice.
+- **Offline 853k-feed FTS5 search directory:** optional downloadable SQLite + FTS5 index (`https://static.maproj.org/podcasts/v1/search-manifest.json` + `podcasts_search.db.gz`) streamed via `Networking.downloadSearchIndex` (strictly pinned to `static.maproj.org` over `TrustBundle.FIRST_PARTY`, SHA-256 verified, decompressed via stdlib `GZIPInputStream`, atomically swapped into `filesDir/search_index/podcasts_search.db`) and queried strictly read-only by `platform/OfflineCatalogIndex` across title, author, description, and category. Managed via `ui/components/OfflineSearchBanner` in Discover and the Offline search directory section in `SettingsScreen`.
 - **Optional private RSS/Atom & OPML:** pure Kotlin XML parser (`domain/RssPodcastParser`) supporting RSS 2.0, Atom 1.0, iTunes tags, Podcasting 2.0 JSON Chapters (`domain/ChaptersParser`), and Podlove Simple Chapters (`psc:chapters`), plus OPML 1.0/2.0 import and OPML 2.0 export (`domain/OpmlParser`).
 - **Inbox, Up Next queue & Offline Downloads:** unified Latest inbox (All/Unplayed/Downloaded filters + search), Up Next queue with reordering and clear, and app-private audio downloads (`files/podcast_downloads/`, staged `.part` writes via `Networking.downloadAudioToFile`) with progress bars and optional auto-delete when played.
 - **Local Audiobooks:** SAF single-file and folder tree import (`platform/AudiobookImporter`), embedded metadata and artwork via `MediaMetadataRetriever`, embedded `.m4b` Nero `chpl` and QuickTime text chapter track parsing (`domain/Mp4ChapterParser`), exact resume position, per-book playback speed, and timestamped bookmarks with notes.
@@ -113,6 +114,18 @@ Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 string
 }
 ```
 
+### 5. `https://static.maproj.org/podcasts/v1/search-manifest.json` + `podcasts_search.db.gz`
+```json
+{
+  "version": "20261227",
+  "url": "https://static.maproj.org/podcasts/v1/podcasts_search.db.gz",
+  "sha256": "<64-hex-sha256-of-gzip>",
+  "size_bytes": 361612182,
+  "feed_count": 853813
+}
+```
+- The gzip archive decompresses into a read-only SQLite + FTS5 database at `filesDir/search_index/podcasts_search.db` containing `feeds(id, rank, title, author, description, url, image_url, language, categories, episode_count, newest_pub, popularity, itunes_id, explicit, guid)` and `feeds_fts(title, author, description, categories, content='feeds', content_rowid='id', tokenize='porter unicode61')`.
+
 ## Architecture / data-flow
 `ui/` tabs + detail + dialogs → `platform/PodcastsViewModel` (`dispatch(PodcastAction)`) → `data/PodcastsRepository` + `data/PodcastsLibraryStore` (Room 3 via `:library:room`) + `data/PodcastsPrefs` + `platform/PlaybackController` → `service/PodcastPlaybackService` (Media3) and `network/Networking` (`NetworkClient` + `StaticMirror`, `TrustBundle.FIRST_PARTY` default). Startup holds `Route.Loading` via `rememberLoadingNavBackStack` until the initial Room snapshot emits (`hasLoaded`), then resolves in place to `Route.Latest`. All dialogs are `Route` destinations with `DialogPage()` metadata.
 
@@ -135,6 +148,7 @@ Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 string
 - com/vayunmathur/podcasts/domain/ServerCatalogParser.kt
 ### network/ — single networking entry point
 - com/vayunmathur/podcasts/network/Networking.kt
+- com/vayunmathur/podcasts/network/SearchIndexStaging.kt
 ### data/ — Room 3 database, prefs, download store
 - com/vayunmathur/podcasts/data/PodcastsDatabase.kt
 - com/vayunmathur/podcasts/data/PodcastsDao.kt
@@ -142,10 +156,12 @@ Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 string
 - com/vayunmathur/podcasts/data/EpisodeDownloadStore.kt
 - com/vayunmathur/podcasts/data/PodcastsLibraryStore.kt
 - com/vayunmathur/podcasts/data/PodcastsRepository.kt
-### service/ + platform/ — Media3 playback, SAF importer, ViewModel
+### service/ + platform/ — Media3 playback, SAF importer, offline FTS5 index, ViewModel
 - com/vayunmathur/podcasts/service/PodcastPlaybackService.kt
 - com/vayunmathur/podcasts/platform/PlaybackController.kt
 - com/vayunmathur/podcasts/platform/AudiobookImporter.kt
+- com/vayunmathur/podcasts/platform/OfflineCatalogIndex.kt
+- com/vayunmathur/podcasts/platform/SearchIndexSyncOps.kt
 - com/vayunmathur/podcasts/platform/PodcastsUiContract.kt
 - com/vayunmathur/podcasts/platform/PodcastsViewModel.kt
 - com/vayunmathur/podcasts/platform/PodcastsViewModelHelpers.kt
@@ -166,6 +182,7 @@ Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 string
 - com/vayunmathur/podcasts/ui/SettingsScreen.kt
 - com/vayunmathur/podcasts/ui/components/PodcastArtwork.kt
 - com/vayunmathur/podcasts/ui/components/MiniPlayerBar.kt
+- com/vayunmathur/podcasts/ui/components/OfflineSearchBanner.kt
 - com/vayunmathur/podcasts/ui/components/EpisodeRow.kt
 - com/vayunmathur/podcasts/ui/components/ShowRow.kt
 - com/vayunmathur/podcasts/ui/components/AudiobookRow.kt
