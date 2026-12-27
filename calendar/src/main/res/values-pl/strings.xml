@@ -214,4 +214,9 @@
     <string name="event_save_failed">Nie udało się zapisać wydarzenia</string>
     <string name="import_ics_failed">Nie udało się zaimportować wydarzeń</string>
     <string name="calendar_update_failed">Nie udało się zaktualizować kalendarza</string>
+    <string name="views_section">Widoki</string>
+    <string name="create_event_action">Utwórz wydarzenie</string>
+    <string name="calendars_section">Kalendarze</string>
+    <string name="calendar_create_failed">Nie udało się utworzyć kalendarza</string>
+    <string name="select_event_prompt">Wybierz wydarzenie, aby wyświetlić szczegóły</string>
 </resources>
