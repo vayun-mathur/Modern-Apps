@@ -211,4 +211,7 @@
     <string name="does_not_repeat">Nie powtarza się</string>
     <string name="change_color_for">Kolor kalendarza</string>
     <string name="loading">Ładowanie…</string>
+    <string name="event_save_failed">Nie udało się zapisać wydarzenia</string>
+    <string name="import_ics_failed">Nie udało się zaimportować wydarzeń</string>
+    <string name="calendar_update_failed">Nie udało się zaktualizować kalendarza</string>
 </resources>
