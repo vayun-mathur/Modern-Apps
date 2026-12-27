@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -34,7 +36,8 @@ fun PassengerField(
     resultKey: String,
     modifier: Modifier = Modifier,
 ) {
-    ResultEffect<PassengerMix>(resultKey) { picked -> onMix(picked) }
+    val currentOnMix by rememberUpdatedState(onMix)
+    ResultEffect<PassengerMix>(resultKey) { picked -> currentOnMix(picked) }
     val desc = pluralStringResource(R.plurals.passengers_field_desc, mix.total, mix.total)
     Box(modifier) {
         Surface(

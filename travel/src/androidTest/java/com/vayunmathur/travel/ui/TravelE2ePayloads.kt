@@ -2,18 +2,19 @@ package com.vayunmathur.travel.ui
 
 /** Fixed JSON response bodies served by `TravelE2eFixtures.installFullTransport`. */
 internal object TravelE2ePayloads {
-
     const val ONE_WAY_AS_OFFER =
         """{"offerId":"off_as_1","itineraryId":"itin_as_1","totalAmount":"250.00","currency":"USD",""" +
             """"owner":"Alaska Airlines","ownerIata":"AS","fareBrand":"Economy Classic","totalDurationMinutes":335,""" +
             """"passengerIds":["pax_1"],"passengers":[{"id":"pax_1","type":"adult"}],""" +
-            """"conditions":{"refundBeforeDeparture":{"allowed":true,"penaltyAmount":"30.00","penaltyCurrency":"USD"},""" +
+            """"conditions":{"refundBeforeDeparture":{"allowed":true,"penaltyAmount":"30.00",""" +
+            """"penaltyCurrency":"USD"},""" +
             """"changeBeforeDeparture":{"allowed":true}},""" +
             """"refundPolicy":"Refundable with $30 fee","changePolicy":"Free changes before departure",""" +
             """"slices":[{"id":"sl_as_1","origin":"SFO","destination":"JFK","departureAt":"2027-06-15T08:00:00",""" +
             """"arrivalAt":"2027-06-15T16:35:00","durationMinutes":335,"stops":0,""" +
             """"segments":[{"id":"seg_as_1","carrier":"Alaska Airlines","carrierIata":"AS","flightNumber":"100",""" +
-            """"origin":"SFO","destination":"JFK","departureAt":"2027-06-15T08:00:00","arrivalAt":"2027-06-15T16:35:00",""" +
+            """"origin":"SFO","destination":"JFK","departureAt":"2027-06-15T08:00:00",""" +
+            """"arrivalAt":"2027-06-15T16:35:00",""" +
             """"aircraft":"Boeing 737","cabinClass":"economy","baggages":[{"type":"carry_on","quantity":1}]}]}]}"""
 
     const val ONE_WAY_BA_OFFER =
@@ -32,7 +33,8 @@ internal object TravelE2ePayloads {
         """[{"id":"sl_out_1","origin":"LHR","destination":"JFK","departureAt":"2027-06-15T09:00:00",""" +
             """"arrivalAt":"2027-06-15T12:00:00","durationMinutes":480,"stops":0,""" +
             """"segments":[{"id":"seg_out_1","carrier":"British Airways","carrierIata":"BA","flightNumber":"117",""" +
-            """"origin":"LHR","destination":"JFK","departureAt":"2027-06-15T09:00:00","arrivalAt":"2027-06-15T12:00:00"}]},""" +
+            """"origin":"LHR","destination":"JFK","departureAt":"2027-06-15T09:00:00",""" +
+            """"arrivalAt":"2027-06-15T12:00:00"}]},""" +
             """{"id":"sl_in_1","origin":"JFK","destination":"LHR","departureAt":"2027-06-20T18:00:00",""" +
             """"arrivalAt":"2027-06-21T06:00:00","durationMinutes":420,"stops":0,""" +
             """"segments":[{"id":"seg_in_1","carrier":"British Airways","carrierIata":"BA","flightNumber":"118",""" +
@@ -60,7 +62,8 @@ internal object TravelE2ePayloads {
             """"totalCurrency":"USD","maxQuantity":1,"passengerIds":["pax_1"]}],""" +
             """"seatMaps":[{"segmentId":"seg_as_1","cabinClass":"economy","deck":0,"aisles":1,""" +
             """"rows":[{"sections":[{"elements":[""" +
-            """{"type":"seat","designator":"12A","available":true,"serviceId":"seat_12a","totalAmount":"15.00","totalCurrency":"USD"},""" +
+            """{"type":"seat","designator":"12A","available":true,"serviceId":"seat_12a",""" +
+            """"totalAmount":"15.00","totalCurrency":"USD"},""" +
             """{"type":"seat","designator":"12B","available":false}]},""" +
             """{"elements":[{"type":"seat","designator":"12C","available":true,"serviceId":"seat_12c"}]}]}]}]}"""
 

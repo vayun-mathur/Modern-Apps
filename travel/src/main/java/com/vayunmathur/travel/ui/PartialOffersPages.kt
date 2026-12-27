@@ -144,7 +144,7 @@ internal fun FareCard(offer: OfferDto, onClick: () -> Unit) {
             AirlineLogo(offer.ownerLogoUrl, offer.ownerIata)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (offer.fareBrand.isNotBlank()) {
-                    AssistChip(onClick = {}, label = { Text(offer.fareBrand) })
+                    AssistChip(onClick = onClick, label = { Text(offer.fareBrand) })
                 }
                 offer.slices.forEach { slice ->
                     LegLines(slice, slice.segments.firstOrNull()?.carrier.orEmpty())

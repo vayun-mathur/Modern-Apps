@@ -14,7 +14,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TravelHomeTest {
-
     @Before
     fun setUp() = TravelE2eHarness.clearAllState()
 
@@ -32,8 +31,8 @@ class TravelHomeTest {
         TravelE2eHarness.clickText(device, "Stays")
         TravelE2eHarness.waitText(device, "Search hotels")
         TravelE2eHarness.waitText(device, "Destination or hotel")
-        TravelE2eHarness.waitText(device, "Check-in")
-        TravelE2eHarness.waitText(device, "Check-out")
+        TravelE2eHarness.waitDesc(device, "Check-in")
+        TravelE2eHarness.waitDesc(device, "Check-out")
         TravelE2eHarness.waitText(device, "1 room")
         TravelE2eHarness.waitText(device, "2 guests")
         TravelE2eHarness.assertButtonEnabled(device, "Search hotels", expectedEnabled = false)

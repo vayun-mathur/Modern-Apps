@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.ListDetailPage
@@ -20,6 +22,8 @@ import com.vayunmathur.travel.ui.CancellationPage
 import com.vayunmathur.travel.ui.ChangePage
 import com.vayunmathur.travel.ui.ConfirmationPage
 import com.vayunmathur.travel.ui.FareSelectPage
+import com.vayunmathur.travel.ui.FlightFormSaver
+import com.vayunmathur.travel.ui.FlightFormState
 import com.vayunmathur.travel.ui.FlightResultsPage
 import com.vayunmathur.travel.ui.HomePage
 import com.vayunmathur.travel.ui.OfferReviewPage
@@ -31,6 +35,8 @@ import com.vayunmathur.travel.ui.SeatMapPage
 import com.vayunmathur.travel.ui.SettingsPage
 import com.vayunmathur.travel.ui.StayConfirmationPage
 import com.vayunmathur.travel.ui.StayDetailPage
+import com.vayunmathur.travel.ui.StayFormSaver
+import com.vayunmathur.travel.ui.StayFormState
 import com.vayunmathur.travel.ui.StayGuestsPage
 import com.vayunmathur.travel.ui.StayResultsPage
 import com.vayunmathur.travel.ui.TravelLoadingScreen
@@ -50,6 +56,10 @@ fun Navigation(viewModel: TravelViewModel) {
             ready = hasLoaded,
             target = { Route.FlightsHome },
         )
+    // Hoist both home search forms above MainNavigation so switching between
+    // FlightsHome and StaysHome (which resets the sibling entry) preserves them.
+    val flightFormState = rememberSaveable(stateSaver = FlightFormSaver) { mutableStateOf(FlightFormState()) }
+    val stayFormState = rememberSaveable(stateSaver = StayFormSaver) { mutableStateOf(StayFormState()) }
     // Land on settings when opened from the system App Info page.
     backStack.OpenSettingsIfRequested(Route.Settings)
     Box(Modifier.fillMaxSize()) {
@@ -57,8 +67,12 @@ fun Navigation(viewModel: TravelViewModel) {
             entry<Route.Loading>(metadata = LoadingPage()) {
                 TravelLoadingScreen(onOpenSettings = { backStack.add(Route.Settings) })
             }
-            entry<Route.FlightsHome>(metadata = SiblingPage()) { HomePage(backStack, viewModel, it) }
-            entry<Route.StaysHome>(metadata = SiblingPage()) { HomePage(backStack, viewModel, it) }
+            entry<Route.FlightsHome>(metadata = SiblingPage()) {
+                HomePage(backStack, viewModel, it, flightFormState, stayFormState)
+            }
+            entry<Route.StaysHome>(metadata = SiblingPage()) {
+                HomePage(backStack, viewModel, it, flightFormState, stayFormState)
+            }
             entry<Route.FlightResults>(metadata = ListPage()) { FlightResultsPage(backStack, viewModel, it) }
             entry<Route.OutboundSelect> { OutboundSelectPage(backStack, viewModel, it) }
             entry<Route.FareSelect> { FareSelectPage(backStack, viewModel, it) }

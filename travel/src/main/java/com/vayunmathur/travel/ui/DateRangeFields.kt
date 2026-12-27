@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DateString
@@ -34,8 +36,9 @@ fun DateRangeFields(
     minDate: LocalDate? = null,
     allowSameDay: Boolean = true,
 ) {
+    val currentOnRange by rememberUpdatedState(onRange)
     ResultEffect<DateRangeSelection>(resultKey) { picked ->
-        onRange(picked.start.toString(), picked.end.toString())
+        currentOnRange(picked.start.toString(), picked.end.toString())
     }
     val display = { iso: String ->
         runCatching { DateString.dateWeekdayNoYear(LocalDate.parse(iso)) }.getOrDefault(iso)

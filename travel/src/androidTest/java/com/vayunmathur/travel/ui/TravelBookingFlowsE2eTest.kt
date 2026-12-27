@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TravelBookingFlowsE2eTest {
-
     @Before
     fun setUp() = TravelE2eHarness.clearAllState()
 

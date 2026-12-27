@@ -16,7 +16,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class FullE2eTest {
-
     @Before
     fun setUp() = TravelE2eHarness.clearAllState()
 
@@ -36,8 +35,8 @@ class FullE2eTest {
         TravelE2eHarness.waitText(device, "2+ stops")
         TravelE2eHarness.waitText(device, "From")
         TravelE2eHarness.waitText(device, "To")
-        TravelE2eHarness.waitText(device, "Depart")
-        TravelE2eHarness.waitText(device, "Return")
+        TravelE2eHarness.waitDesc(device, "Depart")
+        TravelE2eHarness.waitDesc(device, "Return")
         TravelE2eHarness.assertButtonEnabled(device, "Search flights", expectedEnabled = false)
 
         // Fresh state has no saved trips or recent searches.

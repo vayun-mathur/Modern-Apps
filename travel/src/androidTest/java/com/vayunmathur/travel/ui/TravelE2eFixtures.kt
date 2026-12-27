@@ -18,7 +18,6 @@ import com.vayunmathur.travel.network.travelTransport
  * `:travel` E2E tests. Every date and timestamp is a named constant.
  */
 object TravelE2eFixtures {
-
     const val FIXED_CREATED_AT = 1_760_000_000_000L
     const val FUTURE_EXPIRY_ISO = "2099-01-01T00:00:00Z"
     const val EXPIRED_ISO = "2020-01-01T00:00:00Z"
@@ -110,44 +109,48 @@ object TravelE2eFixtures {
         createdAt = createdAt,
     )
 
-    fun sampleCustomer() = Customer(
-        id = "cust_e2e_1",
-        email = "alex@example.com",
-        givenName = "Alex",
-        familyName = "Morgan",
-        phoneNumber = "+14155550123",
-    )
+    fun sampleCustomer() =
+        Customer(
+            id = "cust_e2e_1",
+            email = "alex@example.com",
+            givenName = "Alex",
+            familyName = "Morgan",
+            phoneNumber = "+14155550123",
+        )
 
-    fun sampleFrequentFlyer() = FrequentFlyer(
-        airlineIata = "UA",
-        accountNumber = "UA99887766",
-        airlineName = "United Airlines",
-    )
+    fun sampleFrequentFlyer() =
+        FrequentFlyer(
+            airlineIata = "UA",
+            accountNumber = "UA99887766",
+            airlineName = "United Airlines",
+        )
 
-    fun sampleFlightRecent() = RecentSearch(
-        vertical = Vertical.FLIGHTS.name,
-        label = "SFO → JFK · Jun 15",
-        origin = "SFO",
-        destination = "JFK",
-        depart = "2027-06-15",
-        adults = 1,
-        cabin = "economy",
-        maxConnections = 2,
-        createdAt = FIXED_CREATED_AT + 2_000L,
-    )
+    fun sampleFlightRecent() =
+        RecentSearch(
+            vertical = Vertical.FLIGHTS.name,
+            label = "SFO → JFK · Jun 15",
+            origin = "SFO",
+            destination = "JFK",
+            depart = "2027-06-15",
+            adults = 1,
+            cabin = "economy",
+            maxConnections = 2,
+            createdAt = FIXED_CREATED_AT + 2_000L,
+        )
 
-    fun sampleStayRecent() = RecentSearch(
-        vertical = "STAYS",
-        label = "Paris · Jul 10–Jul 14",
-        origin = "Paris",
-        depart = "2027-07-10",
-        returnDate = "2027-07-14",
-        adults = 2,
-        rooms = 1,
-        latitude = 48.8566,
-        longitude = 2.3522,
-        createdAt = FIXED_CREATED_AT + 1_000L,
-    )
+    fun sampleStayRecent() =
+        RecentSearch(
+            vertical = "STAYS",
+            label = "Paris · Jul 10–Jul 14",
+            origin = "Paris",
+            depart = "2027-07-10",
+            returnDate = "2027-07-14",
+            adults = 2,
+            rooms = 1,
+            latitude = 48.8566,
+            longitude = 2.3522,
+            createdAt = FIXED_CREATED_AT + 1_000L,
+        )
 
     /** Offline transport returning empty search results without touching the network. */
     fun installEmptyTransport() {
@@ -181,7 +184,10 @@ object TravelE2eFixtures {
                 url.contains("/api/travel/offer") ->
                     TravelRaw(200, TravelE2ePayloads.ONE_WAY_AS_OFFER)
                 method == "POST" && url.endsWith("/api/travel/trips") ->
-                    TravelRaw(200, """{"tripId":"trip_e2e_1","status":"draft","totalAmount":"250.00","currency":"USD"}""")
+                    TravelRaw(
+                        200,
+                        """{"tripId":"trip_e2e_1","status":"draft","totalAmount":"250.00","currency":"USD"}""",
+                    )
                 method == "GET" && url.contains("/ancillaries") ->
                     TravelRaw(200, TravelE2ePayloads.ANCILLARIES)
                 method == "POST" && url.contains("/ancillaries") ->
@@ -193,15 +199,24 @@ object TravelE2eFixtures {
                     )
                 method == "GET" && url.contains("/api/travel/trips/ord_pend_") -> {
                     val tripId = url.substringAfterLast("/trips/").substringBefore("?")
-                    TravelRaw(200, """{"tripId":"$tripId","status":"pending_payment","totalAmount":"690.00","currency":"USD"}""")
+                    TravelRaw(
+                        200,
+                        """{"tripId":"$tripId","status":"pending_payment","totalAmount":"690.00","currency":"USD"}""",
+                    )
                 }
                 method == "GET" && url.contains("/api/travel/trips/ord_stay_") -> {
                     val tripId = url.substringAfterLast("/trips/").substringBefore("?")
-                    TravelRaw(200, """{"tripId":"$tripId","status":"confirmed","bookingReference":"STAY77","totalAmount":"185.00","currency":"USD"}""")
+                    TravelRaw(
+                        200,
+                        """{"tripId":"$tripId","status":"confirmed","bookingReference":"STAY77","totalAmount":"185.00","currency":"USD"}""",
+                    )
                 }
                 method == "GET" && url.contains("/api/travel/trips/") -> {
                     val tripId = url.substringAfterLast("/trips/").substringBefore("?")
-                    TravelRaw(200, """{"tripId":"$tripId","status":"confirmed","bookingReference":"REF884","totalAmount":"420.00","currency":"USD"}""")
+                    TravelRaw(
+                        200,
+                        """{"tripId":"$tripId","status":"confirmed","bookingReference":"REF884","totalAmount":"420.00","currency":"USD"}""",
+                    )
                 }
                 method == "POST" && url.contains("/cancel?") ->
                     TravelRaw(200, TravelE2ePayloads.CANCEL_PREVIEW)

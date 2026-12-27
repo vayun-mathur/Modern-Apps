@@ -1,6 +1,7 @@
 package com.vayunmathur.travel.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -20,16 +21,24 @@ import com.vayunmathur.travel.platform.staySuggestions
 
 /** Binds [TravelViewModel], the saved form states and the back stack to [HomeScreen]. */
 @Composable
-fun HomePage(backStack: NavBackStack<Route>, viewModel: TravelViewModel, homeRoute: Route) {
+fun HomePage(
+    backStack: NavBackStack<Route>,
+    viewModel: TravelViewModel,
+    homeRoute: Route,
+    flightFormState: MutableState<FlightFormState> =
+        rememberSaveable(stateSaver = FlightFormSaver) { mutableStateOf(FlightFormState()) },
+    stayFormState: MutableState<StayFormState> =
+        rememberSaveable(stateSaver = StayFormSaver) { mutableStateOf(StayFormState()) },
+) {
     val recents by viewModel.recentSearches.collectAsStateWithLifecycle()
     val trips by viewModel.bookedTrips.collectAsStateWithLifecycle()
     val isStays = homeRoute is Route.StaysHome
-    // Hoisted (and saved) so both forms are still filled in when the user
-    // comes back from results or switches tabs.
-    var flightForm by rememberSaveable(stateSaver = FlightFormSaver) { mutableStateOf(FlightFormState()) }
-    var stayForm by rememberSaveable(stateSaver = StayFormSaver) { mutableStateOf(StayFormState()) }
+    // Hoisted by Navigation above the FlightsHome/StaysHome entries so both
+    // forms survive tab switches and round trips to results.
+    var flightForm by flightFormState
+    var stayForm by stayFormState
 
-    val actions = remember(viewModel, backStack) {
+    val actions = remember(viewModel, backStack, flightFormState, stayFormState) {
         object : HomeActions {
             override fun onFlightState(state: FlightFormState) {
                 flightForm = state

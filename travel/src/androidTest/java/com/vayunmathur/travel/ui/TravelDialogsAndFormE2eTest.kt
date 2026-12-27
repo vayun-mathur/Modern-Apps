@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TravelDialogsAndFormE2eTest {
-
     @Before
     fun setUp() = TravelE2eHarness.clearAllState()
 
@@ -29,15 +28,15 @@ class TravelDialogsAndFormE2eTest {
         val device = TravelE2eHarness.launchApp()
 
         // Trip type: Round trip -> One-way hides Return; back to Round trip restores Return.
-        TravelE2eHarness.waitText(device, "Return")
+        TravelE2eHarness.waitDesc(device, "Return")
         TravelE2eHarness.clickText(device, "Round trip")
         TravelE2eHarness.clickText(device, "One-way")
         TravelE2eHarness.waitText(device, "One-way")
-        TravelE2eHarness.waitGone(device, "Return")
+        TravelE2eHarness.waitDescGone(device, "Return")
 
         TravelE2eHarness.clickText(device, "One-way")
         TravelE2eHarness.clickText(device, "Round trip")
-        TravelE2eHarness.waitText(device, "Return")
+        TravelE2eHarness.waitDesc(device, "Return")
 
         // Cabin dropdown: Economy -> Business.
         TravelE2eHarness.clickText(device, "Economy")

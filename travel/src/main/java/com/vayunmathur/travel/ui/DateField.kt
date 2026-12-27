@@ -11,6 +11,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +44,8 @@ fun DateField(
     minDate: LocalDate? = null,
     maxDate: LocalDate? = null,
 ) {
-    ResultEffect<LocalDate>(resultKey) { picked -> onDate(picked.toString()) }
+    val currentOnDate by rememberUpdatedState(onDate)
+    ResultEffect<LocalDate>(resultKey) { picked -> currentOnDate(picked.toString()) }
     val display = if (value.isBlank()) "" else runCatching {
         dateFormat(LocalDate.parse(value))
     }.getOrDefault(value)
