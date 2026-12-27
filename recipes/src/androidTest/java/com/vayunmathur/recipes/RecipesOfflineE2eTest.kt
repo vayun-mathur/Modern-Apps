@@ -1,9 +1,13 @@
 package com.vayunmathur.recipes
 
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.recipes.RecipesE2eFixtures.CONTENT_TIMEOUT_MS
 import com.vayunmathur.recipes.RecipesE2eFixtures.SHORT_TIMEOUT_MS
@@ -33,6 +37,7 @@ class RecipesOfflineE2eTest {
 
     @Before
     fun setUp() {
+        Configurator.getInstance().waitForIdleTimeout = 500L
         device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         RecipesE2eFixtures.resetAppState(RecipesE2eFixtures.targetContext())
     }
@@ -50,7 +55,8 @@ class RecipesOfflineE2eTest {
         val salmon = device.wait(Until.findObject(By.text("Lemon Herb Baked Salmon")), CONTENT_TIMEOUT_MS)
         assertNotNull("Starter catalog did not load on RecipeListScreen", salmon)
 
-        val vegChip = device.wait(Until.findObject(By.text("Vegetarian")), SHORT_TIMEOUT_MS)
+        // Scroll the horizontal filter-chip strip to reveal off-screen chips (High Protein, Vegetarian)
+        val vegChip = findFilterChipWithHorizontalScroll("Vegetarian")
         assertNotNull("Vegetarian filter chip missing", vegChip)
         vegChip!!.click()
 
@@ -63,9 +69,10 @@ class RecipesOfflineE2eTest {
             device.findObject(By.text("Lemon Herb Baked Salmon")),
         )
 
-        device.findObject(By.text("All"))?.click()
-        val searchField =
-            device.wait(Until.findObject(By.text("Search by title or ingredients")), SHORT_TIMEOUT_MS)
+        val allChip = findFilterChipWithHorizontalScroll("All", scrollRight = false)
+        assertNotNull("All filter chip missing", allChip)
+        allChip!!.click()
+        val searchField = device.wait(Until.findObject(By.clazz("android.widget.EditText")), SHORT_TIMEOUT_MS)
         assertNotNull("ScaffoldSearch field missing", searchField)
         searchField!!.click()
         searchField.text = "turkey"
@@ -112,23 +119,31 @@ class RecipesOfflineE2eTest {
                 ),
             )
         }
-        device.pressBack()
+        val backBtn = device.wait(Until.findObject(By.desc("Back")), SHORT_TIMEOUT_MS)
+        assertNotNull("Back button missing on RecipeEditorScreen", backBtn)
+        backBtn!!.click()
 
-        device.wait(Until.findObject(By.text("My Recipes")), CONTENT_TIMEOUT_MS)?.click()
+        val myRecipesChip = device.wait(Until.findObject(By.text("My Recipes")), CONTENT_TIMEOUT_MS)
+        assertNotNull("My Recipes filter chip missing", myRecipesChip)
+        myRecipesChip!!.click()
         val created = device.wait(Until.findObject(By.text("E2E Saved Skillet")), CONTENT_TIMEOUT_MS)
         assertNotNull("Created user recipe not shown under My Recipes", created)
         created!!.click()
 
         // Edit the saved user recipe
-        device.wait(Until.findObject(By.desc("Edit")), CONTENT_TIMEOUT_MS)?.click()
+        val editBtn = device.wait(Until.findObject(By.desc("Edit")), CONTENT_TIMEOUT_MS)
+        assertNotNull("Edit button missing on RecipeDetailScreen", editBtn)
+        editBtn!!.click()
         assertNotNull(
             "Edit Recipe screen did not open",
             device.wait(Until.findObject(By.text("Edit Recipe")), CONTENT_TIMEOUT_MS),
         )
-        val titleField = device.findObject(By.text("E2E Saved Skillet"))
+        val titleField = device.wait(Until.findObject(By.text("E2E Saved Skillet")), SHORT_TIMEOUT_MS)
         assertNotNull("Existing recipe title missing in editor", titleField)
         titleField!!.text = "E2E Updated Skillet"
-        device.findObject(By.desc("Save"))?.click()
+        val saveBtn = device.wait(Until.findObject(By.desc("Save")), SHORT_TIMEOUT_MS)
+        assertNotNull("Save button missing on Edit Recipe screen", saveBtn)
+        saveBtn!!.click()
 
         assertNotNull(
             "Updated title did not appear on RecipeDetailScreen",
@@ -136,15 +151,17 @@ class RecipesOfflineE2eTest {
         )
 
         // Delete the user recipe via DeleteRecipeDialog
-        device.findObject(By.desc("Delete"))?.click()
+        val deleteBtn = device.wait(Until.findObject(By.desc("Delete")), SHORT_TIMEOUT_MS)
+        assertNotNull("Delete button missing on RecipeDetailScreen", deleteBtn)
+        deleteBtn!!.click()
         assertNotNull(
             "Delete confirmation dialog did not open",
             device.wait(Until.findObject(By.text("Delete recipe?")), SHORT_TIMEOUT_MS),
         )
-        device.findObject(By.text("Delete"))?.click()
-        assertNull(
+        device.wait(Until.findObject(By.text("Delete")), SHORT_TIMEOUT_MS)!!.click()
+        assertTrue(
             "Deleted recipe still visible after deletion",
-            device.wait(Until.findObject(By.text("E2E Updated Skillet")), 2_000L),
+            device.wait(Until.gone(By.text("E2E Updated Skillet")), CONTENT_TIMEOUT_MS),
         )
     }
 
@@ -158,58 +175,64 @@ class RecipesOfflineE2eTest {
             "Cook Mode action missing on RecipeDetailScreen",
             device.wait(Until.findObject(By.text("Cook Mode")), CONTENT_TIMEOUT_MS),
         )
+        device.waitForIdle()
 
         // Scale to 2x and verify servings update from 2 to 4
-        device.findObject(By.text("2×"))?.click()
+        Thread.sleep(400)
+        device.waitForIdle()
+        val doubleChip = waitForFresh(By.text("2×"), SHORT_TIMEOUT_MS)
+        assertNotNull("2× scaling chip missing on RecipeDetailScreen", doubleChip)
+        val doubleBounds = doubleChip!!.visibleBounds
+        device.click(doubleBounds.centerX(), doubleBounds.centerY())
         assertNotNull(
             "Scaled servings (4 servings) did not update",
-            device.wait(Until.findObject(By.text("4 servings")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("4 servings"), SHORT_TIMEOUT_MS),
         )
 
         // Open Custom servings dialog and apply 3 servings
-        device.findObject(By.text("Custom"))?.click()
+        waitForFresh(By.text("Custom"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Custom servings dialog did not open",
-            device.wait(Until.findObject(By.text("Custom servings")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Custom servings"), SHORT_TIMEOUT_MS),
         )
-        device.findObject(By.clazz("android.widget.EditText"))?.text = "3"
-        device.findObject(By.text("Apply"))?.click()
+        waitForFresh(By.clazz("android.widget.EditText"), SHORT_TIMEOUT_MS)!!.text = "3"
+        waitForFresh(By.text("Apply"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Custom servings (3 servings) did not apply",
-            device.wait(Until.findObject(By.text("3 servings")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("3 servings"), SHORT_TIMEOUT_MS),
         )
 
         // Enter Cook Mode, step through to step 4 (14m timer), start timer, toggle ingredients
-        device.findObject(By.text("Cook Mode"))?.click()
+        waitForFresh(By.text("Cook Mode"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Cook Mode step 1 counter missing",
-            device.wait(Until.findObject(By.text("Step 1 of 5")), CONTENT_TIMEOUT_MS),
+            waitForFresh(By.text("Step 1 of 5"), CONTENT_TIMEOUT_MS),
         )
         repeat(3) {
-            device.findObject(By.text("Next"))?.click()
+            waitForFresh(By.text("Next"), SHORT_TIMEOUT_MS)!!.click()
         }
         assertNotNull(
             "Cook Mode did not advance to step 4",
-            device.wait(Until.findObject(By.text("Step 4 of 5")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Step 4 of 5"), SHORT_TIMEOUT_MS),
         )
-        val timerBtn = device.wait(Until.findObject(By.text("Start 14m timer")), SHORT_TIMEOUT_MS)
+        val timerBtn = waitForFresh(By.text("Start 14m timer"), SHORT_TIMEOUT_MS)
         assertNotNull("Inline 14m step timer button missing", timerBtn)
         timerBtn!!.click()
 
         assertNotNull(
             "Active Timers section did not appear after starting timer",
-            device.wait(Until.findObject(By.text("Active Timers")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Active Timers"), SHORT_TIMEOUT_MS),
         )
 
-        device.findObject(By.text("Show ingredients"))?.click()
+        waitForFresh(By.text("Show ingredients"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Hide ingredients toggle did not appear",
-            device.wait(Until.findObject(By.text("Hide ingredients")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Hide ingredients"), SHORT_TIMEOUT_MS),
         )
-        device.findObject(By.text("Previous"))?.click()
+        waitForFresh(By.text("Previous"), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Cook Mode did not navigate back to step 3",
-            device.wait(Until.findObject(By.text("Step 3 of 5")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Step 3 of 5"), SHORT_TIMEOUT_MS),
         )
     }
 
@@ -247,7 +270,7 @@ class RecipesOfflineE2eTest {
         )
 
         // Open Offline Archive management screen
-        device.findObject(By.text("Manage"))?.click()
+        device.wait(Until.findObject(By.text("Manage")), SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "Offline Archive screen did not open",
             device.wait(Until.findObject(By.text("Offline Archive")), CONTENT_TIMEOUT_MS),
@@ -257,11 +280,12 @@ class RecipesOfflineE2eTest {
             device.wait(Until.findObject(By.textContains("2026.12-e2e")), SHORT_TIMEOUT_MS),
         )
 
-        // Return to list and query the seeded FTS5 DB by ingredient ("mirin")
+        // Return to list and query the seeded offline archive DB by ingredient ("mirin")
         device.pressBack()
         val searchField =
-            device.wait(Until.findObject(By.text("Search by title or ingredients")), CONTENT_TIMEOUT_MS)!!
-        searchField.click()
+            device.wait(Until.findObject(By.clazz("android.widget.EditText")), CONTENT_TIMEOUT_MS)
+        assertNotNull("ScaffoldSearch field missing after returning from ArchiveScreen", searchField)
+        searchField!!.click()
         searchField.text = "mirin"
 
         val archiveResult = device.wait(Until.findObject(By.text("Miso Glazed Eggplant")), CONTENT_TIMEOUT_MS)
@@ -297,9 +321,15 @@ class RecipesOfflineE2eTest {
             "Add to Meal Plan dialog did not open",
             device.wait(Until.findObject(By.text("Add to Meal Plan")), CONTENT_TIMEOUT_MS),
         )
-        device.findObject(By.text("2×"))?.click()
-        device.findObject(By.text("Lemon Herb Baked Salmon"))?.click()
-        device.findObject(By.text("Save"))?.click()
+        val salmonOption = device.wait(Until.findObject(By.text("Lemon Herb Baked Salmon")), CONTENT_TIMEOUT_MS)
+        assertNotNull("Recipe picker option missing in AddMealPlanDialog", salmonOption)
+        device.wait(Until.findObject(By.text("2×")), SHORT_TIMEOUT_MS)!!.click()
+        salmonOption!!.click()
+        device.wait(Until.findObject(By.text("Save")), SHORT_TIMEOUT_MS)!!.click()
+        assertTrue(
+            "Add to Meal Plan dialog did not close after Save",
+            device.wait(Until.gone(By.text("Add to Meal Plan")), CONTENT_TIMEOUT_MS),
+        )
 
         assertNotNull(
             "Planned meal did not appear on MealPlanScreen",
@@ -335,9 +365,44 @@ class RecipesOfflineE2eTest {
         val removeBtn = device.wait(Until.findObject(By.desc("Remove planned meal")), CONTENT_TIMEOUT_MS)
         assertNotNull("Remove planned meal button missing", removeBtn)
         removeBtn!!.click()
-        assertNull(
+        assertTrue(
             "Planned meal should be gone after removal",
-            device.wait(Until.findObject(By.text("Lemon Herb Baked Salmon")), 2_000L),
+            device.wait(Until.gone(By.text("Lemon Herb Baked Salmon")), CONTENT_TIMEOUT_MS),
         )
+    }
+
+    private fun findFilterChipWithHorizontalScroll(
+        label: String,
+        scrollRight: Boolean = true,
+    ): UiObject2? {
+        device.findObject(By.text(label))?.let { return it }
+        val scroller = device.wait(Until.findObject(By.clazz("android.widget.HorizontalScrollView")), SHORT_TIMEOUT_MS)
+        val bounds = scroller?.visibleBounds ?: return null
+        val y = bounds.centerY()
+        val leftX = (bounds.left + 160).coerceAtMost(bounds.centerX())
+        val rightX = (bounds.right - 60).coerceAtLeast(bounds.centerX())
+        val startX = if (scrollRight) rightX else leftX
+        val endX = if (scrollRight) leftX else rightX
+        repeat(4) {
+            device.drag(startX, y, endX, y, 40)
+            device.wait(Until.findObject(By.text(label)), 1_000L)?.let { return it }
+        }
+        return device.findObject(By.text(label))
+    }
+
+    /** Polls [selector] while clearing UiAutomation's API 36 accessibility cache on each iteration. */
+    private fun waitForFresh(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        uiAutomation.clearCache()
+        return device.findObject(selector)
     }
 }

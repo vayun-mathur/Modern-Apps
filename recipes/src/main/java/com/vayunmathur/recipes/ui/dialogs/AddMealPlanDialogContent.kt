@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,13 @@ fun AddMealPlanDialogContent(
     var selectedMultiplier by rememberSaveable { mutableDoubleStateOf(1.0) }
     var selectedRecipeKey by rememberSaveable(state.preselectedRecipeKey) {
         mutableStateOf(state.preselectedRecipeKey ?: state.recipes.firstOrNull()?.key)
+    }
+    LaunchedEffect(state.recipes, state.preselectedRecipeKey) {
+        if (selectedRecipeKey == null || state.recipes.none { it.key == selectedRecipeKey }) {
+            selectedRecipeKey =
+                state.preselectedRecipeKey?.takeIf { key -> state.recipes.any { it.key == key } }
+                    ?: state.recipes.firstOrNull()?.key
+        }
     }
     val chosenRecipe = state.recipes.firstOrNull { it.key == selectedRecipeKey }
 

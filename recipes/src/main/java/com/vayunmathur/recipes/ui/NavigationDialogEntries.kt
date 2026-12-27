@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.NavBackStack
@@ -13,8 +14,6 @@ import com.vayunmathur.recipes.Route
 import com.vayunmathur.recipes.domain.MealPlanMath
 import com.vayunmathur.recipes.domain.MealSlot
 import com.vayunmathur.recipes.domain.RecipeItem
-import com.vayunmathur.recipes.platform.MealPlanUiState
-import com.vayunmathur.recipes.platform.RecipesUiState
 import com.vayunmathur.recipes.platform.RecipesViewModel
 import com.vayunmathur.recipes.ui.dialogs.AddMealPlanDialogActions
 import com.vayunmathur.recipes.ui.dialogs.AddMealPlanDialogContent
@@ -39,8 +38,6 @@ internal fun Route.isDialogRoute(): Boolean =
 internal fun EntryProviderScope<Route>.recipesDialogEntries(
     backStack: NavBackStack<Route>,
     viewModel: RecipesViewModel,
-    uiState: RecipesUiState,
-    mealPlanState: MealPlanUiState,
     hostActions: RecipesNavHostActions,
 ) {
     entry<Route.DeleteRecipeDialog>(metadata = DialogPage()) { route ->
@@ -67,6 +64,7 @@ internal fun EntryProviderScope<Route>.recipesDialogEntries(
     }
 
     entry<Route.RatingNotesDialog>(metadata = DialogPage()) { route ->
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         var loaded by remember(route.recipeKey) {
             mutableStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey })
         }
@@ -85,6 +83,7 @@ internal fun EntryProviderScope<Route>.recipesDialogEntries(
     }
 
     entry<Route.CustomServingsDialog>(metadata = DialogPage()) { route ->
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         var baseServings by remember(route.recipeKey) {
             mutableDoubleStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey }?.servings ?: 1.0)
         }
@@ -102,16 +101,16 @@ internal fun EntryProviderScope<Route>.recipesDialogEntries(
         )
     }
 
-    mealPlanDialogEntries(backStack, viewModel, mealPlanState, hostActions)
+    mealPlanDialogEntries(backStack, viewModel, hostActions)
 }
 
 private fun EntryProviderScope<Route>.mealPlanDialogEntries(
     backStack: NavBackStack<Route>,
     viewModel: RecipesViewModel,
-    mealPlanState: MealPlanUiState,
     hostActions: RecipesNavHostActions,
 ) {
     entry<Route.AddMealPlanDialog>(metadata = DialogPage()) { route ->
+        val mealPlanState by viewModel.mealPlanState.collectAsStateWithLifecycle()
         var pickerQuery by remember(route) { mutableStateOf("") }
         var pickerRecipes by remember(route) { mutableStateOf<List<RecipeItem>>(emptyList()) }
         LaunchedEffect(route, pickerQuery) {
@@ -148,6 +147,7 @@ private fun EntryProviderScope<Route>.mealPlanDialogEntries(
     }
 
     entry<Route.EditMealPlanDialog>(metadata = DialogPage()) { route ->
+        val mealPlanState by viewModel.mealPlanState.collectAsStateWithLifecycle()
         val meal =
             mealPlanState.weekMeals.firstOrNull { it.id == route.entryId }
                 ?: viewModel.mealPlan.findMealInCurrentWeek(route.entryId)

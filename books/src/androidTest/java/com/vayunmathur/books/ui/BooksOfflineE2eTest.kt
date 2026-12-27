@@ -1,10 +1,14 @@
 package com.vayunmathur.books.ui
 
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.books.data.BooksRepository
 import com.vayunmathur.books.domain.BookFormat
@@ -36,6 +40,7 @@ class BooksOfflineE2eTest {
     @Before
     fun setUp() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        Configurator.getInstance().waitForIdleTimeout = 500L
         device = UiDevice.getInstance(instrumentation)
         BooksE2eFixtures.clearLibrary(instrumentation.targetContext)
     }
@@ -98,28 +103,54 @@ class BooksOfflineE2eTest {
 
         device.findObject(By.text("All"))?.click()
 
-        // Toggle Grid <-> List view mode
-        device.findObject(By.desc("List"))?.click()
-        assertNotNull(
-            "Grid toggle icon missing after switching to List view",
-            device.wait(Until.findObject(By.desc("Grid")), SHORT_TIMEOUT_MS),
-        )
+        // Toggle Grid <-> List view mode (ensure starting from either mode toggles to the other)
+        val initialListToggle = device.findObject(By.desc("List"))
+        if (initialListToggle != null) {
+            initialListToggle.click()
+            assertNotNull(
+                "Grid toggle icon missing after switching to List view",
+                device.wait(Until.findObject(By.desc("Grid")), SHORT_TIMEOUT_MS),
+            )
+        } else {
+            val gridToggle = device.wait(Until.findObject(By.desc("Grid")), SHORT_TIMEOUT_MS)
+            assertNotNull("View mode toggle icon missing", gridToggle)
+            gridToggle!!.click()
+            assertNotNull(
+                "List toggle icon missing after switching to Grid view",
+                device.wait(Until.findObject(By.desc("List")), SHORT_TIMEOUT_MS),
+            )
+        }
 
         // Open Sort menu and choose Title
-        device.findObject(By.desc("Sort"))?.click()
-        device.wait(Until.findObject(By.text("Title")), SHORT_TIMEOUT_MS)?.click()
+        val sortBtn = device.wait(Until.findObject(By.desc("Sort")), SHORT_TIMEOUT_MS)
+        assertNotNull("Sort button missing", sortBtn)
+        sortBtn!!.click()
+        val titleOption = device.wait(Until.findObject(By.text("Title")), SHORT_TIMEOUT_MS)
+        assertNotNull("Sort menu Title option missing", titleOption)
+        titleOption!!.click()
+        assertTrue(
+            "Sort menu did not dismiss after selecting Title",
+            device.wait(Until.gone(By.text("Author")), SHORT_TIMEOUT_MS),
+        )
+        device.waitForIdle()
 
         // Search via ScaffoldSearch
-        device.findObject(By.desc("Search"))?.click()
-        val searchBox = device.wait(Until.findObject(By.clazz("android.widget.EditText")), SHORT_TIMEOUT_MS)
+        val searchIcon = waitForFresh(By.desc("Search"), SHORT_TIMEOUT_MS)
+        assertNotNull("Bookshelf search action missing", searchIcon)
+        val searchBounds = searchIcon!!.visibleBounds
+        device.click(searchBounds.centerX(), searchBounds.centerY())
+        val searchBox = waitForFresh(By.clazz("android.widget.EditText"), SHORT_TIMEOUT_MS)
         assertNotNull("Bookshelf search input missing", searchBox)
         searchBox!!.text = "Odyssey"
         assertNotNull(
             "Search did not keep Offline Odyssey",
-            device.wait(Until.findObject(By.text("Offline Odyssey")), SHORT_TIMEOUT_MS),
+            waitForFresh(By.text("Offline Odyssey"), SHORT_TIMEOUT_MS),
         )
-        assertNull("Non-matching comic remained during search", device.findObject(By.text("Pixel Quest #1")))
-        device.findObject(By.desc("Close"))?.click()
+        assertTrue(
+            "Non-matching comic remained during search",
+            waitUntilGoneFresh(By.text("Pixel Quest #1"), SHORT_TIMEOUT_MS),
+        )
+        waitForFresh(By.desc("Close"), SHORT_TIMEOUT_MS)?.click()
     }
 
     @Test
@@ -180,22 +211,32 @@ class BooksOfflineE2eTest {
         matchCard!!.click()
         assertNotNull(
             "Tapping search hit did not return to Chapter One",
-            device.wait(Until.findObject(By.text("Chapter One: Harbor")), CONTENT_TIMEOUT_MS),
+            device.wait(Until.findObject(By.textContains("Ch 1/2")), CONTENT_TIMEOUT_MS),
         )
+        // Wait for IME dismissal from EpubSearchScreen so the bottom scrubber settles before tapping Next
+        device.waitForIdle()
+        Thread.sleep(500)
 
         // 5. Advance to Chapter Two via next-chapter arrow and verify progress persists across reopen
-        device.findObject(By.desc("Next"))?.click()
+        val nextChapterBtn = waitForFresh(By.desc("Next"), SHORT_TIMEOUT_MS)
+        assertNotNull("Next chapter button missing", nextChapterBtn)
+        val nextBounds = nextChapterBtn!!.visibleBounds
+        device.click(nextBounds.centerX(), nextBounds.centerY())
         assertNotNull(
             "Next chapter button did not advance to Chapter Two",
-            device.wait(Until.findObject(By.textContains("Ch 2/2")), CONTENT_TIMEOUT_MS),
+            waitForFresh(By.textContains("Ch 2/2"), CONTENT_TIMEOUT_MS),
         )
         device.pressBack()
+        assertTrue(
+            "EPUB reader did not return to bookshelf",
+            waitUntilGoneFresh(By.textContains("Ch 2/2"), CONTENT_TIMEOUT_MS),
+        )
 
         // Re-open EPUB from shelf and verify it resumes at Chapter Two
-        device.wait(Until.findObject(By.text("Offline Odyssey")), CONTENT_TIMEOUT_MS)!!.click()
+        waitForFresh(By.text("Offline Odyssey"), CONTENT_TIMEOUT_MS)!!.click()
         assertNotNull(
             "EPUB did not persist & resume at Chapter Two",
-            device.wait(Until.findObject(By.textContains("Ch 2/2")), CONTENT_TIMEOUT_MS),
+            waitForFresh(By.textContains("Ch 2/2"), CONTENT_TIMEOUT_MS),
         )
 
         val persisted = runBlocking { BooksRepository.get(context).getBookById(epubId) }
@@ -223,17 +264,26 @@ class BooksOfflineE2eTest {
         )
         device.findObject(By.text("Left to right"))?.click()
         device.findObject(By.text("Done"))?.click()
+        device.wait(Until.gone(By.text("Comic reading mode")), SHORT_TIMEOUT_MS)
 
         // Advance to Page 2 / 3 and navigate back to verify progress persists
-        device.findObject(By.desc("Next"))?.click()
+        val nextPageBtn = device.wait(Until.findObject(By.desc("Next")), SHORT_TIMEOUT_MS)
+        assertNotNull("Next page button missing", nextPageBtn)
+        nextPageBtn!!.click()
         assertNotNull(
             "CBZ did not advance to Page 2 / 3",
             device.wait(Until.findObject(By.text("Page 2 / 3")), CONTENT_TIMEOUT_MS),
         )
         device.pressBack()
+        assertTrue(
+            "CBZ reader did not return to bookshelf",
+            device.wait(Until.gone(By.text("Page 2 / 3")), CONTENT_TIMEOUT_MS),
+        )
 
         // Re-open CBZ and verify it resumes at Page 2 / 3
-        device.wait(Until.findObject(By.text("Pixel Quest #1")), CONTENT_TIMEOUT_MS)!!.click()
+        val shelfCbz = device.wait(Until.findObject(By.text("Pixel Quest #1")), CONTENT_TIMEOUT_MS)
+        assertNotNull("CBZ card missing on bookshelf after exiting reader", shelfCbz)
+        shelfCbz!!.click()
         assertNotNull(
             "CBZ did not persist & resume at Page 2 / 3",
             device.wait(Until.findObject(By.text("Page 2 / 3")), CONTENT_TIMEOUT_MS),
@@ -241,6 +291,37 @@ class BooksOfflineE2eTest {
 
         val persisted = runBlocking { BooksRepository.get(context).getBookById(cbzId) }
         assertEquals(BookFormat.CBZ, persisted?.format)
-        assertEquals(1, persisted?.currentChapter)
+        assertEquals(1, persisted?.currentPage)
+    }
+
+    /** Polls [selector] while clearing UiAutomation's API 36 accessibility cache on each iteration. */
+    private fun waitForFresh(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        uiAutomation.clearCache()
+        return device.findObject(selector)
+    }
+
+    private fun waitUntilGoneFresh(
+        selector: BySelector,
+        timeoutMs: Long,
+    ): Boolean {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            if (device.findObject(selector) == null) return true
+            SystemClock.sleep(150L)
+        }
+        uiAutomation.clearCache()
+        return device.findObject(selector) == null
     }
 }

@@ -33,24 +33,29 @@ data class PodcastsSafLaunchers(
 /** Registers startup loading and the four primary tab destinations. */
 internal fun EntryProviderScope<Route>.registerPodcastTabEntries(
     backStack: NavBackStack<Route>,
-    state: PodcastsUiState,
+    viewModel: PodcastsViewModel,
     onAction: (PodcastAction) -> Unit,
     launchers: PodcastsSafLaunchers,
 ) {
     val tabMeta = ListPage(detailPlaceholder = { PodcastsDetailPlaceholder() }) + SiblingPage()
     entry<Route.Loading>(metadata = LoadingPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PodcastsTabsScreen(backStack, state, Route.Loading, onAction, launchers)
     }
     entry<Route.Latest>(metadata = tabMeta) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PodcastsTabsScreen(backStack, state, Route.Latest, onAction, launchers)
     }
     entry<Route.Shows>(metadata = tabMeta) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PodcastsTabsScreen(backStack, state, Route.Shows, onAction, launchers)
     }
     entry<Route.Queue>(metadata = tabMeta) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PodcastsTabsScreen(backStack, state, Route.Queue, onAction, launchers)
     }
     entry<Route.Audiobooks>(metadata = tabMeta) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PodcastsTabsScreen(backStack, state, Route.Audiobooks, onAction, launchers)
     }
 }
@@ -59,11 +64,11 @@ internal fun EntryProviderScope<Route>.registerPodcastTabEntries(
 internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
     backStack: NavBackStack<Route>,
     viewModel: PodcastsViewModel,
-    state: PodcastsUiState,
     onAction: (PodcastAction) -> Unit,
     launchers: PodcastsSafLaunchers,
 ) {
     entry<Route.Downloads>(metadata = DetailPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         DownloadsScreen(
             state = state,
             onAction = onAction,
@@ -72,6 +77,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
         )
     }
     entry<Route.ShowDetail>(metadata = ListDetailPage()) { route ->
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         val episodes by viewModel.episodesForShow(route.showId).collectAsStateWithLifecycle(emptyList())
         val show = state.showsById[route.showId] ?: state.offlineSearchResults.firstOrNull { it.id == route.showId }
         ShowDetailScreen(
@@ -83,6 +89,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
         )
     }
     entry<Route.EpisodeDetail>(metadata = ListDetailPage()) { route ->
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         val ep = (state.subscribedEpisodes + state.downloads).firstOrNull { it.id == route.episodeId }
         val show = ep?.let { state.showsById[it.showId] }
         EpisodeDetailScreen(
@@ -98,6 +105,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
         )
     }
     entry<Route.AudiobookDetail>(metadata = ListDetailPage()) { route ->
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         val book = state.audiobooks.firstOrNull { it.id == route.bookId }
         val bookMarks = state.bookmarks.filter { it.mediaId == route.bookId }
         AudiobookDetailScreen(
@@ -112,6 +120,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
         )
     }
     entry<Route.NowPlaying>(metadata = DetailPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         NowPlayingScreen(
             state = state.nowPlaying,
             onAction = onAction,
@@ -127,6 +136,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
         )
     }
     entry<Route.Settings>(metadata = DetailPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         SettingsScreen(
             settings = state.settings,
             onAction = onAction,
@@ -140,7 +150,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDetailEntries(
 /** Registers all dialog routes (`DialogPage()` metadata). */
 internal fun EntryProviderScope<Route>.registerPodcastDialogEntries(
     backStack: NavBackStack<Route>,
-    state: PodcastsUiState,
+    viewModel: PodcastsViewModel,
     onAction: (PodcastAction) -> Unit,
 ) {
     entry<Route.SubscribeRssDialog>(metadata = DialogPage()) {
@@ -150,6 +160,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDialogEntries(
         )
     }
     entry<Route.PlaybackSpeedDialog>(metadata = DialogPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         PlaybackSpeedDialog(
             currentSpeed = state.nowPlaying.playbackSpeed,
             onSelectSpeed = { onAction(PodcastAction.SetSpeed(it)) },
@@ -157,6 +168,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDialogEntries(
         )
     }
     entry<Route.SleepTimerDialog>(metadata = DialogPage()) {
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         SleepTimerDialog(
             currentState = state.nowPlaying.sleepTimer,
             onSelectMode = { onAction(PodcastAction.SetSleepTimer(it)) },
@@ -164,6 +176,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDialogEntries(
         )
     }
     entry<Route.ChaptersDialog>(metadata = DialogPage()) { route ->
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         val chapters = resolveChapters(state, route.mediaId, route.isAudiobook)
         val activeStart =
             if (state.nowPlaying.item?.id == route.mediaId) state.nowPlaying.activeChapter?.startMs else null
@@ -175,6 +188,7 @@ internal fun EntryProviderScope<Route>.registerPodcastDialogEntries(
         )
     }
     entry<Route.BookmarksDialog>(metadata = DialogPage()) { route ->
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
         val marks = state.bookmarks.filter { it.mediaId == route.mediaId }
         val currentPos = if (state.nowPlaying.item?.id == route.mediaId) state.nowPlaying.positionMs else 0L
         BookmarksDialog(

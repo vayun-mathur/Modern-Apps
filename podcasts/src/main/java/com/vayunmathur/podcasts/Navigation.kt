@@ -17,7 +17,6 @@ import com.vayunmathur.podcasts.ui.registerPodcastTabEntries
 @Composable
 fun Navigation(viewModel: PodcastsViewModel) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
     val backStack = rememberLoadingNavBackStack<Route>(Route.Loading, hasLoaded, target = { Route.Latest })
 
     // SAF pickers owned at Navigation level so Shows, Audiobooks, and Settings share one contract.
@@ -47,8 +46,8 @@ fun Navigation(viewModel: PodcastsViewModel) {
         )
 
     MainNavigation(backStack) {
-        registerPodcastTabEntries(backStack, state, viewModel::dispatch, launchers)
-        registerPodcastDetailEntries(backStack, viewModel, state, viewModel::dispatch, launchers)
-        registerPodcastDialogEntries(backStack, state, viewModel::dispatch)
+        registerPodcastTabEntries(backStack, viewModel, viewModel::dispatch, launchers)
+        registerPodcastDetailEntries(backStack, viewModel, viewModel::dispatch, launchers)
+        registerPodcastDialogEntries(backStack, viewModel, viewModel::dispatch)
     }
 }

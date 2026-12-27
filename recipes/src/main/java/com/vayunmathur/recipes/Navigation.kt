@@ -22,8 +22,6 @@ import com.vayunmathur.recipes.ui.rememberRecipesNavHostActions
 @Composable
 fun Navigation(viewModel: RecipesViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val archiveState by viewModel.archiveState.collectAsStateWithLifecycle()
-    val mealPlanState by viewModel.mealPlanState.collectAsStateWithLifecycle()
     val backStack =
         rememberLoadingNavBackStack<Route>(
             loading = Route.Loading,
@@ -45,9 +43,6 @@ fun Navigation(viewModel: RecipesViewModel) {
         recipesEntries(
             backStack = backStack,
             viewModel = viewModel,
-            uiState = uiState,
-            archiveState = archiveState,
-            mealPlanState = mealPlanState,
             hostActions = hostActions,
         )
     }

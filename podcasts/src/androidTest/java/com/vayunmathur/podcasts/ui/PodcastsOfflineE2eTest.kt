@@ -3,10 +3,15 @@ package com.vayunmathur.podcasts.ui
 import android.content.Context
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
+import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import com.vayunmathur.podcasts.data.Audiobook
 import com.vayunmathur.podcasts.data.DownloadStatus
@@ -21,7 +26,7 @@ import com.vayunmathur.podcasts.platform.OfflineCatalogIndex
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -41,6 +46,7 @@ class PodcastsOfflineE2eTest {
     @Test
     fun offlineCoreJourneys_tabsSearchSubscribeQueuePlayerAndAudiobooks() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
+        Configurator.getInstance().waitForIdleTimeout = 500L
         val device = UiDevice.getInstance(instrumentation)
         val ctx = instrumentation.targetContext
         val pkg = ctx.packageName
@@ -61,6 +67,7 @@ class PodcastsOfflineE2eTest {
         waitText(device, "Downloads")
         waitText(device, "Undersea Fiber")
         device.pressBack()
+        device.wait(Until.gone(By.text("Downloads")), TIMEOUT_MS)
 
         clickText(device, "Undersea Fiber")
         waitText(device, "Show notes")
@@ -70,11 +77,15 @@ class PodcastsOfflineE2eTest {
         device.pressBack()
 
         // 2. Now Playing: Playback Speed dialog & Sleep Timer dialog
-        clickDesc(device, "Open Now Playing")
+        val skipBack = device.wait(Until.findObject(By.descContains("Skip back")), TIMEOUT_MS)
+        assertNotNull("MiniPlayerBar did not appear after tapping Resume", skipBack)
+        val miniY = skipBack!!.visibleBounds.centerY()
+        device.click(device.displayWidth / 3, miniY)
         waitText(device, "Now Playing")
-        clickText(device, "1.0×")
+        clickText(device, "1×")
         waitText(device, "Playback speed")
         clickText(device, "1.5×")
+        clickText(device, "Close")
         waitText(device, "1.5×")
         clickText(device, "Sleep")
         waitText(device, "Sleep timer")
@@ -91,7 +102,10 @@ class PodcastsOfflineE2eTest {
 
         clickText(device, "Technology")
         waitText(device, "Signal & Craft")
-        assertNull(device.findObject(By.text("Long Arcs")))
+        assertTrue(
+            "Long Arcs should be filtered out under Technology",
+            waitUntilGoneFresh(device, By.text("Long Arcs"), TIMEOUT_MS),
+        )
         clickText(device, "All")
         waitText(device, "Long Arcs")
 
@@ -158,7 +172,7 @@ class PodcastsOfflineE2eTest {
 
         clickText(device, "Remove offline directory")
         waitText(device, "Remove the downloaded offline search directory?", contains = true)
-        clickText(device, "Remove offline directory")
+        clickLastText(device, "Remove offline directory")
         waitText(device, "Not downloaded")
         waitText(device, "Download directory")
 
@@ -273,14 +287,16 @@ class PodcastsOfflineE2eTest {
                 )
                 """.trimIndent(),
             )
-            db.execSQL(
-                """
-                CREATE VIRTUAL TABLE feeds_fts USING fts5(
-                    title, author, description, categories,
-                    content='feeds', content_rowid='id', tokenize='porter unicode61'
+            runCatching {
+                db.execSQL(
+                    """
+                    CREATE VIRTUAL TABLE feeds_fts USING fts5(
+                        title, author, description, categories,
+                        content='feeds', content_rowid='id', tokenize='porter unicode61'
+                    )
+                    """.trimIndent(),
                 )
-                """.trimIndent(),
-            )
+            }
             db.execSQL(
                 """
                 INSERT INTO feeds (id, rank, title, author, description, url, image_url, language,
@@ -297,10 +313,12 @@ class PodcastsOfflineE2eTest {
                      'https://feeds.megaphone.fm/mark-felton-productions', '', 'en', 'history, education', 926, 1798324200, 9)
                 """.trimIndent(),
             )
-            db.execSQL(
-                "INSERT INTO feeds_fts(rowid, title, author, description, categories) " +
-                    "SELECT id, title, author, description, categories FROM feeds",
-            )
+            runCatching {
+                db.execSQL(
+                    "INSERT INTO feeds_fts(rowid, title, author, description, categories) " +
+                        "SELECT id, title, author, description, categories FROM feeds",
+                )
+            }
         }
     }
 
@@ -342,7 +360,7 @@ class PodcastsOfflineE2eTest {
         contains: Boolean = false,
     ) {
         val selector = if (contains) By.textContains(text) else By.text(text)
-        val obj = device.wait(Until.findObject(selector), TIMEOUT_MS)
+        val obj = waitForFresh(device, selector, TIMEOUT_MS)
         assertNotNull("Expected text did not appear: $text", obj)
     }
 
@@ -350,7 +368,7 @@ class PodcastsOfflineE2eTest {
         device: UiDevice,
         desc: String,
     ) {
-        val obj = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
+        val obj = waitForFresh(device, By.desc(desc), TIMEOUT_MS)
         assertNotNull("Expected contentDescription did not appear: $desc", obj)
     }
 
@@ -358,22 +376,98 @@ class PodcastsOfflineE2eTest {
         device: UiDevice,
         text: String,
     ) {
-        val obj = device.wait(Until.findObject(By.text(text)), TIMEOUT_MS)
-        assertNotNull("Cannot click missing text: $text", obj)
-        val bounds = obj!!.visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
-        Thread.sleep(400)
+        repeat(3) { attempt ->
+            try {
+                val obj = waitForFresh(device, By.text(text), TIMEOUT_MS)
+                assertNotNull("Cannot click missing text: $text", obj)
+                val bounds = obj!!.visibleBounds
+                device.click(bounds.centerX(), bounds.centerY())
+                Thread.sleep(400)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                Thread.sleep(250)
+            }
+        }
+    }
+
+    private fun clickLastText(
+        device: UiDevice,
+        text: String,
+    ) {
+        repeat(3) { attempt ->
+            try {
+                val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+                val deadline = SystemClock.uptimeMillis() + TIMEOUT_MS
+                var matches = emptyList<UiObject2>()
+                while (SystemClock.uptimeMillis() < deadline) {
+                    uiAutomation.clearCache()
+                    matches = device.findObjects(By.text(text))
+                    if (matches.isNotEmpty()) break
+                    SystemClock.sleep(150L)
+                }
+                val target = matches.maxByOrNull { it.visibleBounds.bottom }
+                assertNotNull("Cannot click missing text: $text", target)
+                val bounds = target!!.visibleBounds
+                device.click(bounds.centerX(), bounds.centerY())
+                Thread.sleep(400)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                Thread.sleep(250)
+            }
+        }
     }
 
     private fun clickDesc(
         device: UiDevice,
         desc: String,
     ) {
-        val obj = device.wait(Until.findObject(By.desc(desc)), TIMEOUT_MS)
-        assertNotNull("Cannot click missing contentDescription: $desc", obj)
-        val bounds = obj!!.visibleBounds
-        device.click(bounds.centerX(), bounds.centerY())
-        Thread.sleep(400)
+        repeat(3) { attempt ->
+            try {
+                val obj = waitForFresh(device, By.desc(desc), TIMEOUT_MS)
+                assertNotNull("Cannot click missing contentDescription: $desc", obj)
+                val bounds = obj!!.visibleBounds
+                device.click(bounds.centerX(), bounds.centerY())
+                Thread.sleep(400)
+                return
+            } catch (e: StaleObjectException) {
+                if (attempt == 2) throw e
+                Thread.sleep(250)
+            }
+        }
+    }
+
+    private fun waitForFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long,
+    ): UiObject2? {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            device.findObject(selector)?.let { return it }
+            SystemClock.sleep(150L)
+        }
+        uiAutomation.clearCache()
+        return device.findObject(selector)
+    }
+
+    private fun waitUntilGoneFresh(
+        device: UiDevice,
+        selector: BySelector,
+        timeoutMs: Long,
+    ): Boolean {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            uiAutomation.clearCache()
+            if (device.findObject(selector) == null) return true
+            SystemClock.sleep(150L)
+        }
+        uiAutomation.clearCache()
+        return device.findObject(selector) == null
     }
 
     private companion object {

@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.library.ui.Messenger
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.DetailPage
@@ -30,11 +31,9 @@ import com.vayunmathur.recipes.domain.PlannedMeal
 import com.vayunmathur.recipes.domain.RecipeExportFormat
 import com.vayunmathur.recipes.domain.RecipeItem
 import com.vayunmathur.recipes.intents.RecipesIntentContract
-import com.vayunmathur.recipes.platform.ArchiveDownloadState
 import com.vayunmathur.recipes.platform.MealPlanUiState
 import com.vayunmathur.recipes.platform.RecipeEditorDraft
 import com.vayunmathur.recipes.platform.RecipesImportExport
-import com.vayunmathur.recipes.platform.RecipesUiState
 import com.vayunmathur.recipes.platform.RecipesViewModel
 import com.vayunmathur.recipes.ui.components.MealPlanFormatting
 import kotlinx.coroutines.launch
@@ -196,18 +195,15 @@ private fun launchGuarded(
 }
 
 /** Registers all `:recipes` screen and dialog route entries on [EntryProviderScope]. */
-@Suppress("LongParameterList")
 internal fun EntryProviderScope<Route>.recipesEntries(
     backStack: NavBackStack<Route>,
     viewModel: RecipesViewModel,
-    uiState: RecipesUiState,
-    archiveState: ArchiveDownloadState,
-    mealPlanState: MealPlanUiState,
     hostActions: RecipesNavHostActions,
 ) {
     entry<Route.Loading>(metadata = LoadingPage()) { RecipesLoadingScreen() }
 
     entry<Route.RecipeList>(metadata = SiblingPage()) {
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         RecipeListScreen(
             state = uiState,
             actions =
@@ -224,6 +220,7 @@ internal fun EntryProviderScope<Route>.recipesEntries(
     }
 
     entry<Route.MealPlan>(metadata = SiblingPage()) {
+        val mealPlanState by viewModel.mealPlanState.collectAsStateWithLifecycle()
         MealPlanScreen(
             state = mealPlanState,
             actions =
@@ -243,6 +240,8 @@ internal fun EntryProviderScope<Route>.recipesEntries(
     }
 
     entry<Route.RecipeDetail>(metadata = DetailPage()) { route ->
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val mealPlanState by viewModel.mealPlanState.collectAsStateWithLifecycle()
         var loaded by remember(route.recipeKey) {
             mutableStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey })
         }
@@ -283,6 +282,7 @@ internal fun EntryProviderScope<Route>.recipesEntries(
     }
 
     entry<Route.CookMode>(metadata = DetailPage()) { route ->
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
         var loaded by remember(route.recipeKey) {
             mutableStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey })
         }
@@ -325,6 +325,7 @@ internal fun EntryProviderScope<Route>.recipesEntries(
     }
 
     entry<Route.Archive>(metadata = DetailPage()) {
+        val archiveState by viewModel.archiveState.collectAsStateWithLifecycle()
         ArchiveScreen(
             state = archiveState,
             actions =
@@ -338,5 +339,5 @@ internal fun EntryProviderScope<Route>.recipesEntries(
         )
     }
 
-    recipesDialogEntries(backStack, viewModel, uiState, mealPlanState, hostActions)
+    recipesDialogEntries(backStack, viewModel, hostActions)
 }
