@@ -173,4 +173,25 @@
     <string name="clear_date">Usuń datę</string>
     <string name="add_to_favorites">Dodaj do ulubionych</string>
     <string name="remove_from_favorites">Usuń z ulubionuch</string>
+    <string name="name">Nazwa</string>
+    <string name="display">Wyświetlanie</string>
+    <string name="sort_by">Sortuj według</string>
+    <string name="group_name">Nazwa grupy</string>
+    <string name="rename_group">Zmień nazwę grupy</string>
+    <string name="rename_group_failed">Nie udało się zmienić nazwy grupy</string>
+    <string name="sim_phone_required">Kontakty na karcie SIM wymagają numeru telefonu</string>
+    <string name="sim_invalid_phone">Wpisz prawidłowy numer telefonu dla karty SIM</string>
+    <string name="sim_name_too_long">Nazwa jest za długa dla karty SIM</string>
+    <string name="sim_phone_too_long">Numer telefonu jest za długi dla karty SIM</string>
+    <string name="sim_storage_full">Pamięć karty SIM jest pełna</string>
+    <string name="sim_not_writable">Ta karta SIM nie obsługuje zapisywania kontaktów</string>
+    <string name="sim_email_not_supported">Zapisano bez adresu e-mail — ta karta SIM nie obsługuje adresów e-mail</string>
+    <string name="delete_failed">Nie udało się usunąć kontaktu</string>
+    <string name="esim_label">ESIM</string>
+    <string name="my_numbers">Moje numery</string>
+    <string name="number_copied">Numer skopiowany</string>
+    <string name="sim_index">Indeks na karcie SIM</string>
+    <string name="photo_load_failed">Nie udało się wczytać zdjęcia</string>
+    <string name="export_failed">Nie udało się wyeksportować kontaktów</string>
+    <string name="share_failed">Nie udało się udostępnić kontaktów</string>
 </resources>

@@ -169,8 +169,8 @@
     <plurals name="month_widget_more_events">
         <item quantity="one">+<xliff:g id="count" example="1">%1$d</xliff:g> więcej</item>
         <item quantity="few">+<xliff:g id="count" example="3">%1$d</xliff:g> więcej</item>
-        <item quantity="many">+<xliff:g id="count" example="5">%1$d</xliff:g> więcej</item>
-        <item quantity="other">+<xliff:g id="count" example="5">%1$d</xliff:g> więcej</item>
+        <item quantity="many">+<xliff:g id="count" example="3">%1$d</xliff:g> więcej</item>
+        <item quantity="other">+<xliff:g id="count" example="3">%1$d</xliff:g> więcej</item>
     </plurals>
     <string name="save_this_event">Zapisz to wydarzenie</string>
     <string name="save_all_events">Zapisz wszystkie wydarzenia</string>
@@ -200,4 +200,23 @@
     <string name="search">Szukaj</string>
     <string name="settings">Ustawienia</string>
     <string name="today">Dzisiaj</string>
+    <string name="freq_days">dni</string>
+    <string name="freq_years">Lata</string>
+    <string name="holiday_calendars">Kalendarze świąt</string>
+    <string name="no_results">Brak wyników</string>
+    <string name="freq_weeks">Tygodnie</string>
+    <string name="no_editable_calendars">Brak kalendarzy do edycji</string>
+    <string name="freq_months">Miesiące</string>
+    <string name="default_calendar_name">Mój kalendarz</string>
+    <string name="does_not_repeat">Nie powtarza się</string>
+    <string name="change_color_for">Kolor kalendarza</string>
+    <string name="loading">Ładowanie…</string>
+    <string name="event_save_failed">Nie udało się zapisać wydarzenia</string>
+    <string name="import_ics_failed">Nie udało się zaimportować wydarzeń</string>
+    <string name="calendar_update_failed">Nie udało się zaktualizować kalendarza</string>
+    <string name="views_section">Widoki</string>
+    <string name="create_event_action">Utwórz wydarzenie</string>
+    <string name="calendars_section">Kalendarze</string>
+    <string name="calendar_create_failed">Nie udało się utworzyć kalendarza</string>
+    <string name="select_event_prompt">Wybierz wydarzenie, aby wyświetlić szczegóły</string>
 </resources>
