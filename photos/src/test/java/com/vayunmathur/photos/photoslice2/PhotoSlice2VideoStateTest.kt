@@ -67,8 +67,9 @@ class PhotoSlice2VideoStateTest {
 
     @Test
     fun videoToolsAndPresetsEnumerated() {
-        assertEquals(4, VideoTool.entries.size)
+        assertEquals(5, VideoTool.entries.size)
         assertTrue(VideoTool.entries.contains(VideoTool.Trim))
+        assertTrue(VideoTool.entries.contains(VideoTool.Speed))
         assertEquals(5, VideoFilterPreset.entries.size)
         assertEquals(VideoFilterPreset.None, VideoFilterPreset.entries.first())
     }

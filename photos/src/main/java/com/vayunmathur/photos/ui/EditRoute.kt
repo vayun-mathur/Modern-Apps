@@ -7,7 +7,11 @@ import kotlinx.serialization.Serializable
 /** Contract for edit route. */
 @Serializable
 sealed interface EditRoute : NavKey {
-    /** Immutable value describing edit photo; carries id, uri. */
+    /** Immutable value describing simple edit photo; carries id, uri. */
+    @Serializable
+    data class SimpleEditPhoto(val id: Long, val uri: String? = null) : EditRoute
+
+    /** Immutable value describing advanced edit photo; carries id, uri. */
     @Serializable
     data class EditPhoto(val id: Long, val uri: String? = null) : EditRoute
 

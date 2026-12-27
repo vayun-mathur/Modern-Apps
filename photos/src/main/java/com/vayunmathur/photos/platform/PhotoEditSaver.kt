@@ -168,6 +168,9 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
                     bitmap.compress(format.compress, format.quality, out)
                 } ?: throw IOException("openOutputStream returned null for $uri")
                 if (!ok) throw IOException("Bitmap compression failed for $uri")
+                if (format == ExportFormat.Jpeg) {
+                    copyExifMetadata(resolver, photo.uri.toUri(), uri)
+                }
                 val done = ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }
                 resolver.update(uri, done, null, null)
                 WriteResult.Success
@@ -213,8 +216,51 @@ class PhotoEditSaver(private val vm: PhotoEditViewModel) {
         }
     }
 
+    /** Best-effort EXIF copy for JPEG copies (orientation normalized since pixels are baked). */
+    private fun copyExifMetadata(
+        resolver: android.content.ContentResolver,
+        sourceUri: Uri,
+        destUri: Uri,
+    ) {
+        val copiedTags = runCatching {
+            resolver.openInputStream(sourceUri)?.use { input ->
+                val src = androidx.exifinterface.media.ExifInterface(input)
+                PRESERVED_EXIF_TAGS.mapNotNull { tag -> src.getAttribute(tag)?.let { tag to it } }
+            }
+        }.getOrNull().orEmpty()
+        if (copiedTags.isEmpty()) return
+        runCatching {
+            resolver.openFileDescriptor(destUri, "rw")?.use { pfd ->
+                val dst = androidx.exifinterface.media.ExifInterface(pfd.fileDescriptor)
+                copiedTags.forEach { (tag, value) -> dst.setAttribute(tag, value) }
+                dst.setAttribute(
+                    androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION,
+                    androidx.exifinterface.media.ExifInterface.ORIENTATION_NORMAL.toString(),
+                )
+                dst.saveAttributes()
+            }
+        }
+    }
+
     /** Shared constants and helpers for PhotoEditSaver. */
     companion object {
         private const val TAG = "PhotoEditSaver"
+        private val PRESERVED_EXIF_TAGS = listOf(
+            androidx.exifinterface.media.ExifInterface.TAG_DATETIME,
+            androidx.exifinterface.media.ExifInterface.TAG_DATETIME_ORIGINAL,
+            androidx.exifinterface.media.ExifInterface.TAG_DATETIME_DIGITIZED,
+            androidx.exifinterface.media.ExifInterface.TAG_MAKE,
+            androidx.exifinterface.media.ExifInterface.TAG_MODEL,
+            androidx.exifinterface.media.ExifInterface.TAG_F_NUMBER,
+            androidx.exifinterface.media.ExifInterface.TAG_EXPOSURE_TIME,
+            androidx.exifinterface.media.ExifInterface.TAG_PHOTOGRAPHIC_SENSITIVITY,
+            androidx.exifinterface.media.ExifInterface.TAG_FOCAL_LENGTH,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_LATITUDE,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_LATITUDE_REF,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_LONGITUDE,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_LONGITUDE_REF,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_ALTITUDE,
+            androidx.exifinterface.media.ExifInterface.TAG_GPS_ALTITUDE_REF,
+        )
     }
 }

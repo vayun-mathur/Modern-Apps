@@ -91,6 +91,7 @@ class PhotosSlice3ViewerTest {
         isSphere: Boolean = false,
         isMotionPhoto: Boolean = false,
         onEditPhoto: () -> Unit = {},
+        onEditSimple: () -> Unit = {},
         onDelete: (Photo) -> Unit = {},
         onSetWallpaper: (Photo) -> Unit = {},
     ) {
@@ -107,6 +108,7 @@ class PhotosSlice3ViewerTest {
                 isMotionPhoto = isMotionPhoto,
                 onSetWallpaper = onSetWallpaper,
                 onEditPhoto = onEditPhoto,
+                onEditSimple = onEditSimple,
                 onDelete = onDelete,
             )
         }
@@ -149,15 +151,28 @@ class PhotosSlice3ViewerTest {
 
     @Test
     fun metadataButtonsForwardActions() {
-        var edited = false
+        var editedAdvanced = false
+        var editedSimple = false
         var deleted: Photo? = null
         var wallpaper: Photo? = null
         val p = photo("act.jpg", 100L)
-        setMetadata(p, onEditPhoto = { edited = true }, onDelete = { deleted = it }, onSetWallpaper = { wallpaper = it })
+        setMetadata(
+            p,
+            onEditPhoto = { editedAdvanced = true },
+            onEditSimple = { editedSimple = true },
+            onDelete = { deleted = it },
+            onSetWallpaper = { wallpaper = it },
+        )
         composeRule.onNodeWithContentDescription("Edit").performClick()
+        composeRule.onNodeWithText(str(R.string.action_edit_simple)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.action_edit_advanced)).assertIsDisplayed()
+        composeRule.onNodeWithText(str(R.string.action_edit_simple)).performClick()
+        composeRule.onNodeWithContentDescription("Edit").performClick()
+        composeRule.onNodeWithText(str(R.string.action_edit_advanced)).performClick()
         composeRule.onNodeWithContentDescription("Delete").performClick()
         composeRule.onNodeWithContentDescription("Wallpaper").performClick()
-        assertTrue(edited)
+        assertTrue(editedSimple)
+        assertTrue(editedAdvanced)
         assertEquals(p.id, deleted?.id)
         assertEquals(p.id, wallpaper?.id)
     }

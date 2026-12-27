@@ -4,13 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.text.format.Formatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -21,6 +25,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.vayunmathur.library.ui.DateString
+import com.vayunmathur.library.ui.DropdownMenu
+import com.vayunmathur.library.ui.DropdownMenuItem
 import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
@@ -53,6 +59,7 @@ internal fun PhotoMetadataCard(
     isMotionPhoto: Boolean = false,
     onSetWallpaper: (Photo) -> Unit = {},
     onEditPhoto: () -> Unit,
+    onEditSimple: () -> Unit = onEditPhoto,
     onDelete: (Photo) -> Unit = {},
     isFavorite: Boolean = false,
     onToggleFavorite: (Photo) -> Unit = {},
@@ -139,7 +146,29 @@ internal fun PhotoMetadataCard(
             IconButton(onClick = { onSetWallpaper(photo) }) {
                 IconWallpaper(tint = Color.White)
             }
-            IconButton(onClick = onEditPhoto) { IconEdit(tint = Color.White) }
+            var showEditMenu by remember { mutableStateOf(false) }
+            Box {
+                IconButton(onClick = { showEditMenu = true }) { IconEdit(tint = Color.White) }
+                DropdownMenu(
+                    expanded = showEditMenu,
+                    onDismissRequest = { showEditMenu = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_edit_simple)) },
+                        onClick = {
+                            showEditMenu = false
+                            onEditSimple()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_edit_advanced)) },
+                        onClick = {
+                            showEditMenu = false
+                            onEditPhoto()
+                        },
+                    )
+                }
+            }
             IconButton(
                 onClick = {
                     // Share a GPS-stripped cache copy for stills, never the

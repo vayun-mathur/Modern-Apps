@@ -1,9 +1,11 @@
 package com.vayunmathur.photos.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -13,8 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntSize
@@ -38,6 +41,15 @@ internal fun CropOverlay(
     }
     var active by remember { mutableIntStateOf(-1) }
     val minSize = 0.15f
+
+    LaunchedEffect(state.cropLeft, state.cropTop, state.cropRight, state.cropBottom) {
+        if (active < 0) {
+            rect = Rect(
+                state.cropLeft ?: 0f, state.cropTop ?: 0f,
+                state.cropRight ?: 1f, state.cropBottom ?: 1f,
+            )
+        }
+    }
 
     Box(
         modifier = modifier
@@ -99,12 +111,26 @@ internal fun CropOverlay(
             val t = rect.top * h
             val r = rect.right * w
             val b = rect.bottom * h
+            val dim = Path().apply {
+                addRect(Rect(0f, 0f, w, h))
+                addRect(Rect(l, t, r, b))
+                fillType = PathFillType.EvenOdd
+            }
+            drawPath(dim, Color.Black.copy(alpha = 0.5f))
             drawRect(
                 color = Color.White,
                 topLeft = Offset(l, t),
                 size = androidx.compose.ui.geometry.Size(r - l, b - t),
                 style = Stroke(width = 3.dp.toPx()),
             )
+            val thirdW = (r - l) / 3f
+            val thirdH = (b - t) / 3f
+            val gridColor = Color.White.copy(alpha = 0.4f)
+            val gridStroke = 1.dp.toPx()
+            for (step in 1..2) {
+                drawLine(gridColor, Offset(l + thirdW * step, t), Offset(l + thirdW * step, b), strokeWidth = gridStroke)
+                drawLine(gridColor, Offset(l, t + thirdH * step), Offset(r, t + thirdH * step), strokeWidth = gridStroke)
+            }
             listOf(Offset(l, t), Offset(r, t), Offset(l, b), Offset(r, b)).forEach {
                 drawCircle(Color.White, radius = 8.dp.toPx(), center = it)
             }

@@ -19,6 +19,7 @@ import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.photos.data.PhotosRepository
+import com.vayunmathur.photos.domain.EditorLaunchMode
 import com.vayunmathur.photos.intents.validateEditIntent
 import com.vayunmathur.photos.platform.PhotoEditViewModel
 import com.vayunmathur.photos.platform.PhotoEditViewModelFactory
@@ -36,6 +37,7 @@ class EditActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val validated = validateEditIntent(intent, packageName)
+        val initialMode = validated?.mode ?: EditorLaunchMode.Advanced
         setContent {
             DynamicTheme {
                 var photoId by rememberSaveable { mutableLongStateOf(validated?.photoId ?: -1L) }
@@ -60,7 +62,7 @@ class EditActivity : ComponentActivity() {
                 }
 
                 if (photoId != -1L || photoUri != null) {
-                    EditNavigation(photoEditViewModel, photoId, photoUri)
+                    EditNavigation(photoEditViewModel, photoId, photoUri, initialMode)
                 }
             }
         }
@@ -72,9 +74,19 @@ fun EditNavigation(
     photoEditViewModel: PhotoEditViewModel,
     photoId: Long,
     photoUri: String?,
+    initialMode: EditorLaunchMode = EditorLaunchMode.Advanced,
 ) {
-    val backStack = rememberNavBackStack<EditRoute>(EditRoute.EditPhoto(photoId, photoUri))
+    val startRoute: EditRoute = if (initialMode == EditorLaunchMode.Simple) {
+        EditRoute.SimpleEditPhoto(photoId, photoUri)
+    } else {
+        EditRoute.EditPhoto(photoId, photoUri)
+    }
+    val backStack = rememberNavBackStack<EditRoute>(startRoute)
     MainNavigation(backStack) {
+        entry<EditRoute.SimpleEditPhoto>(metadata = FullscreenPage()) {
+            SimpleEditPhotoPage(backStack, photoEditViewModel, it.id, it.uri)
+        }
+
         entry<EditRoute.EditPhoto>(metadata = FullscreenPage()) {
             EditPhotoPage(backStack, photoEditViewModel, it.id, it.uri)
         }

@@ -1,6 +1,6 @@
 package com.vayunmathur.photos.ui
-import androidx.annotation.OptIn
 
+import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,11 +29,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconContentCut
 import com.vayunmathur.library.ui.IconCrop
+import com.vayunmathur.library.ui.IconFastForward
 import com.vayunmathur.library.ui.IconFlip
 import com.vayunmathur.library.ui.IconRotateLeft
 import com.vayunmathur.library.ui.IconRotateRight
@@ -49,8 +52,8 @@ import com.vayunmathur.photos.R
 import com.vayunmathur.photos.data.VideoEditState
 import com.vayunmathur.photos.data.VideoFilterPreset
 import com.vayunmathur.photos.data.VideoTool
+import com.vayunmathur.photos.domain.VideoCropAspect
 import com.vayunmathur.photos.platform.VideoEditViewModel
-import androidx.media3.common.util.UnstableApi
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -58,7 +61,8 @@ internal fun ToolPanel(
     vm: VideoEditViewModel,
     state: VideoEditState,
     tool: VideoTool,
-    modifier: Modifier = Modifier.heightIn(max = 260.dp),
+    modifier: Modifier = Modifier.heightIn(max = 280.dp),
+    videoAspectRatio: Float = 16f / 9f,
 ) {
     Column(
         modifier = modifier
@@ -69,7 +73,8 @@ internal fun ToolPanel(
     ) {
         when (tool) {
             VideoTool.Trim -> TrimPanel(vm, state)
-            VideoTool.CropRotate -> CropRotatePanel(vm, state)
+            VideoTool.CropRotate -> CropRotatePanel(vm, state, videoAspectRatio)
+            VideoTool.Speed -> SpeedAndExportPanel(vm, state)
             VideoTool.Audio -> AudioPanel(vm, state)
             VideoTool.Filters -> FiltersPanel(vm, state)
         }
@@ -80,10 +85,13 @@ internal fun ToolPanel(
 @Composable
 private fun TrimPanel(vm: VideoEditViewModel, state: VideoEditState) {
     val duration = state.durationMs.coerceAtLeast(1L)
+    val committedEnd = if (state.trimEndMs > 0L) state.trimEndMs else duration
     var range by remember(state.durationMs) {
-        mutableStateOf(
-            state.trimStartMs.toFloat()..(if (state.trimEndMs > 0L) state.trimEndMs else duration).toFloat()
-        )
+        mutableStateOf(state.trimStartMs.toFloat()..committedEnd.toFloat())
+    }
+    LaunchedEffect(state.trimStartMs, state.trimEndMs, state.durationMs) {
+        val end = if (state.trimEndMs > 0L) state.trimEndMs else duration
+        range = state.trimStartMs.toFloat()..end.toFloat()
     }
     Text(stringResource(R.string.video_trim), color = Color.White, style = MaterialTheme.typography.titleSmall)
     RangeSlider(
@@ -95,13 +103,26 @@ private fun TrimPanel(vm: VideoEditViewModel, state: VideoEditState) {
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(formatVideoTime(range.start.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium)
-        Text(formatVideoTime(range.endInclusive.toLong()), color = Color.White, style = MaterialTheme.typography.labelMedium)
+        Text(
+            formatVideoTime(range.endInclusive.toLong()),
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+        )
     }
+    Spacer(Modifier.height(8.dp))
+    TrimNudgeControls(
+        startMs = range.start.toLong(),
+        endMs = range.endInclusive.toLong(),
+        enabled = state.durationMs > 0L,
+        onNudgeStart = { vm.nudgeTrimStart(it) },
+        onNudgeEnd = { vm.nudgeTrimEnd(it) },
+    )
 }
 
 @OptIn(UnstableApi::class)
 @Composable
-private fun CropRotatePanel(vm: VideoEditViewModel, state: VideoEditState) {
+private fun CropRotatePanel(vm: VideoEditViewModel, state: VideoEditState, videoAspectRatio: Float) {
+    var selectedAspect by remember { mutableStateOf(VideoCropAspect.Free) }
     Text(stringResource(R.string.tool_crop_rotate), color = Color.White, style = MaterialTheme.typography.titleSmall)
     Spacer(Modifier.height(8.dp))
     Row(
@@ -115,8 +136,22 @@ private fun CropRotatePanel(vm: VideoEditViewModel, state: VideoEditState) {
             IconFlip(tint = if (state.flipHorizontal) MaterialTheme.colorScheme.primary else Color.White)
         }
         Spacer(Modifier.weight(1f))
-        TextButton(onClick = { vm.clearCrop() }) { Text(stringResource(R.string.reset)) }
+        TextButton(
+            onClick = {
+                selectedAspect = VideoCropAspect.Free
+                vm.clearCrop()
+            },
+        ) { Text(stringResource(R.string.reset)) }
     }
+    Spacer(Modifier.height(6.dp))
+    VideoAspectChipsRow(
+        selectedAspect = selectedAspect,
+        onSelectAspect = { aspect ->
+            selectedAspect = aspect
+            vm.applyCropAspect(aspect, videoAspectRatio)
+        },
+    )
+    Spacer(Modifier.height(6.dp))
     Text(
         stringResource(R.string.video_crop_hint),
         color = Color.LightGray,
@@ -195,8 +230,11 @@ internal fun ToolTabs(selected: VideoTool, onSelect: (VideoTool) -> Unit) {
         ToolTab(VideoTool.Trim, selected, onSelect, stringResource(R.string.video_trim), Modifier.weight(1f)) {
             IconContentCut(tint = it)
         }
-        ToolTab(VideoTool.CropRotate, selected, onSelect, stringResource(R.string.tool_crop_rotate), Modifier.weight(1f)) {
+        ToolTab(VideoTool.CropRotate, selected, onSelect, stringResource(R.string.tool_cat_transform), Modifier.weight(1f)) {
             IconCrop(tint = it)
+        }
+        ToolTab(VideoTool.Speed, selected, onSelect, stringResource(R.string.video_speed), Modifier.weight(1f)) {
+            IconFastForward(tint = it)
         }
         ToolTab(VideoTool.Audio, selected, onSelect, stringResource(R.string.video_audio), Modifier.weight(1f)) {
             IconVolumeUp(tint = it)

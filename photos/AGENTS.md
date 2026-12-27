@@ -13,8 +13,9 @@ _Install: ./install photos (dev by default)._
 ## Overview
 **Purpose:** A photos app with a full non-destructive editor and on-device AI search — faces, text, and content all indexed locally. Internet only for basemap tiles behind the map view.
 **Key features:**
-- Gallery with adjustable grid, albums, people (on-device face grouping), map view, trash, and separate photo/video editors (`EditActivity`/`VideoEditActivity`)
-- Non-destructive editor: curves, HSL, levels, healing, liquify, layers, selective edits, undo/redo — edits stored as `data/*Data` docs, composited by `LayerCompositor`
+- Gallery with adjustable grid, albums, people (on-device face grouping), map view, trash, and Simple + Advanced photo/video editors (`EditActivity`/`VideoEditActivity`, chosen via the viewer Edit dropdown)
+- Photo editing: Simple mode (`SimpleEditPhotoPage`) puts rotate 90°, flip, direct crop toggle, reset, and save in the top bar with a filter preset strip and core sliders in the bottom bar; Advanced mode (`EditPhotoPage`) provides curves, HSL, levels, healing, liquify, layers, selective edits, undo/redo — edits stored as `data/*Data` docs, composited by `LayerCompositor`
+- Video editing: Simple mode (`SimpleEditVideoPage`) puts rotate 90°, crop toggle, mute/unmute, reset, and save in the top bar with play/pause, visual thumbnail trim strip, dual-handle trim slider, and aspect quick-chips in the bottom bar; Advanced mode (`VideoEditPage`) adds playback speed (`0.5×–2.0×`), export resolution (`Original`/`1080p`/`720p`), fine `-0.1s`/`+0.1s` trim nudges, and color/filter sliders — both powered by Media3 Transformer offline `.mp4` export
 - On-device search by content (CLIP), by text (OCR layout), and by person (face recognition + segmentation); biometric-locked secure folder with optional relock-on-exit
 - Wallpaper/live-wallpaper, Glance home widget, motion-photo support, and background sync worker
 **Architecture / data-flow:** `ui/` pages over `platform/` ViewModels (`GalleryViewModel`, `PhotoEditViewModel`, `VideoEditViewModel`, `PhotoMapViewModel`, `SecureFolderViewModel`) → `data/` Room (`PhotoDatabase`, `VaultDatabase`, `PhotosRepository`/`VaultRepository`) plus MediaStore indexing (`AlbumMediaStore`); ML (faces, CLIP, OCR, segmentation) runs on `:library:ml` with a Rust native bridge (`PhotosNative`). `onCreateBeforeContent`: widget previews + `ImageLoader.init`; `Content()` provides the column-count state behind a media-permissions gate into inline `Navigation()`.
@@ -89,6 +90,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/domain/AvifGainMap.kt — ISOBMFF `tmap` gain-map detection for AVIF Ultra HDR (box-level, works on a header prefix)
 - com/vayunmathur/photos/domain/ImageDimensions.kt — JPEG SOF / AVIF primary-`ispe` header dimensions; the MediaStore sync derives a still's size from its file header when the MediaStore row reports 0, so a valid file never displays 0x0
 - com/vayunmathur/photos/domain/GainMapPlayback.kt — HDR vs SDR viewer decision + linear-light gain-map reconstruction math
+- com/vayunmathur/photos/domain/EditorLaunchMode.kt — Simple vs. Advanced editor launch-mode contract (`edit_mode` intent extra)
+- com/vayunmathur/photos/domain/SimplePhotoEdit.kt — pure state, 8 curated filter presets, core sliders, rotation/flip/crop bounds, and reset logic for Simple Photo Edit
+- com/vayunmathur/photos/domain/VideoEditMath.kt — pure video trim clamping, `-0.1s`/`+0.1s` fine nudges, aspect-ratio crop computation, rotation, playback speed clamping, and time/speed formatting
 ### intents/ — assistant IPC + exported media intent validation
 - com/vayunmathur/photos/intents/MediaIntentContract.kt — validates exported `ACTION_VIEW` (`MainActivity`) and `ACTION_EDIT` (`EditActivity`/`VideoEditActivity`) intents: allows external `content://` URIs only, rejects `file://`/web/malformed schemes and self-authority `FileProvider` URIs
 - com/vayunmathur/photos/intents/SearchPhotosIntent.kt — `photos_search_photos`: filtered (file-name/folder/date) metadata search over `PhotoDao.searchPhotoMetadata`; returns the matching count plus at most 10 hits (`library.intents.photos.PhotoHitData`: id, file name, taken date, dimensions, album, MIME). Never returns image bytes, thumbnails, URIs/paths, location, OCR text or embeddings; trashed items are excluded in SQL and the secure-folder vault is never opened. Guarded by the signature permission `com.vayunmathur.photos.permissions.ACCESS_PHOTOS`.
@@ -142,6 +146,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/photos/ui/PanoramaFlatView.kt
 - com/vayunmathur/photos/ui/PanoramaSphereView.kt
 ### ui/ — editor panels + canvas
+- com/vayunmathur/photos/ui/SimpleEditPhotoPage.kt — single-surface Simple photo editor (zero submenus)
+- com/vayunmathur/photos/ui/SimpleEditPhotoControls.kt — filter preset strip + core slider pills + live slider
+- com/vayunmathur/photos/ui/SimplePhotoCropOverlay.kt — direct axis-aligned interactive crop overlay with rule-of-thirds grid
 - com/vayunmathur/photos/ui/EditPhotoPage.kt
 - com/vayunmathur/photos/ui/EditPhotoEditorState.kt
 - com/vayunmathur/photos/ui/EditPhotoModels.kt
@@ -172,8 +179,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### ui/ — video editor + wallpaper + vault
 - com/vayunmathur/photos/ui/VideoEditRoute.kt
 - com/vayunmathur/photos/ui/VideoEditActivity.kt
+- com/vayunmathur/photos/ui/SimpleEditVideoPage.kt — single-surface Simple video editor (zero submenus)
+- com/vayunmathur/photos/ui/SimpleEditVideoControls.kt — play/pause, visual thumbnail trim strip, dual-handle trim slider, and aspect quick-chips
 - com/vayunmathur/photos/ui/VideoEditPage.kt
 - com/vayunmathur/photos/ui/VideoEditPanels.kt
+- com/vayunmathur/photos/ui/VideoEditAdvancedPanels.kt — playback speed, export resolution, fine trim nudge rows, and shared aspect quick-chips
 - com/vayunmathur/photos/ui/VideoEditPreview.kt
 - com/vayunmathur/photos/ui/VideoEditCropOverlay.kt
 - com/vayunmathur/photos/ui/VideoEditDialogs.kt

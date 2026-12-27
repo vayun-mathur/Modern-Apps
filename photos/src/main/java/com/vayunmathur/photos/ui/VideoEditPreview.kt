@@ -2,21 +2,23 @@ package com.vayunmathur.photos.ui
 
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -43,10 +45,18 @@ internal fun VideoEditPreview(
     state: VideoEditState,
     uri: android.net.Uri,
     showCropOverlay: Boolean,
+    showCenterPlayButton: Boolean = true,
+    playToggleToken: Int = 0,
+    onPlayingChanged: (Boolean) -> Unit = {},
+    onPositionMsChanged: (Long) -> Unit = {},
+    onVideoAspectChanged: (Float) -> Unit = {},
 ) {
     val context = LocalContext.current
     var videoAspectRatio by remember { mutableFloatStateOf(16f / 9f) }
-    var isPlaying by remember { androidx.compose.runtime.mutableStateOf(true) }
+    var isPlaying by remember { mutableStateOf(true) }
+    val currentOnPlayingChanged by rememberUpdatedState(onPlayingChanged)
+    val currentOnPositionChanged by rememberUpdatedState(onPositionMsChanged)
+    val currentOnAspectChanged by rememberUpdatedState(onVideoAspectChanged)
 
     val exoPlayer = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -57,25 +67,42 @@ internal fun VideoEditPreview(
         }
     }
 
-    // Report duration up to the view model once known.
-    LaunchedEffect(exoPlayer) {
+    LaunchedEffect(playToggleToken) {
+        if (playToggleToken > 0) {
+            if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+        }
+    }
+
+    // Report duration and live playback position up to the caller.
+    LaunchedEffect(exoPlayer, state.trimStartMs) {
+        var durationReported = false
         while (isActive) {
-            val d = exoPlayer.duration
-            if (d > 0) {
-                vm.setDuration(d)
-                break
+            if (!durationReported) {
+                val d = exoPlayer.duration
+                if (d > 0) {
+                    vm.setDuration(d)
+                    durationReported = true
+                }
             }
+            val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
+            currentOnPositionChanged(state.trimStartMs + pos)
             delay(150)
         }
     }
 
-    // Live crop/rotate/filter effects.
+    // Live crop/rotate/filter effects; show uncropped frame while actively dragging crop handles.
     LaunchedEffect(
         state.rotationDegrees, state.flipHorizontal,
         state.cropLeft, state.cropTop, state.cropRight, state.cropBottom,
         state.brightness, state.contrast, state.saturation, state.filterPreset,
+        showCropOverlay,
     ) {
-        exoPlayer.setVideoEffects(vm.buildVideoEffects(state))
+        val effectState = if (showCropOverlay) {
+            state.copy(cropLeft = null, cropTop = null, cropRight = null, cropBottom = null)
+        } else {
+            state
+        }
+        exoPlayer.setVideoEffects(vm.buildVideoEffects(effectState))
     }
 
     // Trim preview: re-clip the source when the committed range changes.
@@ -99,9 +126,12 @@ internal fun VideoEditPreview(
         exoPlayer.playWhenReady = wasPlaying
     }
 
-    // Mute.
+    // Mute and playback speed.
     LaunchedEffect(state.muted) {
         exoPlayer.volume = if (state.muted) 0f else 1f
+    }
+    LaunchedEffect(state.playbackSpeed) {
+        exoPlayer.setPlaybackSpeed(state.playbackSpeed)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -117,12 +147,17 @@ internal fun VideoEditPreview(
 
     DisposableEffect(exoPlayer) {
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing }
+            override fun onIsPlayingChanged(playing: Boolean) {
+                isPlaying = playing
+                currentOnPlayingChanged(playing)
+            }
+
             override fun onVideoSizeChanged(videoSize: VideoSize) {
                 if (videoSize.width > 0 && videoSize.height > 0) {
                     val ratio = (videoSize.width * videoSize.pixelWidthHeightRatio) / videoSize.height
                     if (ratio.isFinite() && ratio > 0f) {
                         videoAspectRatio = ratio
+                        currentOnAspectChanged(ratio)
                     }
                 }
             }
@@ -134,9 +169,19 @@ internal fun VideoEditPreview(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val displayAspect = if (state.rotationDegrees % 180 != 0) 1f / videoAspectRatio else videoAspectRatio
+    BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val maxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val maxH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val containerRatio = maxW / maxH
+        val (vpW, vpH) = if (displayAspect > containerRatio) {
+            maxW to (maxW / displayAspect)
+        } else {
+            (maxH * displayAspect) to maxH
+        }
+        val density = LocalDensity.current
         Box(
-            modifier = Modifier.fillMaxWidth().aspectRatio(videoAspectRatio),
+            modifier = Modifier.size(with(density) { vpW.toDp() }, with(density) { vpH.toDp() }),
             contentAlignment = Alignment.Center,
         ) {
             PlayerSurface(
@@ -159,11 +204,13 @@ internal fun VideoEditPreview(
             }
         }
 
-        IconButton(onClick = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() }) {
-            if (isPlaying) {
-                IconPause(modifier = Modifier.size(56.dp), tint = Color.White.copy(alpha = 0.85f))
-            } else {
-                IconPlayCircle(modifier = Modifier.size(56.dp), tint = Color.White.copy(alpha = 0.85f))
+        if (showCenterPlayButton) {
+            IconButton(onClick = { if (isPlaying) exoPlayer.pause() else exoPlayer.play() }) {
+                if (isPlaying) {
+                    IconPause(modifier = Modifier.size(56.dp), tint = Color.White.copy(alpha = 0.85f))
+                } else {
+                    IconPlayCircle(modifier = Modifier.size(56.dp), tint = Color.White.copy(alpha = 0.85f))
+                }
             }
         }
     }

@@ -67,6 +67,7 @@ fun PhotoDetailView(
     onToggleMetadata: () -> Unit,
     refreshKey: Int = 0,
     onEditPhoto: () -> Unit,
+    onEditSimple: () -> Unit = onEditPhoto,
     onSetWallpaper: (Photo) -> Unit = {},
     onDelete: (Photo) -> Unit = {},
     /** Whether this photo is a MediaStore favorite (drives the heart). */
@@ -266,6 +267,7 @@ fun PhotoDetailView(
             onOpenPerson = onOpenPerson,
             onSetWallpaper = onSetWallpaper,
             onEditPhoto = onEditPhoto,
+            onEditSimple = onEditSimple,
             onDelete = onDelete,
             isFavorite = isFavorite,
             onToggleFavorite = onToggleFavorite,

@@ -20,12 +20,13 @@ data class EditDocument(
     val canvasWidth: Int = 0,
     val canvasHeight: Int = 0,
     val groups: List<GroupInfo> = emptyList(),
+    val flipHorizontal: Boolean = false,
 ) {
     val activeLayer: Layer?
         get() = layers.getOrNull(activeLayerIndex)
 
     val hasTransform: Boolean
-        get() = rotation != 0f || cropRect != FULL_CROP || !perspectiveCorners.isIdentity()
+        get() = rotation != 0f || flipHorizontal || cropRect != FULL_CROP || !perspectiveCorners.isIdentity()
 
     private fun clampIndex(index: Int): Int =
         index.coerceIn(0, (layers.size - 1).coerceAtLeast(0))

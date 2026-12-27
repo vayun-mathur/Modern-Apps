@@ -391,3 +391,27 @@ private fun applyGrain(bitmap: Bitmap, amount: Float) {
     applyGrainToPixels(pixels, amount)
     bitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
 }
+
+/** Converts a pure simple-mode filter preset into [ImageAdjustments]. */
+fun com.vayunmathur.photos.domain.SimplePhotoFilterPreset.toImageAdjustments(): ImageAdjustments =
+    ImageAdjustments(
+        brightness = brightness,
+        contrast = contrast,
+        saturation = saturation,
+        warmth = warmth,
+        fade = fade,
+        grain = grain,
+        tint = tint,
+    )
+
+/** Converts [com.vayunmathur.photos.domain.SimplePhotoEditState] into [ImageAdjustments]. */
+fun com.vayunmathur.photos.domain.SimplePhotoEditState.toImageAdjustments(): ImageAdjustments =
+    ImageAdjustments(
+        brightness = brightness,
+        contrast = contrast,
+        saturation = saturation,
+        warmth = warmth,
+        fade = preset.fade,
+        grain = preset.grain,
+        tint = preset.tint,
+    )

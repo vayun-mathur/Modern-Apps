@@ -2,6 +2,7 @@ package com.vayunmathur.photos.intents
 
 import android.content.Intent
 import android.net.Uri
+import com.vayunmathur.photos.domain.EditorLaunchMode
 
 /**
  * Validated launch payload for [com.vayunmathur.photos.ui.EditActivity] and
@@ -10,6 +11,7 @@ import android.net.Uri
 data class ValidatedEditRequest(
     val photoId: Long,
     val photoUri: String?,
+    val mode: EditorLaunchMode = EditorLaunchMode.Advanced,
 )
 
 /**
@@ -38,14 +40,15 @@ fun validateViewIntent(intent: Intent?, packageName: String): Uri? {
  */
 fun validateEditIntent(intent: Intent?, packageName: String): ValidatedEditRequest? {
     if (intent == null) return null
+    val mode = EditorLaunchMode.fromWireValue(intent.getStringExtra(EditorLaunchMode.EXTRA_KEY))
     val extraId = intent.getLongExtra("photo_id", -1L)
     if (extraId > 0L) {
-        return ValidatedEditRequest(photoId = extraId, photoUri = null)
+        return ValidatedEditRequest(photoId = extraId, photoUri = null, mode = mode)
     }
     val action = intent.action
     if (action == Intent.ACTION_EDIT || action == Intent.ACTION_VIEW) {
         val uri = intent.data?.takeIf { isSafeMediaUri(it, packageName) } ?: return null
-        return ValidatedEditRequest(photoId = -1L, photoUri = uri.toString())
+        return ValidatedEditRequest(photoId = -1L, photoUri = uri.toString(), mode = mode)
     }
     return null
 }

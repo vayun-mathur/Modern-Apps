@@ -11,6 +11,7 @@ import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
+import com.vayunmathur.photos.domain.EditorLaunchMode
 import com.vayunmathur.photos.platform.VideoEditViewModel
 import com.vayunmathur.photos.ui.dialogs.SaveDialog
 
@@ -21,9 +22,18 @@ fun VideoEditNavigation(
     videoEditViewModel: VideoEditViewModel,
     photoId: Long,
     photoUri: String?,
+    initialMode: EditorLaunchMode = EditorLaunchMode.Advanced,
 ) {
-    val backStack = rememberNavBackStack<VideoEditRoute>(VideoEditRoute.EditVideo(photoId, photoUri))
+    val startRoute: VideoEditRoute = if (initialMode == EditorLaunchMode.Simple) {
+        VideoEditRoute.SimpleEditVideo(photoId, photoUri)
+    } else {
+        VideoEditRoute.EditVideo(photoId, photoUri)
+    }
+    val backStack = rememberNavBackStack<VideoEditRoute>(startRoute)
     MainNavigation(backStack) {
+        entry<VideoEditRoute.SimpleEditVideo>(metadata = FullscreenPage()) {
+            SimpleEditVideoPage(videoEditViewModel, it.id, it.uri, backStack)
+        }
         entry<VideoEditRoute.EditVideo>(metadata = FullscreenPage()) {
             VideoEditPage(videoEditViewModel, it.id, it.uri, backStack)
         }

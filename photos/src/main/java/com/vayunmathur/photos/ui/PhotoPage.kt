@@ -42,6 +42,7 @@ import com.vayunmathur.library.ui.ZoomState
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.photos.domain.EditorLaunchMode
 import com.vayunmathur.photos.domain.PhotoSource
 import com.vayunmathur.photos.R
 import com.vayunmathur.photos.Route
@@ -255,6 +256,18 @@ fun PhotoPage(galleryViewModel: GalleryViewModel, photoMapViewModel: PhotoMapVie
                             val intent =
                                 Intent(context, activityClass).apply {
                                     putExtra("photo_id", photo.id)
+                                    putExtra(EditorLaunchMode.EXTRA_KEY, EditorLaunchMode.Advanced.wireValue)
+                                }
+                            ExternalIntents.launch(context, intent)
+                        },
+                        onEditSimple = {
+                            val activityClass =
+                                if (photo.videoData != null) VideoEditActivity::class.java
+                                else EditActivity::class.java
+                            val intent =
+                                Intent(context, activityClass).apply {
+                                    putExtra("photo_id", photo.id)
+                                    putExtra(EditorLaunchMode.EXTRA_KEY, EditorLaunchMode.Simple.wireValue)
                                 }
                             ExternalIntents.launch(context, intent)
                         },

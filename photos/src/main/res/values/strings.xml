@@ -601,4 +601,53 @@
     <string name="search">Search</string>
     <!-- Share chooser title for sending a photo to another app. Verb -->
     <string name="share">Share</string>
+    <!-- Viewer Edit dropdown menu item: opens the streamlined single-bar photo or video editor. Verb phrase -->
+    <string name="action_edit_simple">Simple edit</string>
+    <!-- Viewer Edit dropdown menu item: opens the full multi-panel photo or video editor. Verb phrase -->
+    <string name="action_edit_advanced">Advanced edit</string>
+    <!-- TopAppBar title for the streamlined simple photo and video editors. Noun phrase -->
+    <string name="title_simple_edit">Simple Edit</string>
+    <!-- Simple photo editor filter preset: original unedited look. Adjective -->
+    <string name="simple_filter_original">Original</string>
+    <!-- Simple photo editor filter preset: boosted saturation and contrast. Adjective -->
+    <string name="simple_filter_vivid">Vivid</string>
+    <!-- Simple photo editor filter preset: warm golden tint. Adjective -->
+    <string name="simple_filter_warm">Warm</string>
+    <!-- Simple photo editor filter preset: cool blue tint. Adjective -->
+    <string name="simple_filter_cool">Cool</string>
+    <!-- Simple photo editor filter preset: black and white. Abbreviation B&amp;W -->
+    <string name="simple_filter_bw">B&amp;W</string>
+    <!-- Simple photo editor filter preset: film look with subtle grain and fade. Noun -->
+    <string name="simple_filter_film">Film</string>
+    <!-- Simple photo editor filter preset: soft faded matte look. Adjective -->
+    <string name="simple_filter_matte">Matte</string>
+    <!-- Simple photo editor filter preset: high-contrast dramatic look. Adjective -->
+    <string name="simple_filter_dramatic">Dramatic</string>
+    <!-- Video crop aspect quick-chip: free-form unconstrained crop. Adjective -->
+    <string name="video_aspect_free">Free</string>
+    <!-- Advanced video editor tool tab and section title: playback speed control. Noun -->
+    <string name="video_speed">Speed</string>
+    <!-- Advanced video editor section title: export resolution choice. Noun phrase -->
+    <string name="video_export_resolution">Export resolution</string>
+    <!-- Export resolution chip: keep the source video resolution unchanged. Adjective -->
+    <string name="video_resolution_original">Original</string>
+    <!-- Fine trim row label: clip start point. Noun -->
+    <string name="video_trim_start">Start</string>
+    <!-- Fine trim row label: clip end point. Noun -->
+    <string name="video_trim_end">End</string>
+    <!-- Content description for horizontal flip action in simple photo editor. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_flip_horizontal">Flip horizontally</string>
+    <!-- Content description for crop overlay toggle in simple photo and video editors. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_toggle_crop">Toggle crop</string>
+    <!-- Content description for mute/unmute toggle in simple video editor. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_toggle_mute">Toggle audio mute</string>
+    <!-- Content description for reset edits action in photo and video editors. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_reset_edits">Reset edits</string>
+    <!-- Content description for play/pause toggle in simple video editor. Verb phrase -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="action_play_pause_video">Play or pause video</string>
 </resources>

@@ -49,8 +49,10 @@ import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCheck
+import com.vayunmathur.library.ui.IconCrop
 import com.vayunmathur.library.ui.IconFlip
 import com.vayunmathur.library.ui.IconLinkOff
+import com.vayunmathur.library.ui.IconRestartAlt
 import com.vayunmathur.library.ui.IconRotateLeft
 import com.vayunmathur.library.ui.IconRotateRight
 import com.vayunmathur.library.ui.IconSave
@@ -89,9 +91,15 @@ import com.vayunmathur.photos.data.PhotoFilterAdj
 import com.vayunmathur.photos.data.SelectionCombine
 import com.vayunmathur.photos.data.SelectiveColorAdj
 import com.vayunmathur.photos.data.SelectiveMask
+import com.vayunmathur.photos.data.VideoEditState
 import com.vayunmathur.photos.data.VideoFilterPreset
 import com.vayunmathur.photos.data.VideoTool
 import com.vayunmathur.photos.data.textFontFamilies
+import com.vayunmathur.photos.domain.SimplePhotoEditState
+import com.vayunmathur.photos.domain.SimplePhotoFilterPreset
+import com.vayunmathur.photos.domain.SimplePhotoSlider
+import com.vayunmathur.photos.domain.VideoCropAspect
+import com.vayunmathur.photos.domain.VideoExportResolution
 import com.vayunmathur.photos.platform.Album
 import com.vayunmathur.photos.platform.AlbumsUiState
 import com.vayunmathur.photos.platform.DefaultAlbum
@@ -1101,6 +1109,136 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             val modes = EditorMode.entries.drop(18).map { it.descriptionRes() }
             tooltipListPreview(modes)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "125-simple-photo-editor", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview125SimplePhotoEditor() {
+        DynamicTheme(darkTheme = true) {
+            val rotateDesc = stringResource(R.string.rotate_90)
+            val flipDesc = stringResource(R.string.action_flip_horizontal)
+            val cropDesc = stringResource(R.string.action_toggle_crop)
+            val resetDesc = stringResource(R.string.action_reset_edits)
+            AppScaffold(
+                title = {
+                    Text(
+                        stringResource(R.string.title_simple_edit),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                onNavigateBack = {},
+                actions = {
+                    IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = rotateDesc }) { IconRotateRight() }
+                    IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = flipDesc }) { IconFlip() }
+                    IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = cropDesc }) { IconCrop() }
+                    IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = resetDesc }) { IconRestartAlt() }
+                    IconButton(onClick = {}) { IconSave() }
+                },
+            ) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.action_edit_simple), style = MaterialTheme.typography.bodyLarge)
+                                Text(stringResource(R.string.action_edit_advanced), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            SimplePhotoFilterPreset.entries.forEachIndexed { idx, preset ->
+                                SelectableChip(
+                                    label = stringResource(preset.labelRes()),
+                                    selected = idx == 1,
+                                    onClick = {},
+                                )
+                            }
+                        }
+                    }
+                    SimpleEditPhotoControls(
+                        state = SimplePhotoEditState().withPreset(SimplePhotoFilterPreset.Vivid),
+                        selectedSlider = SimplePhotoSlider.Brightness,
+                        baseBitmap = null,
+                        onSelectFilter = {},
+                        onSelectSlider = {},
+                        onSliderChange = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "126-simple-advanced-video-editor", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview126SimpleAndAdvancedVideoEditor() {
+        DynamicTheme(darkTheme = true) {
+            val muteDesc = stringResource(R.string.action_toggle_mute)
+            AppScaffold(
+                title = {
+                    Text(
+                        stringResource(R.string.title_simple_edit),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                onNavigateBack = {},
+                actions = {
+                    IconButton(onClick = {}, modifier = Modifier.semantics { contentDescription = muteDesc }) { IconVolumeOff() }
+                    IconButton(onClick = {}) { IconSave() }
+                },
+                containerColor = Color.Black,
+            ) { padding ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(padding).background(Color(0xFF121212)),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        SpeedAndExportPanelContent(
+                            playbackSpeed = 1.5f,
+                            exportResolution = VideoExportResolution.P1080,
+                            onSpeedChange = {},
+                            onResolutionChange = {},
+                        )
+                        TrimNudgeControls(
+                            startMs = 1_200L,
+                            endMs = 12_500L,
+                            enabled = true,
+                            onNudgeStart = {},
+                            onNudgeEnd = {},
+                        )
+                    }
+                    SimpleEditVideoControls(
+                        state = VideoEditState(durationMs = 15_000L, trimStartMs = 2_000L, trimEndMs = 12_000L),
+                        isPlaying = true,
+                        positionMs = 5_000L,
+                        selectedAspect = VideoCropAspect.Square,
+                        thumbnails = emptyList(),
+                        onTogglePlay = {},
+                        onTrimCommit = { _, _ -> },
+                        onSelectAspect = {},
+                    )
+                }
+            }
         }
     }
 }

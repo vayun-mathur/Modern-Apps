@@ -387,8 +387,11 @@ class LayerCompositor {
     private fun applyDocumentTransforms(bitmap: Bitmap, document: EditDocument): Bitmap {
         var result = bitmap
 
-        if (document.rotation != 0f) {
-            val matrix = Matrix().apply { postRotate(document.rotation) }
+        if (document.flipHorizontal || document.rotation != 0f) {
+            val matrix = Matrix().apply {
+                if (document.flipHorizontal) postScale(-1f, 1f, result.width / 2f, result.height / 2f)
+                if (document.rotation != 0f) postRotate(document.rotation)
+            }
             val rotated = Bitmap.createBitmap(result, 0, 0, result.width, result.height, matrix, true)
             if (rotated !== result) result.recycleSafely()
             result = rotated

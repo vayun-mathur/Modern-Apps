@@ -131,6 +131,7 @@ rustNativeTests {
             "com.vayunmathur.photos.ui.EditorDriveAllModesTest",
             "com.vayunmathur.photos.ui.EditorStateFunctionsTest",
             "com.vayunmathur.photos.ui.MaskAndVideoEditPageTest",
+            "com.vayunmathur.photos.ui.SimpleAdvancedEditorUiTest",
             "com.vayunmathur.photos.ui.VideoPreviewAndCropTest",
             "com.vayunmathur.photos.util.EditControllersDeepTest",
             "com.vayunmathur.photos.util.EditSaverAndVideoWriteTest",

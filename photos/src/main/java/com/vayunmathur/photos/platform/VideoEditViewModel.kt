@@ -15,16 +15,21 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.SpeedProvider
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.Brightness
 import androidx.media3.effect.Contrast
 import androidx.media3.effect.Crop
 import androidx.media3.effect.HslAdjustment
+import androidx.media3.effect.Presentation
 import androidx.media3.effect.RgbAdjustment
 import androidx.media3.effect.RgbFilter
 import androidx.media3.effect.ScaleAndRotateTransformation
+import androidx.media3.effect.SpeedChangeEffect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.Effects
@@ -36,6 +41,14 @@ import com.vayunmathur.photos.data.Photo
 import com.vayunmathur.photos.data.PhotosRepository
 import com.vayunmathur.photos.data.VideoEditState
 import com.vayunmathur.photos.data.VideoFilterPreset
+import com.vayunmathur.photos.domain.VideoCropAspect
+import com.vayunmathur.photos.domain.VideoExportResolution
+import com.vayunmathur.photos.domain.clampPlaybackSpeed
+import com.vayunmathur.photos.domain.clampTrimRange
+import com.vayunmathur.photos.domain.computeAspectCropRect
+import com.vayunmathur.photos.domain.nextRotation90
+import com.vayunmathur.photos.domain.nudgeTrimEnd as computeNudgeTrimEnd
+import com.vayunmathur.photos.domain.nudgeTrimStart as computeNudgeTrimStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -132,18 +145,35 @@ class VideoEditViewModel(
     }
 
     fun setTrim(startMs: Long, endMs: Long) = update {
-        val d = it.durationMs.coerceAtLeast(0L)
-        val clampedStart = startMs.coerceIn(0L, d)
-        val clampedEnd = endMs.coerceIn(clampedStart, d)
+        val (clampedStart, clampedEnd) = clampTrimRange(startMs, endMs, it.durationMs)
         it.copy(
             trimStartMs = clampedStart,
             trimEndMs = clampedEnd,
         )
     }
 
-    fun rotateLeft() = update { it.copy(rotationDegrees = ((it.rotationDegrees - 90) % 360 + 360) % 360) }
-    fun rotateRight() = update { it.copy(rotationDegrees = (it.rotationDegrees + 90) % 360) }
+    fun nudgeTrimStart(deltaMs: Long) = update {
+        val (newStart, newEnd) = computeNudgeTrimStart(it.trimStartMs, it.trimEndMs, it.durationMs, deltaMs)
+        it.copy(trimStartMs = newStart, trimEndMs = newEnd)
+    }
+
+    fun nudgeTrimEnd(deltaMs: Long) = update {
+        val (newStart, newEnd) = computeNudgeTrimEnd(it.trimStartMs, it.trimEndMs, it.durationMs, deltaMs)
+        it.copy(trimStartMs = newStart, trimEndMs = newEnd)
+    }
+
+    fun rotateLeft() = update { it.copy(rotationDegrees = nextRotation90(it.rotationDegrees, clockwise = false)) }
+    fun rotateRight() = update { it.copy(rotationDegrees = nextRotation90(it.rotationDegrees, clockwise = true)) }
     fun toggleFlip() = update { it.copy(flipHorizontal = !it.flipHorizontal) }
+
+    fun applyCropAspect(aspect: VideoCropAspect, videoAspectRatio: Float) = update {
+        val rect = computeAspectCropRect(aspect.aspectRatio, videoAspectRatio)
+        if (rect == null) {
+            it.copy(cropLeft = null, cropTop = null, cropRight = null, cropBottom = null)
+        } else {
+            it.copy(cropLeft = rect.left, cropTop = rect.top, cropRight = rect.right, cropBottom = rect.bottom)
+        }
+    }
 
     fun setCrop(left: Float?, top: Float?, right: Float?, bottom: Float?) = update {
         if (left == null || top == null || right == null || bottom == null) {
@@ -168,6 +198,13 @@ class VideoEditViewModel(
     fun setContrast(v: Float) = update { it.copy(contrast = v.coerceIn(-1f, 1f)) }
     fun setSaturation(v: Float) = update { it.copy(saturation = v.coerceIn(-1f, 1f)) }
     fun setFilterPreset(preset: VideoFilterPreset) = update { it.copy(filterPreset = preset) }
+    fun setPlaybackSpeed(speed: Float) = update { it.copy(playbackSpeed = clampPlaybackSpeed(speed)) }
+    fun setExportResolution(resolution: VideoExportResolution) = update { it.copy(exportResolution = resolution) }
+
+    /** Resets every edit back to defaults while preserving the probed clip duration. */
+    fun resetAll() = update {
+        VideoEditState(durationMs = it.durationMs, trimStartMs = 0L, trimEndMs = it.durationMs)
+    }
 
     // --- effects (shared by preview + export) ---------------------------------
 
@@ -211,6 +248,30 @@ class VideoEditViewModel(
         return Crop(l * 2f - 1f, r * 2f - 1f, 1f - b * 2f, 1f - t * 2f)
     }
 
+    /** Builds full Media3 export [Effects]: video effects, speed change, and target resolution. */
+    fun buildExportEffects(state: VideoEditState): Effects {
+        val videoEffects = buildVideoEffects(state).toMutableList()
+        val audioProcessors = mutableListOf<AudioProcessor>()
+        state.exportResolution.shortSidePx?.let { shortSide ->
+            videoEffects.add(Presentation.createForShortSide(shortSide))
+        }
+        val speed = clampPlaybackSpeed(state.playbackSpeed)
+        if (speed != 1f) {
+            if (state.muted) {
+                videoEffects.add(SpeedChangeEffect(speed))
+            } else {
+                val speedProvider = object : SpeedProvider {
+                    override fun getSpeed(timeUs: Long): Float = speed
+                    override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = C.TIME_UNSET
+                }
+                val pair = Effects.createExperimentalSpeedChangingEffect(speedProvider)
+                audioProcessors.add(pair.first)
+                videoEffects.add(pair.second)
+            }
+        }
+        return Effects(audioProcessors, videoEffects)
+    }
+
     // --- export ---------------------------------------------------------------
 
     private fun buildMediaItem(uri: Uri, state: VideoEditState): MediaItem {
@@ -245,7 +306,7 @@ class VideoEditViewModel(
         val mediaItem = buildMediaItem(photo.uri.toUri(), state)
         val editedItem = EditedMediaItem.Builder(mediaItem)
             .setRemoveAudio(state.muted)
-            .setEffects(Effects(emptyList(), buildVideoEffects(state)))
+            .setEffects(buildExportEffects(state))
             .build()
 
         val t = Transformer.Builder(context)

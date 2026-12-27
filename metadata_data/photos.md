@@ -2,7 +2,7 @@ A photos app with a full editor and on-device AI search
 
 Features:
 - Browse your gallery with an adjustable grid
-- Non-destructive editor: curves, HSL, levels, healing, liquify, layers and more
+- Simple and Advanced photo & video editing: quick filters, sliders, crop, rotate, and trim, plus full pro tools (curves, HSL, levels, healing, liquify, layers, speed, and export resolution)
 - Search by what is in a photo, by text in it, and by who is in it
 - Faces grouped into people, all computed on device
 - Browse photos on a map

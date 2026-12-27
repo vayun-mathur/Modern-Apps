@@ -21,6 +21,7 @@ import com.vayunmathur.library.util.FullscreenPage
 import com.vayunmathur.library.util.MainNavigation
 import com.vayunmathur.library.util.rememberNavBackStack
 import com.vayunmathur.photos.data.PhotosRepository
+import com.vayunmathur.photos.domain.EditorLaunchMode
 import com.vayunmathur.photos.intents.validateEditIntent
 import com.vayunmathur.photos.platform.VideoEditViewModel
 import com.vayunmathur.photos.platform.VideoEditViewModelFactory
@@ -39,6 +40,7 @@ class VideoEditActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val validated = validateEditIntent(intent, packageName)
+        val initialMode = validated?.mode ?: EditorLaunchMode.Advanced
         setContent {
             DynamicTheme {
                 var photoId by rememberSaveable { mutableLongStateOf(validated?.photoId ?: -1L) }
@@ -63,7 +65,7 @@ class VideoEditActivity : ComponentActivity() {
                 }
 
                 if (photoId != -1L || photoUri != null) {
-                    VideoEditNavigation(videoEditViewModel, photoId, photoUri)
+                    VideoEditNavigation(videoEditViewModel, photoId, photoUri, initialMode)
                 }
             }
         }
