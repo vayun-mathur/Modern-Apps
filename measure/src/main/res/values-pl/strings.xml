@@ -85,4 +85,7 @@
     <string name="ar_ready_place">Dotknij, aby umieścić punkt</string>
     <string name="ar_place_point">Umieść punkt</string>
     <string name="ar_area_unreliable">Nierówna powierzchnia — pomiar pola niedostępny</string>
+    <string name="ar_fallback_title">Zamiast tego użyj linijki</string>
+    <string name="ar_open_ruler">Otwórz linijkę</string>
+    <string name="ar_try_again">Spróbuj ponownie</string>
 </resources>
