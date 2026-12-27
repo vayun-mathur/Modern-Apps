@@ -44,4 +44,5 @@
     <string name="playback_position">Abspiel-Position</string>
     <string name="open_recording">Aufnahme öffnen</string>
     <string name="play_recording">Aufnahme abspielen</string>
+    <string name="no_recordings_hint">Tippen Sie Aufnahme, um zu starten</string>
 </resources>
