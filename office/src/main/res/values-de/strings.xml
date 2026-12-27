@@ -58,4 +58,5 @@
     <string name="file_name">Datei-Name</string>
     <string name="comment">Kommentar</string>
     <string name="header_footer_1">Kopf- und Fußzeile</string>
+    <string name="freeze">Sperren</string>
 </resources>
