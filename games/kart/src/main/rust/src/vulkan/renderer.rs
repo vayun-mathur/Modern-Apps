@@ -13,10 +13,10 @@ use crate::vulkan::swapchain::Swapchain;
 use ash::vk;
 use std::mem;
 
-/// Static track mesh budget: circuits with scenery props stay comfortably under 128k verts.
-const TRACK_VERT_CAP: usize = 131_072;
-/// Dynamic mesh budget per frame: 8 detailed karts + sparks + boxes + shells + bananas.
-const DYNAMIC_VERT_CAP: usize = 16_384;
+/// Static track mesh budget: circuits with ramps/mag rails/props stay comfortably under 192k verts.
+const TRACK_VERT_CAP: usize = 196_608;
+/// Dynamic mesh budget per frame: 8 detailed karts + gliders + coins + boxes + shells + bombs + rings.
+const DYNAMIC_VERT_CAP: usize = 32_768;
 
 /// Everything needed to draw one frame.
 pub struct KartRenderer {

@@ -4,42 +4,29 @@
 
 package com.vayunmathur.games.kart.util
 
+import com.vayunmathur.games.kart.data.AiDifficulty
+import com.vayunmathur.games.kart.data.GameMode
+import com.vayunmathur.games.kart.data.ItemRule
+import com.vayunmathur.games.kart.data.KartBuild
+import com.vayunmathur.games.kart.data.SpeedClass
 import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.log.NativeLoader
 import com.vayunmathur.sdk.controller.ControllerContract
 
 /**
- * The engine bridge, shaped like `VoxelsNative.onMoveInput`.
+ * Sole guarded JNI wrapper for `libkart_engine`.
  *
- * Native calls are no-ops behind [isAvailable] = false (no `libkart_engine`
- * on this device), and the game runs on [com.vayunmathur.games.kart.domain.PlaceholderRace]
- * instead. The signatures below are the contract the Rust engine implements,
- * so the Kotlin side never changes shape when native lands - only this object's body does.
- *
- * Surface lifecycle mirrors voxels: the view calls surfaceCreated/Changed/
- * Destroyed, the engine spawns its own 60 Hz render thread and ticks the race
- * there. Drive samples feed per seat per tick; the race itself (seats, AI,
- * items, laps) is started with the grid order and read back as standings JSON
- * for the HUD, so the placeholder and native stay swappable.
+ * Every call is gated on [isAvailable]; without the `.so` the game runs
+ * `domain/PlaceholderRace` cleanly.
  */
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 object KartNative {
-    /** False until `libkart_engine` ships. The game checks this once per surface, like voxels. */
+    /** False until `libkart_engine` ships. */
     var isAvailable: Boolean = NativeLoader.load("kart_engine", "KartNative") && initEngine()
-        // Internal so host tests can force the placeholder race on machines with the engine.
         internal set
 
-    /**
-     * Load + init are one guarded unit: [NativeLoader.load] only loads, and
-     * `nativeInit` can fail with a [LinkageError] (`UnsatisfiedLinkError`,
-     * `NoClassDefFoundError`) or [RuntimeException] from JNI registration.
-     * Any such failure leaves [isAvailable] false so the game runs the
-     * placeholder race instead of poisoning this class's initializer.
-     * Logging is guarded so a plain-JVM test environment where `Log` is
-     * unavailable cannot escape class init.
-     * JNI boundary: nativeInit may throw LinkageError or unchecked RuntimeException; all logged here.
-     */
+    // JNI boundary: nativeInit may throw LinkageError or unchecked RuntimeException; all logged here.
     @Suppress("TooGenericExceptionCaught")
     private fun initEngine(): Boolean =
         try {
@@ -59,10 +46,7 @@ object KartNative {
         }
     }
 
-    /**
-     * Configure track id (`0..11`) and speed class (`0=50cc, 1=100cc, 2=150cc`) for the next
-     * [startRace] call. No-op without the native library.
-     */
+    /** Configure course id and speed class for the next [startRace] call. */
     fun configureRace(
         trackId: Int,
         speedClassId: Int,
@@ -71,10 +55,34 @@ object KartNative {
         nativeConfigureRace(trackId.coerceAtLeast(0), speedClassId)
     }
 
-    /**
-     * Start (or restart) the native race. `playerIds` is the grid in seat order;
-     * the engine fills the rest with AI. No-op without the library.
-     */
+    /** Configure full MK8D race options before [startRace]. */
+    fun configureRaceEx(
+        trackId: Int,
+        speedClass: SpeedClass,
+        mode: GameMode,
+        aiDifficulty: AiDifficulty,
+        itemRule: ItemRule,
+        autoAccel: Boolean,
+        smartSteer: Boolean,
+        build: KartBuild,
+    ) {
+        if (!isAvailable) return
+        nativeConfigureRaceEx(
+            trackId = trackId.coerceAtLeast(0),
+            speedClass = speedClass.id,
+            mode = mode.id,
+            aiDifficulty = aiDifficulty.id,
+            itemRule = itemRule.id,
+            autoAccel = autoAccel,
+            smartSteer = smartSteer,
+            driverId = build.driverId,
+            chassisId = build.chassisId,
+            tireId = build.tireId,
+            gliderId = build.gliderId,
+        )
+    }
+
+    /** Start (or restart) the native race. */
     fun startRace(playerIds: List<String>) {
         if (!isAvailable) return
         val safeIds =
@@ -84,7 +92,7 @@ object KartNative {
         nativeStartRace(safeIds.joinToString(","))
     }
 
-    /** One player's control for this tick: throttle/steering/brake normalized, drift/item edges. */
+    /** One player's drive control sample. */
     fun onDriveInput(
         player: Int,
         throttle: Float,
@@ -108,10 +116,40 @@ object KartNative {
         nativeUseItem(player)
     }
 
-    /** Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`. */
+    /** Feed extra MK8D inputs: back-throw, trailing shield hold, look-back camera, jump trick. */
+    fun setExtraInput(
+        player: Int,
+        itemBack: Boolean,
+        itemHold: Boolean,
+        lookBack: Boolean,
+        trick: Boolean,
+    ) {
+        if (!isAvailable) return
+        nativeSetExtraInput(player, itemBack, itemHold, lookBack, trick)
+    }
+
+    /** Apply Rocket Start result (`1 = perfect boost`, `2 = stall`, `0 = normal`). */
+    fun triggerRocketStart(
+        player: Int,
+        tier: Int,
+    ) {
+        if (!isAvailable) return
+        nativeTriggerRocketStart(player, tier)
+    }
+
+    /** Load serialized Time Trials ghost keyframes before [startRace]. */
+    fun loadGhost(ghostData: String) {
+        if (!isAvailable) return
+        nativeLoadGhost(ghostData)
+    }
+
+    /** Export recorded Time Trials ghost keyframes from the live/finished race. */
+    fun getGhostData(): String = if (isAvailable) nativeGetGhostData() else ""
+
+    /** Snapshot for HUD/standings + minimap + SFX events. */
     fun getStandingsJson(): String = if (isAvailable) nativeGetStandingsJson() else "[]"
 
-    /** Surface lifecycle, called by KartSurfaceView. No-ops without the library. */
+    /** Surface lifecycle callbacks called by `KartSurfaceView`. */
     fun surfaceCreated(surface: android.view.Surface) {
         if (!isAvailable) return
         nativeSurfaceCreated(surface)
@@ -142,6 +180,20 @@ object KartNative {
         speedClass: Int,
     )
 
+    private external fun nativeConfigureRaceEx(
+        trackId: Int,
+        speedClass: Int,
+        mode: Int,
+        aiDifficulty: Int,
+        itemRule: Int,
+        autoAccel: Boolean,
+        smartSteer: Boolean,
+        driverId: Int,
+        chassisId: Int,
+        tireId: Int,
+        gliderId: Int,
+    )
+
     private external fun nativeStartRace(playerIdsCsv: String)
 
     private external fun nativeOnDriveInput(
@@ -157,6 +209,23 @@ object KartNative {
     )
 
     private external fun nativeUseItem(player: Int)
+
+    private external fun nativeSetExtraInput(
+        player: Int,
+        itemBack: Boolean,
+        itemHold: Boolean,
+        lookBack: Boolean,
+        trick: Boolean,
+    )
+
+    private external fun nativeTriggerRocketStart(
+        player: Int,
+        tier: Int,
+    )
+
+    private external fun nativeLoadGhost(ghostData: String)
+
+    private external fun nativeGetGhostData(): String
 
     private external fun nativeGetStandingsJson(): String
 

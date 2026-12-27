@@ -1,6 +1,9 @@
 package com.vayunmathur.games.kart.domain
 
+import com.vayunmathur.games.kart.data.AiDifficulty
 import com.vayunmathur.games.kart.data.CUPS
+import com.vayunmathur.games.kart.data.GameMode
+import com.vayunmathur.games.kart.data.ItemRule
 import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.data.SpeedClass
 import kotlin.math.abs
@@ -8,54 +11,47 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * Software fallback race model matching the native Rust engine's tuning, speed classes,
- * multi-tier drift mini-turbos, and items. Used when `libkart_engine` is unavailable
- * (host JVM tests, unsupported ABIs).
+ * Software fallback race/battle model matching the native Rust engine's 5 speed classes,
+ * 3-tier drift mini-turbos, coins, double item slots, 18 items, Time Trials, and Battle Modes.
  */
+@Suppress("TooManyFunctions")
 class PlaceholderRace(
     val playerIds: List<String>,
     val laps: Int = 3,
     private val aiCount: Int = 3,
     val speedClass: SpeedClass = SpeedClass.CC_100,
     val trackId: Int = 0,
+    val gameMode: GameMode = GameMode.GRAND_PRIX,
+    val aiDifficulty: AiDifficulty = AiDifficulty.NORMAL,
+    val itemRule: ItemRule = ItemRule.NORMAL,
+    val autoAccelerate: Boolean = false,
 ) {
     /** Shared constants and helpers for PlaceholderRace. */
     companion object {
-        /** Units per lap. */
         const val TRACK_LENGTH = 1000f
-
-        /** Base units per second at full throttle in 100cc. */
         const val TOP_SPEED = 40f
-
-        /** Fraction of speed kept while drifting through full lock. */
         const val DRIFT_KEEP = 0.88f
-
-        /** AI pace as a fraction of top speed, before the per-driver wobble. */
         const val AI_PACE = 0.78f
-
-        /** Rubber-band gain: pace points earned per [RUBBER_STEP] laps of deficit. */
         const val RUBBER_GAIN = 0.02f
-
-        /** Deficit step (in laps, fractional) that earns one [RUBBER_GAIN]. */
         const val RUBBER_STEP = 0.05f
+        const val AI_PACE_MAX = 0.96f
+        const val BATTLE_DURATION_S = 90f
 
-        /** Hard cap on effective AI pace. */
-        const val AI_PACE_MAX = 0.95f
-
-        private const val DRIFT_TIER1_S = 0.75f
-        private const val DRIFT_TIER2_S = 1.55f
+        private const val DRIFT_TIER1_S = 0.70f
+        private const val DRIFT_TIER2_S = 1.50f
+        private const val DRIFT_TIER3_S = 2.45f
         private const val MINI_BOOST_S = 0.95f
         private const val SUPER_BOOST_S = 1.75f
+        private const val ULTRA_BOOST_S = 2.50f
         private const val ITEM_BOX_INTERVAL = 250f
+        private const val COIN_INTERVAL = 140f
         private const val KM_PER_UNIT = 3.6f
 
-        /** Rubber-band boost in pace points for [deficitLaps] behind the leader. */
         fun rubberBoost(deficitLaps: Float): Float {
             if (deficitLaps <= 0f) return 0f
             return floor(deficitLaps / RUBBER_STEP) * RUBBER_GAIN
         }
 
-        /** Effective AI pace combining wobble, rubber-banding, and hard cap. */
         fun effectiveAiPace(
             wobble: Float,
             deficitLaps: Float,
@@ -72,63 +68,98 @@ class PlaceholderRace(
         var driftTier: Int = 0,
         var boostLeft: Float = 0f,
         var starLeft: Float = 0f,
+        var bulletLeft: Float = 0f,
+        var phantomLeft: Float = 0f,
         var heldItem: KartItem = KartItem.NONE,
+        var itemCharges: Int = 0,
+        var secondaryItem: KartItem = KartItem.NONE,
+        var coins: Int = 0,
+        var balloons: Int = 3,
+        var battleScore: Int = 0,
         var lastBoxBucket: Int = 0,
+        var lastCoinBucket: Int = 0,
     )
+
+    private val effectiveAi = if (gameMode == GameMode.TIME_TRIALS) 0 else aiCount
 
     private val karts =
         (
-            playerIds.map { Kart(it, ai = false) } +
-                List(aiCount) { i -> Kart("ai-$i", ai = true, wobble = 0.92f + 0.04f * i) }
+            playerIds.map { id ->
+                Kart(
+                    id = id,
+                    ai = false,
+                    heldItem = if (gameMode == GameMode.TIME_TRIALS) KartItem.TRIPLE_MUSHROOM else KartItem.NONE,
+                    itemCharges = if (gameMode == GameMode.TIME_TRIALS) 3 else 0,
+                )
+            } +
+                List(effectiveAi) { i ->
+                    Kart("ai-$i", ai = true, wobble = 0.90f + 0.015f * i)
+                }
         ).toMutableList()
 
     private val controls = mutableMapOf<String, KartControl>()
     private val itemLatch = mutableMapOf<String, Boolean>()
+    var battleTimeLeftS: Float = BATTLE_DURATION_S
+        private set
 
-    val finished: Boolean get() = karts.any { lapOf(it) >= laps }
+    val finished: Boolean
+        get() =
+            if (gameMode.isBattle) battleTimeLeftS <= 0f else karts.any { lapOf(it) >= laps }
 
-    /** Completed laps for [id]. */
     fun lapOf(id: String): Int = karts.firstOrNull { it.id == id }?.let { lapOf(it) } ?: 0
 
     private fun lapOf(kart: Kart): Int = (kart.progress / TRACK_LENGTH).toInt()
 
-    /** 0..1 through the current lap, for the progress bar and minimap. */
     fun lapProgress(id: String): Float {
         val kart = karts.firstOrNull { it.id == id } ?: return 0f
         return ((kart.progress % TRACK_LENGTH) / TRACK_LENGTH).coerceIn(0f, 1f)
     }
 
-    /** Current displayed speed in km/h for [id]. */
     fun speedKmh(id: String): Int =
-        karts
-            .firstOrNull { it.id == id }
-            ?.let { (it.speed * KM_PER_UNIT).roundToInt().coerceAtLeast(0) }
-            ?: 0
+        karts.firstOrNull { it.id == id }?.let { (it.speed * KM_PER_UNIT).roundToInt().coerceAtLeast(0) } ?: 0
 
-    /** Current held item for [id]. */
     fun heldItem(id: String): KartItem = karts.firstOrNull { it.id == id }?.heldItem ?: KartItem.NONE
 
-    /** Normalized drift charge `0..1` for [id]. */
-    fun driftCharge(id: String): Float =
-        karts
-            .firstOrNull { it.id == id }
-            ?.let { (it.driftCharge / DRIFT_TIER2_S).coerceIn(0f, 1f) }
-            ?: 0f
+    fun secondaryItem(id: String): KartItem = karts.firstOrNull { it.id == id }?.secondaryItem ?: KartItem.NONE
 
-    /** Current drift tier (`0..2`) for [id]. */
+    fun itemCharges(id: String): Int = karts.firstOrNull { it.id == id }?.itemCharges ?: 0
+
+    fun coins(id: String): Int = karts.firstOrNull { it.id == id }?.coins ?: 0
+
+    fun balloons(id: String): Int = karts.firstOrNull { it.id == id }?.balloons ?: 3
+
+    fun battleScore(id: String): Int = karts.firstOrNull { it.id == id }?.battleScore ?: 0
+
+    fun driftCharge(id: String): Float =
+        karts.firstOrNull { it.id == id }?.let { (it.driftCharge / DRIFT_TIER3_S).coerceIn(0f, 1f) } ?: 0f
+
     fun driftTier(id: String): Int = karts.firstOrNull { it.id == id }?.driftTier ?: 0
 
-    /** True when boost burn is active for [id]. */
     fun isBoosting(id: String): Boolean = (karts.firstOrNull { it.id == id }?.boostLeft ?: 0f) > 0f
 
-    /** True when Invincibility Star is active for [id]. */
     fun isStarActive(id: String): Boolean = (karts.firstOrNull { it.id == id }?.starLeft ?: 0f) > 0f
 
-    /** Player ids ordered by total progress descending. */
-    fun leaderboard(): List<String> = karts.sortedByDescending { it.progress }.map { it.id }
+    fun isBulletActive(id: String): Boolean = (karts.firstOrNull { it.id == id }?.bulletLeft ?: 0f) > 0f
 
-    /** The winner: first across the line once [finished]. */
-    fun winner(): String? = if (finished) karts.maxByOrNull { it.progress }?.id else null
+    fun leaderboard(): List<String> =
+        if (gameMode.isBattle) {
+            karts
+                .sortedWith(
+                    compareByDescending<Kart> { it.battleScore }.thenByDescending { it.balloons },
+                ).map { it.id }
+        } else {
+            karts.sortedByDescending { it.progress }.map { it.id }
+        }
+
+    fun winner(): String? = if (finished) leaderboard().firstOrNull() else null
+
+    fun applyRocketStart(
+        playerId: String,
+        tier: Int,
+    ) {
+        val kart = karts.firstOrNull { it.id == playerId } ?: return
+        if (tier == KartRules.ROCKET_PERFECT) kart.boostLeft = maxOf(kart.boostLeft, 1.4f)
+    }
 
     fun setControl(
         playerId: String,
@@ -144,39 +175,82 @@ class PlaceholderRace(
         itemLatch[playerId] = held
         if (!held || was) return false
         val kart = karts.firstOrNull { it.id == playerId } ?: return true
-        when (kart.heldItem) {
-            KartItem.MUSHROOM -> kart.boostLeft = maxOf(kart.boostLeft, 1.6f)
-            KartItem.STAR -> kart.starLeft = maxOf(kart.starLeft, 6.5f)
-            KartItem.GREEN_SHELL, KartItem.RED_SHELL, KartItem.BANANA -> kart.boostLeft = maxOf(kart.boostLeft, 0.35f)
-            KartItem.NONE -> Unit
+        applyItemEffect(kart, playerId)
+        kart.itemCharges = (kart.itemCharges - 1).coerceAtLeast(0)
+        if (kart.itemCharges == 0) {
+            kart.heldItem = kart.secondaryItem
+            kart.itemCharges = initialCharges(kart.heldItem)
+            kart.secondaryItem = KartItem.NONE
         }
-        kart.heldItem = KartItem.NONE
         return true
     }
 
-    /** Advance the race by [dtSeconds]. */
+    private fun applyItemEffect(
+        kart: Kart,
+        playerId: String,
+    ) {
+        when (kart.heldItem) {
+            KartItem.MUSHROOM, KartItem.TRIPLE_MUSHROOM, KartItem.GOLDEN_MUSHROOM ->
+                kart.boostLeft = maxOf(kart.boostLeft, 1.6f)
+            KartItem.STAR -> kart.starLeft = maxOf(kart.starLeft, 6.5f)
+            KartItem.BULLET -> kart.bulletLeft = maxOf(kart.bulletLeft, 4.5f)
+            KartItem.PHANTOM -> kart.phantomLeft = maxOf(kart.phantomLeft, 5.0f)
+            KartItem.COIN_PACK -> applyCoinPack(kart)
+            KartItem.NONE -> Unit
+            else -> applyOffensiveItem(kart, playerId)
+        }
+    }
+
+    private fun applyCoinPack(kart: Kart) {
+        val cap = if (gameMode == GameMode.COIN_RUNNERS) 99 else 10
+        kart.coins = (kart.coins + 2).coerceAtMost(cap)
+        if (gameMode == GameMode.COIN_RUNNERS) kart.battleScore = kart.coins
+    }
+
+    private fun applyOffensiveItem(
+        kart: Kart,
+        playerId: String,
+    ) {
+        kart.boostLeft = maxOf(kart.boostLeft, 0.35f)
+        if (gameMode != GameMode.BALLOON_BATTLE) return
+        kart.battleScore += 1
+        karts.firstOrNull { it.id != playerId && it.balloons > 0 }?.let { rival ->
+            rival.balloons = (rival.balloons - 1).coerceAtLeast(0)
+        }
+    }
+
+    /** Advance the race or battle by [dtSeconds]. */
     fun tick(dtSeconds: Float) {
         if (!dtSeconds.isFinite()) return
         val dt = dtSeconds.coerceIn(0f, 1f)
         if (dt <= 0f) return
+        if (gameMode.isBattle) {
+            battleTimeLeftS = (battleTimeLeftS - dt).coerceAtLeast(0f)
+        }
         val baseTop = TOP_SPEED * speedClass.speedMultiplier
         val leaderProgress = karts.maxOfOrNull { it.progress } ?: 0f
         for (kart in karts) {
-            if (lapOf(kart) >= laps) continue
+            if (!gameMode.isBattle && lapOf(kart) >= laps) continue
             if (kart.boostLeft > 0f) kart.boostLeft = (kart.boostLeft - dt).coerceAtLeast(0f)
             if (kart.starLeft > 0f) kart.starLeft = (kart.starLeft - dt).coerceAtLeast(0f)
+            if (kart.bulletLeft > 0f) kart.bulletLeft = (kart.bulletLeft - dt).coerceAtLeast(0f)
+            if (kart.phantomLeft > 0f) kart.phantomLeft = (kart.phantomLeft - dt).coerceAtLeast(0f)
+            val coinMult = 1f + 0.01f * kart.coins.coerceAtMost(10)
             val speed =
                 if (kart.ai) {
                     val deficitLaps = (leaderProgress - kart.progress) / TRACK_LENGTH
                     val pace =
-                        (effectiveAiPace(kart.wobble, deficitLaps.coerceAtLeast(0f)) * speedClass.aiPaceMultiplier)
-                            .coerceAtMost(AI_PACE_MAX)
-                    baseTop * pace
+                        (
+                            effectiveAiPace(kart.wobble, deficitLaps.coerceAtLeast(0f)) *
+                                speedClass.aiPaceMultiplier * aiDifficulty.paceMultiplier
+                        ).coerceAtMost(AI_PACE_MAX)
+                    baseTop * pace * coinMult
                 } else {
-                    tickHumanSpeed(kart, baseTop, dt)
+                    tickHumanSpeed(kart, baseTop * coinMult, dt)
                 }
             kart.speed = speed
             kart.progress = (kart.progress + speed * dt).coerceAtLeast(0f)
+            maybeCollectCoin(kart)
             maybeDealItem(kart)
         }
     }
@@ -187,9 +261,10 @@ class PlaceholderRace(
         dt: Float,
     ): Float {
         val control = controls[kart.id] ?: KartControl.NEUTRAL
-        val throttle = finiteClamp(control.throttle, 0f, 1f)
-        val steering = finiteClamp(control.steering, -1f, 1f)
+        val rawThrottle = finiteClamp(control.throttle, 0f, 1f)
         val brake = finiteClamp(control.brake, 0f, 1f)
+        val throttle = if (autoAccelerate && rawThrottle <= 0.01f && brake <= 0.01f) 1f else rawThrottle
+        val steering = finiteClamp(control.steering, -1f, 1f)
         val scrub = 1f - abs(steering) * (if (control.drift) 1f - DRIFT_KEEP else 0.18f)
         updateDrift(kart, control.drift, steering, throttle, dt)
         val mult = activeSpeedMultiplier(kart)
@@ -213,16 +288,17 @@ class PlaceholderRace(
             kart.driftCharge += dt
             kart.driftTier =
                 when {
+                    kart.driftCharge >= DRIFT_TIER3_S -> 3
                     kart.driftCharge >= DRIFT_TIER2_S -> 2
                     kart.driftCharge >= DRIFT_TIER1_S -> 1
                     else -> 0
                 }
             return
         }
-        if (kart.driftTier == 2) {
-            kart.boostLeft = maxOf(kart.boostLeft, SUPER_BOOST_S)
-        } else if (kart.driftTier == 1) {
-            kart.boostLeft = maxOf(kart.boostLeft, MINI_BOOST_S)
+        when (kart.driftTier) {
+            3 -> kart.boostLeft = maxOf(kart.boostLeft, ULTRA_BOOST_S)
+            2 -> kart.boostLeft = maxOf(kart.boostLeft, SUPER_BOOST_S)
+            1 -> kart.boostLeft = maxOf(kart.boostLeft, MINI_BOOST_S)
         }
         kart.driftCharge = 0f
         kart.driftTier = 0
@@ -230,28 +306,61 @@ class PlaceholderRace(
 
     private fun activeSpeedMultiplier(kart: Kart): Float =
         when {
+            kart.bulletLeft > 0f -> 1.65f
             kart.boostLeft > 0f -> 1.35f
             kart.starLeft > 0f -> 1.30f
             else -> 1f
         }
 
+    private fun maybeCollectCoin(kart: Kart) {
+        val bucket = (kart.progress / COIN_INTERVAL).toInt()
+        if (bucket > kart.lastCoinBucket) {
+            kart.lastCoinBucket = bucket
+            val cap = if (gameMode == GameMode.COIN_RUNNERS) 99 else 10
+            kart.coins = (kart.coins + 1).coerceAtMost(cap)
+            if (gameMode == GameMode.COIN_RUNNERS) kart.battleScore = kart.coins
+        }
+    }
+
     private fun maybeDealItem(kart: Kart) {
-        if (kart.ai || kart.heldItem != KartItem.NONE) return
+        if (kart.ai || itemRule == ItemRule.NO_ITEMS || gameMode == GameMode.TIME_TRIALS) return
         val bucket = (kart.progress / ITEM_BOX_INTERVAL).toInt()
         if (bucket > kart.lastBoxBucket) {
             kart.lastBoxBucket = bucket
             val pool =
-                listOf(
-                    KartItem.MUSHROOM,
-                    KartItem.GREEN_SHELL,
-                    KartItem.RED_SHELL,
-                    KartItem.BANANA,
-                    KartItem.STAR,
-                )
-            kart.heldItem = pool[bucket % pool.size]
+                when (itemRule) {
+                    ItemRule.SHELLS_ONLY ->
+                        listOf(KartItem.GREEN_SHELL, KartItem.RED_SHELL, KartItem.TRIPLE_GREEN, KartItem.BLUE_SHELL)
+                    else ->
+                        listOf(
+                            KartItem.MUSHROOM,
+                            KartItem.TRIPLE_MUSHROOM,
+                            KartItem.GREEN_SHELL,
+                            KartItem.RED_SHELL,
+                            KartItem.BLUE_SHELL,
+                            KartItem.BANANA,
+                            KartItem.BOMB,
+                            KartItem.SONIC_HORN,
+                            KartItem.STAR,
+                            KartItem.COIN_PACK,
+                        )
+                }
+            val item = pool[bucket % pool.size]
+            if (kart.heldItem == KartItem.NONE) {
+                kart.heldItem = item
+                kart.itemCharges = initialCharges(item)
+            } else if (kart.secondaryItem == KartItem.NONE) {
+                kart.secondaryItem = item
+            }
         }
     }
 
-    /** Which cup this race counts for, so results can bank progress. */
+    private fun initialCharges(item: KartItem): Int =
+        when (item) {
+            KartItem.NONE -> 0
+            KartItem.TRIPLE_MUSHROOM, KartItem.TRIPLE_GREEN, KartItem.TRIPLE_RED, KartItem.TRIPLE_BANANA -> 3
+            else -> 1
+        }
+
     fun cupIndex(cup: Int): Int = cup.mod(CUPS.size)
 }

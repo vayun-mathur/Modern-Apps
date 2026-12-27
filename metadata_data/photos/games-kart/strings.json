@@ -1,254 +1,917 @@
 {
+  "ai_easy": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [159, 402, 38, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [206, 729, 64, 42], "img_size": [1079, 2339]}
+  ],
+  "ai_hard": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [639, 402, 39, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [849, 729, 66, 42], "img_size": [1079, 2339]}
+  ],
+  "ai_normal": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [389, 402, 58, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [510, 729, 100, 42], "img_size": [1079, 2339]}
+  ],
   "app_name": [
-    {"shot": "translate/1.png", "preview": "90-loading", "box": [486, 47, 107, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "90-loading", "box": [486, 47, 107, 74], "img_size": [1079, 2339]}
+  ],
+  "assist_auto_gas": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [233, 926, 128, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [233, 926, 128, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [174, 525, 73, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [233, 871, 128, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [233, 926, 128, 42], "img_size": [1079, 2339]}
+  ],
+  "assist_smart_steer": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [514, 926, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [514, 926, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [390, 525, 96, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [514, 871, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [514, 926, 163, 42], "img_size": [1079, 2339]}
+  ],
+  "audio_sfx_muted": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [622, 525, 86, 24], "img_size": [1440, 1080]}
+  ],
+  "audio_sfx_on": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [844, 926, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [844, 926, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [844, 871, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [844, 926, 100, 42], "img_size": [1079, 2339]}
   ],
   "back_to_lobby": [
-    {"shot": "translate/4.png", "preview": "93-results", "box": [424, 554, 231, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [424, 745, 231, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [424, 587, 231, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-results-battle", "box": [424, 460, 231, 53], "img_size": [1079, 2339]}
+  ],
+  "battle_timer": [
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [387, 1651, 249, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [329, 1648, 249, 63], "img_size": [1079, 2339]}
+  ],
+  "builder_chassis": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1247, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1247, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 371, 62, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1192, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1247, 107, 42], "img_size": [1079, 2339]}
+  ],
+  "builder_driver": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1055, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1055, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 260, 48, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1000, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1055, 82, 42], "img_size": [1079, 2339]}
+  ],
+  "builder_glider": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1489, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1489, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 511, 48, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1434, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1489, 82, 42], "img_size": [1079, 2339]}
+  ],
+  "builder_tires": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1368, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1368, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 441, 41, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1313, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1368, 69, 42], "img_size": [1079, 2339]}
+  ],
+  "builder_title": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 994, 194, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 994, 194, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 225, 112, 30], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 939, 194, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 994, 194, 53], "img_size": [1079, 2339]}
   ],
   "countdown_announcement": [
-    {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1129, 181, 250], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "91-countdown", "box": [303, 1097, 473, 313], "img_size": [1079, 2339]}
   ],
   "countdown_hint": [
-    {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1326, 181, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "91-countdown", "box": [449, 1294, 181, 53], "img_size": [1079, 2339]}
+  ],
+  "countdown_rocket_tip": [
+    {"shot": "translate/17.png", "preview": "91-countdown", "box": [303, 1368, 473, 42], "img_size": [1079, 2339]}
   ],
   "cup_tracks": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 189, 156, 63], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 189, 156, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 367, 156, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 414, 156, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 108, 90, 36], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 383, 156, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 367, 156, 63], "img_size": [1079, 2339]}
   ],
   "garage_loading": [
-    {"shot": "translate/1.png", "preview": "90-loading", "box": [461, 273, 158, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/16.png", "preview": "90-loading", "box": [461, 273, 158, 53], "img_size": [1079, 2339]}
+  ],
+  "hud_balloons": [
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [42, 1761, 188, 42], "img_size": [1079, 2339]}
   ],
   "hud_boost_active": [
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [932, 1755, 105, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [932, 1805, 105, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_bullet_active": [
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [915, 1814, 122, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_coin_runners": [
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [42, 1761, 120, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_coins": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1749, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [42, 1672, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [42, 1752, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [42, 1752, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [42, 1761, 150, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_drafting": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [537, 1749, 94, 42], "img_size": [1079, 2339]}
   ],
   "hud_drift_charge": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [871, 1702, 166, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [871, 1805, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [871, 1814, 166, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_gliding": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [214, 1749, 83, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_mag_track": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [330, 1749, 174, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_next_item": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [828, 1699, 209, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [789, 1625, 248, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [817, 1705, 220, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [804, 1705, 233, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [749, 1714, 288, 42], "img_size": [1079, 2339]}
   ],
   "hud_star_active": [
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [954, 1755, 83, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [954, 1805, 83, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_ultra_drift": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [939, 1805, 98, 42], "img_size": [1079, 2339]}
   ],
   "item_banana": [
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [903, 1665, 113, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [903, 1683, 113, 42], "img_size": [1079, 2339]}
+  ],
+  "item_blue_shell": [
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [802, 1647, 214, 42], "img_size": [1079, 2339]}
+  ],
+  "item_bomb": [
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [842, 1683, 174, 42], "img_size": [1079, 2339]}
+  ],
+  "item_bullet": [
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [810, 1656, 206, 42], "img_size": [1079, 2339]}
+  ],
+  "item_coin_pack": [
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [864, 1683, 152, 42], "img_size": [1079, 2339]}
+  ],
+  "item_golden_mushroom": [
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [814, 1683, 202, 42], "img_size": [1079, 2339]}
   ],
   "item_green_shell": [
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [842, 1579, 174, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [842, 1567, 174, 42], "img_size": [1079, 2339]}
+  ],
+  "item_lightning": [
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [859, 1683, 157, 42], "img_size": [1079, 2339]}
   ],
   "item_mushroom": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [178, 315, 161, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [855, 1665, 161, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [178, 315, 161, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [147, 606, 146, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [855, 1641, 161, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [147, 606, 146, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [117, 219, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [147, 606, 146, 42], "img_size": [1079, 2339]}
   ],
   "item_none": [
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [896, 1612, 120, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [896, 1683, 120, 42], "img_size": [1079, 2339]}
+  ],
+  "item_phantom": [
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [786, 1683, 230, 42], "img_size": [1079, 2339]}
   ],
   "item_red_shell": [
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [873, 1665, 143, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [873, 1683, 143, 42], "img_size": [1079, 2339]}
+  ],
+  "item_sonic_horn": [
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [849, 1683, 167, 42], "img_size": [1079, 2339]}
   ],
   "item_star": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [855, 315, 62, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [855, 315, 62, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [954, 1665, 62, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [662, 606, 56, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [662, 606, 56, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [954, 1647, 62, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [496, 219, 34, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [662, 606, 56, 42], "img_size": [1079, 2339]}
+  ],
+  "item_triple_banana": [
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [836, 1683, 180, 42], "img_size": [1079, 2339]}
+  ],
+  "item_triple_green": [
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [831, 1683, 185, 42], "img_size": [1079, 2339]}
+  ],
+  "item_triple_mushroom": [
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [833, 1683, 183, 42], "img_size": [1079, 2339]}
+  ],
+  "item_triple_red": [
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [862, 1683, 154, 42], "img_size": [1079, 2339]}
+  ],
+  "items_frantic": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [316, 443, 55, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [421, 800, 95, 42], "img_size": [1079, 2339]}
+  ],
+  "items_none": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [655, 443, 72, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [866, 800, 123, 42], "img_size": [1079, 2339]}
+  ],
+  "items_normal": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [389, 402, 58, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [510, 729, 100, 42], "img_size": [1079, 2339]}
+  ],
+  "items_shells": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [493, 443, 49, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [656, 800, 84, 42], "img_size": [1079, 2339]}
   ],
   "lan_open_lobby": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [259, 635, 562, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [259, 688, 562, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [259, 189, 562, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [259, 236, 562, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [942, 108, 321, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [259, 189, 562, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [259, 189, 562, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_ai_label": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 402, 18, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 729, 30, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_arena_label": [
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 536, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_assists_label": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 926, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 926, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 525, 58, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 871, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 926, 100, 42], "img_size": [1079, 2339]}
   ],
   "lobby_cup_label": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 315, 54, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 315, 54, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 606, 54, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 606, 54, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 219, 31, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 606, 54, 42], "img_size": [1079, 2339]}
   ],
   "lobby_drivers": [
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [511, 635, 191, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [511, 189, 191, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_items_label": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 443, 45, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 800, 77, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_mode_label": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 540, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 540, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 181, 45, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 478, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 540, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_races_label": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 484, 48, 24], "img_size": [1440, 1080]}
   ],
   "lobby_seats": [
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [378, 635, 112, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [378, 189, 112, 42], "img_size": [1079, 2339]}
   ],
   "lobby_speed_label": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 572, 168, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 572, 168, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 857, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 857, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 363, 98, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [42, 660, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 857, 168, 42], "img_size": [1079, 2339]}
   ],
   "lobby_track_label": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 372, 995, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 372, 995, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 664, 995, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 664, 995, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 252, 739, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 664, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_tt_best": [
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 482, 191, 42], "img_size": [1079, 2339]}
   ],
   "minimap_desc": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [827, 200, 199, 88], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [827, 200, 199, 88], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [859, 409, 167, 73], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [880, 1873, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [859, 433, 167, 73], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [880, 1873, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [880, 1873, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [880, 1873, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [673, 119, 96, 42], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [859, 378, 167, 73], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [859, 409, 167, 73], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [880, 1877, 146, 146], "img_size": [1079, 2339]}
+  ],
+  "mode_balloon_battle": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [715, 540, 104, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [715, 540, 104, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [540, 181, 60, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [715, 478, 104, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [715, 540, 104, 42], "img_size": [1079, 2339]}
+  ],
+  "mode_coin_runners": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [912, 540, 78, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [912, 540, 78, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [687, 181, 44, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [912, 478, 78, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [912, 540, 78, 42], "img_size": [1079, 2339]}
+  ],
+  "mode_grand_prix": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [143, 540, 144, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [143, 540, 144, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [111, 181, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [143, 478, 144, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [143, 540, 144, 42], "img_size": [1079, 2339]}
+  ],
+  "mode_time_trials": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [507, 540, 151, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [507, 540, 151, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [386, 181, 90, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [507, 478, 151, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [507, 540, 151, 42], "img_size": [1079, 2339]}
+  ],
+  "mode_vs_race": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [342, 540, 114, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [342, 540, 114, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [259, 181, 66, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [342, 478, 114, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [342, 540, 114, 42], "img_size": [1079, 2339]}
+  ],
+  "next_race": [
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [456, 598, 168, 53], "img_size": [1079, 2339]}
   ],
   "place_1st": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [63, 1654, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [63, 1601, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [63, 1654, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [63, 1672, 63, 63], "img_size": [1079, 2339]}
   ],
   "place_2nd": [
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [63, 1568, 74, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [63, 1580, 74, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [63, 1669, 74, 63], "img_size": [1079, 2339]}
   ],
   "place_3rd": [
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [63, 1654, 65, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [63, 1660, 65, 63], "img_size": [1079, 2339]}
   ],
   "place_nth": [
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [63, 1654, 64, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [63, 1660, 64, 63], "img_size": [1079, 2339]}
   ],
   "race_best_lap": [
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [560, 1760, 255, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [412, 412, 255, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [796, 1761, 241, 42], "img_size": [1079, 2339]}
   ],
   "race_lap": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [394, 1633, 193, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [415, 1580, 193, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [393, 1547, 193, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [404, 1633, 193, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [419, 1633, 193, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [444, 1633, 193, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [391, 1633, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [374, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [382, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [403, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [398, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [385, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [391, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [396, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [360, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [377, 1559, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [387, 1639, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [368, 1639, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [418, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [388, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [383, 1651, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [399, 1651, 193, 63], "img_size": [1079, 2339]}
   ],
   "race_last_lap": [
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [264, 1760, 254, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [547, 1761, 238, 42], "img_size": [1079, 2339]}
   ],
   "race_place": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1850, 329, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/4.png", "preview": "93-results", "box": [487, 284, 105, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1857, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [42, 1857, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [42, 1857, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [42, 1857, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [42, 1907, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [42, 348, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [42, 465, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-results-battle", "box": [42, 274, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [42, 1884, 353, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [42, 1884, 353, 42], "img_size": [1079, 2339]}
   ],
   "race_speed_kmh": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1696, 156, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1799, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [42, 1799, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [42, 1799, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [42, 1799, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [42, 1808, 156, 53], "img_size": [1079, 2339]}
   ],
   "race_timer": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [409, 1696, 163, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [430, 1643, 163, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [408, 1610, 163, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [419, 1696, 163, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [434, 1696, 163, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [459, 1696, 163, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [406, 1696, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [389, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [397, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [418, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [413, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [400, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [406, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [411, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [375, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [392, 1622, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [402, 1702, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [383, 1702, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [433, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [403, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [398, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [414, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [430, 1714, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [372, 1711, 163, 42], "img_size": [1079, 2339]}
   ],
   "race_wrong_way": [
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [430, 1674, 219, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [430, 1730, 219, 53], "img_size": [1079, 2339]}
   ],
   "races_won": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 257, 168, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 257, 186, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 435, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 482, 186, 42], "img_size": [1079, 2339]}
+  ],
+  "results_battle_score": [
+    {"shot": "translate/23.png", "preview": "97-results-battle", "box": [928, 280, 109, 42], "img_size": [1079, 2339]}
+  ],
+  "results_new_record": [
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [401, 274, 278, 63], "img_size": [1079, 2339]}
+  ],
+  "results_points_row": [
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [857, 354, 180, 42], "img_size": [1079, 2339]}
   ],
   "results_title": [
-    {"shot": "translate/4.png", "preview": "93-results", "box": [345, 189, 389, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [345, 189, 389, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [345, 189, 389, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "97-results-battle", "box": [345, 189, 389, 74], "img_size": [1079, 2339]}
+  ],
+  "results_total_time": [
+    {"shot": "translate/22.png", "preview": "96-results-tt-battle", "box": [421, 348, 237, 53], "img_size": [1079, 2339]}
+  ],
+  "series_race_counter": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [914, 1749, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [914, 1672, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [914, 1752, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [914, 1752, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [914, 1761, 123, 42], "img_size": [1079, 2339]}
   ],
   "speed_cc": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [317, 572, 73, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [317, 572, 73, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [265, 857, 67, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [265, 857, 67, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [183, 363, 38, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [265, 660, 67, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [265, 857, 67, 42], "img_size": [1079, 2339]}
+  ],
+  "speed_mirror": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [753, 857, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [753, 857, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [561, 363, 50, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [753, 660, 85, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [753, 857, 85, 42], "img_size": [1079, 2339]}
   ],
   "start_race": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [454, 725, 172, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [454, 778, 172, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [454, 273, 172, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [454, 320, 172, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [1053, 156, 99, 30], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [454, 273, 172, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [454, 273, 172, 53], "img_size": [1079, 2339]}
+  ],
+  "stat_accel": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1662, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1662, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 611, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1607, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1662, 147, 42], "img_size": [1079, 2339]}
+  ],
+  "stat_handling": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1756, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1756, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 665, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1701, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1756, 147, 42], "img_size": [1079, 2339]}
+  ],
+  "stat_speed": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1615, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1615, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 584, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1560, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1615, 147, 42], "img_size": [1079, 2339]}
+  ],
+  "stat_traction": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1803, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1803, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 692, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1748, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1803, 147, 42], "img_size": [1079, 2339]}
+  ],
+  "stat_weight": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1709, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1709, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 638, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1654, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1709, 147, 42], "img_size": [1079, 2339]}
   ],
   "touch_brake": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_brake_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_item": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
+  ],
+  "touch_item_back": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [659, 2092, 82, 53], "img_size": [1079, 2339]}
+  ],
+  "touch_item_back_desc": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [637, 2055, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_item_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_left": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [73, 2229, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_left_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [42, 2192, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "touch_rear_view": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [67, 2092, 76, 53], "img_size": [1079, 2339]}
+  ],
+  "touch_rear_view_desc": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [42, 2055, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_right": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [200, 2229, 87, 53], "img_size": [1079, 2339]}
   ],
   "touch_right_desc": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "72-item-golden", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "73-item-triple-green", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "74-item-red-shell", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "75-item-triple-red", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "76-item-triple-banana", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "77-item-sonic-horn", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "78-item-lightning", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "79-item-phantom", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "80-item-boost-warn", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "81-item-star", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "82-item-blue", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "83-item-banana", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "84-item-bomb", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "85-item-triple-turbo", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "86-item-coin-pack", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "98-racing-battle-balloon", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [179, 2192, 129, 126], "img_size": [1079, 2339]}
+  ],
+  "trophy_bronze": [
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [42, 435, 96, 42], "img_size": [1079, 2339]}
+  ],
+  "trophy_gold": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 482, 150, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "95-results-gp", "box": [431, 274, 217, 63], "img_size": [1079, 2339]}
+  ],
+  "trophy_silver": [
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [36, 147, 46, 24], "img_size": [1440, 1080]}
   ]
 }

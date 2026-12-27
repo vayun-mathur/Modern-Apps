@@ -1,12 +1,10 @@
-//! Star Cup spline circuit blueprints (tracks 8..=11), split out of
-//! `track_catalog.rs` so every Rust file stays well under 500 lines.
+//! Star Cup spline circuit blueprints (tracks 8..=11).
 
 use crate::track::{PropKind, TrackTheme};
 use crate::track_catalog::CircuitSpec;
 
 /// The four Star Cup circuits (ids 8..=11).
 pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
-    // 8: Magma Ridge (Star Cup 1) — volcanic obsidian road, steep ridge & lava glow
     CircuitSpec {
         id: 8,
         name: "Magma Ridge",
@@ -23,6 +21,7 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             prop_kind: PropKind::Volcano,
             prop_primary: [0.28, 0.18, 0.18],
             prop_secondary: [1.00, 0.46, 0.10],
+            rainbow_road: false,
         },
         points: &[
             [95.0, 0.0, -95.0],
@@ -45,8 +44,10 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             (0.91, 0.0, 15.0),
         ],
         box_rows: &[0.18, 0.40, 0.65, 0.86],
+        ramps: &[(0.24, 0.0, 11.0, false), (0.68, 0.0, 13.0, true)],
+        mag_zones: &[(0.28, 0.48, 0.24)],
+        hazards: &[(0.48, 0.0, 4.5, 2.0), (0.82, 0.0, 4.5, 1.9)],
     },
-    // 9: Neon Speedway (Star Cup 2) — midnight speedway with glowing cyan/magenta curbs
     CircuitSpec {
         id: 9,
         name: "Neon Speedway",
@@ -63,6 +64,7 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             prop_kind: PropKind::NeonPylon,
             prop_primary: [0.12, 0.92, 0.96],
             prop_secondary: [0.96, 0.22, 0.76],
+            rainbow_road: false,
         },
         points: &[
             [115.0, 0.0, -88.0],
@@ -84,8 +86,10 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             (0.90, 0.0, 16.0),
         ],
         box_rows: &[0.18, 0.42, 0.66, 0.86],
+        ramps: &[(0.36, 0.0, 12.0, true), (0.78, 0.0, 10.0, false)],
+        mag_zones: &[(0.18, 0.34, 0.22), (0.56, 0.74, -0.22)],
+        hazards: &[(0.46, 0.0, 5.0, 2.1)],
     },
-    // 10: Cloud Citadel (Star Cup 3) — sweeping high-altitude marble skyway
     CircuitSpec {
         id: 10,
         name: "Cloud Citadel",
@@ -102,6 +106,7 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             prop_kind: PropKind::Crystal,
             prop_primary: [0.98, 0.82, 0.30],
             prop_secondary: [0.46, 0.82, 0.98],
+            rainbow_road: false,
         },
         points: &[
             [98.0, 0.0, -96.0],
@@ -124,8 +129,10 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             (0.92, 0.0, 15.0),
         ],
         box_rows: &[0.20, 0.44, 0.68, 0.88],
+        ramps: &[(0.26, 0.0, 13.0, true), (0.64, 0.0, 13.0, true)],
+        mag_zones: &[(0.40, 0.58, 0.24)],
+        hazards: &[(0.52, 0.0, 4.5, 1.8)],
     },
-    // 11: Starlight Grand Prix (Star Cup 4) — flagship cosmos technical circuit
     CircuitSpec {
         id: 11,
         name: "Starlight Grand Prix",
@@ -142,6 +149,7 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             prop_kind: PropKind::Crystal,
             prop_primary: [0.98, 0.84, 0.28],
             prop_secondary: [0.64, 0.38, 0.98],
+            rainbow_road: false,
         },
         points: &[
             [105.0, 0.0, -98.0],
@@ -166,5 +174,8 @@ pub(crate) const STAR_CIRCUITS: [CircuitSpec; 4] = [
             (0.93, 0.0, 15.0),
         ],
         box_rows: &[0.16, 0.36, 0.56, 0.74, 0.90],
+        ramps: &[(0.20, 0.0, 11.0, false), (0.50, 0.0, 13.0, true), (0.84, 0.0, 11.0, false)],
+        mag_zones: &[(0.28, 0.46, 0.24), (0.66, 0.80, -0.24)],
+        hazards: &[(0.38, 0.0, 4.5, 2.0), (0.72, 0.0, 4.5, 2.2)],
     },
 ];

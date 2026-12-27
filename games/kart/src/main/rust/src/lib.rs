@@ -1,23 +1,37 @@
-//! kart_engine: Sunset Oval racer — track, physics, items, AI, Vulkan.
-//!
-//! The JNI surface mirrors the Kotlin `KartNative` object exactly: FQNs are
-//! frozen (`com.vayunmathur.games.kart.util.KartNative`), so the package
-//! exception marker on the Kotlin file covers this seam too. jni 0.22 API:
-//! native methods receive `EnvUnowned` and adapt via `with_env`.
+//! kart_engine: Full MK8D-parity 3D kart racer engine — 16 circuits + 2 Battle
+//! Arenas, 5 speed classes, 8-racer grid, 3-tier drift, ramps/gliders/mag-track,
+//! 18 items, Time Trials ghost, Vulkan + GLES renderers.
 
+pub mod build_parts;
 pub mod engine;
+mod engine_io;
+pub mod ghost;
 pub mod gles;
 pub mod items;
+pub mod items_ai;
+pub mod items_sim;
 pub mod mesh;
+pub mod mesh_items;
+pub mod mesh_kart;
 pub mod mesh_props;
+pub mod mesh_track_features;
 pub mod physics;
+pub mod physics_pack;
 pub mod race;
+pub mod race_config;
+mod race_items;
+mod race_render;
+mod race_setup;
 pub mod renderer;
 pub mod track;
 pub mod track_catalog;
+mod track_catalog_crown;
+mod track_catalog_early;
 mod track_catalog_star;
+mod track_math;
 pub mod vulkan;
 
+use build_parts::{AiDifficulty, GameMode, ItemRule, KartBuild, RaceConfig};
 use jni::objects::{JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring};
 use jni::{Env, EnvUnowned};
@@ -30,14 +44,14 @@ fn get_string(env: &Env, s: &JString) -> Option<String> {
     s.try_to_string(env).ok()
 }
 
-/// Parse the comma-separated human seat ids from the JNI start-race call:
-/// trims whitespace and drops empty entries (trailing commas, blank csv).
 fn parse_player_ids(csv: &str) -> Vec<String> {
     csv.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
 #[cfg(test)]
 mod lib_tests;
+#[cfg(test)]
+mod mk8d_parity_tests;
 
 /// Adopt the engine state (idempotent; called once from `KartNative` init).
 #[no_mangle]
@@ -50,15 +64,51 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeIni
     true
 }
 
-jni_direct! { /// Select the track id (`0..11`) and speed class (`0=50cc, 1=100cc, 2=150cc`) for the next race.
+jni_direct! { /// Select track id and speed class for the next race.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeConfigureRace; (_class: JClass<'l>, track_id: jint, speed_class: jint) {
     engine::ensure_engine();
     let tid = track_id.max(0) as usize;
     engine::configure_race(tid, physics::SpeedClass::from_id(speed_class));
 } }
 
-/// Start (or restart) a race. `player_ids_csv` is the comma-separated human
-/// seat ids in grid order; AI fills the rest of the grid.
+/// Configure full MK8D race options (course, speed class, mode, AI, items, assists, kart build).
+#[no_mangle]
+#[allow(clippy::too_many_arguments)]
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeConfigureRaceEx<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    track_id: jint,
+    speed_class: jint,
+    mode: jint,
+    ai_difficulty: jint,
+    item_rule: jint,
+    auto_accel: jboolean,
+    smart_steer: jboolean,
+    driver_id: jint,
+    chassis_id: jint,
+    tire_id: jint,
+    glider_id: jint,
+) {
+    let _ = &mut env;
+    engine::ensure_engine();
+    engine::configure_race_ex(RaceConfig {
+        track_id: track_id.max(0) as usize,
+        speed_class: physics::SpeedClass::from_id(speed_class),
+        mode: GameMode::from_id(mode),
+        ai_difficulty: AiDifficulty::from_id(ai_difficulty),
+        item_rule: ItemRule::from_id(item_rule),
+        auto_accel: auto_accel != jni::sys::JNI_FALSE,
+        smart_steer: smart_steer != jni::sys::JNI_FALSE,
+        player_build: KartBuild {
+            driver_id: driver_id.max(0) as u8,
+            chassis_id: chassis_id.max(0) as u8,
+            tire_id: tire_id.max(0) as u8,
+            glider_id: glider_id.max(0) as u8,
+        },
+    });
+}
+
+/// Start (or restart) a race with comma-separated human seat ids.
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeStartRace<'l>(
     mut env: EnvUnowned<'l>,
@@ -77,29 +127,73 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSta
     engine::start_race(ids);
 }
 
-jni_direct! { /// One player's drive sample for this tick (throttle/steering/brake
-/// normalized; drift and item arrive via their own setters and merge).
+jni_direct! { /// One player's drive sample for this tick.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDriveInput; (_class: JClass<'l>, player: jint, throttle: jfloat, steering: jfloat, brake: jfloat) {
     if player >= 0 {
         engine::on_drive_input(player as usize, throttle, steering, brake);
     }
 } }
 
-jni_direct! { /// Drift shoulder held (sticky until the tick consumes the frame).
+jni_direct! { /// Drift shoulder held.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeSetDrift; (_class: JClass<'l>, player: jint, held: jboolean) {
     if player >= 0 {
         engine::set_drift(player as usize, held != jni::sys::JNI_FALSE);
     }
 } }
 
-jni_direct! { /// Fire the held item (edge-triggered).
+jni_direct! { /// Fire the held item forward.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeUseItem; (_class: JClass<'l>, player: jint) {
     if player >= 0 {
         engine::use_item(player as usize);
     }
 } }
 
-jni_fn! { /// Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`.
+jni_direct! { /// Extra MK8D inputs: back-throw, trail hold, look-back camera, mid-air trick.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeSetExtraInput; (_class: JClass<'l>, player: jint, item_back: jboolean, item_hold: jboolean, look_back: jboolean, trick: jboolean) {
+    if player >= 0 {
+        engine::set_extra_input(
+            player as usize,
+            item_back != jni::sys::JNI_FALSE,
+            item_hold != jni::sys::JNI_FALSE,
+            look_back != jni::sys::JNI_FALSE,
+            trick != jni::sys::JNI_FALSE,
+        );
+    }
+} }
+
+jni_direct! { /// Apply Rocket Start result (`1 = perfect`, `2 = stall`, `0 = normal`).
+Java_com_vayunmathur_games_kart_util_KartNative_nativeTriggerRocketStart; (_class: JClass<'l>, player: jint, tier: jint) {
+    if player >= 0 {
+        engine::trigger_rocket_start(player as usize, tier);
+    }
+} }
+
+/// Load serialized Time Trials personal-best ghost keyframes.
+#[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeLoadGhost<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    ghost_data: JString<'l>,
+) {
+    engine::ensure_engine();
+    let data: String = env
+        .with_env(|env| -> jni::errors::Result<String> {
+            Ok(get_string(env, &ghost_data).unwrap_or_default())
+        })
+        .resolve::<jni::errors::LogErrorAndDefault>();
+    engine::load_ghost(&data);
+}
+
+jni_fn! { /// Export recorded Time Trials ghost keyframes from the current/last race.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeGetGhostData -> jstring; (_class: JClass<'l>) |env| {
+        let null = std::ptr::null_mut();
+        match env.new_string(engine::export_ghost()) {
+            Ok(s) => Ok(s.into_raw()),
+            Err(_) => Ok(null),
+        }
+    } }
+
+jni_fn! { /// Snapshot for HUD/standings + minimap + SFX events.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson -> jstring; (_class: JClass<'l>) |env| {
         let null = std::ptr::null_mut();
         match env.new_string(engine::standings_json()) {
@@ -108,8 +202,7 @@ Java_com_vayunmathur_games_kart_util_KartNative_nativeGetStandingsJson -> jstrin
         }
     } }
 
-/// Surface ready: adopt the window, build the renderer, start the 60 Hz
-/// render thread. A second call (rotation) rebuilds against the new surface.
+/// Surface ready: adopt the window, build the renderer, start the 60 Hz render thread.
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceCreated<'l>(
     env: EnvUnowned<'l>,
@@ -125,8 +218,6 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
         if window.is_null() {
             return;
         }
-        // ANativeWindow_fromSurface already acquires one reference; ownership
-        // transfers to create_renderer on success and is released here on failure.
         if !unsafe { engine::create_renderer(window, 1280, 720) } {
             unsafe { vulkan::context::ANativeWindow_release(window) };
             return;
@@ -157,17 +248,17 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
     }
 }
 
-jni_direct! { /// Surface resized: recreate the swapchain at the new size.
+jni_direct! { /// Surface resized.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceChanged; (_class: JClass<'l>, width: jint, height: jint) {
     engine::resize_renderer(width, height);
 } }
 
-jni_direct! { /// Surface gone: destroy the renderer, stop the thread. The race survives.
+jni_direct! { /// Surface gone.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeSurfaceDestroyed; (_class: JClass<'l>) {
     engine::destroy_renderer();
 } }
 
-jni_direct! { /// Activity gone: destroy everything.
+jni_direct! { /// Activity gone.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeOnDestroy; (_class: JClass<'l>) {
     engine::destroy_engine();
 } }

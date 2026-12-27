@@ -1,14 +1,23 @@
 //! Track + kart + item meshes: flat-shaded vertex-color triangles, no textures.
 //!
 //! Static circuit geometry (`build_track_mesh_for`) is swept in 3D along any
-//! [`Track`] centerline: elevated asphalt with alternating speed strips, dashed
-//! centerline markings, rumble curbs, outer guardrails, themed terrain skirts,
-//! glowing boost pads, overhead start/finish gantry, and trackside props.
-//! Dynamic geometry (detailed karts with spoiler/helmet/sparks/boost flames,
-//! spinning item boxes, green/red shells, and banana peels) uploads every frame.
+//! [`Track`] centerline (or builds open 3D Battle Arenas for arena courses),
+//! including Jump Ramps, Glider Pads, Mag-Track glowing rails, Prism Rainbow
+//! road strips, boost pads, start/finish gantry, and trackside props.
 
+use crate::items::ShellKind;
 use crate::mesh_props;
+use crate::mesh_track_features::{
+    build_arena_mesh, build_mag_zones_mesh, build_ramps_mesh, rainbow_road_color,
+};
 use crate::track::{self, Track};
+
+pub use crate::mesh_items::{
+    build_banana_mesh, build_blast_ring_mesh, build_bomb_mesh, build_coin_mesh,
+    build_item_box_mesh, build_moving_hazard_mesh, build_shell_kind_mesh, BLUE_SHELL_COLOR,
+    COIN_COLOR,
+};
+pub use crate::mesh_kart::{build_kart_mesh, KartMeshSpec};
 
 /// One vertex: position + flat color. Matches `kart.vert` locations 0/1.
 #[derive(Clone, Copy, Debug, Default)]
@@ -107,11 +116,14 @@ pub fn build_track_mesh() -> Vec<KartVertex> {
     build_track_mesh_for(&t)
 }
 
-/// Build the full 3D static mesh for any [`Track`]: asphalt, start checker,
-/// dashed centerline, rumble curbs, outer guardrails, terrain skirts, boost
-/// pads, start/finish gantry arch, and trackside scenery props.
+/// Build the full 3D static mesh for any circuit or Battle Arena.
 pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
     let mut out = Vec::new();
+    if track.is_arena {
+        build_arena_mesh(&mut out, track);
+        return out;
+    }
+
     let steps = (track.length / MESH_STEP).ceil() as usize;
     let hw = track.half_width;
     let curb_w = 1.0;
@@ -123,7 +135,6 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         let p0 = track.point_at(s0);
         let p1 = track.point_at(s1);
 
-        // Asphalt quad (checkerboard at the start/finish line, alternating subtle tone elsewhere).
         if s0 < MESH_STEP * 2.0 {
             let cols = 6usize;
             for c in 0..cols {
@@ -140,7 +151,13 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                 );
             }
         } else {
-            let road_col = if i % 2 == 0 { theme.asphalt } else { theme.asphalt_alt };
+            let road_col = if theme.rainbow_road {
+                rainbow_road_color(i)
+            } else if i % 2 == 0 {
+                theme.asphalt
+            } else {
+                theme.asphalt_alt
+            };
             quad(
                 &mut out,
                 [p0.x - p0.nx * hw, p0.y, p0.z - p0.nz * hw],
@@ -149,7 +166,6 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                 [p1.x + p1.nx * hw, p1.y, p1.z + p1.nz * hw],
                 road_col,
             );
-            // Dashed center lane stripe every other quad.
             if i % 3 == 0 {
                 let sw = 0.28;
                 quad(
@@ -163,7 +179,6 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             }
         }
 
-        // Rumble curbs (flat alternating red/white strips along asphalt edges).
         let curb_col = if i % 2 == 0 { theme.curb_a } else { theme.curb_b };
         for side in [-1.0f32, 1.0] {
             let c0 = hw;
@@ -178,7 +193,6 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             );
         }
 
-        // Terrain skirts: 2 bands per side, checkerboarded for strong speed sense.
         for side in [-1.0f32, 1.0] {
             for band in 0..2 {
                 let g0 = hw + curb_w + band as f32 * GRASS_EXTENT / 2.0;
@@ -200,18 +214,22 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             }
         }
 
-        // Outer safety guardrails beyond the off-road shoulder.
         let wall_lat = hw + track::OUTER_WALL_MARGIN + 0.6;
         for side in [-1.0f32, 1.0] {
             let e0 = [p0.x + p0.nx * side * wall_lat, p0.y, p0.z + p0.nz * side * wall_lat];
             let e1 = [p1.x + p1.nx * side * wall_lat, p1.y, p1.z + p1.nz * side * wall_lat];
-            let f0 = [e0[0], p0.y + WALL_HEIGHT, e0[2]];
-            let f1 = [e1[0], p1.y + WALL_HEIGHT, e1[2]];
-            quad(&mut out, e0, e1, f0, f1, curb_col);
+            quad(
+                &mut out,
+                e0,
+                e1,
+                [e0[0], p0.y + WALL_HEIGHT, e0[2]],
+                [e1[0], p1.y + WALL_HEIGHT, e1[2]],
+                curb_col,
+            );
         }
     }
 
-    // Glowing chevron boost pads embedded on the track.
+    // Glowing chevron boost pads.
     for pad in &track.boost_pads {
         let stripes = 4usize;
         let seg_len = pad.length / stripes as f32;
@@ -222,8 +240,7 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             let pa = track.point_at(sa);
             let pb = track.point_at(sb);
             let col = if k % 2 == 0 { BOOST_PAD_A } else { BOOST_PAD_B };
-            let l0 = pad.lane - hw_pad;
-            let l1 = pad.lane + hw_pad;
+            let (l0, l1) = (pad.lane - hw_pad, pad.lane + hw_pad);
             quad(
                 &mut out,
                 [pa.x + pa.nx * l0, pa.y + 0.04, pa.z + pa.nz * l0],
@@ -235,257 +252,40 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         }
     }
 
+    build_ramps_mesh(&mut out, track);
+    build_mag_zones_mesh(&mut out, track);
     mesh_props::build_start_gantry(&mut out, track);
     mesh_props::build_scenery_props(&mut out, track);
     out
 }
 
-/// Placement, identity, and animation state for one kart in [`build_kart_mesh`].
-#[derive(Clone, Copy, Debug)]
-pub struct KartMeshSpec {
-    /// World X of the kart centre.
-    pub x: f32,
-    /// World Y elevation of the track underneath.
-    pub y: f32,
-    /// World Z of the kart centre.
-    pub z: f32,
-    /// Heading in radians.
-    pub yaw: f32,
-    /// Seat index (selects body colour).
-    pub seat: usize,
-    /// AI karts use a slightly darkened body colour.
-    pub ai: bool,
-    /// Extra rotation in radians (spin-out animation).
-    pub spin: f32,
-    /// Active speed boost (stretch + exhaust flames).
-    pub boost: bool,
-    /// Active drift mini-turbo tier (0 = none, 1 = blue sparks, 2 = orange sparks).
-    pub drift_tier: u8,
-    /// Active Invincibility Star (rainbow cycling glow).
-    pub star: bool,
-    /// Visual front-wheel steering angle `-1..1`.
-    pub steer: f32,
-    /// Frame tick counter for animated sparks/flames/star shimmer.
-    pub ticks: u64,
-}
-
-/// Build one detailed 3D kart mesh from `spec` into `out`.
-pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
-    let KartMeshSpec { x, y, z, yaw, seat, ai, spin, boost, drift_tier, star, steer, ticks } = spec;
-    let mut color =
-        if star { star_rainbow_color(ticks) } else { KART_COLORS[seat % KART_COLORS.len()] };
-    if ai && !star {
-        color = darken(color, AI_DARKEN);
-    }
-    let yaw = yaw + spin;
-    let (fx, fz) = (yaw.sin(), -yaw.cos());
-    let (rx, rz) = (-fz, fx);
-    let put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
-        [x + rx * lx + fx * lz, y + ly, z + rz * lx + fz * lz]
-    };
-    let stretch = if boost || star { 1.10 } else { 1.0 };
-
-    // Main chassis body.
-    emit_oriented_box(out, &put, [0.0, 0.30, -0.05], [1.62, 0.50, 2.30 * stretch], color);
-    // Tapered front nose bumper.
-    emit_oriented_box(
-        out,
-        &put,
-        [0.0, 0.28, 1.32 * stretch],
-        [1.10, 0.34, 0.65],
-        darken(color, 0.92),
-    );
-    // Rear spoiler wing & twin uprights.
-    let wing_col = if star { [1.0, 0.96, 0.35] } else { [0.94, 0.94, 0.96] };
-    emit_oriented_box(out, &put, [0.0, 1.08, -1.10 * stretch], [1.68, 0.14, 0.42], wing_col);
-    emit_oriented_box(
-        out,
-        &put,
-        [-0.55, 0.78, -1.05 * stretch],
-        [0.16, 0.32, 0.24],
-        [0.16, 0.16, 0.18],
-    );
-    emit_oriented_box(
-        out,
-        &put,
-        [0.55, 0.78, -1.05 * stretch],
-        [0.16, 0.32, 0.24],
-        [0.16, 0.16, 0.18],
-    );
-
-    // Driver torso + helmet.
-    let suit = darken(color, 0.58);
-    emit_oriented_box(out, &put, [0.0, 0.80, -0.15], [0.76, 0.52, 0.68], suit);
-    let helmet = if ai { [0.90, 0.90, 0.92] } else { [0.98, 0.96, 0.92] };
-    emit_oriented_box(out, &put, [0.0, 1.30, -0.10], [0.58, 0.48, 0.58], helmet);
-    // Visor across the front of the helmet.
-    emit_oriented_box(out, &put, [0.0, 1.44, 0.18], [0.46, 0.18, 0.10], [0.10, 0.16, 0.28]);
-
-    // Four wheels (front wheels slightly narrower + offset laterally with visual steering).
-    let wheel = [0.10, 0.10, 0.11];
-    let steer_shift = steer.clamp(-1.0, 1.0) * 0.10;
-    for &(wx, wz, is_front) in
-        &[(-0.88, -0.82, false), (0.88, -0.82, false), (-0.84, 0.88, true), (0.84, 0.88, true)]
-    {
-        let sx = if is_front { 0.38 } else { 0.48 };
-        let sy = if is_front { 0.48 } else { 0.56 };
-        let c = put(wx + if is_front { steer_shift } else { 0.0 }, 0.0, wz * stretch);
-        box_at(out, c, [sx, sy, 0.48], wheel);
-    }
-
-    // Twin boost exhaust flames behind rear pipes when boosting or Star active.
-    if boost || star {
-        let flicker = 0.75 + 0.35 * ((ticks as f32 * 0.9).sin().abs());
-        let flame = if star { [1.0, 0.95, 0.35] } else { [1.0, 0.54, 0.10] };
-        for ex in [-0.36f32, 0.36] {
-            let c = put(ex, 0.36, -1.45 * stretch);
-            box_at(out, c, [0.28, 0.28, 0.65 * flicker], flame);
-        }
-    }
-
-    // Drift mini-turbo spark plumes behind the rear wheels.
-    if drift_tier > 0 {
-        let spark_col = if drift_tier >= 2 { [1.0, 0.56, 0.08] } else { [0.16, 0.82, 1.0] };
-        let pulse = 0.22 + 0.16 * ((ticks as f32 * 0.7).sin().abs());
-        for sx in [-0.90f32, 0.90] {
-            let c = put(sx, 0.12, -1.25 * stretch);
-            box_at(out, c, [pulse, pulse, pulse * 1.4], spark_col);
-        }
-    }
-}
-
-/// Emit an oriented box in kart-local coordinates using closure `put(lx, ly, lz)`.
-fn emit_oriented_box<F>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    center: [f32; 3],
-    size: [f32; 3],
-    color: [f32; 3],
-) where
-    F: Fn(f32, f32, f32) -> [f32; 3],
-{
-    let (cx, cy, cz) = (center[0], center[1], center[2]);
-    let (hx, sy, hz) = (size[0] * 0.5, size[1], size[2] * 0.5);
-    let b0 = put(cx - hx, cy, cz - hz);
-    let b1 = put(cx + hx, cy, cz - hz);
-    let b2 = put(cx - hx, cy, cz + hz);
-    let b3 = put(cx + hx, cy, cz + hz);
-    let t0 = put(cx - hx, cy + sy, cz - hz);
-    let t1 = put(cx + hx, cy + sy, cz - hz);
-    let t2 = put(cx - hx, cy + sy, cz + hz);
-    let t3 = put(cx + hx, cy + sy, cz + hz);
-    quad(out, t0, t1, t2, t3, color);
-    quad(out, b2, b3, t2, t3, darken(color, 0.90));
-    quad(out, b1, b0, t1, t0, darken(color, 0.85));
-    quad(out, b0, b2, t0, t2, darken(color, 0.76));
-    quad(out, b3, b1, t3, t1, darken(color, 0.76));
-}
-
-fn star_rainbow_color(ticks: u64) -> [f32; 3] {
-    let t = ticks as f32 * 0.25;
-    [0.55 + 0.45 * t.sin(), 0.55 + 0.45 * (t + 2.094).sin(), 0.55 + 0.45 * (t + 4.188).sin()]
-}
-
-/// Build one spinning floating item box at `(x, y, z)`.
+/// Compatibility wrapper for `build_item_box_mesh` (single box at `y = 0`).
 pub fn build_box_mesh_3d(out: &mut Vec<KartVertex>, x: f32, y: f32, z: f32, ticks: u64) {
-    let bob = y + 0.9 + 0.25 * ((ticks as f32 / 24.0).sin());
-    box_at(out, [x, bob, z], [1.25, 1.25, 1.25], BOX_COLOR);
-    box_at(out, [x, bob + 0.22, z], [0.72, 0.80, 1.38], [1.0, 0.88, 0.22]);
+    build_item_box_mesh(out, x, y, z, false, ticks);
 }
 
 /// Compatibility wrapper for `build_box_mesh_3d` at `y = 0`.
 pub fn build_box_mesh(out: &mut Vec<KartVertex>, x: f32, z: f32, ticks: u64) {
-    build_box_mesh_3d(out, x, 0.0, z, ticks);
+    build_item_box_mesh(out, x, 0.0, z, false, ticks);
 }
 
-/// Build one domed shell projectile (green or red homing) at `(x, y, z)`.
+/// Compatibility wrapper for `build_shell_kind_mesh`.
 pub fn build_shell_mesh_3d(
     out: &mut Vec<KartVertex>,
     x: f32,
     y: f32,
     z: f32,
     homing: bool,
-    _ticks: u64,
+    ticks: u64,
 ) {
-    let col = if homing { RED_SHELL_COLOR } else { SHELL_COLOR };
-    // White lower rim + colored upper dome.
-    box_at(out, [x, y + 0.18, z], [1.05, 0.24, 1.05], [0.95, 0.95, 0.92]);
-    box_at(out, [x, y + 0.42, z], [0.85, 0.52, 0.85], col);
+    let kind = if homing { ShellKind::Red } else { ShellKind::Green };
+    build_shell_kind_mesh(out, x, y, z, kind, ticks);
 }
 
 /// Compatibility wrapper for `build_shell_mesh_3d` (green shell at `y = 0`).
 pub fn build_shell_mesh(out: &mut Vec<KartVertex>, x: f32, z: f32, ticks: u64) {
-    build_shell_mesh_3d(out, x, 0.0, z, false, ticks);
-}
-
-/// Build one banana peel hazard sitting on the road at `(x, y, z)`.
-pub fn build_banana_mesh(out: &mut Vec<KartVertex>, x: f32, y: f32, z: f32) {
-    box_at(out, [x, y + 0.02, z], [0.95, 0.24, 0.95], BANANA_COLOR);
-    box_at(out, [x, y + 0.26, z], [0.56, 0.58, 0.56], BANANA_COLOR);
-    box_at(out, [x, y + 0.84, z], [0.22, 0.22, 0.22], [0.35, 0.22, 0.08]);
+    build_shell_kind_mesh(out, x, 0.0, z, ShellKind::Green, ticks);
 }
 
 #[cfg(test)]
 mod mesh_tests;
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn all_twelve_track_meshes_are_valid_and_within_vertex_budget() {
-        for id in 0..track::TRACK_COUNT {
-            let t = track::track_by_id(id);
-            let mesh = build_track_mesh_for(&t);
-            assert!(!mesh.is_empty(), "track {id} mesh empty");
-            assert_eq!(mesh.len() % 3, 0, "track {id} triangle aligned");
-            assert!(mesh.len() < 90_000, "track {id} ({}) too large: {} verts", t.name, mesh.len());
-            for v in &mesh {
-                assert!(v.pos.iter().all(|c| c.is_finite()));
-                assert!(v.color.iter().all(|c| (0.0..=1.0).contains(c)));
-            }
-        }
-    }
-
-    #[test]
-    fn kart_mesh_has_body_spoiler_driver_wheels_and_effects() {
-        let mut plain = Vec::new();
-        build_kart_mesh(
-            &mut plain,
-            KartMeshSpec {
-                x: 0.0,
-                y: 0.0,
-                z: 0.0,
-                yaw: 0.0,
-                seat: 0,
-                ai: false,
-                spin: 0.0,
-                boost: false,
-                drift_tier: 0,
-                star: false,
-                steer: 0.0,
-                ticks: 0,
-            },
-        );
-        assert!(plain.len() >= 250, "verts={}", plain.len());
-
-        let mut decked = Vec::new();
-        build_kart_mesh(
-            &mut decked,
-            KartMeshSpec {
-                x: 0.0,
-                y: 3.0,
-                z: 0.0,
-                yaw: 0.5,
-                seat: 1,
-                ai: false,
-                spin: 0.2,
-                boost: true,
-                drift_tier: 2,
-                star: true,
-                steer: -0.6,
-                ticks: 42,
-            },
-        );
-        assert!(decked.len() > plain.len(), "boost + drift sparks add extra geometry");
-    }
-}

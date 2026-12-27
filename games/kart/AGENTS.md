@@ -11,39 +11,46 @@ _Install: ./install games/kart (release by default)._
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** 3D kart racer with 12 distinct 3D circuits across 3 cups (Mushroom, Flower, Star) and 3 speed classes (50cc, 100cc, 150cc) — native Rust engine (Vulkan, with a GLES 3.0 fallback for devices without Vulkan), multi-tier drift mini-turbos (Blue → Orange), track boost pads, 5 classic items (Mushroom, wall-bouncing Green Shell, homing Red Shell, Banana hazard, Invincibility Star), elevation-aware chase cam, themed 3D trackside props & start/finish gantry, competitive AI, and a live HUD with position badge, speedometer, drift/boost gauge, race timer, held-item badge, wrong-way warning, and 2D circuit minimap. Played solo against AI drivers or over LAN: this device hosts the race and broadcasts it openly on Wi-Fi, and other phones join as extra drivers from Games Hub with no pairing code.
-**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` (with `SavedStateHandle` results and local-seat survival) → `domain/` race, minimap geometry, input, and LAN sanitization rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements via :library's `AchievementsManager` → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
+**Purpose:** 3D kart racer with 16 original circuits across 4 cups (Mushroom, Flower, Star, Crown), 2 Battle Arenas (Neon Courtyard, Sky Stadium), 5 speed classes (50cc, 100cc, 150cc, Mirror 150cc, 200cc with brake-drifting), and 4 game modes (Grand Prix 4-race championships with `[15,12,10,9,8,7,6,5]` points, Gold/Silver/Bronze trophies & 1–3 Star ratings; VS Race with configurable AI difficulty, item rules, and race count; Time Trials solo 3-lap runs with 3 starting Turbo Mushrooms, 3D Ghost recording/playback, and persisted personal bests; and Balloon Battle & Coin Runners Battle Modes). Powered by the native Rust `kart_engine` (Vulkan with GLES 3.0 fallback) featuring an 8-racer grid, 3-tier drift mini-turbos (Blue → Orange → Purple Ultra), Rocket Start timing, Jump Trick Ramps & Glider Pads, banked Mag-Track anti-gravity sections with Spin Boost collisions, track coins (0–10 speed bonus, drop on hit), Slipstream drafting, Auto-Accelerate & Smart Steering assists, Rear-View Look-Back camera, a Driver & Kart Builder (8 original drivers across Light/Medium/Heavy, 4 chassis, 4 tire sets, 3 gliders with 5 live physics stat bars reflected in 3D geometry and physics), Double Item Slots with 18 clean-room distance-weighted item variants (including Sonic Horn countering Blue Leader Shells, trailing rear shields, and backward throws), zero-asset procedural PCM audio SFX via `AudioTrack` (`platform/KartAudio.kt`) with persisted mute toggle, and open LAN multiplayer via Games Hub alongside physical Android gamepads.
+**Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` (delegating to `KartRaceSession`, `KartSeriesScoring`, `KartLobbySettings`, `KartIdentityLoader`, and `KartAudio`, with `SavedStateHandle` results and local-seat survival) → `domain/` race, scoring, minimap geometry, input, and LAN sanitization rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements via :library's `AchievementsManager` → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/KartGameScreen.kt` → `platform/KartViewModel.kt` → `platform/KartNative.kt` / `domain/PlaceholderRace.kt`.
-**Layout & accessibility:** `ui/KartGameScreen.kt`, `ui/KartLobbyBody.kt`, `ui/KartRaceHud.kt`, and `ui/KartResultsBody.kt` adapt across phones, landscape phones, foldables, tablets, and TVs using `isExpandedWidth()`, `isMediumWidth()`, `isCompactHeight()`, `DesktopMaxWidthContainer`, `paneContentMargin()`, TV overscan padding (`UI_MODE_TYPE_TELEVISION`), and D-pad initial focus (`FocusRequester` + `focusGroup()`). `ui/KartTouchControls.kt` caps touch-control span on wide displays, enforces >=48dp targets, and exposes `Role.Button`, descriptions, and held/released state for TalkBack; countdown, lap, wrong-way, and finish headers expose headings and live regions.
+**Layout & accessibility:** `ui/KartGameScreen.kt`, `ui/KartLobbyBody.kt`, `ui/KartBuilderPanel.kt`, `ui/KartRaceHud.kt`, and `ui/KartResultsBody.kt` adapt across phones, landscape phones, foldables, tablets, and TVs using `isExpandedWidth()`, `isMediumWidth()`, `isCompactHeight()`, `DesktopMaxWidthContainer`, `paneContentMargin()`, TV overscan padding (`UI_MODE_TYPE_TELEVISION`), and D-pad initial focus (`FocusRequester` + `focusGroup()`). `ui/KartTouchControls.kt` caps touch-control span on wide displays, enforces >=48dp targets, exposes Left/Right/Rear-View + Gas/Brake/Drift/Item/Back-Throw controls, and sets `Role.Button`, descriptions, and held/released state for TalkBack; countdown, lap, wrong-way, and finish headers expose headings and live regions.
 **Gotchas:**
-- Native Rust: crate `kart_engine` in `src/main/rust/` (engine/physics/track/track_catalog/track_catalog_star/mesh/mesh_props/items/race + `vulkan/` and `gles/` renderers, GLSL `kart.vert`/`kart.frag` with per-track `skyColor` compiled to SPIR-V and `kart_gles.*` compiled at runtime by the GLES path). Phone-only: arm64 like every other app; the GLES renderer is the non-Vulkan fallback.
-- `platform/KartNative` is the sole `kart_engine` wrapper: every call is gated on `KartNative.isAvailable`; without the `.so` the game runs `domain/PlaceholderRace` — never call native entry points unguarded. `KartNative.configureRace(trackId, speedClassId)` sets the active circuit (`0..11`) and speed class (`0..2`) before `KartNative.startRace`.
-- Controller dep IS present (`:sdk:controller`): `platform/KartHost` broadcasts the open LAN game on `_gamepad._tcp` (a `LanGameBeacon` in the TXT record: host name, game, seated/capacity counts, track, open flag), accepts phones with accept-rate shedding and non-blocking preloaded device-key caching on `Dispatchers.IO`, and fans `ControllerInput` into the race loop (`domain/GameInputLoop`); `platform/GamepadDirect` handles a locally attached gamepad in `MainActivity`. PQC identity loads on `Dispatchers.IO` and stays behind lambdas in `KartHost` — this module never touches the `:library:e2ee-p2p` native library directly. `domain/LanSanitizer` validates remote seat ids, display names, track names, and sealed-secret bounds. LAN joins are open: the inner host runs `openJoin = true`, so any phone that reads the broadcast joins from Games Hub with no pairing code and no approval; the beacon turns closed while racing or full. Solo-vs-bots needs no host at all.
-- Listing images are hand-captured — Layoutlib can't render the Vulkan surface; `src/screenshotTest` previews cover only the non-surface UI (including `TranslatePreviews` for HUD/item/warning states).
-- `KartDataStore` (`data/`) is the sole prefs owner for `settings` (cup, selected track, speed class, and lifetime counters) and `KartPairingStore` (`platform/`) owns `kart_identity` (excluded from both cloud backup and device transfer in `AppBackupAgent` and `res/xml/data_extraction_rules.xml`); both recover from corruption via `ReplaceFileCorruptionHandler` and `IOException` fallbacks. Countdown is in-screen state of `Route.Race`, not a destination.
+- Native Rust: crate `kart_engine` in `src/main/rust/` (modularized with every `.rs` file ≤500 lines enforced by `:games:kart:rustFileLength`, GLSL `kart.vert`/`kart.frag` compiled to SPIR-V and `kart_gles.*` compiled at runtime by the GLES path; `TRACK_VERT_CAP = 196_608`, `DYNAMIC_VERT_CAP = 32_768`). Phone-only: arm64 like every other app; the GLES renderer is the non-Vulkan fallback.
+- `platform/KartNative` is the sole `kart_engine` wrapper: every call is gated on `KartNative.isAvailable`; without the `.so` the game runs `domain/PlaceholderRace` — never call native entry points unguarded. `KartNative.configureRaceEx(...)` configures track (`0..15` circuits, `16..17` arenas), speed class (`0..4`), game mode (`0..4`), AI difficulty, item rules, assists, and driver/chassis/tires/glider build before `KartNative.startRace`; `KartNative.loadGhost` / `getGhostData` handle Time Trials ghost persistence; `KartNative.setExtraInput` and `triggerRocketStart` feed rear-view, trick, backward-throw, trailing-hold, and Rocket Start cues.
+- Controller dep IS present (`:sdk:controller`): `platform/KartHost` broadcasts the open LAN game on `_gamepad._tcp` (`LanGameBeacon`), accepts phones with accept-rate shedding and non-blocking preloaded device-key caching on `Dispatchers.IO`, and fans `ControllerInput` into the race loop (`domain/GameInputLoop`); `platform/GamepadDirect` handles a locally attached gamepad in `MainActivity`. PQC identity loads on `Dispatchers.IO` and stays behind lambdas in `KartHost`. LAN joins are open (`openJoin = true`); the beacon turns closed while racing or full.
+- Listing images are hand-captured — Layoutlib can't render the Vulkan surface; `src/screenshotTest` previews (`MetadataPreviews.kt`, `TranslatePreviews.kt`, `TranslateItemPreviews.kt`) cover all non-surface UI and every translatable string for red-box translation context.
+- `KartDataStore` (`data/`) is the sole prefs owner for `settings` (cup, track, arena, speed class, mode, AI difficulty, item rule, VS race count, kart build, assists, audio mute, per-`(cup, speedClass)` trophy/star records, per-track Time Trials personal bests + ghost data, and lifetime counters) and `KartPairingStore` (`platform/`) owns `kart_identity` (excluded from backup and device transfer); both recover from corruption via `ReplaceFileCorruptionHandler` and `IOException` fallbacks. Countdown is in-screen state of `Route.Race`, not a destination.
 
 ## Key files
 ### Root — entry + navigation
 - com/vayunmathur/games/kart/MainActivity.kt
 - com/vayunmathur/games/kart/Route.kt
 - com/vayunmathur/games/kart/Navigation.kt
-### data/ — progress store + models
-- com/vayunmathur/games/kart/data/KartDataStore.kt
-- com/vayunmathur/games/kart/data/KartModels.kt — 3 cups, 12 circuits (`TRACKS`), `SpeedClass`, `KartItem`, `KartProgress`
-### domain/ — pure race, minimap, input, and LAN sanitization rules
-- com/vayunmathur/games/kart/domain/KartRules.kt
-- com/vayunmathur/games/kart/domain/KartMinimapMath.kt — normalized 2D Catmull-Rom / oval minimap outlines and progress interpolation
+### data/ — progress store + catalogs + models
+- com/vayunmathur/games/kart/data/KartDataStore.kt — preferences, cup trophies/stars, Time Trials bests & ghosts
+- com/vayunmathur/games/kart/data/KartModels.kt — `SpeedClass` (5), `GameMode` (5), `AiDifficulty`, `ItemRule`, `KartItem` (18), `CupTrophy`, `KartProgress`
+- com/vayunmathur/games/kart/data/KartTrackCatalog.kt — 4 Cups, 16 circuits (`TRACKS`), 2 Battle Arenas (`ARENAS`)
+- com/vayunmathur/games/kart/data/KartGarageCatalog.kt — 8 drivers, 4 chassis, 4 tires, 3 gliders, `KartBuild`, 5 normalized stat bars
+### domain/ — pure race, scoring, minimap, input, and LAN sanitization rules
+- com/vayunmathur/games/kart/domain/KartRules.kt — Grand Prix `[15,12,10,9,8,7,6,5]` points, trophy/star awards, Rocket Start timing
+- com/vayunmathur/games/kart/domain/KartMinimapMath.kt — normalized & mirrored 2D minimap outlines for circuits and battle arenas
 - com/vayunmathur/games/kart/domain/KartTimeFormat.kt — pure lap and race-clock formatting helpers
 - com/vayunmathur/games/kart/domain/LanSanitizer.kt — untrusted LAN display-name, seat-id, sender-id, track-name, and payload bounds
 - com/vayunmathur/games/kart/domain/LapTracker.kt
 - com/vayunmathur/games/kart/domain/GameInputLoop.kt
-- com/vayunmathur/games/kart/domain/PlaceholderRace.kt
+- com/vayunmathur/games/kart/domain/PlaceholderRace.kt — software fallback simulation for all modes/items when native `.so` is absent
 - com/vayunmathur/games/kart/domain/RumbleDecider.kt
-- com/vayunmathur/games/kart/domain/TouchDriveState.kt — held touch state → `KartControl` / `ControllerInput` encoding
-### platform/ — ViewModel, native wrapper, controller host
-- com/vayunmathur/games/kart/platform/KartViewModel.kt
-- com/vayunmathur/games/kart/platform/NativeStandingsParser.kt — native standings & HUD telemetry JSON parser + builders
-- com/vayunmathur/games/kart/platform/KartNative.kt — sole guarded `kart_engine` wrapper
+- com/vayunmathur/games/kart/domain/TouchDriveState.kt — held touch state (steer/gas/brake/drift/item/back-throw/rear-view) → `ControllerInput`
+### platform/ — ViewModel, audio, native wrapper, controller host
+- com/vayunmathur/games/kart/platform/KartViewModel.kt — garage setup, series orchestration, countdown, and persistence
+- com/vayunmathur/games/kart/platform/KartRaceSession.kt — native & placeholder race/battle tick loops, SFX dispatch, and rumble
+- com/vayunmathur/games/kart/platform/KartSeriesScoring.kt — Grand Prix / VS Race / Time Trials / Battle finish scoring
+- com/vayunmathur/games/kart/platform/KartLobbySettings.kt — lobby selector & assist mutations
+- com/vayunmathur/games/kart/platform/KartIdentityLoader.kt — PQC identity, achievements JSON, grid snapshot, active track resolver
+- com/vayunmathur/games/kart/platform/KartAudio.kt — zero-asset procedural 16-bit PCM SFX synthesizer (`AudioTrack`)
+- com/vayunmathur/games/kart/platform/NativeStandingsParser.kt — native telemetry JSON parser + `KartSavedResults` SavedStateHandle codec
+- com/vayunmathur/games/kart/platform/KartNative.kt — sole guarded `kart_engine` JNI wrapper
 - com/vayunmathur/games/kart/platform/KartHost.kt — `:sdk:controller` lobby host
 - com/vayunmathur/games/kart/platform/KartPairingStore.kt
 - com/vayunmathur/games/kart/platform/GamepadDirect.kt
@@ -51,33 +58,34 @@ _Install: ./install games/kart (release by default)._
 - com/vayunmathur/games/kart/platform/KartUiContract.kt
 - com/vayunmathur/games/kart/platform/KartAchievementsManager.kt
 - com/vayunmathur/games/kart/platform/AppBackupAgent.kt
-### ui/ — modular race screens, HUD, minimap, touch controls, and native surface
+### ui/ — modular race screens, garage builder, HUD, minimap, touch controls, and native surface
 - com/vayunmathur/games/kart/ui/KartGameScreen.kt
 - com/vayunmathur/games/kart/ui/KartLobbyBody.kt
 - com/vayunmathur/games/kart/ui/KartSetupSelectors.kt
+- com/vayunmathur/games/kart/ui/KartVsOptionsPanel.kt
+- com/vayunmathur/games/kart/ui/KartBuilderPanel.kt
 - com/vayunmathur/games/kart/ui/KartCountdownBody.kt
 - com/vayunmathur/games/kart/ui/KartRaceHud.kt
+- com/vayunmathur/games/kart/ui/KartHudSpeedGauge.kt
+- com/vayunmathur/games/kart/ui/KartItemLabels.kt
 - com/vayunmathur/games/kart/ui/KartMinimap.kt
 - com/vayunmathur/games/kart/ui/KartResultsBody.kt
 - com/vayunmathur/games/kart/ui/KartTouchControls.kt
 - com/vayunmathur/games/kart/ui/KartGamePage.kt
 - com/vayunmathur/games/kart/ui/KartSurfaceView.kt
-### src/main/rust/ — native engine (kart_engine)
+### src/main/rust/ — native engine (kart_engine, all files <= 500 lines)
 - src/main/rust/src/lib.rs — JNI entry points
-- src/main/rust/src/engine.rs
-- src/main/rust/src/physics.rs
-- src/main/rust/src/track.rs
-- src/main/rust/src/track_catalog.rs — Sunset Oval + Mushroom/Flower Cup spline circuits
-- src/main/rust/src/track_catalog_star.rs — Star Cup spline circuits
-- src/main/rust/src/race.rs
-- src/main/rust/src/items.rs
-- src/main/rust/src/mesh.rs
-- src/main/rust/src/mesh_props.rs — start/finish gantry arch + themed trackside 3D props
-- src/main/rust/src/renderer.rs
-- src/main/rust/src/vulkan/mod.rs
-- src/main/rust/src/gles/mod.rs
+- src/main/rust/src/engine.rs, engine_io.rs — frame assembly, telemetry JSON, renderer integration
+- src/main/rust/src/race_config.rs, build_parts.rs — game modes, AI difficulty, item rules, drivers/chassis/tires/gliders & physics stats
+- src/main/rust/src/physics.rs, physics_pack.rs — 5 speed classes, 3-tier drift, Rocket Start, coins, ramps/gliders, Mag-Track, slipstream, assists
+- src/main/rust/src/track.rs, track_math.rs, track_catalog.rs, track_catalog_early.rs, track_catalog_star.rs, track_catalog_crown.rs — 16 circuits (4 Cups) + 2 Battle Arenas + Mirror flip
+- src/main/rust/src/items.rs, items_sim.rs, items_ai.rs — 18 clean-room items, distance-weighted table, projectiles, Battle & circuit AI
+- src/main/rust/src/race.rs, race_setup.rs, race_items.rs, race_render.rs — 8-racer loop, Double Item Slots, trailing shields, Sonic Horn counter, Time Trials, Battle Mode, Look-Back camera
+- src/main/rust/src/ghost.rs — 10 Hz Time Trials ghost recorder, 60 Hz interpolator, compact text codec
+- src/main/rust/src/mesh.rs, mesh_kart.rs, mesh_items.rs, mesh_track_features.rs, mesh_props.rs — procedural 3D meshes for karts/parts/gliders, items, coins, ramps, Mag-Track rails, arenas, and trackside props
+- src/main/rust/src/renderer.rs, vulkan/mod.rs, gles/mod.rs — Vulkan & GLES 3.0 renderers
 
 ## Verify (this module only)
 ```
-./gradlew :games:kart:compileDevKotlin :games:kart:lint :games:kart:lintVitalRelease :games:kart:testDevUnitTest :games:kart:detekt
+./gradlew :games:kart:rustFileLength :games:kart:metadata :games:kart:testDevUnitTest :games:kart:compileDevAndroidTestKotlin :games:kart:lint :games:kart:lintVitalRelease :games:kart:detekt :games:kart:ktlintCheck -PformFactor=phone
 ```

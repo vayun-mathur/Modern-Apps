@@ -199,5 +199,14 @@ fn emit_prop(
             pyramid_at(out, [x, y + 1.2, z], 2.8 * scale, 6.2 * scale, col);
             box_at(out, [x, y, z], [2.4 * scale, 1.2, 2.4 * scale], darken(col, 0.7));
         }
+        PropKind::PrismArch => {
+            let col = if seed % 2 == 0 { primary } else { secondary };
+            box_at(out, [x, y, z], [1.4 * scale, 7.2 * scale, 1.4 * scale], col);
+            pyramid_at(out, [x, y + 7.2 * scale, z], 2.4 * scale, 2.8 * scale, [1.0, 0.92, 0.30]);
+        }
+        PropKind::SolarRing => {
+            box_at(out, [x, y, z], [1.8 * scale, 5.2 * scale, 1.8 * scale], secondary);
+            box_at(out, [x, y + 5.2 * scale, z], [3.6 * scale, 3.2 * scale, 0.9 * scale], primary);
+        }
     }
 }

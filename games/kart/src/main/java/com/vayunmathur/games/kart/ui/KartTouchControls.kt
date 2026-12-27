@@ -37,15 +37,13 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 
-private val COMPACT_CONTROLS_BREAKPOINT = 520.dp
+private val COMPACT_CONTROLS_BREAKPOINT = 560.dp
 private val CONTROLS_MAX_WIDTH = 960.dp
 private val TOUCH_TARGET_MIN = 48.dp
 
 /**
- * The on-screen driving controls: steering thumbs on the left, pedals and
- * drift/item on the right. In-screen state only — each press or release
- * reports the whole held state, and the race loop reads the latest sample.
- * Width-capped on ultra-wide tablets and desktops so thumbs stay within reach.
+ * On-screen driving controls: steering thumbs + Rear-View on the left; pedals, Drift/Trick,
+ * Item, and Back-Throw on the right. Every target is >= 48dp with TalkBack state.
  */
 @Composable
 fun KartTouchControls(
@@ -73,27 +71,75 @@ fun KartTouchControls(
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Bottom,
         ) {
+            LeftControlCluster(held = held, compact = compact, onUpdate = ::update)
+            RightControlCluster(held = held, compact = compact, onUpdate = ::update)
+        }
+    }
+}
+
+@Composable
+private fun LeftControlCluster(
+    held: TouchDriveState,
+    compact: Boolean,
+    onUpdate: ((TouchDriveState) -> TouchDriveState) -> Unit,
+) {
+    if (compact) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs), horizontalAlignment = Alignment.Start) {
+            TouchButton(
+                label = stringResource(R.string.touch_rear_view),
+                accessibilityLabel = stringResource(R.string.touch_rear_view_desc),
+                held = held.lookBack,
+                compact = true,
+            ) {
+                onUpdate { state -> state.copy(lookBack = it) }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 TouchButton(
                     label = stringResource(R.string.touch_left),
                     accessibilityLabel = stringResource(R.string.touch_left_desc),
                     held = held.steerLeft,
-                    compact = compact,
+                    compact = true,
                 ) {
-                    update { state -> state.copy(steerLeft = it) }
+                    onUpdate { state -> state.copy(steerLeft = it) }
                 }
                 TouchButton(
                     label = stringResource(R.string.touch_right),
                     accessibilityLabel = stringResource(R.string.touch_right_desc),
                     held = held.steerRight,
-                    compact = compact,
+                    compact = true,
                 ) {
-                    update { state -> state.copy(steerRight = it) }
+                    onUpdate { state -> state.copy(steerRight = it) }
                 }
             }
-            RightControlCluster(held = held, compact = compact, onUpdate = ::update)
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            TouchButton(
+                label = stringResource(R.string.touch_left),
+                accessibilityLabel = stringResource(R.string.touch_left_desc),
+                held = held.steerLeft,
+                compact = false,
+            ) {
+                onUpdate { state -> state.copy(steerLeft = it) }
+            }
+            TouchButton(
+                label = stringResource(R.string.touch_right),
+                accessibilityLabel = stringResource(R.string.touch_right_desc),
+                held = held.steerRight,
+                compact = false,
+            ) {
+                onUpdate { state -> state.copy(steerRight = it) }
+            }
+            TouchButton(
+                label = stringResource(R.string.touch_rear_view),
+                accessibilityLabel = stringResource(R.string.touch_rear_view_desc),
+                held = held.lookBack,
+                compact = false,
+            ) {
+                onUpdate { state -> state.copy(lookBack = it) }
+            }
         }
     }
 }
@@ -110,6 +156,14 @@ private fun RightControlCluster(
             horizontalAlignment = Alignment.End,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                TouchButton(
+                    label = stringResource(R.string.touch_item_back),
+                    accessibilityLabel = stringResource(R.string.touch_item_back_desc),
+                    held = held.itemBack,
+                    compact = true,
+                ) {
+                    onUpdate { state -> state.copy(itemBack = it) }
+                }
                 TouchButton(
                     label = stringResource(R.string.touch_drift),
                     accessibilityLabel = stringResource(R.string.touch_drift_desc),
@@ -165,6 +219,14 @@ private fun RightControlCluster(
                 onUpdate { state -> state.copy(drift = it) }
             }
             TouchButton(
+                label = stringResource(R.string.touch_item_back),
+                accessibilityLabel = stringResource(R.string.touch_item_back_desc),
+                held = held.itemBack,
+                compact = false,
+            ) {
+                onUpdate { state -> state.copy(itemBack = it) }
+            }
+            TouchButton(
                 label = stringResource(R.string.touch_item),
                 accessibilityLabel = stringResource(R.string.touch_item_desc),
                 held = held.item,
@@ -184,7 +246,6 @@ private fun RightControlCluster(
     }
 }
 
-/** One hold-to-drive button: held from press until release, never a click. */
 @Composable
 private fun TouchButton(
     label: String,

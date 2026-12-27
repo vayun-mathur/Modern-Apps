@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.games.kart.data.CUPS
+import com.vayunmathur.games.kart.data.CupRecord
+import com.vayunmathur.games.kart.data.CupTrophy
 import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.data.SpeedClass
@@ -16,16 +18,9 @@ import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.sdk.controller.LobbyState
 import com.vayunmathur.sdk.controller.PlayerSlot
 
-/** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 
-/**
- * The store listing images.
- *
- * Previews must be members of a class and carry both `@PreviewTest` and `@Preview`, or the screenshot
- * engine discovers no tests. The `PreviewN` names set the order they appear in the listing, because
- * the collector sorts by filename. Run `./gradlew :games:kart:metadata`.
- */
+/** Store listing previews (`group = "phone"`). Run `./gradlew :games:kart:metadata -PformFactor=phone`. */
 class MetadataPreviews {
     @PreviewTest
     @Preview(name = "1-garage", device = PHONE, group = "phone", showSystemUi = true)
@@ -34,7 +29,13 @@ class MetadataPreviews {
         Garage(
             KartUiState(
                 cup = CUPS[0],
-                progress = KartProgress(currentCup = 0, racesWon = 6, selectedTrack = 1),
+                progress =
+                    KartProgress(
+                        currentCup = 0,
+                        racesWon = 6,
+                        selectedTrack = 1,
+                        cupRecords = mapOf("0:1" to CupRecord(CupTrophy.GOLD, 3)),
+                    ),
                 selectedTrack = CUPS[0].tracks[1],
                 speedClass = SpeedClass.CC_100,
             ),
@@ -47,20 +48,25 @@ class MetadataPreviews {
     @Composable
     fun Preview2Racing() {
         Garage(
-            KartUiState(cup = CUPS[0], selectedTrack = CUPS[0].tracks[1]),
+            KartUiState(cup = CUPS[3], selectedTrack = CUPS[3].tracks[3]),
             RacePhase.Racing(
-                order = listOf("you", "ai-0", "ai-1", "ai-2"),
+                order = listOf("you", "ai-0", "ai-1", "ai-2", "ai-3", "ai-4", "ai-5", "ai-6"),
                 lapProgress = mapOf("you" to 0.65f, "ai-0" to 0.55f, "ai-1" to 0.42f, "ai-2" to 0.30f),
                 playerLap = 1,
                 totalLaps = 3,
                 telemetry =
                     KartHudTelemetry(
-                        speedKmh = 144,
+                        speedKmh = 168,
                         heldItem = KartItem.MUSHROOM,
-                        driftCharge = 0.6f,
-                        driftTier = 1,
+                        secondaryItem = KartItem.RED_SHELL,
+                        coins = 8,
+                        driftCharge = 0.92f,
+                        driftTier = 3,
+                        isGliding = true,
+                        inMagZone = true,
+                        isDrafting = true,
                         elapsedRaceMs = 42_500L,
-                        trackId = 1,
+                        trackId = 15,
                         localPlayerId = "you",
                     ),
             ),
@@ -73,16 +79,16 @@ class MetadataPreviews {
     fun Preview3LateCup() {
         Garage(
             KartUiState(
-                cup = CUPS[2],
+                cup = CUPS[3],
                 progress =
                     KartProgress(
-                        currentCup = 2,
-                        racesWon = 11,
+                        currentCup = 3,
+                        racesWon = 18,
                         selectedTrack = 3,
-                        speedClass = SpeedClass.CC_150,
+                        speedClass = SpeedClass.CC_200,
                     ),
-                selectedTrack = CUPS[2].tracks[3],
-                speedClass = SpeedClass.CC_150,
+                selectedTrack = CUPS[3].tracks[3],
+                speedClass = SpeedClass.CC_200,
             ),
             RacePhase.Lobby(
                 LobbyState(
@@ -99,11 +105,7 @@ class MetadataPreviews {
         phase: RacePhase,
     ) {
         DynamicTheme(darkTheme = true) {
-            KartGameScreen(
-                state = state,
-                phase = phase,
-                actions = KartGameActions.Noop,
-            )
+            KartGameScreen(state = state, phase = phase, actions = KartGameActions.Noop)
         }
     }
 }

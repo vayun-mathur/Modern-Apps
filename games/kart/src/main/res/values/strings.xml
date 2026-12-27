@@ -31,6 +31,8 @@
     </plurals>
     <!-- KartGameScreen countdown before the start: hint shown while counting down. Short phrase. -->
     <string name="countdown_hint">Get ready…</string>
+    <!-- KartCountdownBody rocket start tip shown during countdown 2. Short instruction. -->
+    <string name="countdown_rocket_tip">Hold Gas on 2 for Rocket Start!</string>
     <!-- KartGameScreen countdown TalkBack live announcement: {seconds} = seconds left, {hint} = countdown hint, e.g. Get ready… -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="countdown_announcement"><xliff:g id="seconds" example="3">%1$d</xliff:g>, <xliff:g id="hint" example="Get ready…">%2$s</xliff:g></string>
@@ -45,8 +47,16 @@
     <string name="driver_gamepad">Gamepad</string>
     <!-- KartGameScreen race HUD: lap = one full circuit of the track. {current} = current lap, {total} = total laps -->
     <string name="race_lap">Lap <xliff:g id="current" example="2">%1$d</xliff:g> of <xliff:g id="total" example="3">%2$d</xliff:g></string>
+    <!-- KartRaceHud Battle Mode countdown timer banner. {time} = remaining time, e.g. 1:15.2 -->
+    <string name="battle_timer">Battle <xliff:g id="time" example="1:15.2">%1$s</xliff:g></string>
+    <!-- KartRaceHud Grand Prix / VS multi-race series counter. {current} = current race, {total} = total races -->
+    <string name="series_race_counter">Race <xliff:g id="current" example="2">%1$d</xliff:g>/<xliff:g id="total" example="4">%2$d</xliff:g></string>
     <!-- KartGameScreen race and results standings row: place = ranked position, not a location. {place} = rank, {name} = driver name -->
     <string name="race_place"><xliff:g id="place" example="1">%1$d</xliff:g>. <xliff:g id="name" example="You">%2$s</xliff:g></string>
+    <!-- KartResultsBody Grand Prix points summary appended to a driver row. {total} = total points, {delta} = points earned this race -->
+    <string name="results_points_row"><xliff:g id="total" example="45">%1$d</xliff:g> pts (+<xliff:g id="delta" example="15">%2$d</xliff:g>)</string>
+    <!-- KartResultsBody Battle Mode score suffix for a driver row. {score} = hits or coins -->
+    <string name="results_battle_score"><xliff:g id="score" example="8">%1$d</xliff:g> score</string>
     <!-- KartGameScreen race TalkBack state for a lap progress bar: lap = track circuit. {percent} = percent of lap done, 0–100 -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <!-- STRING CATEGORY: accessibility -->
@@ -55,6 +65,10 @@
     <string name="race_last_lap">Last lap <xliff:g id="time" example="0:24.318">%1$s</xliff:g></string>
     <!-- KartGameScreen race HUD: fastest lap time in this race; best = fastest, lap = track circuit. {time} = time, e.g. 0:23.904 -->
     <string name="race_best_lap">Best lap <xliff:g id="time" example="0:23.904">%1$s</xliff:g></string>
+    <!-- KartResultsBody Time Trial total run time readout. {time} = formatted total time -->
+    <string name="results_total_time">Total <xliff:g id="time" example="1:14.820">%1$s</xliff:g></string>
+    <!-- KartResultsBody Time Trial new personal record badge. Short exclamation. -->
+    <string name="results_new_record">NEW RECORD!</string>
     <!-- KartTouchControls left steering button label: hold to steer the kart left; left = direction. Label. -->
     <string name="touch_left">Left</string>
     <!-- KartTouchControls TalkBack description for the left steering button: steer left, left = direction. -->
@@ -80,6 +94,16 @@
     <!-- KartTouchControls TalkBack description for the item button: use the held race power-up. Verb phrase. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="touch_item_desc">Use item</string>
+    <!-- KartTouchControls backward item throw button label. Short label. -->
+    <string name="touch_item_back">Back</string>
+    <!-- KartTouchControls TalkBack description for throwing an item backward. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="touch_item_back_desc">Throw item backward</string>
+    <!-- KartTouchControls rear-view look-back camera button label. Short label. -->
+    <string name="touch_rear_view">Rear</string>
+    <!-- KartTouchControls TalkBack description for holding rear-view camera. Verb phrase. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="touch_rear_view_desc">Look back camera</string>
     <!-- KartTouchControls gas pedal button label: hold to accelerate; gas = throttle/accelerator pedal, not fuel vapour. Label. -->
     <string name="touch_gas">Gas</string>
     <!-- KartTouchControls TalkBack description for the gas pedal button: accelerate the kart. Verb. -->
@@ -95,6 +119,8 @@
     <string name="touch_state_released">Released</string>
     <!-- KartGameScreen results header: final standings = ranked finishing order of drivers, not people standing. Noun phrase. -->
     <string name="results_title">Final Standings</string>
+    <!-- KartResultsBody button to start the next race in a Grand Prix or VS series. Button label. -->
+    <string name="next_race">Next Race</string>
     <!-- KartGameScreen results TalkBack state for the first-place driver: winner = driver who finished first. State. -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only semantics stateDescription, not visually drawn on screen -->
     <!-- STRING CATEGORY: accessibility -->
@@ -102,14 +128,90 @@
     <!-- KartGameScreen results button: returns to the pre-race lobby; lobby = pre-race room, not a building lobby. Button label. -->
     <string name="back_to_lobby">Back to Lobby</string>
 
+    <!-- KartSetupSelectors section label for game mode selector. Short label. -->
+    <string name="lobby_mode_label">Mode</string>
+    <!-- KartSetupSelectors Grand Prix mode pill label. Proper noun. -->
+    <string name="mode_grand_prix">Grand Prix</string>
+    <!-- KartSetupSelectors VS Race mode pill label. Short label. -->
+    <string name="mode_vs_race">VS Race</string>
+    <!-- KartSetupSelectors Time Trials mode pill label. Short label. -->
+    <string name="mode_time_trials">Time Trials</string>
+    <!-- KartSetupSelectors Balloon Battle mode pill label. Short label. -->
+    <string name="mode_balloon_battle">Balloon</string>
+    <!-- KartSetupSelectors Coin Runners mode pill label. Short label. -->
+    <string name="mode_coin_runners">Coins</string>
     <!-- KartLobbyBody section label for choosing a grand-prix cup (tournament series). Short label. -->
     <string name="lobby_cup_label">Cup</string>
     <!-- KartLobbyBody section label for choosing a race circuit inside the active cup. Short label. -->
     <string name="lobby_track_label">Track</string>
-    <!-- KartLobbyBody section label for choosing engine displacement / speed tier (50cc, 100cc, 150cc). Short label. -->
+    <!-- KartSetupSelectors section label for choosing a Battle Arena. Short label. -->
+    <string name="lobby_arena_label">Arena</string>
+    <!-- KartLobbyBody section label for choosing engine displacement / speed tier. Short label. -->
     <string name="lobby_speed_label">Speed Class</string>
-    <!-- KartLobbyBody engine speed class chip label: cc = cubic centimeters racing class. {cc} = 50, 100, or 150 -->
+    <!-- KartLobbyBody engine speed class chip label: cc = cubic centimeters racing class. {cc} = 50, 100, 150, or 200 -->
     <string name="speed_cc"><xliff:g id="cc" example="100">%1$d</xliff:g>cc</string>
+    <!-- KartSetupSelectors Mirror 150cc speed class chip label. Short label. -->
+    <string name="speed_mirror">Mirror</string>
+    <!-- KartSetupSelectors VS Race AI difficulty row label. Short label. -->
+    <string name="lobby_ai_label">AI</string>
+    <!-- KartSetupSelectors AI Easy difficulty pill label. Adjective. -->
+    <string name="ai_easy">Easy</string>
+    <!-- KartSetupSelectors AI Normal difficulty pill label. Adjective. -->
+    <string name="ai_normal">Normal</string>
+    <!-- KartSetupSelectors AI Hard difficulty pill label. Adjective. -->
+    <string name="ai_hard">Hard</string>
+    <!-- KartSetupSelectors VS Race item rules row label. Short label. -->
+    <string name="lobby_items_label">Items</string>
+    <!-- KartSetupSelectors Normal item rules pill label. Adjective. -->
+    <string name="items_normal">Normal</string>
+    <!-- KartSetupSelectors Frantic item rules pill label. Adjective. -->
+    <string name="items_frantic">Frantic</string>
+    <!-- KartSetupSelectors Shells Only item rules pill label. Short phrase. -->
+    <string name="items_shells">Shells</string>
+    <!-- KartSetupSelectors No Items rule pill label. Short phrase. -->
+    <string name="items_none">No Items</string>
+    <!-- KartSetupSelectors VS Race race-count row label. Short label. -->
+    <string name="lobby_races_label">Races</string>
+    <!-- KartSetupSelectors Driving assists & SFX row label. Short label. -->
+    <string name="lobby_assists_label">Assists</string>
+    <!-- KartSetupSelectors Auto-Accelerate driving assist toggle label. Short label. -->
+    <string name="assist_auto_gas">Auto-Gas</string>
+    <!-- KartSetupSelectors Smart Steering driving assist toggle label. Short label. -->
+    <string name="assist_smart_steer">Smart Steer</string>
+    <!-- KartSetupSelectors procedural SFX sound toggle label when enabled. Short label. -->
+    <string name="audio_sfx_on">SFX On</string>
+    <!-- KartSetupSelectors procedural SFX sound toggle label when muted. Short label. -->
+    <string name="audio_sfx_muted">SFX Muted</string>
+    <!-- KartSetupSelectors Time Trial personal best readout in lobby. {time} = formatted total time -->
+    <string name="lobby_tt_best">Best <xliff:g id="time" example="1:12.450">%1$s</xliff:g></string>
+
+    <!-- KartSetupSelectors / KartResultsBody Gold cup trophy badge. {stars} = star rating text -->
+    <string name="trophy_gold">Gold <xliff:g id="stars" example="★★★">%1$s</xliff:g></string>
+    <!-- KartSetupSelectors / KartResultsBody Silver cup trophy badge. Short label. -->
+    <string name="trophy_silver">Silver</string>
+    <!-- KartSetupSelectors / KartResultsBody Bronze cup trophy badge. Short label. -->
+    <string name="trophy_bronze">Bronze</string>
+
+    <!-- KartBuilderPanel section heading for vehicle customization. Short label. -->
+    <string name="builder_title">Kart Builder</string>
+    <!-- KartBuilderPanel driver picker row label. Short label. -->
+    <string name="builder_driver">Driver</string>
+    <!-- KartBuilderPanel chassis picker row label. Short label. -->
+    <string name="builder_chassis">Chassis</string>
+    <!-- KartBuilderPanel tires picker row label. Short label. -->
+    <string name="builder_tires">Tires</string>
+    <!-- KartBuilderPanel glider picker row label. Short label. -->
+    <string name="builder_glider">Glider</string>
+    <!-- KartBuilderPanel live stat bar label for top speed. Short label. -->
+    <string name="stat_speed">Speed</string>
+    <!-- KartBuilderPanel live stat bar label for acceleration. Short label. -->
+    <string name="stat_accel">Accel</string>
+    <!-- KartBuilderPanel live stat bar label for weight. Short label. -->
+    <string name="stat_weight">Weight</string>
+    <!-- KartBuilderPanel live stat bar label for handling. Short label. -->
+    <string name="stat_handling">Handling</string>
+    <!-- KartBuilderPanel live stat bar label for off-road traction. Short label. -->
+    <string name="stat_traction">Traction</string>
 
     <!-- KartRaceHud live position badge for first place in the race. Ordinal rank. -->
     <string name="place_1st">1st</string>
@@ -123,26 +225,68 @@
     <string name="race_speed_kmh"><xliff:g id="speed" example="144">%1$d</xliff:g> km/h</string>
     <!-- KartRaceHud live elapsed race timer. {time} = formatted timer, e.g. 0:42.5 -->
     <string name="race_timer">Time <xliff:g id="time" example="0:42.5">%1$s</xliff:g></string>
+    <!-- KartRaceHud collectible coin counter in races. {count} = coins held (0-10) -->
+    <string name="hud_coins">Coins <xliff:g id="count" example="7">%1$d</xliff:g>/10</string>
+    <!-- KartRaceHud Balloon Battle status badge. {balloons} = remaining balloons, {score} = hits scored -->
+    <string name="hud_balloons">Balloons <xliff:g id="balloons" example="3">%1$d</xliff:g> · <xliff:g id="score" example="4">%2$d</xliff:g></string>
+    <!-- KartRaceHud Coin Runners score badge. {coins} = coins collected -->
+    <string name="hud_coin_runners">Coins <xliff:g id="coins" example="12">%1$d</xliff:g></string>
     <!-- KartRaceHud warning banner when the player drives backwards on the circuit. Urgent short warning. -->
     <string name="race_wrong_way">WRONG WAY</string>
     <!-- KartRaceHud drift mini-turbo charge bar label while building drift charge. Short label. -->
     <string name="hud_drift_charge">Drift Charge</string>
+    <!-- KartRaceHud Tier 3 Purple Ultra Mini-Turbo ready badge. Short exclamation. -->
+    <string name="hud_ultra_drift">ULTRA!</string>
     <!-- KartRaceHud speed gauge status badge while a speed boost is burning. Exclamation badge. -->
     <string name="hud_boost_active">BOOST!</string>
     <!-- KartRaceHud speed gauge status badge while an Invincibility Star is active. Exclamation badge. -->
     <string name="hud_star_active">STAR!</string>
+    <!-- KartRaceHud status badge while gliding off a Glider Pad. Short badge. -->
+    <string name="hud_gliding">GLIDE</string>
+    <!-- KartRaceHud status badge while inside a Mag-Track anti-gravity curve. Short badge. -->
+    <string name="hud_mag_track">MAG-TRACK</string>
+    <!-- KartRaceHud status badge while drafting in a rival's slipstream. Short badge. -->
+    <string name="hud_drafting">DRAFT</string>
+    <!-- KartRaceHud status badge while Turbo Missile autopilot is active. Short badge. -->
+    <string name="hud_bullet_active">MISSILE!</string>
+    <!-- KartRaceHud secondary item slot indicator prefix. {item} = next held item name -->
+    <string name="hud_next_item">Next: <xliff:g id="item" example="Red Shell">%1$s</xliff:g></string>
     <!-- KartRaceHud held item badge when the player holds no race power-up. Short label. -->
     <string name="item_none">No Item</string>
-    <!-- KartRaceHud held item badge for the Mushroom speed-boost power-up. Noun. -->
+    <!-- KartRaceHud held item badge for Turbo Mushroom. Noun. -->
     <string name="item_mushroom">Mushroom</string>
-    <!-- KartRaceHud held item badge for the straight-flying Green Shell projectile. Noun phrase. -->
+    <!-- KartRaceHud held item badge for Triple Turbo. Noun phrase. -->
+    <string name="item_triple_mushroom">Triple Turbo</string>
+    <!-- KartRaceHud held item badge for Golden Turbo. Noun phrase. -->
+    <string name="item_golden_mushroom">Golden Turbo</string>
+    <!-- KartRaceHud held item badge for Green Shell. Noun phrase. -->
     <string name="item_green_shell">Green Shell</string>
-    <!-- KartRaceHud held item badge for the homing Red Shell projectile. Noun phrase. -->
+    <!-- KartRaceHud held item badge for Triple Green Shells. Noun phrase. -->
+    <string name="item_triple_green">Triple Green</string>
+    <!-- KartRaceHud held item badge for Red Homing Shell. Noun phrase. -->
     <string name="item_red_shell">Red Shell</string>
-    <!-- KartRaceHud held item badge for the dropped Banana peel hazard. Noun. -->
+    <!-- KartRaceHud held item badge for Triple Red Shells. Noun phrase. -->
+    <string name="item_triple_red">Triple Red</string>
+    <!-- KartRaceHud held item badge for Leader Striker (Blue Shell). Noun phrase. -->
+    <string name="item_blue_shell">Leader Striker</string>
+    <!-- KartRaceHud held item badge for Slip Peel (Banana). Noun. -->
     <string name="item_banana">Banana</string>
-    <!-- KartRaceHud held item badge for the Invincibility Star power-up. Noun. -->
+    <!-- KartRaceHud held item badge for Triple Slip Peels. Noun phrase. -->
+    <string name="item_triple_banana">Triple Peels</string>
+    <!-- KartRaceHud held item badge for Blast Bomb. Noun phrase. -->
+    <string name="item_bomb">Blast Bomb</string>
+    <!-- KartRaceHud held item badge for Sonic Horn. Noun phrase. -->
+    <string name="item_sonic_horn">Sonic Horn</string>
+    <!-- KartRaceHud held item badge for Storm Zap (Lightning). Noun phrase. -->
+    <string name="item_lightning">Storm Zap</string>
+    <!-- KartRaceHud held item badge for Turbo Missile (Bullet). Noun phrase. -->
+    <string name="item_bullet">Turbo Missile</string>
+    <!-- KartRaceHud held item badge for Invincibility Star. Noun. -->
     <string name="item_star">Star</string>
+    <!-- KartRaceHud held item badge for Coin Pack. Noun phrase. -->
+    <string name="item_coin_pack">Coin Pack</string>
+    <!-- KartRaceHud held item badge for Phantom Cloak. Noun phrase. -->
+    <string name="item_phantom">Phantom Cloak</string>
     <!-- KartMinimap TalkBack description for the 2D circuit minimap canvas. {track} = circuit name, e.g. Sunset Oval -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="minimap_desc">Track minimap for <xliff:g id="track" example="Sunset Oval">%1$s</xliff:g></string>

@@ -42,11 +42,12 @@ import com.vayunmathur.library.ui.Text
 
 private const val TAG = "KartLobbyBody"
 private val ACTION_BUTTON_MAX_WIDTH = 400.dp
-private val WIDE_CONTENT_MAX_WIDTH = 880.dp
+private val WIDE_CONTENT_MAX_WIDTH = 920.dp
 private val TOUCH_TARGET_MIN = 48.dp
 
 /**
- * Garage & pre-race lobby: pairs [KartSetupSelectors] with LAN seat status and `Start Race`.
+ * Garage & pre-race lobby: pairs [KartSetupSelectors], [KartBuilderPanel], LAN status,
+ * and `Start Race` adaptively across phone, tablet, foldable, and TV.
  */
 @Composable
 fun KartLobbyBody(
@@ -71,42 +72,49 @@ fun KartLobbyBody(
         if (useWideLayout) {
             Row(
                 Modifier.fillMaxWidth().focusGroup(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                verticalAlignment = Alignment.Top,
             ) {
                 KartSetupSelectors(
                     cup = cup,
                     selectedTrack = selectedTrack,
                     speedClass = state.speedClass,
-                    racesWon = state.progress.racesWon,
+                    progress = state.progress,
                     actions = actions,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1.1f),
                 )
-                LobbyActionColumn(
-                    phase = phase,
-                    actions = actions,
-                    focusRequester = focusRequester,
-                    modifier = Modifier.weight(1f),
-                )
+                Column(
+                    Modifier.weight(0.9f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                ) {
+                    LobbyActionColumn(
+                        phase = phase,
+                        actions = actions,
+                        focusRequester = focusRequester,
+                    )
+                    KartBuilderPanel(build = state.progress.build, actions = actions)
+                }
             }
         } else {
             Column(
                 Modifier.fillMaxWidth().focusGroup(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                KartSetupSelectors(
-                    cup = cup,
-                    selectedTrack = selectedTrack,
-                    speedClass = state.speedClass,
-                    racesWon = state.progress.racesWon,
-                    actions = actions,
-                )
                 LobbyActionColumn(
                     phase = phase,
                     actions = actions,
                     focusRequester = focusRequester,
                 )
+                KartSetupSelectors(
+                    cup = cup,
+                    selectedTrack = selectedTrack,
+                    speedClass = state.speedClass,
+                    progress = state.progress,
+                    actions = actions,
+                )
+                KartBuilderPanel(build = state.progress.build, actions = actions)
             }
         }
     }
@@ -143,7 +151,7 @@ private fun LobbyActionColumn(
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         val seats = phase.lobby.slots.size
         if (seats > 0) {

@@ -37,10 +37,8 @@ private val KART_MARKER_COLORS =
     )
 
 /**
- * Compact 2D circuit minimap rendered via Compose [Canvas].
- *
- * Used both as a track silhouette preview in the Lobby and as a live race radar showing
- * every kart's real-time position around the closed loop.
+ * Compact 2D circuit & Battle Arena minimap rendered via Compose [Canvas].
+ * Supports all 16 circuits, 2 Battle Arenas, and horizontal Mirror 150cc flip.
  */
 @Composable
 fun KartMinimap(
@@ -49,8 +47,9 @@ fun KartMinimap(
     kartPositions: Map<String, Pair<Float, Float>> = emptyMap(),
     order: List<String> = emptyList(),
     localPlayerId: String? = null,
+    mirrored: Boolean = false,
 ) {
-    val outline = remember(track.id) { KartMinimapMath.outline(track) }
+    val outline = remember(track.id, mirrored) { KartMinimapMath.outline(track, mirrored = mirrored) }
     val desc = stringResource(R.string.minimap_desc, track.name)
     val trackAccent = Color(track.accentArgb)
     val roadBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
@@ -87,32 +86,22 @@ fun KartMinimap(
                 color = trackAccent,
                 style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
-
-            // Start / finish line marker at outline[0].
-            val (fx, fz) = outline.first()
-            drawCircle(
-                color = Color.White,
-                radius = 4.5f,
-                center = Offset(fx * w, fz * h),
-            )
-
-            // Draw rival karts first, then local player on top with white halo.
+            if (!track.isArena) {
+                val (fx, fz) = outline.first()
+                drawCircle(color = Color.White, radius = 4.5f, center = Offset(fx * w, fz * h))
+            }
             val seats = if (order.isNotEmpty()) order else kartPositions.keys.toList()
             seats.forEachIndexed { idx, id ->
                 if (id == localPlayerId) return@forEachIndexed
                 val pos = kartPositions[id] ?: return@forEachIndexed
                 val marker = KART_MARKER_COLORS[(idx + 1) % KART_MARKER_COLORS.size]
-                drawCircle(
-                    color = marker,
-                    radius = 5.5f,
-                    center = Offset(pos.first * w, pos.second * h),
-                )
+                drawCircle(color = marker, radius = 5f, center = Offset(pos.first * w, pos.second * h))
             }
             val localPos = localPlayerId?.let { kartPositions[it] }
             if (localPos != null) {
                 val center = Offset(localPos.first * w, localPos.second * h)
-                drawCircle(color = Color.White, radius = 8f, center = center)
-                drawCircle(color = KART_MARKER_COLORS[0], radius = 5.5f, center = center)
+                drawCircle(color = Color.White, radius = 7.5f, center = center)
+                drawCircle(color = KART_MARKER_COLORS[0], radius = 5f, center = center)
             }
         }
     }

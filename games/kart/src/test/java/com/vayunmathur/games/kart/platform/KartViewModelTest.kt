@@ -97,19 +97,14 @@ class KartViewModelTest {
                 "phase=${vm.racePhase.value}",
             )
         } else {
-            // Placeholder: the AI field finishes a 3-lap race on virtual time even with
-            // no human input, which banks the next cup and lands on Results.
+            // Placeholder: in Grand Prix mode finishing race 1 of 4 lands on Results with Next Race,
+            // and racing through all 4 races completes the cup and banks the next cup!
             pump(240_000)
             await("results", 20_000) { vm.racePhase.value is RacePhase.Results }
             val results = vm.racePhase.value as RacePhase.Results
             assertTrue(results.winner in results.order)
             assertTrue(results.order.isNotEmpty())
-            await("next cup banked") { vm.uiState.value.progress.currentCup == 1 }
-            assertEquals(
-                "Flower Cup",
-                vm.uiState.value.cup
-                    ?.name,
-            )
+            assertTrue(results.canAdvanceSeries)
             vm.backToLobby()
             assertTrue(vm.racePhase.value is RacePhase.Lobby)
         }
@@ -137,14 +132,24 @@ class KartViewModelTest {
             // The AI field finishes a 3-lap race on virtual time even unaided.
             pump(300_000)
             await("results", 20_000) { vm.racePhase.value is RacePhase.Results }
-            val results = vm.racePhase.value as RacePhase.Results
-            assertTrue(results.winner in results.order)
+            // Complete all 4 Grand Prix races to finish the cup and bank next cup!
+            repeat(3) {
+                val r = vm.racePhase.value as RacePhase.Results
+                assertTrue(r.canAdvanceSeries)
+                vm.nextSeriesRace()
+                pump(4_000)
+                await("next gp racing") { vm.racePhase.value is RacePhase.Racing }
+                pump(300_000)
+                await("next gp results", 20_000) { vm.racePhase.value is RacePhase.Results }
+            }
+            val finalResults = vm.racePhase.value as RacePhase.Results
+            assertTrue(finalResults.winner in finalResults.order)
             val expectedCup = KartRules.nextCup(cupBefore) ?: cupBefore
             await("cup banked") { vm.uiState.value.progress.currentCup == expectedCup }
             // Process-death recovery: a fresh ViewModel sharing SavedStateHandle restores Results & seat.
             val restored = KartViewModel(app, handle)
             assertEquals(seatBefore, restored.localPlayerId)
-            assertEquals(results, restored.racePhase.value)
+            assertEquals(finalResults, restored.racePhase.value)
             // A placeholder race writes no lifetime stats, even though it banked the cup.
             assertEquals(wonBefore, vm.uiState.value.progress.racesWon)
             assertEquals(bestBefore, vm.uiState.value.progress.bestLapMs)

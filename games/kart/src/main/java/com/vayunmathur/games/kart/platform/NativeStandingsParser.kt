@@ -1,12 +1,23 @@
 package com.vayunmathur.games.kart.platform
 
+import com.vayunmathur.games.kart.data.GameMode
 import com.vayunmathur.games.kart.data.KartItem
+import com.vayunmathur.games.kart.data.KartTrack
+import com.vayunmathur.games.kart.domain.KartMinimapMath
+import com.vayunmathur.games.kart.domain.LapTracker
+import com.vayunmathur.games.kart.domain.PlaceholderRace
+
+private const val MAX_DRIFT_TIER = 3
+private const val MAX_BALLOONS = 3
+private const val META_IDX_ADVANCE = 3
+private const val META_IDX_TROPHY = 4
+private const val META_IDX_STARS = 5
+private const val META_IDX_TOTAL_MS = 6
+private const val META_IDX_BEST_MS = 7
+private const val META_IDX_NEW_RECORD = 8
 
 /**
  * One native standings + telemetry row emitted by `kart_engine::engine::standings_json`.
- *
- * Parsed by hand without kotlinx.serialization so malformed or truncated frames never crash
- * the race loop. Optional telemetry fields default cleanly for backward compatibility.
  */
 internal data class NativeStanding(
     val player: String,
@@ -15,11 +26,26 @@ internal data class NativeStanding(
     val place: Int,
     val speedKmh: Int = 0,
     val item: KartItem = KartItem.NONE,
+    val secondaryItem: KartItem = KartItem.NONE,
+    val itemCharges: Int = 0,
     val driftCharge: Float = 0f,
     val driftTier: Int = 0,
     val boost: Boolean = false,
     val star: Boolean = false,
     val wrongWay: Boolean = false,
+    val coins: Int = 0,
+    val balloons: Int = 3,
+    val battleScore: Int = 0,
+    val battleTimeLeftMs: Long = 0L,
+    val gliding: Boolean = false,
+    val inMagZone: Boolean = false,
+    val drafting: Boolean = false,
+    val bullet: Boolean = false,
+    val phantom: Boolean = false,
+    val shrunk: Boolean = false,
+    val mirrored: Boolean = false,
+    val lookBack: Boolean = false,
+    val sfxEvents: Int = 0,
     val mx: Float? = null,
     val mz: Float? = null,
 )
@@ -32,74 +58,95 @@ internal fun parseNativeStandings(json: String): List<NativeStanding> {
     return rows.mapNotNull(::parseStandingRow)
 }
 
+@Suppress("CyclomaticComplexMethod")
 private fun parseStandingRow(row: String): NativeStanding? {
     val obj = row.trim().removeSuffix("}").removePrefix("{")
     val player = extractField(obj, "player")?.takeIf { it.isNotBlank() } ?: return null
     val lap = extractField(obj, "lap")?.toIntOrNull()?.takeIf { it >= 0 } ?: return null
     val progress =
-        extractField(obj, "progress")
-            ?.toFloatOrNull()
-            ?.takeIf { it.isFinite() }
-            ?.coerceIn(0f, 1f)
+        extractField(obj, "progress")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
             ?: return null
     val place = extractField(obj, "place")?.toIntOrNull()?.takeIf { it >= 1 } ?: return null
-    val speedKmh = extractField(obj, "speed")?.toIntOrNull()?.coerceAtLeast(0) ?: 0
-    val item = KartItem.fromWire(extractField(obj, "item"))
-    val driftCharge =
-        extractField(obj, "drift_charge")
-            ?.toFloatOrNull()
-            ?.takeIf { it.isFinite() }
-            ?.coerceIn(0f, 1f)
-            ?: 0f
-    val driftTier = extractField(obj, "drift_tier")?.toIntOrNull()?.coerceIn(0, 2) ?: 0
-    val boost = extractField(obj, "boost") == "true"
-    val star = extractField(obj, "star") == "true"
-    val wrongWay = extractField(obj, "wrong_way") == "true"
-    val mx = extractField(obj, "mx")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
-    val mz = extractField(obj, "mz")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f)
     return NativeStanding(
         player = player,
         lap = lap,
         progress = progress,
         place = place,
-        speedKmh = speedKmh,
-        item = item,
-        driftCharge = driftCharge,
-        driftTier = driftTier,
-        boost = boost,
-        star = star,
-        wrongWay = wrongWay,
-        mx = mx,
-        mz = mz,
+        speedKmh = extractField(obj, "speed")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+        item = KartItem.fromWire(extractField(obj, "item")),
+        secondaryItem = KartItem.fromWire(extractField(obj, "secondary_item")),
+        itemCharges = extractField(obj, "charges")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+        driftCharge =
+            extractField(obj, "drift_charge")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f,
+        driftTier = extractField(obj, "drift_tier")?.toIntOrNull()?.coerceIn(0, MAX_DRIFT_TIER) ?: 0,
+        boost = extractField(obj, "boost") == "true",
+        star = extractField(obj, "star") == "true",
+        wrongWay = extractField(obj, "wrong_way") == "true",
+        coins = extractField(obj, "coins")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+        balloons = extractField(obj, "balloons")?.toIntOrNull()?.coerceIn(0, MAX_BALLOONS) ?: MAX_BALLOONS,
+        battleScore = extractField(obj, "battle_score")?.toIntOrNull() ?: 0,
+        battleTimeLeftMs = extractField(obj, "battle_ms")?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
+        gliding = extractField(obj, "gliding") == "true",
+        inMagZone = extractField(obj, "mag") == "true",
+        drafting = extractField(obj, "draft") == "true",
+        bullet = extractField(obj, "bullet") == "true",
+        phantom = extractField(obj, "phantom") == "true",
+        shrunk = extractField(obj, "shrunk") == "true",
+        mirrored = extractField(obj, "mirrored") == "true",
+        lookBack = extractField(obj, "look_back") == "true",
+        sfxEvents = extractField(obj, "sfx")?.toIntOrNull() ?: 0,
+        mx = extractField(obj, "mx")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f),
+        mz = extractField(obj, "mz")?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(0f, 1f),
     )
 }
 
+@Suppress("LongParameterList")
 internal fun buildNativeTelemetry(
     ordered: List<NativeStanding>,
     localSeat: String,
-    activeTrack: com.vayunmathur.games.kart.data.KartTrack,
+    activeTrack: KartTrack,
     elapsedMs: Long,
+    gameMode: GameMode = GameMode.GRAND_PRIX,
+    seriesRaceIndex: Int = 0,
+    seriesRaceCount: Int = 4,
 ): KartHudTelemetry {
     val localRow = ordered.firstOrNull { it.player == localSeat }
+    val mirrored = localRow?.mirrored == true
     val positions =
         ordered.associate { row ->
             val pos =
                 if (row.mx != null && row.mz != null) {
                     row.mx to row.mz
                 } else {
-                    com.vayunmathur.games.kart.domain.KartMinimapMath
-                        .pointAtProgress(activeTrack, row.progress)
+                    KartMinimapMath.pointAtProgress(activeTrack, row.progress, mirrored = mirrored)
                 }
             row.player to pos
         }
     return KartHudTelemetry(
         speedKmh = localRow?.speedKmh ?: 0,
         heldItem = localRow?.item ?: KartItem.NONE,
+        secondaryItem = localRow?.secondaryItem ?: KartItem.NONE,
+        itemCharges = localRow?.itemCharges ?: 0,
         driftCharge = localRow?.driftCharge ?: 0f,
         driftTier = localRow?.driftTier ?: 0,
         isBoosting = localRow?.boost == true,
         isStarActive = localRow?.star == true,
         wrongWay = localRow?.wrongWay == true,
+        coins = localRow?.coins ?: 0,
+        balloons = localRow?.balloons ?: 3,
+        battleScore = localRow?.battleScore ?: 0,
+        battleTimeLeftMs = localRow?.battleTimeLeftMs ?: 0L,
+        isGliding = localRow?.gliding == true,
+        inMagZone = localRow?.inMagZone == true,
+        isDrafting = localRow?.drafting == true,
+        isBulletActive = localRow?.bullet == true,
+        isPhantomActive = localRow?.phantom == true,
+        isShrunk = localRow?.shrunk == true,
+        isMirrored = mirrored,
+        lookBack = localRow?.lookBack == true,
+        gameMode = gameMode,
+        seriesRaceIndex = seriesRaceIndex,
+        seriesRaceCount = seriesRaceCount,
         elapsedRaceMs = elapsedMs.coerceAtLeast(0L),
         trackId = activeTrack.id,
         localPlayerId = localSeat,
@@ -107,18 +154,26 @@ internal fun buildNativeTelemetry(
     )
 }
 
+@Suppress("LongParameterList")
 internal fun buildPlaceholderRacingPhase(
-    race: com.vayunmathur.games.kart.domain.PlaceholderRace,
+    race: PlaceholderRace,
     order: List<String>,
     lap: Int,
     totalLaps: Int,
-    lapState: com.vayunmathur.games.kart.domain.LapTracker.State,
+    lapState: LapTracker.State,
     names: Map<String, String>,
     localSeat: String,
-    activeTrack: com.vayunmathur.games.kart.data.KartTrack,
+    activeTrack: KartTrack,
     elapsedMs: Long,
+    seriesRaceIndex: Int = 0,
+    seriesRaceCount: Int = 4,
 ): RacePhase.Racing {
     val progressMap = order.associateWith { race.lapProgress(it) }
+    val mirrored = race.speedClass.isMirrored
+    val positions =
+        order.associateWith { id ->
+            KartMinimapMath.pointAtProgress(activeTrack, progressMap[id] ?: 0f, mirrored = mirrored)
+        }
     return RacePhase.Racing(
         order = order,
         lapProgress = progressMap,
@@ -127,34 +182,30 @@ internal fun buildPlaceholderRacingPhase(
         lastLapMs = lapState.times.lastLapMs,
         bestLapMs = lapState.times.bestLapMs,
         names = names,
-        telemetry = buildPlaceholderTelemetry(race, order, progressMap, localSeat, activeTrack, elapsedMs),
-    )
-}
-
-internal fun buildPlaceholderTelemetry(
-    race: com.vayunmathur.games.kart.domain.PlaceholderRace,
-    order: List<String>,
-    progressMap: Map<String, Float>,
-    localSeat: String,
-    activeTrack: com.vayunmathur.games.kart.data.KartTrack,
-    elapsedMs: Long,
-): KartHudTelemetry {
-    val positions =
-        order.associateWith { id ->
-            com.vayunmathur.games.kart.domain.KartMinimapMath
-                .pointAtProgress(activeTrack, progressMap[id] ?: 0f)
-        }
-    return KartHudTelemetry(
-        speedKmh = race.speedKmh(localSeat),
-        heldItem = race.heldItem(localSeat),
-        driftCharge = race.driftCharge(localSeat),
-        driftTier = race.driftTier(localSeat),
-        isBoosting = race.isBoosting(localSeat),
-        isStarActive = race.isStarActive(localSeat),
-        elapsedRaceMs = elapsedMs.coerceAtLeast(0L),
-        trackId = activeTrack.id,
-        localPlayerId = localSeat,
-        kartPositions = positions,
+        telemetry =
+            KartHudTelemetry(
+                speedKmh = race.speedKmh(localSeat),
+                heldItem = race.heldItem(localSeat),
+                secondaryItem = race.secondaryItem(localSeat),
+                itemCharges = race.itemCharges(localSeat),
+                driftCharge = race.driftCharge(localSeat),
+                driftTier = race.driftTier(localSeat),
+                isBoosting = race.isBoosting(localSeat),
+                isStarActive = race.isStarActive(localSeat),
+                coins = race.coins(localSeat),
+                balloons = race.balloons(localSeat),
+                battleScore = race.battleScore(localSeat),
+                battleTimeLeftMs = (race.battleTimeLeftS * 1_000f).toLong().coerceAtLeast(0L),
+                isBulletActive = race.isBulletActive(localSeat),
+                isMirrored = mirrored,
+                gameMode = race.gameMode,
+                seriesRaceIndex = seriesRaceIndex,
+                seriesRaceCount = seriesRaceCount,
+                elapsedRaceMs = elapsedMs.coerceAtLeast(0L),
+                trackId = activeTrack.id,
+                localPlayerId = localSeat,
+                kartPositions = positions,
+            ),
     )
 }
 
@@ -163,6 +214,8 @@ internal object KartSavedResults {
     private const val KEY_RESULTS_ORDER = "kart_results_order"
     private const val KEY_RESULTS_NAME_KEYS = "kart_results_name_keys"
     private const val KEY_RESULTS_NAME_VALUES = "kart_results_name_values"
+    private const val KEY_RESULTS_META = "kart_results_meta"
+    private const val KEY_RESULTS_POINTS = "kart_results_points"
 
     fun save(
         handle: androidx.lifecycle.SavedStateHandle,
@@ -172,6 +225,24 @@ internal object KartSavedResults {
         handle[KEY_RESULTS_ORDER] = ArrayList(results.order)
         handle[KEY_RESULTS_NAME_KEYS] = ArrayList(results.names.keys)
         handle[KEY_RESULTS_NAME_VALUES] = ArrayList(results.names.values)
+        handle[KEY_RESULTS_META] =
+            listOf(
+                results.gameMode.id.toString(),
+                results.seriesRaceIndex.toString(),
+                results.seriesRaceCount.toString(),
+                results.canAdvanceSeries.toString(),
+                results.awardedTrophy.rank.toString(),
+                results.awardedStars.toString(),
+                (results.totalRaceMs ?: -1L).toString(),
+                (results.bestLapMs ?: -1L).toString(),
+                results.isNewRecord.toString(),
+            ).joinToString(",")
+        handle[KEY_RESULTS_POINTS] =
+            listOf(
+                encodeIntMap(results.racePoints),
+                encodeIntMap(results.cumulativePoints),
+                encodeIntMap(results.battleScores),
+            ).joinToString("|")
     }
 
     fun clear(handle: androidx.lifecycle.SavedStateHandle) {
@@ -179,6 +250,8 @@ internal object KartSavedResults {
         handle.remove<ArrayList<String>>(KEY_RESULTS_ORDER)
         handle.remove<ArrayList<String>>(KEY_RESULTS_NAME_KEYS)
         handle.remove<ArrayList<String>>(KEY_RESULTS_NAME_VALUES)
+        handle.remove<String>(KEY_RESULTS_META)
+        handle.remove<String>(KEY_RESULTS_POINTS)
     }
 
     fun restore(handle: androidx.lifecycle.SavedStateHandle): RacePhase.Results? {
@@ -186,8 +259,43 @@ internal object KartSavedResults {
         val order = handle.get<ArrayList<String>>(KEY_RESULTS_ORDER)?.takeIf { it.isNotEmpty() } ?: return null
         val keys = handle.get<ArrayList<String>>(KEY_RESULTS_NAME_KEYS).orEmpty()
         val values = handle.get<ArrayList<String>>(KEY_RESULTS_NAME_VALUES).orEmpty()
-        return RacePhase.Results(winner = winner, order = order, names = keys.zip(values).toMap())
+        val meta = handle.get<String>(KEY_RESULTS_META)?.split(",").orEmpty()
+        val pts = handle.get<String>(KEY_RESULTS_POINTS)?.split("|").orEmpty()
+        val totalMs = meta.getOrNull(META_IDX_TOTAL_MS)?.toLongOrNull()?.takeIf { it >= 0L }
+        val bestMs = meta.getOrNull(META_IDX_BEST_MS)?.toLongOrNull()?.takeIf { it >= 0L }
+        return RacePhase.Results(
+            winner = winner,
+            order = order,
+            names = keys.zip(values).toMap(),
+            gameMode = GameMode.fromId(meta.getOrNull(0)?.toIntOrNull() ?: 0),
+            racePoints = decodeIntMap(pts.getOrNull(0).orEmpty()),
+            cumulativePoints = decodeIntMap(pts.getOrNull(1).orEmpty()),
+            seriesRaceIndex = meta.getOrNull(1)?.toIntOrNull() ?: 0,
+            seriesRaceCount = meta.getOrNull(2)?.toIntOrNull() ?: 1,
+            canAdvanceSeries = meta.getOrNull(META_IDX_ADVANCE) == "true",
+            awardedTrophy =
+                com.vayunmathur.games.kart.data.CupTrophy
+                    .fromRank(meta.getOrNull(META_IDX_TROPHY)?.toIntOrNull() ?: 0),
+            awardedStars = meta.getOrNull(META_IDX_STARS)?.toIntOrNull() ?: 0,
+            totalRaceMs = totalMs,
+            bestLapMs = bestMs,
+            isNewRecord = meta.getOrNull(META_IDX_NEW_RECORD) == "true",
+            battleScores = decodeIntMap(pts.getOrNull(2).orEmpty()),
+        )
     }
+
+    private fun encodeIntMap(map: Map<String, Int>): String = map.entries.joinToString(";") { (k, v) -> "$k=$v" }
+
+    private fun decodeIntMap(raw: String): Map<String, Int> =
+        buildMap {
+            if (raw.isBlank()) return@buildMap
+            raw.split(";").forEach { entry ->
+                val parts = entry.split("=")
+                if (parts.size == 2) {
+                    parts[1].toIntOrNull()?.let { put(parts[0], it) }
+                }
+            }
+        }
 }
 
 private fun extractField(

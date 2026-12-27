@@ -3,7 +3,7 @@ use super::*;
 use crate::track;
 
 fn inp(throttle: f32, steering: f32, brake: f32, drift: bool) -> DriveInput {
-    DriveInput { throttle, steering, brake, drift, item: false }
+    DriveInput { throttle, steering, brake, drift, ..Default::default() }
 }
 
 #[test]
@@ -487,7 +487,7 @@ fn spin_bleeds_speed_and_lap_increments_and_nan_safe() {
         steering: f32::INFINITY,
         brake: f32::NEG_INFINITY,
         drift: true,
-        item: false,
+        ..Default::default()
     };
     nan_k.tick(&nan_input, 1.0 / 60.0);
     nan_k.tick(&flat, f32::NAN);

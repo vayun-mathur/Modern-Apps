@@ -2,20 +2,7 @@
 use super::*;
 
 fn spec(x: f32, z: f32, yaw: f32, seat: usize, ai: bool, spin: f32, boost: bool) -> KartMeshSpec {
-    KartMeshSpec {
-        x,
-        y: 0.0,
-        z,
-        yaw,
-        seat,
-        ai,
-        spin,
-        boost,
-        drift_tier: 0,
-        star: false,
-        steer: 0.0,
-        ticks: 0,
-    }
+    KartMeshSpec { x, z, yaw, seat, ai, spin, boost, ..Default::default() }
 }
 
 fn build(s: KartMeshSpec) -> Vec<KartVertex> {

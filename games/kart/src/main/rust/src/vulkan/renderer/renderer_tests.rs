@@ -9,6 +9,6 @@ fn normalize_guards_zero_and_scales_to_unit() {
     assert!(n[1] < 0.0);
     let tiny = normalize([1e-9, 0.0, 0.0]);
     assert!(tiny.iter().all(|v| v.is_finite()), "{tiny:?}");
-    assert_eq!(TRACK_VERT_CAP, 131_072);
-    assert_eq!(DYNAMIC_VERT_CAP, 16_384);
+    assert_eq!(TRACK_VERT_CAP, 196_608);
+    assert_eq!(DYNAMIC_VERT_CAP, 32_768);
 }

@@ -16,6 +16,6 @@ fn kart_vertex_layout_and_bytes_match_shader_contract() {
 
 #[test]
 fn caps_are_documented_mesh_budgets() {
-    assert_eq!(TRACK_VERT_CAP, 131_072);
-    assert_eq!(DYNAMIC_VERT_CAP, 16_384);
+    assert_eq!(TRACK_VERT_CAP, 196_608);
+    assert_eq!(DYNAMIC_VERT_CAP, 32_768);
 }

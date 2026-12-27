@@ -22,7 +22,7 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Spacing
 import com.vayunmathur.library.ui.Text
 
-/** Pre-race 3-2-1 countdown overlay with assertive TalkBack announcement. */
+/** Pre-race 3-2-1 countdown overlay with Rocket Start cue and assertive TalkBack announcement. */
 @Composable
 fun KartCountdownBody(
     phase: RacePhase.Countdown,
@@ -54,6 +54,14 @@ fun KartCountdownBody(
                 hint,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(R.string.countdown_rocket_tip),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.tertiary,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

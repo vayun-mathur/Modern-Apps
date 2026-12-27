@@ -17,12 +17,12 @@ use crate::gles::shaders::{self, U_CAM_POS, U_SKY_COLOR, U_SUN_DIR, U_VIEW_PROJ}
 use crate::mesh::KartVertex;
 use glow::HasContext as _;
 
-/// Static track mesh budget: circuits with scenery props stay comfortably under 128k verts.
-pub const TRACK_VERT_CAP: usize = 131_072;
+/// Static track mesh budget: circuits with ramps/mag rails/props stay comfortably under 192k verts.
+pub const TRACK_VERT_CAP: usize = 196_608;
 #[cfg(test)]
 mod renderer_tests;
-/// Dynamic mesh budget per frame: 8 detailed karts + sparks + boxes + shells + bananas.
-pub const DYNAMIC_VERT_CAP: usize = 16_384;
+/// Dynamic mesh budget per frame: 8 detailed karts + gliders + coins + boxes + shells + bombs + rings.
+pub const DYNAMIC_VERT_CAP: usize = 32_768;
 
 /// Sky clear color, shared with the Vulkan clear value and `kart_gles.frag`.
 pub const SKY: [f32; 3] = [0.45, 0.68, 0.94];
