@@ -79,7 +79,7 @@
     <string name="saf_use_this_folder">Diesen Ordner benutzen</string>
     <string name="no_files">Nichts hier</string>
     <string name="trash">Papierkorb</string>
-    <string name="trash_auto_delete_note">Dateien im Papierkorb werden nach 30 Tagen gelöscht</string>
+    <string name="trash_auto_delete_note">Dateien werden nach 30 Tagen gelöscht</string>
     <string name="type_folder">Ordner</string>
     <string name="no_search_results">Keine Ergebnisse für \"<xliff:g id="query" example="invoice">%1$s</xliff:g>\"</string>
     <string name="type_file">Datei</string>
