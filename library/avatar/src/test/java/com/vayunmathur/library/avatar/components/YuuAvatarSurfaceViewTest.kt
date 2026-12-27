@@ -11,7 +11,6 @@ import kotlin.test.assertSame
 
 @RunWith(RobolectricTestRunner::class)
 class YuuAvatarSurfaceViewTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test
@@ -43,6 +42,8 @@ class YuuAvatarSurfaceViewTest {
         view.surfaceDestroyed(view.holder)
         // A second create/destroy cycle stays safe too.
         view.surfaceCreated(view.holder)
+        view.setYaw(0.8f)
+        view.dragYaw(-0.25f)
         view.surfaceDestroyed(view.holder)
         assertSame(view.holder, view.holder)
     }

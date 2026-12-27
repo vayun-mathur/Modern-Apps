@@ -7,15 +7,14 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class YuuPoseTest {
-
     @Test
-    fun `gallery lists the five v1 presets in order`() {
+    fun `gallery lists all eight expressive presets in order`() {
         assertEquals(
-            listOf("idle", "wave", "thumbs_up", "thinking", "cheering"),
+            listOf("idle", "wave", "cheer", "peace", "think", "shrug", "laugh", "hero"),
             YUU_POSES.map { it.id },
         )
         assertEquals(
-            listOf("Idle", "Wave", "Thumbs up", "Thinking", "Cheering"),
+            listOf("Idle", "Wave", "Cheer", "Peace", "Think", "Shrug", "Laugh", "Hero"),
             YUU_POSES.map { it.name },
         )
     }
@@ -34,6 +33,19 @@ class YuuPoseTest {
     }
 
     @Test
+    fun `legacy aliases and unknown pose ids normalize cleanly`() {
+        assertEquals("cheer", normalizeYuuPoseId("cheering"))
+        assertEquals("think", normalizeYuuPoseId("thinking"))
+        assertEquals("hero", normalizeYuuPoseId("thumbs_up"))
+        assertEquals("peace", normalizeYuuPoseId("peace"))
+        assertEquals("idle", normalizeYuuPoseId(null))
+        assertEquals("idle", normalizeYuuPoseId("unknown-pose"))
+        assertEquals("Cheer", yuuPoseName("cheering"))
+        assertEquals("Hero", yuuPoseName("hero"))
+        assertEquals("Idle", yuuPoseName(null))
+    }
+
+    @Test
     fun `pose is a serializable data class`() {
         val pose = YuuPose("wave", "Wave")
         assertEquals(pose, YuuPose("wave", "Wave"))
@@ -47,10 +59,11 @@ class YuuPoseTest {
     @Test
     fun `every gallery pose survives a json round trip`() {
         for (pose in YUU_POSES) {
-            val decoded = Json.decodeFromString(
-                YuuPose.serializer(),
-                Json.encodeToString(YuuPose.serializer(), pose),
-            )
+            val decoded =
+                Json.decodeFromString(
+                    YuuPose.serializer(),
+                    Json.encodeToString(YuuPose.serializer(), pose),
+                )
             assertEquals(pose, decoded)
         }
     }

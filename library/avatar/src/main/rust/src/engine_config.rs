@@ -18,10 +18,19 @@ pub fn set_traits_json(surface_id: i32, json: &str) {
 }
 
 /// Replace a surface's pose by preset id (unknown ids keep the old pose).
+///
+/// Switching to a different pose records the previous pose and resets the
+/// transition clock so the render loop interpolates smoothly over
+/// [`POSE_BLEND_DURATION_S`].
 pub fn set_pose_id(surface_id: i32, pose_id: &str) {
     if let Some(preset) = preset_by_id(pose_id) {
         if let Ok(mut eng) = engine().lock() {
-            eng.surface_mut(surface_id, 512, 512).pose = preset;
+            let state = eng.surface_mut(surface_id, 512, 512);
+            if state.pose.id != preset.id {
+                state.prev_pose = state.pose.clone();
+                state.pose = preset;
+                state.pose_transition_start = Instant::now();
+            }
         }
     }
 }
@@ -74,6 +83,41 @@ pub fn on_rotate_input(surface_id: i32, yaw_delta: f32, pitch_delta: f32) {
     }
 }
 
+/// Set an absolute turntable yaw angle in radians for a surface (disables
+/// auto-orbit so the explicit angle holds).
+pub fn set_yaw(surface_id: i32, yaw: f32) {
+    if !yaw.is_finite() {
+        return;
+    }
+    if let Ok(mut eng) = engine().lock() {
+        let prefs = eng.orbit.entry(surface_id).or_default();
+        prefs.yaw = yaw;
+        prefs.auto_rotate = false;
+        if let Some(state) = eng.surfaces.get_mut(&surface_id) {
+            state.yaw = yaw;
+            state.auto_rotate = false;
+        }
+    }
+}
+
+/// Apply an interactive touch-drag turntable yaw delta in radians (disables
+/// auto-orbit so the user's spin stays where released).
+pub fn drag_yaw(surface_id: i32, delta_yaw: f32) {
+    if !delta_yaw.is_finite() {
+        return;
+    }
+    if let Ok(mut eng) = engine().lock() {
+        let prefs = eng.orbit.entry(surface_id).or_default();
+        prefs.yaw += delta_yaw;
+        prefs.auto_rotate = false;
+        let yaw = prefs.yaw;
+        if let Some(state) = eng.surfaces.get_mut(&surface_id) {
+            state.yaw = yaw;
+            state.auto_rotate = false;
+        }
+    }
+}
+
 /// Set whether a surface auto-orbits. The editor disables it on creation so
 /// drag fully owns the camera; heroes leave it on. Never creates a phantom
 /// surface entry — prefs persist and apply on (re)create.
@@ -119,8 +163,13 @@ mod tests_extra {
     fn set_config_parses_bare_quoted_and_json_pose_ids() {
         for (id, pose_json, want) in [
             (91_001, "wave", "wave"),
-            (91_002, "\"cheering\"", "cheering"),
-            (91_003, r#"{"id":"thinking"}"#, "thinking"),
+            (91_002, "\"cheer\"", "cheer"),
+            (91_003, r#"{"id":"think"}"#, "think"),
+            (91_005, "cheering", "cheer"),
+            (91_006, "peace", "peace"),
+            (91_007, "shrug", "shrug"),
+            (91_008, "laugh", "laugh"),
+            (91_009, "hero", "hero"),
         ] {
             cleanup(id);
             set_config(id, "{}", pose_json);
@@ -190,6 +239,24 @@ mod tests_extra {
         assert_eq!(generation(id), g2);
         // Creating state via set_config keeps the auto-rotate opt-out in prefs.
         set_paused(id, false);
+        cleanup(id);
+    }
+
+    #[test]
+    fn set_yaw_and_drag_yaw_control_turntable_and_disable_auto_rotate() {
+        let id = 91_030;
+        cleanup(id);
+        set_config(id, "{}", "idle");
+        set_yaw(id, 1.25);
+        drag_yaw(id, -0.5);
+        drag_yaw(id, f32::NAN);
+        set_yaw(id, f32::INFINITY);
+        {
+            let eng = engine().lock().expect("engine");
+            let s = eng.surfaces.get(&id).expect("surface");
+            assert!((s.yaw - 0.75).abs() < 1e-6);
+            assert!(!s.auto_rotate);
+        }
         cleanup(id);
     }
 }

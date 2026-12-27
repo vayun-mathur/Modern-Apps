@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +35,7 @@ import com.vayunmathur.games.hub.ui.components.GameCard
 import com.vayunmathur.games.hub.ui.components.StatCard
 import com.vayunmathur.games.hub.ui.components.StreakCard
 import com.vayunmathur.games.hub.ui.components.XpProgressBar
+import com.vayunmathur.games.hub.ui.components.YuuPortrait
 import com.vayunmathur.games.hub.ui.yuu.DASHBOARD_SURFACE_ID
 import com.vayunmathur.games.hub.util.DashboardActions
 import com.vayunmathur.games.hub.util.DashboardUiState
@@ -178,7 +181,9 @@ fun DashboardScreen(
                         )
                     }
                     if (expanded) {
-                        items(state.recentlyPlayed.chunked(2), key = { row -> row.joinToString(":") { it.gameId } }) { pair ->
+                        items(state.recentlyPlayed.chunked(2), key = { row ->
+                            row.joinToString(":") { it.gameId }
+                        }) { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -192,10 +197,14 @@ fun DashboardScreen(
                                         iconDrawable = iconFor(game),
                                         onClick = { actions.openGame(game.gameId) },
                                         onPlay = { actions.playGame(game) },
-                                        modifier = Modifier.weight(1f).then(
-                                            if (!ownsGameMorphKeys) Modifier
-                                            else Modifier.sharedContainer("hub-game-${game.gameId}"),
-                                        ),
+                                        modifier =
+                                            Modifier.weight(1f).then(
+                                                if (!ownsGameMorphKeys) {
+                                                    Modifier
+                                                } else {
+                                                    Modifier.sharedContainer("hub-game-${game.gameId}")
+                                                },
+                                            ),
                                     )
                                 }
                                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -213,10 +222,14 @@ fun DashboardScreen(
                                         iconDrawable = iconFor(game),
                                         onClick = { actions.openGame(game.gameId) },
                                         onPlay = { actions.playGame(game) },
-                                        modifier = Modifier.fillParentMaxWidth(0.85f).then(
-                                            if (!ownsGameMorphKeys) Modifier
-                                            else Modifier.sharedContainer("hub-game-${game.gameId}"),
-                                        ),
+                                        modifier =
+                                            Modifier.fillParentMaxWidth(0.85f).then(
+                                                if (!ownsGameMorphKeys) {
+                                                    Modifier
+                                                } else {
+                                                    Modifier.sharedContainer("hub-game-${game.gameId}")
+                                                },
+                                            ),
                                     )
                                 }
                             }
@@ -233,7 +246,9 @@ fun DashboardScreen(
                     }
                     val recent = state.recentActivity.take(5)
                     if (expanded) {
-                        items(recent.chunked(2), key = { row -> "act-${row.joinToString(":") { "${it.id}" }}" }) { pair ->
+                        items(recent.chunked(2), key = { row ->
+                            "act-${row.joinToString(":") { "${it.id}" }}"
+                        }) { pair ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -295,15 +310,13 @@ private fun DashboardProfileCard(
             modifier = Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (BuildConfig.DEV_BUILD && state.profileYuu != null) {
+            if (state.profileYuu != null) {
                 YuuAvatar3D(
                     configJson = state.profileYuu.config.encode(),
                     poseId = state.profileYuu.config.poseId,
                     surfaceId = DASHBOARD_SURFACE_ID,
-                    modifier = Modifier.size(56.dp),
-                    fallback = {
-                        AvatarBadge(symbol = state.avatarSymbol, large = true)
-                    },
+                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(14.dp)),
+                    fallback = { YuuPortrait(state.profileYuu.config, Modifier.fillMaxSize()) },
                 )
             } else {
                 AvatarBadge(symbol = state.avatarSymbol, large = true)

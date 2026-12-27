@@ -6,9 +6,9 @@
 //! GPU buffers + UBO/pose stay per-surface. The render threads tick here;
 //! [`tick_surface`] uploads the bone-matrix UBO and draws one surface per call.
 
-use crate::avatar::{compute_bone_matrices, MAX_BONES};
+use crate::avatar::{compute_blended_bone_matrices, MAX_BONES};
 use crate::mesh::{assemble_pack, build_avatar_mesh, load_gltf_mesh, GltfPack, YuuVertex};
-use crate::pose::{preset_by_id, preset_poses, YuuPose};
+use crate::pose::{is_blinking_at, preset_by_id, preset_poses, YuuPose};
 use crate::renderer::Renderer;
 use crate::traits::YuuTraits;
 use glam::Mat4;
@@ -22,8 +22,14 @@ pub struct SurfaceState {
     pub renderer: Option<Renderer>,
     /// Current trait mapping (from `YuuFaceConfig` JSON).
     pub traits: YuuTraits,
-    /// Current pose preset.
+    /// Previous pose preset for smooth pose-to-pose interpolation.
+    pub prev_pose: YuuPose,
+    /// Current target pose preset.
     pub pose: YuuPose,
+    /// When the latest pose transition started.
+    pub pose_transition_start: Instant,
+    /// Last rendered blink state so atlas re-uploads only on open<->closed edges.
+    pub last_blink: bool,
     /// Turntable clock start.
     pub started: Instant,
     /// Vertex count from the last upload.
@@ -56,18 +62,26 @@ pub struct SurfaceState {
 /// Max orbit pitch: enough to inspect top/bottom, never straight down/up.
 pub const MAX_PITCH: f32 = 0.6;
 
+/// Duration of smooth pose-to-pose interpolation in seconds.
+pub const POSE_BLEND_DURATION_S: f32 = 0.32;
+
 impl SurfaceState {
     /// Fresh surface with the idle pose.
     fn new(width: u32, height: u32) -> Self {
+        let idle = preset_poses().into_iter().next().unwrap_or(YuuPose {
+            id: "idle".into(),
+            name: "Idle".into(),
+            joints: Default::default(),
+        });
+        let now = Instant::now();
         Self {
             renderer: None,
             traits: YuuTraits::default(),
-            pose: preset_poses().into_iter().next().unwrap_or(YuuPose {
-                id: "idle".into(),
-                name: "Idle".into(),
-                joints: Default::default(),
-            }),
-            started: Instant::now(),
+            prev_pose: idle.clone(),
+            pose: idle,
+            pose_transition_start: now,
+            last_blink: false,
+            started: now,
             mesh_count: 0,
             width: width.max(1),
             height: height.max(1),

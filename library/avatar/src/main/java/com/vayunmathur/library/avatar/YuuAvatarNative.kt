@@ -31,22 +31,27 @@ internal object YuuAvatarNative {
      * `runCatching`-guarded for the same host-JVM reason as in [NativeLoader]:
      * `Log` can throw on a plain JVM, and that must not escape class init.
      */
-    private fun initEngine(): Boolean = try {
-        nativeInit()
-        true
-    } catch (failure: Throwable) {
-        runCatching {
-            Log.error("YuuAvatarNative", "libyuu_avatar init failed - using placeholder", failure)
+    private fun initEngine(): Boolean =
+        try {
+            nativeInit()
+            true
+        } catch (failure: Throwable) {
+            runCatching {
+                Log.error("YuuAvatarNative", "libyuu_avatar init failed - using placeholder", failure)
+            }
+            false
         }
-        false
-    }
 
     /**
      * Set traits + pose for a surface. `configJson` is the `YuuFaceConfig`
      * JSON; `poseJson` is a preset id (e.g. "wave") or `{"id": ...}`. No-op
      * without the library.
      */
-    fun setConfig(surfaceId: Int, configJson: String, poseJson: String) {
+    fun setConfig(
+        surfaceId: Int,
+        configJson: String,
+        poseJson: String,
+    ) {
         if (!isAvailable) return
         nativeSetConfig(surfaceId, configJson, poseJson)
     }
@@ -60,18 +65,29 @@ internal object YuuAvatarNative {
      * it into the shared mesh on the next surface creation; absent asset
      * keeps the procedural fallback.
      */
-    fun setBundledMeshFd(fd: Int, offset: Long, length: Long) {
+    fun setBundledMeshFd(
+        fd: Int,
+        offset: Long,
+        length: Long,
+    ) {
         if (!isAvailable) return
         nativeSetBundledMesh(fd, offset, length)
     }
 
     /** Surface lifecycle, called by the avatar surface view. */
-    fun surfaceCreated(surface: android.view.Surface, surfaceId: Int) {
+    fun surfaceCreated(
+        surface: android.view.Surface,
+        surfaceId: Int,
+    ) {
         if (!isAvailable) return
         nativeSurfaceCreated(surface, surfaceId)
     }
 
-    fun surfaceChanged(surfaceId: Int, width: Int, height: Int) {
+    fun surfaceChanged(
+        surfaceId: Int,
+        width: Int,
+        height: Int,
+    ) {
         if (!isAvailable) return
         nativeSurfaceChanged(surfaceId, width, height)
     }
@@ -81,7 +97,10 @@ internal object YuuAvatarNative {
         nativeSurfaceDestroyed(surfaceId)
     }
 
-    fun setPaused(surfaceId: Int, paused: Boolean) {
+    fun setPaused(
+        surfaceId: Int,
+        paused: Boolean,
+    ) {
         if (!isAvailable) return
         nativeSetPaused(surfaceId, paused)
     }
@@ -90,13 +109,38 @@ internal object YuuAvatarNative {
      * User drag-rotate delta for a surface, in radians. No-op without the
      * library. Pitch clamps native-side; yaw is unlimited.
      */
-    fun onRotateInput(surfaceId: Int, yawDelta: Float, pitchDelta: Float) {
+    fun onRotateInput(
+        surfaceId: Int,
+        yawDelta: Float,
+        pitchDelta: Float,
+    ) {
         if (!isAvailable) return
         nativeOnRotateInput(surfaceId, yawDelta, pitchDelta)
     }
 
+    /** Set an absolute turntable yaw angle in radians for a surface (disables auto-orbit). */
+    fun setYaw(
+        surfaceId: Int,
+        yawRadians: Float,
+    ) {
+        if (!isAvailable) return
+        nativeSetYaw(surfaceId, yawRadians)
+    }
+
+    /** Apply an interactive horizontal turntable drag delta in radians (disables auto-orbit). */
+    fun dragYaw(
+        surfaceId: Int,
+        deltaRadians: Float,
+    ) {
+        if (!isAvailable) return
+        nativeDragYaw(surfaceId, deltaRadians)
+    }
+
     /** Set whether a surface auto-orbits (editor disables on creation). */
-    fun setAutoRotate(surfaceId: Int, autoRotate: Boolean) {
+    fun setAutoRotate(
+        surfaceId: Int,
+        autoRotate: Boolean,
+    ) {
         if (!isAvailable) return
         nativeSetAutoRotate(surfaceId, autoRotate)
     }
@@ -107,14 +151,59 @@ internal object YuuAvatarNative {
     }
 
     private external fun nativeInit(): Boolean
-    private external fun nativeSetConfig(surfaceId: Int, configJson: String, poseJson: String)
+
+    private external fun nativeSetConfig(
+        surfaceId: Int,
+        configJson: String,
+        poseJson: String,
+    )
+
     private external fun nativeGetPosesJson(): String
-    private external fun nativeSetBundledMesh(fd: Int, offset: Long, length: Long)
-    private external fun nativeSurfaceCreated(surface: android.view.Surface, surfaceId: Int)
-    private external fun nativeSurfaceChanged(surfaceId: Int, width: Int, height: Int)
+
+    private external fun nativeSetBundledMesh(
+        fd: Int,
+        offset: Long,
+        length: Long,
+    )
+
+    private external fun nativeSurfaceCreated(
+        surface: android.view.Surface,
+        surfaceId: Int,
+    )
+
+    private external fun nativeSurfaceChanged(
+        surfaceId: Int,
+        width: Int,
+        height: Int,
+    )
+
     private external fun nativeSurfaceDestroyed(surfaceId: Int)
-    private external fun nativeSetPaused(surfaceId: Int, paused: Boolean)
-    private external fun nativeOnRotateInput(surfaceId: Int, yawDelta: Float, pitchDelta: Float)
-    private external fun nativeSetAutoRotate(surfaceId: Int, autoRotate: Boolean)
+
+    private external fun nativeSetPaused(
+        surfaceId: Int,
+        paused: Boolean,
+    )
+
+    private external fun nativeOnRotateInput(
+        surfaceId: Int,
+        yawDelta: Float,
+        pitchDelta: Float,
+    )
+
+    private external fun nativeSetYaw(
+        surfaceId: Int,
+        yawRadians: Float,
+    )
+
+    private external fun nativeDragYaw(
+        surfaceId: Int,
+        deltaRadians: Float,
+    )
+
+    private external fun nativeSetAutoRotate(
+        surfaceId: Int,
+        autoRotate: Boolean,
+    )
+
     private external fun nativeOnDestroy()
 }

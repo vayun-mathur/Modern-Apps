@@ -190,7 +190,7 @@ pub fn tick_surface(surface_id: i32) {
     } else {
         None
     };
-    let (view_proj, cam_pos, bones, skin_rgb, count, paused, atlas, remesh) = {
+    let (view_proj, cam_pos, bones, skin_rgb, count, paused, atlas, blinking, remesh) = {
         let eng = match engine().lock() {
             Ok(e) => e,
             Err(_) => return,
@@ -210,20 +210,22 @@ pub fn tick_surface(surface_id: i32) {
             state.pitch,
             state.auto_rotate,
         );
-        let bones = compute_bone_matrices(&state.traits, &state.pose, t);
+        let blend = (state.pose_transition_start.elapsed().as_secs_f32() / POSE_BLEND_DURATION_S)
+            .clamp(0.0, 1.0);
+        let bones = compute_blended_bone_matrices(
+            &state.traits,
+            &state.prev_pose,
+            &state.pose,
+            blend,
+            t,
+        );
         let skin = state.traits.skin_rgb();
-        // Regenerate the face atlas when traits changed (config path sets the
-        // flag; generation is cheap CPU work done once per change, not per
-        // frame — upload happens below on the render thread).
-        let atlas = if state.atlas_dirty {
-            Some(crate::atlas::generate_atlas(&state.traits))
+        let blinking = is_blinking_at(t);
+        let atlas = if state.atlas_dirty || blinking != state.last_blink {
+            Some(crate::atlas::generate_atlas_with_blink(&state.traits, blinking))
         } else {
             None
         };
-        // Rebuild the mesh when traits changed: packed-glb surfaces use the
-        // trait-selected assembly computed above; procedural surfaces rebuild
-        // (decal UVs are trait-dependent); legacy bundled surfaces without a
-        // parsed pack keep the shared asset mesh.
         let has_pack = eng.pack.is_some();
         let remesh = if state.mesh_dirty {
             match &pack_mesh {
@@ -234,19 +236,15 @@ pub fn tick_surface(surface_id: i32) {
         } else {
             None
         };
-        (vp, cp, bones, skin, state.mesh_count, state.paused, atlas, remesh)
+        (vp, cp, bones, skin, state.mesh_count, state.paused, atlas, blinking, remesh)
     };
     if paused {
         return;
     }
-    // Bone matrices as nested arrays for the draw call.
     let bone_arrays: [[f32; 16]; MAX_BONES] = bones.map(|m| m.to_cols_array());
     if let Ok(mut eng) = engine().lock() {
         if let Some(state) = eng.surfaces.get_mut(&surface_id) {
             if let Some(renderer) = state.renderer.as_mut() {
-                // Packed-glb re-assembly rides the same upload path; the flag
-                // clears on every attempt (success or fallback) so a failed
-                // assembly can't thrash the upload every frame.
                 if state.mesh_dirty {
                     if let Some(mesh) = pack_mesh.or(remesh) {
                         unsafe { renderer.upload_avatar(&mesh) };
@@ -257,6 +255,7 @@ pub fn tick_surface(surface_id: i32) {
                 if let Some(pixels) = atlas {
                     if unsafe { renderer.upload_atlas(&pixels) }.is_ok() {
                         state.atlas_dirty = false;
+                        state.last_blink = blinking;
                     }
                 }
                 let _ = unsafe { renderer.draw(view_proj, cam_pos, bone_arrays, skin_rgb, count) };

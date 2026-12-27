@@ -2,7 +2,8 @@ package com.vayunmathur.games.hub.ui
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
-import com.vayunmathur.games.hub.BuildConfig
+import com.vayunmathur.games.hub.data.YUU_STARTER_PRESETS
+import com.vayunmathur.games.hub.data.YuuShareCode
 import com.vayunmathur.games.hub.data.entities.AchievementDefEntity
 import com.vayunmathur.games.hub.data.entities.AchievementProgressEntity
 import com.vayunmathur.games.hub.data.entities.HubGameEntity
@@ -12,7 +13,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -177,8 +177,7 @@ class HubProfileSettingsDialogsAndYuuE2eTest {
     }
 
     @Test
-    fun yuuPlaza_devBuild_createValidationEditDuplicateProfileLinkAndDelete() {
-        assumeTrue("Yuu plaza is dev-build only", BuildConfig.DEV_BUILD)
+    fun yuuPlazaAndStudio_createPresetPoseShareImportProfileLinkAndConfirmedDelete() {
         val device = HubE2eHarness.launchHub()
         HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_YUU)
 
@@ -186,44 +185,62 @@ class HubProfileSettingsDialogsAndYuuE2eTest {
         HubE2eHarness.waitText(device, "No Yuus yet", HubE2eHarness.NAV_TIMEOUT_MS)
         HubE2eHarness.waitText(device, "Tap + to create a Yuu")
 
-        // Open Yuu editor via FAB.
+        // Open Yuu Studio via FAB.
         HubE2eHarness.clickDesc(device, "Add")
         HubE2eHarness.waitText(device, "Pose", HubE2eHarness.NAV_TIMEOUT_MS)
+        HubE2eHarness.waitText(device, "Starter presets")
         HubE2eHarness.waitText(device, "Face")
-        HubE2eHarness.waitText(device, "Body")
         HubE2eHarness.waitText(device, "Hair")
 
-        // Saving with a blank name shows the inline validation error and stays in the editor.
+        // Saving with a blank name shows the inline validation error and stays in Studio.
         HubE2eHarness.clickDesc(device, "Save")
         HubE2eHarness.waitText(device, "Give your Yuu a name", HubE2eHarness.EFFECT_TIMEOUT_MS)
 
-        // Switching category chips updates the option panel deterministically.
-        HubE2eHarness.clickTopMost(device, "Body")
-        HubE2eHarness.waitText(device, "Height")
-        HubE2eHarness.waitText(device, "Weight")
+        // Pick a starter preset, pose, and switch across Studio categories.
+        HubE2eHarness.clickText(device, "Explorer")
+        HubE2eHarness.clickText(device, "Cheer")
+        HubE2eHarness.scrollRowUntilVisible(device, anchorText = "Face", targetText = "Outfit")
+        HubE2eHarness.clickTopMost(device, "Outfit")
+        HubE2eHarness.waitText(device, "Outfit style")
         HubE2eHarness.clickTopMost(device, "Hair")
         HubE2eHarness.waitText(device, "Hairstyle")
         HubE2eHarness.clickTopMost(device, "Face")
         HubE2eHarness.waitText(device, "Face shape")
 
-        // Fill a valid name and save -> lands back in Yuu plaza with the created card.
+        // Save valid name -> returns to Yuu Plaza with the created card.
         HubE2eHarness.setEditText(device, 0, "Pixel Hero")
         HubE2eHarness.clickDesc(device, "Save")
         HubE2eHarness.waitText(device, "Pixel Hero", HubE2eHarness.NAV_TIMEOUT_MS)
 
-        // Set as profile avatar -> badge appears; then remove -> badge disappears.
+        // Set as profile avatar -> badge appears & Profile tab displays the Yuu pose gallery.
         HubE2eHarness.clickDesc(device, "More")
         HubE2eHarness.clickText(device, "Set as profile avatar")
         HubE2eHarness.waitText(device, "Profile avatar", HubE2eHarness.EFFECT_TIMEOUT_MS)
 
-        HubE2eHarness.clickDesc(device, "More")
-        HubE2eHarness.clickText(device, "Remove profile avatar")
-        assertTrue(
-            "Profile avatar badge did not clear after Remove profile avatar",
-            HubE2eHarness.waitGone(device, "Profile avatar"),
-        )
+        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_PROFILE)
+        HubE2eHarness.waitText(device, "Cheer", HubE2eHarness.NAV_TIMEOUT_MS)
+        HubE2eHarness.clickBottomMost(device, HubE2eHarness.TAB_YUU)
 
-        // Edit via overflow menu and rename.
+        // Offline Share Code export dialog displays YUU1: code.
+        HubE2eHarness.clickDesc(device, "More")
+        HubE2eHarness.clickText(device, "Share code")
+        HubE2eHarness.waitText(device, "Share Yuu code", HubE2eHarness.EFFECT_TIMEOUT_MS)
+        HubE2eHarness.waitTextContains(device, YuuShareCode.PREFIX)
+        HubE2eHarness.clickDialogButton(device, "Share Yuu code", "Cancel")
+        assertTrue(HubE2eHarness.waitGone(device, "Share Yuu code"))
+
+        // Offline Share Code import dialog rejects bad input and imports valid code.
+        HubE2eHarness.clickDesc(device, "Paste")
+        HubE2eHarness.waitText(device, "Import Yuu code", HubE2eHarness.EFFECT_TIMEOUT_MS)
+        HubE2eHarness.setEditText(device, 0, "invalid-code")
+        HubE2eHarness.waitTextContains(device, "isn't valid")
+        val validCode = YuuShareCode.encode("Imported Racer", YUU_STARTER_PRESETS[1].config)
+        HubE2eHarness.setEditText(device, 0, validCode)
+        HubE2eHarness.waitText(device, "Ready to import")
+        HubE2eHarness.clickDialogButton(device, "Import Yuu code", "Import")
+        HubE2eHarness.waitText(device, "Imported Racer", HubE2eHarness.NAV_TIMEOUT_MS)
+
+        // Edit & rename, then duplicate.
         HubE2eHarness.clickDesc(device, "More")
         HubE2eHarness.clickText(device, "Edit")
         HubE2eHarness.waitText(device, "Pose", HubE2eHarness.NAV_TIMEOUT_MS)
@@ -231,15 +248,23 @@ class HubProfileSettingsDialogsAndYuuE2eTest {
         HubE2eHarness.clickDesc(device, "Save")
         HubE2eHarness.waitText(device, "Pixel Champion", HubE2eHarness.NAV_TIMEOUT_MS)
 
-        // Duplicate creates "<name> copy".
         HubE2eHarness.clickDesc(device, "More")
         HubE2eHarness.clickText(device, "Duplicate")
         HubE2eHarness.waitText(device, "Pixel Champion copy", HubE2eHarness.EFFECT_TIMEOUT_MS)
 
-        // Delete both cards -> empty state returns.
-        repeat(2) {
+        // Delete confirmation dialog Cancel keeps the Yuu, Delete removes all 3 cards -> empty state.
+        HubE2eHarness.clickDesc(device, "More")
+        HubE2eHarness.clickText(device, "Delete")
+        HubE2eHarness.waitText(device, "Delete Yuu?", HubE2eHarness.EFFECT_TIMEOUT_MS)
+        HubE2eHarness.clickDialogButton(device, "Delete Yuu?", "Cancel")
+        assertTrue(HubE2eHarness.waitGone(device, "Delete Yuu?"))
+
+        repeat(3) {
             HubE2eHarness.clickDesc(device, "More")
             HubE2eHarness.clickText(device, "Delete")
+            HubE2eHarness.waitText(device, "Delete Yuu?", HubE2eHarness.EFFECT_TIMEOUT_MS)
+            HubE2eHarness.clickDialogButton(device, "Delete Yuu?", "Delete")
+            assertTrue(HubE2eHarness.waitGone(device, "Delete Yuu?"))
         }
         HubE2eHarness.waitText(device, "No Yuus yet", HubE2eHarness.EFFECT_TIMEOUT_MS)
         assertEquals(HubE2eHarness.packageName, device.currentPackageName)

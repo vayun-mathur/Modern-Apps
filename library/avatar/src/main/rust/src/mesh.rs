@@ -1,20 +1,20 @@
-//! Skinned avatar mesh: vertex format, procedural fallback, glTF loading.
+//! Skinned avatar mesh: vertex format, stylized procedural character builder,
+//! and glTF loading.
 //!
-//! The v1 path is procedural: [`build_avatar_mesh`] emits an upper-body
-//! approximation (head sphere-ish, torso, arms) bound to the [`crate::avatar`]
-//! skeleton with 4-bone weights. [`load_gltf_mesh`] parses a rigged
-//! `base_upperbody.glb` when one is bundled, remapping its joints onto the
-//! same UBO order so poses behave identically either way.
+//! [`build_avatar_mesh`] builds a complete stylized 3D upper-body character
+//! (rounded head, sculpted ears, torso/outfit, arms/hands, 3D hairstyles,
+//! glasses, headwear, facial hair, and face decals) bound to the 13-joint
+//! [`crate::avatar`] skeleton. [`load_gltf_mesh`] parses a rigged
+//! `base_upperbody.glb` when bundled.
 
-use crate::atlas::{face_cell_uv, overlay_cell_uv};
+use crate::atlas::{face_cell_uv, material_uv_rect, overlay_cell_uv, MaterialSlot};
 use crate::avatar::{joint_by_name, ALL_JOINTS, JOINT_COUNT};
 use crate::traits::YuuTraits;
 
 /// One skinned vertex. Matches `yuu_avatar.vert` locations 0..4.
 ///
 /// NOTE(Mali): `joints` is `[f32; 4]`, not `[u32; 4]` — integer vertex
-/// attributes crash the Mali SPIR-V frontend (see the shader note). Exact
-/// for our small joint ids; converted with `int()` in-shader.
+/// attributes crash the Mali SPIR-V frontend (see shader notes).
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(C)]
 pub struct YuuVertex {
@@ -30,30 +30,27 @@ pub struct YuuVertex {
     pub weights: [f32; 4],
 }
 
-/// A rigid part swept into skinned vertices with a single bone weight.
+/// A rounded box part swept into skinned vertices with 2-bone seam blending.
 struct Part {
-    /// Center of the box.
     center: [f32; 3],
-    /// Full size of the box.
     size: [f32; 3],
-    /// Primary bone index.
     joint: f32,
-    /// Secondary bone index (blends toward the parent at the seam).
     blend_joint: f32,
-    /// Blend factor 0..1 toward the secondary bone.
     blend: f32,
-    /// Skin-tone albedo flag (true = skin, false = shirt).
-    skin: bool,
+    slot: MaterialSlot,
+    subdiv: usize,
 }
 
-/// Subdivisions per face edge for the rounded-box mesh (S=4 → visibly
-/// round, ~7.5k verts total, fits both GPU budgets with no constant change).
+/// Default subdivisions per face edge for hero parts (head).
 const ROUND_SUBDIV: usize = 4;
 
-// Procedural mesh builders, glTF loading, and packed attachments live in part
-// files so each file stays under the 500-line Rust limit (same module scope
-// via `include!`).
+// Procedural builders, hairstyles, accessories, outfits, glTF loader, and
+// packed attachments live in part files so every `.rs` file stays well under
+// the 500-line `rustFileLength` cap.
 include!("mesh_procedural.rs");
+include!("mesh_hair.rs");
+include!("mesh_accessories.rs");
+include!("mesh_outfit.rs");
 include!("mesh_gltf.rs");
 include!("mesh_attachments.rs");
 
@@ -66,13 +63,56 @@ mod tests {
     fn fallback_mesh_is_nonempty_and_weighted() {
         let mesh = build_avatar_mesh(&YuuTraits::default());
         assert!(!mesh.is_empty());
-        // Rounded-box S=4 budget: 13 parts × 6 faces × 16 cells × 6 verts,
-        // plus face decal quads (4 bands × 6 verts, overlays off by default).
         assert!(mesh.len() <= 8_192, "mesh {} verts exceeds dynamic budget", mesh.len());
         for v in mesh.iter().take(64) {
             let w: f32 = v.weights.iter().sum();
             assert!((w - 1.0).abs() < 1e-4, "weights must sum to 1, got {w}");
         }
+    }
+
+    #[test]
+    fn fully_accessorized_mesh_stays_under_budget_for_all_variants() {
+        for hair in 0..12 {
+            for hat in 0..=5 {
+                let t = YuuTraits {
+                    hair_style: hair,
+                    hat_style: hat,
+                    glasses_style: (hair % 5) + 1,
+                    beard_style: (hat % 4) + 1,
+                    outfit_style: hair % 4,
+                    mole_style: 1,
+                    wrinkle_style: 1,
+                    blush_style: 1,
+                    ..Default::default()
+                };
+                let mesh = build_avatar_mesh(&t);
+                assert!(
+                    mesh.len() <= 8_192,
+                    "hair {hair} hat {hat}: {} verts exceeds dynamic budget",
+                    mesh.len()
+                );
+                assert_eq!(mesh.len() % 3, 0);
+            }
+        }
+    }
+
+    #[test]
+    fn hair_hat_glasses_beard_and_outfit_styles_produce_distinct_geometry() {
+        let bald = build_avatar_mesh(&YuuTraits { hair_style: 7, ..Default::default() });
+        let spiky = build_avatar_mesh(&YuuTraits { hair_style: 1, ..Default::default() });
+        let afro = build_avatar_mesh(&YuuTraits { hair_style: 5, ..Default::default() });
+        assert!(spiky.len() > bald.len(), "spiky hair must add 3D geometry over bald");
+        assert!(afro.len() > bald.len(), "afro hair must add 3D geometry over bald");
+
+        let bare = build_avatar_mesh(&YuuTraits::default());
+        let with_hat = build_avatar_mesh(&YuuTraits { hat_style: 3, ..Default::default() });
+        let with_glasses = build_avatar_mesh(&YuuTraits { glasses_style: 1, ..Default::default() });
+        let with_beard = build_avatar_mesh(&YuuTraits { beard_style: 3, ..Default::default() });
+        let hoodie = build_avatar_mesh(&YuuTraits { outfit_style: 1, ..Default::default() });
+        assert!(with_hat.len() > bare.len(), "crown hat adds 3D geometry");
+        assert!(with_glasses.len() > bare.len(), "glasses add 3D geometry");
+        assert!(with_beard.len() > bare.len(), "beard adds 3D geometry");
+        assert!(hoodie.len() > bare.len(), "hoodie adds hood/pocket/drawstrings");
     }
 
     #[test]
@@ -83,9 +123,6 @@ mod tests {
 
     #[test]
     fn wave_pose_lifts_right_hand() {
-        // End-to-end CPU skinning: mesh verts x bone matrices must move the
-        // waving hand UP. Catches FK/weight/remap breakage that unit tests on
-        // bones alone would miss.
         use crate::avatar::compute_bone_matrices;
         use crate::pose::preset_by_id;
         use glam::Vec3;
@@ -93,11 +130,9 @@ mod tests {
         let mesh = build_avatar_mesh(&traits);
         let wave = preset_by_id("wave").expect("wave preset");
         let bones = compute_bone_matrices(&traits, &wave, 0.0);
-        // Skin the hand-box verts (fully hand-weighted region near x=0.31).
         let mut hand_max_y = f32::MIN;
         let mut hand_count = 0;
         for v in &mesh {
-            // Hand verts: authored near the right hand center.
             let dx = v.pos[0] - 0.31;
             let dy = v.pos[1] - 0.34;
             let dz = v.pos[2];
@@ -122,9 +157,6 @@ mod tests {
 
     #[test]
     fn face_quad_verts_use_face_block_uvs() {
-        // Face decal verts: forward normal, head-bound, UVs inside the painted
-        // face block (memory rows 128..256 → v 0.5..1.0, no V flip — samplers
-        // read memory row 0 at v=0 on both backends).
         use crate::atlas::face_cell_uv;
         let traits = YuuTraits::default();
         let mesh = build_avatar_mesh(&traits);
@@ -138,17 +170,11 @@ mod tests {
         ];
         let mut face_count = 0;
         for v in &mesh {
-            // Rounded-box front-face centers also carry a [0,0,1] normal, so
-            // the decal plane z is the real discriminator (body fronts sit at
-            // z <= 0.14, decals at FACE_Z = 0.145).
             if v.normal != [0.0, 0.0, 1.0] || (v.pos[2] - FACE_Z).abs() >= 1e-6 {
                 continue;
             }
             assert_eq!(v.joints, [head, 0.0, 0.0, 0.0]);
             assert_eq!(v.weights, [1.0, 0.0, 0.0, 0.0]);
-            // Overlays are off under default traits: every head-on quad vert
-            // is one of the four band quads (6 verts each).
-            assert!((v.pos[2] - FACE_Z).abs() < 1e-6);
             assert!(v.uv[0] >= 0.0 && v.uv[0] <= 1.0);
             assert!(v.uv[1] >= 0.5 && v.uv[1] <= 1.0);
             assert!(
@@ -168,8 +194,6 @@ mod tests {
 
     #[test]
     fn overlay_styles_append_extra_quads() {
-        // Nonzero mole/wrinkle/blush each append quads pointing at the exact
-        // spare brow-row cells generate_atlas paints.
         use crate::atlas::{face_cell_uv, overlay_cell_uv};
         fn is_decal(v: &&YuuVertex) -> bool {
             v.normal == [0.0, 0.0, 1.0] && (v.pos[2] - FACE_Z).abs() < 1e-6
@@ -177,7 +201,6 @@ mod tests {
         let traits =
             YuuTraits { mole_style: 1, wrinkle_style: 2, blush_style: 3, ..Default::default() };
         let mesh = build_avatar_mesh(&traits);
-        // 24 band verts + mole 6 + wrinkle 6 + blush 12.
         let face_count = mesh.iter().filter(is_decal).count();
         assert_eq!(face_count, 48, "overlay quads missing, got {face_count}");
         let cells = [

@@ -2,21 +2,20 @@ package com.vayunmathur.games.hub.ui.yuu
 
 import com.vayunmathur.games.hub.data.entities.YuuFaceConfig
 
-/** Wii-style creator categories, in rail order. */
+/** Yuu Studio creator categories, in rail order. */
 enum class YuuCategory {
     Face,
-    Body,
     Hair,
     Eyes,
-    Brows,
-    Nose,
     Mouth,
-    Extras,
+    Accessories,
+    Outfit,
 }
 
 /**
- * UI contract for the Yuu creator. The screen holds draft [config] + [name] locally
- * while editing; [onSave] persists via the ViewModel and [onDismiss] closes.
+ * UI contract for the Yuu Studio creator. The screen holds draft [initialConfig] + [initialName]
+ * locally while editing; [YuuEditorActions.onSave] persists via the ViewModel and
+ * [YuuEditorActions.onDismiss] closes.
  */
 data class YuuEditorUiState(
     val editingId: Long? = null,
@@ -24,9 +23,13 @@ data class YuuEditorUiState(
     val initialConfig: YuuFaceConfig = YuuFaceConfig.DEFAULT,
 )
 
-/** Contract for yuu editor actions. */
+/** Contract for Yuu Studio editor actions. */
 interface YuuEditorActions {
-    fun onSave(name: String, config: YuuFaceConfig) {}
+    fun onSave(
+        name: String,
+        config: YuuFaceConfig,
+    ) {}
+
     fun onDismiss() {}
 
     /** Shared constants and helpers for YuuEditorActions. */

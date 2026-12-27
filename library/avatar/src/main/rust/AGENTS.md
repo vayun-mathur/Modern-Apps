@@ -1,35 +1,22 @@
-# AGENTS.md — games/hub/src/main/rust/ (`yuu_avatar`)
+# AGENTS.md — library/avatar/src/main/rust/ (`yuu_avatar`)
 
-> Scoped supplement. Hub-local 3D avatar engine: glTF upper-body base mesh,
-> skeletal skinning, preset poses, Vulkan-first + GLES fallback renderer.
+> Scoped supplement. Shared 3D Yuu avatar engine: stylized procedural upper-body character mesh (plus glTF pack loader), skeletal skinning, 8 preset poses with smooth interpolation, idle breathing + periodic blinking, and Vulkan-first + GLES fallback toon-rim rendering.
 
 ## Overview
-**Purpose:** Real-time 3D Yuu avatars for hero surfaces (editor preview,
-profile/dashboard headers). Traits arrive as `YuuFaceConfig` JSON, poses as
-preset ids; the engine maps both onto bone matrices every frame.
-**Key features:** 13-joint upper-body rig, 5 preset poses, procedural fallback
-mesh when no glb is bundled, turntable preview camera with idle sway.
-**Architecture:** `avatar.rs` (skeleton/traits/poses/FK) → `engine.rs`
-(lifecycle/camera) → `renderer.rs` (Vulkan/GLES dispatch) → `vulkan/` + `gles/`
-backends; `mesh.rs` (procedural fallback + glTF loader); `lib.rs` (JNI).
-**Entry points:** `lib.rs` JNI fns → `engine::set_config/tick_and_render`.
+**Purpose:** Real-time 3D Yuu avatars for hero surfaces (Yuu Studio creator, Yuu Plaza, profile/dashboard headers, and future 3D games). Traits arrive as `YuuFaceConfig` JSON and poses as preset ids; the engine maps both onto bone matrices, procedural 3D meshes, and a 256×256 RGBA atlas.
+**Key features:** 13-joint upper-body rig, 8 preset poses (`idle`, `wave`, `cheer`, `peace`, `think`, `shrug`, `laugh`, `hero`) with smooth slerp transitions, idle breathing, periodic eye blinking, 12 3D hairstyles, 6 glasses styles, 5 facial hair styles, 5 headwear styles, 4 outfit styles, smooth toon-rim shaders, and interactive turntable rotation (`set_yaw` / `drag_yaw`).
+**Architecture:** `avatar.rs` + `traits.rs` + `pose.rs` → `atlas.rs` + `atlas_features.rs` + `mesh.rs` (`mesh_procedural.rs`, `mesh_hair.rs`, `mesh_accessories.rs`, `mesh_outfit.rs`, `mesh_gltf.rs`, `mesh_attachments.rs`) → `engine.rs` (`engine_config.rs`, `engine_frame.rs`, `engine_lifecycle.rs`) → `renderer.rs` → `vulkan/` + `gles/` backends; `lib.rs` (JNI).
+**Entry points:** `lib.rs` JNI fns → `engine::set_config` / `set_yaw` / `drag_yaw` / `tick_surface`.
 
 ## Skeleton (UBO order — do not reorder)
-`root → spine → chest → neck → head`, plus per side
-`clavicle → upperArm → forearm → hand` (`avatar.rs: Joint`, `ALL_JOINTS`).
-`MAX_BONES = 32` in the shader UBO; joints beyond index 12 are identity.
+`root → spine → chest → neck → head`, plus per side `clavicle → upperArm → forearm → hand` (`avatar.rs: Joint`, `ALL_JOINTS`).
+`MAX_BONES = 32` in the shader UBO; joints beyond index 12 remain identity.
 
-## Trait mapping (coarse, v1)
-`skinTone`→material, `bodyHeight/Weight`→bone scale, `faceShape`→head scale,
-style fields→attachment/texture variants (later phase);
-`mole/wrinkle/blush` explicitly skipped in v1.
+## Trait mapping
+All `YuuFaceConfig` camelCase fields parse with serde defaults: `skinTone`/`hairColor`/`eyeColor`/`browColor`/`mouthColor`/`glassesColor`/`hatColor`/`shirtColor`/`accentColor` paint the 256×256 material/face atlas; `bodyHeight`/`bodyWeight` scale torso/arms; `faceShape` scales head; `earSize` scales 3D ears; `hairStyle`/`glassesStyle`/`beardStyle`/`hatStyle`/`outfitStyle` select 3D procedural geometry; face sliders shift decal bands; `moleStyle`/`wrinkleStyle`/`blushStyle` append overlay decals.
 
 ## Gotchas
-- Vulkan `new()` currently reports unavailable until the swapchain bring-up
-  lands; GLES path is complete. Kotlin `isAvailable` fallback keeps 2D.
-- `gltf` parses the first mesh primitive with JOINTS_0/WEIGHTS_0; node names
-  must match `joint_name()` or they remap to root.
-- Workspace lints deny `unwrap_used`/`panic`/`expect_used` — fall back, never
-  crash (missing glb → procedural mesh).
-- Shaders: `*.vert`/`*.frag` (Vulkan, Y-flip) + `*_gles.*` twins (no flip);
-  `build.rs` compiles via NDK glslc with minimal-SPV fallback.
+- `gltf` parses primitives with JOINTS_0/WEIGHTS_0; node names must match `joint_name()` or they remap to root.
+- Workspace lints deny `unwrap_used`/`panic`/`expect_used` in non-test code — fall back cleanly, never crash.
+- Shaders: `yuu_avatar.vert`/`yuu_avatar.frag` (Vulkan, Y-flip, compiled via NDK `glslc` to `library/avatar/build/spirv/*.spv`) + `yuu_avatar_gles.*` twins (GLES 3.0, no Y-flip).
+- Every `.rs` file must stay ≤ 500 lines (`rustFileLength` gate).

@@ -252,20 +252,63 @@
     <string name="yuu_name_required">Give your Yuu a name</string>
     <!-- YuuEditorScreen: category tab; face=facial features category, noun. -->
     <string name="yuu_cat_face">Face</string>
-    <!-- YuuEditorScreen: category tab; body=body features category, noun. -->
-    <string name="yuu_cat_body">Body</string>
     <!-- YuuEditorScreen: category tab; hair=head hair category, noun. -->
     <string name="yuu_cat_hair">Hair</string>
-    <!-- YuuEditorScreen: category tab; eyes=eye features category, noun plural. -->
+    <!-- YuuEditorScreen: category tab; eyes=eye and eyebrow features category, noun plural. -->
     <string name="yuu_cat_eyes">Eyes</string>
-    <!-- YuuEditorScreen: category tab; brows=eyebrows category, noun plural. -->
-    <string name="yuu_cat_brows">Brows</string>
-    <!-- YuuEditorScreen: category tab; nose=nose feature category, noun. -->
-    <string name="yuu_cat_nose">Nose</string>
-    <!-- YuuEditorScreen: category tab; mouth=mouth feature category, noun. -->
+    <!-- YuuEditorScreen: category tab; mouth=mouth and nose feature category, noun. -->
     <string name="yuu_cat_mouth">Mouth</string>
-    <!-- YuuEditorScreen: category tab; extras=optional add-ons (glasses/beard/etc.), noun plural. -->
-    <string name="yuu_cat_extras">Extras</string>
+    <!-- YuuEditorScreen: category tab; accessories=glasses, headwear, and facial hair category, noun plural. -->
+    <string name="yuu_cat_accessories">Accessories</string>
+    <!-- YuuEditorScreen: category tab; outfit=clothing and body proportions category, noun. -->
+    <string name="yuu_cat_outfit">Outfit</string>
+    <!-- YuuEditorScreen: top-bar TalkBack label; randomize=generate a random Yuu avatar, verb. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="yuu_randomize">Randomize</string>
+    <!-- YuuStudioPreviewCard: hint beside pose label; drag to spin=rotate 3D avatar by dragging, verb phrase. -->
+    <string name="yuu_drag_to_spin">Drag to spin</string>
+    <!-- YuuStudioPreviewCard: label above preset chips; starter presets=ready-made avatar templates, noun phrase. -->
+    <string name="yuu_starter_presets">Starter presets</string>
+    <!-- YuuCategoryPanel: section label; frame color=glasses frame colour, noun phrase. -->
+    <string name="yuu_glasses_color">Frame color</string>
+    <!-- YuuCategoryPanel: section label; headwear=hats, crowns, headphones, headbands, noun. -->
+    <string name="yuu_hat">Headwear</string>
+    <!-- YuuCategoryPanel: section label; headwear color=hat/headwear colour, noun phrase. -->
+    <string name="yuu_hat_color">Headwear color</string>
+    <!-- YuuCategoryPanel: section label; outfit style=clothing type (tee, hoodie, jacket, jersey), noun phrase. -->
+    <string name="yuu_outfit_style">Outfit style</string>
+    <!-- YuuCategoryPanel: section label; shirt color=primary top/outfit colour, noun phrase. -->
+    <string name="yuu_shirt_color">Shirt color</string>
+    <!-- YuuCategoryPanel: section label; accent color=collar/trim secondary colour, noun phrase. -->
+    <string name="yuu_accent_color">Accent color</string>
+    <!-- YuuDeleteDialog: confirmation dialog title; delete Yuu=remove avatar character, question. -->
+    <string name="yuu_delete_title">Delete Yuu?</string>
+    <!-- YuuDeleteDialog: confirmation dialog message; {name}=avatar name; Yuu Plaza=avatar collection screen. -->
+    <string name="yuu_delete_message">Remove <xliff:g id="name" example="Alex">%1$s</xliff:g> from your Yuu Plaza?</string>
+    <!-- YuuScreen: overflow-menu action; share code=show offline share code for a Yuu, noun/verb phrase. -->
+    <string name="yuu_share_code_action">Share code</string>
+    <!-- YuuExportCodeDialog: dialog title; share Yuu code=export offline avatar code. -->
+    <string name="yuu_share_title">Share Yuu code</string>
+    <!-- YuuExportCodeDialog: helper copy; copy offline code to share with another phone, sentence. -->
+    <string name="yuu_share_hint">Copy this offline code to share with another phone.</string>
+    <!-- YuuExportCodeDialog/YuuImportCodeDialog: text field label; Yuu code=encoded avatar share text, noun phrase. -->
+    <string name="yuu_share_code_label">Yuu code</string>
+    <!-- YuuExportCodeDialog: confirm button; copy code=copy share code to clipboard, verb phrase. -->
+    <string name="yuu_copy_code">Copy code</string>
+    <!-- YuuExportCodeDialog: snackbar confirmation; Yuu code copied to clipboard, short sentence. -->
+    <string name="yuu_share_copied">Yuu code copied</string>
+    <!-- YuuImportCodeDialog: dialog title; import Yuu code=add avatar from share code. -->
+    <string name="yuu_import_title">Import Yuu code</string>
+    <!-- YuuImportCodeDialog: helper copy; paste a Yuu code from another phone to add offline, sentence. -->
+    <string name="yuu_import_hint">Paste a Yuu code from another phone to add it offline.</string>
+    <!-- YuuImportCodeDialog: inline validation error; share code is invalid, sentence. -->
+    <string name="yuu_import_invalid">That code isn\'t valid — check and try again.</string>
+    <!-- YuuImportCodeDialog: paste button; paste code=paste share code from clipboard, verb phrase. -->
+    <string name="yuu_paste_code">Paste code</string>
+    <!-- YuuImportCodeDialog: status under valid decoded preview; ready to import, adjective phrase. -->
+    <string name="yuu_import_ready">Ready to import</string>
+    <!-- YuuImportCodeDialog: confirm button; import=save decoded Yuu to collection, verb. -->
+    <string name="yuu_import_action">Import</string>
     <!-- YuuEditorScreen: section label; face shape=outline shape of face, noun phrase. -->
     <string name="yuu_face_shape">Face shape</string>
     <!-- YuuEditorScreen: section label; skin tone=skin colour shade, noun phrase. -->

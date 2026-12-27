@@ -17,10 +17,10 @@
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [132, 756, 148, 24], "img_size": [1920, 1200]}
   ],
   "achievements_for": [
-    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-games", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "9-loading", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [932, 357, 112, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [781, 628, 194, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [189, 1233, 194, 42], "img_size": [1079, 2339]}
@@ -110,23 +110,29 @@
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [168, 1101, 102, 53], "img_size": [1079, 2339]}
   ],
   "avatar_star": [
+    {"shot": "phone/4.png", "preview": "5-yuu", "box": [98, 266, 47, 47], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-achievements", "box": [74, 565, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-activity-feed", "box": [74, 247, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [116, 1137, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [433, 1101, 68, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [433, 1101, 68, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [98, 266, 47, 47], "img_size": [1079, 2339]}
   ],
   "avatar_trophy": [
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [773, 964, 114, 53], "img_size": [1079, 2339]}
   ],
   "best_streak": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [716, 1460, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [716, 1786, 155, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [716, 1460, 155, 42], "img_size": [1079, 2339]}
   ],
   "browse_games": [
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [95, 1609, 242, 53], "img_size": [1079, 2339]}
   ],
   "cancel": [
-    {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [644, 1701, 113, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [644, 1701, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "999j-yuu-delete-dialog", "box": [337, 342, 113, 53], "img_size": [735, 494]},
+    {"shot": "translate/28.png", "preview": "999k-yuu-export-dialog", "box": [489, 785, 113, 53], "img_size": [1079, 937]},
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [614, 1017, 113, 53], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [614, 742, 113, 53], "img_size": [1079, 894]}
   ],
   "completed": [
     {"shot": "translate/1.png", "preview": "90-achievements", "box": [849, 686, 156, 42], "img_size": [1079, 2339]},
@@ -155,7 +161,8 @@
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [782, 144, 137, 36], "img_size": [1920, 1200]}
   ],
   "delete": [
-    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 751, 105, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 877, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "999j-yuu-delete-dialog", "box": [535, 342, 105, 53], "img_size": [735, 494]}
   ],
   "display_name": [
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [105, 675, 199, 42], "img_size": [1079, 2339]},
@@ -201,12 +208,12 @@
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [849, 858, 58, 42], "img_size": [1079, 2339]}
   ],
   "level_2": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [74, 1703, 846, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [74, 2029, 846, 63], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [74, 1703, 846, 63], "img_size": [1079, 2339]}
   ],
   "level_3": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [263, 326, 535, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 568, 672, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 894, 672, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [150, 186, 400, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [263, 326, 535, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [105, 568, 672, 42], "img_size": [1079, 2339]}
@@ -215,7 +222,7 @@
     {"shot": "translate/11.png", "preview": "992-profile-badges", "box": [84, 252, 147, 147], "img_size": [1079, 2339]}
   ],
   "level_table": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 1576, 178, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 1902, 178, 53], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [42, 1576, 178, 53], "img_size": [1079, 2339]}
   ],
   "longest_days": [
@@ -225,21 +232,22 @@
   "name": [
     {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-games-search-menu", "box": [554, 457, 97, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [190, 69, 117, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [190, 69, 117, 63], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [190, 0, 87, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [190, 0, 87, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [190, 0, 87, 42], "img_size": [1079, 2339]}
   ],
   "never": [
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [802, 779, 152, 74], "img_size": [1079, 2339]}
   ],
   "next_xp": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [799, 401, 196, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [778, 643, 196, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [778, 969, 196, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [551, 228, 111, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [817, 401, 178, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [778, 643, 196, 42], "img_size": [1079, 2339]}
@@ -260,8 +268,10 @@
     {"shot": "translate/9.png", "preview": "98-games-search-menu", "box": [42, 294, 337, 53], "img_size": [1079, 2339]}
   ],
   "none": [
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [99, 1047, 104, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [99, 1109, 104, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [112, 2299, 79, 8], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [112, 1452, 79, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [112, 1093, 79, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [112, 1085, 79, 42], "img_size": [1079, 2339]}
   ],
   "not_installed": [
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [232, 1235, 175, 42], "img_size": [1079, 2339]}
@@ -363,7 +373,7 @@
   ],
   "playtime": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [141, 854, 119, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [226, 1006, 119, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [226, 1332, 119, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [178, 357, 69, 24], "img_size": [1920, 1200]},
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [141, 858, 119, 42], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [141, 628, 119, 42], "img_size": [1079, 2339]},
@@ -376,8 +386,8 @@
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [232, 1282, 429, 42], "img_size": [1079, 2339]}
   ],
   "profile_avatar": [
-    {"shot": "phone/4.png", "preview": "5-yuu", "box": [191, 755, 185, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [191, 755, 185, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/4.png", "preview": "5-yuu", "box": [235, 751, 185, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [235, 751, 185, 42], "img_size": [1079, 2339]}
   ],
   "recent_activity": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [42, 1740, 801, 63], "img_size": [1079, 2339]},
@@ -387,19 +397,20 @@
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [42, 1351, 326, 63], "img_size": [1079, 2339]}
   ],
   "remove_profile_avatar": [
-    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 625, 355, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 751, 355, 53], "img_size": [1079, 2339]}
   ],
   "save": [
     {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [873, 1701, 80, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [974, 85, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [974, 85, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [974, 58, 63, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [974, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [974, 58, 63, 63], "img_size": [1079, 2339]}
   ],
   "search": [
     {"shot": "phone/2.png", "preview": "2-games", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
@@ -418,12 +429,12 @@
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [849, 1478, 156, 42], "img_size": [1079, 2339]}
   ],
   "sessions": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [732, 1006, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [732, 1332, 123, 42], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [478, 858, 123, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [732, 1006, 123, 42], "img_size": [1079, 2339]}
   ],
   "set_as_profile_avatar": [
-    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 499, 325, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 625, 325, 53], "img_size": [1079, 2339]}
   ],
   "sort_completion": [
     {"shot": "translate/9.png", "preview": "98-games-search-menu", "box": [554, 583, 188, 53], "img_size": [1079, 2339]}
@@ -435,7 +446,7 @@
     {"shot": "translate/9.png", "preview": "98-games-search-menu", "box": [554, 331, 200, 53], "img_size": [1079, 2339]}
   ],
   "stats": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 790, 102, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [42, 1116, 102, 63], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [42, 790, 102, 63], "img_size": [1079, 2339]}
   ],
   "streak": [
@@ -443,10 +454,10 @@
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [728, 158, 36, 36], "img_size": [1920, 1200]}
   ],
   "tab_achievements": [
-    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-games", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "9-loading", "box": [566, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [431, 2281, 213, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [932, 357, 112, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [781, 628, 194, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [189, 1233, 194, 42], "img_size": [1079, 2339]}
@@ -457,34 +468,38 @@
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [42, 1584, 147, 63], "img_size": [1079, 2339]}
   ],
   "tab_games": [
-    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-games", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "9-loading", "box": [351, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [270, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [270, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [270, 2281, 105, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [270, 2281, 105, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [573, 357, 55, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [492, 628, 94, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [747, 1233, 94, 42], "img_size": [1079, 2339]}
   ],
   "tab_home": [
-    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-games", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "9-loading", "box": [90, 2281, 89, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [63, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [63, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [63, 2281, 89, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [63, 2281, 89, 42], "img_size": [1079, 2339]}
   ],
   "tab_profile": [
-    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/2.png", "preview": "2-games", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/8.png", "preview": "9-loading", "box": [890, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [701, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [701, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [701, 2281, 102, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [701, 2281, 102, 42], "img_size": [1079, 2339]},
     {"shot": "translate/11.png", "preview": "992-profile-badges", "box": [43, 47, 164, 74], "img_size": [1079, 2339]}
   ],
   "tab_yuu": [
+    {"shot": "phone/1.png", "preview": "1-dashboard", "box": [939, 2281, 56, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-games", "box": [939, 2281, 56, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [939, 2281, 56, 42], "img_size": [1079, 2339]},
     {"shot": "phone/4.png", "preview": "5-yuu", "box": [43, 47, 98, 74], "img_size": [1079, 2339]},
     {"shot": "phone/5.png", "preview": "6-yuu-empty", "box": [43, 47, 98, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-loading", "box": [939, 2281, 56, 42], "img_size": [1079, 2339]},
     {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [43, 47, 98, 74], "img_size": [1079, 2339]}
   ],
   "xp": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [941, 1714, 64, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [941, 2040, 64, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [941, 1714, 64, 42], "img_size": [1079, 2339]}
   ],
   "xp_1": [
@@ -492,127 +507,155 @@
     {"shot": "translate/5.png", "preview": "94-game-detail", "box": [482, 1108, 116, 42], "img_size": [1079, 2339]}
   ],
   "xp_2": [
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [266, 1460, 39, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [266, 1786, 39, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [266, 1460, 39, 42], "img_size": [1079, 2339]}
   ],
   "xp_to_l": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [819, 326, 176, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [798, 568, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [798, 894, 176, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [562, 186, 100, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [819, 326, 176, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [798, 568, 176, 42], "img_size": [1079, 2339]}
   ],
   "xp_total": [
     {"shot": "phone/1.png", "preview": "1-dashboard", "box": [263, 401, 515, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 643, 652, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-profile", "box": [105, 969, 652, 42], "img_size": [1079, 2339]},
     {"shot": "large-tablet/1.png", "preview": "4-expanded", "box": [150, 228, 389, 24], "img_size": [1920, 1200]},
     {"shot": "translate/7.png", "preview": "96-dashboard-empty", "box": [263, 401, 533, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [105, 643, 652, 42], "img_size": [1079, 2339]}
   ],
   "you": [
-    {"shot": "translate/11.png", "preview": "992-profile-badges", "box": [513, 305, 78, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "992-profile-badges", "box": [513, 305, 88, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_accent_color": [
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1480, 208, 53], "img_size": [1079, 2339]}
   ],
   "yuu_beard": [
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [32, 1477, 158, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [32, 1731, 171, 53], "img_size": [1079, 2339]}
   ],
   "yuu_blush": [
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [32, 2120, 85, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 2122, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [32, 1275, 95, 53], "img_size": [1079, 2339]}
   ],
   "yuu_body_height": [
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [32, 991, 189, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [59, 523, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1944, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 944, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1743, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_body_weight": [
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [32, 1138, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1895, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_brow_color": [
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [32, 1655, 164, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 1808, 176, 53], "img_size": [1079, 2339]}
   ],
   "yuu_brow_height": [
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [59, 489, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 2071, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_brow_rotation": [
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [59, 615, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 2223, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_brow_style": [
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [32, 1074, 144, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 2206, 157, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 1206, 157, 53], "img_size": [1079, 2339]}
   ],
-  "yuu_cat_body": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [253, 969, 83, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [253, 844, 83, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [253, 791, 83, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [253, 969, 83, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [253, 969, 83, 53], "img_size": [1079, 2339]}
-  ],
-  "yuu_cat_brows": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [783, 969, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [783, 844, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [783, 791, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [783, 969, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [783, 969, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [306, 969, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [306, 969, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [306, 791, 104, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [306, 791, 104, 53], "img_size": [1079, 2339]}
-  ],
-  "yuu_cat_extras": [
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [902, 969, 103, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [902, 969, 103, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [902, 791, 103, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [902, 791, 103, 53], "img_size": [1079, 2339]}
+  "yuu_cat_accessories": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [806, 859, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [806, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [609, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [609, 806, 203, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [609, 806, 203, 53], "img_size": [1079, 2339]}
   ],
   "yuu_cat_eyes": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [605, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [605, 844, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [605, 791, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [32, 1074, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [605, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [128, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [128, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [128, 791, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [128, 791, 78, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [422, 859, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [225, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [225, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [225, 806, 78, 53], "img_size": [1079, 2339]}
   ],
   "yuu_cat_face": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [74, 969, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [74, 806, 79, 53], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "991-edit-profile-dialog", "box": [754, 1238, 79, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [74, 844, 79, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [74, 791, 79, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [74, 969, 79, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [74, 969, 79, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [74, 859, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [74, 806, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [74, 806, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [74, 806, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [74, 806, 79, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [74, 806, 79, 53], "img_size": [1079, 2339]}
   ],
   "yuu_cat_hair": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [436, 969, 69, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [436, 844, 69, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [436, 791, 69, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [436, 969, 69, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [436, 969, 69, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [253, 859, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [253, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [56, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [56, 806, 69, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [56, 806, 69, 53], "img_size": [1079, 2339]}
   ],
   "yuu_cat_mouth": [
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [696, 969, 106, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [32, 1074, 96, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [696, 791, 106, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [696, 791, 106, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [600, 859, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [403, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [403, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [403, 806, 106, 53], "img_size": [1079, 2339]}
   ],
-  "yuu_cat_nose": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [987, 844, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [987, 791, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [32, 1074, 78, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [510, 969, 86, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [510, 791, 86, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [510, 791, 86, 53], "img_size": [1079, 2339]}
+  "yuu_cat_outfit": [
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [912, 806, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [912, 806, 93, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [912, 806, 93, 53], "img_size": [1079, 2339]}
   ],
   "yuu_color_option": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1718, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 1799, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [32, 1977, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [32, 1718, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [32, 1977, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1597, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 1856, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1456, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 1887, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 1506, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 1133, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [32, 1597, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [32, 1589, 116, 116], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1338, 116, 116], "img_size": [1079, 2339]}
+  ],
+  "yuu_copy_code": [
+    {"shot": "translate/28.png", "preview": "999k-yuu-export-dialog", "box": [781, 785, 172, 53], "img_size": [1079, 937]}
+  ],
+  "yuu_delete_message": [
+    {"shot": "translate/27.png", "preview": "999j-yuu-delete-dialog", "box": [63, 189, 577, 53], "img_size": [735, 494]}
+  ],
+  "yuu_delete_title": [
+    {"shot": "translate/27.png", "preview": "999j-yuu-delete-dialog", "box": [63, 63, 329, 84], "img_size": [735, 494]}
+  ],
+  "yuu_drag_to_spin": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [860, 601, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [860, 548, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [860, 548, 166, 42], "img_size": [1079, 2339]}
   ],
   "yuu_ear_size": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [59, 615, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 2012, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [32, 1165, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_edit": [
     {"shot": "phone/3.png", "preview": "3-profile", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
@@ -626,105 +669,182 @@
     {"shot": "phone/5.png", "preview": "6-yuu-empty", "box": [424, 1180, 232, 63], "img_size": [1079, 2339]}
   ],
   "yuu_eye_color": [
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [32, 1914, 140, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1377, 151, 53], "img_size": [1079, 2339]}
   ],
   "yuu_eye_height": [
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [32, 991, 189, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [59, 523, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1944, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 944, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1743, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_eye_rotation": [
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [59, 632, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 2096, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 1096, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_eye_size": [
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [59, 271, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1640, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_eye_spacing": [
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [59, 397, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 1792, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_eye_style": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [605, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [605, 844, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [605, 791, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [32, 1074, 71, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [605, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [128, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [128, 969, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [128, 791, 78, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [128, 791, 78, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [422, 859, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [422, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [225, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [225, 806, 78, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [225, 806, 78, 53], "img_size": [1079, 2339]}
   ],
   "yuu_face_shape": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1074, 172, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 916, 186, 53], "img_size": [1079, 2339]}
   ],
   "yuu_glasses": [
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [32, 896, 120, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [32, 916, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_glasses_color": [
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [32, 1518, 196, 53], "img_size": [1079, 2339]}
   ],
   "yuu_hair_color": [
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 1736, 150, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 1777, 162, 53], "img_size": [1079, 2339]}
   ],
   "yuu_hair_style": [
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 896, 137, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 916, 149, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_hat": [
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [32, 1739, 163, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [32, 916, 163, 45], "img_size": [1079, 2339]}
+  ],
+  "yuu_hat_color": [
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [32, 1510, 256, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_import_action": [
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [843, 1017, 110, 53], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [843, 742, 110, 53], "img_size": [1079, 894]}
+  ],
+  "yuu_import_hint": [
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [63, 189, 803, 42], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [63, 189, 803, 42], "img_size": [1079, 894]}
+  ],
+  "yuu_import_invalid": [
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [105, 442, 635, 42], "img_size": [1079, 894]}
+  ],
+  "yuu_import_ready": [
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [242, 852, 235, 42], "img_size": [1079, 1169]}
+  ],
+  "yuu_import_title": [
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [63, 63, 464, 84], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [63, 63, 464, 84], "img_size": [1079, 894]}
   ],
   "yuu_mole": [
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [32, 2058, 191, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [32, 958, 191, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [32, 1618, 206, 53], "img_size": [1079, 2339]}
   ],
   "yuu_mouth_color": [
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [32, 1914, 182, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 1427, 199, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 1054, 199, 53], "img_size": [1079, 2339]}
   ],
   "yuu_mouth_height": [
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [59, 615, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 1842, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 1469, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_mouth_size": [
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [59, 489, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 1690, 231, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 1317, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_mouth_style": [
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [696, 969, 106, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [32, 1074, 96, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [696, 791, 106, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [696, 791, 106, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [600, 859, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [600, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [403, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [403, 806, 106, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [403, 806, 106, 53], "img_size": [1079, 2339]}
   ],
   "yuu_name_required": [
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [190, 190, 320, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [190, 190, 320, 42], "img_size": [1079, 2339]}
   ],
   "yuu_nose_height": [
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [59, 615, 189, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 2223, 231, 42], "img_size": [1079, 2339]}
   ],
   "yuu_nose_style": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [987, 844, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [987, 791, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [987, 969, 60, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [32, 1074, 78, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [510, 969, 86, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [510, 791, 86, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [510, 791, 86, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 1952, 85, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 1579, 85, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_outfit_style": [
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 916, 182, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_paste_code": [
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [189, 649, 183, 53], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [189, 553, 183, 53], "img_size": [1079, 894]}
   ],
   "yuu_pose": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [48, 716, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "999a-yuu-editor-body", "box": [48, 591, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [48, 538, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [48, 716, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [48, 716, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [48, 716, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [48, 716, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [48, 538, 76, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [48, 538, 76, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [53, 601, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [53, 548, 76, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [53, 548, 76, 42], "img_size": [1079, 2339]}
+  ],
+  "yuu_randomize": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [848, 85, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [848, 58, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [848, 58, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "yuu_share_code_action": [
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [491, 499, 183, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_share_code_label": [
+    {"shot": "translate/28.png", "preview": "999k-yuu-export-dialog", "box": [105, 368, 136, 42], "img_size": [1079, 937]},
+    {"shot": "translate/29.png", "preview": "999l-yuu-import-valid", "box": [105, 263, 136, 42], "img_size": [1079, 1169]},
+    {"shot": "translate/30.png", "preview": "999m-yuu-import-invalid", "box": [105, 263, 136, 42], "img_size": [1079, 894]}
+  ],
+  "yuu_share_copied": [
+    {"shot": "translate/17.png", "preview": "998-yuu-menu", "box": [84, 2207, 275, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_share_hint": [
+    {"shot": "translate/28.png", "preview": "999k-yuu-export-dialog", "box": [242, 276, 755, 42], "img_size": [1079, 937]}
+  ],
+  "yuu_share_title": [
+    {"shot": "translate/28.png", "preview": "999k-yuu-export-dialog", "box": [63, 63, 437, 84], "img_size": [1079, 937]}
+  ],
+  "yuu_shirt_color": [
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 1259, 173, 53], "img_size": [1079, 2339]}
   ],
   "yuu_skin_tone": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1655, 142, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1518, 154, 53], "img_size": [1079, 2339]}
+  ],
+  "yuu_starter_presets": [
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1739, 246, 53], "img_size": [1079, 2339]}
   ],
   "yuu_variant_option": [
-    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 959, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/21.png", "preview": "999d-yuu-editor-brows", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/22.png", "preview": "999e-yuu-editor-nose", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth", "box": [32, 1137, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/24.png", "preview": "999g-yuu-editor-extras-top", "box": [291, 959, 238, 238], "img_size": [1079, 2339]},
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [32, 896, 238, 41], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "7-yuu-editor", "box": [32, 995, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [291, 1354, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "999b-yuu-editor-hair", "box": [32, 995, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "999c-yuu-editor-eyes-top", "box": [32, 916, 238, 176], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "999d-yuu-editor-eyes-bottom", "box": [32, 1285, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "999e-yuu-editor-mouth-top", "box": [32, 916, 238, 226], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "999f-yuu-editor-mouth-bottom", "box": [32, 916, 238, 112], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "999g-yuu-editor-accessories-top", "box": [291, 995, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "999h-yuu-editor-accessories-bottom", "box": [291, 987, 238, 238], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "999i-yuu-editor-outfit", "box": [32, 995, 238, 238], "img_size": [1079, 2339]}
   ],
   "yuu_wrinkles": [
-    {"shot": "translate/25.png", "preview": "999h-yuu-editor-extras-bottom", "box": [32, 1539, 131, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "999a-yuu-editor-face-bottom", "box": [32, 2220, 145, 53], "img_size": [1079, 2339]}
   ]
 }

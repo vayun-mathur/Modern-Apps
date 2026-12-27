@@ -218,6 +218,16 @@ Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeOnRotateInput; (_class
     engine::on_rotate_input(surface_id, yaw_delta, pitch_delta);
 } }
 
+jni_direct! { /// Set absolute turntable yaw angle for a surface (radians).
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetYaw; (_class: JClass<'l>, surface_id: jint, yaw: jfloat) {
+    engine::set_yaw(surface_id, yaw);
+} }
+
+jni_direct! { /// Apply interactive horizontal turntable drag delta (radians).
+Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeDragYaw; (_class: JClass<'l>, surface_id: jint, delta_yaw: jfloat) {
+    engine::drag_yaw(surface_id, delta_yaw);
+} }
+
 jni_direct! { /// Set whether a surface auto-orbits (editor disables on creation).
 Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetAutoRotate; (_class: JClass<'l>, surface_id: jint, auto_rotate: jboolean) {
     engine::set_auto_rotate(surface_id, auto_rotate != jni::sys::JNI_FALSE);

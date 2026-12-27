@@ -12,7 +12,7 @@ _Install: ./install games/hub (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Achievements sink for all MA games — profile, XP levels, daily streaks, activity feed, per-game detail, Yuu avatar plaza (dev builds), and Play-on-TV phone controller. Games report in over local `:sdk:games` IPC; nothing leaves the device.
+**Purpose:** Achievements sink for all MA games — profile, XP levels, daily streaks, activity feed, per-game detail, Yuu Studio & Yuu Plaza 3D avatars, and Play-on-TV phone controller. Games report in over local `:sdk:games` IPC; nothing leaves the device.
 **Key features:** Dashboard + games list/detail, achievements + XP/level progression, streaks (`StreakCalculator`), local-IPC ingestion via `provider/GamesHubProvider` validated by `intents/GamesHubIpcContract`, OpenAssistant aggregates-only summary intent (`games_get_achievements_summary`: level/XP/streak/counts + ≤5 recent unlocks, no per-game dumps), Play-on-TV phone controller (`PlayOnTvSession.create` async off-main init + `HubPrefs` corruption-recovering DataStore), and wide-screen/tablet adaptive layouts (`isExpandedWidth()`, `isCompactHeight()`, `DesktopMaxWidthContainer`, `adaptiveGridCells()`).
 **Architecture:** `ui/screens/` + `ui/components/` (shared `library/ui/game/` chrome, async icon loading via `RememberGameIcons`) → `viewmodel/GameHubViewModel` → `data/GamesHubRepository` over Room (achievements, activity, sessions, streaks, profiles, Yuus) + `data/HubPrefs` for Play-on-TV controller DataStore; `domain/KnownGames` owns the first-party catalog; `util/` holds pure calculators + icon resolution. `GameHubViewModel` derives aggregate flows (`totalPlaytimeFromGamesFlow`, `totalSessionsFlow`, `totalPlaytimeSessionsFlow`, `unlockedAchievementsFlow`, `totalXpFlow`, and `crossGameStatsFlow`/`statsFlow`) in memory from the primary flows (`gamesFlow`, `sessionsFlow`, `allAchievementsFlow`), runs the `KnownGames` PackageManager installed check in parallel with Room profile seeding in `init`, and gates `hasLoaded` only on the five primary Dashboard Room flows (`games`, `allAchievements`, `profile`, `sessions`, `recentActivity`). `HubNavigation` starts on `MainRoute.Loading` (`rememberLoadingNavBackStack` + `LoadingPage()` + `TabbedPagerScaffold(..., loadingRoute = MainRoute.Loading)` keeping the bottom nav bar visible on `ui/screens/HubLoadingScreen.kt`) until `GameHubViewModel.hasLoaded` flips true (even when empty), then resolves to `MainRoute.Dashboard`.
 **Entry points:** `MainActivity.kt` → `ui/screens/HubLoadingScreen.kt` → `ui/screens/DashboardScreen.kt` → `viewmodel/GameHubViewModel.kt` → `data/GamesHubRepository.kt`.
@@ -48,6 +48,8 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/data/entities/YuuEntity.kt
 - com/vayunmathur/games/hub/data/entities/YuuFaceConfig.kt
 - com/vayunmathur/games/hub/data/entities/YuuJson.kt
+- com/vayunmathur/games/hub/data/YuuPresets.kt — curated starter Yuu presets and deterministic randomizer
+- com/vayunmathur/games/hub/data/YuuShareCode.kt — offline `YUU1:` Base64/JSON share-code encoder/decoder
 - com/vayunmathur/games/hub/domain/KnownGames.kt
 - com/vayunmathur/games/hub/provider/GamesHubProvider.kt — `:sdk:games` sink (synchronous Binder boundary)
 - com/vayunmathur/games/hub/provider/GamesHubConverters.kt
@@ -87,9 +89,13 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/ui/screens/YuuPage.kt
 - com/vayunmathur/games/hub/ui/screens/YuuEditorScreen.kt
 - com/vayunmathur/games/hub/ui/screens/YuuEditorPage.kt
+- com/vayunmathur/games/hub/ui/screens/YuuDeleteDialog.kt — confirmation dialog route for deleting a Yuu
+- com/vayunmathur/games/hub/ui/screens/YuuExportCodeDialog.kt — offline share-code export dialog route
+- com/vayunmathur/games/hub/ui/screens/YuuImportCodeDialog.kt — offline share-code import dialog route
 - com/vayunmathur/games/hub/ui/screens/RememberGameIcons.kt
 - com/vayunmathur/games/hub/ui/screens/RememberGameOpener.kt
 - com/vayunmathur/games/hub/ui/screens/RememberInstalledGameIds.kt
+- com/vayunmathur/games/hub/ui/yuu/YuuDraft.kt
 - com/vayunmathur/games/hub/ui/yuu/YuuEditorContract.kt
 - com/vayunmathur/games/hub/ui/yuu/YuuSurfaceIds.kt
 - com/vayunmathur/games/hub/ui/yuu/YuuUiContract.kt
@@ -103,8 +109,17 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/ui/components/StatCard.kt
 - com/vayunmathur/games/hub/ui/components/AvatarBadge.kt
 - com/vayunmathur/games/hub/ui/components/AvatarIcon.kt
+- com/vayunmathur/games/hub/ui/components/YuuCategoryPanel.kt
+- com/vayunmathur/games/hub/ui/components/YuuColorSwatches.kt
 - com/vayunmathur/games/hub/ui/components/YuuPlaceholder.kt
+- com/vayunmathur/games/hub/ui/components/YuuPortrait.kt
+- com/vayunmathur/games/hub/ui/components/YuuPortraitAccessories.kt
+- com/vayunmathur/games/hub/ui/components/YuuPortraitFace.kt
+- com/vayunmathur/games/hub/ui/components/YuuPortraitHairAndOutfit.kt
 - com/vayunmathur/games/hub/ui/components/YuuPoseGallery.kt
+- com/vayunmathur/games/hub/ui/components/YuuStudioPreviewCard.kt
+- com/vayunmathur/games/hub/ui/components/YuuTweakSlider.kt
+- com/vayunmathur/games/hub/ui/components/YuuVariantGrid.kt
 
 ## Verify (this module only)
 ```

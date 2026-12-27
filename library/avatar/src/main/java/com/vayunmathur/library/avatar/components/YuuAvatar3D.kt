@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -15,25 +17,22 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.vayunmathur.library.avatar.YuuAvatarNative
+import com.vayunmathur.library.avatar.yuu.normalizeYuuPoseId
 import kotlinx.coroutines.delay
 
 /**
  * 3D Yuu hero surface: the native avatar engine draws into a [YuuAvatarSurfaceView]
  * layered in a [Box]. Traits + pose cross as pre-encoded JSON; config updates
- * debounce so editor typing doesn't spam JNI.
+ * debounce so editor tweaks coalesce cleanly.
  *
  * The caller supplies [configJson] (the `YuuFaceConfig` JSON) and an optional
- * [fallback] shown when native is unavailable (no `libyuu_avatar`) and layered
- * underneath the surface (so a failed renderer never shows a black hole).
+ * [fallback] shown when native is unavailable (Layoutlib previews, non-GPU hosts)
+ * and layered underneath the surface so a failed renderer never shows a blank box.
  *
- * Each instance carries a stable [surfaceId] for the multi-renderer engine;
- * dispose destroys that surface only.
- *
- * When [enableDragRotate] is true (editor preview), drags over the surface
- * orbit the camera: horizontal drag yaws (unlimited), vertical drag pitches
- * (clamped native-side). The avatar stays where left — no snap-back, no
- * auto-spin (auto-rotate is disabled for the surface). Overlays declared by
- * the caller (e.g. stepper buttons) sit above this layer and keep working.
+ * When [enableDragRotate] is true, horizontal drags spin the 360-degree turntable
+ * via [YuuAvatarNative.dragYaw] (and vertical drags pitch gently via
+ * [YuuAvatarNative.onRotateInput]); optional [yawRadians] sets an explicit angle,
+ * and [onDragYaw] notifies callers (e.g. for 2D fallback parallax or reset UI).
  */
 @Composable
 fun YuuAvatar3D(
@@ -43,22 +42,53 @@ fun YuuAvatar3D(
     modifier: Modifier = Modifier,
     fallback: (@Composable () -> Unit)? = null,
     enableDragRotate: Boolean = false,
+    yawRadians: Float? = null,
+    onDragYaw: ((Float) -> Unit)? = null,
 ) {
+    val latestOnDragYaw by rememberUpdatedState(onDragYaw)
+    val avatarDescription =
+        if (enableDragRotate) {
+            "3D avatar preview, drag to rotate"
+        } else {
+            "3D avatar"
+        }
+
     if (!YuuAvatarNative.isAvailable) {
-        fallback?.invoke()
+        if (fallback != null) {
+            Box(
+                modifier =
+                    modifier
+                        .semantics { contentDescription = avatarDescription }
+                        .then(
+                            if (enableDragRotate && onDragYaw != null) {
+                                Modifier.pointerInput(surfaceId) {
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        latestOnDragYaw?.invoke(-dragAmount.x * DRAG_RAD_PER_PX)
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+            ) {
+                fallback()
+            }
+        }
         return
     }
-    val pose = poseId ?: "idle"
+    val pose = normalizeYuuPoseId(poseId)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     DisposableEffect(lifecycle, surfaceId) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_PAUSE -> YuuAvatarNative.setPaused(surfaceId, true)
-                Lifecycle.Event.ON_RESUME -> YuuAvatarNative.setPaused(surfaceId, false)
-                else -> Unit
+        val observer =
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_PAUSE -> YuuAvatarNative.setPaused(surfaceId, true)
+                    Lifecycle.Event.ON_RESUME -> YuuAvatarNative.setPaused(surfaceId, false)
+                    else -> Unit
+                }
             }
-        }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
@@ -72,20 +102,15 @@ fun YuuAvatar3D(
         YuuAvatarNative.setConfig(surfaceId, configJson, pose)
     }
 
-    // Editor drag mode owns the camera from first composition.
     LaunchedEffect(surfaceId, enableDragRotate) {
         if (enableDragRotate) YuuAvatarNative.setAutoRotate(surfaceId, false)
     }
 
-    val avatarDescription =
-        if (enableDragRotate) {
-            "3D avatar preview, drag to rotate"
-        } else {
-            "3D avatar"
-        }
+    LaunchedEffect(surfaceId, yawRadians) {
+        if (yawRadians != null) YuuAvatarNative.setYaw(surfaceId, yawRadians)
+    }
+
     Box(modifier = modifier.semantics { contentDescription = avatarDescription }) {
-        // Placeholder underneath: if the surface never draws (both backends
-        // failed), the hero still shows something instead of a black hole.
         fallback?.let { fb ->
             Box(Modifier.fillMaxSize()) { fb() }
         }
@@ -93,24 +118,20 @@ fun YuuAvatar3D(
             factory = { ctx -> YuuAvatarSurfaceView(ctx, surfaceId = surfaceId) },
             modifier = Modifier.fillMaxSize(),
         )
-        // Drag layer ABOVE the SurfaceView: touches over a SurfaceView go to
-        // the native view and bypass ancestor Compose pointer input, so the
-        // gesture must live on a transparent overlay. Declared before any
-        // caller overlays (e.g. stepper buttons) so those keep working.
-        // Grab metaphor: drag-right turns the object right (yaw decreases),
-        // drag-down pulls the front down (pitch increases, eye rises).
         if (enableDragRotate) {
             Box(
                 Modifier.fillMaxSize().pointerInput(surfaceId) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
-                        YuuAvatarNative.onRotateInput(
-                            surfaceId,
-                            -dragAmount.x * DRAG_RAD_PER_PX,
-                            dragAmount.y * DRAG_RAD_PER_PX,
-                        )
+                        val yawDelta = -dragAmount.x * DRAG_RAD_PER_PX
+                        val pitchDelta = dragAmount.y * DRAG_RAD_PER_PX
+                        YuuAvatarNative.dragYaw(surfaceId, yawDelta)
+                        if (pitchDelta != 0f) {
+                            YuuAvatarNative.onRotateInput(surfaceId, 0f, pitchDelta)
+                        }
+                        latestOnDragYaw?.invoke(yawDelta)
                     }
-                }
+                },
             )
         }
     }
@@ -120,4 +141,4 @@ fun YuuAvatar3D(
 private const val DRAG_RAD_PER_PX = 0.008f
 
 /** Coalescing window for config pushes: rapid draft edits merge into one JNI call. */
-private const val CONFIG_DEBOUNCE_MS = 200L
+private const val CONFIG_DEBOUNCE_MS = 120L

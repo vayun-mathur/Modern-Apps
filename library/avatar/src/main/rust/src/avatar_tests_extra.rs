@@ -72,7 +72,7 @@ fn rest_offsets_are_mirror_symmetric_and_form_chains() {
 
 #[test]
 fn bones_beyond_joint_count_are_identity_and_all_finite() {
-    for pose_id in ["idle", "wave", "thumbs_up", "thinking", "cheering"] {
+    for pose_id in ["idle", "wave", "cheer", "peace", "think", "shrug", "laugh", "hero"] {
         let pose = preset_by_id(pose_id).expect("preset");
         let bones = compute_bone_matrices(&YuuTraits::default(), &pose, 0.37);
         for (i, m) in bones.iter().enumerate() {
@@ -82,6 +82,42 @@ fn bones_beyond_joint_count_are_identity_and_all_finite() {
             }
         }
     }
+}
+
+#[test]
+fn pose_blending_interpolates_smoothly_between_poses() {
+    let traits = YuuTraits::default();
+    let idle_pose = preset_by_id("idle").expect("idle");
+    let wave_pose = preset_by_id("wave").expect("wave");
+    let hand_pt = Vec3::new(0.31, 0.34, 0.0);
+    let y_start = compute_blended_bone_matrices(&traits, &idle_pose, &wave_pose, 0.0, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    let y_mid = compute_blended_bone_matrices(&traits, &idle_pose, &wave_pose, 0.5, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    let y_end = compute_blended_bone_matrices(&traits, &idle_pose, &wave_pose, 1.0, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    assert!(y_mid > y_start && y_mid < y_end, "mid {y_mid} must sit between {y_start}..{y_end}");
+}
+
+#[test]
+fn idle_breathing_gently_lifts_chest_over_time() {
+    let traits = YuuTraits::default();
+    let pose = idle();
+    let chest_pt = Vec3::new(0.0, 0.82, 0.0);
+    let y0 = compute_bone_matrices(&traits, &pose, 0.0)[Joint::Chest as usize]
+        .transform_point3(chest_pt)
+        .y;
+    let t_peak = std::f32::consts::FRAC_PI_2 / 2.1;
+    let y_peak = compute_bone_matrices(&traits, &pose, t_peak)[Joint::Chest as usize]
+        .transform_point3(chest_pt)
+        .y;
+    assert!(y_peak > y0 + 0.004 && y_peak < y0 + 0.02, "breathing lift {y0} -> {y_peak}");
 }
 
 #[test]

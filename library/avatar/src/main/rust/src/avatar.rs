@@ -1,20 +1,15 @@
 //! Yuu avatar model: joint hierarchy, trait mapping, forward kinematics.
 //!
-//! The skeleton is the v1 upper-body rig: `root -> spine -> chest -> neck ->
-//! head`, plus `clavicle_L/R -> upperArm -> forearm -> hand` on each side
-//! (~13 joints, no hips/legs/feet). Joint order here is the bone-matrix UBO
-//! order, so it must match the skinning shader's `bones[]` indexing.
-//!
-//! Poses live in [`crate::pose`]. Trait mapping from `YuuFaceConfig` JSON is
-//! coarse by design (see the plan): skin tone tints the material, body
-//! height/weight scale bones, face shape scales the head, style indices pick
-//! attachment/texture variants, and mole/wrinkle/blush are v1-skipped.
+//! The skeleton is the 13-joint upper-body rig: `root -> spine -> chest -> neck ->
+//! head`, plus `clavicle_L/R -> upperArm -> forearm -> hand` on each side.
+//! Joint order here is the bone-matrix UBO order, so it must match the skinning
+//! shader's `bones[]` indexing.
 
-use crate::pose::{JointRotation, YuuPose};
+use crate::pose::{smoothstep, JointRotation, YuuPose, POSE_CHEER, POSE_LAUGH, POSE_WAVE};
 use crate::traits::YuuTraits;
 use glam::{Mat4, Quat, Vec3};
 
-/// Bone-matrix UBO capacity: 13 v1 joints fit with headroom for attachments.
+/// Bone-matrix UBO capacity: 13 joints fit with headroom for future extensions.
 pub const MAX_BONES: usize = 32;
 
 /// Joint indices in UBO order.
@@ -37,7 +32,7 @@ pub enum Joint {
     UpperArmL = 6,
     /// Left forearm.
     ForearmL = 7,
-    /// Left hand (wave/thumbs-up end effector).
+    /// Left hand.
     HandL = 8,
     /// Right collar anchor.
     ClavicleR = 9,
@@ -45,7 +40,7 @@ pub enum Joint {
     UpperArmR = 10,
     /// Right forearm.
     ForearmR = 11,
-    /// Right hand (wave/thumbs-up end effector).
+    /// Right hand (wave/hero end effector).
     HandR = 12,
 }
 
@@ -150,25 +145,34 @@ pub fn joint_by_name(name: &str) -> Option<Joint> {
     ALL_JOINTS.iter().copied().find(|j| joint_name(*j) == name)
 }
 
-/// Compute world-space bone matrices for a pose over the rest skeleton.
-///
-/// Applies trait scales (height on spine/chest, weight on chest/arms, head
-/// scale on head), then forward kinematics through [`ALL_JOINTS`]. Output is
-/// `MAX_BONES` skinning matrices (`world * inverse_bind`): mesh vertices are
-/// authored in model space, so each bone must first un-apply its rest pose
-/// before applying the posed transform — without the inverse bind, parts
-/// render scattered/exploded (double-transformed).
+/// Compute world-space bone matrices for a single pose over the rest skeleton.
 pub fn compute_bone_matrices(traits: &YuuTraits, pose: &YuuPose, time_s: f32) -> [Mat4; MAX_BONES] {
+    compute_blended_bone_matrices(traits, pose, pose, 1.0, time_s)
+}
+
+/// Compute world-space skinning matrices (`world * inverse_bind`) smoothly
+/// blended between `from_pose` and `to_pose` at normalized `blend_t` (0..=1),
+/// layered with subtle idle breathing and lively pose motion at `time_s`.
+///
+/// At `time_s == 0.0`, all sinusoidal breathing/sway terms evaluate to 0 so
+/// rest-pose assertions remain exact.
+pub fn compute_blended_bone_matrices(
+    traits: &YuuTraits,
+    from_pose: &YuuPose,
+    to_pose: &YuuPose,
+    blend_t: f32,
+    time_s: f32,
+) -> [Mat4; MAX_BONES] {
     let inverse_bind = rest_world_matrices();
     let mut out = [Mat4::IDENTITY; MAX_BONES];
-    // Gentle idle sway on the root so heroes never look frozen.
+    let alpha = smoothstep(blend_t);
     let sway = (time_s * 1.2).sin() * 0.02;
-    // World matrices keyed by UBO joint index (= discriminant today; the
-    // lookup below keeps parenting correct even if the enum is reordered).
+    let breath = (time_s * 2.1).sin();
+    let wave_osc = (time_s * 6.0).sin();
     let mut world = [Mat4::IDENTITY; JOINT_COUNT];
+
     for joint in ALL_JOINTS.iter().copied() {
         let mut offset = rest_offset(joint);
-        // Trait scales.
         match joint {
             Joint::Spine | Joint::Chest => {
                 offset.y *= traits.height_scale();
@@ -185,22 +189,23 @@ pub fn compute_bone_matrices(traits: &YuuTraits, pose: &YuuPose, time_s: f32) ->
             }
             _ => {}
         }
-        let mut rot = pose
-            .joints
-            .get(joint_name(joint))
-            .copied()
-            .unwrap_or_else(JointRotation::identity)
-            .to_quat();
-        if joint == Joint::Root {
-            rot *= Quat::from_rotation_y(sway);
+        // Subtle idle breathing: gentle chest rise + shoulder lift (zero at t=0).
+        match joint {
+            Joint::Chest => offset.y += breath * 0.008,
+            Joint::ClavicleL | Joint::ClavicleR => offset.y += breath * 0.004,
+            _ => {}
         }
-        let mut scale = Vec3::ONE;
-        if joint == Joint::Head {
-            scale = traits.head_scale();
-        }
+
+        let name = joint_name(joint);
+        let q_from =
+            from_pose.joints.get(name).copied().unwrap_or_else(JointRotation::identity).to_quat();
+        let q_to =
+            to_pose.joints.get(name).copied().unwrap_or_else(JointRotation::identity).to_quat();
+        let mut rot = q_from.slerp(q_to, alpha);
+        rot *= live_motion_quat(joint, &to_pose.id, alpha, sway, breath, wave_osc);
+
+        let scale = if joint == Joint::Head { traits.head_scale() } else { Vec3::ONE };
         let local = Mat4::from_translation(offset) * Mat4::from_quat(rot) * Mat4::from_scale(scale);
-        // Parent lookup by ALL_JOINTS position (not discriminant) so a future
-        // enum reorder/insert can't silently break parenting.
         let parent_world = match parent_of(joint) {
             Some(p) => {
                 let pi = ALL_JOINTS.iter().position(|jj| *jj == p).unwrap_or(usize::MAX);
@@ -216,16 +221,43 @@ pub fn compute_bone_matrices(traits: &YuuTraits, pose: &YuuPose, time_s: f32) ->
         if ji != usize::MAX {
             world[ji] = parent_world * local;
         }
-        // Skinning matrix: un-apply the rest pose, then apply the posed world
-        // transform. Vertices are authored in model space.
         out[joint as usize] = parent_world * local * inverse_bind[joint as usize];
     }
     out
 }
 
-/// Inverse bind-pose matrices: inverse of each joint's rest-pose world matrix
-/// (identity rotations, unit scales, unscaled offsets). Precomputed per call
-/// (13 joints — negligible) so `compute_bone_matrices` stays pure.
+/// Subtle procedural life motion layered over the blended pose (identity at t=0).
+fn live_motion_quat(
+    joint: Joint,
+    pose_id: &str,
+    alpha: f32,
+    sway: f32,
+    breath: f32,
+    wave_osc: f32,
+) -> Quat {
+    match joint {
+        Joint::Root => Quat::from_rotation_y(sway),
+        Joint::Head => {
+            let nod = breath * 0.015;
+            let extra = if pose_id == POSE_LAUGH { wave_osc * 0.05 * alpha } else { 0.0 };
+            Quat::from_rotation_x(nod + extra)
+        }
+        Joint::ForearmR | Joint::HandR if pose_id == POSE_WAVE => {
+            Quat::from_rotation_z(wave_osc * 0.16 * alpha)
+        }
+        Joint::UpperArmL | Joint::UpperArmR if pose_id == POSE_CHEER => {
+            let sign = if joint == Joint::UpperArmL { 1.0 } else { -1.0 };
+            Quat::from_rotation_z(sign * wave_osc * 0.08 * alpha)
+        }
+        Joint::ClavicleL | Joint::ClavicleR if pose_id == POSE_LAUGH => {
+            let sign = if joint == Joint::ClavicleL { 1.0 } else { -1.0 };
+            Quat::from_rotation_z(sign * wave_osc * 0.06 * alpha)
+        }
+        _ => Quat::IDENTITY,
+    }
+}
+
+/// Inverse bind-pose matrices: inverse of each joint's rest-pose world matrix.
 fn rest_world_matrices() -> [Mat4; MAX_BONES] {
     let mut world = [Mat4::IDENTITY; JOINT_COUNT];
     for joint in ALL_JOINTS.iter().copied() {

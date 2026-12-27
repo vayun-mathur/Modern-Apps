@@ -19,7 +19,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class YuuAvatarNativeTest {
-
     @Test
     fun `host native library loads for unit tests`() {
         assertTrue(
@@ -30,8 +29,11 @@ class YuuAvatarNativeTest {
 
     @Test
     fun `engine poses match the kotlin gallery mirror`() {
-        val ids = Json.parseToJsonElement(YuuAvatarNative.getPosesJson())
-            .jsonArray.map { it.jsonPrimitive.content }
+        val ids =
+            Json
+                .parseToJsonElement(YuuAvatarNative.getPosesJson())
+                .jsonArray
+                .map { it.jsonPrimitive.content }
         assertEquals(YUU_POSES.map { it.id }, ids, "Rust preset_poses and YUU_POSES drifted")
     }
 
@@ -45,6 +47,8 @@ class YuuAvatarNativeTest {
         YuuAvatarNative.setPaused(1, true)
         YuuAvatarNative.setPaused(1, false)
         YuuAvatarNative.onRotateInput(1, 0.5f, -0.25f)
+        YuuAvatarNative.setYaw(1, 1.5f)
+        YuuAvatarNative.dragYaw(1, -0.35f)
         YuuAvatarNative.setAutoRotate(1, true)
         YuuAvatarNative.setAutoRotate(1, false)
         YuuAvatarNative.onDestroy()

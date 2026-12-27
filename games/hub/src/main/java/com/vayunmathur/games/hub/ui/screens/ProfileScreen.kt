@@ -14,16 +14,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,13 +36,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.vayunmathur.games.hub.BuildConfig
 import com.vayunmathur.games.hub.R
 import com.vayunmathur.games.hub.data.entities.encode
 import com.vayunmathur.games.hub.ui.components.AvatarBadge
 import com.vayunmathur.games.hub.ui.components.AvatarIcon
 import com.vayunmathur.games.hub.ui.components.StatCard
 import com.vayunmathur.games.hub.ui.components.XpProgressBar
+import com.vayunmathur.games.hub.ui.components.YuuPortrait
 import com.vayunmathur.games.hub.ui.components.YuuPoseGallery
 import com.vayunmathur.games.hub.ui.yuu.PROFILE_SURFACE_ID
 import com.vayunmathur.games.hub.util.ProfileActions
@@ -63,24 +67,28 @@ import com.vayunmathur.library.ui.isExpandedWidth
 
 private val PROFILE_MAX_WIDTH = 1040.dp
 
-private data class AvatarOption(val symbol: String, @StringRes val labelRes: Int)
-
-private val avatarOptions = listOf(
-    AvatarOption("person", R.string.avatar_person),
-    AvatarOption("stadia_controller", R.string.avatar_controller),
-    AvatarOption("emoji_events", R.string.avatar_trophy),
-    AvatarOption("military_tech", R.string.avatar_shield),
-    AvatarOption("star", R.string.avatar_star),
-    AvatarOption("bolt", R.string.avatar_bolt),
-    AvatarOption("local_fire_department", R.string.avatar_fire),
-    AvatarOption("rocket", R.string.avatar_rocket),
-    AvatarOption("diamond", R.string.avatar_diamond),
-    AvatarOption("psychology", R.string.avatar_face),
-    AvatarOption("lightbulb", R.string.avatar_idea),
-    AvatarOption("school", R.string.avatar_book),
-    AvatarOption("workspace_premium", R.string.avatar_badge),
-    AvatarOption("king_bed", R.string.avatar_rest),
+private data class AvatarOption(
+    val symbol: String,
+    @StringRes val labelRes: Int,
 )
+
+private val avatarOptions =
+    listOf(
+        AvatarOption("person", R.string.avatar_person),
+        AvatarOption("stadia_controller", R.string.avatar_controller),
+        AvatarOption("emoji_events", R.string.avatar_trophy),
+        AvatarOption("military_tech", R.string.avatar_shield),
+        AvatarOption("star", R.string.avatar_star),
+        AvatarOption("bolt", R.string.avatar_bolt),
+        AvatarOption("local_fire_department", R.string.avatar_fire),
+        AvatarOption("rocket", R.string.avatar_rocket),
+        AvatarOption("diamond", R.string.avatar_diamond),
+        AvatarOption("psychology", R.string.avatar_face),
+        AvatarOption("lightbulb", R.string.avatar_idea),
+        AvatarOption("school", R.string.avatar_book),
+        AvatarOption("workspace_premium", R.string.avatar_badge),
+        AvatarOption("king_bed", R.string.avatar_rest),
+    )
 
 /**
  * The profile screen, with no dependency on the ViewModel so it can be rendered from a
@@ -128,15 +136,22 @@ fun ProfileScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            if (BuildConfig.DEV_BUILD && state.profileYuu != null) {
+                            if (state.profileYuu != null) {
+                                var profileYaw by remember(state.profileYuu.id) { mutableFloatStateOf(0f) }
                                 YuuAvatar3D(
                                     configJson = state.profileYuu.config.encode(),
                                     poseId = state.profileYuu.config.poseId,
                                     surfaceId = PROFILE_SURFACE_ID,
-                                    modifier = Modifier.size(96.dp),
+                                    modifier = Modifier.size(120.dp).clip(RoundedCornerShape(20.dp)),
                                     fallback = {
-                                        AvatarBadge(symbol = state.avatarSymbol, large = true)
+                                        YuuPortrait(
+                                            config = state.profileYuu.config,
+                                            yawRadians = profileYaw,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
                                     },
+                                    enableDragRotate = true,
+                                    onDragYaw = { delta -> profileYaw += delta },
                                 )
                                 YuuPoseGallery(
                                     selectedPoseId = state.profileYuu.config.poseId,
@@ -305,10 +320,11 @@ fun ProfileScreen(
                             onValueChange = { editName = it },
                             label = { Text(stringResource(R.string.display_name)) },
                             singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.PersonName,
-                                imeAction = ImeAction.Done,
-                            ),
+                            keyboardOptions =
+                                KeyboardOptions(
+                                    keyboardType = KeyboardType.PersonName,
+                                    imeAction = ImeAction.Done,
+                                ),
                             keyboardActions = KeyboardActions(onDone = { saveProfile() }),
                             modifier = Modifier.fillMaxWidth(),
                         )
@@ -345,11 +361,12 @@ private fun LevelTableRow(
     val lvlXp = XpLevelCalculator.xpForLevel(lvl)
     Card(
         modifier = modifier,
-        colors = if (isCurrent) {
-            CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-        } else {
-            CardDefaults.cardColors()
-        },
+        colors =
+            if (isCurrent) {
+                CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            } else {
+                CardDefaults.cardColors()
+            },
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -357,12 +374,13 @@ private fun LevelTableRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(
-                    R.string.level_2,
-                    lvl,
-                    XpLevelCalculator.title(lvl),
-                    if (isCurrent) " ${stringResource(R.string.you).trimStart()}" else "",
-                ),
+                text =
+                    stringResource(
+                        R.string.level_2,
+                        lvl,
+                        XpLevelCalculator.title(lvl),
+                        if (isCurrent) " ${stringResource(R.string.you).trimStart()}" else "",
+                    ),
                 fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

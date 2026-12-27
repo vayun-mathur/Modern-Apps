@@ -20,15 +20,15 @@ import com.vayunmathur.games.hub.viewmodel.GameHubViewModel
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.databases
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class HubNavigationCoverageTest {
@@ -39,8 +39,12 @@ class HubNavigationCoverageTest {
 
     @BeforeTest fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val mem = Room.inMemoryDatabaseBuilder(app, GamesHubDatabase::class.java)
-            .setSingleConnectionPool().allowMainThreadQueries().build()
+        val mem =
+            Room
+                .inMemoryDatabaseBuilder(app, GamesHubDatabase::class.java)
+                .setSingleConnectionPool()
+                .allowMainThreadQueries()
+                .build()
         synchronized(databases) { databases[GamesHubDatabase::class] = mem }
         repo = GamesHubRepository.get(app)
         vm = GameHubViewModel(app, repo)
@@ -99,5 +103,8 @@ class HubNavigationCoverageTest {
         assertEquals("chess", MainRoute.GameDetail("chess").gameId)
         assertEquals("chess", MainRoute.AchievementsForGame("chess").gameId)
         assertEquals(7L, MainRoute.YuuEditorEdit(7L).yuuId)
+        assertEquals(7L, MainRoute.YuuDeleteDialog(7L, "Alex").yuuId)
+        assertEquals(7L, MainRoute.YuuExportCodeDialog(7L).yuuId)
+        assertEquals(MainRoute.YuuImportCodeDialog, MainRoute.YuuImportCodeDialog)
     }
 }
