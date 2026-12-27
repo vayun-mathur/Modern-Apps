@@ -179,4 +179,6 @@
     <string name="group_name">Nazwa grupy</string>
     <string name="rename_group">Zmień nazwę grupy</string>
     <string name="rename_group_failed">Nie udało się zmienić nazwy grupy</string>
+    <string name="sim_phone_required">Kontakty na karcie SIM wymagają numeru telefonu</string>
+    <string name="sim_invalid_phone">Wpisz prawidłowy numer telefonu dla karty SIM</string>
 </resources>
