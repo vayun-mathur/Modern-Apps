@@ -160,4 +160,8 @@
     <string name="ingredient">(Zutat)</string>
     <string name="create_your_first_recipe">Rezept erstellen</string>
     <string name="edit_recipe">Rezept bearbeiten</string>
+    <string name="value_unit_space_format"><xliff:g id="value" example="12,345">%1$s</xliff:g><xliff:g id="unit" example="steps">%2$s</xliff:g></string>
+    <string name="health_connect_install_failed">Öffnen des Play Store fehlgeschlagen. Installieren Sie Health Connect manuell.</string>
+    <string name="health_connect_required_subtitle">Installieren Sie Health Connect, um Gesundheitsdaten zu speichern und zu lesen.</string>
+    <string name="grant_permissions_rationale">Synchronisiert Ihre Gesundheitsdaten lokal über Health Connect.</string>
 </resources>
