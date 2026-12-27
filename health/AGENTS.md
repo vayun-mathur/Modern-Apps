@@ -78,7 +78,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### sync/ — Health Connect background sync
 - com/vayunmathur/health/sync/HealthSyncWorker.kt
 ### intents/ — assistant IPC & entry-point validation
-- com/vayunmathur/health/intents/HealthIntentContract.kt — validated intent/action/extra and storage-filename contracts for rationale, alarm, and boot entry points
+- com/vayunmathur/health/intents/HealthIntentContract.kt — validated intent/action/extra and storage-filename contracts for rationale, alarm, boot, and cross-app `ACTION_LOG_MEAL` (`LogMealContract`) entry points
 - com/vayunmathur/health/intents/GetMetricSummaryIntent.kt — OpenAssistant `health_get_metric_summary`: validated metric/range over a recent local-calendar window, SQL aggregates only; no raw records cross in the `library.intents.health` DTO
 ### notifications/ + service/ — channels and dose sound
 - com/vayunmathur/health/notifications/DoseNotification.kt
@@ -98,7 +98,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/health/ui/AddAllergyPage.kt + AddConditionPage.kt + AddLabResultPage.kt + AddMedicationPage.kt + AddVaccinationPage.kt + CatalogPickerPage.kt + LabImportReviewPage.kt
 - com/vayunmathur/health/ui/DoseReminderScreen.kt + PermissionsRationaleActivity.kt
 - com/vayunmathur/health/ui/HealthColors.kt + HealthFormat.kt + HealthMetricConfig.kt
-- com/vayunmathur/health/ui/dialogs/AboutYouOptionDialog.kt + LogBodyMetricDialogContent.kt + LogHydrationDialogContent.kt + RenameIngredientDialogContent.kt
+- com/vayunmathur/health/ui/dialogs/AboutYouOptionDialog.kt + LogBodyMetricDialogContent.kt + LogHydrationDialogContent.kt + RenameIngredientDialogContent.kt + ExternalLogMealDialogContent.kt
 - com/vayunmathur/health/ui/components/HealthComponents.kt + MetricRow.kt + MetricRing.kt + ActivityRingsTrio.kt + TodayFilterToggle.kt + Sparkline.kt + DeltaChip.kt + HealthHypnogram.kt + AttachmentChip.kt + MedicalStorageNotice.kt + PickerField.kt + DosageTimingSection.kt + ReminderToggleSection.kt + SectionLabel.kt + AnswerPickerDialog.kt
 
 ## Verify (this module only)

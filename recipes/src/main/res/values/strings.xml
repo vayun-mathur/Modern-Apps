@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- Launcher and top-bar app title. Proper noun -->
+    <string name="app_name">Recipes</string>
+
+    <!-- RecipeListScreen: Search bar hint indicating both titles and ingredients are searchable. -->
+    <string name="search_hint">Search by title or ingredients</string>
+
+    <!-- Filter chips on RecipeListScreen. -->
+    <string name="filter_all">All</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_my_recipes">My Recipes</string>
+    <string name="filter_quick">Quick &lt;30m</string>
+    <string name="filter_high_protein">High Protein</string>
+    <string name="filter_vegetarian">Vegetarian</string>
+
+    <!-- RecipeListScreen: Banner prompting download of the full offline SQLite archive. -->
+    <string name="archive_banner_title">Offline recipe archive</string>
+    <string name="archive_banner_starter_hint">Browsing starter catalog. Download the full offline archive for massive search.</string>
+    <string name="archive_banner_installed"><xliff:g id="recipe_count" example="500,000">%1$s</xliff:g> offline archive recipes ready</string>
+    <string name="archive_open_action">Manage</string>
+
+    <!-- RecipeListScreen: Empty states. -->
+    <string name="empty_recipes_title">No matching recipes</string>
+    <string name="empty_recipes_message">Try another ingredient, clear filters, or create your own recipe.</string>
+
+    <!-- Source badges on RecipeCard. -->
+    <string name="source_starter">Starter</string>
+    <string name="source_archive">Archive</string>
+    <string name="source_my_recipe">My Recipe</string>
+
+    <!-- Common metadata formatting. -->
+    <string name="minutes_short"><xliff:g id="minutes" example="25">%1$d</xliff:g> min</string>
+    <string name="servings_count"><xliff:g id="servings" example="2">%1$s</xliff:g> servings</string>
+    <string name="calories_short"><xliff:g id="calories" example="370">%1$d</xliff:g> kcal</string>
+    <string name="protein_short"><xliff:g id="protein" example="35">%1$d</xliff:g>g protein</string>
+    <string name="prep_time_label">Prep <xliff:g id="minutes" example="10">%1$d</xliff:g> min</string>
+    <string name="cook_time_label">Cook <xliff:g id="minutes" example="20">%1$d</xliff:g> min</string>
+
+    <!-- RecipeDetailScreen: Serving scaler & primary actions. -->
+    <string name="section_servings">Servings</string>
+    <string name="scale_half">0.5×</string>
+    <string name="scale_one">1×</string>
+    <string name="scale_double">2×</string>
+    <string name="scale_custom">Custom</string>
+    <string name="action_start_cook_mode">Cook Mode</string>
+    <string name="action_log_to_health">Log to Health</string>
+    <string name="action_add_to_groceries">Add to Groceries</string>
+    <string name="action_rate_and_notes">Rate &amp; Notes</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- RecipeDetailScreen: Nutrition & sections. -->
+    <string name="section_nutrition">Nutrition</string>
+    <string name="nutrition_per_serving_note">Total for <xliff:g id="servings" example="2">%1$s</xliff:g> servings (<xliff:g id="per_serving_kcal" example="370">%2$d</xliff:g> kcal/serving)</string>
+    <string name="macro_calories">Calories</string>
+    <string name="macro_protein">Protein</string>
+    <string name="macro_carbs">Carbs</string>
+    <string name="macro_fat">Fat</string>
+    <string name="macro_fiber">Fiber</string>
+    <string name="macro_sugar">Sugar</string>
+    <string name="macro_sodium">Sodium</string>
+    <string name="macro_grams_value"><xliff:g id="grams" example="35.0">%1$s</xliff:g> g</string>
+    <string name="macro_mg_value"><xliff:g id="milligrams" example="480">%1$d</xliff:g> mg</string>
+    <string name="section_ingredients">Ingredients</string>
+    <string name="section_steps">Instructions</string>
+    <string name="section_personal_notes">Kitchen Notes</string>
+    <string name="rating_stars_value"><xliff:g id="rating" example="5">%1$d</xliff:g>/5 ★</string>
+    <string name="recipe_not_found">Recipe not found</string>
+
+    <!-- CookModeScreen: Step-by-step hands-free cooking view. -->
+    <string name="cook_mode_title">Cook Mode</string>
+    <string name="cook_step_counter">Step <xliff:g id="current_step" example="2">%1$d</xliff:g> of <xliff:g id="total_steps" example="5">%2$d</xliff:g></string>
+    <string name="cook_keep_screen_on">Screen stays awake while cooking</string>
+    <string name="cook_previous_step">Previous</string>
+    <string name="cook_next_step">Next</string>
+    <string name="cook_finish">Done</string>
+    <string name="cook_start_timer">Start <xliff:g id="duration" example="14m">%1$s</xliff:g> timer</string>
+    <string name="cook_active_timers">Active Timers</string>
+    <string name="cook_timer_done">Done!</string>
+    <string name="cook_timer_done_message">Timer finished: <xliff:g id="duration" example="14m">%1$s</xliff:g></string>
+    <string name="cook_show_ingredients">Show ingredients</string>
+    <string name="cook_hide_ingredients">Hide ingredients</string>
+
+    <!-- RecipeEditorScreen: Create / Edit custom recipe form. -->
+    <string name="editor_new_title">New Recipe</string>
+    <string name="editor_edit_title">Edit Recipe</string>
+    <string name="field_title">Recipe title</string>
+    <string name="field_description">Description</string>
+    <string name="field_cuisine">Cuisine</string>
+    <string name="field_category">Category (Breakfast, Lunch, Dinner…)</string>
+    <string name="field_tags">Tags (comma-separated)</string>
+    <string name="field_prep_minutes">Prep (min)</string>
+    <string name="field_cook_minutes">Cook (min)</string>
+    <string name="field_servings">Servings</string>
+    <string name="field_ingredients">Ingredients (one per line)</string>
+    <string name="field_steps">Steps (one per line)</string>
+    <string name="field_calories">Calories (kcal / serving)</string>
+    <string name="field_protein">Protein (g)</string>
+    <string name="field_carbs">Carbs (g)</string>
+    <string name="field_fat">Fat (g)</string>
+    <string name="field_fiber">Fiber (g)</string>
+    <string name="field_sugar">Sugar (g)</string>
+    <string name="field_sodium">Sodium (mg)</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- ArchiveScreen: Offline .marecipes SQLite + FTS5 download management. -->
+    <string name="archive_screen_title">Offline Archive</string>
+    <string name="archive_status_card_title">Installed dataset</string>
+    <string name="archive_not_installed">Not downloaded yet — starter catalog active offline.</string>
+    <string name="archive_version_info">Version <xliff:g id="version" example="2026.12">%1$s</xliff:g> · <xliff:g id="recipe_count" example="500,000">%2$s</xliff:g> recipes</string>
+    <string name="archive_manifest_ready">Latest release <xliff:g id="version" example="2026.12">%1$s</xliff:g> available</string>
+    <string name="archive_downloading">Downloading offline recipe archive…</string>
+    <string name="archive_progress_mb"><xliff:g id="downloaded_mb" example="42">%1$d</xliff:g> MB / <xliff:g id="total_mb" example="180">%2$d</xliff:g> MB</string>
+    <string name="archive_action_check">Check for updates</string>
+    <string name="archive_action_download">Download archive</string>
+    <string name="archive_action_remove">Remove archive</string>
+    <string name="archive_installed_status">Offline archive installed</string>
+    <string name="archive_removed_status">Offline archive removed</string>
+    <string name="archive_format_note">Downloads read-only SQLite + FTS5 archive from data.maproj.org. Your own recipes, favorites, and notes stay stored separately.</string>
+
+    <!-- Dialogs: Delete, Export format, Rating & Notes, Custom servings. -->
+    <string name="dialog_delete_title">Delete recipe?</string>
+    <string name="dialog_delete_message">Delete “<xliff:g id="recipe_title" example="Lemon Salmon">%1$s</xliff:g>” from your saved recipes?</string>
+    <string name="dialog_export_title">Export recipe</string>
+    <string name="export_format_cooklang">Cooklang (.cook)</string>
+    <string name="export_format_jsonld">Schema.org JSON-LD (.jsonld)</string>
+    <string name="export_format_paprika_single">Paprika (.paprikarecipe)</string>
+    <string name="export_format_paprika_archive">Paprika Archive (.paprikarecipes)</string>
+    <string name="dialog_rating_title">Rating &amp; Notes</string>
+    <string name="field_personal_notes">Personal kitchen notes</string>
+    <string name="dialog_custom_servings_title">Custom servings</string>
+    <string name="dialog_apply">Apply</string>
+
+    <!-- Messenger status & error feedback. -->
+    <string name="status_recipe_saved">Recipe saved</string>
+    <string name="status_recipe_deleted">Recipe deleted</string>
+    <string name="status_notes_saved">Rating and notes saved</string>
+    <string name="status_export_complete">Recipe exported</string>
+    <string name="error_health_not_installed">MA Health is not installed on this device.</string>
+    <string name="error_share_unavailable">No app available to share groceries.</string>
+    <string name="error_picker_unavailable">File picker unavailable on this device.</string>
+    <string name="error_import_no_recipes">No recipes found in the selected file.</string>
+    <string name="error_import_failed">Could not import the selected recipe file.</string>
+    <string name="error_export_failed">Could not export the recipe.</string>
+    <string name="error_archive_network">Could not reach data.maproj.org.</string>
+    <string name="error_archive_download_failed">Archive download or verification failed.</string>
+
+    <!-- Plurals for imported recipe counts. -->
+    <plurals name="status_imported_recipes">
+        <item quantity="one">Imported <xliff:g id="count" example="1">%1$d</xliff:g> recipe</item>
+        <item quantity="other">Imported <xliff:g id="count" example="12">%1$d</xliff:g> recipes</item>
+    </plurals>
+
+    <!-- Accessibility labels. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_toggle_favorite">Toggle favorite</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_rate_stars">Rate <xliff:g id="stars" example="4">%1$d</xliff:g> out of 5 stars</string>
+    <!-- STRING SCREENSHOT EXCEPTION: OS chooser title shown by Android share sheet -->
+    <string name="share_groceries_chooser">Send groceries to</string>
+</resources>

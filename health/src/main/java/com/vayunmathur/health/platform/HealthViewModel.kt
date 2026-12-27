@@ -46,6 +46,9 @@ import com.vayunmathur.health.domain.Percent
 import com.vayunmathur.health.ui.HealthMetricConfig
 import com.vayunmathur.health.ui.HistoryItem
 import com.vayunmathur.health.ui.MetricDashboardData
+import androidx.health.connect.client.records.MealType
+import com.vayunmathur.library.intents.health.LogMealContract
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.Tuple4
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -491,6 +494,52 @@ class HealthViewModel(
             HealthAPI.writeHealthRecord(record)
         }
     }
+
+    /**
+     * Logs a meal delivered via [LogMealContract.ACTION_LOG_MEAL] into both Room and
+     * Health Connect, scaling macro totals to [servings].
+     */
+    fun logExternalMeal(
+        payload: LogMealContract.Payload,
+        servings: Double,
+        mealType: LogMealContract.MealType = payload.mealType,
+        time: java.time.Instant = java.time.Instant.now(),
+    ) {
+        viewModelScope.launch {
+            val scaled = payload.scaledToServings(servings)
+            val nutrition = NutritionData(
+                calories = scaled.caloriesKcal,
+                protein = scaled.proteinGrams,
+                carbohydrates = scaled.carbsGrams,
+                fat = scaled.fatGrams,
+                fiber = scaled.fiberGrams,
+                sugar = scaled.sugarGrams,
+                sodium = scaled.sodiumMg,
+            )
+            val record = Record(
+                id = Uuid.random().toString(),
+                index = 0,
+                type = RecordType.Nutrition,
+                startTime = time,
+                endTime = time.plusSeconds(1),
+                value = nutrition.calories,
+                nutritionData = nutrition,
+                metadata = scaled.title,
+            )
+            repository.upsert(listOf(record))
+            HealthAPI.writeHealthRecord(record, mealType.toHealthConnectMealType())
+            AppMessages.show("Logged ${scaled.title}")
+        }
+    }
+
+    private fun LogMealContract.MealType.toHealthConnectMealType(): Int =
+        when (this) {
+            LogMealContract.MealType.UNKNOWN -> MealType.MEAL_TYPE_UNKNOWN
+            LogMealContract.MealType.BREAKFAST -> MealType.MEAL_TYPE_BREAKFAST
+            LogMealContract.MealType.LUNCH -> MealType.MEAL_TYPE_LUNCH
+            LogMealContract.MealType.DINNER -> MealType.MEAL_TYPE_DINNER
+            LogMealContract.MealType.SNACK -> MealType.MEAL_TYPE_SNACK
+        }
 
     // ============================================================================================
     //  Recipe / Ingredient CRUD.

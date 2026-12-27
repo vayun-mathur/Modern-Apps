@@ -19,6 +19,7 @@ import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.health.ui.HealthBottomBar
 import com.vayunmathur.health.ui.fitnessEntries
 import com.vayunmathur.health.ui.medicalEntries
+import com.vayunmathur.library.intents.health.LogMealContract
 import com.vayunmathur.library.ui.FloatingActionButton
 import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconNavigation
@@ -48,7 +49,12 @@ import kotlin.time.Clock
  * until the user navigates back.
  */
 @Composable
-fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
+fun Navigation(
+    viewModel: HealthViewModel,
+    medicalViewModel: MedicalViewModel,
+    pendingExternalMeal: LogMealContract.Payload? = null,
+    onConsumeExternalMeal: () -> Unit = {},
+) {
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
     val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
     LaunchedEffect(viewModel, today) {
@@ -59,6 +65,29 @@ fun Navigation(viewModel: HealthViewModel, medicalViewModel: MedicalViewModel) {
         ready = hasLoaded,
         target = { Route.Today },
     )
+    LaunchedEffect(hasLoaded, pendingExternalMeal) {
+        val meal = pendingExternalMeal
+        if (hasLoaded && meal != null) {
+            if (backStack.last() != Route.NutritionDetails) {
+                backStack.reset(Route.NutritionDetails)
+            }
+            backStack.add(
+                Route.ExternalLogMealDialog(
+                    title = meal.title,
+                    servings = meal.servings,
+                    caloriesKcal = meal.caloriesKcal,
+                    proteinGrams = meal.proteinGrams,
+                    carbsGrams = meal.carbsGrams,
+                    fatGrams = meal.fatGrams,
+                    fiberGrams = meal.fiberGrams,
+                    sugarGrams = meal.sugarGrams,
+                    sodiumMg = meal.sodiumMg,
+                    mealTypeWire = meal.mealType.wireValue,
+                ),
+            )
+            onConsumeExternalMeal()
+        }
+    }
     val recipes by viewModel.allRecipes.collectAsState(emptyList())
     val ingredients by viewModel.allIngredients.collectAsState(emptyList())
     SwipeRouteHost(

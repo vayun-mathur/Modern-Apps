@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Exclude raw SQLCipher database, wrapped passphrases, and the regenerable downloaded recipe archive. -->
+    <cloud-backup>
+        <exclude domain="database" path="recipes-db" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="file" path="recipes/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="recipes-db" />
+        <exclude domain="sharedpref" path="secure_prefs.xml" />
+        <exclude domain="file" path="recipes/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -12,6 +12,7 @@ import androidx.health.connect.client.records.BoneMassRecord
 import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.LeanBodyMassRecord
+import androidx.health.connect.client.records.MealType
 import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.records.metadata.Metadata
@@ -118,11 +119,14 @@ object HealthAPI {
     // record — the row is already saved by the caller and stays as the source of truth.
     // The SDK throws undocumented RuntimeExceptions, not just declared ones.
     @Suppress("TooGenericExceptionCaught")
-    suspend fun writeHealthRecord(record: Record) {
+    suspend fun writeHealthRecord(
+        record: Record,
+        mealType: Int = MealType.MEAL_TYPE_UNKNOWN,
+    ) {
         Log.dev("HealthAPI", "writeHealthRecord: type=${record.type}")
         try {
             val hcRecord: androidx.health.connect.client.records.Record = when (record.type) {
-                RecordType.Nutrition -> nutritionRecord(record) ?: return
+                RecordType.Nutrition -> nutritionRecord(record, mealType) ?: return
                 RecordType.Hydration -> hydrationRecord(record)
                 RecordType.Weight -> weightRecord(record)
                 RecordType.Height -> heightRecord(record)
@@ -165,7 +169,10 @@ object HealthAPI {
     // The builders below are internal (not private) as the export half of the typed
     // seam: UnitSafetyRoundTripTest feeds their output back through the Health
     // Connect import to prove HC -> Room -> HC round-trips per mirrored type.
-    internal fun nutritionRecord(record: Record): NutritionRecord? {
+    internal fun nutritionRecord(
+        record: Record,
+        mealType: Int = MealType.MEAL_TYPE_UNKNOWN,
+    ): NutritionRecord? {
         val nd = record.nutritionData ?: return null
         val startInstant = record.startTime
         val endInstant = intervalEnd(startInstant, record.endTime)
@@ -175,6 +182,7 @@ object HealthAPI {
             endTime = endInstant,
             endZoneOffset = systemOffsetAt(endInstant),
             name = record.metadata,
+            mealType = mealType,
             energy = Energy.kilocalories(nd.calories),
             protein = Mass.grams(nd.protein),
             totalCarbohydrate = Mass.grams(nd.carbohydrates),

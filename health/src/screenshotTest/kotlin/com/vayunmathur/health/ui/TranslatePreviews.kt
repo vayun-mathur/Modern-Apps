@@ -1451,4 +1451,28 @@ class TranslatePreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "143-external-log-meal-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview143ExternalLogMealDialog() {
+        DynamicTheme(darkTheme = true) {
+            com.vayunmathur.health.ui.dialogs.ExternalLogMealDialogContent(
+                payload = com.vayunmathur.library.intents.health.LogMealContract.Payload(
+                    title = "Lemon Herb Salmon",
+                    servings = 2.0,
+                    caloriesKcal = 640.0,
+                    proteinGrams = 56.0,
+                    carbsGrams = 12.0,
+                    fatGrams = 38.0,
+                    fiberGrams = 3.0,
+                    sugarGrams = 2.0,
+                    sodiumMg = 540.0,
+                    mealType = com.vayunmathur.library.intents.health.LogMealContract.MealType.DINNER,
+                ),
+                onConfirm = { _, _ -> },
+                onDismiss = {},
+            )
+        }
+    }
 }

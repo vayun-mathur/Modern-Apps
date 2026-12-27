@@ -3,6 +3,7 @@ package com.vayunmathur.health.intents
 import android.content.Intent
 import com.vayunmathur.health.platform.DoseActionReceiver
 import com.vayunmathur.health.platform.DoseScheduler
+import com.vayunmathur.library.intents.health.LogMealContract
 
 /**
  * Validated intent and storage-identifier contracts for `:health` entry points.
@@ -73,6 +74,10 @@ object HealthIntentContract {
             medicationId = payload.medicationId,
         )
     }
+
+    /** Parses and validates a cross-app `ACTION_LOG_MEAL` intent from `:recipes` or other apps. */
+    fun parseLogMealIntent(intent: Intent?): LogMealContract.Payload? =
+        LogMealContract.parseIntent(intent)
 
     /** Returns a trimmed, bounded identifier or `null` if blank or carrying control chars. */
     fun sanitizeId(raw: String?): String? {

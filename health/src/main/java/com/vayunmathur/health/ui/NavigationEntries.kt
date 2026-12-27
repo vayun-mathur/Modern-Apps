@@ -108,6 +108,30 @@ internal fun EntryProviderScope<Route>.fitnessEntries(
     entry<Route.LogMealDialog>(metadata = DialogPage()) {
         LogMealDialog(viewModel = viewModel, initialTime = null, onDismiss = { backStack.pop() })
     }
+    entry<Route.ExternalLogMealDialog>(metadata = DialogPage()) { route ->
+        val payload = com.vayunmathur.library.intents.health.LogMealContract.Payload(
+            title = route.title,
+            servings = route.servings,
+            caloriesKcal = route.caloriesKcal,
+            proteinGrams = route.proteinGrams,
+            carbsGrams = route.carbsGrams,
+            fatGrams = route.fatGrams,
+            fiberGrams = route.fiberGrams,
+            sugarGrams = route.sugarGrams,
+            sodiumMg = route.sodiumMg,
+            mealType = com.vayunmathur.library.intents.health.LogMealContract.MealType.fromWireValue(
+                route.mealTypeWire,
+            ),
+        )
+        com.vayunmathur.health.ui.dialogs.ExternalLogMealDialogContent(
+            payload = payload,
+            onConfirm = { servings, mealType ->
+                viewModel.logExternalMeal(payload, servings, mealType)
+                backStack.pop()
+            },
+            onDismiss = { backStack.pop() },
+        )
+    }
     entry<Route.AddIngredientDialog>(metadata = DialogPage()) {
         IngredientSearchDialog(
             viewModel = viewModel,

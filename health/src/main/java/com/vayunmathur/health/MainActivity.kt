@@ -1,5 +1,6 @@
 package com.vayunmathur.health
 
+import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -13,14 +14,17 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.data.HealthAPI
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.PERMISSIONS
 import com.vayunmathur.health.data.ReferenceCatalog
+import com.vayunmathur.health.intents.HealthIntentContract
 import com.vayunmathur.health.platform.HealthConnectAvailability
 import com.vayunmathur.health.platform.HealthConnectSetup
 import com.vayunmathur.health.platform.HealthViewModel
@@ -30,6 +34,7 @@ import com.vayunmathur.health.platform.MedicalViewModelFactory
 import com.vayunmathur.health.platform.PersonalHealthRecords
 import com.vayunmathur.health.sync.HealthSyncWorker
 import com.vayunmathur.health.ui.HealthConnectRequiredPage
+import com.vayunmathur.library.intents.health.LogMealContract
 import com.vayunmathur.library.ui.AppPermissionsGate
 import com.vayunmathur.library.ui.AppPermissionsSpec
 import com.vayunmathur.library.ui.IconFavorite
@@ -46,6 +51,18 @@ class MainActivity : MaActivity() {
         MedicalViewModelFactory(application, HealthRepository.get(this))
     }
     private lateinit var healthConnectClient: HealthConnectClient
+    private val pendingExternalMeal = MutableStateFlow<LogMealContract.Payload?>(null)
+
+    private fun handleIncomingIntent(incoming: Intent?) {
+        val meal = HealthIntentContract.parseLogMealIntent(incoming) ?: return
+        pendingExternalMeal.value = meal
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+    }
 
     /**
      * Creates the Health Connect client when the provider is usable, wiring it into HealthAPI
@@ -75,6 +92,7 @@ class MainActivity : MaActivity() {
         // Room, the food database and the reference catalog work without it, and the composable
         // below shows the install screen instead of the app until it is usable.
         ensureHealthConnect()
+        handleIncomingIntent(intent)
         // Food/reference catalog init is disk work (SQLCipher native load,
         // scratch-file deletes, unpacked-meta reads) that no first-frame
         // screen needs: the Today page renders from Room/Health Connect,
@@ -144,8 +162,14 @@ class MainActivity : MaActivity() {
             // tap on the Medical tab's permission card (see MedicalPage), never auto-fired
             // here — entering the app must not pop the system dialog with no rationale.
             // XR: spatial panel on headsets, direct render everywhere else.
+            val externalMeal by pendingExternalMeal.collectAsStateWithLifecycle()
             SpatialAppHost {
-                Navigation(healthViewModel, medicalViewModel)
+                Navigation(
+                    viewModel = healthViewModel,
+                    medicalViewModel = medicalViewModel,
+                    pendingExternalMeal = externalMeal,
+                    onConsumeExternalMeal = { pendingExternalMeal.value = null },
+                )
             }
         }
     }

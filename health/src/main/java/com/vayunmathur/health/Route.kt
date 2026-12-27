@@ -152,4 +152,19 @@ sealed interface Route: NavKey {
     /** Dialog destination for renaming the managed ingredient with this id. */
     @Serializable
     data class RenameIngredientDialog(val ingredientId: String): Route
+
+    /** Dialog destination pre-filled from an incoming cross-app `ACTION_LOG_MEAL` intent. */
+    @Serializable
+    data class ExternalLogMealDialog(
+        val title: String,
+        val servings: Double,
+        val caloriesKcal: Double,
+        val proteinGrams: Double,
+        val carbsGrams: Double,
+        val fatGrams: Double,
+        val fiberGrams: Double,
+        val sugarGrams: Double,
+        val sodiumMg: Double,
+        val mealTypeWire: String,
+    ): Route
 }
