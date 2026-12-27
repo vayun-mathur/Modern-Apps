@@ -164,4 +164,8 @@
     <string name="health_connect_install_failed">Öffnen des Play Store fehlgeschlagen. Installieren Sie Health Connect manuell.</string>
     <string name="health_connect_required_subtitle">Installieren Sie Health Connect, um Gesundheitsdaten zu speichern und zu lesen.</string>
     <string name="grant_permissions_rationale">Synchronisiert Ihre Gesundheitsdaten lokal über Health Connect.</string>
+    <string name="metric_lean_body_mass">Fettfreie Körpermasse</string>
+    <string name="log_hydration">Hydration eintragen</string>
+    <string name="metric_body_water_mass">Körperwassermasse</string>
+    <string name="unit_fl">St</string>
 </resources>
