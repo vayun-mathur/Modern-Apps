@@ -238,4 +238,27 @@
     <string name="channel_dose_ringing_name">Erinnerungston</string>
     <string name="grant_full_screen">Erlauben</string>
     <string name="repeat_days">Tage</string>
+    <string name="choose_a_condition">Erkrankung auswählen</string>
+    <string name="day_initial_thursday">D</string>
+    <string name="choose_an_allergen">Allergen auswählen</string>
+    <string name="day_initial_saturday">S</string>
+    <string name="allergy_category_food">Essen</string>
+    <string name="day_initial_monday">M</string>
+    <string name="allergy_category_biologic">Biologisch</string>
+    <string name="add_condition">Erkrankung hinzufügen</string>
+    <string name="day_initial_wednesday">M</string>
+    <string name="field_reaction">Reaktion</string>
+    <string name="field_criticality">Schwere</string>
+    <string name="field_condition">Erkrankung</string>
+    <string name="not_recorded">Nicht aufgezeichnet</string>
+    <string name="day_initial_sunday">S</string>
+    <string name="add_allergy">Allergie hinzufügen</string>
+    <string name="field_first_noticed">Erstmals festgestellt</string>
+    <string name="day_initial_tuesday">D</string>
+    <string name="field_allergen">Allergen</string>
+    <string name="field_allergy_category">Typ</string>
+    <string name="edit_allergy">Allergie bearbeiten</string>
+    <string name="day_initial_friday">F</string>
+    <string name="edit_condition">Erkrankung bearbeiten</string>
+    <string name="allergy_category_environment">Umwelt</string>
 </resources>
