@@ -221,4 +221,21 @@
     <string name="no_matches">Keine Treffer</string>
     <string name="field_planned_end">Geplantes Enddatum</string>
     <string name="preparing_medication_catalog">Katalog wird geladen...</string>
+    <string name="on_these_days">An diesen Tagen</string>
+    <string name="channel_dose_reminder_description">Benachrichtigung, wenn die Einnahme ansteht.</string>
+    <string name="dose_snooze">Schlummern</string>
+    <string name="channel_dose_reminder_name">Medikamenten-Erinnerungen</string>
+    <string name="remind_me">Einnahme-Erinnerung</string>
+    <string name="repeat_weeks">Wochen</string>
+    <string name="dose_times">Male pro Tag</string>
+    <string name="section_dosage_timing">Einnahme-Zeit</string>
+    <string name="dose_due_title">Einnahmezeit</string>
+    <string name="channel_dose_ringing_description">Aktive Medikamenten-Erinnerung.</string>
+    <string name="dose_taken">Eingenommen</string>
+    <string name="repeat_every">Wiederholung alle</string>
+    <string name="section_reminders">Erinnerungen</string>
+    <string name="no_end_date">Kein Enddatum</string>
+    <string name="channel_dose_ringing_name">Erinnerungston</string>
+    <string name="grant_full_screen">Erlauben</string>
+    <string name="repeat_days">Tage</string>
 </resources>
