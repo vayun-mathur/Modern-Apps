@@ -88,4 +88,6 @@
     <string name="ar_fallback_title">Zamiast tego użyj linijki</string>
     <string name="ar_open_ruler">Otwórz linijkę</string>
     <string name="ar_try_again">Spróbuj ponownie</string>
+    <string name="ar_lost_timeout">Nie udało się przywrócić śledzenia</string>
+    <string name="ar_scanning_timeout">Brak śledzenia — sprawdź oświetlenie i powierzchnię</string>
 </resources>
