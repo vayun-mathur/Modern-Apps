@@ -107,6 +107,7 @@ class InferenceServiceFakeEngineTest {
         var chatBehavior: suspend (ChatRequest, (String) -> Boolean) -> ChatResult = { _, _ -> ChatResult.Reply("default reply", false) },
         var extractBehavior: (String, (String) -> Boolean) -> String? = { _, _ -> null },
         var loadBehavior: suspend () -> Boolean = { true },
+        var closeAwaitBehavior: (suspend () -> Unit)? = null,
     ) : MamlChatEngine(File("/nonexistent-model")) {
         var closed = false
         var lastRequest: ChatRequest? = null
@@ -117,6 +118,10 @@ class InferenceServiceFakeEngineTest {
         }
         override suspend fun extract(system: String, userText: String, imagePaths: List<String>, onText: (String) -> Boolean): String? =
             extractBehavior(userText, onText)
+        override suspend fun closeAndAwait() {
+            close()
+            closeAwaitBehavior?.invoke()
+        }
         override fun close() { closed = true }
     }
 
@@ -315,6 +320,33 @@ class InferenceServiceFakeEngineTest {
         service.onStartCommand(standardIntent(5L, "retry me"), 0, 1)
         await("recovered") { messageDao.assistantTexts(5L).contains("recovered") }
         assertTrue(first.closed, "failed engine must be closed before retry")
+    }
+
+    @Test fun retryAwaitsFailedEngineTeardownBeforeLoadingReplacement() {
+        // Regression: fire-and-forget async close() let retry call ensureEngineInitialized() while
+        // the old native Gemma4Handle was still alive on its shutdown thread, handing back a dead
+        // VK_ERROR_DEVICE_LOST VkDevice and overlapping ~1.5 GB GPU allocations.
+        val teardownDone = java.util.concurrent.atomic.AtomicBoolean(false)
+        val sawTeardownComplete = java.util.concurrent.atomic.AtomicBoolean(false)
+        val first = FakeEngine(
+            chatBehavior = { _, _ -> ChatResult.Unavailable },
+            closeAwaitBehavior = {
+                kotlinx.coroutines.delay(100)
+                teardownDone.set(true)
+            },
+        )
+        val second = FakeEngine(
+            loadBehavior = {
+                sawTeardownComplete.set(teardownDone.get())
+                true
+            },
+            chatBehavior = { _, _ -> ChatResult.Reply("clean retry", false) },
+        )
+        val service = startService(first, second)
+        service.onStartCommand(standardIntent(51L, "hello"), 0, 1)
+        await("clean retry stored") { messageDao.assistantTexts(51L).contains("clean retry") }
+        assertTrue(first.closed, "failed engine must be closed")
+        assertTrue(sawTeardownComplete.get(), "replacement load must wait for old engine teardown")
     }
 
     @Test fun failingTwiceStoresErrorMessage() {

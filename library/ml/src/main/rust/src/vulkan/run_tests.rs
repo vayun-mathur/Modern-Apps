@@ -213,3 +213,44 @@ fn plan_ring_prefix_writes_folds_long_gkv1_tail_into_modular_slots() {
     poisoned[tail_byte + 1] = 0x7e;
     assert!(super::plan_ring_prefix_writes(&caches, 6, &poisoned, |i| i == 0).is_err());
 }
+
+#[test]
+fn the_step_params_block_matches_the_shader_layout() {
+    assert_eq!(std::mem::size_of::<StepParams>(), 2 * 4, "two u32 fields, no padding");
+    assert_eq!(std::mem::align_of::<StepParams>(), 4);
+    assert_eq!(StepParams::default().as_bytes().len(), std::mem::size_of::<StepParams>());
+    assert!(
+        (std::mem::size_of::<StepParams>() as vk::DeviceSize) <= StepParams::BYTES,
+        "the allocation must cover the struct",
+    );
+}
+
+#[test]
+fn the_step_params_fields_are_in_the_declared_order() {
+    let params = StepParams { prefix: 0x1111_1111, window_start: 0x2222_2222 };
+    let bytes = params.as_bytes();
+    assert_eq!(bytes.get(0..4), Some(&0x1111_1111u32.to_ne_bytes()[..]), "prefix first");
+    assert_eq!(bytes.get(4..8), Some(&0x2222_2222u32.to_ne_bytes()[..]), "window_start second");
+}
+
+#[test]
+fn op_submit_chunks_keeps_small_plans_single_submit_and_splits_large_plans_evenly() {
+    assert_eq!(super::op_submit_chunks(0).as_slice(), std::slice::from_ref(&(0..0)));
+    assert_eq!(super::op_submit_chunks(1).as_slice(), std::slice::from_ref(&(0..1)));
+    assert_eq!(
+        super::op_submit_chunks(super::MAX_OPS_PER_SUBMIT).as_slice(),
+        std::slice::from_ref(&(0..256))
+    );
+    for total in [257usize, 390, 515, 906, 1500] {
+        let chunks = super::op_submit_chunks(total);
+        assert!(chunks.len() >= 2, "total {total} should split");
+        assert_eq!(chunks.first().map(|r| r.start), Some(0));
+        assert_eq!(chunks.last().map(|r| r.end), Some(total));
+        for pair in chunks.windows(2) {
+            assert_eq!(pair[0].end, pair[1].start, "chunks must be contiguous");
+        }
+        for r in &chunks {
+            assert!(!r.is_empty() && r.len() <= super::MAX_OPS_PER_SUBMIT, "chunk {r:?}");
+        }
+    }
+}

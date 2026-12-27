@@ -201,3 +201,39 @@ fn ring_sliding_cache_write_and_attention_agree_with_reference_across_wraparound
     .expect("oracle runs");
     matches("ring sliding multi-query attention at prefix 6502", &oracle, &got_multi);
 }
+
+#[test]
+#[ignore = "needs a Vulkan device"]
+fn multi_chunk_submission_matches_reference_and_rebuilds_cleanly() {
+    // 300 chained ops exceed `MAX_OPS_PER_SUBMIT` (256), exercising multi-command-buffer recording,
+    // cross-chunk arena barriers, sequential fence waits, and `Net::rebuild` between 1-chunk and
+    // 2-chunk plans on a live Vulkan device.
+    let source = Invented::new(0);
+    let build_chain = |steps: usize| {
+        let mut b = Builder::new(&source);
+        let mut x = b.input(Shape::new(8, 1, 1));
+        for i in 0..steps {
+            let add = if i % 2 == 0 { 0.01 } else { -0.005 };
+            x = b.affine(x, 1.0, add);
+        }
+        b.finish(&[x]).expect("chain plan builds")
+    };
+    let long_plan = build_chain(300);
+    assert!(long_plan.ops.len() > super::run::MAX_OPS_PER_SUBMIT);
+    let short_plan = build_chain(4);
+    let input = spread(8, 0.5);
+    let data = source.into_data();
+    compare("300-op multi-chunk plan", long_plan.clone(), data.clone(), &[&input]);
+
+    // Also verify `Net::rebuild` transitioning 2 chunks -> 1 chunk -> 2 chunks (cached reuse).
+    let weights = Weights::from_data(data.clone());
+    let mut net = Net::new(device(), long_plan.clone(), &weights, RESCALE_ONLY).expect("net");
+    let first = net.infer_raw_many(&[&input]).expect("2-chunk run");
+    net.rebuild(short_plan.clone()).expect("rebuild to 1 chunk");
+    let mid = net.infer_raw_many(&[&input]).expect("1-chunk run");
+    let mid_ref = run_multi(&short_plan, &data, &[&input]).expect("short ref");
+    matches("rebuilt 1-chunk plan", &mid_ref, &mid);
+    net.rebuild(long_plan.clone()).expect("rebuild back to cached 2 chunks");
+    let again = net.infer_raw_many(&[&input]).expect("cached 2-chunk run");
+    matches("rebuilt cached 2-chunk plan", &first, &again);
+}

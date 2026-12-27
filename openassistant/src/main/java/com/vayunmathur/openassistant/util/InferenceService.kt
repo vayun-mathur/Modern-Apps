@@ -430,8 +430,8 @@ class InferenceService : Service() {
     ) {
         engineLock.withLock {
             if (failedEngine == null || engine === failedEngine) {
-                engine?.close()
-                engine = null
+                val toClose = engine.also { engine = null }
+                toClose?.closeAndAwait()
             }
         }
         try {
@@ -503,17 +503,17 @@ class InferenceService : Service() {
             throw modelLoadFailure(dir, it.message ?: it.toString())
         }
         val loaded = runCatching { created.load() }.getOrElse {
-            runCatching { created.close() }
+            withContext(NonCancellable) { runCatching { created.closeAndAwait() } }
             if (it is CancellationException) throw it
             throw modelLoadFailure(dir, it.message ?: it.toString())
         }
         if (!loaded) {
             val detail = runCatching { created.loadError() }.getOrNull()
-            runCatching { created.close() }
+            withContext(NonCancellable) { runCatching { created.closeAndAwait() } }
             throw modelLoadFailure(dir, detail)
         }
         if (destroyed.get()) {
-            runCatching { created.close() }
+            withContext(NonCancellable) { runCatching { created.closeAndAwait() } }
             throw CancellationException("InferenceService destroyed")
         }
         engine = created

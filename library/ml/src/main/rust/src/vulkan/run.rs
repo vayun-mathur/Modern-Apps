@@ -291,9 +291,12 @@ pub struct Net {
     /// question: `infer` takes `&mut self`, so a net is already exclusive to one thread at a
     /// time, and nothing else can reach this pool.
     command_pool: vk::CommandPool,
-    command_buffer: vk::CommandBuffer,
+    /// Recorded primary command buffers for the active plan: one for small plans (`<= 256` ops),
+    /// or sequential chunks so large Gemma 4 plans never run >256 dispatches in one GPU watchdog
+    /// window (`vkQueueSubmit`).
+    command_buffers: Vec<vk::CommandBuffer>,
     /// One-shot transfers (arena copies, persistent-tensor writes and reads), kept apart from
-    /// `command_buffer` so they never disturb the plan's recording. See [`Net::run_once`].
+    /// `command_buffers` so they never disturb the plan's recording. See [`Net::run_once`].
     transfer: vk::CommandBuffer,
     /// Other plans' recordings, oldest first, each still valid against the current arena,
     /// staging buffer and descriptor sets. A rebuild into one of these plans swaps buffers
@@ -302,7 +305,7 @@ pub struct Net {
     /// Recording is not cheap on Mali: the first time a plan with shared-memory dispatches is
     /// recorded into a command buffer the driver spends ~1.7 ms per such dispatch (NLLB's first
     /// DecodeStep record took 166 ms, every later switch 10-40 ms).
-    recorded: Vec<(Plan, vk::CommandBuffer)>,
+    recorded: Vec<(Plan, Vec<vk::CommandBuffer>)>,
     /// Command buffers holding no valid recording, kept because a buffer the driver has already
     /// grown records faster than a fresh one.
     spare: Vec<vk::CommandBuffer>,

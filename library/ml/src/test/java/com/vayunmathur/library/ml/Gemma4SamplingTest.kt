@@ -222,5 +222,15 @@ class Gemma4SamplingTest {
         )
         assertTrue(packed.packedFp16)
         assertTrue(packed.compactSummary().contains("packed=true"))
+        val deviceLost = buildDecodeDiagnostics(
+            generatedTokens = 0,
+            firstTokenId = -1,
+            stopTokenId = -1,
+            stopReason = "native_error",
+            bakedPrefix = true,
+            nativeRaw = "gpu=Adreno (TM) 810|dot=false|nan=false|packed=false|err=wait_for_fences ERROR_DEVICE_LOST",
+        )
+        assertEquals("wait_for_fences ERROR_DEVICE_LOST", deviceLost.nativeError)
+        assertTrue(deviceLost.compactSummary().contains("err=wait_for_fences ERROR_DEVICE_LOST"))
     }
 }

@@ -129,9 +129,10 @@ impl Buffer {
         // SAFETY: `create_info` is fully initialised above and the device outlives this
         // buffer, which the caller guarantees by holding the same `Arc<Context>`.
         unsafe {
-            let buffer = device
-                .create_buffer(&create_info, None)
-                .map_err(|e| format!("create_buffer of {size} bytes: {e:?}"))?;
+            let buffer = device.create_buffer(&create_info, None).map_err(|e| {
+                context.note_vk_error(e);
+                format!("create_buffer of {size} bytes: {e:?}")
+            })?;
             let requirements = device.get_buffer_memory_requirements(buffer);
             let memory_type = match context.memory_type(requirements.memory_type_bits, properties) {
                 Some(t) => t,
@@ -149,11 +150,13 @@ impl Buffer {
             let memory = match device.allocate_memory(&allocate, None) {
                 Ok(m) => m,
                 Err(e) => {
+                    context.note_vk_error(e);
                     device.destroy_buffer(buffer, None);
                     return Err(format!("allocate_memory of {} bytes: {e:?}", requirements.size));
                 }
             };
             if let Err(e) = device.bind_buffer_memory(buffer, memory, 0) {
+                context.note_vk_error(e);
                 device.free_memory(memory, None);
                 device.destroy_buffer(buffer, None);
                 return Err(format!("bind_buffer_memory {e:?}"));
@@ -185,7 +188,10 @@ impl Buffer {
                     bytes.len() as vk::DeviceSize,
                     vk::MemoryMapFlags::empty(),
                 )
-                .map_err(|e| format!("map_memory {e:?}"))?;
+                .map_err(|e| {
+                    self.context.note_vk_error(e);
+                    format!("map_memory {e:?}")
+                })?;
             std::ptr::copy_nonoverlapping(bytes.as_ptr(), mapped.cast::<u8>(), bytes.len());
             self.context.device.unmap_memory(self.memory);
         }
@@ -209,7 +215,10 @@ impl Buffer {
                 .context
                 .device
                 .map_memory(self.memory, 0, bytes, vk::MemoryMapFlags::empty())
-                .map_err(|e| format!("map_memory {e:?}"))?;
+                .map_err(|e| {
+                    self.context.note_vk_error(e);
+                    format!("map_memory {e:?}")
+                })?;
             let source = std::slice::from_raw_parts(mapped.cast::<u8>(), bytes as usize);
             for (slot, chunk) in out.iter_mut().zip(source.chunks_exact(2)) {
                 *slot = u16::from_le_bytes([chunk[0], chunk[1]]);

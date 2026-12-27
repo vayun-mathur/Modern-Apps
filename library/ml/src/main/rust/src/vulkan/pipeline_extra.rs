@@ -190,7 +190,13 @@ impl Shaders {
     /// `create_compute_pipelines` automatically disables `int_dot` and falls back to the portable
     /// `conv_point_int4` pipeline.
     pub fn for_kind(&self, device: &ash::Device, kind: Kind) -> Result<vk::Pipeline, String> {
-        self.resolve_with(kind, |name, spirv| unsafe { self.compile_one(device, name, spirv) })
+        let was_dot = self.int_dot.load(Ordering::Acquire);
+        let result =
+            self.resolve_with(kind, |name, spirv| unsafe { self.compile_one(device, name, spirv) });
+        if was_dot && !self.int_dot.load(Ordering::Acquire) {
+            super::context::disable_int_dot_process_wide();
+        }
+        result
     }
 
     /// Core lazy resolution + `int_dot` fallback logic, abstracted over `compile` for unit tests.

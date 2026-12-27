@@ -108,9 +108,11 @@ impl Net {
                 if submitted[side] {
                     if let Err(e) = device.wait_for_fences(&[fences[side]], true, FENCE_TIMEOUT_NS)
                     {
+                        self.context.note_vk_error(e);
                         break Err(format!("wait_for_fences {e:?}"));
                     }
                     if let Err(e) = device.reset_fences(&[fences[side]]) {
+                        self.context.note_vk_error(e);
                         break Err(format!("reset_fences {e:?}"));
                     }
                 }
@@ -125,7 +127,10 @@ impl Net {
                             &vk::CommandBufferBeginInfo::default()
                                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
                         )
-                        .map_err(|e| format!("begin_command_buffer {e:?}"))?;
+                        .map_err(|e| {
+                            self.context.note_vk_error(e);
+                            format!("begin_command_buffer {e:?}")
+                        })?;
                     // Once into every block holding any of these bytes: twice across an overlap,
                     // from the same staging buffer.
                     let (start, end) = (dst + written, dst + written + size);
@@ -145,9 +150,10 @@ impl Net {
                             std::slice::from_ref(&region),
                         );
                     }
-                    device
-                        .end_command_buffer(command_buffer)
-                        .map_err(|e| format!("end_command_buffer {e:?}"))?;
+                    device.end_command_buffer(command_buffer).map_err(|e| {
+                        self.context.note_vk_error(e);
+                        format!("end_command_buffer {e:?}")
+                    })?;
                     // No wait: the next chunk's file read overlaps this copy, and the fence
                     // is waited on above before this side is reused, two chunks later.
                     let guard = self.context.lock_queue();
@@ -158,7 +164,10 @@ impl Net {
                         fences[side],
                     );
                     drop(guard);
-                    submitted.map_err(|e| format!("queue_submit {e:?}"))
+                    submitted.map_err(|e| {
+                        self.context.note_vk_error(e);
+                        format!("queue_submit {e:?}")
+                    })
                 };
                 if let Err(e) = copy() {
                     break Err(e);

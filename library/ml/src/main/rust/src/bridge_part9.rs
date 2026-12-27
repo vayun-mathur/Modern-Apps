@@ -182,6 +182,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_topKGemma4 -> jfloatArray; (_cla
                 }
             },
             Err(e) => {
+                handle.record_decode_error(&e);
                 log(&format!("gemma4 top-k step failed: {e}"));
                 std::ptr::null_mut()
             }

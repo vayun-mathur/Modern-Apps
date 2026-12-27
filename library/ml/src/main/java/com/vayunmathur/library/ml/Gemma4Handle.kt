@@ -376,7 +376,10 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         // Everything but the very last token only fills the cache; its logits would be discarded.
         if (flat != null) {
             val feed = flat.copyOfRange(reused, flat.size - 1)
-            if (feed.isNotEmpty() && MlNative.pushGemma4(handle, feed) < 0) return false
+            if (feed.isNotEmpty() && MlNative.pushGemma4(handle, feed) < 0) {
+                logPromptFeedFailure()
+                return false
+            }
             // What the cache holds now. The reply's own tokens are appended as they are
             // generated, so the next turn matches against the whole exchange.
             cachedIds = flat.copyOfRange(0, flat.size - 1)
@@ -403,12 +406,23 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
                 }
                 is Part.Text -> -1
             }
-            if (fed < 0) return false
+            if (fed < 0) {
+                logPromptFeedFailure()
+                return false
+            }
         }
         // Record the head for the next turn; the soft positions after it stay unrecorded,
         // which is what stops the next match at the first soft part.
         cachedLeadingIds = leading
         return true
+    }
+
+    private fun logPromptFeedFailure() {
+        val diag = buildDecodeDiagnostics(
+            0, -1, -1, "feed_error", usedBakedPrefix, MlNative.gemma4Diagnostics(handle),
+        )
+        lastDecodeDiagnostics = diag
+        Log.status(TAG, "prompt feed failed at position $position (${diag.compactSummary()})")
     }
 
     /** Generates up to [limit] tokens from the fed prompt, recording them in the cache. */
@@ -476,7 +490,8 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
             MlNative.gemma4Diagnostics(handle),
         )
         if (failed && produced.isEmpty()) {
-            Log.status(TAG, "generation failed before producing any token at position $position")
+            val summary = lastDecodeDiagnostics?.compactSummary().orEmpty()
+            Log.status(TAG, "generation failed before producing any token at position $position ($summary)")
             return null
         }
         return decoded

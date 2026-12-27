@@ -131,6 +131,7 @@ impl Net {
         let command_pool = match unsafe { context.device.create_command_pool(&pool_info, None) } {
             Ok(pool) => pool,
             Err(e) => {
+                context.note_vk_error(e);
                 // SAFETY: nothing was submitted using `pipelines`.
                 unsafe { pipelines.destroy(&context.device) };
                 return Err(format!("create_command_pool {e:?}"));
@@ -152,7 +153,7 @@ impl Net {
             widened,
             window,
             command_pool,
-            command_buffer: vk::CommandBuffer::null(),
+            command_buffers: Vec::new(),
             transfer: vk::CommandBuffer::null(),
             recorded: Vec::new(),
             spare: Vec::new(),
@@ -178,7 +179,6 @@ impl Net {
             net.weights.len(),
             staged.elapsed().as_secs_f64() * 1000.0
         );
-        net.command_buffer = net.allocate_command_buffer()?;
         net.transfer = net.allocate_command_buffer()?;
         net.warm_row_dispatches()?;
         net.fence = net.create_fence()?;
@@ -195,6 +195,11 @@ impl Net {
             arena_bytes / 1024
         );
         Ok(net)
+    }
+
+    /// The shared Vulkan context this net runs on.
+    pub fn context(&self) -> &Arc<Context> {
+        &self.context
     }
 
     /// Install the values the next submit reads, without touching the recording.
@@ -269,7 +274,10 @@ impl Net {
             let guard = self.context.lock_queue();
             let idle = self.context.device.device_wait_idle();
             drop(guard);
-            idle.map_err(|e| format!("device_wait_idle {e:?}"))?;
+            idle.map_err(|e| {
+                self.context.note_vk_error(e);
+                format!("device_wait_idle {e:?}")
+            })?;
         }
         timing!("rebuild-idle {:.1} ms", staged.elapsed().as_secs_f64() * 1e3);
 
@@ -310,37 +318,30 @@ impl Net {
             self.staging = staging;
         }
         if !keep_recordings {
-            self.spare.extend(self.recorded.drain(..).map(|(_, buffer)| buffer));
+            for (_, buffers) in self.recorded.drain(..) {
+                self.spare.extend(buffers);
+            }
         }
         self.input_scratch.resize(input_elems, 0);
         self.output_scratch.resize(output_elems, 0);
         self.pinned_seen |= !plan.pinned.is_empty();
         let old = std::mem::replace(&mut self.plan, plan);
+        let outgoing = std::mem::take(&mut self.command_buffers);
         if keep_recordings {
-            self.recorded.push((old, self.command_buffer));
+            self.recorded.push((old, outgoing));
         } else {
-            self.spare.push(self.command_buffer);
+            self.spare.extend(outgoing);
         }
         let kept = self.recorded.iter().position(|(recorded, _)| *recorded == self.plan);
         let reused = kept.is_some();
-        self.command_buffer = match kept {
-            Some(index) => self.recorded.remove(index).1,
-            None => match self.spare.pop() {
-                Some(buffer) => buffer,
-                None => match self.allocate_command_buffer() {
-                    Ok(buffer) => buffer,
-                    Err(e) => {
-                        self.poisoned = true;
-                        return Err(e);
-                    }
-                },
-            },
-        };
-        while self.recorded.len() > Self::RECORDINGS {
-            let (_, buffer) = self.recorded.remove(0);
-            self.spare.push(buffer);
+        if let Some(index) = kept {
+            self.command_buffers = self.recorded.remove(index).1;
         }
-        while self.spare.len() > 1 {
+        while self.recorded.len() > Self::RECORDINGS {
+            let (_, buffers) = self.recorded.remove(0);
+            self.spare.extend(buffers);
+        }
+        while self.spare.len() > Self::MAX_SPARES {
             if let Some(buffer) = self.spare.pop() {
                 // SAFETY: the device is idle (waited above) and spares hold no pending work.
                 unsafe { self.context.device.free_command_buffers(self.command_pool, &[buffer]) };
@@ -392,9 +393,15 @@ impl Net {
             let guard = self.context.lock_queue();
             let idle = self.context.device.device_wait_idle();
             drop(guard);
-            idle.map_err(|e| format!("device_wait_idle {e:?}"))?;
+            idle.map_err(|e| {
+                self.context.note_vk_error(e);
+                format!("device_wait_idle {e:?}")
+            })?;
         }
-        self.spare.extend(self.recorded.drain(..).map(|(_, buffer)| buffer));
+        for (_, buffers) in self.recorded.drain(..) {
+            self.spare.extend(buffers);
+        }
+        self.spare.append(&mut self.command_buffers);
         if let Err(e) = self.record() {
             self.poisoned = true;
             return Err(e);
@@ -412,4 +419,7 @@ impl Net {
     /// Recordings [`Net::rebuild`] keeps besides the current one. Enough for an encoder and a
     /// decoder at a couple of lengths, like `Reshaped`'s plan cache.
     const RECORDINGS: usize = 4;
+
+    /// Spare idle command buffers kept for reuse before freeing back to the pool.
+    const MAX_SPARES: usize = 4;
 }

@@ -645,4 +645,21 @@ class MamlChatEngineFakeModelTest {
         assertEquals(loadsBeforeNext, fake.prefixLoads, "baked prefix stays bypassed after degenerate recovery")
         e.close()
     }
+
+    @Test fun closeAndAwaitWaitsForNativeHandleCloseOnEngineThread() = runBlocking {
+        val fake = FakeTextModel()
+        val closeFinished = java.util.concurrent.atomic.AtomicBoolean(false)
+        val slowClose = object : MamlChatEngine.TextModel by fake {
+            override fun close() {
+                Thread.sleep(80)
+                closeFinished.set(true)
+                fake.close()
+            }
+        }
+        val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+        e.textModelOpener = { slowClose to null }
+        assertTrue(e.load())
+        e.closeAndAwait()
+        assertTrue(closeFinished.get(), "closeAndAwait must wait until handle.close() finishes on maml-engine")
+    }
 }

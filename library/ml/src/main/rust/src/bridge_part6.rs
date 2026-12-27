@@ -20,6 +20,12 @@ impl Gemma4Handle {
         message
     }
 
+    fn record_decode_error(&mut self, message: &str) {
+        if self.last_decode_error.is_none() {
+            self.last_decode_error = Some(message.to_owned());
+        }
+    }
+
     /// One token's embedding and per-layer inputs. The 36 int4 rows gather on the host
     /// (`int4_row` is mmap-cheap); the combine runs on `gather_net` when it built, else on host.
     fn gather(&mut self, token: u32) -> Result<(Vec<f32>, Vec<f32>), String> {

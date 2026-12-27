@@ -193,11 +193,14 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_
         }
         // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
         let handle = unsafe { &*(handle as *const Gemma4Handle) };
-        let (gpu, dot, packed) = match context::shared() {
-            Ok(ctx) => (ctx.device_name.clone(), ctx.int_dot_enabled(), ctx.packed_fp16),
-            Err(_) => ("unknown".to_owned(), false, false),
-        };
-        let summary = format_gemma4_diag(&gpu, dot, handle.last_non_finite, packed);
+        let ctx = handle.net.context();
+        let summary = format_gemma4_diag(
+            &ctx.device_name,
+            ctx.int_dot_enabled(),
+            handle.last_non_finite,
+            ctx.packed_fp16,
+            handle.last_decode_error.as_deref(),
+        );
         Ok(match env.new_string(&summary) {
             Ok(s) => s.into_raw(),
             Err(_) => std::ptr::null_mut(),
@@ -217,10 +220,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_disableIntDotGemma4 -> jint; (_c
     }
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    let Ok(ctx) = context::shared() else {
-        return 0;
-    };
-    ctx.disable_int_dot();
+    handle.net.context().disable_int_dot();
     handle.position = 0;
     handle.high_water = 0;
     handle.pending.clear();
@@ -274,6 +274,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4 -> jint; (_class:
         Ok(match fed {
             Ok(count) => count,
             Err(e) => {
+                handle.record_decode_error(&e);
                 log(&format!("gemma4 could not take soft tokens: {e}"));
                 -1
             }

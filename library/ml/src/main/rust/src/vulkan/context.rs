@@ -58,6 +58,8 @@ pub struct Context {
     pub int_dot: bool,
     /// Live `int8_dot` flag shared with [`Shaders`]; flips to `false` on compile/runtime fallback.
     pub(crate) int_dot_enabled: Arc<AtomicBool>,
+    /// True once any Vulkan call on this device returns `VK_ERROR_DEVICE_LOST`.
+    device_lost: AtomicBool,
     /// True when the device uses the `ML_PACKED_FP16` fallback shader set (no `shaderFloat16` /
     /// `storageBuffer16BitAccess`, or forced via `MODELRUNNER_PACKED_FP16=1`).
     pub packed_fp16: bool,
@@ -240,6 +242,7 @@ impl Context {
             .queue_family_index(queue_family_index)
             .queue_priorities(&priorities);
         let int_dot = !packed_fp16
+            && !int_dot_fallback_active()
             && Self::supports_int_dot(&instance, physical_device)
             && crate::knobs::get("int8_dot").as_deref() != Some("0");
         let mut extensions: Vec<*const c_char> = Vec::new();
@@ -284,6 +287,7 @@ impl Context {
             limits,
             int_dot,
             int_dot_enabled: Arc::new(AtomicBool::new(int_dot)),
+            device_lost: AtomicBool::new(false),
             packed_fp16,
             device_name,
             queue_lock: Mutex::new(()),
@@ -389,9 +393,11 @@ impl Context {
         self.int_dot_enabled.load(Ordering::Acquire)
     }
 
-    /// Permanently disable the int8-dot path on this device, falling back to `conv_point_int4`.
+    /// Permanently disable the int8-dot path on this device and future recreated contexts,
+    /// falling back to `conv_point_int4`.
     pub fn disable_int_dot(&self) {
         self.int_dot_enabled.store(false, Ordering::Release);
+        disable_int_dot_process_wide();
     }
 
     unsafe fn has_layer(entry: &Entry, wanted: &CStr) -> bool {
@@ -468,28 +474,4 @@ impl Drop for Context {
     }
 }
 
-/// The process-wide context, if anything still holds it.
-///
-/// `Weak`, not `Arc`: when the last segmenter closes, the device and its driver
-/// allocations go away rather than staying resident for the life of the app. Reopening
-/// pays instance and device creation again, which is a few milliseconds against a user
-/// action.
-static SHARED: OnceLock<Mutex<Weak<Context>>> = OnceLock::new();
-
-/// The shared context, creating it if no one currently holds one.
-///
-/// `:camera` builds two segmenters — `BokehAnalyzer` for the preview and
-/// `StillBokehRenderer` for the capture — and must not end up with two devices.
-pub fn shared() -> Result<Arc<Context>, String> {
-    let slot = SHARED.get_or_init(|| Mutex::new(Weak::new()));
-    // A poisoned lock means a previous caller panicked mid-creation. Recovering the
-    // guard is right here: the invariant is only "this Weak is either live or dead", and
-    // both are safe to observe.
-    let mut guard = slot.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(existing) = guard.upgrade() {
-        return Ok(existing);
-    }
-    let context = Arc::new(Context::new()?);
-    *guard = Arc::downgrade(&context);
-    Ok(context)
-}
+include!("context_shared.rs");

@@ -255,13 +255,15 @@ data class DecodeDiagnostics(
     val bakedPrefix: Boolean,
     val stopReason: String,
     val packedFp16: Boolean = false,
+    val nativeError: String? = null,
 ) {
     /** Compact single-line representation safe to show in UI error details (no prompt/user text). */
     fun compactSummary(): String {
         val gpu = gpuName.ifBlank { "unknown" }
         val packed = if (packedFp16) ", packed=true" else ""
+        val err = nativeError?.takeIf { it.isNotBlank() }?.let { ", err=$it" }.orEmpty()
         return "tokens=$generatedTokens, first=$firstTokenId, stop=$stopTokenId, " +
-            "nan=$nonFiniteLogits, reason=$stopReason, gpu=$gpu, dot=$intDot, prefix=$bakedPrefix$packed"
+            "nan=$nonFiniteLogits, reason=$stopReason, gpu=$gpu, dot=$intDot, prefix=$bakedPrefix$packed$err"
     }
 }
 
@@ -271,15 +273,17 @@ internal data class NativeGemma4Diag(
     val intDot: Boolean = false,
     val nonFinite: Boolean = false,
     val packedFp16: Boolean = false,
+    val nativeError: String? = null,
 )
 
-/** Parses `gpu=...|dot=...|nan=...|packed=...` from native `gemma4Diagnostics`. */
+/** Parses `gpu=...|dot=...|nan=...|packed=...|err=...` from native `gemma4Diagnostics`. */
 internal fun parseNativeGemma4Diagnostics(raw: String?): NativeGemma4Diag {
     if (raw.isNullOrBlank()) return NativeGemma4Diag()
     var gpu = "unknown"
     var dot = false
     var nan = false
     var packed = false
+    var err: String? = null
     for (part in raw.split('|')) {
         val eq = part.indexOf('=')
         if (eq <= 0) continue
@@ -290,9 +294,16 @@ internal fun parseNativeGemma4Diagnostics(raw: String?): NativeGemma4Diag {
             "dot" -> dot = value == "true"
             "nan" -> nan = value == "true"
             "packed" -> packed = value == "true"
+            "err" -> if (value.isNotBlank()) err = value
         }
     }
-    return NativeGemma4Diag(gpuName = gpu, intDot = dot, nonFinite = nan, packedFp16 = packed)
+    return NativeGemma4Diag(
+        gpuName = gpu,
+        intDot = dot,
+        nonFinite = nan,
+        packedFp16 = packed,
+        nativeError = err,
+    )
 }
 
 /** Assembles a [DecodeDiagnostics] from decode-loop counters and native diagnostics. */
@@ -315,5 +326,6 @@ internal fun buildDecodeDiagnostics(
         bakedPrefix = bakedPrefix,
         stopReason = stopReason,
         packedFp16 = native.packedFp16,
+        nativeError = native.nativeError,
     )
 }

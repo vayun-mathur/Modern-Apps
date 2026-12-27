@@ -172,6 +172,11 @@ impl<S: Copy + PartialEq> Reshaped<S> {
         self.built.push((shape, plan));
     }
 
+    /// The shared Vulkan context this reshaped net runs on.
+    pub fn context(&self) -> &Arc<Context> {
+        self.net.context()
+    }
+
     /// Drop cached command-buffer recordings and re-record the active shape (e.g. after runtime
     /// `int8_dot` fallback) so all future submits bind the updated pipelines.
     pub fn invalidate_recordings(&mut self) -> Result<(), String> {

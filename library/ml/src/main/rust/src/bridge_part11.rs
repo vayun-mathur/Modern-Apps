@@ -127,9 +127,23 @@ fn is_degenerate_top_k(pairs: &[f32]) -> bool {
 }
 
 /// Format compact non-PII native runtime diagnostics parsed by `Gemma4Handle`.
-fn format_gemma4_diag(gpu: &str, int_dot: bool, non_finite: bool, packed_fp16: bool) -> String {
-    let clean_gpu: String = gpu.chars().filter(|&c| c != '\n' && c != '\r' && c != '|').collect();
-    format!("gpu={clean_gpu}|dot={int_dot}|nan={non_finite}|packed={packed_fp16}")
+fn format_gemma4_diag(
+    gpu: &str,
+    int_dot: bool,
+    non_finite: bool,
+    packed_fp16: bool,
+    error: Option<&str>,
+) -> String {
+    let clean = |s: &str, max: usize| -> String {
+        s.chars().filter(|&c| c != '\n' && c != '\r' && c != '|').take(max).collect()
+    };
+    let clean_gpu = clean(gpu, 64);
+    match error.map(|e| clean(e, 96)).filter(|e| !e.is_empty()) {
+        Some(err) => {
+            format!("gpu={clean_gpu}|dot={int_dot}|nan={non_finite}|packed={packed_fp16}|err={err}")
+        }
+        None => format!("gpu={clean_gpu}|dot={int_dot}|nan={non_finite}|packed={packed_fp16}"),
+    }
 }
 
 // `budget` is the bytes of KV cache this device will spend. See `gemma4::tier_for`.
@@ -411,8 +425,18 @@ mod gemma4_diag_tests {
     #[test]
     fn format_gemma4_diag_sanitises_delimiters() {
         assert_eq!(
-            super::format_gemma4_diag("Adreno (TM) 732\n|rev", true, true, false),
+            super::format_gemma4_diag("Adreno (TM) 732\n|rev", true, true, false, None),
             "gpu=Adreno (TM) 732rev|dot=true|nan=true|packed=false"
+        );
+        assert_eq!(
+            super::format_gemma4_diag(
+                "Adreno 810",
+                false,
+                false,
+                false,
+                Some("wait_for_fences ERROR_DEVICE_LOST|\n")
+            ),
+            "gpu=Adreno 810|dot=false|nan=false|packed=false|err=wait_for_fences ERROR_DEVICE_LOST"
         );
     }
 }

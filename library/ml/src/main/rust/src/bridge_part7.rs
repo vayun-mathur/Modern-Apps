@@ -84,6 +84,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_pushGemma4 -> jint; (_class: JCl
         Ok(match pushed {
             Ok(position) => jint::try_from(position).unwrap_or(-1),
             Err(e) => {
+                handle.record_decode_error(&e);
                 log(&format!("gemma4 cannot take the prompt: {e}"));
                 -1
             }
@@ -111,6 +112,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_stepGemma4 -> jint; (_class: JCl
     match handle.step_greedy(token) {
         Ok(id) => jint::try_from(id).unwrap_or(-1),
         Err(e) => {
+            handle.record_decode_error(&e);
             log(&format!("gemma4 greedy step failed: {e}"));
             -1
         }
@@ -152,6 +154,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_logitsGemma4 -> jfloatArray; (_c
                 }
             },
             Err(e) => {
+                handle.record_decode_error(&e);
                 log(&format!("gemma4 logits step failed: {e}"));
                 std::ptr::null_mut()
             }

@@ -20,28 +20,35 @@ impl Net {
         self.staging.write(bytes)?;
 
         let device = &self.context.device;
-        let buffers = [self.command_buffer];
-        let submit = vk::SubmitInfo::default().command_buffers(&buffers);
-        // SAFETY: the fence is reset before the submit and waited on after it, so the
-        // command buffer is never resubmitted while pending and the staging buffer is
-        // never read while the GPU is writing it. `poisoned` is what keeps that true when
-        // the wait times out. The queue and the pool are shared process-wide, hence the
-        // lock around the submit; the fence wait is deliberately outside it.
+        // SAFETY: each chunk's fence is reset before its submit and waited on after it, so no
+        // command buffer is resubmitted while pending and the staging buffer is never read while
+        // the GPU is writing it. `poisoned` keeps that true when any wait fails or times out. The
+        // queue is shared process-wide, hence the lock around each submit; fence waits stay outside.
         unsafe {
-            device.reset_fences(&[self.fence]).map_err(|e| format!("reset_fences {e:?}"))?;
-            // Poison first: from here until the wait returns, a submission may be pending,
-            // and every path out of that state other than a successful wait is one this
-            // net cannot recover from.
             self.poisoned = true;
-            let guard = self.context.lock_queue();
-            let submitted = device
-                .queue_submit(self.context.queue, std::slice::from_ref(&submit), self.fence)
-                .map_err(|e| format!("queue_submit {e:?}"));
-            drop(guard);
-            submitted?;
-            device
-                .wait_for_fences(&[self.fence], true, FENCE_TIMEOUT_NS)
-                .map_err(|e| format!("wait_for_fences {e:?}"))?;
+            for &buffer in &self.command_buffers {
+                let buffers = [buffer];
+                let submit = vk::SubmitInfo::default().command_buffers(&buffers);
+                device.reset_fences(&[self.fence]).map_err(|e| {
+                    self.context.note_vk_error(e);
+                    format!("reset_fences {e:?}")
+                })?;
+                let guard = self.context.lock_queue();
+                let submitted = device
+                    .queue_submit(self.context.queue, std::slice::from_ref(&submit), self.fence)
+                    .map_err(|e| {
+                        self.context.note_vk_error(e);
+                        format!("queue_submit {e:?}")
+                    });
+                drop(guard);
+                submitted?;
+                device
+                    .wait_for_fences(&[self.fence], true, FENCE_TIMEOUT_NS)
+                    .map_err(|e| {
+                        self.context.note_vk_error(e);
+                        format!("wait_for_fences {e:?}")
+                    })?;
+            }
             self.poisoned = false;
         }
 
@@ -247,7 +254,10 @@ impl Net {
         let submit =
             vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&self.transfer));
         unsafe {
-            device.reset_fences(&[self.fence]).map_err(|e| format!("reset: {e:?}"))?;
+            device.reset_fences(&[self.fence]).map_err(|e| {
+                self.context.note_vk_error(e);
+                format!("reset: {e:?}")
+            })?;
             // Mark poisoned across submit/wait just like `submit()`, so a timeout cannot leave
             // an in-flight transfer buffer or fence eligible for reuse.
             self.poisoned = true;
@@ -256,12 +266,18 @@ impl Net {
             let guard = self.context.lock_queue();
             let submitted = device
                 .queue_submit(self.context.queue, std::slice::from_ref(&submit), self.fence)
-                .map_err(|e| format!("queue_submit {e:?}"));
+                .map_err(|e| {
+                    self.context.note_vk_error(e);
+                    format!("queue_submit {e:?}")
+                });
             drop(guard);
             submitted?;
             device
                 .wait_for_fences(&[self.fence], true, FENCE_TIMEOUT_NS)
-                .map_err(|e| format!("wait_for_fences {e:?}"))?;
+                .map_err(|e| {
+                    self.context.note_vk_error(e);
+                    format!("wait_for_fences {e:?}")
+                })?;
             self.poisoned = false;
         }
         Ok(())
@@ -428,35 +444,6 @@ impl Drop for Net {
             }
             self.pipelines.destroy(device);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The GLSL `Params` block is written by hand, so the two layouts agree only by inspection.
-    /// This is the part of that agreement a compiler can hold: `std430` packs a struct of `uint`s
-    /// end to end, so the Rust side must be `u32`s with no padding and nothing else.
-    #[test]
-    fn the_step_params_block_matches_the_shader_layout() {
-        assert_eq!(std::mem::size_of::<StepParams>(), 2 * 4, "two u32 fields, no padding");
-        assert_eq!(std::mem::align_of::<StepParams>(), 4);
-        assert_eq!(StepParams::default().as_bytes().len(), std::mem::size_of::<StepParams>());
-        assert!(
-            (std::mem::size_of::<StepParams>() as vk::DeviceSize) <= StepParams::BYTES,
-            "the allocation must cover the struct",
-        );
-    }
-
-    /// Field order is the whole contract with the shader, and a reorder is invisible to the type
-    /// system. Distinct values placed through the struct must land at distinct known offsets.
-    #[test]
-    fn the_step_params_fields_are_in_the_declared_order() {
-        let params = StepParams { prefix: 0x1111_1111, window_start: 0x2222_2222 };
-        let bytes = params.as_bytes();
-        assert_eq!(bytes.get(0..4), Some(&0x1111_1111u32.to_ne_bytes()[..]), "prefix first");
-        assert_eq!(bytes.get(4..8), Some(&0x2222_2222u32.to_ne_bytes()[..]), "window_start second");
     }
 }
 

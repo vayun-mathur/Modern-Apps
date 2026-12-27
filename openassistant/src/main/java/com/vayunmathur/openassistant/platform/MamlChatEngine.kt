@@ -34,6 +34,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -641,6 +642,19 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         }
     }
 
+    /**
+     * Closes native handles and waits (bounded by [CLOSE_AWAIT_MILLIS]) for the dedicated engine
+     * thread to finish tearing them down before a retry allocates a replacement engine and VRAM.
+     */
+    open suspend fun closeAndAwait() {
+        close()
+        if (executor.isShutdown) {
+            withContext(Dispatchers.IO) {
+                runCatching { executor.awaitTermination(CLOSE_AWAIT_MILLIS, TimeUnit.MILLISECONDS) }
+            }
+        }
+    }
+
     open override fun close() {
         if (!closed.compareAndSet(false, true)) return
         scope.cancel()
@@ -676,6 +690,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         const val CHAT_REPLY_LIMIT = 1024
         const val EXTRACT_REPLY_LIMIT = 1024
         const val TOWER_IDLE_MILLIS = 3 * 60_000L
+        const val CLOSE_AWAIT_MILLIS = 5_000L
         const val MAX_IMAGE_SIDE = 1024
         const val LOG_CHARS = 120
         const val MAX_CACHED_IMAGES = 4
