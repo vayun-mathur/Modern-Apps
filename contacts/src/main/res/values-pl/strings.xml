@@ -178,4 +178,5 @@
     <string name="sort_by">Sortuj według</string>
     <string name="group_name">Nazwa grupy</string>
     <string name="rename_group">Zmień nazwę grupy</string>
+    <string name="rename_group_failed">Nie udało się zmienić nazwy grupy</string>
 </resources>
