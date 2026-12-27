@@ -104,4 +104,8 @@
         <item quantity="one">AR-Sucher scannt, <xliff:g id="count" example="1">%1$d</xliff:g> Punkt gesetzt</item>
         <item quantity="other">AR-Sucher scannt, <xliff:g id="count" example="3">%1$d</xliff:g> Punkte gesetzt</item>
     </plurals>
+    <plurals name="ar_overlay_ready">
+        <item quantity="one">AR-Sucher bereit, <xliff:g id="count" example="1">%1$d</xliff:g> Punkt gesetzt. Doppel-Tippen, um einen Punkt zu setzen.</item>
+        <item quantity="other">AR-Sucher bereit, <xliff:g id="count" example="3">%1$d</xliff:g> Punkte gesetzt. Doppel-Tippen, um einen Punkt zu setzen.</item>
+    </plurals>
 </resources>
