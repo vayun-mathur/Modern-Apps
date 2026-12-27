@@ -185,4 +185,27 @@
     <string name="phr_permission_body">Medizinische Aufzeichnungen mit Health Connect synchronisieren.</string>
     <string name="phr_permission_title">Medizinische Aufzeichnungen in Health Connect</string>
     <string name="delete_record_confirm"><xliff:g id="record_name" example="Influenza vaccine">%1$s</xliff:g> löschen?</string>
+    <string name="choose_a_vaccine">Impfung auswählen</string>
+    <string name="section_attachments">Anlagen</string>
+    <string name="medication_status_active">Aktuell eingenommen</string>
+    <string name="original_1">Original <xliff:g id="original_name" example="Tomato">%1$s</xliff:g></string>
+    <string name="attachment_untitled">Anlage</string>
+    <string name="field_note">Notiz</string>
+    <string name="field_dose">Dosierung</string>
+    <string name="attach_file">PDF oder Bild anfügen</string>
+    <string name="add_medication">Medikament hinzufügen</string>
+    <string name="section_details">Details</string>
+    <string name="meals_cal"><xliff:g id="meal_count" example="3">%1$s</xliff:g> Mahlzeiten · <xliff:g id="total_cal" example="850">%2$s</xliff:g> kcal</string>
+    <string name="field_site">Körperstelle</string>
+    <string name="field_date_given">Impfdatum</string>
+    <string name="field_vaccine">Impfung</string>
+    <string name="edit_medication">Medikament bearbeiten</string>
+    <string name="medication_status_completed">Beendet</string>
+    <string name="medication_status_stopped">Gestoppt</string>
+    <string name="section_what">Was</string>
+    <string name="section_when">Wann</string>
+    <string name="field_lot_number">Seriennummer</string>
+    <string name="reps"><xliff:g id="reps_count" example="12">%1$s</xliff:g> Wiederholungen</string>
+    <string name="field_route">Verabreichungsform</string>
+    <string name="field_performer">Verabreicht von</string>
 </resources>
