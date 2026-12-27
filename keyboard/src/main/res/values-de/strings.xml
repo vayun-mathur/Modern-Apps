@@ -57,4 +57,9 @@
     <string name="hide_sensitive_clip">Sensiblen kopierten Inhalt verbergen</string>
     <string name="show_sensitive_clip">Sensiblen kopierten Inhalt anzeigen</string>
     <string name="open_emoji">Emoji</string>
+    <string name="close_emoji_search">Emoji-Suche schließen</string>
+    <string name="voice_dismiss">Spracheingabe verwerfen</string>
+    <string name="voice_open_settings">Mikrofon-Einstellungen öffnen</string>
+    <string name="status_active">Aktiv</string>
+    <string name="status_inactive">Nicht aktiv</string>
 </resources>
