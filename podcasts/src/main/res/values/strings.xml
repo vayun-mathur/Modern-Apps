@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App name shown in launcher and top bar. -->
+    <string name="app_name">Podcasts</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_latest">Latest</string>
+    <string name="tab_shows">Shows</string>
+    <string name="tab_queue">Queue</string>
+    <string name="tab_audiobooks">Books</string>
+
+    <!-- Common labels -->
+    <string name="search">Search</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
+    <string name="play">Play</string>
+    <string name="resume">Resume</string>
+    <string name="subscribe">Subscribe</string>
+    <string name="subscribed">Subscribed</string>
+    <string name="unsubscribe">Unsubscribe</string>
+    <string name="download">Download</string>
+    <string name="downloaded">Downloaded</string>
+    <string name="downloading_percent">Downloading <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
+    <string name="download_failed">Download failed</string>
+    <string name="delete_download">Delete download</string>
+    <string name="add_to_queue">Add to queue</string>
+    <string name="play_next">Play next</string>
+    <string name="mark_played">Mark played</string>
+    <string name="mark_unplayed">Mark unplayed</string>
+    <string name="played_badge">Played</string>
+
+    <!-- Latest inbox -->
+    <string name="filter_all">All</string>
+    <string name="filter_unplayed">Unplayed</string>
+    <string name="filter_downloaded">Downloaded</string>
+    <string name="latest_empty_title">No episodes yet</string>
+    <string name="latest_empty_message">Subscribe to a podcast in Shows or pull to refresh.</string>
+    <string name="latest_search_empty">No matching episodes.</string>
+    <string name="catalog_offline_notice">Offline or catalog unavailable. Showing saved shows.</string>
+
+    <!-- Shows & Discover -->
+    <string name="shows_subscribed_section">Subscribed</string>
+    <string name="shows_discover_section">Discover</string>
+    <string name="shows_empty_title">No shows yet</string>
+    <string name="shows_empty_message">Pull to load the catalog, import OPML, or add a private RSS feed.</string>
+    <string name="add_rss_feed">Add RSS feed</string>
+    <string name="import_opml">Import OPML</string>
+    <string name="export_opml">Export OPML</string>
+    <string name="all_categories">All</string>
+    <string name="show_not_found">Show not found.</string>
+    <string name="show_episodes_heading">Episodes</string>
+    <string name="show_no_episodes">No episodes available yet.</string>
+    <string name="episode_not_found">Episode not found.</string>
+    <string name="episode_show_notes">Show notes</string>
+    <string name="episode_number_label">Ep. <xliff:g id="episode_number" example="42">%1$d</xliff:g></string>
+    <string name="season_episode_label">S<xliff:g id="season_number" example="2">%1$d</xliff:g> · Ep. <xliff:g id="episode_number" example="5">%2$d</xliff:g></string>
+    <string name="remaining_time"><xliff:g id="remaining" example="18:40">%1$s</xliff:g> left</string>
+
+    <!-- Queue -->
+    <string name="queue_title">Up Next</string>
+    <string name="queue_clear">Clear queue</string>
+    <string name="queue_empty_title">Queue is empty</string>
+    <string name="queue_empty_message">Add episodes from Latest or any show to build your Up Next list.</string>
+
+    <!-- Downloads -->
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_clear_all">Delete all</string>
+    <string name="downloads_storage_summary"><xliff:g id="count" example="3">%1$d</xliff:g> downloaded · <xliff:g id="size" example="128.4 MB">%2$s</xliff:g></string>
+    <string name="downloads_empty_title">No downloads</string>
+    <string name="downloads_empty_message">Download episodes to listen offline.</string>
+
+    <!-- Audiobooks -->
+    <string name="audiobooks_title">Audiobooks</string>
+    <string name="audiobooks_import_file">Import file</string>
+    <string name="audiobooks_import_folder">Import folder</string>
+    <string name="audiobooks_empty_title">No audiobooks yet</string>
+    <string name="audiobooks_empty_message">Import local .m4b, .mp3, .ogg, .opus, or .flac files from your device.</string>
+    <string name="audiobook_not_found">Audiobook not found.</string>
+    <string name="audiobook_remove">Remove audiobook</string>
+    <string name="audiobook_speed_label">Book speed: <xliff:g id="speed" example="1.25×">%1$s</xliff:g></string>
+    <string name="audiobook_chapters_count"><xliff:g id="count" example="12">%1$d</xliff:g> chapters</string>
+
+    <!-- Now Playing & player controls -->
+    <string name="now_playing_title">Now Playing</string>
+    <string name="now_playing_empty">Nothing playing right now.</string>
+    <string name="player_sleep">Sleep</string>
+    <string name="player_chapters">Chapters</string>
+    <string name="player_bookmarks">Bookmarks</string>
+    <string name="player_queue">Queue</string>
+    <string name="sleep_timer_off">Off</string>
+    <string name="sleep_timer_minutes"><xliff:g id="minutes" example="15">%1$d</xliff:g> min</string>
+    <string name="sleep_timer_end_of_episode">End of episode</string>
+    <string name="sleep_timer_remaining">Sleep in <xliff:g id="remaining" example="14:32">%1$s</xliff:g></string>
+
+    <!-- Dialogs -->
+    <string name="dialog_subscribe_rss_title">Add RSS feed</string>
+    <string name="dialog_subscribe_rss_label">Feed URL</string>
+    <string name="dialog_subscribe_rss_placeholder">https://example.com/feed.xml</string>
+    <string name="dialog_subscribe_rss_confirm">Subscribe</string>
+    <string name="dialog_speed_title">Playback speed</string>
+    <string name="dialog_sleep_title">Sleep timer</string>
+    <string name="dialog_chapters_title">Chapters</string>
+    <string name="dialog_chapters_empty">No chapters found for this item.</string>
+    <string name="dialog_bookmarks_title">Bookmarks</string>
+    <string name="dialog_bookmarks_empty">No bookmarks saved yet.</string>
+    <string name="dialog_bookmarks_add">Add bookmark</string>
+    <string name="dialog_add_bookmark_title">New bookmark</string>
+    <string name="dialog_add_bookmark_label">Note</string>
+    <string name="dialog_add_bookmark_placeholder">Key quote or timestamp note</string>
+    <string name="dialog_add_bookmark_at">At <xliff:g id="timestamp" example="12:34">%1$s</xliff:g></string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_playback">Playback</string>
+    <string name="settings_default_speed">Default playback speed</string>
+    <string name="settings_skip_back">Skip back interval</string>
+    <string name="settings_skip_forward">Skip forward interval</string>
+    <string name="settings_seconds_format"><xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</string>
+    <string name="settings_section_downloads">Downloads</string>
+    <string name="settings_auto_delete_played">Auto-delete played downloads</string>
+    <string name="settings_auto_delete_played_desc">Remove downloaded audio files after an episode finishes</string>
+    <string name="settings_section_subscriptions">Subscriptions</string>
+    <string name="settings_import_opml_desc">Subscribe to feeds from an OPML file</string>
+    <string name="settings_export_opml_desc">Save your subscriptions as OPML 2.0 XML</string>
+
+    <!-- Feedback messages -->
+    <string name="msg_refresh_failed">Could not refresh catalog. Showing saved shows.</string>
+    <string name="msg_subscribed_show">Subscribed to <xliff:g id="show_title" example="Science Weekly">%1$s</xliff:g></string>
+    <string name="msg_rss_subscribe_failed">Could not load RSS feed from that URL.</string>
+    <string name="msg_added_to_queue">Added to Up Next</string>
+    <string name="msg_download_complete">Episode downloaded</string>
+    <string name="msg_download_failed">Episode download failed</string>
+    <string name="msg_downloads_cleared">All downloads deleted</string>
+    <string name="msg_bookmark_saved">Bookmark saved</string>
+    <string name="msg_audiobook_imported">Imported <xliff:g id="book_title" example="Dune">%1$s</xliff:g></string>
+    <string name="msg_audiobook_import_failed">No supported audio files found.</string>
+    <plurals name="msg_audiobooks_imported">
+        <item quantity="one">Imported <xliff:g id="count" example="1">%d</xliff:g> audiobook</item>
+        <item quantity="other">Imported <xliff:g id="count" example="4">%d</xliff:g> audiobooks</item>
+    </plurals>
+    <plurals name="msg_opml_imported">
+        <item quantity="one">Imported <xliff:g id="count" example="1">%d</xliff:g> feed</item>
+        <item quantity="other">Imported <xliff:g id="count" example="8">%d</xliff:g> feeds</item>
+    </plurals>
+    <string name="msg_opml_import_failed">Could not import OPML file.</string>
+    <string name="msg_opml_exported">Subscriptions exported to OPML</string>
+    <string name="msg_opml_export_failed">Could not export OPML file.</string>
+
+    <!-- Detail placeholder on wide screens -->
+    <string name="detail_placeholder">Select an episode, show, or audiobook.</string>
+
+    <!-- Accessibility and MediaSession notification labels -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_open_now_playing">Open Now Playing</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_skip_back">Skip back <xliff:g id="seconds" example="15">%1$d</xliff:g> seconds</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_skip_forward">Skip forward <xliff:g id="seconds" example="30">%1$d</xliff:g> seconds</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_seek_bar">Playback progress</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_move_up">Move up in queue</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_move_down">Move down in queue</string>
+</resources>

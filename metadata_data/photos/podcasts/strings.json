@@ -1,0 +1,501 @@
+{
+  "a11y_move_down": [
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [796, 205, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "a11y_move_up": [
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [670, 205, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "a11y_open_now_playing": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [0, 1992, 1079, 179], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [0, 1992, 1079, 179], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [0, 1992, 1079, 179], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [0, 1992, 1079, 179], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [0, 1098, 1920, 102], "img_size": [1920, 1200]}
+  ],
+  "a11y_seek_bar": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [42, 1342, 995, 116], "img_size": [1079, 2339]}
+  ],
+  "a11y_skip_back": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [806, 2035, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [806, 2035, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [267, 1580, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [806, 2035, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [806, 2035, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [1764, 1122, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "a11y_skip_forward": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [708, 1580, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "add_rss_feed": [
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1423, 224, 53], "img_size": [1079, 2339]}
+  ],
+  "add_to_queue": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 643, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "all_categories": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [168, 129, 26, 30], "img_size": [1920, 1200]}
+  ],
+  "app_name": [
+    {"shot": "phone/11.png", "preview": "12-loading", "box": [43, 47, 239, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "96-detail-placeholder", "box": [448, 1175, 183, 63], "img_size": [1079, 2339]}
+  ],
+  "audiobook_chapters_count": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 1107, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "audiobook_not_found": [
+    {"shot": "translate/18.png", "preview": "101-audiobook-not-found", "box": [331, 410, 417, 63], "img_size": [1079, 2339]}
+  ],
+  "audiobook_remove": [
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [105, 652, 311, 53], "img_size": [1079, 2339]}
+  ],
+  "audiobook_speed_label": [
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [42, 773, 302, 53], "img_size": [1079, 2339]}
+  ],
+  "audiobooks_empty_message": [
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [84, 1248, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "audiobooks_empty_title": [
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [358, 1153, 363, 63], "img_size": [1079, 2339]}
+  ],
+  "audiobooks_import_file": [
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [275, 1423, 169, 53], "img_size": [1079, 2339]}
+  ],
+  "audiobooks_import_folder": [
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [591, 1423, 214, 53], "img_size": [1079, 2339]}
+  ],
+  "audiobooks_title": [
+    {"shot": "translate/18.png", "preview": "101-audiobook-not-found", "box": [148, 47, 303, 74], "img_size": [1079, 2339]}
+  ],
+  "cancel": [
+    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [621, 457, 113, 53], "img_size": [1079, 609]},
+    {"shot": "translate/6.png", "preview": "18-add-bookmark-dialog", "box": [698, 531, 113, 53], "img_size": [1079, 683]}
+  ],
+  "catalog_offline_notice": [
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [42, 357, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "close": [
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [943, 226, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "14-playback-speed-dialog", "box": [890, 837, 94, 53], "img_size": [1079, 989]},
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [890, 1528, 94, 53], "img_size": [1079, 1680]},
+    {"shot": "translate/4.png", "preview": "16-chapters-dialog", "box": [890, 613, 94, 53], "img_size": [1079, 765]},
+    {"shot": "translate/5.png", "preview": "17-bookmarks-dialog", "box": [890, 460, 94, 53], "img_size": [1079, 612]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [701, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "103-chapters-empty", "box": [546, 342, 94, 53], "img_size": [735, 494]},
+    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [546, 342, 94, 53], "img_size": [735, 494]}
+  ],
+  "delete_download": [
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [683, 458, 271, 53], "img_size": [1079, 2339]}
+  ],
+  "detail_placeholder": [
+    {"shot": "translate/13.png", "preview": "96-detail-placeholder", "box": [218, 1270, 643, 53], "img_size": [1079, 2339]}
+  ],
+  "dialog_add_bookmark_at": [
+    {"shot": "translate/6.png", "preview": "18-add-bookmark-dialog", "box": [63, 189, 138, 53], "img_size": [1079, 683]}
+  ],
+  "dialog_add_bookmark_label": [
+    {"shot": "translate/6.png", "preview": "18-add-bookmark-dialog", "box": [105, 326, 95, 63], "img_size": [1079, 683]}
+  ],
+  "dialog_add_bookmark_placeholder": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 1339, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "dialog_add_bookmark_title": [
+    {"shot": "translate/6.png", "preview": "18-add-bookmark-dialog", "box": [63, 63, 422, 84], "img_size": [1079, 683]}
+  ],
+  "dialog_bookmarks_add": [
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [386, 505, 238, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "17-bookmarks-dialog", "box": [567, 460, 238, 53], "img_size": [1079, 612]},
+    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [223, 342, 238, 53], "img_size": [735, 494]}
+  ],
+  "dialog_bookmarks_empty": [
+    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [63, 189, 420, 53], "img_size": [735, 494]}
+  ],
+  "dialog_bookmarks_title": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [654, 1842, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [748, 605, 187, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [42, 1614, 187, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "17-bookmarks-dialog", "box": [63, 63, 318, 84], "img_size": [1079, 612]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [492, 605, 187, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "104-bookmarks-empty", "box": [63, 63, 318, 84], "img_size": [735, 494]}
+  ],
+  "dialog_chapters_empty": [
+    {"shot": "translate/20.png", "preview": "103-chapters-empty", "box": [63, 189, 532, 53], "img_size": [735, 494]}
+  ],
+  "dialog_chapters_title": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [445, 1842, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [452, 605, 149, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [42, 1142, 149, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "16-chapters-dialog", "box": [63, 63, 253, 84], "img_size": [1079, 765]},
+    {"shot": "translate/20.png", "preview": "103-chapters-empty", "box": [63, 63, 253, 84], "img_size": [735, 494]}
+  ],
+  "dialog_sleep_title": [
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [63, 63, 314, 84], "img_size": [1079, 1680]}
+  ],
+  "dialog_speed_title": [
+    {"shot": "translate/2.png", "preview": "14-playback-speed-dialog", "box": [63, 63, 439, 84], "img_size": [1079, 989]}
+  ],
+  "dialog_subscribe_rss_confirm": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 820, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [819, 457, 165, 53], "img_size": [1079, 609]}
+  ],
+  "dialog_subscribe_rss_label": [
+    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [105, 252, 187, 63], "img_size": [1079, 609]}
+  ],
+  "dialog_subscribe_rss_placeholder": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 1223, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "dialog_subscribe_rss_title": [
+    {"shot": "translate/1.png", "preview": "13-subscribe-rss-dialog", "box": [63, 63, 382, 84], "img_size": [1079, 609]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [428, 1423, 224, 53], "img_size": [1079, 2339]}
+  ],
+  "download": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "12-loading", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [1788, 30, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "94-downloads-empty", "box": [509, 1133, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [620, 458, 162, 53], "img_size": [1079, 2339]}
+  ],
+  "download_failed": [
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [221, 475, 221, 42], "img_size": [1079, 2339]}
+  ],
+  "downloaded": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [403, 129, 120, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 759, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "downloading_percent": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [221, 786, 243, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [221, 723, 243, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [263, 1378, 243, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [246, 416, 139, 24], "img_size": [1920, 1200]}
+  ],
+  "downloads_clear_all": [
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [884, 58, 152, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [884, 58, 152, 53], "img_size": [1079, 2339]}
+  ],
+  "downloads_empty_message": [
+    {"shot": "translate/11.png", "preview": "94-downloads-empty", "box": [243, 1354, 593, 53], "img_size": [1079, 2339]}
+  ],
+  "downloads_empty_title": [
+    {"shot": "translate/11.png", "preview": "94-downloads-empty", "box": [401, 1259, 277, 63], "img_size": [1079, 2339]}
+  ],
+  "downloads_storage_summary": [
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [42, 194, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [42, 194, 995, 53], "img_size": [1079, 2339]}
+  ],
+  "downloads_title": [
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/11.png", "preview": "94-downloads-empty", "box": [148, 47, 283, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [148, 47, 283, 74], "img_size": [1079, 2339]}
+  ],
+  "episode_not_found": [
+    {"shot": "translate/16.png", "preview": "99-episode-not-found", "box": [358, 410, 364, 63], "img_size": [1079, 2339]}
+  ],
+  "episode_number_label": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 875, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "episode_show_notes": [
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [42, 726, 192, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [42, 726, 192, 53], "img_size": [1079, 2339]}
+  ],
+  "export_opml": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1314, 263, 63], "img_size": [1079, 2339]}
+  ],
+  "filter_all": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [168, 129, 26, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [84, 226, 44, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_downloaded": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [403, 129, 120, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [490, 226, 202, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [490, 226, 202, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_unplayed": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [233, 226, 152, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [254, 129, 89, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [233, 226, 152, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [233, 226, 152, 53], "img_size": [1079, 2339]}
+  ],
+  "import_opml": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1167, 266, 63], "img_size": [1079, 2339]}
+  ],
+  "latest_empty_message": [
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [122, 1480, 835, 53], "img_size": [1079, 2339]}
+  ],
+  "latest_empty_title": [
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [383, 1385, 314, 63], "img_size": [1079, 2339]}
+  ],
+  "latest_search_empty": [
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [316, 1385, 448, 63], "img_size": [1079, 2339]}
+  ],
+  "mark_played": [
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [105, 605, 200, 53], "img_size": [1079, 2339]}
+  ],
+  "mark_unplayed": [
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [105, 605, 240, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_added_to_queue": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 411, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_audiobook_import_failed": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 1107, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_audiobook_imported": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 991, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_audiobooks_imported": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 63, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_bookmark_saved": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 875, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_download_complete": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 527, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_download_failed": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 643, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_downloads_cleared": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 759, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_opml_export_failed": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 527, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_opml_exported": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 411, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_opml_import_failed": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 295, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_opml_imported": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 179, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_refresh_failed": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 63, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_rss_subscribe_failed": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 295, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "msg_subscribed_show": [
+    {"shot": "translate/23.png", "preview": "106-feedback-snackbars-a", "box": [74, 179, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "now_playing_empty": [
+    {"shot": "translate/19.png", "preview": "102-now-playing-empty", "box": [287, 410, 505, 63], "img_size": [1079, 2339]}
+  ],
+  "now_playing_title": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [148, 47, 316, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "102-now-playing-empty", "box": [148, 47, 316, 74], "img_size": [1079, 2339]}
+  ],
+  "play": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [817, 454, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [943, 260, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [817, 391, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [775, 961, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [1770, 243, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [105, 458, 71, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "105-download-failed-row", "box": [817, 380, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "play_next": [
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [386, 458, 150, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [323, 458, 150, 53], "img_size": [1079, 2339]}
+  ],
+  "played_badge": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [221, 1034, 92, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [263, 1658, 92, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [246, 556, 54, 24], "img_size": [1920, 1200]}
+  ],
+  "player_bookmarks": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [654, 1842, 155, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [748, 605, 187, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [42, 1614, 187, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "100-episode-unplayed-fresh", "box": [492, 605, 187, 53], "img_size": [1079, 2339]}
+  ],
+  "player_chapters": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [445, 1842, 123, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [452, 605, 149, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [42, 1142, 149, 53], "img_size": [1079, 2339]}
+  ],
+  "player_queue": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [895, 1842, 88, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [32, 240, 56, 24], "img_size": [1920, 1200]}
+  ],
+  "player_sleep": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [276, 1842, 77, 42], "img_size": [1079, 2339]}
+  ],
+  "queue_clear": [
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [841, 58, 195, 53], "img_size": [1079, 2339]}
+  ],
+  "queue_empty_message": [
+    {"shot": "translate/10.png", "preview": "93-queue-empty", "box": [84, 1327, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "queue_empty_title": [
+    {"shot": "translate/10.png", "preview": "93-queue-empty", "box": [389, 1232, 301, 63], "img_size": [1079, 2339]}
+  ],
+  "queue_title": [
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [43, 47, 201, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/10.png", "preview": "93-queue-empty", "box": [43, 47, 201, 74], "img_size": [1079, 2339]}
+  ],
+  "remaining_time": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [221, 538, 132, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [221, 317, 157, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/6.png", "preview": "7-downloads", "box": [221, 475, 132, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [263, 1045, 132, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [246, 276, 76, 24], "img_size": [1920, 1200]}
+  ],
+  "resume": [
+    {"shot": "phone/8.png", "preview": "9-episode-detail", "box": [105, 458, 134, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/9.png", "preview": "10-audiobook-detail", "box": [105, 505, 134, 53], "img_size": [1079, 2339]}
+  ],
+  "save": [
+    {"shot": "translate/6.png", "preview": "18-add-bookmark-dialog", "box": [900, 531, 80, 53], "img_size": [1079, 683]}
+  ],
+  "search": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [222, 30, 79, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [43, 5, 762, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "95-audiobooks-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "season_episode_label": [
+    {"shot": "translate/24.png", "preview": "107-feedback-snackbars-b", "box": [74, 991, 931, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_auto_delete_played": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 862, 599, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_auto_delete_played_desc": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 925, 816, 84], "img_size": [1079, 2339]}
+  ],
+  "settings_default_speed": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 305, 465, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_export_opml_desc": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1377, 625, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_import_opml_desc": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1230, 554, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_seconds_format": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 515, 169, 42], "img_size": [1079, 2339]}
+  ],
+  "settings_section_downloads": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 767, 182, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_section_playback": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 210, 149, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_section_subscriptions": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [372, 2197, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 1072, 227, 53], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [42, 102, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [509, 1027, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_skip_back": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 452, 350, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_skip_forward": [
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [42, 599, 410, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_title": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "11-settings", "box": [148, 47, 208, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "12-loading", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [1860, 30, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/7.png", "preview": "90-latest-empty", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "91-latest-search-empty", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "show_episodes_heading": [
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [42, 748, 179, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "98-show-no-episodes", "box": [42, 695, 179, 63], "img_size": [1079, 2339]}
+  ],
+  "show_no_episodes": [
+    {"shot": "translate/15.png", "preview": "98-show-no-episodes", "box": [42, 790, 435, 53], "img_size": [1079, 2339]}
+  ],
+  "show_not_found": [
+    {"shot": "translate/14.png", "preview": "97-not-found-states", "box": [383, 410, 314, 63], "img_size": [1079, 2339]}
+  ],
+  "shows_discover_section": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 666, 144, 53], "img_size": [1079, 2339]}
+  ],
+  "shows_empty_message": [
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [84, 1248, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "shows_empty_title": [
+    {"shot": "translate/9.png", "preview": "92-shows-empty", "box": [409, 1153, 261, 63], "img_size": [1079, 2339]}
+  ],
+  "shows_subscribed_section": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 357, 185, 53], "img_size": [1079, 2339]}
+  ],
+  "sleep_timer_end_of_episode": [
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [210, 1313, 297, 63], "img_size": [1079, 1680]}
+  ],
+  "sleep_timer_minutes": [
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [210, 473, 111, 63], "img_size": [1079, 1680]}
+  ],
+  "sleep_timer_off": [
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [210, 305, 63, 63], "img_size": [1079, 1680]}
+  ],
+  "sleep_timer_remaining": [
+    {"shot": "phone/3.png", "preview": "3-now-playing", "box": [431, 1263, 217, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "15-sleep-timer-dialog", "box": [63, 189, 217, 42], "img_size": [1079, 1680]}
+  ],
+  "subscribe": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [809, 820, 165, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "98-show-no-episodes", "box": [105, 468, 165, 53], "img_size": [1079, 2339]}
+  ],
+  "subscribed": [
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [42, 357, 185, 53], "img_size": [1079, 2339]}
+  ],
+  "tab_audiobooks": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [894, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [894, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [894, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [894, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [33, 330, 53, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_latest": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [87, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [87, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [87, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [87, 2281, 95, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [32, 60, 56, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/16.png", "preview": "99-episode-not-found", "box": [148, 47, 159, 74], "img_size": [1079, 2339]}
+  ],
+  "tab_queue": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [624, 2281, 96, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [32, 240, 56, 24], "img_size": [1920, 1200]}
+  ],
+  "tab_shows": [
+    {"shot": "phone/1.png", "preview": "1-latest", "box": [353, 2281, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-shows", "box": [353, 2281, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-audiobooks", "box": [353, 2281, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/5.png", "preview": "5-queue", "box": [353, 2281, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/1.png", "preview": "6-latest-expanded", "box": [31, 150, 57, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/14.png", "preview": "97-not-found-states", "box": [148, 47, 170, 74], "img_size": [1079, 2339]}
+  ],
+  "unsubscribe": [
+    {"shot": "phone/7.png", "preview": "8-show-detail", "box": [105, 468, 206, 53], "img_size": [1079, 2339]}
+  ]
+}
