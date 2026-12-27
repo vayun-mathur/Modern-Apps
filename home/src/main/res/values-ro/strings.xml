@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="picker_incompatible">Protocol v<xliff:g id="found_version" example="1">%1$d</xliff:g> (Este necesară v<xliff:g id="required_version" example="2">%2$d</xliff:g>)</string>
+    <string name="picker_last_hub">Ultimul Hub</string>
+    <string name="picker_setup_hub">Configurează Hub</string>
+    <string name="picker_blocked_title">Accesul la rețeaua locală este oprit</string>
+    <string name="picker_blocked_allow">Pornește accesul</string>
+    <string name="app_name">Acasă</string>
+    <string name="picker_retry">Caută din nou</string>
+    <string name="picker_none_title">Niciun Hub Matter găsit</string>
+    <string name="picker_blocked_body">Pornește accesul la rețeaua locală pentru a găsi Hub-uri pe rețeaua ta.</string>
+    <string name="picker_connect">Conectează</string>
+    <string name="setup_title">Configurează Hub</string>
+    <string name="picker_none_body">Intră pe aceeași rețea Wi-Fi sau configurează un Hub nou</string>
+</resources>
