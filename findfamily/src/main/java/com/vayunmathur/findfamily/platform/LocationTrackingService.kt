@@ -70,9 +70,10 @@ import kotlin.time.Duration.Companion.seconds
  * UWB Find Nearby hosting, and BLE crowd-finding.
  *
  * All domain decisions live in pure `domain/` policies (`FixPolicy`,
- * `MovementDetector`, `LocationProviderPolicy`, `ForcedFixPolicy`,
- * `WaypointMembershipPolicy`, `PublishCadencePolicy`, `IngestSequencing`,
- * `PairAuth`), and each Android subsystem is encapsulated in its own adapter:
+ * `MovementDetector`, `WifiAnchorPolicy`, `LocationProviderPolicy`,
+ * `ForcedFixPolicy`, `WaypointMembershipPolicy`, `PublishCadencePolicy`,
+ * `IngestSequencing`, `PairAuth`), and each Android subsystem is encapsulated
+ * in its own adapter:
  * - [LocationAcquisitionEngine] — sensors, provider reconciliation, forced fixes
  * - [LocationEnricher] — self + peer + waypoint-CRUD place enrichment
  * - [LocationPublishPipeline] — deduplicated outbound publishing & mirror sync

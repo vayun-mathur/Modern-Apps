@@ -131,6 +131,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/domain/IngestSequencing.kt — per-sender monotonic high-water sequencing for inbound fixes
 - com/vayunmathur/findfamily/domain/FixPolicy.kt — WGS84 validation, 100 m accuracy gate, best-fix selection (monotonic age, accuracy, displacement), and monotonic measured-time derivation
 - com/vayunmathur/findfamily/domain/MovementDetector.kt — sender moving/still state machine (acceleration + fix speed + displacement)
+- com/vayunmathur/findfamily/domain/WifiAnchorPolicy.kt — stationary Wi-Fi BSSID anchor indoor drift filter (bounded 64-entry LRU table, sentinel rejection, inverse-variance refinement, and 3-fix mobile-AP escape hatch)
 - com/vayunmathur/findfamily/domain/LocationProviderPolicy.kt — declarative single-listener-per-provider radio plan (active vs still network, GPS assist on coarse/silent network, GPS-only fallback, passive)
 - com/vayunmathur/findfamily/domain/ForcedFixPolicy.kt — power-aware forced-fix staleness intervals and 15-minute active-check ceiling
 - com/vayunmathur/findfamily/domain/WaypointMembershipPolicy.kt — accuracy-aware enter/exit hysteresis (1.2x), specificity tie-breaking, geocode reuse throttling, arrival auto-toggle membership, and entry/exit + low-battery alert rules
@@ -185,7 +186,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/findfamily/platform/Platform.kt
 - com/vayunmathur/findfamily/platform/BootReceiver.kt
 - com/vayunmathur/findfamily/platform/LocationTrackingService.kt — thin foreground service shell owning lifecycle, event-driven heartbeat loop, waypoint observer, and wiring of the four location engines below
-- com/vayunmathur/findfamily/platform/LocationAcquisitionEngine.kt — Android `LocationManager` / sensor / wake-lock engine reconciling at most one listener per provider against `LocationProviderPolicy`, feeding `MovementDetector` + `FixPolicy`, and running `ForcedFixPolicy` probes (15-minute ceiling evaluated on heartbeat, no exact-alarm permission)
+- com/vayunmathur/findfamily/platform/LocationAcquisitionEngine.kt — Android `LocationManager` / sensor / wake-lock engine reconciling at most one listener per provider against `LocationProviderPolicy`, filtering indoor Wi-Fi drift via `WifiAnchorPolicy` + `WifiBssidMonitor`, feeding `MovementDetector` + `FixPolicy`, and running `ForcedFixPolicy` probes (15-minute ceiling evaluated on heartbeat, no exact-alarm permission)
+- com/vayunmathur/findfamily/platform/WifiBssidMonitor.kt — main-looper `ConnectivityManager.NetworkCallback` (`FLAG_INCLUDE_LOCATION_INFO`) observing active Wi-Fi AP BSSID changes and disconnects without extra manifest permissions
 - com/vayunmathur/findfamily/platform/LocationEnricher.kt — serialized place enrichment for self fixes, inbound peer batches, and saved-place CRUD (`MapPageState` / `FindFamilyViewModel` / service waypoint observer), with distance-throttled reverse geocoding
 - com/vayunmathur/findfamily/platform/LocationPublishPipeline.kt — deduplicated outbound publishing (`PublishCadencePolicy`), self persistence + enrichment, timer/arrival auto-toggles, Direct Boot mirror seeding, and pre-unlock publishing
 - com/vayunmathur/findfamily/platform/LocationInboundPipeline.kt — pair-ID sender authentication (`PairAuth`), WGS84/accuracy validation (`FixPolicy`), clock-skew clamping, per-sender sequencing (`IngestSequencing`), UWB envelope routing, and powered-off grant verification

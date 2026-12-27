@@ -203,4 +203,53 @@ class LocationKeepAliveTest {
         assertTrue(service.isMoving)
         assertEquals(MotionTransition.NONE, service.motion.onTick(SystemClock.elapsedRealtime()))
     }
+
+    @Test
+    fun wifiAnchorSuppressesIndoorDriftAndPreventsFalseMovementOrGpsFallback() =
+        runBlocking {
+            service.engine.onWifiBssidChanged("AA:BB:CC:DD:EE:01")
+            advance(1_000L)
+            service.onLocationFix(location(acc = 12f))
+            advance(10_000L)
+            service.onLocationFix(location(lat = northOf(4.0), acc = 10f))
+            val anchor = service.engine.wifiAnchor.anchorFor("AA:BB:CC:DD:EE:01")
+            assertTrue(anchor?.isConfirmed == true)
+            assertFalse(service.isMoving)
+
+            // Coarse indoor cell-tower jump 2 km away while still on home Wi-Fi: suppressed!
+            advance(10_000L)
+            val cellJump = location(LocationManager.NETWORK_PROVIDER, lat = northOf(2_000.0), acc = 600f)
+            service.onLocationFix(cellJump)
+            assertFalse(service.isMoving, "stationary Wi-Fi anchor must suppress indoor cell jump")
+            assertTrue(
+                com.vayunmathur.findfamily.domain.NoShowPolicy.haversineMeters(
+                    homeLat,
+                    homeLon,
+                    service.lastKnownLocation!!.latitude,
+                    service.lastKnownLocation!!.longitude,
+                ) < 20.0,
+            )
+
+            // Forced fix returning a coarse indoor jump while anchored clamps to anchor and skips GPS fallback.
+            advance(ForcedFixPolicy.INTERVAL_DEFAULT_MS + 1_000L)
+            networkAnswer = location(LocationManager.NETWORK_PROVIDER, lat = northOf(300.0), acc = 250f)
+            gpsAnswer = location(acc = 8f)
+            forcedCalls.clear()
+            service.runForcedFix()
+            assertEquals(listOf(LocationManager.NETWORK_PROVIDER), forcedCalls.toList())
+            assertFalse(service.isMoving)
+
+            // Three consecutive fast far fixes break out (mobile hotspot escape) and wake movement.
+            for (step in 1..3) {
+                advance(10_000L)
+                val moving =
+                    location(lat = northOf(step * 200.0), acc = 15f).apply {
+                        speed = 10f
+                        speedAccuracyMetersPerSecond = 1f
+                    }
+                service.onLocationFix(moving)
+            }
+            assertTrue(service.engine.wifiAnchor.isMobileBssid("AA:BB:CC:DD:EE:01"))
+            assertTrue(service.isMoving, "mobile-AP escape must wake movement detection")
+        }
 }

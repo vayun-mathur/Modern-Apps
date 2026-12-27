@@ -40,6 +40,7 @@ public struct LocationEngineEffects: Sendable, Equatable {
 ///
 /// Coordinates:
 /// - `FixPolicy` (validation, staleness guard, best-fix selection, burst capture),
+/// - `WifiAnchorPolicy` (stationary Wi-Fi BSSID anchor indoor drift suppression + mobile-AP escape),
 /// - `MovementDetector` (moving/stationary detection across coarse & sharp fixes),
 /// - `LocationPolicy` (adaptive CoreLocation plan + stationary exit geofence bubble),
 /// - `ForcedFixPolicy` (5/10/15-min staleness probes + 15-min active-check ceiling),
@@ -56,6 +57,7 @@ public struct LocationEngine: Sendable {
 
     public private(set) var heldFix: FixCandidate?
     public private(set) var motion = MovementDetector()
+    public private(set) var wifiAnchor = WifiAnchorPolicy()
     public private(set) var burstWindow: BurstCaptureWindow?
     public private(set) var lastPublished: PublishedSnapshot?
     public private(set) var lastForcedFixAttemptMonotonic: TimeInterval?
@@ -171,10 +173,17 @@ public struct LocationEngine: Sendable {
         return LocationEngineEffects(plan: currentPlan)
     }
 
+    /// Updates the currently connected Wi-Fi access point BSSID (normalized by `WifiAnchorPolicy`).
+    /// Passing `nil` (disconnected, cellular, or unavailable) immediately stops anchoring to any prior AP.
+    public mutating func setConnectedWifiBssid(_ bssid: String?, at nowMonotonic: TimeInterval) {
+        wifiAnchor.setConnectedBssid(bssid, at: nowMonotonic)
+    }
+
     /// Single intake for every CoreLocation fix (liveUpdates, delegate, significant-change, burst).
     ///
-    /// Routes *all* fixes (even coarse >100 m ones) to `MovementDetector` before applying `FixPolicy`
-    /// for `heldFix` and burst capture.
+    /// Applies `WifiAnchorPolicy` drift suppression first, then routes the effective fix (including
+    /// coarse >100 m fixes when unanchored) to `MovementDetector` before applying `FixPolicy` for
+    /// `heldFix` and burst capture.
     public mutating func onLocationFix(
         _ candidate: FixCandidate,
         rawSample: FixSample,
@@ -183,14 +192,44 @@ public struct LocationEngine: Sendable {
     ) -> LocationEngineEffects {
         guard isSharing else { return LocationEngineEffects(plan: .off) }
 
-        // 1. Feed raw sample (including coarse fixes) into movement detector first.
-        _ = motion.onFix(rawSample, nowMonotonic: nowMonotonic)
+        // 1. Apply stationary Wi-Fi anchor indoor drift suppression.
+        let effectiveSample: FixSample
+        let effectiveCandidate: FixCandidate
+        let suppressedAnchor: WifiAnchor?
+        switch wifiAnchor.filter(rawSample, nowMonotonic: nowMonotonic) {
+        case .passThrough:
+            effectiveSample = rawSample
+            effectiveCandidate = candidate
+            suppressedAnchor = nil
+        case .suppressed(let anchor):
+            effectiveSample = FixSample(
+                latitude: anchor.latitude,
+                longitude: anchor.longitude,
+                accuracyMeters: anchor.accuracyMeters,
+                speedMetersPerSecond: 0,
+                speedAccuracyMetersPerSecond: 0,
+                monotonicSeconds: rawSample.monotonicSeconds
+            )
+            effectiveCandidate = FixCandidate(
+                latitude: anchor.latitude,
+                longitude: anchor.longitude,
+                accuracyMeters: anchor.accuracyMeters,
+                speedMetersPerSecond: 0,
+                speedAccuracyMetersPerSecond: 0,
+                measuredAt: candidate.measuredAt,
+                monotonicSeconds: candidate.monotonicSeconds
+            )
+            suppressedAnchor = anchor
+        }
 
-        // 2. If a high-accuracy burst is active, track best fix inside the window.
+        // 2. Feed effective sample into movement detector first.
+        _ = motion.onFix(effectiveSample, nowMonotonic: nowMonotonic)
+
+        // 3. If a high-accuracy burst is active, track best fix inside the window.
         var burstCompleted = false
         var forcePublish = false
         if var window = burstWindow {
-            window.record(candidate, now: now)
+            window.record(effectiveCandidate, now: now)
             if window.reachedTargetAccuracy || window.isTimedOut(nowMonotonic: nowMonotonic) {
                 burstWindow = nil
                 burstCompleted = true
@@ -210,10 +249,36 @@ public struct LocationEngine: Sendable {
             }
         }
 
-        // 3. Normal best-fix selection.
-        let accepted = FixPolicy.shouldAcceptFix(candidate: candidate, held: heldFix, now: now)
-        if accepted {
-            heldFix = candidate
+        // 4. Normal best-fix selection.
+        let accepted: Bool
+        if let anchor = suppressedAnchor {
+            let needsAnchorUpdate: Bool
+            if let held = heldFix {
+                let distFromAnchor = FixPolicy.haversineMeters(
+                    lat1: held.latitude,
+                    lon1: held.longitude,
+                    lat2: anchor.latitude,
+                    lon2: anchor.longitude
+                )
+                let ageMonotonic = effectiveCandidate.monotonicSeconds - held.monotonicSeconds
+                needsAnchorUpdate = distFromAnchor > WifiAnchorPolicy.indoorJitterBandMeters
+                    || ageMonotonic > FixPolicy.fixMaxAgeSeconds
+            } else {
+                needsAnchorUpdate = true
+            }
+            if needsAnchorUpdate
+                && FixPolicy.shouldAcceptFix(candidate: effectiveCandidate, held: heldFix, now: now)
+            {
+                heldFix = effectiveCandidate
+                accepted = true
+            } else {
+                accepted = false
+            }
+        } else if FixPolicy.shouldAcceptFix(candidate: effectiveCandidate, held: heldFix, now: now) {
+            heldFix = effectiveCandidate
+            accepted = true
+        } else {
+            accepted = false
         }
 
         let shouldPublish = forcePublish || accepted
@@ -379,6 +444,7 @@ public struct LocationEngine: Sendable {
         lastForcedFixAttemptMonotonic = nil
         heldFix = nil
         motion.reset()
+        wifiAnchor.reset()
         outbox.clear()
         return LocationEngineEffects(plan: .off)
     }

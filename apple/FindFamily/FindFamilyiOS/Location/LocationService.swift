@@ -3,6 +3,7 @@ import BackgroundTasks
 import Combine
 import CoreLocation
 import Network
+import NetworkExtension
 import OSLog
 import UIKit
 import FindFamilyLocationCore
@@ -47,6 +48,8 @@ final class LocationService: NSObject, ObservableObject {
     private var lastWaypointSignature: [String] = []
     private var pathMonitor: NWPathMonitor?
     private let pathQueue = DispatchQueue(label: "cc.findfamily.location.netpath", qos: .utility)
+    private var lastPathUsesWifi = false
+    private var wifiFetchGeneration = 0
     private var bgTaskRegistered = false
     private var bgRefreshScheduled = false
 
@@ -173,8 +176,9 @@ final class LocationService: NSObject, ObservableObject {
             let monitor = NWPathMonitor()
             monitor.pathUpdateHandler = { [weak self] path in
                 let reachable = path.status == .satisfied
+                let usesWifi = path.usesInterfaceType(.wifi)
                 Task { @MainActor [weak self] in
-                    self?.handleConnectivityChange(isReachable: reachable)
+                    self?.handleConnectivityChange(isReachable: reachable, usesWifi: usesWifi)
                 }
             }
             monitor.start(queue: pathQueue)
@@ -230,6 +234,9 @@ final class LocationService: NSObject, ObservableObject {
         applyEffects(effects)
 
         if sharing {
+            if lastPathUsesWifi {
+                refreshWifiAnchorBssid(usesWifi: true)
+            }
             startHeartbeatIfNeeded()
             RelaySocket.shared.wake()
             scheduleTick()
@@ -606,12 +613,28 @@ final class LocationService: NSObject, ObservableObject {
         LocationPublishPipeline.shared.savePersistedOutbox(engine.outbox)
     }
 
-    private func handleConnectivityChange(isReachable: Bool) {
+    private func handleConnectivityChange(isReachable: Bool, usesWifi: Bool) {
+        lastPathUsesWifi = usesWifi
+        refreshWifiAnchorBssid(usesWifi: usesWifi)
         let effects = engine.onConnectivityChanged(isReachable: isReachable, now: Date())
         if isReachable && engine.isSharing {
             RelaySocket.shared.wake()
         }
         applyEffects(effects)
+    }
+
+    private func refreshWifiAnchorBssid(usesWifi: Bool) {
+        wifiFetchGeneration += 1
+        let generation = wifiFetchGeneration
+        guard usesWifi else {
+            engine.setConnectedWifiBssid(nil, at: Self.monotonicNow())
+            return
+        }
+        Task { @MainActor [weak self] in
+            let network = await NEHotspotNetwork.fetchCurrent()
+            guard let self, self.wifiFetchGeneration == generation else { return }
+            self.engine.setConnectedWifiBssid(network?.bssid, at: Self.monotonicNow())
+        }
     }
 
     // MARK: - BGAppRefreshTask

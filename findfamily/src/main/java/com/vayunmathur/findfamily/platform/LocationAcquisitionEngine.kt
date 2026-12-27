@@ -26,6 +26,9 @@ import com.vayunmathur.findfamily.domain.MovementDetector
 import com.vayunmathur.findfamily.domain.NoShowPolicy
 import com.vayunmathur.findfamily.domain.ProviderPlanInput
 import com.vayunmathur.findfamily.domain.ProviderRequest
+import com.vayunmathur.findfamily.domain.WifiAnchor
+import com.vayunmathur.findfamily.domain.WifiAnchorPolicy
+import com.vayunmathur.findfamily.domain.WifiAnchorVerdict
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -123,8 +126,9 @@ internal fun Location.toFixCandidate(): FixCandidate? {
  * Android platform engine for acquiring this device's own location fixes.
  *
  * Bridges pure domain policies ([FixPolicy], [MovementDetector],
- * [LocationProviderPolicy], [ForcedFixPolicy]) to Android's [LocationManager],
- * [SensorManager], [PowerManager], and [BatteryManager]:
+ * [WifiAnchorPolicy], [LocationProviderPolicy], [ForcedFixPolicy]) to Android's
+ * [LocationManager], [SensorManager], [PowerManager], [BatteryManager], and
+ * [WifiBssidMonitor]:
  * - Reconciles at most one listener per provider (`NETWORK`, `GPS`, `PASSIVE`)
  *   against [LocationProviderPolicy.plan] — never overlapping active and
  *   low-power network requests, and adapting immediately to power-save or
@@ -144,6 +148,7 @@ internal class LocationAcquisitionEngine(
     private val onForcedFixDisplayable: suspend () -> Unit,
 ) {
     val motion = MovementDetector()
+    val wifiAnchor = WifiAnchorPolicy()
     val isMoving: Boolean get() = motion.isMoving
 
     @Volatile
@@ -166,6 +171,7 @@ internal class LocationAcquisitionEngine(
     private var significantMotionSensor: Sensor? = null
     private var sensorsStarted = false
     private var accelerometerRegistered = false
+    private var wifiBssidMonitor: WifiBssidMonitor? = null
 
     private var currentNetworkRequest: ProviderRequest? = null
     private var currentGpsRequest: ProviderRequest? = null
@@ -194,8 +200,7 @@ internal class LocationAcquisitionEngine(
         LocationListener { location ->
             val nowMs = SystemClock.elapsedRealtime()
             lastNetworkFixElapsedMs = nowMs
-            lastNetworkFixAccuracyMeters = if (location.hasAccuracy()) location.accuracy.toDouble() else null
-            onLocationFix(location)
+            lastNetworkFixAccuracyMeters = ingestLocationFix(location)
             reconcileProviders(nowMs)
         }
 
@@ -226,11 +231,18 @@ internal class LocationAcquisitionEngine(
         } else {
             registerAccelerometer()
         }
+        wifiBssidMonitor =
+            WifiBssidMonitor(context) { bssid ->
+                wifiAnchor.setConnectedBssid(bssid)
+            }.also { it.start() }
         tick()
     }
 
-    /** Releases sensors, location listeners, in-flight forced fix, and wake lock. */
+    /** Releases sensors, Wi-Fi BSSID callback, location listeners, in-flight forced fix, and wake lock. */
     fun stop() {
+        wifiBssidMonitor?.stop()
+        wifiBssidMonitor = null
+        wifiAnchor.setConnectedBssid(null)
         sensorManager?.let { sm ->
             sm.unregisterListener(sensorListener)
             significantMotionSensor?.let { sm.cancelTriggerSensor(triggerEventListener, it) }
@@ -270,13 +282,82 @@ internal class LocationAcquisitionEngine(
         applyMotionTransition(motion.onAcceleration(accel, SystemClock.elapsedRealtime()))
     }
 
+    /** Updates the active Wi-Fi AP BSSID feeding [wifiAnchor]. Main thread. */
+    fun onWifiBssidChanged(bssid: String?) {
+        wifiAnchor.setConnectedBssid(bssid)
+    }
+
     /** Single intake for every fix from every provider and forced-fix probe. Main thread. */
     fun onLocationFix(location: Location) {
+        ingestLocationFix(location)
+    }
+
+    /**
+     * Runs [wifiAnchor] drift suppression, [MovementDetector], and [FixPolicy]
+     * selection for [location], returning the effective accuracy (meters) after
+     * any stationary Wi-Fi anchor clamping. Main thread.
+     */
+    private fun ingestLocationFix(location: Location): Double? {
         val nowMs = SystemClock.elapsedRealtime()
-        val transition = motion.onFix(location.toFixSample(), nowMs)
-        val accepted = recordFix(location)
-        applyMotionTransition(transition)
-        if (accepted) onAcceptedFix(location)
+        val rawSample = location.toFixSample()
+        return when (val verdict = wifiAnchor.filter(rawSample, nowMs)) {
+            WifiAnchorVerdict.PassThrough -> {
+                val transition = motion.onFix(rawSample, nowMs)
+                val accepted = recordFix(location)
+                applyMotionTransition(transition)
+                if (accepted) onAcceptedFix(location)
+                if (location.hasAccuracy()) location.accuracy.toDouble() else null
+            }
+            is WifiAnchorVerdict.Suppressed -> {
+                val anchor = verdict.anchor
+                val clampedSample =
+                    FixSample(
+                        latitude = anchor.latitude,
+                        longitude = anchor.longitude,
+                        accuracyMeters = anchor.accuracyMeters,
+                        speedMps = 0.0,
+                        speedAccuracyMps = 0.0,
+                        elapsedMs = rawSample.elapsedMs,
+                    )
+                val transition = motion.onFix(clampedSample, nowMs)
+                val accepted = maybeAcceptSuppressedFix(location, anchor)
+                applyMotionTransition(transition)
+                if (accepted) lastKnownLocation?.let { onAcceptedFix(it) }
+                anchor.accuracyMeters
+            }
+        }
+    }
+
+    private fun maybeAcceptSuppressedFix(
+        rawLocation: Location,
+        anchor: WifiAnchor,
+    ): Boolean {
+        val heldCandidate = lastKnownLocation?.toFixCandidate()
+        val needsAnchorUpdate =
+            if (heldCandidate == null) {
+                true
+            } else {
+                val distFromAnchor =
+                    NoShowPolicy.haversineMeters(
+                        heldCandidate.latitude,
+                        heldCandidate.longitude,
+                        anchor.latitude,
+                        anchor.longitude,
+                    )
+                val ageNanos = rawLocation.elapsedRealtimeNanos - heldCandidate.elapsedRealtimeNanos
+                distFromAnchor > WifiAnchorPolicy.INDOOR_JITTER_BAND_METERS ||
+                    ageNanos > FixPolicy.FIX_MAX_AGE_NANOS
+            }
+        if (!needsAnchorUpdate) return false
+        val clamped =
+            Location(rawLocation).apply {
+                latitude = anchor.latitude
+                longitude = anchor.longitude
+                accuracy = anchor.accuracyMeters.toFloat()
+                speed = 0f
+                if (hasSpeedAccuracy()) speedAccuracyMetersPerSecond = 0f
+            }
+        return recordFix(clamped)
     }
 
     /** Evaluates [location] against [FixPolicy] and updates [lastKnownLocation] when accepted. */
@@ -426,14 +507,12 @@ internal class LocationAcquisitionEngine(
             } else {
                 null
             }
-        network?.let { deliverForcedFix(it) }
-        val networkAcc = network?.takeIf { it.hasAccuracy() }?.accuracy?.toDouble()
+        val networkAcc = network?.let { deliverForcedFix(it) }
         var displayable = networkAcc != null && NoShowPolicy.isAccurateEnough(networkAcc)
 
         if (ForcedFixPolicy.shouldFallBackToGps(hasGps, hasNetwork, networkAcc, powerSave, isCeiling)) {
             val gps = source.current(LocationManager.GPS_PROVIDER, ForcedFixPolicy.GPS_TIMEOUT_MS)
-            gps?.let { deliverForcedFix(it) }
-            val gpsAcc = gps?.takeIf { it.hasAccuracy() }?.accuracy?.toDouble()
+            val gpsAcc = gps?.let { deliverForcedFix(it) }
             displayable = displayable || (gpsAcc != null && NoShowPolicy.isAccurateEnough(gpsAcc))
             Log.status(TAG_ENGINE, "forced fix ($reason): network acc=$networkAcc, gps acc=$gpsAcc")
         } else {
@@ -442,9 +521,8 @@ internal class LocationAcquisitionEngine(
         return displayable
     }
 
-    private suspend fun deliverForcedFix(location: Location) {
-        withContext(Dispatchers.Main.immediate) { onLocationFix(location) }
-    }
+    private suspend fun deliverForcedFix(location: Location): Double? =
+        withContext(Dispatchers.Main.immediate) { ingestLocationFix(location) }
 
     private fun reconcileNetwork(
         desired: ProviderRequest?,
