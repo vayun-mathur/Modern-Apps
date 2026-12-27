@@ -37,4 +37,12 @@
     <string name="subtype_keyboard">Keyboard</string>
     <string name="status_enabled">In System-Einstellungen aktiviert</string>
     <string name="voice_unavailable">Keine Spracherkennungs-App installiert</string>
+    <string name="enter_action_go">Start</string>
+    <string name="voice_audio_error">Audio konnte nicht aufgezeichnet werden</string>
+    <string name="voice_no_speech">Dies wurde nicht verstanden</string>
+    <string name="search">Suchen</string>
+    <string name="enter_action_done">Erledigt</string>
+    <string name="voice_busy">Spracherkennung ist anderweitig aktiv</string>
+    <string name="voice_failed">Spracheingabe fehlgeschlagen</string>
+    <string name="voice_network">Spracheingabe erfordert Verbindung</string>
 </resources>
