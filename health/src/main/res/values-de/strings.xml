@@ -301,4 +301,6 @@
     <string name="lab_import_from_pdf">PDF-Import · Seite <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
     <string name="use_typed_name">\"<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>\" verwenden</string>
     <string name="social_drugs">Wie viel Male im vergangenen Jahr haben Sie eine illegale Droge oder ein verschriebenes Medikament für nicht-medizinische Zwecke verwendet?</string>
+    <string name="social_food_worried">In den letzten 12 Monaten haben wir uns Sorgen gemacht, ob unsere Lebensmittel ausgehen, bevor wie Geld erhalten, um neue zu kaufen.</string>
+    <string name="food_database_preparing">Bereite <xliff:g id="products_done" example="120,000">%1$s</xliff:g> von <xliff:g id="products_total" example="465,000">%2$s</xliff:g> vor</string>
 </resources>
