@@ -34,4 +34,114 @@
     <string name="pass_barcode_code128">Code 128-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <string name="pass_barcode_pdf417">PDF417-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
     <string name="pass_barcode_aztec">Aztec-Barcode: <xliff:g id="value" example="1234567890">%1$s</xliff:g></string>
+    <string name="pass_clear_filters">Filter leeren</string>
+    <string name="filter_tickets">Tickets</string>
+    <string name="wallet_add_loyalty">Treue-Karte hinzufügen</string>
+    <string name="wallet_add_scan">Barcode / Boarding-Pass scannen</string>
+    <string name="filter_loyalty">Treue-Karten</string>
+    <string name="wallet_add_import_pkpass">.pkpass importieren</string>
+    <string name="filter_all">Alle</string>
+    <string name="pass_list_no_matches">Keine Pässe passen zu Ihrer Suche oder Ihrem Filter.</string>
+    <string name="wallet_search_hint">Suchen</string>
+    <string name="pass_notes_section">Notizen</string>
+    <string name="pass_copy_suffix">Kopieren</string>
+    <string name="pass_section_pinned">Angeheftet</string>
+    <string name="pass_notes_add">Notiz hinzufügen</string>
+    <string name="wallet_save">Speichern</string>
+    <string name="pass_brightness_off">Auto-Maximale-Helligkeit: Aus</string>
+    <string name="pass_notes_placeholder">Gate-Info, PIN oder Erinnerungen</string>
+    <string name="pass_duplicate">Pass duplizieren</string>
+    <string name="countdown_today">Heute</string>
+    <string name="countdown_in_days">In <xliff:g id="days" example="3">%1$d</xliff:g> Tagen</string>
+    <string name="pass_notes_edit">Notiz bearbeiten</string>
+    <string name="pass_notes_title">Pass-Notizen</string>
+    <string name="trust_local_card">Auf dem Gerät gespeichert</string>
+    <string name="pass_edit_card">Karte bearbeiten</string>
+    <string name="pass_barcode_tap_zoom">Barcode antippen zum Vergrößern</string>
+    <string name="countdown_tomorrow">Morgen</string>
+    <string name="trust_scanned_bcbp">Gescannter IATA-Boarding-Pass</string>
+    <string name="filter_hide_expired">Abgelaufene Pässe verbergen</string>
+    <string name="barcode_zoom_close">Schließen</string>
+    <string name="pass_brightness_on">Auto-Maximale-Helligkeit: An</string>
+    <string name="pass_pinned">Oben angeheftet</string>
+    <string name="boarding_pass_added">Boarding-Pass hinzugefügt: <xliff:g id="flight" example="UA 402 · SFO → JFK">%1$s</xliff:g></string>
+    <string name="pass_delete_body_local"><xliff:g id="pass_name" example="Corner Market">%1$s</xliff:g> wird dauerhaft aus Wallet entfernt</string>
+    <string name="barcode_copy_code">Code kopieren</string>
+    <string name="pass_balance">Guthaben: <xliff:g id="amount" example="$45.00">%1$s</xliff:g></string>
+    <string name="loyalty_field_store">Name Geschäft oder Club</string>
+    <string name="pass_duplicated">Pass dupliziert</string>
+    <string name="loyalty_editor_new_title">Treue-Karte hinzufügen</string>
+    <string name="pass_notes_saved">Notizen gespeichert</string>
+    <string name="loyalty_card_updated">Karte aktualisiert: <xliff:g id="store_name" example="Corner Market">%1$s</xliff:g></string>
+    <string name="flight_status_updated">Live-Flug-Status aktualisiert</string>
+    <string name="loyalty_card_added">Karte hinzugefügt: <xliff:g id="store_name" example="Corner Market">%1$s</xliff:g></string>
+    <string name="loyalty_editor_edit_title">Treue-Karte bearbeiten</string>
+    <string name="pass_copied_value"><xliff:g id="label" example="PNR">%1$s</xliff:g> kopiert</string>
+    <string name="pass_unpinned">Nicht mehr angeheftet</string>
+    <string name="loyalty_field_number">Karten- oder Mitgliedsnummer</string>
+    <string name="loyalty_error_barcode_digits">Zahlen nur für diesen Format</string>
+    <string name="loyalty_error_barcode_length">Ungültige Lenge für dieses Format</string>
+    <string name="loyalty_field_balance">Guthaben oder Punkte (optional)</string>
+    <string name="loyalty_field_color">Kartenfarbe</string>
+    <string name="loyalty_error_barcode_checksum">Prüfziffer ist ungültig</string>
+    <string name="loyalty_field_format">Barcode-Format</string>
+    <string name="loyalty_field_expiry">Ablaufdatum JJJJ-MM-TT (optional)</string>
+    <string name="loyalty_error_expiry">JJJJ-MM-TT-Format verwenden</string>
+    <string name="loyalty_field_category">Kategorie</string>
+    <string name="loyalty_field_notes">Notizen (optional)</string>
+    <string name="loyalty_error_barcode_chars">Enthält nicht unterstützte Zeichen</string>
+    <string name="loyalty_error_barcode_even">Muss eine gerade Stellenzahl haben</string>
+    <string name="scanner_permission_settings">Einstellungen öffnen</string>
+    <string name="scanner_permission_title">Kamera-Berechtigung erforderlich</string>
+    <string name="scanner_title">Barcode scannen</string>
+    <string name="scanner_camera_error">Kamera-Vorschau konnte nicht gestartet werden</string>
+    <string name="scanner_paste_action">Code einfügen</string>
+    <string name="flight_passenger">Passagier</string>
+    <string name="scanner_permission_rationale">Kamera-Berechtigung erlauben, um Barcodes von Boarding Passes und Treuekarten zu scannen</string>
+    <string name="scanner_hint">Kamera auf den Barcode des Boarding-Passes oder der Treue-Karte richten</string>
+    <string name="scanner_permission_grant">Kamera-Berechtigung zulassen</string>
+    <string name="paste_barcode_label">Barcode oder IATA BCBP-Text</string>
+    <string name="paste_barcode_title">Barcode oder Boarding Pass einfügen</string>
+    <string name="paste_barcode_continue">Fortfahren</string>
+    <string name="flight_cabin">Kabine</string>
+    <string name="flight_sequence">Sequenz</string>
+    <string name="flight_live_refresh">Erneuern</string>
+    <string name="flight_live_check">Life-Status überprüfen</string>
+    <string name="flight_pnr">Buchungsreferenz: <xliff:g id="code" example="ABC123">%1$s</xliff:g></string>
+    <string name="flight_live_section">Live-Flug-Info</string>
+    <string name="flight_seat">Sitz</string>
+    <string name="flight_date">Datum</string>
+    <string name="flight_distance_miles"><xliff:g id="miles" example="2586">%1$d</xliff:g> mi</string>
+    <string name="flight_phase_scheduled">Geplant</string>
+    <string name="flight_leg_label">Abschnitt <xliff:g id="index" example="1">%1$d</xliff:g>: <xliff:g id="origin" example="SFO">%2$s</xliff:g> → <xliff:g id="dest" example="JFK">%3$s</xliff:g></string>
+    <string name="flight_phase_boarding">Boarding</string>
+    <string name="flight_phase_departed">In der Luft</string>
+    <string name="flight_phase_cancelled">Abgesagt</string>
+    <string name="flight_live_departure">Abflug: <xliff:g id="time" example="08:30">%1$s</xliff:g></string>
+    <string name="flight_phase_unknown">Status unbekannt</string>
+    <string name="flight_phase_landed">Gelandet</string>
+    <string name="flight_phase_on_time">Pünktlich</string>
+    <string name="flight_live_terminal_gate">Terminal <xliff:g id="terminal" example="3">%1$s</xliff:g> · Gate <xliff:g id="gate" example="B22">%2$s</xliff:g></string>
+    <string name="flight_live_arrival">Ankunft: <xliff:g id="time" example="17:05">%1$s</xliff:g></string>
+    <string name="flight_phase_delayed">Verspätet</string>
+    <string name="flight_live_aircraft">Flugzeug: <xliff:g id="aircraft" example="Boeing 777-300ER">%1$s</xliff:g></string>
+    <string name="flight_live_unavailable">Live-Status ist aktuell für diesen Flug nicht verfügbar.</string>
+    <string name="flight_live_delay">Verspätet um <xliff:g id="minutes" example="25">%1$d</xliff:g> min</string>
+    <string name="flight_live_offline">Offline — Live-Status nicht verfügbar. Boarding-Pass-Details werden angezeigt.</string>
+    <string name="flight_live_gate_only">Gate <xliff:g id="gate" example="B22">%1$s</xliff:g></string>
+    <string name="flight_live_altitude">Höhe: <xliff:g id="feet" example="36000">%1$d</xliff:g> ft</string>
+    <string name="pass_barcode_codabar">Codabar Barcode: <xliff:g id="value" example="A123456B">%1$s</xliff:g></string>
+    <string name="wallet_search_open">Pässe durchsuchen</string>
+    <string name="pass_barcode_ean8">EAN-8 Barcode: <xliff:g id="value" example="96385074">%1$s</xliff:g></string>
+    <string name="pass_barcode_code39">Code 39 Barcode: <xliff:g id="value" example="MEMBER42">%1$s</xliff:g></string>
+    <string name="pass_barcode_ean13">EAN-13 Barcode: <xliff:g id="value" example="4006381333931">%1$s</xliff:g></string>
+    <string name="wallet_search_close">Suche schließen</string>
+    <string name="pass_barcode_upca">UPC-A Barcode: <xliff:g id="value" example="036000291452">%1$s</xliff:g></string>
+    <string name="pass_unpin">Pass nicht mehr anheften</string>
+    <string name="pass_pin">Pass anheften</string>
+    <string name="scanner_torch_toggle">Taschenlampe anschalten</string>
+    <string name="pass_copy_field">Kopiere <xliff:g id="field" example="PNR">%1$s</xliff:g></string>
+    <string name="pass_barcode_itf">ITF Barcode: <xliff:g id="value" example="12345678">%1$s</xliff:g></string>
+    <string name="scanner_viewfinder_desc">Barcode-Scanner Sucher</string>
+    <string name="loyalty_color_option">Kartenfarbe <xliff:g id="name" example="ocean">%1$s</xliff:g></string>
 </resources>
