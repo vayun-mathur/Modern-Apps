@@ -150,7 +150,7 @@ These MA-C apps are part of the MA-OS project and cannot be used outside of MAOS
 This is an ordered list based on impact and will change as the project evolves.
 
 1. **Identifying, reporting, and diagnosing bugs** - Open an issue on this repo with as much detail as you can (steps to reproduce, device, Android version, logs). Help narrowing down the cause is just as valuable as the report itself.
-2. **Donate** - Support development through [GitHub Sponsors](https://github.com/sponsors/vayun-mathur) or [directly](https://donate.stripe.com/00wbJ37bP5Zw7iwcMZes000).
+2. **Donate** - Support development through [GitHub Sponsors](https://github.com/sponsors/vayun-mathur) or [Ko-fi](https://ko-fi.com/vayunmathur).
 3. **Translations** - Contribute to translations for these apps at https://git.maproj.org/translate
 4. **Contribute to OpenStreetMap** - Several apps (especially Maps) rely on OpenStreetMap data. You can help by:
    - Adding and updating points of interest (POIs) on [OpenStreetMap](https://www.openstreetmap.org).
