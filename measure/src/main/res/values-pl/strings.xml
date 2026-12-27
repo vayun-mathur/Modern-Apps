@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Miarka</string>
     <string name="tool_compass">Kompas</string>
     <string name="tool_level">Poziomica</string>
@@ -7,7 +7,7 @@
     <string name="compass_true_north">Północ geograficzna</string>
     <string name="compass_magnetic_north">Północ magnetyczna</string>
     <string name="compass_tilt_warning">Trzymaj telefon poziomo, aby uzyskać dokładny namiar</string>
-    <string name="compass_declination">Deklinacja: %1$s</string>
+    <string name="compass_declination">Deklinacja: <xliff:g id="angle" example="-3.4°">%1$s</xliff:g></string>
     <string name="compass_no_location">Brak lokalizacji — pokazywana jest tylko północ magnetyczna</string>
     <string name="compass_show_magnetic">Pokaż północ magnetyczną</string>
     <string name="compass_show_true_north">Pokaż północ geograficzną</string>
@@ -29,8 +29,8 @@
     <string name="ar_tracking_lost">Utracono skanowanie — skieruj aparat na teksturowaną powierzchnię, aby wznowić</string>
     <string name="ar_tracking_ready">Gotowe — dotknij ekranu, aby dodać punkty</string>
     <string name="ar_tracking_ready_no_surface">Gotowe — nie znaleziono jeszcze powierzchni</string>
-    <string name="ar_area">Powierzchnia: %1$s</string>
-    <string name="ar_perimeter">Obwód: %1$s</string>
+    <string name="ar_area">Powierzchnia: <xliff:g id="area" example="2.40 m²">%1$s</xliff:g></string>
+    <string name="ar_perimeter">Obwód: <xliff:g id="length" example="6.20 m">%1$s</xliff:g></string>
     <string name="ar_unavailable_title">Pomiar AR jest niedostępny</string>
     <string name="ar_unavailable_native">Pomiar AR wymaga wbudowanego silnika śledzenia ruchu, który nie jest dostępny na tym urządzeniu.</string>
     <string name="ar_unavailable_camera">Pomiary AR wymagają dostępu do aparatu.</string>
@@ -78,4 +78,8 @@
     <string name="save">Zapisz</string>
     <string name="saved">Zapisano</string>
     <string name="settings">Ustawienia</string>
+    <string name="ar_unavailable_timestamps">Nie można zsynchronizować aparatu i czujników ruchu na potrzeby AR.</string>
+    <string name="ar_scanning">Przesuwaj powoli na boki, aby zeskanować</string>
+    <string name="ar_unavailable_sensors">Do obsługi AR wymagane są czujniki ruchu.</string>
+    <string name="ar_searching">Skieruj aparat na powierzchnię</string>
 </resources>
