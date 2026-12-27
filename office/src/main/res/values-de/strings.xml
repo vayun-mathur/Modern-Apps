@@ -41,4 +41,17 @@
     <string name="empty_presentation">Leeres Präsentationsdokument</string>
     <string name="font_size_1">Schriftgröße</string>
     <string name="slide_number_1">Slide-Nummer (1-<xliff:g id="total" example="10">%1$s</xliff:g>)</string>
+    <string name="reject">Ablehnen</string>
+    <string name="enable">Aktivieren</string>
+    <string name="insert">Einfügen</string>
+    <string name="go_to">Gehe zu</string>
+    <string name="empty_drawing">Leere Zeichnung</string>
+    <string name="insert_table">Tabelle einfügen</string>
+    <string name="accept">Annehmen</string>
+    <string name="manage">Verwalten</string>
+    <string name="rename_sheet">Tabelle umbenennen</string>
+    <string name="new_doc">Neues Dokument</string>
+    <string name="footer">Fußzeile</string>
+    <string name="columns">Spalten</string>
+    <string name="export_as_text">Als Text exportieren</string>
 </resources>
