@@ -174,4 +174,6 @@
     <string name="today_no_metrics_message">Wechseln Sie auf \"Alle\", um jede Metrik zu sehen.</string>
     <string name="segments">Segmente</string>
     <string name="lap">Runde <xliff:g id="lap_index" example="1">%1$s</xliff:g></string>
+    <string name="log_body_metric">Eintragen <xliff:g id="metric" example="Weight">%1$s</xliff:g></string>
+    <string name="k_format"><xliff:g id="thousands" example="12">%1$s</xliff:g>t</string>
 </resources>
