@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <!-- App name shown in the launcher and library top bar. -->
+    <string name="app_name">Books</string>
+    <!-- Search bar hint on the bookshelf and in-book search screens. -->
+    <string name="search_hint">Search</string>
+
+    <!-- Bookshelf filter chips. -->
+    <string name="filter_all">All</string>
+    <string name="filter_reading">Reading</string>
+    <string name="filter_finished">Finished</string>
+    <string name="filter_books">Books</string>
+    <string name="filter_comics">Comics</string>
+
+    <!-- Bookshelf sort dropdown items. -->
+    <string name="sort_recent">Recent</string>
+    <string name="sort_title">Title</string>
+    <string name="sort_author">Author</string>
+    <string name="sort_progress">Progress</string>
+
+    <!-- Short format badges on library cards and book details. -->
+    <string name="format_epub">EPUB</string>
+    <string name="format_cbz">CBZ</string>
+
+    <!-- Bookshelf import action and empty states. -->
+    <string name="import_book">Import</string>
+    <string name="import_cta">Import EPUB or CBZ</string>
+    <string name="empty_library_title">Your bookshelf is empty</string>
+    <string name="empty_library_message">Import offline EPUB e-books or CBZ comics from your device.</string>
+    <string name="empty_filter_title">No matching books</string>
+    <string name="empty_filter_message">Try a different search or filter.</string>
+    <string name="author_unknown">Unknown author</string>
+    <string name="progress_percent"><xliff:g id="percent" example="42">%1$d</xliff:g>%% read</string>
+    <string name="status_finished">Finished</string>
+    <plurals name="chapter_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> chapter</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> chapters</item>
+    </plurals>
+    <plurals name="page_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> page</item>
+        <item quantity="other"><xliff:g id="count" example="24">%1$d</xliff:g> pages</item>
+    </plurals>
+
+    <!-- EPUB reader controls and chapter progress. -->
+    <string name="chapter_fallback">Chapter <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="chapter_progress">Ch <xliff:g id="current" example="3">%1$d</xliff:g>/<xliff:g id="total" example="12">%2$d</xliff:g> · <xliff:g id="percent" example="45">%3$d</xliff:g>%%</string>
+    <string name="empty_chapter_message">This chapter has no readable content.</string>
+    <string name="highlight_note_badge">Note: <xliff:g id="note" example="Famous opening line">%1$s</xliff:g></string>
+
+    <!-- EPUB appearance & typography dialog. -->
+    <string name="epub_settings_title">Reading appearance</string>
+    <string name="settings_theme_label">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_amoled">AMOLED</string>
+    <string name="settings_font_label">Font</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_mono">Mono</string>
+    <string name="settings_font_size">Font size: <xliff:g id="size" example="18">%1$d</xliff:g> sp</string>
+    <string name="settings_line_height">Line height: <xliff:g id="multiplier" example="1.5">%1$s</xliff:g>x</string>
+    <string name="settings_margins">Margins: <xliff:g id="margin" example="20">%1$d</xliff:g> dp</string>
+    <string name="settings_preview_sample">The quick brown fox jumps over the lazy dog.</string>
+    <string name="done">Done</string>
+
+    <!-- EPUB TOC, bookmarks, and highlights dialog. -->
+    <string name="toc_dialog_title">Contents &amp; notes</string>
+    <string name="tab_chapters">Chapters</string>
+    <string name="tab_bookmarks">Bookmarks</string>
+    <string name="tab_highlights">Highlights</string>
+    <string name="empty_bookmarks">No bookmarks saved yet.</string>
+    <string name="empty_highlights">Tap any paragraph while reading to highlight or add a note.</string>
+    <string name="bookmark_position">Chapter <xliff:g id="chapter" example="2">%1$d</xliff:g>, paragraph <xliff:g id="paragraph" example="5">%2$d</xliff:g></string>
+
+    <!-- EPUB highlight & note editor dialog. -->
+    <string name="highlight_dialog_title">Highlight &amp; note</string>
+    <string name="highlight_color_label">Color</string>
+    <string name="color_yellow">Yellow</string>
+    <string name="color_green">Green</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_orange">Orange</string>
+    <string name="highlight_note_label">Note (optional)</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- In-book EPUB full-text search screen. -->
+    <string name="search_prompt_title">Search this book</string>
+    <string name="search_prompt_message">Type a word or phrase to jump straight to matching passages.</string>
+    <string name="search_no_results_title">No matches found</string>
+    <plurals name="search_match_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> match</item>
+        <item quantity="other"><xliff:g id="count" example="8">%1$d</xliff:g> matches</item>
+    </plurals>
+
+    <!-- CBZ comic & manga reader and settings dialog. -->
+    <string name="page_progress">Page <xliff:g id="current" example="4">%1$d</xliff:g> / <xliff:g id="total" example="24">%2$d</xliff:g></string>
+    <string name="cbz_settings_title">Comic reading mode</string>
+    <string name="comic_mode_ltr">Left to right</string>
+    <string name="comic_mode_ltr_desc">Standard western comic pages</string>
+    <string name="comic_mode_rtl">Right to left (Manga)</string>
+    <string name="comic_mode_rtl_desc">Japanese manga page order</string>
+    <string name="comic_mode_webtoon">Vertical webtoon</string>
+    <string name="comic_mode_webtoon_desc">Continuous vertical strip scroll</string>
+    <string name="page_decode_error">Could not display this page.</string>
+
+    <!-- Book details and deletion dialogs. -->
+    <string name="book_details_title">Book details</string>
+    <string name="detail_author">Author</string>
+    <string name="detail_format">Format</string>
+    <string name="detail_progress">Progress</string>
+    <string name="detail_size">File size</string>
+    <string name="action_mark_finished">Mark as finished</string>
+    <string name="action_mark_unread">Mark as reading</string>
+    <string name="action_remove_book">Remove from library</string>
+    <string name="delete_book_title">Remove book?</string>
+    <string name="delete_book_message">Remove “<xliff:g id="title" example="Moby-Dick">%1$s</xliff:g>” and its local copy, bookmarks, and notes?</string>
+
+    <!-- Status messages and error banners. -->
+    <string name="status_book_imported">Book imported</string>
+    <string name="status_book_deleted">Book removed</string>
+    <string name="status_bookmark_added">Bookmark saved</string>
+    <string name="status_highlight_saved">Highlight saved</string>
+    <string name="error_import_failed">Could not import file</string>
+    <string name="error_book_open_failed">Could not open book</string>
+    <string name="error_invalid_intent_uri">Cannot open this file location</string>
+    <string name="error_file_picker_unavailable">No file picker available on this device</string>
+    <string name="action_back_to_library">Back to library</string>
+</resources>

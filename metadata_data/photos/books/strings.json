@@ -1,0 +1,355 @@
+{
+  "action_back_to_library": [
+    {"shot": "translate/18.png", "preview": "99e-epub-reader-error", "box": [422, 1275, 235, 53], "img_size": [1079, 2339]}
+  ],
+  "action_mark_finished": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [404, 660, 271, 53], "img_size": [1079, 1153]}
+  ],
+  "action_mark_unread": [
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [408, 660, 263, 53], "img_size": [1079, 1153]}
+  ],
+  "action_remove_book": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [374, 812, 331, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [374, 812, 331, 53], "img_size": [1079, 1153]}
+  ],
+  "app_name": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [715, 226, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "90-loading", "box": [43, 47, 160, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [715, 226, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [715, 226, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99e-epub-reader-error", "box": [148, 47, 160, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [43, 47, 160, 74], "img_size": [1079, 2339]}
+  ],
+  "author_unknown": [
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [253, 465, 241, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [745, 278, 271, 53], "img_size": [1079, 1153]}
+  ],
+  "book_details_title": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [63, 63, 346, 84], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [63, 63, 346, 84], "img_size": [1079, 1153]}
+  ],
+  "bookmark_position": [
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [74, 428, 314, 42], "img_size": [1079, 759]}
+  ],
+  "cancel": [
+    {"shot": "translate/7.png", "preview": "95-delete-book-dialog", "box": [681, 395, 113, 53], "img_size": [1079, 547]},
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [698, 1206, 113, 53], "img_size": [1079, 1358]}
+  ],
+  "cbz_settings_title": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [63, 63, 581, 84], "img_size": [1079, 967]}
+  ],
+  "chapter_count": [
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [253, 518, 131, 42], "img_size": [1079, 2339]}
+  ],
+  "chapter_fallback": [
+    {"shot": "translate/15.png", "preview": "99b-epub-search-single-hit", "box": [74, 321, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 1447, 193, 63], "img_size": [1079, 2339]}
+  ],
+  "chapter_progress": [
+    {"shot": "phone/2.png", "preview": "2-epub-reader", "box": [461, 2281, 157, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99d-epub-reader-empty-chapter", "box": [444, 2281, 192, 42], "img_size": [1079, 2339]}
+  ],
+  "color_blue": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [617, 479, 73, 53], "img_size": [1079, 1358]}
+  ],
+  "color_green": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [382, 479, 98, 53], "img_size": [1079, 1358]}
+  ],
+  "color_orange": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [137, 616, 118, 53], "img_size": [1079, 1358]}
+  ],
+  "color_pink": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [827, 479, 73, 53], "img_size": [1079, 1358]}
+  ],
+  "color_yellow": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [137, 479, 108, 53], "img_size": [1079, 1358]}
+  ],
+  "comic_mode_ltr": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 218, 234, 63], "img_size": [1079, 967]}
+  ],
+  "comic_mode_ltr_desc": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 286, 454, 42], "img_size": [1079, 967]}
+  ],
+  "comic_mode_rtl": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 397, 412, 63], "img_size": [1079, 967]}
+  ],
+  "comic_mode_rtl_desc": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 465, 418, 42], "img_size": [1079, 967]}
+  ],
+  "comic_mode_webtoon": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 576, 336, 63], "img_size": [1079, 967]}
+  ],
+  "comic_mode_webtoon_desc": [
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [215, 644, 456, 42], "img_size": [1079, 967]}
+  ],
+  "delete": [
+    {"shot": "translate/7.png", "preview": "95-delete-book-dialog", "box": [879, 395, 105, 53], "img_size": [1079, 547]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [911, 389, 63, 63], "img_size": [1079, 759]},
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [95, 1017, 105, 53], "img_size": [1079, 1358]}
+  ],
+  "delete_book_message": [
+    {"shot": "translate/7.png", "preview": "95-delete-book-dialog", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
+  ],
+  "delete_book_title": [
+    {"shot": "translate/7.png", "preview": "95-delete-book-dialog", "box": [63, 63, 412, 84], "img_size": [1079, 547]}
+  ],
+  "detail_author": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [63, 278, 112, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [63, 278, 112, 53], "img_size": [1079, 1153]}
+  ],
+  "detail_format": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [63, 357, 121, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [63, 357, 121, 53], "img_size": [1079, 1153]}
+  ],
+  "detail_progress": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [63, 436, 149, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [63, 436, 149, 53], "img_size": [1079, 1153]}
+  ],
+  "detail_size": [
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [63, 515, 136, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [63, 515, 136, 53], "img_size": [1079, 1153]}
+  ],
+  "done": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [898, 1754, 85, 53], "img_size": [1079, 1906]},
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [898, 1001, 85, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [898, 1001, 85, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/8.png", "preview": "96-epub-toc-dialog-chapters", "box": [898, 652, 85, 53], "img_size": [1079, 804]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [898, 607, 85, 53], "img_size": [1079, 759]},
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [898, 553, 85, 53], "img_size": [1079, 705]},
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [898, 606, 85, 53], "img_size": [1079, 758]},
+    {"shot": "translate/13.png", "preview": "98-cbz-settings-dialog", "box": [898, 815, 85, 53], "img_size": [1079, 967]}
+  ],
+  "empty_bookmarks": [
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [95, 368, 420, 53], "img_size": [1079, 705]}
+  ],
+  "empty_chapter_message": [
+    {"shot": "translate/17.png", "preview": "99d-epub-reader-empty-chapter", "box": [174, 1122, 732, 63], "img_size": [1079, 2339]}
+  ],
+  "empty_filter_message": [
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [295, 1359, 489, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99c-epub-search-no-results", "box": [295, 1275, 489, 53], "img_size": [1079, 2339]}
+  ],
+  "empty_filter_title": [
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [351, 1264, 377, 63], "img_size": [1079, 2339]}
+  ],
+  "empty_highlights": [
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [95, 368, 889, 106], "img_size": [1079, 758]}
+  ],
+  "empty_library_message": [
+    {"shot": "translate/2.png", "preview": "91-library-empty", "box": [84, 1248, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "empty_library_title": [
+    {"shot": "translate/2.png", "preview": "91-library-empty", "box": [305, 1153, 470, 63], "img_size": [1079, 2339]}
+  ],
+  "epub_settings_title": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 63, 569, 84], "img_size": [1079, 1906]}
+  ],
+  "error_book_open_failed": [
+    {"shot": "translate/18.png", "preview": "99e-epub-reader-error", "box": [340, 1143, 399, 63], "img_size": [1079, 2339]}
+  ],
+  "error_file_picker_unavailable": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 1336, 735, 63], "img_size": [1079, 2339]}
+  ],
+  "error_import_failed": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 1114, 408, 63], "img_size": [1079, 2339]}
+  ],
+  "error_invalid_intent_uri": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 1225, 583, 63], "img_size": [1079, 2339]}
+  ],
+  "filter_all": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [84, 226, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [84, 226, 44, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_books": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [715, 226, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [715, 226, 104, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [715, 226, 104, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_comics": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [924, 226, 125, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [924, 226, 125, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [924, 226, 125, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_finished": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [471, 226, 139, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [471, 226, 139, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [471, 226, 139, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_reading": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [233, 226, 133, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [233, 226, 133, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [233, 226, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "font_mono": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [476, 691, 93, 53], "img_size": [1079, 1906]}
+  ],
+  "font_sans": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [289, 691, 82, 53], "img_size": [1079, 1906]}
+  ],
+  "font_serif": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [105, 691, 79, 53], "img_size": [1079, 1906]}
+  ],
+  "format_cbz": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [922, 394, 57, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [132, 1010, 57, 42], "img_size": [1079, 2339]}
+  ],
+  "format_epub": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [391, 394, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [114, 400, 75, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [923, 357, 93, 53], "img_size": [1079, 1153]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [923, 357, 93, 53], "img_size": [1079, 1153]}
+  ],
+  "highlight_color_label": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [63, 357, 89, 53], "img_size": [1079, 1358]}
+  ],
+  "highlight_dialog_title": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [63, 63, 447, 84], "img_size": [1079, 1358]}
+  ],
+  "highlight_note_badge": [
+    {"shot": "phone/2.png", "preview": "2-epub-reader", "box": [85, 843, 367, 42], "img_size": [1079, 2339]}
+  ],
+  "highlight_note_label": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [105, 737, 225, 42], "img_size": [1079, 1358]}
+  ],
+  "import_book": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [874, 2197, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-library-empty", "box": [874, 2197, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [874, 2197, 110, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [874, 2197, 110, 53], "img_size": [1079, 2339]}
+  ],
+  "import_cta": [
+    {"shot": "translate/2.png", "preview": "91-library-empty", "box": [374, 1423, 332, 53], "img_size": [1079, 2339]}
+  ],
+  "page_count": [
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [253, 1128, 93, 42], "img_size": [1079, 2339]}
+  ],
+  "page_decode_error": [
+    {"shot": "translate/19.png", "preview": "99f-cbz-reader-decode-error", "box": [310, 1127, 460, 53], "img_size": [1079, 2339]}
+  ],
+  "page_progress": [
+    {"shot": "phone/5.png", "preview": "5-cbz-reader", "box": [469, 2281, 141, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/19.png", "preview": "99f-cbz-reader-decode-error", "box": [469, 2281, 141, 42], "img_size": [1079, 2339]}
+  ],
+  "progress_percent": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [68, 1200, 126, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [721, 518, 126, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-book-details-dialog", "box": [864, 436, 152, 53], "img_size": [1079, 1153]}
+  ],
+  "save": [
+    {"shot": "translate/12.png", "preview": "97-epub-highlight-dialog", "box": [900, 1206, 80, 53], "img_size": [1079, 1358]}
+  ],
+  "search_hint": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [722, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-epub-reader", "box": [722, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-epub-search", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-library-empty", "box": [180, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [722, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [43, 5, 636, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99-epub-search-empty-and-single", "box": [285, 53, 137, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99b-epub-search-single-hit", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "99c-epub-search-no-results", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/17.png", "preview": "99d-epub-reader-empty-chapter", "box": [722, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/18.png", "preview": "99e-epub-reader-error", "box": [722, 53, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "search_match_count": [
+    {"shot": "phone/4.png", "preview": "4-epub-search", "box": [42, 210, 172, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99b-epub-search-single-hit", "box": [42, 210, 133, 53], "img_size": [1079, 2339]}
+  ],
+  "search_no_results_title": [
+    {"shot": "translate/16.png", "preview": "99c-epub-search-no-results", "box": [362, 1180, 356, 63], "img_size": [1079, 2339]}
+  ],
+  "search_prompt_message": [
+    {"shot": "translate/14.png", "preview": "99-epub-search-empty-and-single", "box": [84, 1327, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "search_prompt_title": [
+    {"shot": "translate/14.png", "preview": "99-epub-search-empty-and-single", "box": [378, 1232, 324, 63], "img_size": [1079, 2339]}
+  ],
+  "settings_font_label": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 569, 74, 53], "img_size": [1079, 1906]}
+  ],
+  "settings_font_size": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 812, 262, 53], "img_size": [1079, 1906]}
+  ],
+  "settings_line_height": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 1028, 272, 53], "img_size": [1079, 1906]}
+  ],
+  "settings_margins": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 1244, 246, 53], "img_size": [1079, 1906]}
+  ],
+  "settings_preview_sample": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [89, 1486, 901, 142], "img_size": [1079, 1906]}
+  ],
+  "settings_theme_label": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [63, 189, 114, 53], "img_size": [1079, 1906]}
+  ],
+  "sort_author": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 448, 133, 63], "img_size": [1079, 2339]}
+  ],
+  "sort_progress": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 559, 179, 63], "img_size": [1079, 2339]}
+  ],
+  "sort_recent": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 226, 137, 63], "img_size": [1079, 2339]}
+  ],
+  "sort_title": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 337, 88, 63], "img_size": [1079, 2339]}
+  ],
+  "status_book_deleted": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 781, 283, 63], "img_size": [1079, 2339]}
+  ],
+  "status_book_imported": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 670, 292, 63], "img_size": [1079, 2339]}
+  ],
+  "status_bookmark_added": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 892, 329, 63], "img_size": [1079, 2339]}
+  ],
+  "status_finished": [
+    {"shot": "phone/1.png", "preview": "1-library", "box": [471, 226, 139, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-library-list-sort", "box": [471, 226, 139, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-library-no-match", "box": [471, 226, 139, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "94b-book-details-dialog-finished", "box": [875, 436, 141, 53], "img_size": [1079, 1153]}
+  ],
+  "status_highlight_saved": [
+    {"shot": "translate/20.png", "preview": "99g-status-messages", "box": [74, 1003, 308, 63], "img_size": [1079, 2339]}
+  ],
+  "tab_bookmarks": [
+    {"shot": "translate/8.png", "preview": "96-epub-toc-dialog-chapters", "box": [445, 225, 187, 53], "img_size": [1079, 804]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [445, 225, 187, 53], "img_size": [1079, 759]},
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [445, 225, 187, 53], "img_size": [1079, 705]},
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [445, 225, 187, 53], "img_size": [1079, 758]}
+  ],
+  "tab_chapters": [
+    {"shot": "translate/8.png", "preview": "96-epub-toc-dialog-chapters", "box": [147, 225, 149, 53], "img_size": [1079, 804]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [147, 225, 149, 53], "img_size": [1079, 759]},
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [147, 225, 149, 53], "img_size": [1079, 705]},
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [147, 225, 149, 53], "img_size": [1079, 758]}
+  ],
+  "tab_highlights": [
+    {"shot": "translate/8.png", "preview": "96-epub-toc-dialog-chapters", "box": [772, 225, 168, 53], "img_size": [1079, 804]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [772, 225, 168, 53], "img_size": [1079, 759]},
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [772, 225, 168, 53], "img_size": [1079, 705]},
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [772, 225, 168, 53], "img_size": [1079, 758]}
+  ],
+  "theme_amoled": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [105, 448, 146, 53], "img_size": [1079, 1906]}
+  ],
+  "theme_dark": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [719, 311, 77, 53], "img_size": [1079, 1906]}
+  ],
+  "theme_light": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [334, 311, 83, 53], "img_size": [1079, 1906]}
+  ],
+  "theme_sepia": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [522, 311, 92, 53], "img_size": [1079, 1906]}
+  ],
+  "theme_system": [
+    {"shot": "phone/3.png", "preview": "3-epub-settings-dialog", "box": [105, 311, 124, 53], "img_size": [1079, 1906]}
+  ],
+  "toc_dialog_title": [
+    {"shot": "translate/8.png", "preview": "96-epub-toc-dialog-chapters", "box": [63, 63, 484, 84], "img_size": [1079, 804]},
+    {"shot": "translate/9.png", "preview": "96b-epub-toc-dialog-bookmarks", "box": [63, 63, 484, 84], "img_size": [1079, 759]},
+    {"shot": "translate/10.png", "preview": "96c-epub-toc-dialog-bookmarks-empty", "box": [63, 63, 484, 84], "img_size": [1079, 705]},
+    {"shot": "translate/11.png", "preview": "96d-epub-toc-dialog-highlights-empty", "box": [63, 63, 484, 84], "img_size": [1079, 758]}
+  ]
+}
