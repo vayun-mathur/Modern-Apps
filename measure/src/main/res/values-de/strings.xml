@@ -93,4 +93,8 @@
     <string name="ar_tracking_lost">Nachverfolgung verloren — auf texturierte Oberfläche richten</string>
     <string name="settings_fractional_inches_summary">Zeige 3/16\" statt 0.19\"</string>
     <string name="settings_tracking_diagnostics_summary">Bildeigenschaften-Zählungen, IMU-Rate und Takt-Versatz</string>
+    <string name="level_state_level">Ebene</string>
+    <string name="compass_dial_held_description">Kompass-Nadel zeigt nach <xliff:g id="heading" example="45° NE">%1$s</xliff:g>, Richtung markiert nach <xliff:g id="held_bearing" example="90° E">%2$s</xliff:g></string>
+    <string name="compass_dial_description">Kompass-Nadel zeigt nach <xliff:g id="heading" example="45° NE">%1$s</xliff:g></string>
+    <string name="ruler_scale_description">Bildschirm-Lineal, zum Messen vertikal ziehen</string>
 </resources>
