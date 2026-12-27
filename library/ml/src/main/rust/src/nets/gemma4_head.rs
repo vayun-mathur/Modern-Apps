@@ -199,12 +199,28 @@ fn build_plan_fp16(weights: &dyn WeightSource, greedy: bool) -> Result<Plan, Str
 /// What the standalone head hands back.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HeadOut {
-    /// The 16 logit splits.
+    /// The logit splits (one per chunk).
     Logits,
     /// The device argmax id as `[lo, hi]`.
     Greedy,
     /// The 64 largest logits as `[value, lo, hi] x 64` (see `Builder::top_k`).
     TopK,
+}
+
+/// Quantisation of a standalone Gemma logits head file (`I8` per-channel or `I4` block-32).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HeadQuant {
+    I8,
+    I4,
+}
+
+/// Detect whether a standalone head table stores `I4` (rank-2 per-block scale) or `I8` (rank-1).
+pub fn detect_head_quant(offsets: &crate::weights::Offsets) -> HeadQuant {
+    if offsets.tensor(1).is_ok_and(|t| t.rank == 2) {
+        HeadQuant::I4
+    } else {
+        HeadQuant::I8
+    }
 }
 
 /// The standalone head pass over the head file (`graph::GEMMA4_HEAD`).
@@ -214,12 +230,26 @@ pub enum HeadOut {
 /// needed — `finish` sees every tensor read). `Greedy` and `TopK` reduce the
 /// splits on the device, so a step reads back 2 or 192 values instead of 512 KB.
 pub fn build_plan_standalone(weights: &dyn WeightSource, out: HeadOut) -> Result<Plan, String> {
+    build_plan_standalone_with(weights, &super::gemma4::GemmaConfig::e2b(), HeadQuant::I8, out)
+}
+
+/// Parameterized standalone GPU logits head (`graph::GEMMA4_HEAD` or `graph::GEMMA_MINI_HEAD`).
+pub fn build_plan_standalone_with(
+    weights: &dyn WeightSource,
+    cfg: &super::gemma4::GemmaConfig,
+    quant: HeadQuant,
+    out: HeadOut,
+) -> Result<Plan, String> {
     let mut builder = Builder::new(weights);
     let b = &mut builder;
-    let x = b.input(Shape::new(D_MODEL, 1, 1));
-    let mut outs = Vec::with_capacity(HEAD_CHUNKS);
-    for s in 0..HEAD_CHUNKS {
-        outs.push(point8(b, s * 3, x, CLASSES_PER_CHUNK));
+    let x = b.input(Shape::new(cfg.d_model, 1, 1));
+    let mut outs = Vec::with_capacity(cfg.head_chunks);
+    for s in 0..cfg.head_chunks {
+        let split = match quant {
+            HeadQuant::I8 => point8(b, s * 3, x, cfg.classes_per_chunk),
+            HeadQuant::I4 => b.conv_int4(x, s * 3, cfg.classes_per_chunk, Act::None),
+        };
+        outs.push(split);
     }
     match out {
         HeadOut::Logits => builder.finish(&outs),

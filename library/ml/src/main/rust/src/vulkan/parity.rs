@@ -480,3 +480,4 @@ include!("parity_part8.rs");
 include!("parity_part11.rs");
 include!("parity_part12.rs");
 include!("parity_part13.rs");
+include!("parity_gemma_mini.rs");

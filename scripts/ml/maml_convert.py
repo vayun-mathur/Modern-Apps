@@ -257,6 +257,11 @@ GRAPHS = {
     # for `:rewind` on-device voice activity detection. Host-CPU net (`nets::silero_vad`),
     # next free id after ERes2Net's 31, with 7..10 and 15 staying retired.
     "silero_vad_v5": 32,
+    # Parameterized Gemma Mini (distilled ~512M / Gemma 3 / PLE-free variants).
+    # Next free ids after Silero VAD's 32, with 7..10 and 15 staying retired.
+    "gemma_mini_text": 33,
+    "gemma_mini_embed": 34,
+    "gemma_mini_head": 35,
 }
 
 # Graphs read from a GGUF file rather than safetensors/ONNX/TFLite. The Q2_K port reads

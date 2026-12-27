@@ -460,10 +460,17 @@ include!("gemma4_part7.rs");
 include!("gemma4_part8.rs");
 include!("gemma4_part9.rs");
 include!("gemma4_part10.rs");
+include!("gemma4_config.rs");
+include!("gemma4_config_io.rs");
+include!("gemma4_param.rs");
+include!("gemma4_param_layers.rs");
 
 #[cfg(test)]
 #[path = "gemma4_build_tests.rs"]
 mod gemma4_build_tests;
+#[cfg(test)]
+#[path = "gemma4_config_tests.rs"]
+mod gemma4_config_tests;
 #[cfg(test)]
 #[path = "gemma4_gather_host_tests.rs"]
 mod gemma4_gather_host_tests;

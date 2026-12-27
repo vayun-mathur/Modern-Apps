@@ -9,8 +9,11 @@ import com.vayunmathur.library.ml.Gemma4Handle
 import com.vayunmathur.library.ml.Gemma4VisionHandle
 import com.vayunmathur.library.ml.Sampling
 import com.vayunmathur.library.ml.shortFiles
+import com.vayunmathur.openassistant.domain.ASSISTANT_TOOL_SPECS
 import com.vayunmathur.openassistant.domain.ChatGenerator
 import com.vayunmathur.openassistant.domain.ParsedToolCall
+import com.vayunmathur.openassistant.domain.ToolPromptFormat
+import com.vayunmathur.openassistant.domain.ToolPromptFormatter
 import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.prefixHeader
 import com.vayunmathur.openassistant.domain.ToolLoopOutcome
@@ -55,6 +58,7 @@ data class ChatRequest(
     val imagePaths: List<String> = emptyList(),
     val audioPath: String? = null,
     val conversationId: Long? = null,
+    val toolPromptFormat: ToolPromptFormat = ToolPromptFormat.LEGACY_GEMMA4,
 )
 
 /** Contract for chat result. */
@@ -259,7 +263,18 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
         // on every other outcome. Discarding here too keeps a card stashed outside
         // a finishing turn (e.g. by a confirmed tool whose follow-up turn then
         // cannot run) from being attached to an unrelated later reply.
-        val declarations = tools.declarations
+        val (effectiveSystem, declarations) = when (request.toolPromptFormat) {
+            ToolPromptFormat.LEGACY_GEMMA4 -> request.system to tools.declarations
+            ToolPromptFormat.COMPACT, ToolPromptFormat.COMPACT_ROUTED -> {
+                val formatted = ToolPromptFormatter.buildHeader(
+                    system = request.system,
+                    specs = ASSISTANT_TOOL_SPECS,
+                    format = request.toolPromptFormat,
+                    query = request.userText,
+                )
+                (request.system + formatted.declaredTools) to emptyList()
+            }
+        }
         // Setup under the lock, on the engine thread: loading the model,
         // encoding kept photos with the vision tower and measuring the
         // prompt all touch handles that are not thread-safe.
@@ -277,10 +292,10 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             }
             val (current, history) = turns
             val conversation = onEngineThread(null) {
-                seedPrefix(model, request.system, declarations)
+                seedPrefix(model, effectiveSystem, declarations)
                 val ceiling = Gemma4Handle.promptCeiling(CHAT_REPLY_LIMIT)
                 fitConversation(history, current, { it.role == Gemma4Handle.Role.USER }) {
-                    model.positionsFor(it, request.system, declarations, CHAT_REPLY_LIMIT) <= ceiling
+                    model.positionsFor(it, effectiveSystem, declarations, CHAT_REPLY_LIMIT) <= ceiling
                 }
             } ?: run {
                 tools.consumePendingRenderUi()
@@ -301,7 +316,7 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             mutex.withLock {
                 onEngineThread(null) {
                     model.generate(
-                        conversation, request.system, declarations, CHAT_REPLY_LIMIT, continuation, sampling,
+                        conversation, effectiveSystem, declarations, CHAT_REPLY_LIMIT, continuation, sampling,
                     ) { raw ->
                         // First raw token of the turn: the prefill paid for
                         // above plus one decode step produced it.

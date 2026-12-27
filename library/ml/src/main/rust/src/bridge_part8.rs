@@ -37,12 +37,14 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_clas
                         handle.context
                     ));
                 }
-                let at = handle.net.at(gemma4::Mode::DecodeStep.at(handle.context))?;
+                let key = handle.pass(gemma4::Mode::DecodeStep, handle.context);
+                let cfg = handle.cfg;
+                let at = handle.net.at(key)?;
                 at.import_pinned_prefix(
-                    gemma4::CACHE_TENSORS,
+                    cfg.cache_tensors(),
                     positions,
                     &bytes,
-                    |i| !gemma4::is_full_attention(i / 2),
+                    |i| !cfg.is_full_attention(i / 2),
                 )?;
                 handle.position = positions;
                 handle.high_water = positions;
@@ -133,7 +135,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JCl
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
     match u32::try_from(position) {
         Ok(position) if position <= handle.position => {
-            if !gemma4::can_seek_ring(position, handle.high_water) {
+            if !handle.cfg.can_seek_ring(position, handle.high_water) {
                 log(&format!(
                     "gemma4 cannot seek to {position} from high_water {}: sliding ring evicted",
                     handle.high_water
@@ -146,7 +148,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JCl
         }
         // Inside what was pushed but not yet run: keep that much of it.
         Ok(position) if position <= handle.fed() => {
-            if !gemma4::can_seek_ring(handle.position, handle.high_water) {
+            if !handle.cfg.can_seek_ring(handle.position, handle.high_water) {
                 return -1;
             }
             handle.pending.truncate((position - handle.position) as usize);
@@ -269,7 +271,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4 -> jint; (_class:
             // Soft tokens follow whatever was pushed before them, so that goes in first.
             handle.flush()?;
             handle.prefill_soft(&values)?;
-            Ok((values.len() / gemma4::D_MODEL as usize) as jint)
+            Ok((values.len() / handle.cfg.d_model as usize) as jint)
         });
         Ok(match fed {
             Ok(count) => count,

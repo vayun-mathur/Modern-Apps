@@ -36,40 +36,45 @@ fn gemma4_gather_plan(embed: &Streamed) -> Option<Reshaped<u32>> {
     .ok()
 }
 
-/// The head over the standalone head file (`graph::GEMMA4_HEAD`, the 48
-/// int8 triples, ~385 MB): one upload, one recording per `HeadOut` (greedy id,
-/// the 16 logit splits, the device top 64). `None` when the file does not match.
-fn gemma4_head_file_plan(head: &Streamed) -> Option<Reshaped<crate::nets::gemma4_head::HeadOut>> {
+fn gemma4_head_file_plan(
+    head: &Streamed,
+    cfg: &gemma4::GemmaConfig,
+    quant: crate::nets::gemma4_head::HeadQuant,
+) -> Option<Reshaped<GemmaHeadKey>> {
     let offsets = head.offsets();
-    if offsets.len() != crate::nets::gemma4_head::HEAD_FILE_TENSORS {
+    if offsets.len() != cfg.head_chunks * 3 {
         return None;
     }
-    Reshaped::streamed(
-        context::shared().ok()?,
-        offsets,
-        head,
-        crate::nets::gemma4_head::HeadOut::Greedy,
-        |offsets, out| crate::nets::gemma4_head::build_plan_standalone(offsets, out),
-    )
+    let key = GemmaHeadKey { cfg: *cfg, quant, out: crate::nets::gemma4_head::HeadOut::Greedy };
+    Reshaped::streamed(context::shared().ok()?, offsets, head, key, |offsets, k| {
+        crate::nets::gemma4_head::build_plan_standalone_with(offsets, &k.cfg, k.quant, k.out)
+    })
     .ok()
 }
-/// Positions one prefill submit covers. Every chunk attends the whole cache, so the split only
-/// trades GEMM width against the `8 x CHUNK x context` score maps (4 MB each at 256 x 1024).
+
 const CHUNK: u32 = 256;
 
-/// Grow the arena to the widest prefill chunk that fits `max_storage_range`, then record the
-/// decode step so subsequent prompts never grow an already-populated KV cache arena.
 fn warm_gemma4(
-    net: &mut Reshaped<gemma4::Pass>,
+    net: &mut Reshaped<GemmaPass>,
+    cfg: &gemma4::GemmaConfig,
     context: u32,
     max_storage_range: u64,
 ) -> Result<(), String> {
-    let width = gemma4::prefill_chunk_for(context, max_storage_range);
-    net.at(gemma4::Mode::Prefill { tokens: width }.at(context))?;
-    net.at(gemma4::Mode::PrefillFresh { tokens: width }.at(context))?;
-    net.at(gemma4::Mode::Tail.at(context))?;
-    net.at(gemma4::Mode::DecodeStep.at(context))?;
+    let width = cfg.prefill_chunk_for(context, max_storage_range);
+    let key = |mode: gemma4::Mode| GemmaPass { cfg: *cfg, pass: mode.at(context) };
+    net.at(key(gemma4::Mode::Prefill { tokens: width }))?;
+    net.at(key(gemma4::Mode::PrefillFresh { tokens: width }))?;
+    net.at(key(gemma4::Mode::Tail))?;
+    net.at(key(gemma4::Mode::DecodeStep))?;
     Ok(())
+}
+
+fn peek_graph_id(file: &File, offset: u64) -> Result<u32, String> {
+    use std::os::unix::fs::FileExt;
+    let mut header = [0u8; 12];
+    file.read_exact_at(&mut header, offset)
+        .map_err(|e| format!("cannot read .maml header: {e}"))?;
+    Ok(u32::from_le_bytes([header[8], header[9], header[10], header[11]]))
 }
 
 /// The most likely token from finite logits, rejecting empty or all-non-finite rows instead of
@@ -246,84 +251,89 @@ fn build_gemma4<'l>(
     tokenizer: &JByteArray<'l>,
     budget: u64,
 ) -> Result<Gemma4Handle, String> {
-    let weights = Streamed::open(text, text_at, text_len, graph::GEMMA4_TEXT)?;
-    let mut embed = Streamed::open(embed, embed_at, embed_len, graph::GEMMA4_EMBED)?;
+    let is_mini = peek_graph_id(&text, text_at).ok() == Some(graph::GEMMA_MINI_TEXT);
+    let (text_g, embed_g, head_g) = if is_mini {
+        (graph::GEMMA_MINI_TEXT, graph::GEMMA_MINI_EMBED, graph::GEMMA_MINI_HEAD)
+    } else {
+        (graph::GEMMA4_TEXT, graph::GEMMA4_EMBED, graph::GEMMA4_HEAD)
+    };
+    let weights = Streamed::open(text, text_at, text_len, text_g)?;
+    let mut embed = Streamed::open(embed, embed_at, embed_len, embed_g)?;
     if !embed.map() {
         log("gemma4 reads embedding rows with pread: the embed file did not map");
     }
-    // The optional head file: opened (header-checked against GEMMA4_HEAD)
-    // only when the caller passed a live descriptor. `None` keeps the old
-    // two-file behavior exactly — host head, no third upload.
     let head_file: Option<Streamed> = match head {
-        Some(file) => Some(Streamed::open(file, head_at, head_len, graph::GEMMA4_HEAD)?),
+        Some(file) => Some(Streamed::open(file, head_at, head_len, head_g)?),
         None => None,
     };
-    // A slim embed file (`embed::SLIM_TENSORS`) has neither the combine weights nor the head
-    // table, so it needs the text file's combine and the head file. Refused here rather than
-    // at the first token, and never served by the ~2 s/token host head.
-    let fused = weights.len() == gemma4::TENSORS_WITH_COMBINE;
-    if !fused && !gemma4::embed::carries_combine(&embed.reader()) {
-        return Err("neither the text file nor the embed file carries the per-layer combine".into());
-    }
-    let host_head = gemma4::embed::carries_head_table(embed.len());
-    if head_file.is_none() && !host_head {
-        return Err("the head file is missing and the embed file carries no head table".into());
-    }
     let tokenizer = env
         .convert_byte_array(tokenizer)
         .map_err(|e| format!("cannot read the tokenizer table: {e}"))?;
-    // Parsed once here to refuse a bad table at construction rather than at the first turn, when
-    // the UI has already committed to having a working assistant.
     let parsed = Table::parse_with(&tokenizer, GEMMA)?;
-    if parsed.len() != gemma4::VOCAB as usize {
-        return Err(format!("a tokenizer of {} pieces, not {}", parsed.len(), gemma4::VOCAB));
+    let head_quant = head_file
+        .as_ref()
+        .map(|h| crate::nets::gemma4_head::detect_head_quant(&h.offsets()))
+        .unwrap_or(crate::nets::gemma4_head::HeadQuant::I8);
+    let cfg = if is_mini {
+        let chunks = head_file.as_ref().map(|h| h.len() / 3).unwrap_or(4).max(1);
+        gemma4::GemmaConfig::infer_from_offsets(&weights.offsets(), parsed.len() as u32, chunks)?
+    } else {
+        gemma4::GemmaConfig::e2b()
+    };
+    let fused = cfg.ple_dim > 0 && weights.len() == cfg.tensors_with_combine();
+    if cfg.ple_dim > 0 && !fused && !gemma4::embed::carries_combine(&embed.reader()) {
+        return Err("neither the text file nor the embed file carries the per-layer combine".into());
+    }
+    let host_head = !is_mini && gemma4::embed::carries_head_table(embed.len());
+    if head_file.is_none() && !host_head {
+        return Err("the head file is missing and the embed file carries no head table".into());
+    }
+    if parsed.len() != cfg.vocab as usize {
+        return Err(format!("a tokenizer of {} pieces, not {}", parsed.len(), cfg.vocab));
     }
     if !parsed.has_byte_fallback() {
         return Err("a tokenizer without byte fallback, which cannot spell every reply".into());
     }
     let reader = weights.reader();
-    let local = reader.fp16(gemma4::ROTARY_LOCAL, &[gemma4::MAX_CONTEXT, gemma4::HEAD_DIM])?;
-    let global =
-        reader.fp16(gemma4::ROTARY_GLOBAL, &[gemma4::MAX_CONTEXT, gemma4::GLOBAL_HEAD_DIM])?;
+    let local = reader.fp16(gemma4::ROTARY_LOCAL, &[cfg.max_context, cfg.head_dim])?;
+    let global = reader.fp16(gemma4::ROTARY_GLOBAL, &[cfg.max_context, cfg.global_head_dim])?;
     drop(reader);
     let ctx = context::shared()?;
     let max_storage_range = ctx.limits.max_storage_buffer_range;
-    let cache = gemma4::tier_for_limits(budget, max_storage_range);
+    let cache = cfg.tier_for_limits(budget, max_storage_range);
     log(&format!(
         "gemma4 cache {cache} positions, {} MB, from a {} MB budget (maxStorageBufferRange {} MB)",
-        gemma4::cache_bytes(cache) / 1_000_000,
+        cfg.cache_bytes(cache) / 1_000_000,
         budget / 1_000_000,
         max_storage_range / (1024 * 1024),
     ));
+    let start_ctx = gemma4::CONTEXT_TIERS[0].min(cfg.max_context);
     let mut net = Reshaped::streamed(
         std::sync::Arc::clone(&ctx),
         weights.offsets(),
         &weights,
-        gemma4::Mode::DecodeStep.at(gemma4::CONTEXT_TIERS[0]),
+        GemmaPass { cfg, pass: gemma4::Mode::DecodeStep.at(start_ctx) },
         gemma4_plan,
     )?;
-    warm_gemma4(&mut net, gemma4::CONTEXT_TIERS[0], max_storage_range)?;
-    // Never `Reshaped::streamed` over EMBED: it uploads the whole 3.6 GB file, which on top of
-    // TEXT OOM-kills a Pixel 8. The gather net is windowed to the tensors it reads.
-    let mut head = head_file.as_ref().and_then(gemma4_head_file_plan);
+    warm_gemma4(&mut net, &cfg, start_ctx, max_storage_range)?;
+    let mut head = head_file.as_ref().and_then(|h| gemma4_head_file_plan(h, &cfg, head_quant));
     if head.is_none() && !host_head {
         return Err("the head file did not build and the embed file carries no head table".into());
     }
     if let Some(head) = head.as_mut() {
-        // Each mode's first recording costs ~70 ms on a Pixel 8; a sampled first token would pay
-        // it. Logits first: it has the largest readback, so the staging grows once.
         use crate::nets::gemma4_head::HeadOut;
         for out in [HeadOut::Logits, HeadOut::TopK, HeadOut::Greedy] {
-            head.at(out)?;
+            head.at(GemmaHeadKey { cfg, quant: head_quant, out })?;
         }
     }
-    // A text file that carries the combine needs no gather net.
-    let mut gather_net = if fused { None } else { gemma4_gather_plan(&embed) };
+    let mut gather_net = if cfg.ple_dim == 0 || fused { None } else { gemma4_gather_plan(&embed) };
     if let Some(gather) = gather_net.as_mut() {
         gather.at(CHUNK)?;
         gather.at(1)?;
     }
     Ok(Gemma4Handle {
+        cfg,
+        head_quant,
         net,
         head,
         gather_net,
@@ -335,11 +345,7 @@ fn build_gemma4<'l>(
         global,
         ceiling: cache,
         max_storage_range,
-        // Start at the smallest tier whatever the device affords. A conversation that stays
-        // short never pays for a cache it does not use, and 19 MB against 108 MB is the
-        // difference between the assistant being a background cost and being the reason
-        // something else was killed.
-        context: gemma4::CONTEXT_TIERS[0],
+        context: start_ctx,
         position: 0,
         high_water: 0,
         pending: Vec::new(),

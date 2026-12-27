@@ -243,6 +243,12 @@ pub mod graph {
     pub const ERES2NET: u32 = 31;
     /// Silero VAD v5 (16 kHz branch, 512-sample frame + LSTM state). See [`crate::nets::silero_vad`].
     pub const SILERO_VAD_V5: u32 = 32;
+    /// Parameterized Gemma Mini text decoder (`GemmaConfig`, PLE-optional). See [`crate::nets::gemma4`].
+    pub const GEMMA_MINI_TEXT: u32 = 33;
+    /// Parameterized Gemma Mini host embedding table (`[vocab, d_model]` I4 triple).
+    pub const GEMMA_MINI_EMBED: u32 = 34;
+    /// Parameterized Gemma Mini standalone GPU logits head (`head_chunks` I8 or I4 triples).
+    pub const GEMMA_MINI_HEAD: u32 = 35;
 }
 
 /// One tensor's entry in the table: where it is and what shape it is.

@@ -324,15 +324,21 @@ impl<'a> Builder<'a> {
         heads: u32,
         kv_heads: u32,
     ) -> Id {
-        let (out, _) = self.score_map(q, k, heads, kv_heads);
-        self.nodes.push(Node::AttnScores {
-            q,
-            k,
-            out,
-            heads,
-            kv_heads,
-            scale: 1.0,
-        });
+        self.attn_scores_grouped_scaled(q, k, heads, kv_heads, false)
+    }
+
+    /// Grouped attention scores with optional `1 / sqrt(head_dim)` scaling.
+    pub fn attn_scores_grouped_scaled(
+        &mut self,
+        q: Id,
+        k: Id,
+        heads: u32,
+        kv_heads: u32,
+        derive_scale: bool,
+    ) -> Id {
+        let (out, derived) = self.score_map(q, k, heads, kv_heads);
+        let scale = if derive_scale { derived } else { 1.0 };
+        self.nodes.push(Node::AttnScores { q, k, out, heads, kv_heads, scale });
         out
     }
 
@@ -421,7 +427,25 @@ impl<'a> Builder<'a> {
         kv_heads: u32,
         ring: bool,
     ) -> Id {
-        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: false, sliding: if ring { 2 } else { 0 } })
+        self.attn_scores_cached_scaled_ring(q, cache, heads, kv_heads, ring, false)
+    }
+
+    /// Cached ring/linear grouped attention scores with optional `1 / sqrt(head_dim)` scaling.
+    pub fn attn_scores_cached_scaled_ring(
+        &mut self,
+        q: Id,
+        cache: Id,
+        heads: u32,
+        kv_heads: u32,
+        ring: bool,
+        derive_scale: bool,
+    ) -> Id {
+        let sliding = if ring { 2 } else { 0 };
+        self.attn_scores_cached_at(
+            q,
+            cache,
+            CachedScores { heads, kv_heads, dynamic: true, derive_scale, sliding },
+        )
     }
 
     fn attn_scores_cached_at(&mut self, q: Id, cache: Id, scores: CachedScores) -> Id {

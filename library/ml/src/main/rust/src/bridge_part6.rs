@@ -26,26 +26,40 @@ impl Gemma4Handle {
         }
     }
 
-    /// One token's embedding and per-layer inputs. The 36 int4 rows gather on the host
-    /// (`int4_row` is mmap-cheap); the combine runs on `gather_net` when it built, else on host.
+    fn pass(&self, mode: gemma4::Mode, context: u32) -> GemmaPass {
+        GemmaPass { cfg: self.cfg, pass: mode.at(context) }
+    }
+
+    fn head_key(&self, out: crate::nets::gemma4_head::HeadOut) -> GemmaHeadKey {
+        GemmaHeadKey { cfg: self.cfg, quant: self.head_quant, out }
+    }
+
+    /// One token's embedding (and per-layer inputs when `cfg.ple_dim > 0`).
     fn gather(&mut self, token: u32) -> Result<(Vec<f32>, Vec<f32>), String> {
-        // Host rows (both paths need them — see `gemma4_gather` module docs
-        // for why the row lookups did not move).
         let reader = self.embed.reader();
-        if token >= gemma4::VOCAB {
-            return Err(format!("token {token} is past the {}-entry vocabulary", gemma4::VOCAB));
+        if self.cfg.ple_dim == 0 {
+            let hidden = gemma4::gather_token_row(&reader, &self.cfg, token)?;
+            return Ok((hidden, Vec::new()));
+        }
+        if token >= self.cfg.vocab {
+            return Err(format!("token {token} is past the {}-entry vocabulary", self.cfg.vocab));
         }
         let hidden = reader.int4_row(
             gemma4::embed::TOKENS,
             gemma4::embed::TOKENS + 1,
-            &[gemma4::VOCAB, gemma4::D_MODEL],
+            &[self.cfg.vocab, self.cfg.d_model],
             token,
         )?;
         let per_layer_row = if gemma4::embed::PLACEHOLDERS.contains(&token) { 0 } else { token };
-        let mut embedded = Vec::with_capacity((gemma4::PER_LAYER as usize) * gemma4::LAYERS);
-        for i in 0..gemma4::LAYERS {
+        let mut embedded = Vec::with_capacity((self.cfg.ple_dim as usize) * self.cfg.layers);
+        for i in 0..self.cfg.layers {
             let at = gemma4::embed::table(i);
-            embedded.extend(reader.int4_row(at, at + 1, &[gemma4::VOCAB, gemma4::PER_LAYER], per_layer_row)?);
+            embedded.extend(reader.int4_row(
+                at,
+                at + 1,
+                &[self.cfg.vocab, self.cfg.ple_dim],
+                per_layer_row,
+            )?);
         }
         drop(reader);
         if self.fused() {
@@ -57,7 +71,7 @@ impl Gemma4Handle {
 
     /// Whether the text plans combine the raw per-layer rows themselves (`combines_in_plan`).
     fn fused(&self) -> bool {
-        self.weights.len() == gemma4::TENSORS_WITH_COMBINE
+        self.cfg.ple_dim > 0 && self.weights.len() == self.cfg.tensors_with_combine()
     }
 
     /// The per-layer block for already-gathered rows: on `gather_net` when it built, else the
@@ -121,43 +135,23 @@ impl Gemma4Handle {
             let from = (self.position * width) as usize;
             table[from..from + width as usize].to_vec()
         };
-        let local = row(&self.local, gemma4::HEAD_DIM);
-        let global = row(&self.global, gemma4::GLOBAL_HEAD_DIM);
-        // Prefill positions do not need logits, and until now they computed them anyway: the
-        // plan was `DecodeStep` unconditionally and `want_logits` only decided whether the host
-        // kept the result. The head is four int4 projections over the 262,144-entry vocabulary,
-        // 227 MB of the 1.30 GB of weights - 17.5 % of the bytes a pass touches, discarded on
-        // every one of the ~1,870 positions a prompt is long.
-        //
-        // `Prefill { tokens: 1 }` runs all thirty-five layers, fills all thirty caches and stops
-        // before the final norm and the head. Its one output is the hidden state, which nothing
-        // here wants.
-        //
-        // SAFETY OF SWITCHING PLANS MID-CONVERSATION, which is not obvious and is not guaranteed
-        // by the type system: `Reshaped::at` re-records whenever the mode changes, and the caches
-        // live in the arena, so the two plans must agree on where they are. They do - measured,
-        // not assumed: every cache operand is identical across the two, at all twenty-nine
-        // offsets, because at `tokens: 1` the inputs are the same size and `finish` assigns arena
-        // offsets by walking the pinned list in declaration order. That equality is pinned by a
-        // test in `nets::gemma4`; if it ever fails, prefill writes the caches where decode does
-        // not read them and the model answers fluently from whatever was in the arena.
-        //
-        // The arena never reallocates either, which would drop the caches outright: decode's is
-        // the larger of the two, the net is created at decode, and `rebuild` only grows.
-        let mode = if want_logits {
-            gemma4::Mode::DecodeStep
-        } else {
-            gemma4::Mode::Prefill { tokens: 1 }
-        }
-        .at(self.context);
-        let at = self.net.at(mode)?;
+        let local = row(&self.local, self.cfg.head_dim);
+        let global = row(&self.global, self.cfg.global_head_dim);
+        let key = self.pass(
+            if want_logits { gemma4::Mode::DecodeStep } else { gemma4::Mode::Prefill { tokens: 1 } },
+            self.context,
+        );
+        let at = self.net.at(key)?;
         at.set_params(StepParams {
             prefix: self.position,
-            window_start: self.position.saturating_sub(gemma4::WINDOW - 1),
+            window_start: self.position.saturating_sub(self.cfg.window - 1),
         })?;
         let ran = std::time::Instant::now();
-        let out = at.infer_raw_many(&[hidden, per_layer, &local, &global])?;
-        // Every sixteenth, so the log is a sample rather than a flood.
+        let out = if self.cfg.ple_dim > 0 {
+            at.infer_raw_many(&[hidden, per_layer, &local, &global])?
+        } else {
+            at.infer_raw_many(&[hidden, &local, &global])?
+        };
         if self.position % 16 == 0 {
             log(&format!(
                 "gemma4 decode at {}: {:.0} ms gpu, head {}",
@@ -175,8 +169,12 @@ impl Gemma4Handle {
             return Err(format!("a step returned {} tensors, not 1 hidden state", out.len()));
         }
         let hidden = &out[0];
-        if hidden.len() != gemma4::D_MODEL as usize {
-            return Err(format!("hidden state of {} values, not {}", hidden.len(), gemma4::D_MODEL));
+        if hidden.len() != self.cfg.d_model as usize {
+            return Err(format!(
+                "hidden state of {} values, not {}",
+                hidden.len(),
+                self.cfg.d_model
+            ));
         }
         if let Err(err) = check_finite_state(hidden, self.position.saturating_sub(1)) {
             return Err(self.mark_non_finite(err));
@@ -184,13 +182,6 @@ impl Gemma4Handle {
         Ok(Some(self.head_logits(hidden)?))
     }
 
-    /// The greedy step itself, once both halves of the input are in hand.
-    ///
-    /// Same transformer submit as [`step_hidden`](Self::step_hidden) with
-    /// `want_logits`, then the device argmax via
-    /// [`head_greedy`](Self::head_greedy): 1 value back, no 512 KB readback,
-    /// no host scan. `stepGemma4` calls this; `logitsGemma4` keeps calling
-    /// `step_hidden` for the full logits.
     fn step_hidden_greedy(
         &mut self,
         hidden: &[f32],
@@ -200,8 +191,7 @@ impl Gemma4Handle {
         self.head_greedy(&state)
     }
 
-    /// The transformer half of a decode step (DecodeStep, same params and cache discipline as
-    /// the logits path): the normed hidden state the head reads.
+    /// The transformer half of a decode step: the normed hidden state the head reads.
     fn decode_state(&mut self, hidden: &[f32], per_layer: &[f32]) -> Result<Vec<f32>, String> {
         if self.position >= self.context {
             return Err(format!("the cache is full at {} positions", self.context));
@@ -210,23 +200,31 @@ impl Gemma4Handle {
             let from = (self.position * width) as usize;
             table[from..from + width as usize].to_vec()
         };
-        let local = row(&self.local, gemma4::HEAD_DIM);
-        let global = row(&self.global, gemma4::GLOBAL_HEAD_DIM);
-        let mode = gemma4::Mode::DecodeStep.at(self.context);
-        let at = self.net.at(mode)?;
+        let local = row(&self.local, self.cfg.head_dim);
+        let global = row(&self.global, self.cfg.global_head_dim);
+        let key = self.pass(gemma4::Mode::DecodeStep, self.context);
+        let at = self.net.at(key)?;
         at.set_params(StepParams {
             prefix: self.position,
-            window_start: self.position.saturating_sub(gemma4::WINDOW - 1),
+            window_start: self.position.saturating_sub(self.cfg.window - 1),
         })?;
-        let out = at.infer_raw_many(&[hidden, per_layer, &local, &global])?;
+        let out = if self.cfg.ple_dim > 0 {
+            at.infer_raw_many(&[hidden, per_layer, &local, &global])?
+        } else {
+            at.infer_raw_many(&[hidden, &local, &global])?
+        };
         self.position += 1;
         self.high_water = self.high_water.max(self.position);
         if out.len() != 1 {
             return Err(format!("a step returned {} tensors, not 1 hidden state", out.len()));
         }
         let state = out.into_iter().next().unwrap_or_default();
-        if state.len() != gemma4::D_MODEL as usize {
-            return Err(format!("hidden state of {} values, not {}", state.len(), gemma4::D_MODEL));
+        if state.len() != self.cfg.d_model as usize {
+            return Err(format!(
+                "hidden state of {} values, not {}",
+                state.len(),
+                self.cfg.d_model
+            ));
         }
         if let Err(err) = check_finite_state(&state, self.position.saturating_sub(1)) {
             return Err(self.mark_non_finite(err));
@@ -234,50 +232,46 @@ impl Gemma4Handle {
         Ok(state)
     }
 
-    /// Logits for `hidden`, GPU head when the EMBED file carries chunks.
-    ///
-    /// The device runs the 16 chunk projections and the host concatenates
-    /// the splits, then the same softcap path as the host head below. Falls
-    /// back to the host head on files without chunks (or when the head net
-    /// failed to build).
     fn head_logits(&mut self, hidden: &[f32]) -> Result<Vec<f32>, String> {
+        let key = self.head_key(crate::nets::gemma4_head::HeadOut::Logits);
         let Some(head) = self.head.as_mut() else {
             return self.tied_head_logits(hidden);
         };
-        let at = head.at(crate::nets::gemma4_head::HeadOut::Logits)?;
+        let at = head.at(key)?;
         let out = at.infer_raw_many(&[hidden])?;
-        if out.len() != crate::nets::gemma4_head::HEAD_CHUNKS {
+        if out.len() != self.cfg.head_chunks {
             return Err(format!(
                 "the head returned {} splits, not {}",
                 out.len(),
-                crate::nets::gemma4_head::HEAD_CHUNKS
+                self.cfg.head_chunks
             ));
         }
-        let mut logits = Vec::with_capacity(gemma4::VOCAB as usize);
+        let mut logits = Vec::with_capacity(self.cfg.vocab as usize);
         for split in &out {
-            if split.len() != crate::nets::gemma4_head::CLASSES_PER_CHUNK as usize {
-                return Err(format!("a head split of {} values, not {}", split.len(), crate::nets::gemma4_head::CLASSES_PER_CHUNK));
+            if split.len() != self.cfg.classes_per_chunk as usize {
+                return Err(format!(
+                    "a head split of {} values, not {}",
+                    split.len(),
+                    self.cfg.classes_per_chunk
+                ));
             }
             for &value in split {
                 if !value.is_finite() {
                     return Err(self.mark_non_finite(format!("non-finite raw head logit ({value})")));
                 }
-                logits.push(gemma4::LOGIT_CAP * (value / gemma4::LOGIT_CAP).tanh());
+                logits.push(self.cfg.softcap(value));
             }
         }
         Ok(logits)
     }
 
-    /// The greedy next token for `hidden`, reduced on the device.
-    ///
-    /// `head.at(Greedy)`: the splits concatenate and reduce on the device, so two values
-    /// ([lo, hi] of the id) come back instead of 262144 logits. Host argmax without a head file.
     fn head_greedy(&mut self, hidden: &[f32]) -> Result<u32, String> {
+        let key = self.head_key(crate::nets::gemma4_head::HeadOut::Greedy);
         let Some(head) = self.head.as_mut() else {
             let logits = self.head_logits(hidden)?;
             return argmax_checked(&logits).map_err(|e| self.mark_non_finite(e));
         };
-        let at = head.at(crate::nets::gemma4_head::HeadOut::Greedy)?;
+        let at = head.at(key)?;
         let out = at.infer_raw_many(&[hidden])?;
         if out.len() != 1 {
             return Err(format!("greedy head returned {} outputs, not 1", out.len()));
@@ -286,7 +280,7 @@ impl Gemma4Handle {
         if id_out.len() != 2 {
             return Err(format!("greedy id holds {} values, not 2", id_out.len()));
         }
-        decode_token_id(id_out[0], id_out[1], gemma4::VOCAB).map_err(|e| self.mark_non_finite(e))
+        decode_token_id(id_out[0], id_out[1], self.cfg.vocab).map_err(|e| self.mark_non_finite(e))
     }
 
     /// Tied-head logits on the host: `hidden @ H^T` over the raw-scale head table.
@@ -380,26 +374,15 @@ impl Gemma4Handle {
     }
 
     fn head_top_k_device(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {
-        use crate::nets::gemma4_head::HeadOut;
+        let key = self.head_key(crate::nets::gemma4_head::HeadOut::TopK);
         let Some(head) = self.head.as_mut() else {
             return Err("the head disappeared".into());
         };
-        let out = head.at(HeadOut::TopK)?.infer_raw_many(&[state])?;
+        let out = head.at(key)?.infer_raw_many(&[state])?;
         let triples = out.first().ok_or("the top-k head returned nothing")?;
-        Ok(parse_top_k_triples(triples, k, gemma4::VOCAB))
+        Ok(parse_top_k_triples_capped(triples, k, self.cfg.vocab, self.cfg.logit_cap))
     }
 
-    /// Reallocate the caches so at least `needed` positions fit. Returns the new capacity.
-    ///
-    /// # This throws the cache away
-    ///
-    /// The caches live in the arena, and a bigger arena is a different allocation - nothing
-    /// copies the old contents across. So a grow resets the position to zero and the caller has
-    /// to feed the whole prompt again.
-    ///
-    /// That is why the tiers double rather than creep: over a long conversation the re-prefill
-    /// happens four times, not once per message. The caller is told by the return value, which
-    /// it must treat as "the cache is now empty".
     fn grow(&mut self, needed: u32) -> Result<u32, String> {
         if needed <= self.context {
             return Ok(self.context);
@@ -414,49 +397,41 @@ impl Gemma4Handle {
                 self.ceiling
             ));
         };
-        // Carry the cache across rather than dropping it.
-        //
-        // A bigger arena is a different allocation, so nothing moves by itself - and the first
-        // version of this simply reset to zero and let the caller re-feed. That is very
-        // expensive and, worse, silently undoes the precomputed prefix: `loadPrefix` grows to
-        // fit the ~1,870-position system block and tool declarations, then the first turn needs
-        // room for a reply, grows again, and the cache that was just loaded from disk is gone.
-        //
-        // Copying it out and back costs one staging round trip - tens of milliseconds against
-        // the tens of seconds of prefill it saves.
+        let caches = self.cfg.cache_tensors();
+        let cur_key = self.pass(gemma4::Mode::DecodeStep, self.context);
         let carried = if self.position > 0 {
-            let at = self.net.at(gemma4::Mode::DecodeStep.at(self.context))?;
-            Some(at.export_pinned_ring(gemma4::CACHE_TENSORS, self.high_water.max(self.position))?)
+            let at = self.net.at(cur_key)?;
+            Some(at.export_pinned_ring(caches, self.high_water.max(self.position))?)
         } else {
             None
         };
+        let next_key = self.pass(gemma4::Mode::DecodeStep, tier);
         let mut rebuilt = Reshaped::streamed(
             context::shared()?,
             self.weights.offsets(),
             &self.weights,
-            gemma4::Mode::DecodeStep.at(tier),
+            next_key,
             gemma4_plan,
         )?;
-        warm_gemma4(&mut rebuilt, tier, self.max_storage_range)?;
+        warm_gemma4(&mut rebuilt, &self.cfg, tier, self.max_storage_range)?;
         if let Some(bytes) = &carried {
-            let at = rebuilt.at(gemma4::Mode::DecodeStep.at(tier))?;
-            at.import_pinned_ring(gemma4::CACHE_TENSORS, self.high_water.max(self.position), bytes)?;
+            let at = rebuilt.at(next_key)?;
+            at.import_pinned_ring(caches, self.high_water.max(self.position), bytes)?;
         }
         log(&format!(
             "gemma4 cache grew {} -> {tier} positions ({} MB), carried {} positions",
             self.context,
-            gemma4::cache_bytes(tier) / 1_000_000,
+            self.cfg.cache_bytes(tier) / 1_000_000,
             if carried.is_some() { self.position } else { 0 },
         ));
         self.net = rebuilt;
         self.context = tier;
-        // `self.position` and `self.high_water` are kept: the cache came with them.
         Ok(tier)
     }
 
     /// Prefill chunk width bounded by this device's `maxStorageBufferRange` at the active tier.
     fn chunk(&self) -> u32 {
-        gemma4::prefill_chunk_for(self.context, self.max_storage_range)
+        self.cfg.prefill_chunk_for(self.context, self.max_storage_range)
     }
 
 } // close impl Gemma4Handle: everything below is a free function.

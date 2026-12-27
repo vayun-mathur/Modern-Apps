@@ -34,6 +34,22 @@ impl Builder<'_> {
         window: u32,
         ring: bool,
     ) -> Id {
+        self.attn_cached_multi_scaled_ring(q, cache_k, cache_v, heads, kv_heads, window, ring, false)
+    }
+
+    /// [`Builder::attn_cached_multi_ring`] with optional `1 / sqrt(head_dim)` scaling.
+    #[allow(clippy::too_many_arguments)]
+    pub fn attn_cached_multi_scaled_ring(
+        &mut self,
+        q: Id,
+        cache_k: Id,
+        cache_v: Id,
+        heads: u32,
+        kv_heads: u32,
+        window: u32,
+        ring: bool,
+        derive_scale: bool,
+    ) -> Id {
         let (sq, sk, sv) = (self.shape_of(q), self.shape_of(cache_k), self.shape_of(cache_v));
         let head_dim = sq.c.checked_div(heads).unwrap_or(0);
         if sq.h != 1 || heads == 0 || head_dim * heads != sq.c {
@@ -48,6 +64,7 @@ impl Builder<'_> {
         let queries = sq.w;
         let context = sk.c;
         let sliding = if ring { 2 } else { u32::from(window != 0) };
+        let scale = if derive_scale { 1.0 / (head_dim.max(1) as f32).sqrt() } else { 1.0 };
         let scores = self.tensor(Shape::new(heads, queries, context));
         self.nodes.push(super::Node::AttnScoresCached {
             q,
@@ -55,7 +72,7 @@ impl Builder<'_> {
             out: scores,
             heads,
             kv_heads,
-            scale: 1.0,
+            scale,
             dynamic: true,
             sliding,
             window,

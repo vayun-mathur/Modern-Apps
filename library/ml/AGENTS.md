@@ -23,7 +23,7 @@
 ## Key files
 - com/vayunmathur/library/ml/MlNative.kt — JNI surface to `libmodelrunner.so`
 - com/vayunmathur/library/ml/MlHandle.kt — shared native-handle lifetime (`handle`/`isAvailable`/idempotent `close`) plus the asset/file descriptor factories every `*Handle` and `SupertonicSynthesizer`/`MusicGate` build on
-- com/vayunmathur/library/ml/Gemma4Handle.kt — Gemma 4 E2B handle (+ `Gemma4Prompt.kt`, `Gemma4Prefix.kt`, `Gemma4Sampling.kt`, `Gemma4NgramDraft.kt`, `Gemma4VisionHandle.kt`, `Gemma4AudioHandle.kt`)
+- com/vayunmathur/library/ml/Gemma4Handle.kt — Gemma 4 E2B handle (+ `Gemma4Prompt.kt`, `Gemma4Prefix.kt`, `Gemma4Sampling.kt`, `Gemma4NgramDraft.kt`, `Gemma4VisionHandle.kt`, `Gemma4AudioHandle.kt`); Rust decoder (`nets/gemma4.rs`, `gemma4_config.rs`, `gemma4_param.rs`, `gemma4_head.rs`) supports both E2B (`GemmaConfig::e2b()`, graph IDs 20/21/26) and parameterized Gemma Mini / Gemma 3 models (`GemmaConfig::mini_512m_65k()`, `gemma3_270m()`, `gemma3_510m_depth_pruned()`, `ple_dim == 0`, `has_s10_qint: bool`, `HeadQuant::I8`/`I4`, graph IDs 33/34/35 `GEMMA_MINI_TEXT/EMBED/HEAD`) with dynamic KV/arena sizing against `maxStorageBufferRange`
 - com/vayunmathur/library/ml/WhisperHandle.kt
 - com/vayunmathur/library/ml/NllbHandle.kt
 - com/vayunmathur/library/ml/MadladHandle.kt

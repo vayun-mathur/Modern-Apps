@@ -84,6 +84,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/ui/A2uiSurfaceView.kt — Compose renderer for A2UI surfaces
 ### domain/ — pure, unit-tested
 - com/vayunmathur/openassistant/domain/AssistantToolSpecs.kt — tool names/descriptions/params
+- com/vayunmathur/openassistant/domain/ToolPromptFormatter.kt — `ToolPromptFormat` (`LEGACY_GEMMA4` matching baked `gemma4_prefix.kv`, `COMPACT` with untruncated descriptions and stripped parameter boilerplate, `COMPACT_ROUTED` using `ToolRouter`), selectable via `ChatRequest.toolPromptFormat`
+- com/vayunmathur/openassistant/domain/ToolRouter.kt — pure zero-dependency on-device keyword/phrase/pack router (`ToolRouterData.kt`) over all 78 tools selecting top-K (default 12) + 4 core tools with multi-domain balancing and broad fallback
 - com/vayunmathur/openassistant/domain/ToolCalls.kt — call parsing, markup stripping, arg coercion
 - com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop
 - com/vayunmathur/openassistant/domain/WavDecoder.kt

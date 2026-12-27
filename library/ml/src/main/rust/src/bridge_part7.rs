@@ -103,7 +103,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_stepGemma4 -> jint; (_class: JCl
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
     let token = match u32::try_from(token) {
-        Ok(token) if token < gemma4::VOCAB => token,
+        Ok(token) if token < handle.cfg.vocab => token,
         _ => {
             log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
             return -1;
@@ -137,7 +137,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_logitsGemma4 -> jfloatArray; (_c
         // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
         let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
         let token = match u32::try_from(token) {
-            Ok(token) if token < gemma4::VOCAB => token,
+            Ok(token) if token < handle.cfg.vocab => token,
             _ => {
                 log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
                 return Ok(std::ptr::null_mut());
@@ -404,14 +404,13 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class
     }
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    let fused = handle.fused();
-    let Ok((hidden, per_layer)) = gemma4::gather_input(&handle.embed.reader(), 2, fused) else {
+    let Ok((hidden, per_layer)) = handle.gather(2) else {
         return -1;
     };
-    let local = handle.local[..gemma4::HEAD_DIM as usize].to_vec();
-    let global = handle.global[..gemma4::GLOBAL_HEAD_DIM as usize].to_vec();
-    // The memory ceiling first, so the two numbers below can be read against it.
-    if let Ok(at) = handle.net.at(gemma4::Mode::DecodeStep.at(handle.context)) {
+    let local = handle.local[..handle.cfg.head_dim as usize].to_vec();
+    let global = handle.global[..handle.cfg.global_head_dim as usize].to_vec();
+    let decode_key = handle.pass(gemma4::Mode::DecodeStep, handle.context);
+    if let Ok(at) = handle.net.at(decode_key) {
         match at.copy_bandwidth() {
             Ok(rate) => log(&format!(
                 "gemma4 benchmark plain copy: {:.1} GB/s, the ceiling for every kernel",
@@ -425,13 +424,19 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class
         ("without head", gemma4::Mode::Prefill { tokens: 1 }),
     ] {
         let mut best = f64::MAX;
+        let key = handle.pass(mode, handle.context);
         for _ in 0..3 {
             handle.position = 0;
             handle.high_water = 0;
-            let Ok(at) = handle.net.at(mode.at(handle.context)) else { continue };
+            let Ok(at) = handle.net.at(key) else { continue };
             let _ = at.set_params(StepParams { prefix: 0, window_start: 0 });
             let started = std::time::Instant::now();
-            if at.infer_raw_many(&[&hidden, &per_layer, &local, &global]).is_err() {
+            let res = if handle.cfg.ple_dim > 0 {
+                at.infer_raw_many(&[&hidden, &per_layer, &local, &global])
+            } else {
+                at.infer_raw_many(&[&hidden, &local, &global])
+            };
+            if res.is_err() {
                 continue;
             }
             best = best.min(started.elapsed().as_secs_f64() * 1000.0);

@@ -348,36 +348,45 @@ fn log(message: &str) {
 /// The text model and the embedding are separate `.maml`s with separate graph ids. Nothing on the
 /// device reads the embedding - a step needs one row of a 262144-row table - so it stays a
 /// [`Streamed`] and is gathered on the host, exactly as NLLB's tied embedding is.
+/// Plan cache key bundling the model config and pass mode for `Reshaped`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct GemmaPass {
+    cfg: gemma4::GemmaConfig,
+    pass: gemma4::Pass,
+}
+
+/// Plan cache key bundling the model config, head quantisation, and output mode.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct GemmaHeadKey {
+    cfg: gemma4::GemmaConfig,
+    quant: crate::nets::gemma4_head::HeadQuant,
+    out: crate::nets::gemma4_head::HeadOut,
+}
+
 struct Gemma4Handle {
-    net: Reshaped<gemma4::Pass>,
+    cfg: gemma4::GemmaConfig,
+    head_quant: crate::nets::gemma4_head::HeadQuant,
+    net: Reshaped<GemmaPass>,
     /// The GPU head over the standalone head file, one upload serving both
     /// plans: `at(Greedy)` is the device-argmax plan (one id back), `at(Logits)`
-    /// the 16 logit splits. `None` without a head file - the host head covers
+    /// the logit splits. `None` without a head file - the host head covers
     /// that.
-    head: Option<Reshaped<crate::nets::gemma4_head::HeadOut>>,
+    head: Option<Reshaped<GemmaHeadKey>>,
     /// The device combine over the EMBED file, windowed to the ~13 MB it reads:
     /// host-gathered rows in, combined per-layer block out. `None` falls back to
-    /// the host combine.
+    /// the host combine (and is always `None` when `cfg.ple_dim == 0`).
     gather_net: Option<Reshaped<u32>>,
     /// The text model, retained for the rotary tables which are also host-read.
     weights: Streamed,
-    /// The two embedding tables.
+    /// The embedding table(s).
     embed: Streamed,
-    /// The standalone GPU head file (48 int8 triples, ~402 MB). `None` on
-    /// old downloads — the EMBED-resident chunks (or host head) cover those.
-    /// Retained so the head `Net`s' uploads stay valid for the handle's life:
-    /// `Reshaped::streamed` copies the blob to device memory at construction,
-    /// but the `Offsets` table borrows nothing — retention is for clarity
-    /// and for future re-record paths, matching `weights`/`embed`.
+    /// The standalone GPU head file. `None` on old downloads.
     head_file: Option<Streamed>,
     /// `scripts/ml/gemma4_tokenizer.py`'s table.
     tokenizer: Vec<u8>,
-    /// Rotary angles for the sliding layers, `[MAX_CONTEXT, HEAD_DIM]`, read once.
-    ///
-    /// A few megabytes held for the life of the handle rather than re-read per token. At 40 ms a
-    /// token a re-read would be most of the step.
+    /// Rotary angles for the sliding layers, `[max_context, head_dim]`, read once.
     local: Vec<f32>,
-    /// The same for the full-attention layers, `[MAX_CONTEXT, GLOBAL_HEAD_DIM]`.
+    /// The same for the full-attention layers, `[max_context, global_head_dim]`.
     global: Vec<f32>,
     /// The largest tier this device's memory and `maxStorageBufferRange` afford.
     ceiling: u32,
@@ -401,6 +410,10 @@ struct Gemma4Handle {
     last_decode_error: Option<String>,
 }
 
-fn gemma4_plan(offsets: &Offsets, pass: gemma4::Pass) -> Result<Plan, String> {
-    gemma4::build(offsets, pass)
+fn gemma4_plan(offsets: &Offsets, key: GemmaPass) -> Result<Plan, String> {
+    if key.cfg == gemma4::GemmaConfig::e2b() {
+        gemma4::build(offsets, key.pass)
+    } else {
+        gemma4::build_with(offsets, &key.cfg, key.pass)
+    }
 }
