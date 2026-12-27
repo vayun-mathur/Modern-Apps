@@ -48,7 +48,7 @@ import com.vayunmathur.openassistant.platform.HistoryTurn
 import com.vayunmathur.openassistant.platform.MamlChatEngine
 import com.vayunmathur.openassistant.platform.copyUriToFile
 import com.vayunmathur.openassistant.service.WearInferenceRunner
-import com.vayunmathur.openassistant.service.startInferenceForegroundTask
+import com.vayunmathur.openassistant.service.tryStartInferenceForegroundTask
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -138,6 +138,7 @@ class InferenceService : Service() {
     internal var pendingDaoOverride: PendingToolCallDao? = null
     internal var auditDaoOverride: AuditRecordDao? = null
     internal var nowMillis: () -> Long = { System.currentTimeMillis() }
+    internal var foregroundPromoter: () -> Boolean = { tryStartInferenceForegroundTask() }
 
     /**
      * Terminal guard for a standard chat turn. The intent path has always had
@@ -171,7 +172,6 @@ class InferenceService : Service() {
     override fun onCreate() {
         super.onCreate()
         NetworkClient.init(applicationContext, TrustBundle.FIRST_PARTY)
-        startInferenceForegroundTask()
         serviceScope.launch {
             try {
                 ensureEngineInitialized()
@@ -268,19 +268,34 @@ class InferenceService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.debug("InferenceService", "onStartCommand received intent")
+        if (intent == null) {
+            Log.status("InferenceService", "onStartCommand received null intent; stopping")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        val promoted = foregroundPromoter()
         when (val parsed = InferenceRequestContract.parse(intent)) {
             InferenceRequestContract.ParseResult.Empty,
             InferenceRequestContract.ParseResult.UnreadableReceiver,
-            -> return START_STICKY
+            -> {
+                if (!promoted) stopSelf(startId)
+                return START_NOT_STICKY
+            }
             is InferenceRequestContract.ParseResult.UnreadableExtras -> {
                 parsed.receiver?.let { sendInferenceError(it, RESULT_ERROR_CODE, "Unreadable request extras") }
-                return START_STICKY
+                if (!promoted) stopSelf(startId)
+                return START_NOT_STICKY
             }
             is InferenceRequestContract.ParseResult.Valid -> {
-                serviceScope.launch { dispatchParsedRequest(parsed) }
+                val hasWork = parsed.receiver != null || parsed.conversationId != -1L
+                if (hasWork) {
+                    serviceScope.launch { dispatchParsedRequest(parsed) }
+                } else if (!promoted) {
+                    stopSelf(startId)
+                }
             }
         }
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     private fun dispatchParsedRequest(request: InferenceRequestContract.ParseResult.Valid) {

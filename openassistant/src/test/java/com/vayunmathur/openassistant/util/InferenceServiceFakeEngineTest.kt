@@ -351,7 +351,7 @@ class InferenceServiceFakeEngineTest {
             putExtra("schema", "{}")
             putExtra("RECEIVER", "not-a-receiver")
         }
-        assertEquals(android.app.Service.START_STICKY, service.onStartCommand(intent, 0, 1))
+        assertEquals(android.app.Service.START_NOT_STICKY, service.onStartCommand(intent, 0, 1))
     }
 
     @Test fun badExtraWithGoodReceiverGetsErrorResult() {
@@ -366,7 +366,7 @@ class InferenceServiceFakeEngineTest {
             // receiver instead of crashing.
             putExtra("image_uris", "not-a-uri-list")
         }
-        assertEquals(android.app.Service.START_STICKY, service.onStartCommand(intent, 0, 1))
+        assertEquals(android.app.Service.START_NOT_STICKY, service.onStartCommand(intent, 0, 1))
         assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "receiver should get an error result")
         val (code, data) = synchronized(receiver.results) { receiver.results.first() }
         assertEquals(-1, code)
@@ -717,5 +717,36 @@ class InferenceServiceFakeEngineTest {
                 it.contains("Empty reply.") && it.contains("gpu=Adreno 710") && it.contains("tokens=0")
             }
         }
+    }
+
+    @Test fun validRequestsStillReplyWhenForegroundPromotionIsDisallowed() {
+        val receiver = CapturingReceiver()
+        val schema = """{"type":"object","properties":{"name":{"type":"string"}},"required":["name"]}"""
+        val fake = FakeEngine(
+            chatBehavior = { _, _ -> ChatResult.Reply("bg chat reply", false) },
+            extractBehavior = { _, onText -> onText("""{"name":"Grace"}"""); """{"name":"Grace"}""" },
+        )
+        val service = startService(fake)
+        service.foregroundPromoter = { false }
+        assertEquals(
+            android.app.Service.START_NOT_STICKY,
+            service.onStartCommand(standardIntent(91L, "hi from background"), 0, 1),
+        )
+        await("chat reply stored even when FGS disallowed") {
+            messageDao.assistantTexts(91L).contains("bg chat reply")
+        }
+        val extractIntent = Intent(ctx, InferenceService::class.java).apply {
+            putExtra("user_text", "extract")
+            putExtra("schema", schema)
+            putExtra("RECEIVER", receiver)
+        }
+        assertEquals(
+            android.app.Service.START_NOT_STICKY,
+            service.onStartCommand(extractIntent, 0, 2),
+        )
+        assertTrue(receiver.latch.await(15, TimeUnit.SECONDS), "receiver should still get result")
+        val (code, data) = synchronized(receiver.results) { receiver.results.first() }
+        assertEquals(0, code)
+        assertEquals("""{"name":"Grace"}""", data?.getString("json_result"))
     }
 }
