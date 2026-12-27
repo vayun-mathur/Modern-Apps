@@ -208,4 +208,17 @@
     <string name="reps"><xliff:g id="reps_count" example="12">%1$s</xliff:g> Wiederholungen</string>
     <string name="field_route">Verabreichungsform</string>
     <string name="field_performer">Verabreicht von</string>
+    <string name="field_medication">Medikament</string>
+    <string name="field_started">Begonnen</string>
+    <string name="cvx_retired">Alt-Code</string>
+    <string name="field_status">Status</string>
+    <string name="choose_a_strength">Stärke und Form auswählen</string>
+    <string name="field_strength_and_form">Stärke und Form</string>
+    <string name="medication_catalog_absent">Katalog nicht verfügbar; tippen Sie einen Namen.</string>
+    <string name="field_ended">Beendet</string>
+    <string name="field_dosage">Dosierung</string>
+    <string name="choose_a_medication">Medikament auswählen</string>
+    <string name="no_matches">Keine Treffer</string>
+    <string name="field_planned_end">Geplantes Enddatum</string>
+    <string name="preparing_medication_catalog">Katalog wird geladen...</string>
 </resources>
