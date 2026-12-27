@@ -305,4 +305,5 @@
     <string name="food_database_preparing">Bereite <xliff:g id="products_done" example="120,000">%1$s</xliff:g> von <xliff:g id="products_total" example="465,000">%2$s</xliff:g> vor</string>
     <string name="social_food_ran_out">In den letzten 12 Monaten haben die gekauften Lebensmittel nicht gereicht und wir hatten kein Geld, um mehr zu kaufen.</string>
     <string name="social_transport">Hat das Fehlen von Transportmöglichkeiten Sie daran gehindert, zu Arztterminen bzw. zur Arbeit zu gelangen oder Dinge des täglichen Lebensbedarfs zu besorgen?</string>
+    <string name="a11y_activity_rings_summary">Aktivitätsringe: <xliff:g id="steps" example="8000">%1$d</xliff:g> Schritte, <xliff:g id="calories" example="450">%2$d</xliff:g> aktive Kalorien, <xliff:g id="mindfulness" example="15">%3$d</xliff:g> Achtsamkeits-Minuten</string>
 </resources>
