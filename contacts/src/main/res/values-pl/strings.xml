@@ -190,4 +190,5 @@
     <string name="esim_label">ESIM</string>
     <string name="my_numbers">Moje numery</string>
     <string name="number_copied">Numer skopiowany</string>
+    <string name="sim_index">Indeks na karcie SIM</string>
 </resources>
