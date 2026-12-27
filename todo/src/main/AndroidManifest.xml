@@ -89,6 +89,11 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Cross-app grocery list sync (e.g. from :recipes Weekly Meal Planner). -->
+            <intent-filter>
+                <action android:name="com.vayunmathur.todo.action.ADD_GROCERY_ITEMS" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

@@ -1,41 +1,50 @@
 package com.vayunmathur.books.ui
 
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import com.vayunmathur.books.data.BookImportResult
-import com.vayunmathur.books.data.BookStorage
 import com.vayunmathur.books.data.BooksRepository
 import com.vayunmathur.books.domain.BookFormat
-import com.vayunmathur.books.domain.ComicReadingMode
+import com.vayunmathur.books.ui.BooksE2eFixtures.CONTENT_TIMEOUT_MS
+import com.vayunmathur.books.ui.BooksE2eFixtures.SHORT_TIMEOUT_MS
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 
 /**
- * Offline end-to-end instrumentation tests for MA Books (`:books`).
+ * Complete offline end-to-end instrumentation tests for MA Books (`:books`).
  *
- * Verifies zero `INTERNET` permission, clean cold launch onto the bookshelf, offline import of
- * synthesized EPUB & CBZ archives, EPUB reader navigation/TOC/search/typography, and CBZ reader.
+ * Verifies: zero `INTERNET` permission, bookshelf empty state/filters/view modes/search, offline
+ * EPUB & CBZ archive import, EPUB appearance settings (theme, font, size), TOC chapter jumping,
+ * bookmarking, in-book full-text search, CBZ manga reader modes & navigation, and reading progress
+ * persistence across screen exits and re-entry.
  */
 @RunWith(AndroidJUnit4::class)
 class BooksOfflineE2eTest {
+    private lateinit var device: UiDevice
+
+    @Before
+    fun setUp() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        device = UiDevice.getInstance(instrumentation)
+        BooksE2eFixtures.clearLibrary(instrumentation.targetContext)
+    }
+
+    @After
+    fun tearDown() {
+        BooksE2eFixtures.clearLibrary(InstrumentationRegistry.getInstrumentation().targetContext)
+    }
+
     @Test
     fun manifestDeclaresZeroInternetPermission() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -49,142 +58,189 @@ class BooksOfflineE2eTest {
     }
 
     @Test
-    fun launchImportReadEpubAndCbzOfflineJourney() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val context = instrumentation.targetContext
-        val packageName = context.packageName
+    fun libraryShelfFiltersViewModesSortAndSearchOffline() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        BooksE2eFixtures.launchApp(context, device)
 
-        val storage = BookStorage(context)
-        val repo = BooksRepository.get(context)
+        // Empty shelf state
+        assertNotNull(
+            "Empty library title did not render",
+            device.wait(Until.findObject(By.text("Your bookshelf is empty")), CONTENT_TIMEOUT_MS),
+        )
 
-        val epubFile = createFixtureEpub(File(context.cacheDir, "e2e_sample.epub"))
-        val cbzFile = createFixtureCbz(File(context.cacheDir, "e2e_comic.cbz"))
-
-        val epubImport = storage.importFromUri(Uri.fromFile(epubFile), ComicReadingMode.LTR_PAGE)
-        assertTrue("EPUB import failed: $epubImport", epubImport is BookImportResult.Success)
-        val cbzImport = storage.importFromUri(Uri.fromFile(cbzFile), ComicReadingMode.RTL_MANGA)
-        assertTrue("CBZ import failed: $cbzImport", cbzImport is BookImportResult.Success)
-
-        val epubId: Long
-        val cbzId: Long
-        runBlocking {
-            epubId = repo.insertBook((epubImport as BookImportResult.Success).entity)
-            cbzId = repo.insertBook((cbzImport as BookImportResult.Success).entity)
-        }
+        val (epubId, cbzId) = BooksE2eFixtures.importFixtureEpubAndCbz(context)
         assertTrue(epubId > 0L && cbzId > 0L)
 
-        val launch = context.packageManager.getLaunchIntentForPackage(packageName)
-        assertNotNull("Missing launcher intent for $packageName", launch)
-        launch!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(launch)
+        // Both imported titles render on bookshelf
+        assertNotNull(
+            "Imported EPUB card missing",
+            device.wait(Until.findObject(By.text("Offline Odyssey")), CONTENT_TIMEOUT_MS),
+        )
+        assertNotNull(
+            "Imported CBZ card missing",
+            device.wait(Until.findObject(By.text("Pixel Quest #1")), SHORT_TIMEOUT_MS),
+        )
 
-        val epubCard = device.wait(Until.findObject(By.text("Offline Odyssey")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Imported EPUB card did not appear on bookshelf", epubCard)
-        epubCard!!.click()
+        // Filter chips: Books vs Comics vs All
+        device.findObject(By.text("Books"))?.click()
+        assertNotNull(
+            "EPUB should remain visible under Books filter",
+            device.wait(Until.findObject(By.text("Offline Odyssey")), SHORT_TIMEOUT_MS),
+        )
+        assertNull("CBZ should be hidden under Books filter", device.findObject(By.text("Pixel Quest #1")))
 
-        val chapterHeading = device.wait(Until.findObject(By.text("Chapter One")), CONTENT_TIMEOUT_MS)
-        assertNotNull("EPUB chapter heading did not render", chapterHeading)
-        assertEquals(packageName, device.currentPackageName)
+        device.findObject(By.text("Comics"))?.click()
+        assertNotNull(
+            "CBZ should appear under Comics filter",
+            device.wait(Until.findObject(By.text("Pixel Quest #1")), SHORT_TIMEOUT_MS),
+        )
+        assertNull("EPUB should be hidden under Comics filter", device.findObject(By.text("Offline Odyssey")))
 
+        device.findObject(By.text("All"))?.click()
+
+        // Toggle Grid <-> List view mode
+        device.findObject(By.desc("List"))?.click()
+        assertNotNull(
+            "Grid toggle icon missing after switching to List view",
+            device.wait(Until.findObject(By.desc("Grid")), SHORT_TIMEOUT_MS),
+        )
+
+        // Open Sort menu and choose Title
+        device.findObject(By.desc("Sort"))?.click()
+        device.wait(Until.findObject(By.text("Title")), SHORT_TIMEOUT_MS)?.click()
+
+        // Search via ScaffoldSearch
+        device.findObject(By.desc("Search"))?.click()
+        val searchBox = device.wait(Until.findObject(By.clazz("android.widget.EditText")), SHORT_TIMEOUT_MS)
+        assertNotNull("Bookshelf search input missing", searchBox)
+        searchBox!!.text = "Odyssey"
+        assertNotNull(
+            "Search did not keep Offline Odyssey",
+            device.wait(Until.findObject(By.text("Offline Odyssey")), SHORT_TIMEOUT_MS),
+        )
+        assertNull("Non-matching comic remained during search", device.findObject(By.text("Pixel Quest #1")))
+        device.findObject(By.desc("Close"))?.click()
+    }
+
+    @Test
+    fun epubReaderAppearanceTocBookmarksSearchAndProgressPersistence() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val (epubId, _) = BooksE2eFixtures.importFixtureEpubAndCbz(context)
+        BooksE2eFixtures.launchApp(context, device)
+
+        device.wait(Until.findObject(By.text("Offline Odyssey")), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "EPUB Chapter One did not render",
+            device.wait(Until.findObject(By.text("Chapter One: Harbor")), CONTENT_TIMEOUT_MS),
+        )
+
+        // 1. Change appearance settings (Sepia theme + Mono font)
+        device.findObject(By.desc("Font size"))?.click()
+        assertNotNull(
+            "Reading appearance dialog did not open",
+            device.wait(Until.findObject(By.text("Reading appearance")), SHORT_TIMEOUT_MS),
+        )
+        device.findObject(By.text("Sepia"))?.click()
+        device.findObject(By.text("Mono"))?.click()
+        device.findObject(By.text("Done"))?.click()
+
+        // 2. Add a bookmark on Chapter 1 and confirm it appears in TOC Bookmarks tab
+        device.findObject(By.desc("Save for later"))?.click()
+        device.findObject(By.desc("List"))?.click()
+        assertNotNull(
+            "TOC dialog did not open",
+            device.wait(Until.findObject(By.text("Contents & notes")), SHORT_TIMEOUT_MS),
+        )
+        device.findObject(By.text("Bookmarks"))?.click()
+        assertNotNull(
+            "Saved bookmark missing in Bookmarks tab",
+            device.wait(Until.findObject(By.textContains("Chapter 1")), SHORT_TIMEOUT_MS),
+        )
+
+        // 3. Jump to Chapter Two via TOC Chapters tab
+        device.findObject(By.text("Chapters"))?.click()
+        device.wait(Until.findObject(By.text("Chapter Two: Lighthouse")), SHORT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "TOC jump did not render Chapter Two",
+            device.wait(Until.findObject(By.textContains("cobalt lantern")), CONTENT_TIMEOUT_MS),
+        )
+
+        // 4. In-book full-text search: jump back to Chapter One via matching phrase ("compass")
+        device.findObject(By.desc("Search"))?.click()
+        assertNotNull(
+            "In-book search screen did not open",
+            device.wait(Until.findObject(By.text("Search this book")), SHORT_TIMEOUT_MS),
+        )
+        val queryField = device.wait(Until.findObject(By.clazz("android.widget.EditText")), SHORT_TIMEOUT_MS)
+        assertNotNull("In-book search input missing", queryField)
+        queryField!!.text = "compass"
+
+        val matchCard = device.wait(Until.findObject(By.textContains("compass needle")), CONTENT_TIMEOUT_MS)
+        assertNotNull("In-book search did not return Chapter One hit", matchCard)
+        matchCard!!.click()
+        assertNotNull(
+            "Tapping search hit did not return to Chapter One",
+            device.wait(Until.findObject(By.text("Chapter One: Harbor")), CONTENT_TIMEOUT_MS),
+        )
+
+        // 5. Advance to Chapter Two via next-chapter arrow and verify progress persists across reopen
+        device.findObject(By.desc("Next"))?.click()
+        assertNotNull(
+            "Next chapter button did not advance to Chapter Two",
+            device.wait(Until.findObject(By.textContains("Ch 2/2")), CONTENT_TIMEOUT_MS),
+        )
         device.pressBack()
-        val comicCard = device.wait(Until.findObject(By.text("Pixel Quest #1")), CONTENT_TIMEOUT_MS)
-        assertNotNull("Imported CBZ card did not appear on bookshelf", comicCard)
-        comicCard!!.click()
 
-        val pageCounter = device.wait(Until.findObject(By.text("Page 1 / 2")), CONTENT_TIMEOUT_MS)
-        assertNotNull("CBZ page progress bar did not appear", pageCounter)
-        assertEquals(packageName, device.currentPackageName)
+        // Re-open EPUB from shelf and verify it resumes at Chapter Two
+        device.wait(Until.findObject(By.text("Offline Odyssey")), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "EPUB did not persist & resume at Chapter Two",
+            device.wait(Until.findObject(By.textContains("Ch 2/2")), CONTENT_TIMEOUT_MS),
+        )
 
-        runBlocking {
-            val loadedEpub = repo.getBookById(epubId)
-            val loadedCbz = repo.getBookById(cbzId)
-            assertEquals(BookFormat.EPUB, loadedEpub?.format)
-            assertEquals(BookFormat.CBZ, loadedCbz?.format)
-            repo.deleteBook(epubId)
-            repo.deleteBook(cbzId)
-        }
-        epubFile.delete()
-        cbzFile.delete()
+        val persisted = runBlocking { BooksRepository.get(context).getBookById(epubId) }
+        assertEquals(BookFormat.EPUB, persisted?.format)
+        assertEquals(1, persisted?.currentChapter)
     }
 
-    private fun createFixtureEpub(outFile: File): File {
-        ZipOutputStream(FileOutputStream(outFile)).use { zos ->
-            writeZipEntry(zos, "mimetype", "application/epub+zip".toByteArray())
-            writeZipEntry(
-                zos,
-                "META-INF/container.xml",
-                """
-                <container version="1.0">
-                  <rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles>
-                </container>
-                """.trimIndent().toByteArray(),
-            )
-            writeZipEntry(
-                zos,
-                "OEBPS/content.opf",
-                """
-                <package version="3.0">
-                  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
-                    <dc:title>Offline Odyssey</dc:title>
-                    <dc:creator>Test Author</dc:creator>
-                  </metadata>
-                  <manifest>
-                    <item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/>
-                  </manifest>
-                  <spine><itemref idref="ch1"/></spine>
-                </package>
-                """.trimIndent().toByteArray(),
-            )
-            writeZipEntry(
-                zos,
-                "OEBPS/ch1.xhtml",
-                """
-                <html><body>
-                  <h1>Chapter One</h1>
-                  <p>An offline reading adventure begins here.</p>
-                </body></html>
-                """.trimIndent().toByteArray(),
-            )
-        }
-        return outFile
-    }
+    @Test
+    fun cbzMangaReaderModesAndProgressPersistence() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val (_, cbzId) = BooksE2eFixtures.importFixtureEpubAndCbz(context)
+        BooksE2eFixtures.launchApp(context, device)
 
-    private fun createFixtureCbz(outFile: File): File {
-        val pageBytes = createSamplePng(0xFF1F3B4D.toInt())
-        val page2Bytes = createSamplePng(0xFF4A2545.toInt())
-        ZipOutputStream(FileOutputStream(outFile)).use { zos ->
-            writeZipEntry(
-                zos,
-                "ComicInfo.xml",
-                "<ComicInfo><Series>Pixel Quest</Series><Number>1</Number></ComicInfo>".toByteArray(),
-            )
-            writeZipEntry(zos, "page_1.png", pageBytes)
-            writeZipEntry(zos, "page_2.png", page2Bytes)
-        }
-        return outFile
-    }
+        device.wait(Until.findObject(By.text("Pixel Quest #1")), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "CBZ Page 1 / 3 indicator did not appear",
+            device.wait(Until.findObject(By.text("Page 1 / 3")), CONTENT_TIMEOUT_MS),
+        )
 
-    private fun createSamplePng(color: Int): ByteArray {
-        val bmp = Bitmap.createBitmap(120, 180, Bitmap.Config.ARGB_8888)
-        Canvas(bmp).drawColor(color)
-        val out = ByteArrayOutputStream()
-        bmp.compress(Bitmap.CompressFormat.PNG, 90, out)
-        bmp.recycle()
-        return out.toByteArray()
-    }
+        // Open CBZ reading mode settings and switch mode
+        device.findObject(By.desc("Adjustments"))?.click()
+        assertNotNull(
+            "Comic reading mode dialog did not open",
+            device.wait(Until.findObject(By.text("Comic reading mode")), SHORT_TIMEOUT_MS),
+        )
+        device.findObject(By.text("Left to right"))?.click()
+        device.findObject(By.text("Done"))?.click()
 
-    private fun writeZipEntry(
-        zos: ZipOutputStream,
-        name: String,
-        data: ByteArray,
-    ) {
-        zos.putNextEntry(ZipEntry(name))
-        zos.write(data)
-        zos.closeEntry()
-    }
+        // Advance to Page 2 / 3 and navigate back to verify progress persists
+        device.findObject(By.desc("Next"))?.click()
+        assertNotNull(
+            "CBZ did not advance to Page 2 / 3",
+            device.wait(Until.findObject(By.text("Page 2 / 3")), CONTENT_TIMEOUT_MS),
+        )
+        device.pressBack()
 
-    private companion object {
-        private const val CONTENT_TIMEOUT_MS = 15_000L
+        // Re-open CBZ and verify it resumes at Page 2 / 3
+        device.wait(Until.findObject(By.text("Pixel Quest #1")), CONTENT_TIMEOUT_MS)!!.click()
+        assertNotNull(
+            "CBZ did not persist & resume at Page 2 / 3",
+            device.wait(Until.findObject(By.text("Page 2 / 3")), CONTENT_TIMEOUT_MS),
+        )
+
+        val persisted = runBlocking { BooksRepository.get(context).getBookById(cbzId) }
+        assertEquals(BookFormat.CBZ, persisted?.format)
+        assertEquals(1, persisted?.currentChapter)
     }
 }

@@ -27,4 +27,21 @@ object GroceryFormatter {
             }
         }
     }
+
+    /** Builds a Markdown-style checklist for an already-merged grocery list (e.g. a weekly meal plan). */
+    fun formatMergedChecklist(
+        title: String,
+        mergedItems: List<String>,
+    ): String =
+        buildString {
+            append("Groceries — ")
+            append(title.trim())
+            for (item in mergedItems) {
+                val cleaned = item.trim()
+                if (cleaned.isNotEmpty()) {
+                    append("\n- [ ] ")
+                    append(cleaned)
+                }
+            }
+        }
 }

@@ -6,6 +6,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.todo.domain.Completion
 import com.vayunmathur.todo.domain.DueDates
+import com.vayunmathur.todo.domain.Grocery
 import com.vayunmathur.todo.domain.Positions
 import com.vayunmathur.todo.domain.Recurrence
 import com.vayunmathur.todo.domain.TombstonePolicy
@@ -62,6 +63,39 @@ class TodoRepository private constructor(
 
     /** Local bulk write: bumps updatedAt on every row. */
     suspend fun upsertAll(values: List<Todo>) = dao.upsertAll(values)
+
+    /**
+     * Inserts [items] directly into the Grocery smart view (tagged `grocery` and placed in an
+     * existing grocery-named list when one exists) and returns how many tasks were created.
+     */
+    suspend fun insertGroceryItems(
+        items: List<String>,
+        sourceLabel: String = "",
+        now: Long = System.currentTimeMillis(),
+    ): Int = inTransaction {
+        val cleaned = items.map { it.trim() }.filter { it.isNotEmpty() }
+        if (cleaned.isEmpty()) return@inTransaction 0
+        val groceryListSyncId =
+            listDao.getAll().firstOrNull { !it.deleted && it.name.trim().lowercase() in Grocery.LIST_NAMES }?.syncId
+        var pos = Positions.after(dao.maxPosition())
+        val rows =
+            cleaned.map { title ->
+                val row =
+                    Todo(
+                        title = title,
+                        notes = sourceLabel.trim(),
+                        listSyncId = groceryListSyncId,
+                        tags = listOf(Grocery.TAG),
+                        position = pos,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                pos = Positions.after(pos)
+                row
+            }
+        dao.upsertAll(rows)
+        rows.size
+    }
 
     /** Soft delete: the relay sync propagates the tombstone. Subtasks go with their parent. */
     suspend fun tombstone(value: Todo) = inTransaction {

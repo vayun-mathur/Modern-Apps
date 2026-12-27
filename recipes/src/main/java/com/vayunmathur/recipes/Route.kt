@@ -14,6 +14,10 @@ sealed interface Route : NavKey {
     @Serializable
     data object RecipeList : Route
 
+    /** Weekly 7-day meal planner with daily/weekly nutrition totals and `:todo` grocery sync. */
+    @Serializable
+    data object MealPlan : Route
+
     /** Recipe detail screen with serving scaler, nutrition macros, Health logging, and groceries. */
     @Serializable
     data class RecipeDetail(
@@ -61,5 +65,19 @@ sealed interface Route : NavKey {
     data class CustomServingsDialog(
         val recipeKey: String,
         val currentServings: Double,
+    ) : Route
+
+    /** Dialog for assigning a recipe to a `(dateIso, mealSlotWire)` on [MealPlan]. */
+    @Serializable
+    data class AddMealPlanDialog(
+        val dateIso: String,
+        val mealSlotWire: String,
+        val preselectedRecipeKey: String? = null,
+    ) : Route
+
+    /** Dialog for moving, rescaling, logging, or removing an existing planned meal entry. */
+    @Serializable
+    data class EditMealPlanDialog(
+        val entryId: Long,
     ) : Route
 }

@@ -336,6 +336,9 @@
   "from_completion": [
     {"shot": "translate/18.png", "preview": "107-recurrence-custom-completion", "box": [42, 2045, 858, 63], "img_size": [1079, 2339]}
   ],
+  "groceries_added": [
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1913, 352, 53], "img_size": [1079, 2339]}
+  ],
   "grocery_no_list": [
     {"shot": "translate/4.png", "preview": "93-list-grocery", "box": [42, 683, 107, 53], "img_size": [1079, 2339]}
   ],
@@ -904,16 +907,16 @@
     {"shot": "translate/33.png", "preview": "122-detail-completed-meta", "box": [645, 826, 80, 53], "img_size": [1079, 2339]}
   ],
   "task_completed": [
-    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1619, 264, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1325, 264, 53], "img_size": [1079, 2339]}
   ],
   "task_deleted": [
-    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1913, 210, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1619, 210, 53], "img_size": [1079, 2339]}
   ],
   "task_rolled": [
-    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1766, 345, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1472, 345, 53], "img_size": [1079, 2339]}
   ],
   "tasks_deleted": [
-    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 2060, 253, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [84, 1766, 253, 53], "img_size": [1079, 2339]}
   ],
   "todo_details": [
     {"shot": "phone/2.png", "preview": "2-todo-detail", "box": [148, 47, 120, 74], "img_size": [1079, 2339]},
@@ -941,7 +944,7 @@
     {"shot": "translate/9.png", "preview": "98-detail-new", "box": [210, 210, 88, 63], "img_size": [1079, 2339]}
   ],
   "undo": [
-    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [897, 1619, 86, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/30.png", "preview": "119-list-snackbars", "box": [897, 1325, 86, 53], "img_size": [1079, 2339]}
   ],
   "unit_days": [
     {"shot": "translate/17.png", "preview": "106-recurrence-custom-month", "box": [84, 1892, 78, 53], "img_size": [1079, 2339]},

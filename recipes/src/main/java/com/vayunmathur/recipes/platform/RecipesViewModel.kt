@@ -69,6 +69,9 @@ class RecipesViewModel(
 
     private val timers = CookTimerController(application, viewModelScope, _uiState)
 
+    internal val mealPlan = MealPlanController(application, viewModelScope, repository, archiveVersionBump)
+    val mealPlanState: StateFlow<MealPlanUiState> get() = mealPlan.state
+
     private var searchJob: Job? = null
     private var downloadJob: Job? = null
 

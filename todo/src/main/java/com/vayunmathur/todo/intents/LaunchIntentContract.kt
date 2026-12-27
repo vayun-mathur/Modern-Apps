@@ -1,6 +1,7 @@
 package com.vayunmathur.todo.intents
 
 import android.content.Intent
+import com.vayunmathur.library.intents.todo.AddGroceryItemsContract
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneContract
 import com.vayunmathur.todo.domain.TodoView
 
@@ -41,6 +42,12 @@ object LaunchIntentContract {
         data class QuickAdd(
             val text: String,
         ) : Request
+
+        /** Insert validated grocery [items] directly into the Grocery smart view. */
+        data class AddGroceryItems(
+            val items: List<String>,
+            val sourceLabel: String = "",
+        ) : Request
     }
 
     /** Parses and validates an incoming [Intent], returning null if absent or malformed. */
@@ -57,6 +64,10 @@ object LaunchIntentContract {
                     sanitizeQuickAddText(intent.getStringExtra(Intent.EXTRA_TEXT)),
                 )
             Intent.ACTION_SEND -> parseShareIntent(intent)
+            AddGroceryItemsContract.ACTION_ADD_GROCERY_ITEMS ->
+                AddGroceryItemsContract.parseIntent(intent)?.let {
+                    Request.AddGroceryItems(it.items, it.sourceLabel)
+                }
             else -> null
         }
     }

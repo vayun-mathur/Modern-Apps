@@ -33,6 +33,11 @@ fun IntentEffect(backStack: NavBackStack<Route>, viewModel: TodoViewModel) {
                 }
                 viewModel.requestQuickAdd(r.text)
             }
+            is IntentRouter.Request.AddGroceryItems -> {
+                viewModel.clearSearchQuery()
+                backStack.reset(Route.TodoList(TodoView.Grocery.key))
+                viewModel.addGroceryItems(r.items, r.sourceLabel)
+            }
         }
         IntentRouter.consume()
     }

@@ -1,13 +1,13 @@
 package com.vayunmathur.recipes.ui
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,24 +18,25 @@ import androidx.compose.ui.res.stringResource
 import com.vayunmathur.library.ui.Messenger
 import com.vayunmathur.library.ui.rememberMessenger
 import com.vayunmathur.library.util.DetailPage
-import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.NavBackStack
+import com.vayunmathur.library.util.SiblingPage
 import com.vayunmathur.recipes.R
 import com.vayunmathur.recipes.Route
+import com.vayunmathur.recipes.domain.IngredientScaler
+import com.vayunmathur.recipes.domain.MealSlot
+import com.vayunmathur.recipes.domain.PlannedMeal
 import com.vayunmathur.recipes.domain.RecipeExportFormat
 import com.vayunmathur.recipes.domain.RecipeItem
 import com.vayunmathur.recipes.intents.RecipesIntentContract
 import com.vayunmathur.recipes.platform.ArchiveDownloadState
+import com.vayunmathur.recipes.platform.MealPlanUiState
 import com.vayunmathur.recipes.platform.RecipeEditorDraft
 import com.vayunmathur.recipes.platform.RecipesImportExport
 import com.vayunmathur.recipes.platform.RecipesUiState
 import com.vayunmathur.recipes.platform.RecipesViewModel
-import com.vayunmathur.recipes.ui.dialogs.CustomServingsDialogContent
-import com.vayunmathur.recipes.ui.dialogs.DeleteRecipeDialogContent
-import com.vayunmathur.recipes.ui.dialogs.ExportFormatDialogContent
-import com.vayunmathur.recipes.ui.dialogs.RatingNotesDialogContent
+import com.vayunmathur.recipes.ui.components.MealPlanFormatting
 import kotlinx.coroutines.launch
 
 /** Host-owned callbacks passed from `Navigation.kt` into route entries. */
@@ -45,10 +46,12 @@ internal data class RecipesNavHostActions(
     val onLaunchImportPicker: () -> Unit,
     val onStartExport: (String, RecipeExportFormat) -> Unit,
     val onLogToHealth: (RecipeItem, Double) -> Unit,
+    val onLogPlannedMealToHealth: (PlannedMeal) -> Unit,
     val onShareGroceries: (RecipeItem, Double) -> Unit,
+    val onSyncWeekGroceries: (MealPlanUiState) -> Unit,
 )
 
-/** Creates the SAF pickers, Health Connect launcher, and grocery share actions for `Navigation`. */
+/** Creates SAF pickers, Health Connect logging, and `:todo` grocery sync actions for `Navigation`. */
 @Composable
 internal fun rememberRecipesNavHostActions(viewModel: RecipesViewModel): RecipesNavHostActions {
     val context = LocalContext.current
@@ -61,6 +64,8 @@ internal fun rememberRecipesNavHostActions(viewModel: RecipesViewModel): Recipes
     val healthMissingError = stringResource(R.string.error_health_not_installed)
     val shareError = stringResource(R.string.error_share_unavailable)
     val shareChooserTitle = stringResource(R.string.share_groceries_chooser)
+    val emptyGroceriesError = stringResource(R.string.error_meal_plan_empty_groceries)
+    val todoFallbackMsg = stringResource(R.string.status_todo_not_installed_fallback)
 
     val importPicker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -90,12 +95,90 @@ internal fun rememberRecipesNavHostActions(viewModel: RecipesViewModel): Recipes
             val intent = RecipesIntentContract.buildLogMealIntent(recipe, scaledServings)
             launchGuarded(messenger, healthMissingError) { context.startActivity(intent) }
         },
+        onLogPlannedMealToHealth = { meal ->
+            val recipe = meal.recipe
+            if (recipe != null) {
+                val intent =
+                    RecipesIntentContract.buildLogMealIntent(
+                        recipe = recipe,
+                        scaledServings = meal.effectiveServings,
+                        mealTypeOverride = RecipesIntentContract.mealTypeForSlot(meal.slot),
+                    )
+                launchGuarded(messenger, healthMissingError) { context.startActivity(intent) }
+            }
+        },
         onShareGroceries = { recipe, scaleFactor ->
-            val intent = RecipesIntentContract.buildGroceryShareIntent(recipe, scaleFactor)
-            val chooser = Intent.createChooser(intent, shareChooserTitle)
-            launchGuarded(messenger, shareError) { context.startActivity(chooser) }
+            val scaledItems = IngredientScaler.scaleIngredients(recipe.ingredients, scaleFactor)
+            val fallback = RecipesIntentContract.buildGroceryShareIntent(recipe, scaleFactor)
+            launchTodoGroceriesWithFallback(
+                context = context,
+                messenger = messenger,
+                items = scaledItems,
+                sourceLabel = recipe.title,
+                fallbackIntent = fallback,
+                chooserTitle = shareChooserTitle,
+                fallbackNotice = todoFallbackMsg,
+                shareError = shareError,
+            )
+        },
+        onSyncWeekGroceries = { planState ->
+            if (planState.mergedGroceries.isEmpty()) {
+                messenger.show(emptyGroceriesError)
+            } else {
+                val range =
+                    context.getString(
+                        R.string.meal_plan_week_range,
+                        MealPlanFormatting.formatMonthDay(planState.weekSummary.weekStart),
+                        MealPlanFormatting.formatMonthDay(planState.weekSummary.weekEnd),
+                    )
+                val sourceLabel = context.getString(R.string.meal_plan_grocery_source, range)
+                val fallback =
+                    RecipesIntentContract.buildMergedGroceryShareIntent(
+                        title = sourceLabel,
+                        items = planState.mergedGroceries,
+                    )
+                launchTodoGroceriesWithFallback(
+                    context = context,
+                    messenger = messenger,
+                    items = planState.mergedGroceries,
+                    sourceLabel = sourceLabel,
+                    fallbackIntent = fallback,
+                    chooserTitle = shareChooserTitle,
+                    fallbackNotice = todoFallbackMsg,
+                    shareError = shareError,
+                )
+            }
         },
     )
+}
+
+@Suppress("LongParameterList")
+private fun launchTodoGroceriesWithFallback(
+    context: Context,
+    messenger: Messenger,
+    items: List<String>,
+    sourceLabel: String,
+    fallbackIntent: Intent,
+    chooserTitle: String,
+    fallbackNotice: String,
+    shareError: String,
+) {
+    val todoIntent = RecipesIntentContract.buildTodoGroceryIntent(items, sourceLabel)
+    if (todoIntent != null) {
+        val launchedTodo =
+            try {
+                context.startActivity(todoIntent)
+                true
+            } catch (_: ActivityNotFoundException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        if (launchedTodo) return
+    }
+    messenger.show(fallbackNotice)
+    val chooser = Intent.createChooser(fallbackIntent, chooserTitle)
+    launchGuarded(messenger, shareError) { context.startActivity(chooser) }
 }
 
 private fun launchGuarded(
@@ -113,16 +196,18 @@ private fun launchGuarded(
 }
 
 /** Registers all `:recipes` screen and dialog route entries on [EntryProviderScope]. */
+@Suppress("LongParameterList")
 internal fun EntryProviderScope<Route>.recipesEntries(
     backStack: NavBackStack<Route>,
     viewModel: RecipesViewModel,
     uiState: RecipesUiState,
     archiveState: ArchiveDownloadState,
+    mealPlanState: MealPlanUiState,
     hostActions: RecipesNavHostActions,
 ) {
     entry<Route.Loading>(metadata = LoadingPage()) { RecipesLoadingScreen() }
 
-    entry<Route.RecipeList> {
+    entry<Route.RecipeList>(metadata = SiblingPage()) {
         RecipeListScreen(
             state = uiState,
             actions =
@@ -134,6 +219,25 @@ internal fun EntryProviderScope<Route>.recipesEntries(
                     onCreateRecipe = { backStack.add(Route.RecipeEditor(null)) },
                     onImportRecipe = hostActions.onLaunchImportPicker,
                     onOpenArchive = { backStack.add(Route.Archive) },
+                ),
+        )
+    }
+
+    entry<Route.MealPlan>(metadata = SiblingPage()) {
+        MealPlanScreen(
+            state = mealPlanState,
+            actions =
+                MealPlanScreenActions(
+                    onPreviousWeek = viewModel.mealPlan::previousWeek,
+                    onNextWeek = viewModel.mealPlan::nextWeek,
+                    onGoToToday = viewModel.mealPlan::goToCurrentWeek,
+                    onAddToSlot = { dateIso, slot ->
+                        backStack.add(Route.AddMealPlanDialog(dateIso = dateIso, mealSlotWire = slot.wireValue))
+                    },
+                    onEditMeal = { meal -> backStack.add(Route.EditMealPlanDialog(meal.id)) },
+                    onLogMealToHealth = hostActions.onLogPlannedMealToHealth,
+                    onRemoveMeal = { meal -> viewModel.mealPlan.removePlannedMeal(meal.id) },
+                    onAddWeekGroceries = { hostActions.onSyncWeekGroceries(mealPlanState) },
                 ),
         )
     }
@@ -160,6 +264,15 @@ internal fun EntryProviderScope<Route>.recipesEntries(
                     onStartCookMode = { backStack.add(Route.CookMode(route.recipeKey, scale)) },
                     onLogToHealth = { recipe -> hostActions.onLogToHealth(recipe, scale) },
                     onAddToGroceries = { recipe -> hostActions.onShareGroceries(recipe, scale) },
+                    onAddToMealPlan = { recipe ->
+                        backStack.add(
+                            Route.AddMealPlanDialog(
+                                dateIso = mealPlanState.weekStart.toString(),
+                                mealSlotWire = MealSlot.DINNER.wireValue,
+                                preselectedRecipeKey = recipe.key,
+                            ),
+                        )
+                    },
                     onToggleFavorite = { viewModel.toggleFavorite(route.recipeKey) },
                     onOpenRatingNotes = { backStack.add(Route.RatingNotesDialog(route.recipeKey)) },
                     onOpenExport = { backStack.add(Route.ExportFormatDialog(route.recipeKey)) },
@@ -225,71 +338,5 @@ internal fun EntryProviderScope<Route>.recipesEntries(
         )
     }
 
-    recipesDialogEntries(backStack, viewModel, uiState, hostActions)
-}
-
-private fun EntryProviderScope<Route>.recipesDialogEntries(
-    backStack: NavBackStack<Route>,
-    viewModel: RecipesViewModel,
-    uiState: RecipesUiState,
-    hostActions: RecipesNavHostActions,
-) {
-    entry<Route.DeleteRecipeDialog>(metadata = DialogPage()) { route ->
-        DeleteRecipeDialogContent(
-            recipeTitle = route.title,
-            onConfirm = {
-                viewModel.deleteUserRecipe(route.recipeId) {
-                    backStack.pop()
-                    if (backStack.last() is Route.RecipeDetail) backStack.pop()
-                }
-            },
-            onDismiss = { backStack.pop() },
-        )
-    }
-
-    entry<Route.ExportFormatDialog>(metadata = DialogPage()) { route ->
-        ExportFormatDialogContent(
-            onPickFormat = { format ->
-                backStack.pop()
-                hostActions.onStartExport(route.recipeKey, format)
-            },
-            onDismiss = { backStack.pop() },
-        )
-    }
-
-    entry<Route.RatingNotesDialog>(metadata = DialogPage()) { route ->
-        var loaded by remember(route.recipeKey) {
-            mutableStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey })
-        }
-        LaunchedEffect(route.recipeKey) {
-            if (loaded == null) loaded = viewModel.loadRecipe(route.recipeKey)
-        }
-        RatingNotesDialogContent(
-            initialRating = loaded?.userRating,
-            initialNotes = loaded?.userNotes.orEmpty(),
-            onSave = { rating, notes ->
-                viewModel.saveRatingAndNotes(route.recipeKey, rating, notes)
-                backStack.pop()
-            },
-            onDismiss = { backStack.pop() },
-        )
-    }
-
-    entry<Route.CustomServingsDialog>(metadata = DialogPage()) { route ->
-        var baseServings by remember(route.recipeKey) {
-            mutableDoubleStateOf(uiState.recipes.firstOrNull { it.key == route.recipeKey }?.servings ?: 1.0)
-        }
-        LaunchedEffect(route.recipeKey) {
-            viewModel.loadRecipe(route.recipeKey)?.let { baseServings = it.servings }
-        }
-        CustomServingsDialogContent(
-            currentServings = route.currentServings,
-            onApply = { desired ->
-                val safeBase = baseServings.takeIf { it > 0.0 } ?: 1.0
-                hostActions.setScaleFactor(route.recipeKey, desired / safeBase)
-                backStack.pop()
-            },
-            onDismiss = { backStack.pop() },
-        )
-    }
+    recipesDialogEntries(backStack, viewModel, uiState, mealPlanState, hostActions)
 }

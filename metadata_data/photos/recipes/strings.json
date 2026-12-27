@@ -1,6 +1,24 @@
 {
+  "a11y_log_planned_meal": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [727, 1160, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [774, 662, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "a11y_next_week": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [885, 216, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [885, 216, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [1797, 123, 60, 60], "img_size": [1920, 1200]}
+  ],
+  "a11y_previous_week": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [90, 216, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [90, 216, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [63, 123, 60, 60], "img_size": [1920, 1200]}
+  ],
   "a11y_rate_stars": [
     {"shot": "translate/4.png", "preview": "10-rating-notes-dialog", "box": [236, 200, 105, 105], "img_size": [1079, 863]}
+  ],
+  "a11y_remove_planned_meal": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [874, 1160, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [858, 662, 60, 60], "img_size": [1920, 1200]}
   ],
   "a11y_toggle_favorite": [
     {"shot": "phone/1.png", "preview": "1-recipe-list", "box": [901, 610, 63, 63], "img_size": [1079, 2339]},
@@ -12,28 +30,45 @@
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [184, 854, 274, 53], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [184, 854, 274, 53], "img_size": [1079, 4200]}
   ],
+  "action_add_to_meal_plan": [
+    {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [684, 854, 162, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [684, 854, 162, 53], "img_size": [1079, 4200]}
+  ],
   "action_cancel": [
     {"shot": "translate/2.png", "preview": "8-delete-recipe-dialog", "box": [619, 395, 113, 53], "img_size": [1079, 547]},
     {"shot": "translate/3.png", "preview": "9-export-format-dialog", "box": [871, 856, 113, 53], "img_size": [1079, 1008]},
     {"shot": "translate/4.png", "preview": "10-rating-notes-dialog", "box": [644, 711, 113, 53], "img_size": [1079, 863]},
     {"shot": "translate/5.png", "preview": "11-custom-servings-dialog", "box": [631, 457, 113, 53], "img_size": [1079, 609]},
-    {"shot": "translate/11.png", "preview": "95-archive-downloading", "box": [483, 698, 113, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "95-archive-downloading", "box": [483, 698, 113, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [644, 1578, 113, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [644, 1329, 113, 53], "img_size": [1079, 1481]}
   ],
   "action_delete": [
-    {"shot": "translate/2.png", "preview": "8-delete-recipe-dialog", "box": [848, 395, 105, 53], "img_size": [1079, 547]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [895, 1181, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "8-delete-recipe-dialog", "box": [848, 395, 105, 53], "img_size": [1079, 547]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [870, 674, 36, 36], "img_size": [1920, 1200]}
   ],
   "action_log_to_health": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [596, 707, 218, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [596, 707, 218, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [596, 707, 218, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [205, 998, 218, 53], "img_size": [1079, 1481]}
+  ],
+  "action_open_recipe": [
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [570, 998, 206, 53], "img_size": [1079, 1481]}
   ],
   "action_rate_and_notes": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [184, 539, 214, 53], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [184, 539, 214, 53], "img_size": [1079, 4200]}
   ],
+  "action_remove_meal": [
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [126, 1140, 132, 53], "img_size": [1079, 1481]}
+  ],
   "action_save": [
     {"shot": "phone/4.png", "preview": "4-recipe-editor", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "10-rating-notes-dialog", "box": [873, 711, 80, 53], "img_size": [1079, 863]},
-    {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [500, 3318, 80, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [500, 3318, 80, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [873, 1578, 80, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [873, 1329, 80, 53], "img_size": [1079, 1481]}
   ],
   "action_start_cook_mode": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [184, 707, 186, 53], "img_size": [1079, 2339]},
@@ -41,6 +76,7 @@
   ],
   "app_name": [
     {"shot": "phone/6.png", "preview": "6-loading", "box": [43, 47, 200, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [209, 2281, 120, 42], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "92-recipe-detail-missing", "box": [148, 47, 200, 74], "img_size": [1079, 2339]}
   ],
   "archive_action_check": [
@@ -111,8 +147,10 @@
   "calories_short": [
     {"shot": "phone/1.png", "preview": "1-recipe-list", "box": [682, 765, 117, 42], "img_size": [1079, 2339]},
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [111, 1626, 143, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [111, 504, 164, 53], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "7-recipe-list-tablet", "box": [407, 419, 66, 24], "img_size": [1920, 1200]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [111, 1626, 143, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [111, 1626, 143, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [75, 288, 95, 30], "img_size": [1920, 1200]}
   ],
   "cook_active_timers": [
     {"shot": "phone/3.png", "preview": "3-cook-mode", "box": [42, 1188, 227, 53], "img_size": [1079, 2339]},
@@ -132,11 +170,17 @@
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [43, 47, 291, 74], "img_size": [1079, 4200]}
   ],
   "cook_next_step": [
-    {"shot": "phone/3.png", "preview": "3-cook-mode", "box": [758, 1057, 77, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-cook-mode", "box": [758, 1057, 77, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [906, 237, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [906, 237, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [1809, 135, 36, 36], "img_size": [1920, 1200]}
   ],
   "cook_previous_step": [
     {"shot": "phone/3.png", "preview": "3-cook-mode", "box": [211, 1057, 144, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "93-cook-mode-final-step", "box": [211, 1057, 144, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [111, 237, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "93-cook-mode-final-step", "box": [211, 1057, 144, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [111, 237, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [75, 135, 36, 36], "img_size": [1920, 1200]}
   ],
   "cook_show_ingredients": [
     {"shot": "phone/3.png", "preview": "3-cook-mode", "box": [74, 1530, 283, 53], "img_size": [1079, 2339]},
@@ -160,6 +204,9 @@
   "cook_timer_done_message": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 1401, 329, 53], "img_size": [1079, 4200]}
   ],
+  "dialog_add_meal_title": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [63, 63, 479, 84], "img_size": [1079, 1730]}
+  ],
   "dialog_apply": [
     {"shot": "translate/5.png", "preview": "11-custom-servings-dialog", "box": [860, 457, 93, 53], "img_size": [1079, 609]}
   ],
@@ -171,6 +218,9 @@
   ],
   "dialog_delete_title": [
     {"shot": "translate/2.png", "preview": "8-delete-recipe-dialog", "box": [63, 63, 392, 84], "img_size": [1079, 547]}
+  ],
+  "dialog_edit_meal_title": [
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [63, 63, 505, 84], "img_size": [1079, 1481]}
   ],
   "dialog_export_title": [
     {"shot": "translate/3.png", "preview": "9-export-format-dialog", "box": [63, 63, 367, 84], "img_size": [1079, 1008]}
@@ -207,6 +257,9 @@
   ],
   "error_import_no_recipes": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 2283, 606, 53], "img_size": [1079, 4200]}
+  ],
+  "error_meal_plan_empty_groceries": [
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 981, 730, 53], "img_size": [1079, 3675]}
   ],
   "error_picker_unavailable": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 2136, 616, 53], "img_size": [1079, 4200]}
@@ -254,9 +307,20 @@
   "field_fiber": [
     {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [84, 3081, 126, 42], "img_size": [1079, 4200]}
   ],
+  "field_filter_recipes": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [105, 945, 257, 63], "img_size": [1079, 1730]}
+  ],
   "field_ingredients": [
     {"shot": "phone/4.png", "preview": "4-recipe-editor", "box": [84, 1273, 370, 42], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [84, 1273, 370, 42], "img_size": [1079, 4200]}
+  ],
+  "field_meal_day": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [63, 189, 63, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [63, 268, 63, 53], "img_size": [1079, 1481]}
+  ],
+  "field_meal_slot": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [63, 420, 151, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [63, 499, 151, 53], "img_size": [1079, 1481]}
   ],
   "field_personal_notes": [
     {"shot": "translate/4.png", "preview": "10-rating-notes-dialog", "box": [105, 347, 339, 42], "img_size": [1079, 863]}
@@ -272,6 +336,10 @@
     {"shot": "phone/4.png", "preview": "4-recipe-editor", "box": [761, 1073, 127, 42], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "11-custom-servings-dialog", "box": [105, 189, 127, 42], "img_size": [1079, 609]},
     {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [761, 1073, 127, 42], "img_size": [1079, 4200]}
+  ],
+  "field_servings_multiplier": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [63, 651, 306, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [63, 730, 306, 53], "img_size": [1079, 1481]}
   ],
   "field_sodium": [
     {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [761, 3081, 191, 42], "img_size": [1079, 4200]}
@@ -322,15 +390,21 @@
   ],
   "macro_calories": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [111, 1579, 112, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [111, 1579, 112, 42], "img_size": [1079, 4200]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [111, 457, 112, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [111, 1579, 112, 42], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [75, 261, 66, 24], "img_size": [1920, 1200]}
   ],
   "macro_carbs": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [530, 1579, 80, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [530, 1579, 80, 42], "img_size": [1079, 4200]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [573, 457, 80, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [530, 1579, 80, 42], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [340, 261, 46, 24], "img_size": [1920, 1200]}
   ],
   "macro_fat": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [700, 1579, 43, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [700, 1579, 43, 42], "img_size": [1079, 4200]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [786, 457, 43, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [700, 1579, 43, 42], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [462, 261, 26, 24], "img_size": [1920, 1200]}
   ],
   "macro_fiber": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [111, 1742, 70, 42], "img_size": [1079, 2339]},
@@ -338,7 +412,9 @@
   ],
   "macro_grams_value": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [339, 1626, 106, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [339, 1626, 106, 53], "img_size": [1079, 4200]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [360, 504, 128, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [339, 1626, 106, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [218, 288, 74, 30], "img_size": [1920, 1200]}
   ],
   "macro_mg_value": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [451, 1789, 127, 53], "img_size": [1079, 2339]},
@@ -346,7 +422,9 @@
   ],
   "macro_protein": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [339, 1579, 100, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [339, 1579, 100, 42], "img_size": [1079, 4200]}
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [360, 457, 100, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [339, 1579, 100, 42], "img_size": [1079, 4200]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [218, 261, 58, 24], "img_size": [1920, 1200]}
   ],
   "macro_sodium": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [451, 1742, 104, 42], "img_size": [1079, 2339]},
@@ -356,9 +434,102 @@
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [281, 1742, 81, 42], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [281, 1742, 81, 42], "img_size": [1079, 4200]}
   ],
+  "meal_plan_add_slot": [
+    {"shot": "phone/1.png", "preview": "1-recipe-list", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [902, 1028, 66, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/1.png", "preview": "7-recipe-list-tablet", "box": [1836, 1116, 36, 36], "img_size": [1920, 1200]},
+    {"shot": "translate/6.png", "preview": "90-recipe-list-empty", "box": [932, 2192, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [902, 891, 66, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [872, 587, 40, 30], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_add_week_groceries": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [338, 641, 487, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [338, 504, 487, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [843, 366, 283, 30], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_day_macros": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 904, 509, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 516, 292, 24], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_empty_week_hint": [
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 357, 921, 84], "img_size": [1079, 2339]}
+  ],
+  "meal_plan_meals_count": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [334, 281, 249, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [334, 281, 249, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [840, 161, 145, 24], "img_size": [1920, 1200]},
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 246, 254, 53], "img_size": [1079, 3675]}
+  ],
+  "meal_plan_multiplier_badge": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [111, 1220, 176, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [75, 697, 101, 24], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_no_meals_day": [
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 767, 266, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 1187, 154, 13], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_title": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [733, 2281, 151, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [43, 47, 251, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [24, 27, 146, 42], "img_size": [1920, 1200]},
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [43, 47, 251, 74], "img_size": [1079, 3675]}
+  ],
+  "meal_plan_today": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [743, 242, 99, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [743, 242, 99, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [1714, 138, 59, 30], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_week_range": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [300, 213, 316, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [300, 213, 316, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [820, 122, 185, 36], "img_size": [1920, 1200]}
+  ],
+  "meal_plan_weekly_summary": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 357, 270, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 204, 157, 30], "img_size": [1920, 1200]}
+  ],
+  "meal_slot_breakfast": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 1028, 159, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 891, 159, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 587, 92, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [105, 536, 159, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [105, 615, 159, 53], "img_size": [1079, 1481]}
+  ],
+  "meal_slot_dinner": [
+    {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [325, 348, 90, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/4.png", "preview": "4-recipe-editor", "box": [550, 673, 487, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 1496, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [325, 348, 90, 42], "img_size": [1079, 4200]},
+    {"shot": "translate/10.png", "preview": "94-recipe-editor-edit-tall", "box": [550, 673, 487, 168], "img_size": [1079, 4200]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 1185, 108, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 854, 63, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [564, 536, 108, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [564, 615, 108, 53], "img_size": [1079, 1481]}
+  ],
+  "meal_slot_lunch": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 1349, 100, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 1038, 100, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 770, 60, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [364, 536, 100, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [364, 615, 100, 53], "img_size": [1079, 1481]}
+  ],
+  "meal_slot_snack": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [79, 1817, 102, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "98-meal-plan-empty", "box": [79, 1332, 102, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99-meal-plan-tablet", "box": [57, 1037, 60, 30], "img_size": [1920, 1200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [772, 536, 102, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [772, 615, 102, 53], "img_size": [1079, 1481]}
+  ],
   "minutes_short": [
     {"shot": "phone/1.png", "preview": "1-recipe-list", "box": [525, 765, 94, 42], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "7-recipe-list-tablet", "box": [317, 419, 54, 24], "img_size": [1920, 1200]}
+  ],
+  "nav_meal_plan": [
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [733, 2281, 151, 42], "img_size": [1079, 2339]}
+  ],
+  "nav_recipes": [
+    {"shot": "phone/6.png", "preview": "6-loading", "box": [43, 47, 200, 74], "img_size": [1079, 2339]},
+    {"shot": "phone/7.png", "preview": "6b-meal-plan", "box": [209, 2281, 120, 42], "img_size": [1079, 2339]}
   ],
   "nutrition_per_serving_note": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [79, 1490, 568, 42], "img_size": [1079, 2339]},
@@ -387,15 +558,25 @@
   ],
   "scale_double": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [445, 1133, 41, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [445, 1133, 41, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [445, 1133, 41, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [419, 767, 41, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [419, 846, 41, 53], "img_size": [1079, 1481]}
   ],
   "scale_half": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [121, 1133, 71, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [121, 1133, 71, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [121, 1133, 71, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [105, 767, 71, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [105, 846, 71, 53], "img_size": [1079, 1481]}
   ],
   "scale_one": [
     {"shot": "phone/2.png", "preview": "2-recipe-detail", "box": [298, 1133, 41, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [298, 1133, 41, 53], "img_size": [1079, 4200]}
+    {"shot": "translate/7.png", "preview": "91-recipe-detail-tall", "box": [298, 1133, 41, 53], "img_size": [1079, 4200]},
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [277, 767, 41, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [277, 846, 41, 53], "img_size": [1079, 1481]}
+  ],
+  "scale_triple": [
+    {"shot": "translate/16.png", "preview": "100-add-meal-plan-dialog", "box": [561, 767, 41, 53], "img_size": [1079, 1730]},
+    {"shot": "translate/17.png", "preview": "101-edit-meal-plan-dialog", "box": [561, 846, 41, 53], "img_size": [1079, 1481]}
   ],
   "search_hint": [
     {"shot": "phone/1.png", "preview": "1-recipe-list", "box": [180, 53, 568, 63], "img_size": [1079, 2339]},
@@ -442,6 +623,15 @@
   "status_imported_recipes": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 1548, 292, 53], "img_size": [1079, 4200]}
   ],
+  "status_meal_planned": [
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 540, 419, 53], "img_size": [1079, 3675]}
+  ],
+  "status_meal_removed": [
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 834, 415, 53], "img_size": [1079, 3675]}
+  ],
+  "status_meal_updated": [
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 687, 307, 53], "img_size": [1079, 3675]}
+  ],
   "status_notes_saved": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 813, 388, 53], "img_size": [1079, 4200]}
   ],
@@ -450,5 +640,8 @@
   ],
   "status_recipe_saved": [
     {"shot": "translate/13.png", "preview": "97-messenger-statuses", "box": [84, 519, 219, 53], "img_size": [1079, 4200]}
+  ],
+  "status_todo_not_installed_fallback": [
+    {"shot": "translate/18.png", "preview": "102-meal-plan-statuses", "box": [84, 1128, 910, 53], "img_size": [1079, 3675]}
   ]
 }

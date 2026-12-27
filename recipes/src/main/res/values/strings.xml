@@ -42,10 +42,12 @@
     <string name="scale_half">0.5×</string>
     <string name="scale_one">1×</string>
     <string name="scale_double">2×</string>
+    <string name="scale_triple">3×</string>
     <string name="scale_custom">Custom</string>
     <string name="action_start_cook_mode">Cook Mode</string>
     <string name="action_log_to_health">Log to Health</string>
     <string name="action_add_to_groceries">Add to Groceries</string>
+    <string name="action_add_to_meal_plan">Plan Meal</string>
     <string name="action_rate_and_notes">Rate &amp; Notes</string>
     <string name="action_delete">Delete</string>
 
@@ -157,6 +159,55 @@
     <string name="a11y_toggle_favorite">Toggle favorite</string>
     <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_rate_stars">Rate <xliff:g id="stars" example="4">%1$d</xliff:g> out of 5 stars</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_previous_week">Previous week</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_next_week">Next week</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_log_planned_meal">Log meal to Health</string>
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_remove_planned_meal">Remove planned meal</string>
     <!-- STRING SCREENSHOT EXCEPTION: OS chooser title shown by Android share sheet -->
     <string name="share_groceries_chooser">Send groceries to</string>
+
+    <!-- Bottom navigation and Weekly Meal Planner. -->
+    <string name="nav_recipes">Recipes</string>
+    <string name="nav_meal_plan">Meal Plan</string>
+    <string name="meal_plan_title">Meal Plan</string>
+    <string name="meal_plan_today">Today</string>
+    <string name="meal_plan_week_range"><xliff:g id="start_date" example="Dec 21">%1$s</xliff:g> – <xliff:g id="end_date" example="Dec 27">%2$s</xliff:g></string>
+    <string name="meal_plan_weekly_summary">Weekly Nutrition</string>
+    <plurals name="meal_plan_meals_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> meal planned</item>
+        <item quantity="other"><xliff:g id="count" example="6">%1$d</xliff:g> meals planned</item>
+    </plurals>
+    <string name="meal_plan_empty_week_hint">Tap Add on any day below to build your week and auto-merge groceries.</string>
+    <string name="meal_plan_add_week_groceries">Add Week\'s Groceries to Todo</string>
+    <string name="meal_plan_no_meals_day">No meals planned</string>
+    <string name="meal_plan_day_macros"><xliff:g id="calories" example="1480">%1$d</xliff:g> kcal · <xliff:g id="protein" example="95">%2$d</xliff:g>g P · <xliff:g id="carbs" example="130">%3$d</xliff:g>g C · <xliff:g id="fat" example="48">%4$d</xliff:g>g F</string>
+    <string name="meal_plan_add_slot">Add</string>
+    <string name="meal_plan_multiplier_badge"><xliff:g id="multiplier" example="2">%1$s</xliff:g>× · <xliff:g id="calories" example="740">%2$d</xliff:g> kcal</string>
+    <string name="meal_slot_breakfast">Breakfast</string>
+    <string name="meal_slot_lunch">Lunch</string>
+    <string name="meal_slot_dinner">Dinner</string>
+    <string name="meal_slot_snack">Snack</string>
+
+    <!-- Meal planner dialogs. -->
+    <string name="dialog_add_meal_title">Add to Meal Plan</string>
+    <string name="dialog_edit_meal_title">Edit Planned Meal</string>
+    <string name="field_filter_recipes">Filter recipes</string>
+    <string name="field_meal_day">Day</string>
+    <string name="field_meal_slot">Meal slot</string>
+    <string name="field_servings_multiplier">Servings multiplier</string>
+    <string name="action_open_recipe">Open Recipe</string>
+    <string name="action_remove_meal">Remove</string>
+
+    <!-- Meal planner status messages. -->
+    <string name="status_meal_planned">Planned “<xliff:g id="recipe_title" example="Lemon Salmon">%1$s</xliff:g>”</string>
+    <string name="status_meal_updated">Meal plan updated</string>
+    <string name="status_meal_removed">Removed from meal plan</string>
+    <string name="error_meal_plan_empty_groceries">Plan at least one meal with ingredients first.</string>
+    <string name="status_todo_not_installed_fallback">MA Todo is not installed — sharing grocery list instead.</string>
+    <!-- STRING SCREENSHOT EXCEPTION: cross-app intent source label and share subject -->
+    <string name="meal_plan_grocery_source">Meal Plan (<xliff:g id="week_range" example="Dec 21 – Dec 27">%1$s</xliff:g>)</string>
 </resources>

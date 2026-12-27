@@ -64,6 +64,9 @@ _Install: ./install 9 books (release by default)._
 - com/vayunmathur/books/ui/dialogs/EpubTocDialog.kt
 - com/vayunmathur/books/ui/dialogs/EpubHighlightDialog.kt
 - com/vayunmathur/books/ui/dialogs/CbzSettingsDialog.kt
+### androidTest/ — offline instrumentation E2E suite
+- com/vayunmathur/books/ui/BooksOfflineE2eTest.kt — offline E2E journeys covering zero `INTERNET` permission, bookshelf filters/sort/view modes/search, EPUB & CBZ fixture import, EPUB appearance settings, TOC & bookmarks, in-book search, CBZ reading modes, and reading progress persistence
+- com/vayunmathur/books/ui/BooksE2eFixtures.kt — deterministic offline multi-chapter EPUB and multi-page CBZ archive fixture builders
 
 ## Verify (this module only)
 ```

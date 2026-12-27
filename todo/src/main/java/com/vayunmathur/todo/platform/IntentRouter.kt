@@ -24,6 +24,9 @@ object IntentRouter {
 
         /** A new task; [text] pre-fills quick add, several lines become several tasks. */
         data class QuickAdd(val text: String) : Request
+
+        /** Add validated grocery [items] directly into the Grocery smart view. */
+        data class AddGroceryItems(val items: List<String>, val sourceLabel: String = "") : Request
     }
 
     private val _pending = MutableStateFlow<Request?>(null)
@@ -35,6 +38,8 @@ object IntentRouter {
             is LaunchIntentContract.Request.OpenTask -> Request.OpenTask(parsed.syncId)
             is LaunchIntentContract.Request.OpenView -> Request.OpenView(parsed.viewKey)
             is LaunchIntentContract.Request.QuickAdd -> Request.QuickAdd(parsed.text)
+            is LaunchIntentContract.Request.AddGroceryItems ->
+                Request.AddGroceryItems(parsed.items, parsed.sourceLabel)
         }
     }
 

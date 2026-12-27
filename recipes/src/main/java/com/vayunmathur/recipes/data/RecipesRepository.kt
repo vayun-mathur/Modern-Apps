@@ -2,6 +2,9 @@ package com.vayunmathur.recipes.data
 
 import android.content.Context
 import com.vayunmathur.library.room.RoomRepository
+import com.vayunmathur.recipes.domain.MealPlanMath
+import com.vayunmathur.recipes.domain.MealSlot
+import com.vayunmathur.recipes.domain.PlannedMeal
 import com.vayunmathur.recipes.domain.RecipeFilter
 import com.vayunmathur.recipes.domain.RecipeItem
 import com.vayunmathur.recipes.domain.RecipeSourceKind
@@ -21,6 +24,7 @@ class RecipesRepository private constructor(
 ) : RoomRepository<RecipesDatabase>(context, RecipesDatabase::class, DB_NAME) {
     private val userDao get() = db.userRecipeDao()
     private val annotationDao get() = db.annotationDao()
+    private val mealPlanDao get() = db.mealPlanDao()
 
     val archiveDir: File = File(appContext.filesDir, ARCHIVE_DIR_NAME)
     val archiveFile: File = File(archiveDir, ARCHIVE_FILE_NAME)
@@ -28,6 +32,7 @@ class RecipesRepository private constructor(
 
     val userRecipesFlow: Flow<List<UserRecipe>> get() = userDao.getAllFlow()
     val annotationsFlow: Flow<List<RecipeAnnotation>> get() = annotationDao.getAllFlow()
+    val mealPlanFlow: Flow<List<MealPlanEntry>> get() = mealPlanDao.getAllFlow()
 
     /** Checks whether the offline `.marecipes` SQLite archive is present and readable. */
     fun isArchiveAvailable(): Boolean = archiveReader.isAvailable()
@@ -183,6 +188,79 @@ class RecipesRepository private constructor(
             ),
         )
     }
+
+    /** Inserts one planned meal entry into Room 3 and returns its row id. */
+    suspend fun addMealPlanEntry(
+        dateIso: String,
+        slot: MealSlot,
+        recipe: RecipeItem,
+        servingsMultiplier: Double,
+    ): Long =
+        withContext(Dispatchers.IO) {
+            mealPlanDao.upsert(
+                MealPlanEntry(
+                    dateIso = dateIso,
+                    mealSlot = slot.wireValue,
+                    recipeKey = recipe.key,
+                    recipeTitle = recipe.title,
+                    servingsMultiplier = MealPlanMath.sanitizeMultiplier(servingsMultiplier),
+                    createdAtMillis = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+    /** Updates an existing planned meal's date, slot, or servings multiplier. */
+    suspend fun updateMealPlanEntry(
+        entryId: Long,
+        dateIso: String,
+        slot: MealSlot,
+        servingsMultiplier: Double,
+    ) = withContext(Dispatchers.IO) {
+        val existing = mealPlanDao.getById(entryId) ?: return@withContext
+        mealPlanDao.upsert(
+            existing.copy(
+                dateIso = dateIso,
+                mealSlot = slot.wireValue,
+                servingsMultiplier = MealPlanMath.sanitizeMultiplier(servingsMultiplier),
+            ),
+        )
+    }
+
+    /** Removes a single planned meal entry by [entryId]. */
+    suspend fun deleteMealPlanEntry(entryId: Long) =
+        withContext(Dispatchers.IO) {
+            mealPlanDao.deleteById(entryId)
+        }
+
+    /** Resolves raw [entries] against user, starter, and archive stores into domain [PlannedMeal]s. */
+    suspend fun resolvePlannedMeals(
+        entries: List<MealPlanEntry>,
+        userRecipes: List<UserRecipe>,
+        annotations: Map<String, RecipeAnnotation>,
+    ): List<PlannedMeal> =
+        withContext(Dispatchers.IO) {
+            val localByKey =
+                buildMap<String, RecipeItem> {
+                    userRecipes.forEach { u ->
+                        val key = RecipeItem.userKey(u.id)
+                        put(key, u.toRecipeItem(annotations[key]))
+                    }
+                    StarterRecipes.ALL.forEach { s ->
+                        put(s.key, applyAnnotation(s, annotations[s.key]))
+                    }
+                }
+            entries.map { entry ->
+                val resolved =
+                    localByKey[entry.recipeKey]
+                        ?: RecipeItem
+                            .parseKey(entry.recipeKey)
+                            ?.takeIf { it.first == RecipeSourceKind.ARCHIVE }
+                            ?.let { (_, id) ->
+                                archiveReader.getById(id)?.let { applyAnnotation(it, annotations[entry.recipeKey]) }
+                            }
+                entry.toPlannedMeal(resolved)
+            }
+        }
 
     private fun collectFavorites(
         userItems: List<RecipeItem>,

@@ -90,6 +90,11 @@
     <string name="grocery_share_title">Grocery list</string>
     <!-- Grocery view: group header for items that belong to no list. Noun phrase. -->
     <string name="grocery_no_list">No list</string>
+    <!-- Snackbar shown after grocery items are synced into Todo from another app (e.g. Recipes). -->
+    <plurals name="groceries_added">
+        <item quantity="one">Added <xliff:g id="count" example="1">%d</xliff:g> grocery item</item>
+        <item quantity="other">Added <xliff:g id="count" example="5">%d</xliff:g> grocery items</item>
+    </plurals>
 
     <!-- TodoListScreen: group header for overdue tasks. Adjective. -->
     <string name="bucket_overdue">Overdue</string>

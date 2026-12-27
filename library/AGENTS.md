@@ -35,6 +35,7 @@
 - com/vayunmathur/library/intents/weather/WeatherData.kt
 - com/vayunmathur/library/intents/health/HealthMetricData.kt — aggregate-only health summary query/result (no record-level fields)
 - com/vayunmathur/library/intents/health/LogMealContract.kt — validated cross-app `ACTION_LOG_MEAL` intent contract for logging external meals into `:health` / Health Connect
+- com/vayunmathur/library/intents/todo/AddGroceryItemsContract.kt — validated cross-app `ACTION_ADD_GROCERY_ITEMS` intent contract for syncing grocery items into `:todo`'s Grocery view
 - com/vayunmathur/library/intents/calculator/CalculatorData.kt
 - com/vayunmathur/library/intents/astronomy/AstronomyData.kt — `TonightQuery`/`AstronomyTonightData` (capped summary, `MAX_TONIGHT_SUMMARY_CHARS`)
 - com/vayunmathur/library/intents/weather/WeatherForecastData.kt — capped forecast query/result (`WeatherForecastQuery` days ≤5, hours ≤12; summary entries only)

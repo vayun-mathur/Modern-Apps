@@ -2,10 +2,14 @@ package com.vayunmathur.recipes.platform
 
 import com.vayunmathur.recipes.data.ArchiveInstallInfo
 import com.vayunmathur.recipes.domain.ArchiveManifest
+import com.vayunmathur.recipes.domain.MealPlanMath
+import com.vayunmathur.recipes.domain.PlannedMeal
 import com.vayunmathur.recipes.domain.RecipeFilter
 import com.vayunmathur.recipes.domain.RecipeItem
 import com.vayunmathur.recipes.domain.RecipeNutrition
 import com.vayunmathur.recipes.domain.RecipeSourceKind
+import com.vayunmathur.recipes.domain.WeekMealSummary
+import kotlinx.datetime.LocalDate
 
 /** Live state of an in-flight Cook Mode countdown timer. */
 data class ActiveCookTimer(
@@ -48,6 +52,14 @@ data class RecipesUiState(
     val archiveAvailable: Boolean = false,
     val archiveRecipeCount: Long = 0L,
     val activeTimers: List<ActiveCookTimer> = emptyList(),
+)
+
+/** Immutable state rendered by `MealPlanScreen` and its add/edit dialogs. */
+data class MealPlanUiState(
+    val weekStart: LocalDate,
+    val weekSummary: WeekMealSummary = MealPlanMath.summarizeWeek(weekStart, emptyList()),
+    val weekMeals: List<PlannedMeal> = emptyList(),
+    val mergedGroceries: List<String> = emptyList(),
 )
 
 /** Editable form state for creating or updating a custom user recipe. */

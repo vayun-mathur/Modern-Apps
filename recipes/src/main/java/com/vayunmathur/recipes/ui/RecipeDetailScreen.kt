@@ -24,6 +24,7 @@ import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
 import com.vayunmathur.library.ui.FilledTonalButton
 import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconCalendar
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
 import com.vayunmathur.library.ui.IconFavorite
@@ -55,6 +56,7 @@ data class RecipeDetailActions(
     val onStartCookMode: () -> Unit,
     val onLogToHealth: (RecipeItem) -> Unit,
     val onAddToGroceries: (RecipeItem) -> Unit,
+    val onAddToMealPlan: (RecipeItem) -> Unit = {},
     val onToggleFavorite: () -> Unit,
     val onOpenRatingNotes: () -> Unit,
     val onOpenExport: () -> Unit,
@@ -142,6 +144,7 @@ fun RecipeDetailScreen(
                     onStartCookMode = actions.onStartCookMode,
                     onLogToHealth = { actions.onLogToHealth(recipe) },
                     onAddToGroceries = { actions.onAddToGroceries(recipe) },
+                    onAddToMealPlan = { actions.onAddToMealPlan(recipe) },
                 )
                 ServingScalerCard(
                     scaleFactor = scaleFactor,
@@ -229,6 +232,7 @@ private fun PrimaryActionsRow(
     onStartCookMode: () -> Unit,
     onLogToHealth: () -> Unit,
     onAddToGroceries: () -> Unit,
+    onAddToMealPlan: () -> Unit,
 ) {
     FlowRow(
         modifier = Modifier.fillMaxWidth(),
@@ -249,6 +253,11 @@ private fun PrimaryActionsRow(
             IconShoppingCart()
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.action_add_to_groceries))
+        }
+        OutlinedButton(onClick = onAddToMealPlan) {
+            IconCalendar()
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.action_add_to_meal_plan))
         }
     }
 }

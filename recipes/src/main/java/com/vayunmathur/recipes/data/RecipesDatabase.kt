@@ -7,6 +7,8 @@ import androidx.room3.Database
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
 import androidx.room3.Upsert
+import androidx.room3.migration.Migration
+import androidx.sqlite.execSQL
 import com.vayunmathur.library.util.DatabaseMigrations
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.builtins.ListSerializer
@@ -73,10 +75,10 @@ interface RecipeAnnotationDao {
     suspend fun deleteByKey(key: String)
 }
 
-/** Encrypted Room 3 database storing user recipes, favorites, ratings, and notes. */
+/** Encrypted Room 3 database storing user recipes, annotations, and weekly meal plan entries. */
 @Database(
-    entities = [UserRecipe::class, RecipeAnnotation::class],
-    version = 1,
+    entities = [UserRecipe::class, RecipeAnnotation::class, MealPlanEntry::class],
+    version = 2,
     exportSchema = true,
 )
 @ColumnTypeConverters(RecipesConverters::class)
@@ -85,8 +87,28 @@ abstract class RecipesDatabase : RoomDatabase() {
 
     abstract fun annotationDao(): RecipeAnnotationDao
 
+    abstract fun mealPlanDao(): MealPlanDao
+
     /** Schema migrations for [RecipesDatabase]. */
     companion object : DatabaseMigrations {
-        override val migrations = emptyList<androidx.room3.migration.Migration>()
+        internal val MIGRATION_1_2: Migration =
+            Migration(1, 2) { conn ->
+                conn.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `meal_plan_entries` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`dateIso` TEXT NOT NULL, " +
+                        "`mealSlot` TEXT NOT NULL, " +
+                        "`recipeKey` TEXT NOT NULL, " +
+                        "`recipeTitle` TEXT NOT NULL, " +
+                        "`servingsMultiplier` REAL NOT NULL, " +
+                        "`createdAtMillis` INTEGER NOT NULL)",
+                )
+                conn.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_meal_plan_entries_dateIso_mealSlot` " +
+                        "ON `meal_plan_entries` (`dateIso`, `mealSlot`)",
+                )
+            }
+
+        override val migrations: List<Migration> = listOf(MIGRATION_1_2)
     }
 }

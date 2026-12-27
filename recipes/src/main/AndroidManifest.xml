@@ -13,6 +13,8 @@
     <queries>
         <!-- Allow querying MA Health to resolve ACTION_LOG_MEAL cleanly. -->
         <package android:name="com.vayunmathur.health" />
+        <!-- Allow querying MA Todo to resolve ACTION_ADD_GROCERY_ITEMS cleanly. -->
+        <package android:name="com.vayunmathur.todo" />
     </queries>
 
     <application

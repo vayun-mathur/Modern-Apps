@@ -3,6 +3,8 @@ package com.vayunmathur.recipes.intents
 import android.content.Intent
 import android.net.Uri
 import com.vayunmathur.library.intents.health.LogMealContract
+import com.vayunmathur.library.intents.todo.AddGroceryItemsContract
+import com.vayunmathur.recipes.domain.MealSlot
 import com.vayunmathur.recipes.domain.StarterRecipes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -52,5 +54,36 @@ class RecipesIntentContractTest {
 
         val badScheme = Intent(Intent.ACTION_VIEW, Uri.parse("https://evil.example/recipe.cook"))
         assertNull(RecipesIntentContract.parseImportUri(badScheme))
+    }
+
+    @Test
+    fun buildsValidatedTodoGroceryAndFallbackShareIntents() {
+        val todoIntent =
+            RecipesIntentContract.buildTodoGroceryIntent(
+                items = listOf("3 cups flour", "2 lemons"),
+                sourceLabel = "Meal Plan (Dec 21 – Dec 27)",
+            )
+        val parsed = AddGroceryItemsContract.parseIntent(todoIntent)
+        assertNotNull(parsed)
+        assertEquals(listOf("3 cups flour", "2 lemons"), parsed!!.items)
+        assertEquals("Meal Plan (Dec 21 – Dec 27)", parsed.sourceLabel)
+
+        val fallback =
+            RecipesIntentContract.buildMergedGroceryShareIntent(
+                title = "Meal Plan (Dec 21 – Dec 27)",
+                items = listOf("3 cups flour", "2 lemons"),
+            )
+        assertEquals(Intent.ACTION_SEND, fallback.action)
+        val body = fallback.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+        assertTrue(body.contains("- [ ] 3 cups flour"))
+        assertTrue(body.contains("- [ ] 2 lemons"))
+    }
+
+    @Test
+    fun mapsMealSlotsToHealthConnectMealTypes() {
+        assertEquals(LogMealContract.MealType.BREAKFAST, RecipesIntentContract.mealTypeForSlot(MealSlot.BREAKFAST))
+        assertEquals(LogMealContract.MealType.LUNCH, RecipesIntentContract.mealTypeForSlot(MealSlot.LUNCH))
+        assertEquals(LogMealContract.MealType.DINNER, RecipesIntentContract.mealTypeForSlot(MealSlot.DINNER))
+        assertEquals(LogMealContract.MealType.SNACK, RecipesIntentContract.mealTypeForSlot(MealSlot.SNACK))
     }
 }

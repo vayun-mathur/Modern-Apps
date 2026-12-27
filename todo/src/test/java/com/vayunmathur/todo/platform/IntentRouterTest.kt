@@ -3,6 +3,7 @@ package com.vayunmathur.todo.platform
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
+import com.vayunmathur.library.intents.todo.AddGroceryItemsContract
 import com.vayunmathur.todo.domain.TodoView
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -79,6 +80,27 @@ class IntentRouterTest {
         IntentRouter.handle(i)
         assertTrue(IntentRouter.pending.value is IntentRouter.Request.OpenTask)
         IntentRouter.consume()
+    }
+    @Test fun addGroceryItemsActionParsedAndValidated() {
+        IntentRouter.consume()
+        val intent =
+            AddGroceryItemsContract.buildIntent(
+                AddGroceryItemsContract.Payload(
+                    items = listOf("3 cups flour", "2 lemons"),
+                    sourceLabel = "Weekly Meal Plan",
+                ),
+            )
+        IntentRouter.handle(intent)
+        assertEquals(
+            IntentRouter.Request.AddGroceryItems(
+                items = listOf("3 cups flour", "2 lemons"),
+                sourceLabel = "Weekly Meal Plan",
+            ),
+            IntentRouter.pending.value,
+        )
+        IntentRouter.consume()
+        IntentRouter.handle(Intent(AddGroceryItemsContract.ACTION_ADD_GROCERY_ITEMS))
+        assertNull(IntentRouter.pending.value)
     }
     @Test fun routeTypes() {
         assertEquals(

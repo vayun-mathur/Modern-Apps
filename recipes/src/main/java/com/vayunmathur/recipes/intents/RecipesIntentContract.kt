@@ -4,8 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import com.vayunmathur.library.intents.health.LogMealContract
+import com.vayunmathur.library.intents.todo.AddGroceryItemsContract
 import com.vayunmathur.recipes.domain.GroceryFormatter
 import com.vayunmathur.recipes.domain.IngredientScaler
+import com.vayunmathur.recipes.domain.MealSlot
 import com.vayunmathur.recipes.domain.RecipeItem
 
 /**
@@ -36,6 +38,7 @@ object RecipesIntentContract {
     fun buildLogMealIntent(
         recipe: RecipeItem,
         scaledServings: Double,
+        mealTypeOverride: LogMealContract.MealType? = null,
     ): Intent {
         val safeServings = scaledServings.takeIf { it.isFinite() && it > 0.0 } ?: recipe.servings
         val scaledMacros = recipe.nutrition.scaledBy(safeServings)
@@ -50,9 +53,40 @@ object RecipesIntentContract {
                 fiberGrams = (scaledMacros.fiberGrams ?: 0.0).coerceAtLeast(0.0),
                 sugarGrams = (scaledMacros.sugarGrams ?: 0.0).coerceAtLeast(0.0),
                 sodiumMg = (scaledMacros.sodiumMg ?: 0.0).coerceAtLeast(0.0),
-                mealType = inferMealType(recipe.category, recipe.tags),
+                mealType = mealTypeOverride ?: inferMealType(recipe.category, recipe.tags),
             )
         return LogMealContract.buildIntent(payload)
+    }
+
+    /** Maps a Weekly Meal Planner [MealSlot] to Health Connect's [LogMealContract.MealType]. */
+    fun mealTypeForSlot(slot: MealSlot): LogMealContract.MealType =
+        when (slot) {
+            MealSlot.BREAKFAST -> LogMealContract.MealType.BREAKFAST
+            MealSlot.LUNCH -> LogMealContract.MealType.LUNCH
+            MealSlot.DINNER -> LogMealContract.MealType.DINNER
+            MealSlot.SNACK -> LogMealContract.MealType.SNACK
+        }
+
+    /** Builds a validated [AddGroceryItemsContract] intent targeting `:todo`'s Grocery smart view. */
+    fun buildTodoGroceryIntent(
+        items: List<String>,
+        sourceLabel: String = "",
+    ): Intent? =
+        AddGroceryItemsContract.buildIntent(
+            AddGroceryItemsContract.Payload(items = items, sourceLabel = sourceLabel),
+        )
+
+    /** Builds a plain-text `ACTION_SEND` fallback intent for an already-merged grocery list. */
+    fun buildMergedGroceryShareIntent(
+        title: String,
+        items: List<String>,
+    ): Intent {
+        val body = GroceryFormatter.formatMergedChecklist(title = title, mergedItems = items)
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
     }
 
     /** Builds an `ACTION_SEND` plain-text grocery checklist intent ready for `:todo`. */

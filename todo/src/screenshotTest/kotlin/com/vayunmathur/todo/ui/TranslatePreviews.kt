@@ -750,6 +750,8 @@ class TranslatePreviews {
                         Snackbar { Text(stringResource(R.string.task_rolled, "Thu, Oct 15")) }
                         Snackbar { Text(stringResource(R.string.task_deleted)) }
                         Snackbar { Text(pluralStringResource(R.plurals.tasks_deleted, 3, 3)) }
+                        Snackbar { Text(pluralStringResource(R.plurals.groceries_added, 1, 1)) }
+                        Snackbar { Text(pluralStringResource(R.plurals.groceries_added, 5, 5)) }
                         Snackbar { Text(stringResource(R.string.voice_input_unavailable)) }
                     }
                 }

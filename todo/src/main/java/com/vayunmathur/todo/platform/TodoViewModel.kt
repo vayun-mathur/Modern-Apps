@@ -323,6 +323,17 @@ class TodoViewModel(
         }
     }
 
+    /** Inserts externally supplied grocery [items] into the Grocery view and confirms via snackbar. */
+    fun addGroceryItems(items: List<String>, sourceLabel: String = "") {
+        viewModelScope.launch(io) {
+            val added = repository.insertGroceryItems(items, sourceLabel)
+            if (added > 0) {
+                val msg = getApplication<Application>().resources.getQuantityString(R.plurals.groceries_added, added, added)
+                AppMessages.show(msg)
+            }
+        }
+    }
+
     fun toggleDone(todo: Todo) {
         viewModelScope.launch(io) { repository.setDone(todo, !todo.done) }
     }
