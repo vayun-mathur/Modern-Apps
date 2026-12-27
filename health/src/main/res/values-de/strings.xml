@@ -274,4 +274,19 @@
     <string name="condition_status_resolved">Vorüber</string>
     <string name="field_lab_test">Test</string>
     <string name="lab_results">Laborwerte</string>
+    <string name="housing_steady">Ich habe eine festen Wohnort</string>
+    <string name="a11y_expanded">Ausgeklappt</string>
+    <string name="transport_non_medical">Ja, über die Arbeit oder andere erforderliche Dinge</string>
+    <string name="audit_2_3_week">2 bis 3 Mal wöchtenlich</string>
+    <string name="audit_4_plus_week">4 Mal oder mehr pro Woche</string>
+    <string name="transport_medical">Ja, über Arzttermine oder Medikamente</string>
+    <string name="hvs_sometimes_true">Trifft manchmal zu</string>
+    <string name="transport_no">Nein</string>
+    <string name="housing_worried">Ich habe heute einen Ort, mache mir aber Sorgen darüber, ihn zu verlieren</string>
+    <string name="a11y_enabled">Aktiviert</string>
+    <string name="hvs_never_true">Trifft nie zu</string>
+    <string name="hvs_often_true">Trifft oft zu</string>
+    <string name="housing_none">Ich habe keinen festen Wohnort</string>
+    <string name="a11y_collapsed">Eingeklappt</string>
+    <string name="social_housing">Was ist Ihre aktuelle Wohnssituation?</string>
 </resources>
