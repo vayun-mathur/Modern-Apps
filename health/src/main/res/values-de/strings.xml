@@ -310,4 +310,16 @@
     <string name="permissions_rationale_body">Die Health-App liest und schreibt Daten zu Aktivität, Schlaf und Ernährung sowie medizinische Aufzeichnungen über Health Connect, damit Ihre Daten über das gesamte Gerät synchronisiert werden. Hierfür wird kein Konto benötigt und keine Gesundheitsdaten werden in einen Cloud-Service hochgeladen.</string>
     <string name="a11y_bar_chart_summary">Balkendiagramm mit <xliff:g id="count" example="7">%1$d</xliff:g> Einträgen. Durchschnitt <xliff:g id="avg" example="8,200">%2$s</xliff:g>, max <xliff:g id="max" example="12,000">%3$s</xliff:g>, Ziel <xliff:g id="goal" example="10,000">%4$s</xliff:g>.</string>
     <string name="sleep_stage_graph_summary">Diagramm mit Schlafphasen, <xliff:g id="start_time" example="11:00 PM">%1$s</xliff:g> bis <xliff:g id="end_time" example="7:00 AM">%2$s</xliff:g>. Wach <xliff:g id="awake_duration" example="25m">%3$s</xliff:g>, REM <xliff:g id="rem_duration" example="1h 45m">%4$s</xliff:g>, Kernschlaf <xliff:g id="core_duration" example="4h 20m">%5$s</xliff:g>, Tiefschlaf <xliff:g id="deep_duration" example="1h 30m">%6$s</xliff:g></string>
+    <string name="a11y_next_period">Nächste Periode</string>
+    <string name="a11y_previous_day">Vortag</string>
+    <string name="a11y_delete_lab_result">Laborwert löschen</string>
+    <string name="a11y_previous_period">Vorherige Periode</string>
+    <string name="a11y_delete_allergy">Allergie löschen</string>
+    <string name="a11y_remove_attachment"><xliff:g id="file" example="card.pdf">%1$s</xliff:g> entfernen</string>
+    <string name="a11y_next_day">Nächster Tag</string>
+    <string name="a11y_delete_medication">Medikament löschen</string>
+    <string name="a11y_clear_field">Leeren <xliff:g id="field" example="Planned end date">%1$s</xliff:g></string>
+    <string name="a11y_delete_vaccination">Impfung löschen</string>
+    <string name="a11y_delete_condition">Erkrankung löschen</string>
+    <string name="a11y_record_dose_taken"><xliff:g id="medication" example="Aspirin">%1$s</xliff:g> als eingenommen markieren</string>
 </resources>
