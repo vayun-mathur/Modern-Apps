@@ -191,4 +191,7 @@
     <string name="my_numbers">Moje numery</string>
     <string name="number_copied">Numer skopiowany</string>
     <string name="sim_index">Indeks na karcie SIM</string>
+    <string name="photo_load_failed">Nie udało się wczytać zdjęcia</string>
+    <string name="export_failed">Nie udało się wyeksportować kontaktów</string>
+    <string name="share_failed">Nie udało się udostępnić kontaktów</string>
 </resources>
