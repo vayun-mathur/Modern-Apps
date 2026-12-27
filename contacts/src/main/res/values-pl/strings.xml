@@ -185,4 +185,5 @@
     <string name="sim_phone_too_long">Numer telefonu jest za długi dla karty SIM</string>
     <string name="sim_storage_full">Pamięć karty SIM jest pełna</string>
     <string name="sim_not_writable">Ta karta SIM nie obsługuje zapisywania kontaktów</string>
+    <string name="sim_email_not_supported">Zapisano bez adresu e-mail — ta karta SIM nie obsługuje adresów e-mail</string>
 </resources>
