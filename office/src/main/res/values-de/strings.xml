@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
@@ -11,4 +11,52 @@
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
     <string name="share">Teilen</string>
+    <string name="meta_modified">Geändert</string>
+    <string name="meta_subject">Thema</string>
+    <string name="meta_pages">Seiten</string>
+    <string name="meta_created">Erstellt</string>
+    <string name="meta_author">Autor</string>
+    <string name="open_document">Dokument öffnen</string>
+    <string name="meta_title">Titel</string>
+    <string name="search_hint">Suchen</string>
+    <string name="app_name">Office</string>
+    <string name="unsaved_changes">Nicht-gespeicherte Änderungen</string>
+    <string name="meta_words">Wörter</string>
+    <string name="print_doc">Drucken</string>
+    <string name="discard">Verwerfen</string>
+    <string name="meta_keywords">Schlagworte</string>
+    <string name="close_search">Schließen</string>
+    <string name="outline">Gliederung</string>
+    <string name="unsaved_changes_message">Vor dem Verlassen Änderungen speichern?</string>
+    <string name="header">Kopfzeile</string>
+    <string name="replace_hint">Ersetzen mit...</string>
+    <string name="meta_description">Beschreibung</string>
+    <string name="document_info">Info</string>
+    <string name="sort_rows">Zeilen anordnen</string>
+    <string name="edit_image">Bild bearbeiten</string>
+    <string name="empty_spreadsheet">Leeres Tabellendokument</string>
+    <string name="display_text">Text anzeigen</string>
+    <string name="sort">Anordnen</string>
+    <string name="insert_comment">Kommentar einfügen</string>
+    <string name="empty_presentation">Leeres Präsentationsdokument</string>
+    <string name="font_size_1">Schriftgröße</string>
+    <string name="slide_number_1">Slide-Nummer (1-<xliff:g id="total" example="10">%1$s</xliff:g>)</string>
+    <string name="reject">Ablehnen</string>
+    <string name="enable">Aktivieren</string>
+    <string name="insert">Einfügen</string>
+    <string name="go_to">Gehe zu</string>
+    <string name="empty_drawing">Leere Zeichnung</string>
+    <string name="insert_table">Tabelle einfügen</string>
+    <string name="accept">Annehmen</string>
+    <string name="manage">Verwalten</string>
+    <string name="rename_sheet">Tabelle umbenennen</string>
+    <string name="new_doc">Neues Dokument</string>
+    <string name="footer">Fußzeile</string>
+    <string name="columns">Spalten</string>
+    <string name="export_as_text">Als Text exportieren</string>
+    <string name="crop">Zuschneiden</string>
+    <string name="file_name">Datei-Name</string>
+    <string name="comment">Kommentar</string>
+    <string name="header_footer_1">Kopf- und Fußzeile</string>
+    <string name="freeze">Sperren</string>
 </resources>
