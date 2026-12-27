@@ -45,4 +45,16 @@
     <string name="voice_busy">Spracherkennung ist anderweitig aktiv</string>
     <string name="voice_failed">Spracheingabe fehlgeschlagen</string>
     <string name="voice_network">Spracheingabe erfordert Verbindung</string>
+    <string name="key_shift_on">Umschalten an</string>
+    <string name="key_shift_off">Umschalten aus</string>
+    <string name="key_space">Leerzeichen einfügen</string>
+    <string name="key_caps_lock">Nur Großbuschtaben</string>
+    <string name="voice_stop">Spracheingabe stoppen</string>
+    <string name="voice_input">Spracheingabe starten</string>
+    <string name="open_clipboard">Zwischenablage</string>
+    <string name="paste_clip">Einfügen</string>
+    <string name="delete_clip">Kopierten Inhalt löschen</string>
+    <string name="hide_sensitive_clip">Sensiblen kopierten Inhalt verbergen</string>
+    <string name="show_sensitive_clip">Sensiblen kopierten Inhalt anzeigen</string>
+    <string name="open_emoji">Emoji</string>
 </resources>
