@@ -297,4 +297,6 @@
     <string name="search">Suchen</string>
     <string name="full_screen_intent_settings_unavailable">Einstellungen für Vollbild-Benachrichtungen konnten nicht geöffnet werden.</string>
     <string name="full_screen_intent_needed">Vollbild-Benachrichtigungen für Medikament-Erinnerungen erlauben.</string>
+    <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
+    <string name="lab_import_from_pdf">PDF-Import · Seite <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
 </resources>
