@@ -188,4 +188,5 @@
     <string name="sim_email_not_supported">Zapisano bez adresu e-mail — ta karta SIM nie obsługuje adresów e-mail</string>
     <string name="delete_failed">Nie udało się usunąć kontaktu</string>
     <string name="esim_label">ESIM</string>
+    <string name="my_numbers">Moje numery</string>
 </resources>
