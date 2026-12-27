@@ -60,6 +60,18 @@ object KartNative {
     }
 
     /**
+     * Configure track id (`0..11`) and speed class (`0=50cc, 1=100cc, 2=150cc`) for the next
+     * [startRace] call. No-op without the native library.
+     */
+    fun configureRace(
+        trackId: Int,
+        speedClassId: Int,
+    ) {
+        if (!isAvailable) return
+        nativeConfigureRace(trackId.coerceAtLeast(0), speedClassId)
+    }
+
+    /**
      * Start (or restart) the native race. `playerIds` is the grid in seat order;
      * the engine fills the rest with AI. No-op without the library.
      */
@@ -124,6 +136,11 @@ object KartNative {
     }
 
     private external fun nativeInit(): Boolean
+
+    private external fun nativeConfigureRace(
+        trackId: Int,
+        speedClass: Int,
+    )
 
     private external fun nativeStartRace(playerIdsCsv: String)
 

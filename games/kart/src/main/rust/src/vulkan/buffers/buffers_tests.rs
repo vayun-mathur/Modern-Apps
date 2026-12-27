@@ -29,5 +29,7 @@ fn ubo_default_is_identity_with_documented_defaults() {
     assert_eq!(u.cam_pos, [0.0, 4.0, 20.0]);
     assert_eq!(u._pad0, 0.0);
     assert_eq!(u._pad1, 0.0);
-    assert_eq!(std::mem::size_of::<KartUbo>(), 64 + 16 + 16);
+    assert_eq!(u.sky_color, [0.45, 0.68, 0.94]);
+    assert_eq!(u._pad2, 0.0);
+    assert_eq!(std::mem::size_of::<KartUbo>(), 64 + 16 + 16 + 16);
 }

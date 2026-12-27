@@ -54,6 +54,21 @@ class KartStoresTest {
             assertEquals(0, store.currentCup.first())
             assertEquals(2, store.racesWon.first())
             assertEquals(59_999L, store.bestLapMs.first())
+
+            // Selected track (0..3) and speed class (50cc/100cc/150cc) persist and clamp cleanly.
+            assertEquals(0, store.selectedTrack.first())
+            assertEquals(SpeedClass.CC_100, store.speedClass.first())
+            store.saveSelectedTrack(3)
+            store.saveSpeedClass(SpeedClass.CC_150)
+            assertEquals(3, store.selectedTrack.first())
+            assertEquals(SpeedClass.CC_150, store.speedClass.first())
+            store.saveSelectedTrack(99)
+            assertEquals(3, store.selectedTrack.first())
+            store.saveSelectedTrack(-2)
+            assertEquals(0, store.selectedTrack.first())
+            store.saveSpeedClass(SpeedClass.CC_50)
+            assertEquals(SpeedClass.CC_50, store.speedClass.first())
+            store.saveSpeedClass(SpeedClass.CC_100)
         }
 
     @Test
@@ -90,13 +105,24 @@ class KartStoresTest {
     @Test
     fun modelsAndBackupAgent() {
         assertEquals(3, CUPS.size)
+        assertEquals(12, TRACKS.size)
         assertEquals(listOf("Mushroom Cup", "Flower Cup", "Star Cup"), CUPS.map { it.name })
-        assertTrue(CUPS.all { it.trackCount == 4 })
+        assertTrue(CUPS.all { it.trackCount == 4 && it.tracks.size == 4 })
+        assertEquals(12, TRACKS.map { it.name }.toSet().size)
         assertEquals(listOf(0, 1, 2), CUPS.map { it.id })
+        assertEquals(SpeedClass.CC_50, SpeedClass.fromId(0))
+        assertEquals(SpeedClass.CC_100, SpeedClass.fromId(1))
+        assertEquals(SpeedClass.CC_150, SpeedClass.fromId(2))
+        assertEquals(SpeedClass.CC_100, SpeedClass.fromId(99))
+        assertEquals(KartItem.RED_SHELL, KartItem.fromWire("red_shell"))
+        assertEquals(KartItem.STAR, KartItem.fromWire("star"))
+        assertEquals(KartItem.NONE, KartItem.fromWire("unknown"))
         val progress = KartProgress()
         assertEquals(0, progress.currentCup)
         assertEquals(0, progress.racesWon)
         assertEquals(0L, progress.bestLapMs)
+        assertEquals(0, progress.selectedTrack)
+        assertEquals(SpeedClass.CC_100, progress.speedClass)
         assertEquals(KartProgress(1, 2, 3L), KartProgress(currentCup = 1, racesWon = 2, bestLapMs = 3L))
         assertEquals(listOf("settings"), AppBackupAgent().datastoreNames)
     }

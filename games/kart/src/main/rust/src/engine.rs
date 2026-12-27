@@ -7,7 +7,7 @@
 //! JNI boundary logs and keeps the placeholder running rather than crashing.
 
 use crate::mesh::{self, KartVertex};
-use crate::physics::DriveInput;
+use crate::physics::{DriveInput, SpeedClass};
 use crate::race::Race;
 use crate::renderer::Renderer;
 use crate::vulkan::context::{ANativeWindow, VulkanContext};
@@ -23,6 +23,10 @@ const STEP: f32 = 1.0 / 60.0;
 pub struct EngineState {
     /// The live race (created by `start_race`).
     pub race: Option<Race>,
+    /// Selected track id for the next race (`0..TRACK_COUNT`).
+    pub next_track_id: usize,
+    /// Selected speed class for the next race.
+    pub next_speed_class: SpeedClass,
     /// The renderer (created by `create_renderer`).
     pub renderer: Option<Renderer>,
     /// Static track vertex count (from the last `upload_track`).
@@ -71,20 +75,28 @@ where
     Some(f(state))
 }
 
-/// Start (or restart) a race with these human seat ids. Uploads the track
-/// mesh when a renderer is already live.
+/// Configure track id and speed class for the next `start_race`.
+pub fn configure_race(track_id: usize, speed_class: SpeedClass) {
+    with_engine(|s| {
+        s.next_track_id = track_id % crate::track::TRACK_COUNT;
+        s.next_speed_class = speed_class;
+    });
+}
+
+/// Start (or restart) a race with these human seat ids using the configured
+/// track & speed class. Uploads the active track mesh when a renderer is live.
 pub fn start_race(human_ids: Vec<String>) {
     with_engine(|s| {
-        let mut race = Race::new(&human_ids);
+        let mut race = Race::new_configured(&human_ids, s.next_track_id, s.next_speed_class);
         race.cam_seat = 0;
         s.pending = vec![DriveInput::default(); race.seat_count()];
-        s.race = Some(race);
-        s.accumulator = 0.0;
         if let Some(r) = s.renderer.as_mut() {
-            let mesh = mesh::build_track_mesh();
+            let mesh = mesh::build_track_mesh_for(&race.track);
             s.track_count = mesh.len();
             unsafe { r.upload_track(&mesh) };
         }
+        s.race = Some(race);
+        s.accumulator = 0.0;
     });
 }
 
@@ -96,8 +108,7 @@ fn ensure_pending(s: &mut EngineState, n: usize) {
     }
 }
 
-/// Feed one human drive sample. Merges with (never clears) the drift/item
-/// edges the setters wrote since the last tick, so arrival order is free.
+/// Feed one human drive sample. Merges with (never clears) the drift/item edges.
 pub fn on_drive_input(player: usize, throttle: f32, steering: f32, brake: f32) {
     if player >= crate::race::MAX_SEATS {
         return;
@@ -112,8 +123,7 @@ pub fn on_drive_input(player: usize, throttle: f32, steering: f32, brake: f32) {
     });
 }
 
-/// Set the drift shoulder for one seat. Sticky until the next tick consumes
-/// it (the Kotlin fan-in re-sends the hold every tick while held).
+/// Set the drift shoulder for one seat. Sticky until the next tick consumes it.
 pub fn set_drift(player: usize, held: bool) {
     if player >= crate::race::MAX_SEATS {
         return;
@@ -126,8 +136,7 @@ pub fn set_drift(player: usize, held: bool) {
     });
 }
 
-/// Fire one seat's held item. Edge-triggered: the tick consumes and clears
-/// it, so holding the button does not fire twice.
+/// Fire one seat's held item. Edge-triggered: the tick consumes and clears it.
 pub fn use_item(player: usize) {
     if player >= crate::race::MAX_SEATS {
         return;
@@ -140,22 +149,33 @@ pub fn use_item(player: usize) {
     });
 }
 
-/// Snapshot for the HUD/standings: JSON `[{player,lap,progress,place}]`.
+/// Snapshot for the HUD/standings + minimap telemetry: JSON array of objects.
 pub fn standings_json() -> String {
     with_engine(|s| {
         s.race.as_ref().map(|race| {
-            let standings = race.standings();
+            let telem = race.telemetry();
             let mut out = String::from("[");
-            for (place, (id, lap, progress)) in standings.iter().enumerate() {
-                if place > 0 {
+            for (idx, t) in telem.iter().enumerate() {
+                if idx > 0 {
                     out.push(',');
                 }
                 out.push_str(&format!(
-                    "{{\"player\":\"{}\",\"lap\":{},\"progress\":{:.4},\"place\":{}}}",
-                    escape(id),
-                    lap,
-                    progress,
-                    place + 1
+                    "{{\"player\":\"{}\",\"lap\":{},\"progress\":{:.4},\"place\":{},\
+\"speed\":{},\"item\":\"{}\",\"drift_charge\":{:.3},\"drift_tier\":{},\
+\"boost\":{},\"star\":{},\"wrong_way\":{},\"mx\":{:.4},\"mz\":{:.4}}}",
+                    escape(&t.player),
+                    t.lap,
+                    t.progress,
+                    t.place,
+                    t.speed_kmh,
+                    t.item,
+                    t.drift_charge,
+                    t.drift_tier,
+                    t.boost,
+                    t.star,
+                    t.wrong_way,
+                    t.mx,
+                    t.mz
                 ));
             }
             out.push(']');
@@ -170,22 +190,12 @@ fn escape(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-/// Create the renderer for a live window. Tries Vulkan first, then GLES;
-/// fails cleanly (None) — the Kotlin side keeps the placeholder when this
-/// returns false. The winning backend is logged to logcat (`kart_engine` tag)
-/// so device triage can see which path engaged.
-///
-/// Backend order is by pointer width: 64-bit tries Vulkan first (drivers are
-/// universal there); 32-bit tries GLES first. Rationale: 32-bit Google TV
-/// boxes ship a `libvulkan.so` loader stub in `/system/lib` with no driver
-/// behind it (`/vendor/lib/vulkan*` absent), and `Entry::load` + a stubbed
-/// `create_instance` SIGSEGVs inside the stub instead of returning an error
-/// — which no `Result` can catch. GLES-first on 32-bit never touches the
-/// stub unless GLES itself fails.
+/// Create the renderer for a live window. Tries Vulkan first on 64-bit, GLES
+/// first on 32-bit; fails cleanly (`false`) when neither backend is usable.
 ///
 /// # Safety
-/// `window` must be a live `ANativeWindow` adopted from the JNI surface (the
-/// caller acquired it via `ANativeWindow_acquire`); ownership moves here.
+/// `window` must be a live `ANativeWindow` adopted from the JNI surface;
+/// ownership moves here.
 pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i32) -> bool {
     with_engine(|state| {
         if let Some(mut old) = state.renderer.take() {
@@ -205,8 +215,8 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
                 return false;
             }
         };
-        if state.race.is_some() {
-            let mesh = mesh::build_track_mesh();
+        if let Some(race) = state.race.as_ref() {
+            let mesh = mesh::build_track_mesh_for(&race.track);
             state.track_count = mesh.len();
             unsafe { renderer.upload_track(&mesh) };
         }
@@ -221,9 +231,7 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
     .unwrap_or(false)
 }
 
-/// Try the Vulkan path, returning the error string on failure (for the
-/// logcat fallback line). Ownership of `window` stays with the engine either
-/// way — the caller releases it when creation fails overall.
+/// Try the Vulkan path, returning the error string on failure.
 ///
 /// # Safety
 /// Same contract as [`create_renderer`].
@@ -244,9 +252,7 @@ pub(crate) unsafe fn try_vulkan(
     }
 }
 
-/// One logcat line naming the winning backend (the `kart_engine` tag the
-/// plan's triage filters on). `__android_log_print` on device; `eprintln` on
-/// host builds and tests so the selection stays visible off-device.
+/// Log the winning backend (`kart_engine` tag on Android, `eprintln` on host).
 pub(crate) fn log_backend(msg: &str) {
     #[cfg(target_os = "android")]
     unsafe {
@@ -260,7 +266,6 @@ pub(crate) fn log_backend(msg: &str) {
                 ...
             ) -> c_int;
         }
-        // ANDROID_LOG_INFO = 4.
         if let (Ok(tag), Ok(line), Ok(fmt)) = (
             CString::new("kart_engine"),
             CString::new(format!("backend: {msg}")),
@@ -275,10 +280,7 @@ pub(crate) fn log_backend(msg: &str) {
     }
 }
 
-/// Resize: Vulkan recreates the swapchain at the new size; GLES re-creates
-/// the EGL surface on the same context (GL objects survive, no re-upload).
-/// If recreation fails the renderer is dropped and the next frame re-creates
-/// it (placeholder covers).
+/// Resize: Vulkan recreates the swapchain; GLES recreates the EGL surface.
 pub fn resize_renderer(width: i32, height: i32) {
     with_engine(|state| {
         state.width = width.max(1) as u32;
@@ -305,30 +307,27 @@ pub fn resize_renderer(width: i32, height: i32) {
                 }
                 Renderer::Vulkan(_) => {}
             }
-            // Destroy the old Vulkan swapchain & surface before creating a new
-            // surface on the same ANativeWindow (WSI forbids two surfaces).
             unsafe { r.destroy() };
             r.destroy_context();
             let ctx = match unsafe { VulkanContext::new(window, width, height) } {
                 Ok(c) => c,
                 Err(_) => return,
             };
-            match unsafe { KartRenderer::new(ctx, state.width, state.height) } {
-                Ok(fresh) => {
-                    let mut fresh = Renderer::Vulkan(Box::new(fresh));
-                    let mesh = mesh::build_track_mesh();
-                    state.track_count = mesh.len();
-                    unsafe { fresh.upload_track(&mesh) };
-                    state.renderer = Some(fresh);
-                }
-                Err(_) => {}
+            if let Ok(fresh) = unsafe { KartRenderer::new(ctx, state.width, state.height) } {
+                let mut fresh = Renderer::Vulkan(Box::new(fresh));
+                let mesh = match state.race.as_ref() {
+                    Some(race) => mesh::build_track_mesh_for(&race.track),
+                    None => mesh::build_track_mesh(),
+                };
+                state.track_count = mesh.len();
+                unsafe { fresh.upload_track(&mesh) };
+                state.renderer = Some(fresh);
             }
         }
     });
 }
 
-/// Destroy the renderer (surface gone). The race survives: rotation
-/// re-creates the surface and `create_renderer` re-uploads.
+/// Destroy the renderer (surface gone). The race survives rotation.
 pub fn destroy_renderer() {
     with_engine(|state| {
         if let Some(mut r) = state.renderer.take() {
@@ -352,7 +351,6 @@ pub fn destroy_engine() {
     if let Some(mut state) = guard.take() {
         if let Some(mut r) = state.renderer.take() {
             unsafe { r.destroy() };
-            // The context owns instance/device; release them too (GLES: no-op).
             r.destroy_context();
         }
         if let Some(win) = state.window_ptr.take() {
@@ -362,7 +360,7 @@ pub fn destroy_engine() {
 }
 
 /// One frame: step the race at fixed 60 Hz slices, rebuild the dynamic mesh,
-/// update the chase camera, draw. Called from the render thread.
+/// update the chase camera, and draw.
 pub fn tick_and_render() {
     with_engine(|s| {
         let now = Instant::now();
@@ -376,12 +374,9 @@ pub fn tick_and_render() {
             Some(r) => r,
             None => return,
         };
-        // Fixed-step the sim so physics never depends on frame rate.
         s.accumulator += frame_dt;
         let mut steps = 0;
         while s.accumulator >= STEP && steps < 5 {
-            // Publish the pending human samples, then clear the item edges
-            // (drift stays sticky: the Kotlin side re-sends the hold).
             for (seat, input) in s.pending.iter().enumerate() {
                 race.set_input(seat, *input);
             }
@@ -392,29 +387,36 @@ pub fn tick_and_render() {
             s.accumulator -= STEP;
             steps += 1;
         }
-        // Dynamic mesh: karts + shells + boxes.
+        // Dynamic mesh: detailed karts + shells + bananas + item boxes.
         let mut dynamic: Vec<KartVertex> = Vec::new();
-        for (seat, (x, z, yaw, ai)) in race.kart_transforms().iter().enumerate() {
+        for ks in race.kart_render_states() {
             mesh::build_kart_mesh(
                 &mut dynamic,
                 mesh::KartMeshSpec {
-                    x: *x,
-                    z: *z,
-                    yaw: *yaw,
-                    seat,
-                    ai: *ai,
-                    spin: 0.0,
-                    boost: false,
+                    x: ks.x,
+                    y: ks.y,
+                    z: ks.z,
+                    yaw: ks.yaw,
+                    seat: ks.seat,
+                    ai: ks.ai,
+                    spin: ks.spin,
+                    boost: ks.boost,
+                    drift_tier: ks.drift_tier,
+                    star: ks.star,
+                    steer: ks.steer,
+                    ticks: race.ticks,
                 },
             );
         }
-        for (x, z) in race.shell_positions() {
-            mesh::build_shell_mesh(&mut dynamic, x, z, race.ticks);
+        for (x, y, z, homing) in race.shell_render_states() {
+            mesh::build_shell_mesh_3d(&mut dynamic, x, y, z, homing, race.ticks);
         }
-        for (x, z) in race.box_positions() {
-            mesh::build_box_mesh(&mut dynamic, x, z, race.ticks);
+        for (x, y, z) in race.banana_positions() {
+            mesh::build_banana_mesh(&mut dynamic, x, y, z);
         }
-        // Chase camera → view-projection.
+        for (x, y, z) in race.box_positions_3d() {
+            mesh::build_box_mesh_3d(&mut dynamic, x, y, z, race.ticks);
+        }
         let (cam_pos, look) = race.camera();
         let view_proj = view_proj_for(
             cam_pos,
@@ -423,13 +425,13 @@ pub fn tick_and_render() {
             renderer.height(),
             renderer.pre_rotation(),
         );
+        let sky_color = race.track.theme.sky;
         let track_count = s.track_count;
-        let _ = unsafe { renderer.draw(view_proj, cam_pos, track_count, &dynamic) };
+        let _ = unsafe { renderer.draw(view_proj, cam_pos, sky_color, track_count, &dynamic) };
     });
 }
 
-/// View-projection for the chase camera: look-at + perspective + surface
-/// pre-rotation. Aspect swaps on ROTATE_90/270 panels.
+/// View-projection for the chase camera: look-at + perspective + pre-rotation.
 pub fn view_proj_for(
     cam_pos: [f32; 3],
     look: [f32; 3],
@@ -445,7 +447,7 @@ pub fn view_proj_for(
         (width.max(1) as f32, height.max(1) as f32)
     };
     let view = Mat4::look_at_rh(Vec3::from(cam_pos), Vec3::from(look), Vec3::Y);
-    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 800.0);
+    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 900.0);
     let rot_m = Mat4::from_rotation_z(rot);
     (rot_m * proj * view).to_cols_array_2d()
 }
@@ -459,6 +461,8 @@ pub fn ensure_engine() {
     if guard.is_none() {
         *guard = Some(EngineState {
             race: None,
+            next_track_id: 0,
+            next_speed_class: SpeedClass::Cc100,
             renderer: None,
             track_count: 0,
             pending: Vec::new(),

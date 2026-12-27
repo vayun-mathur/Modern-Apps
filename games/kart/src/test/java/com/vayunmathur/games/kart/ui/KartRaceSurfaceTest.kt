@@ -26,20 +26,24 @@ import kotlin.test.Test
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w800dp-h360dp-land")
 class KartRaceSurfaceTest {
-
     @get:Rule val rule = createComposeRule()
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private fun str(id: Int, vararg args: Any) = ctx.getString(id, *args)
+
+    private fun str(
+        id: Int,
+        vararg args: Any,
+    ) = ctx.getString(id, *args)
 
     @Test fun racingHasNoScrollAndShowsStandings() {
-        val phase = RacePhase.Racing(
-            order = listOf("p1", "ai-0", "ai-1", "ai-2"),
-            lapProgress = mapOf("p1" to 0.5f, "ai-0" to 0.25f),
-            playerLap = 1,
-            totalLaps = 3,
-            lastLapMs = 83_456L,
-            bestLapMs = 61_005L,
-        )
+        val phase =
+            RacePhase.Racing(
+                order = listOf("p1", "ai-0", "ai-1", "ai-2"),
+                lapProgress = mapOf("p1" to 0.5f, "ai-0" to 0.25f),
+                playerLap = 1,
+                totalLaps = 3,
+                lastLapMs = 83_456L,
+                bestLapMs = 61_005L,
+            )
         rule.setContent { KartGameScreen(KartUiState(cup = CUPS[0]), phase, KartGameActions.Noop) }
         rule.onNode(hasScrollAction()).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.race_lap, 2, 3)).assertIsDisplayed()

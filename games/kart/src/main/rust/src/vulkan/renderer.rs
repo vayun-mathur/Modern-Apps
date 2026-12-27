@@ -13,10 +13,10 @@ use crate::vulkan::swapchain::Swapchain;
 use ash::vk;
 use std::mem;
 
-/// Static track mesh budget: the oval sweep is ~30k verts; 64k leaves margin.
-const TRACK_VERT_CAP: usize = 65_536;
-/// Dynamic mesh budget per frame: 8 karts (~160 verts each) + boxes + shells.
-const DYNAMIC_VERT_CAP: usize = 8_192;
+/// Static track mesh budget: circuits with scenery props stay comfortably under 128k verts.
+const TRACK_VERT_CAP: usize = 131_072;
+/// Dynamic mesh budget per frame: 8 detailed karts + sparks + boxes + shells + bananas.
+const DYNAMIC_VERT_CAP: usize = 16_384;
 
 /// Everything needed to draw one frame.
 pub struct KartRenderer {
@@ -155,6 +155,7 @@ impl KartRenderer {
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
+        sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
@@ -167,13 +168,15 @@ impl KartRenderer {
             .reset_fences(std::slice::from_ref(&self.fence))
             .map_err(|e| format!("fence reset {e:?}"))?;
 
-        // UBO: view-projection + fixed sun + camera.
+        // UBO: view-projection + fixed sun + camera + sky.
         let ubo = KartUbo {
             view_proj,
             sun_dir: normalize([0.35, -1.0, 0.45]),
             _pad0: 0.0,
             cam_pos,
             _pad1: 0.0,
+            sky_color,
+            _pad2: 0.0,
         };
         let ubo_bytes = unsafe {
             std::slice::from_raw_parts(
@@ -209,7 +212,11 @@ impl KartRenderer {
         let begin = vk::CommandBufferBeginInfo::default();
         device.begin_command_buffer(self.cmd, &begin).map_err(|e| format!("begin {e:?}"))?;
         let clear = [
-            vk::ClearValue { color: vk::ClearColorValue { float32: [0.45, 0.68, 0.94, 1.0] } },
+            vk::ClearValue {
+                color: vk::ClearColorValue {
+                    float32: [sky_color[0], sky_color[1], sky_color[2], 1.0],
+                },
+            },
             vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } },
         ];
         let rp = vk::RenderPassBeginInfo::default()

@@ -11,7 +11,6 @@ import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 class MainActivityTest {
-
     @Test fun activityLaunchesAndRoutesEventsAndDestroys() {
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
         val activity = controller.get()
@@ -24,7 +23,25 @@ class MainActivityTest {
         assertFalse(activity.onKeyUp(KeyEvent.KEYCODE_VOLUME_UP, key))
         val coords = arrayOf(MotionEvent.PointerCoords())
         val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0 })
-        val motion = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 1, props, coords, 0, 0, 1f, 1f, 999, 0, 0, 0, 0, 0)!!
+        val motion =
+            MotionEvent.obtain(
+                0L,
+                0L,
+                MotionEvent.ACTION_MOVE,
+                1,
+                props,
+                coords,
+                0,
+                0,
+                1f,
+                1f,
+                999,
+                0,
+                0,
+                0,
+                0,
+                0,
+            )!!
         assertFalse(activity.onGenericMotionEvent(motion))
         motion.recycle()
 

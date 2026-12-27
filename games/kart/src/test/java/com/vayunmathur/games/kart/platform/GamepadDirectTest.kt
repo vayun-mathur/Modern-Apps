@@ -30,12 +30,15 @@ import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 class GamepadDirectTest {
-
     private val ctx get() = ApplicationProvider.getApplicationContext<Context>()
     private val inputManager get() = ctx.getSystemService(InputManager::class.java)
 
-    private fun gamepad(id: Int, name: String = "Pad $id"): InputDevice =
-        InputDeviceBuilder.newBuilder()
+    private fun gamepad(
+        id: Int,
+        name: String = "Pad $id",
+    ): InputDevice =
+        InputDeviceBuilder
+            .newBuilder()
             .setId(id)
             .setName(name)
             .setSources(InputDevice.SOURCE_GAMEPAD or InputDevice.SOURCE_JOYSTICK)
@@ -47,8 +50,12 @@ class GamepadDirectTest {
             .addMotionRange(MotionEvent.AXIS_LTRIGGER, InputDevice.SOURCE_JOYSTICK, 0f, 1f, 0f, 0f, 1f)
             .build()
 
-    private fun key(action: Int, code: Int, deviceId: Int, repeat: Int = 0) =
-        KeyEvent(0L, 0L, action, code, repeat, 0, deviceId, 0)
+    private fun key(
+        action: Int,
+        code: Int,
+        deviceId: Int,
+        repeat: Int = 0,
+    ) = KeyEvent(0L, 0L, action, code, repeat, 0, deviceId, 0)
 
     @Test fun companionMappings() {
         assertEquals(ControllerButton.A.bit, keyCodeToBit(KeyEvent.KEYCODE_BUTTON_A))
@@ -79,8 +86,13 @@ class GamepadDirectTest {
         assertNull(axisSlotFor(MotionEvent.AXIS_HAT_X))
 
         assertTrue(isGamepad(gamepad(41)))
-        val keyboard = InputDeviceBuilder.newBuilder().setId(42).setName("kbd")
-            .setSources(InputDevice.SOURCE_KEYBOARD).build()
+        val keyboard =
+            InputDeviceBuilder
+                .newBuilder()
+                .setId(42)
+                .setName("kbd")
+                .setSources(InputDevice.SOURCE_KEYBOARD)
+                .build()
         assertFalse(isGamepad(keyboard))
 
         assertEquals(0f, 0.05f.zeroWithin(0.1f))
@@ -89,7 +101,7 @@ class GamepadDirectTest {
         assertEquals(-0.5f, (-0.5f).zeroWithin(0.1f))
     }
 
-    @Test fun seatedPadKeysMotionAndRemoval() {
+    @Test fun seatedPadKeysAndRemoval() {
         val seats = mutableListOf<Triple<String, String, Boolean>>()
         val inputs = mutableListOf<ControllerInput>()
         Shadows.shadowOf(inputManager).addInputDevice(gamepad(7, "Pro Pad"))
@@ -97,39 +109,52 @@ class GamepadDirectTest {
         try {
             assertEquals(listOf(Triple("pad-7", "Pro Pad", true)), seats)
             assertEquals(setOf("pad-7"), direct.playerIds)
-
-            // Unknown key falls through; known key seats/emits.
             assertFalse(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, 7)))
             assertTrue(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 7)))
             assertEquals(1, inputs.size)
             assertEquals("pad-7", inputs.last().playerId)
             assertEquals(1L, inputs.last().seq)
             assertTrue(inputs.last().isPressed(ControllerButton.A))
-
-            // Repeat is consumed but does not re-emit.
             assertTrue(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 7, repeat = 1)))
             assertEquals(1, inputs.size)
-
             assertTrue(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_LEFT, 7)))
             assertTrue(inputs.last().isPressed(ControllerButton.A))
             assertTrue(inputs.last().isPressed(ControllerButton.DPAD_LEFT))
             assertEquals(-1, inputs.last().hatX)
             assertTrue(direct.onKeyEvent(key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BUTTON_A, 7)))
             assertFalse(inputs.last().isPressed(ControllerButton.A))
-            // Unmapped action type is rejected after seating check path.
             assertFalse(direct.onKeyEvent(key(99, KeyEvent.KEYCODE_BUTTON_B, 7)))
+        } finally {
+            direct.close()
+        }
+        assertTrue(seats.contains(Triple("pad-7", "", false)))
+        assertEquals(emptySet(), direct.playerIds)
+    }
 
-            // Motion: non-joystick source rejected, joystick sample emits axes with flat deadzone.
-            val pointerProps = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER })
-            val coords = arrayOf(MotionEvent.PointerCoords().apply {
-                setAxisValue(MotionEvent.AXIS_X, 0.05f) // inside flat -> 0
-                setAxisValue(MotionEvent.AXIS_Y, -0.8f)
-                setAxisValue(MotionEvent.AXIS_RTRIGGER, 0.7f)
-            })
-            val touch = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 1, pointerProps, coords, 0, 0, 1f, 1f, 7, 0, InputDevice.SOURCE_TOUCHSCREEN, 0, 0, 0)!!
+    @Test fun seatedPadJoystickMotion() {
+        val inputs = mutableListOf<ControllerInput>()
+        Shadows.shadowOf(inputManager).addInputDevice(gamepad(7, "Pro Pad"))
+        val direct = GamepadDirect(ctx, { _, _, _ -> }, { inputs += it })
+        try {
+            val props =
+                arrayOf(
+                    MotionEvent.PointerProperties().apply {
+                        id = 0
+                        toolType = MotionEvent.TOOL_TYPE_FINGER
+                    },
+                )
+            val coords =
+                arrayOf(
+                    MotionEvent.PointerCoords().apply {
+                        setAxisValue(MotionEvent.AXIS_X, 0.05f)
+                        setAxisValue(MotionEvent.AXIS_Y, -0.8f)
+                        setAxisValue(MotionEvent.AXIS_RTRIGGER, 0.7f)
+                    },
+                )
+            val touch = obtainMotion(props, coords, InputDevice.SOURCE_TOUCHSCREEN)
             assertFalse(direct.onGenericMotionEvent(touch))
             touch.recycle()
-            val stick = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 1, pointerProps, coords, 0, 0, 1f, 1f, 7, 0, InputDevice.SOURCE_JOYSTICK, 0, 0, 0)!!
+            val stick = obtainMotion(props, coords, InputDevice.SOURCE_JOYSTICK)
             assertTrue(direct.onGenericMotionEvent(stick))
             stick.recycle()
             val motion = inputs.last()
@@ -137,13 +162,17 @@ class GamepadDirectTest {
             assertEquals(-0.8f, motion.axes[AXIS_LEFT_Y])
             assertEquals(0.7f, motion.axes[AXIS_THROTTLE])
             assertEquals(-1, motion.hatY)
-            assertTrue(motion.seq > inputs[inputs.size - 2].seq)
         } finally {
             direct.close()
         }
-        assertTrue(seats.contains(Triple("pad-7", "", false)))
-        assertEquals(emptySet(), direct.playerIds)
     }
+
+    private fun obtainMotion(
+        props: Array<MotionEvent.PointerProperties>,
+        coords: Array<MotionEvent.PointerCoords>,
+        source: Int,
+    ): MotionEvent =
+        MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 1, props, coords, 0, 0, 1f, 1f, 7, 0, source, 0, 0, 0)!!
 
     @Test fun unseatedAndKeyboardDevicesFallThrough() {
         val seats = mutableListOf<Triple<String, String, Boolean>>()
@@ -154,13 +183,35 @@ class GamepadDirectTest {
             assertFalse(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 999)))
             // A keyboard device never takes a seat.
             Shadows.shadowOf(inputManager).addInputDevice(
-                InputDeviceBuilder.newBuilder().setId(55).setName("kbd")
-                    .setSources(InputDevice.SOURCE_KEYBOARD).build(),
+                InputDeviceBuilder
+                    .newBuilder()
+                    .setId(55)
+                    .setName("kbd")
+                    .setSources(InputDevice.SOURCE_KEYBOARD)
+                    .build(),
             )
             assertFalse(direct.onKeyEvent(key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BUTTON_A, 55)))
             val coords = arrayOf(MotionEvent.PointerCoords())
             val props = arrayOf(MotionEvent.PointerProperties().apply { id = 0 })
-            val ev = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_MOVE, 1, props, coords, 0, 0, 1f, 1f, 55, 0, InputDevice.SOURCE_JOYSTICK, 0, 0, 0)!!
+            val ev =
+                MotionEvent.obtain(
+                    0L,
+                    0L,
+                    MotionEvent.ACTION_MOVE,
+                    1,
+                    props,
+                    coords,
+                    0,
+                    0,
+                    1f,
+                    1f,
+                    55,
+                    0,
+                    InputDevice.SOURCE_JOYSTICK,
+                    0,
+                    0,
+                    0,
+                )!!
             assertFalse(direct.onGenericMotionEvent(ev))
             ev.recycle()
             assertTrue(seats.isEmpty())

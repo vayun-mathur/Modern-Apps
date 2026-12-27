@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TouchControlsTest {
-
     @Test fun releasedIsNeutral() {
         assertEquals(KartControl.NEUTRAL, TouchDriveState.RELEASED.toKartControl())
     }
@@ -42,9 +41,10 @@ class TouchControlsTest {
     }
 
     @Test fun brakeEncodesOnTheBrakeAxis() {
-        val control = GameInputLoop.normalize(
-            TouchDriveState(brake = true).toControllerInput("p1"),
-        )
+        val control =
+            GameInputLoop.normalize(
+                TouchDriveState(brake = true).toControllerInput("p1"),
+            )
         assertEquals(1f, control.brake)
         assertEquals(0f, control.throttle)
     }

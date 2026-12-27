@@ -249,4 +249,48 @@ class KartViewModelTest {
             KartNative.isAvailable = wasAvailable
         }
     }
+
+    @Test fun selectCupTrackAndSpeedClassPersistThroughViewModel() {
+        val vm = KartViewModel(app)
+        await("cup loads") { vm.uiState.value.cup != null }
+        vm.selectCup(2)
+        vm.selectTrack(3)
+        vm.selectSpeedClass(com.vayunmathur.games.kart.data.SpeedClass.CC_150)
+        await("selection updated") {
+            vm.uiState.value.cup
+                ?.id == 2 &&
+                vm.uiState.value.selectedTrack
+                    ?.id == 11 &&
+                vm.uiState.value.speedClass == com.vayunmathur.games.kart.data.SpeedClass.CC_150
+        }
+        // Reset back to defaults for sibling tests.
+        vm.selectCup(0)
+        vm.selectTrack(0)
+        vm.selectSpeedClass(com.vayunmathur.games.kart.data.SpeedClass.CC_100)
+        await("selection reset") {
+            vm.uiState.value.cup
+                ?.id == 0
+        }
+    }
+
+    @Test fun nativeStandingsParserHandlesLegacyAndEnrichedTelemetryJson() {
+        val legacy =
+            parseNativeStandings("""[{"player":"p1","lap":1,"progress":0.4500,"place":1}]""")
+        assertEquals(1, legacy.size)
+        assertEquals("p1", legacy[0].player)
+        assertEquals(0, legacy[0].speedKmh)
+        assertEquals(com.vayunmathur.games.kart.data.KartItem.NONE, legacy[0].item)
+
+        val full =
+            parseNativeStandings(
+                """[{"player":"p1","lap":2,"progress":0.7500,"place":1,"speed":178,"item":"star","drift_charge":0.850,"drift_tier":2,"boost":true,"star":true,"wrong_way":false,"mx":0.4200,"mz":0.6100}]""",
+            )
+        assertEquals(1, full.size)
+        assertEquals(178, full[0].speedKmh)
+        assertEquals(com.vayunmathur.games.kart.data.KartItem.STAR, full[0].item)
+        assertEquals(2, full[0].driftTier)
+        assertTrue(full[0].boost && full[0].star)
+        assertEquals(0.42f, full[0].mx)
+        assertEquals(0.61f, full[0].mz)
+    }
 }

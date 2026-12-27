@@ -11,15 +11,14 @@ layout(set = 0, binding = 0) uniform Ubo {
     mat4 viewProj;
     vec3 sunDir;
     vec3 camPos;
+    vec3 skyColor;
 } ubo;
-
-const vec3 SKY = vec3(0.45, 0.68, 0.94);
 
 void main() {
     vec3 up = vec3(0.0, 1.0, 0.0);
     float ndl = 0.72 + 0.28 * clamp(dot(up, normalize(ubo.sunDir)), 0.0, 1.0);
     vec3 col = vColor * ndl;
     float dist = length(vWorld - ubo.camPos);
-    float fog = 1.0 - exp(-dist * 0.0045);
-    outColor = vec4(mix(col, SKY, clamp(fog, 0.0, 1.0)), 1.0);
+    float fog = 1.0 - exp(-dist * 0.0042);
+    outColor = vec4(mix(col, ubo.skyColor, clamp(fog, 0.0, 1.0)), 1.0);
 }

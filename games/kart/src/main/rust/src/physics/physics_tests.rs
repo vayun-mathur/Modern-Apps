@@ -187,19 +187,53 @@ fn drift_charge_resets_on_release_or_straightening() {
 }
 
 #[test]
-fn completed_drift_grants_boost_and_clears_charge() {
-    let mut k = KartBody::spawn(10.0, 0.0);
+fn completed_drift_grants_boost_on_release_and_clears_charge() {
+    let mut k = KartBody::spawn(track::STRAIGHT, 0.0);
     k.speed = TOP_SPEED;
-    let mut granted = false;
-    for _ in 0..200 {
-        k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
-        if k.boost_left > 0.0 {
-            granted = true;
-            break;
-        }
+    for _ in 0..105 {
+        k.tick(&inp(1.0, -0.55, 0.0, true), 1.0 / 60.0);
     }
-    assert!(granted, "drift for >DRIFT_CHARGE_TIME must boost");
+    assert_eq!(k.drift_tier, 2, "drift for >DRIFT_TIER2_TIME reaches orange tier");
+    assert_eq!(k.boost_left, 0.0, "mini-turbo waits for release");
+    k.tick(&inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+    assert!(k.boost_left > 1.0, "releasing drift unleashes super mini-turbo");
     assert_eq!(k.drift_charge, 0.0);
+    assert_eq!(k.drift_tier, 0);
+}
+
+#[test]
+fn speed_class_scales_equilibrium_and_wrong_way_detects_reversal() {
+    let track = track::track_by_id(0);
+    let run = |sc: SpeedClass| {
+        let mut k = KartBody::spawn_on(&track, 10.0, 0.0);
+        for _ in 0..240 {
+            k.tick_on(&track, sc, &inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+        }
+        k.speed
+    };
+    let s50 = run(SpeedClass::Cc50);
+    let s100 = run(SpeedClass::Cc100);
+    let s150 = run(SpeedClass::Cc150);
+    assert!(s50 < s100 && s100 < s150, "50cc={s50} 100cc={s100} 150cc={s150}");
+
+    let mut wrong = KartBody::spawn_on(&track, 50.0, 0.0);
+    wrong.yaw += std::f32::consts::PI;
+    wrong.speed = 20.0;
+    wrong.tick_on(&track, SpeedClass::Cc100, &inp(1.0, 0.0, 0.0, false), 1.0 / 60.0);
+    assert!(wrong.wrong_way, "facing backwards at speed triggers wrong_way");
+}
+
+#[test]
+fn kart_collisions_separate_and_star_rams_rivals() {
+    let mut a = KartBody::spawn(20.0, 0.0);
+    let b = KartBody::spawn(20.0, 0.5);
+    a.activate_star();
+    let mut karts = vec![a, b];
+    resolve_kart_collisions(&mut karts);
+    let dist = (karts[0].x - karts[1].x).hypot(karts[0].z - karts[1].z);
+    assert!(dist >= KART_BUMP_DIST - 1e-3, "separated dist={dist}");
+    assert_eq!(karts[0].spin_left, 0.0, "star kart never spins");
+    assert!(karts[1].spin_left > 0.0, "rival rammed by star spins");
 }
 
 #[test]
@@ -369,4 +403,93 @@ fn no_lap_credit_for_mid_track_motion() {
     }
     assert_eq!(k.lap, 0);
     assert!(k.track_s > 100.0);
+}
+
+#[test]
+fn reaches_top_speed_and_holds_line() {
+    let mut k = KartBody::spawn(8.0, 0.0);
+    for _ in 0..1800 {
+        let ahead = track::point_at(track::advance(k.track_s, 12.0));
+        let desired = (ahead.x - k.x).atan2(-(ahead.z - k.z));
+        let err = track::wrap_angle(desired - k.yaw);
+        k.tick(&inp(1.0, (err * 1.6).clamp(-1.0, 1.0), 0.0, false), 1.0 / 60.0);
+    }
+    assert!(k.speed > TOP_SPEED * 0.85, "speed={}", k.speed);
+    assert!(k.lap >= 1, "lap={} s={}", k.lap, k.track_s);
+    let p = track::point_at(k.track_s);
+    assert!(track::on_track(k.x, k.z, &p), "ran off at {}", k.track_s);
+}
+
+#[test]
+fn drift_charges_two_tiers_and_boosts_on_release() {
+    let drift = inp(1.0, -0.55, 0.0, true);
+    let flat = inp(1.0, 0.0, 0.0, false);
+    let mut k1 = KartBody::spawn(track::STRAIGHT, 0.0);
+    k1.speed = TOP_SPEED;
+    for _ in 0..55 {
+        k1.tick(&drift, 1.0 / 60.0);
+    }
+    assert_eq!(k1.drift_tier, 1);
+    assert_eq!(k1.boost_left, 0.0);
+    k1.tick(&flat, 1.0 / 60.0);
+    assert!(k1.boost_left > 0.5);
+    assert!((k1.boost_mult - MINI_BOOST_MULT).abs() < 1e-4);
+
+    let mut k2 = KartBody::spawn(track::STRAIGHT, 0.0);
+    k2.speed = TOP_SPEED;
+    for _ in 0..105 {
+        k2.tick(&drift, 1.0 / 60.0);
+    }
+    assert_eq!(k2.drift_tier, 2);
+    k2.tick(&flat, 1.0 / 60.0);
+    assert!(k2.boost_left > 1.5);
+    assert!((k2.boost_mult - SUPER_BOOST_MULT).abs() < 1e-4);
+}
+
+#[test]
+fn boost_pad_triggers_boost_and_star_ignores_offroad() {
+    let track = track::track_by_id(0);
+    let pad = track.boost_pads[0];
+    let flat = inp(1.0, 0.0, 0.0, false);
+    let mut k = KartBody::spawn_on(&track, pad.track_s, pad.lane);
+    k.speed = TOP_SPEED * 0.8;
+    k.tick_on(&track, SpeedClass::Cc100, &flat, 1.0 / 60.0);
+    assert!(k.boost_left > 0.5);
+
+    let mut s = KartBody::spawn_on(&track, 10.0, track.half_width + 4.0);
+    s.activate_star();
+    s.speed = TOP_SPEED * 1.1;
+    s.tick_on(&track, SpeedClass::Cc100, &flat, 1.0 / 60.0);
+    assert!(s.speed > TOP_SPEED);
+    s.spin();
+    assert_eq!(s.spin_left, 0.0);
+}
+
+#[test]
+fn spin_bleeds_speed_and_lap_increments_and_nan_safe() {
+    let flat = inp(1.0, 0.0, 0.0, false);
+    let mut k = KartBody::spawn(0.0, 0.0);
+    k.speed = TOP_SPEED;
+    k.spin();
+    k.tick(&flat, 0.5);
+    assert!(k.speed < TOP_SPEED * 0.6);
+
+    let mut lapper = KartBody::spawn(track::TRACK_LENGTH - 5.0, 0.0);
+    lapper.speed = TOP_SPEED;
+    for _ in 0..120 {
+        lapper.tick(&flat, 1.0 / 60.0);
+    }
+    assert!(lapper.lap >= 1);
+
+    let mut nan_k = KartBody::spawn(10.0, 0.0);
+    let nan_input = DriveInput {
+        throttle: f32::NAN,
+        steering: f32::INFINITY,
+        brake: f32::NEG_INFINITY,
+        drift: true,
+        item: false,
+    };
+    nan_k.tick(&nan_input, 1.0 / 60.0);
+    nan_k.tick(&flat, f32::NAN);
+    assert!(nan_k.x.is_finite() && nan_k.z.is_finite() && nan_k.yaw.is_finite());
 }

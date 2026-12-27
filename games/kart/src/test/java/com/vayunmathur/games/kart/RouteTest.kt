@@ -6,7 +6,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 class RouteTest {
-
     @Test fun raceRoutesAreSingletonsAndSerialize() {
         assertSame(Route.Lobby, Route.Lobby)
         assertSame(Route.Race, Route.Race)

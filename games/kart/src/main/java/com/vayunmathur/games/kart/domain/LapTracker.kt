@@ -19,7 +19,6 @@ data class LapTimes(
  * itself from green. Pure so the increment detection is a JVM test; the loops stay thin.
  */
 object LapTracker {
-
     /** Carried across ticks: when the last lap completed, plus the times so far. */
     data class State(
         val lastIncrementMs: Long? = null,
@@ -31,17 +30,23 @@ object LapTracker {
      * [prevLap]. The increment timestamp always advances to [nowMs], so the next lap times
      * itself from this tick.
      */
-    fun onLapTick(prevLap: Int, lap: Int, nowMs: Long, state: State): State {
+    fun onLapTick(
+        prevLap: Int,
+        lap: Int,
+        nowMs: Long,
+        state: State,
+    ): State {
         if (lap <= prevLap) return state
         val duration = state.lastIncrementMs?.let { (nowMs - it).coerceAtLeast(0L) }
-        val times = if (duration == null) {
-            state.times
-        } else {
-            LapTimes(
-                lastLapMs = duration,
-                bestLapMs = state.times.bestLapMs?.coerceAtMost(duration) ?: duration,
-            )
-        }
+        val times =
+            if (duration == null) {
+                state.times
+            } else {
+                LapTimes(
+                    lastLapMs = duration,
+                    bestLapMs = state.times.bestLapMs?.coerceAtMost(duration) ?: duration,
+                )
+            }
         return State(lastIncrementMs = nowMs, times = times)
     }
 }

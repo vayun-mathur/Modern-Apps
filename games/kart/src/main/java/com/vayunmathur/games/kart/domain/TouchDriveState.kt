@@ -31,14 +31,15 @@ data class TouchDriveState(
     }
 
     /** The kart control these held buttons mean, before the stick curve. */
-    fun toKartControl(): KartControl = KartControl(
-        throttle = if (gas) 1f else 0f,
-        // Both thumbs down at once is a panic, not a direction.
-        steering = (if (steerRight) 1f else 0f) + (if (steerLeft) -1f else 0f),
-        brake = if (brake) 1f else 0f,
-        drift = drift,
-        itemUse = item,
-    )
+    fun toKartControl(): KartControl =
+        KartControl(
+            throttle = if (gas) 1f else 0f,
+            // Both thumbs down at once is a panic, not a direction.
+            steering = (if (steerRight) 1f else 0f) + (if (steerLeft) -1f else 0f),
+            brake = if (brake) 1f else 0f,
+            drift = drift,
+            itemUse = item,
+        )
 
     /**
      * Encode as the [ControllerInput] every other input source (network
@@ -48,7 +49,10 @@ data class TouchDriveState(
      * slots [GameInputLoop.normalize] already maps, so the round trip
      * through it reproduces [toKartControl].
      */
-    fun toControllerInput(playerId: String, seq: Long = 0L): ControllerInput {
+    fun toControllerInput(
+        playerId: String,
+        seq: Long = 0L,
+    ): ControllerInput {
         val control = toKartControl()
         val axes = MutableList(AXIS_COUNT) { 0f }
         axes[AXIS_LEFT_X] = control.steering

@@ -12,7 +12,6 @@ package com.vayunmathur.games.kart.domain
  * (~1.5 s) stops a multi-pass pile-up from becoming a buzz storm.
  */
 object RumbleDecider {
-
     /** Minimum milliseconds between buzzes for the same player. */
     const val COOLDOWN_MS = 1_500L
 

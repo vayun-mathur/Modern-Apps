@@ -3,7 +3,7 @@
     {"shot": "translate/1.png", "preview": "90-loading", "box": [486, 47, 107, 74], "img_size": [1079, 2339]}
   ],
   "back_to_lobby": [
-    {"shot": "translate/4.png", "preview": "93-results", "box": [424, 565, 231, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/4.png", "preview": "93-results", "box": [424, 554, 231, 53], "img_size": [1079, 2339]}
   ],
   "countdown_announcement": [
     {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1129, 181, 250], "img_size": [1079, 2339]}
@@ -12,94 +12,243 @@
     {"shot": "translate/2.png", "preview": "91-countdown", "box": [449, 1326, 181, 53], "img_size": [1079, 2339]}
   ],
   "cup_tracks": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [439, 200, 202, 74], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [439, 200, 202, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 189, 156, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 189, 156, 63], "img_size": [1079, 2339]}
   ],
   "garage_loading": [
-    {"shot": "translate/1.png", "preview": "90-loading", "box": [461, 284, 158, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/1.png", "preview": "90-loading", "box": [461, 273, 158, 53], "img_size": [1079, 2339]}
+  ],
+  "hud_boost_active": [
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [932, 1755, 105, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_drift_charge": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [871, 1702, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [871, 1755, 166, 42], "img_size": [1079, 2339]}
+  ],
+  "hud_star_active": [
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [954, 1755, 83, 42], "img_size": [1079, 2339]}
+  ],
+  "item_banana": [
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [903, 1665, 113, 42], "img_size": [1079, 2339]}
+  ],
+  "item_green_shell": [
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [842, 1579, 174, 42], "img_size": [1079, 2339]}
+  ],
+  "item_mushroom": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [178, 315, 161, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [855, 1665, 161, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [178, 315, 161, 42], "img_size": [1079, 2339]}
+  ],
+  "item_none": [
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [896, 1612, 120, 42], "img_size": [1079, 2339]}
+  ],
+  "item_red_shell": [
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [873, 1665, 143, 42], "img_size": [1079, 2339]}
+  ],
+  "item_star": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [855, 315, 62, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [855, 315, 62, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [954, 1665, 62, 42], "img_size": [1079, 2339]}
   ],
   "lan_open_lobby": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [223, 380, 633, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [223, 550, 633, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [259, 635, 562, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [259, 688, 562, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_cup_label": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 315, 54, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 315, 54, 42], "img_size": [1079, 2339]}
   ],
   "lobby_drivers": [
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [433, 465, 213, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [511, 635, 191, 42], "img_size": [1079, 2339]}
   ],
   "lobby_seats": [
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [478, 380, 123, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [378, 635, 112, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_speed_label": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 572, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 572, 168, 42], "img_size": [1079, 2339]}
+  ],
+  "lobby_track_label": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 372, 995, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 372, 995, 42], "img_size": [1079, 2339]}
+  ],
+  "minimap_desc": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [827, 200, 199, 88], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [827, 200, 199, 88], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [827, 1824, 199, 199], "img_size": [1079, 2339]}
+  ],
+  "place_1st": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [63, 1654, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [63, 1601, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [63, 1654, 63, 63], "img_size": [1079, 2339]}
+  ],
+  "place_2nd": [
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [63, 1568, 74, 63], "img_size": [1079, 2339]}
+  ],
+  "place_3rd": [
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [63, 1654, 65, 63], "img_size": [1079, 2339]}
+  ],
+  "place_nth": [
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [63, 1654, 64, 63], "img_size": [1079, 2339]}
   ],
   "race_best_lap": [
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [560, 1779, 288, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [560, 1760, 255, 42], "img_size": [1079, 2339]}
   ],
   "race_lap": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [413, 1758, 253, 74], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [413, 1684, 253, 74], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [394, 1633, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [415, 1580, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [393, 1547, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [404, 1633, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [419, 1633, 193, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [444, 1633, 193, 63], "img_size": [1079, 2339]}
   ],
   "race_last_lap": [
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [232, 1779, 286, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [264, 1760, 254, 42], "img_size": [1079, 2339]}
   ],
   "race_place": [
-    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1853, 337, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1853, 337, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/4.png", "preview": "93-results", "box": [487, 295, 105, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1850, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/4.png", "preview": "93-results", "box": [487, 284, 105, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 1823, 329, 42], "img_size": [1079, 2339]}
+  ],
+  "race_speed_kmh": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 1696, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 1749, 156, 53], "img_size": [1079, 2339]}
+  ],
+  "race_timer": [
+    {"shot": "phone/2.png", "preview": "2-racing", "box": [409, 1696, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [430, 1643, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [408, 1610, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [419, 1696, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [434, 1696, 163, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [459, 1696, 163, 42], "img_size": [1079, 2339]}
+  ],
+  "race_wrong_way": [
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [430, 1674, 219, 53], "img_size": [1079, 2339]}
   ],
   "races_won": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [446, 295, 189, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [435, 295, 209, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [42, 257, 168, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [42, 257, 186, 42], "img_size": [1079, 2339]}
   ],
   "results_title": [
-    {"shot": "translate/4.png", "preview": "93-results", "box": [345, 200, 389, 74], "img_size": [1079, 2339]}
+    {"shot": "translate/4.png", "preview": "93-results", "box": [345, 189, 389, 74], "img_size": [1079, 2339]}
+  ],
+  "speed_cc": [
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [317, 572, 73, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [317, 572, 73, 42], "img_size": [1079, 2339]}
   ],
   "start_race": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [454, 502, 172, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [454, 672, 172, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [454, 725, 172, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [454, 778, 172, 53], "img_size": [1079, 2339]}
   ],
   "touch_brake": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_brake_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_drift_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [800, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [942, 2229, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_gas_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [911, 2192, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_item": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [937, 2092, 74, 53], "img_size": [1079, 2339]}
   ],
   "touch_item_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [911, 2055, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_left": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [73, 2161, 65, 53], "img_size": [1079, 2339]}
   ],
   "touch_left_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [42, 2124, 126, 126], "img_size": [1079, 2339]}
   ],
   "touch_right": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [200, 2161, 87, 53], "img_size": [1079, 2339]}
   ],
   "touch_right_desc": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
-    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]}
+    {"shot": "translate/3.png", "preview": "92-racing-laps", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-hud-boost-warn", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-hud-star-red", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/7.png", "preview": "96-hud-banana-4th", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-hud-star-item", "box": [179, 2124, 129, 126], "img_size": [1079, 2339]}
   ]
 }

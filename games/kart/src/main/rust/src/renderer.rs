@@ -69,12 +69,15 @@ impl Renderer {
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
+        sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe { r.draw(view_proj, cam_pos, track_count, dynamic) },
-            Self::Gles(r) => unsafe { r.draw(view_proj, cam_pos, track_count, dynamic) },
+            Self::Vulkan(r) => unsafe {
+                r.draw(view_proj, cam_pos, sky_color, track_count, dynamic)
+            },
+            Self::Gles(r) => unsafe { r.draw(view_proj, cam_pos, sky_color, track_count, dynamic) },
         }
     }
 

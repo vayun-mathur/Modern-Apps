@@ -15,18 +15,23 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         val vm = ViewModelProvider(this)[KartViewModel::class.java]
-        gamepad = GamepadDirect(
-            context = this,
-            onSeat = { playerId, name, present -> vm.onGamepadSeat(playerId, name, present) },
-            onInput = { input -> vm.onGamepadInput(input) },
-        )
+        gamepad =
+            GamepadDirect(
+                context = this,
+                onSeat = { playerId, name, present -> vm.onGamepadSeat(playerId, name, present) },
+                onInput = { input -> vm.onGamepadInput(input) },
+            )
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
-        gamepad?.onKeyEvent(event) == true || super.onKeyDown(keyCode, event)
+    override fun onKeyDown(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean = gamepad?.onKeyEvent(event) == true || super.onKeyDown(keyCode, event)
 
-    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean =
-        gamepad?.onKeyEvent(event) == true || super.onKeyUp(keyCode, event)
+    override fun onKeyUp(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean = gamepad?.onKeyEvent(event) == true || super.onKeyUp(keyCode, event)
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean =
         gamepad?.onGenericMotionEvent(event) == true || super.onGenericMotionEvent(event)

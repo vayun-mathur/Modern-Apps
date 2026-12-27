@@ -11,6 +11,7 @@ layout(set = 0, binding = 0) uniform Ubo {
     mat4 viewProj;
     vec3 sunDir;
     vec3 camPos;
+    vec3 skyColor;
 } ubo;
 
 void main() {

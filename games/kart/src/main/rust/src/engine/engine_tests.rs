@@ -8,6 +8,8 @@ use std::time::Instant;
 fn state_with_pending(n: usize) -> EngineState {
     EngineState {
         race: None,
+        next_track_id: 0,
+        next_speed_class: SpeedClass::Cc100,
         renderer: None,
         track_count: 0,
         pending: (0..n).map(|_| DriveInput::default()).collect(),

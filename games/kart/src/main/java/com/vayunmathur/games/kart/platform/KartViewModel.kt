@@ -9,6 +9,7 @@ import com.vayunmathur.e2ee.PqcIdentity
 import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.data.KartDataStore
 import com.vayunmathur.games.kart.data.KartProgress
+import com.vayunmathur.games.kart.data.SpeedClass
 import com.vayunmathur.games.kart.domain.GameInputLoop
 import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.LanSanitizer
@@ -95,13 +96,13 @@ class KartViewModel
                 publicBundle = { pqcIdentity?.publicBundle },
                 unsealSecret = ::unsealSessionSecret,
                 pairingStore = pairingStore,
-                // The beacon names the cup on offer once it has loaded.
-                trackName = { _uiState.value.cup?.name ?: "Sunset Oval" },
+                // The beacon names the active circuit once loaded.
+                trackName = { _uiState.value.selectedTrack?.name ?: _uiState.value.cup?.name ?: "Sunset Oval" },
             )
 
         private val _racePhase =
             MutableStateFlow<RacePhase>(
-                restoreSavedResults() ?: RacePhase.Lobby(kartHost.lobby.value),
+                KartSavedResults.restore(savedStateHandle) ?: RacePhase.Lobby(kartHost.lobby.value),
             )
 
         /** Lobby → countdown → race → results. The garage reads this alongside [uiState]. */
@@ -151,10 +152,12 @@ class KartViewModel
             viewModelScope.launch(exceptionHandler) {
                 combine(
                     dataStore.currentCup,
+                    dataStore.selectedTrack,
+                    dataStore.speedClass,
                     dataStore.racesWon,
                     dataStore.bestLapMs,
-                ) { cup, won, bestLap ->
-                    Session(cup, won, bestLap)
+                ) { cup, trackIndex, speedClass, won, bestLap ->
+                    Session(cup, trackIndex, speedClass, won, bestLap)
                 }.collectLatest { session -> load(session) }
             }
         }
@@ -205,33 +208,62 @@ class KartViewModel
             }
         }
 
-        /** The stored inputs that decide which cup is on screen. */
+        /** The stored inputs that decide which cup, circuit, and speed class are on screen. */
         private data class Session(
             val cup: Int,
+            val trackIndex: Int,
+            val speedClass: SpeedClass,
             val won: Int,
             val bestLap: Long,
         )
 
         private fun load(session: Session) {
+            val cup = KartRules.cupAt(session.cup)
+            val track = KartRules.trackAt(session.cup, session.trackIndex)
             _uiState.value =
                 KartUiState(
-                    cup = KartRules.cupAt(session.cup),
+                    cup = cup,
                     progress =
                         KartProgress(
                             currentCup = session.cup,
                             racesWon = session.won,
                             bestLapMs = session.bestLap,
+                            selectedTrack = session.trackIndex,
+                            speedClass = session.speedClass,
                         ),
+                    selectedTrack = track,
+                    speedClass = session.speedClass,
                 )
-            // The cup name is the beacon's track label; refresh it now it exists.
             kartHost.refreshBeacon()
+        }
+
+        override fun selectCup(cupIndex: Int) {
+            if (_racePhase.value !is RacePhase.Lobby) return
+            val sanitized = cupIndex.coerceAtLeast(0)
+            viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+                dataStore.saveCup(sanitized)
+            }
+        }
+
+        override fun selectTrack(trackIndex: Int) {
+            if (_racePhase.value !is RacePhase.Lobby) return
+            viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+                dataStore.saveSelectedTrack(trackIndex)
+            }
+        }
+
+        override fun selectSpeedClass(speedClass: SpeedClass) {
+            if (_racePhase.value !is RacePhase.Lobby) return
+            viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+                dataStore.saveSpeedClass(speedClass)
+            }
         }
 
         override fun startRace() {
             // The garage button starts the lobby countdown; the tick loop banks the cup clear when
             // the race finishes.
             if (_racePhase.value !is RacePhase.Lobby) return
-            clearSavedResults()
+            KartSavedResults.clear(savedStateHandle)
             // Flip synchronously so a fast double-tap cannot launch a second countdown.
             _racePhase.value = RacePhase.Countdown(COUNTDOWN_SECONDS)
             // This device drives kart one; phones that joined the lobby take the rest.
@@ -379,6 +411,12 @@ class KartViewModel
             seats: List<String>,
             names: Map<String, String>,
         ) {
+            val state = _uiState.value
+            val activeTrack =
+                state.selectedTrack
+                    ?: KartRules.trackAt(state.progress.currentCup, state.progress.selectedTrack)
+            val speedClass = state.speedClass
+            KartNative.configureRace(activeTrack.id, speedClass.id)
             KartNative.startRace(seats)
             kartHost.host?.startRace()
             val itemLatch = mutableMapOf<String, Boolean>()
@@ -386,7 +424,8 @@ class KartViewModel
             var prevOrder: List<String> = emptyList()
             val lastBuzzMs = mutableMapOf<String, Long>()
             var prevLap = 0
-            var lapState = LapTracker.State(lastIncrementMs = SystemClock.uptimeMillis())
+            val raceStartMs = SystemClock.uptimeMillis()
+            var lapState = LapTracker.State(lastIncrementMs = raceStartMs)
             tickJob?.cancel()
             tickJob =
                 viewModelScope.launch(exceptionHandler) {
@@ -398,7 +437,8 @@ class KartViewModel
                         val ordered = standings.sortedBy { it.place }
                         val order = ordered.map { it.player }
                         val nowMs = SystemClock.uptimeMillis()
-                        val lap = ordered.firstOrNull { it.player == seat }?.lap ?: 0
+                        val localRow = ordered.firstOrNull { it.player == seat }
+                        val lap = localRow?.lap ?: 0
                         lapState = LapTracker.onLapTick(prevLap, lap, nowMs, lapState)
                         prevLap = lap
                         if (standings.any { it.lap >= RACE_LAPS }) {
@@ -422,6 +462,7 @@ class KartViewModel
                                 lastLapMs = lapState.times.lastLapMs,
                                 bestLapMs = lapState.times.bestLapMs,
                                 names = names,
+                                telemetry = buildNativeTelemetry(ordered, seat, activeTrack, nowMs - raceStartMs),
                             )
                     }
                 }
@@ -450,18 +491,22 @@ class KartViewModel
             seats: List<String>,
             names: Map<String, String>,
         ) {
-            val newRace = PlaceholderRace(playerIds = seats)
+            val state = _uiState.value
+            val activeTrack =
+                state.selectedTrack ?: KartRules.trackAt(state.progress.currentCup, state.progress.selectedTrack)
+            val newRace = PlaceholderRace(playerIds = seats, speedClass = state.speedClass, trackId = activeTrack.id)
             race = newRace
             kartHost.host?.startRace()
             val localSeats = localPlayerIds()
             var prevOrder: List<String> = emptyList()
             val lastBuzzMs = mutableMapOf<String, Long>()
             var prevLap = 0
-            var lapState = LapTracker.State(lastIncrementMs = SystemClock.uptimeMillis())
+            val raceStartMs = SystemClock.uptimeMillis()
+            var lapState = LapTracker.State(lastIncrementMs = raceStartMs)
             tickJob?.cancel()
             tickJob =
                 viewModelScope.launch(exceptionHandler) {
-                    var lastMs = SystemClock.uptimeMillis()
+                    var lastMs = raceStartMs
                     while (isActive) {
                         delay(TICK_MS)
                         val nowMs = SystemClock.uptimeMillis()
@@ -485,14 +530,16 @@ class KartViewModel
                         buzzPlaceLosers(prevOrder, order, localSeats, lastBuzzMs)
                         prevOrder = order
                         _racePhase.value =
-                            RacePhase.Racing(
+                            buildPlaceholderRacingPhase(
+                                race = newRace,
                                 order = order,
-                                lapProgress = order.associateWith { newRace.lapProgress(it) },
-                                playerLap = lap,
+                                lap = lap,
                                 totalLaps = RACE_LAPS,
-                                lastLapMs = lapState.times.lastLapMs,
-                                bestLapMs = lapState.times.bestLapMs,
+                                lapState = lapState,
                                 names = names,
+                                localSeat = seat,
+                                activeTrack = activeTrack,
+                                elapsedMs = nowMs - raceStartMs,
                             )
                     }
                 }
@@ -533,7 +580,7 @@ class KartViewModel
             // Finishing banks the next cup below, so a finish is a cup completion.
             achievementsManager.onAchievementUnlocked("cup_complete")
             val results = RacePhase.Results(winner = winner, order = order, names = names)
-            saveResults(results)
+            KartSavedResults.save(savedStateHandle, results)
             _racePhase.value = results
             val state = _uiState.value
             viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
@@ -609,36 +656,6 @@ class KartViewModel
                 .map { it.playerId }
                 .toSet()
 
-        private fun saveResults(results: RacePhase.Results) {
-            savedStateHandle[KEY_RESULTS_WINNER] = results.winner
-            savedStateHandle[KEY_RESULTS_ORDER] = ArrayList(results.order)
-            savedStateHandle[KEY_RESULTS_NAME_KEYS] = ArrayList(results.names.keys)
-            savedStateHandle[KEY_RESULTS_NAME_VALUES] = ArrayList(results.names.values)
-        }
-
-        private fun clearSavedResults() {
-            savedStateHandle.remove<String>(KEY_RESULTS_WINNER)
-            savedStateHandle.remove<ArrayList<String>>(KEY_RESULTS_ORDER)
-            savedStateHandle.remove<ArrayList<String>>(KEY_RESULTS_NAME_KEYS)
-            savedStateHandle.remove<ArrayList<String>>(KEY_RESULTS_NAME_VALUES)
-        }
-
-        private fun restoreSavedResults(): RacePhase.Results? {
-            val winner = savedStateHandle.get<String>(KEY_RESULTS_WINNER)?.takeIf { it.isNotBlank() } ?: return null
-            val order =
-                savedStateHandle
-                    .get<ArrayList<String>>(KEY_RESULTS_ORDER)
-                    ?.takeIf { it.isNotEmpty() }
-                    ?: return null
-            val keys = savedStateHandle.get<ArrayList<String>>(KEY_RESULTS_NAME_KEYS).orEmpty()
-            val values = savedStateHandle.get<ArrayList<String>>(KEY_RESULTS_NAME_VALUES).orEmpty()
-            val names =
-                keys
-                    .zip(values)
-                    .toMap()
-            return RacePhase.Results(winner = winner, order = order, names = names)
-        }
-
         /** Back to the lobby from results or an aborted countdown/race. Seats stay. */
         override fun backToLobby() {
             seatJob?.cancel()
@@ -647,7 +664,7 @@ class KartViewModel
             countdownJob = null
             tickJob?.cancel()
             tickJob = null
-            clearSavedResults()
+            KartSavedResults.clear(savedStateHandle)
             localInputs.value = emptyMap()
             if (_racePhase.value is RacePhase.Racing) {
                 kartHost.host?.endRace()
@@ -695,10 +712,6 @@ class KartViewModel
             private const val HOST_WAIT_TIMEOUT_MS = 10_000L
 
             private const val KEY_LOCAL_PLAYER_ID = "kart_local_player_id"
-            private const val KEY_RESULTS_WINNER = "kart_results_winner"
-            private const val KEY_RESULTS_ORDER = "kart_results_order"
-            private const val KEY_RESULTS_NAME_KEYS = "kart_results_name_keys"
-            private const val KEY_RESULTS_NAME_VALUES = "kart_results_name_values"
 
             private fun loadAchievementsJson(application: Application): String =
                 try {
@@ -712,46 +725,3 @@ class KartViewModel
                 }
         }
     }
-
-/**
- * One native standings row. Parsed by hand (not kotlinx.serialization): the engine emits a
- * fixed tiny shape and the game must never crash the tick on a malformed frame.
- */
-internal data class NativeStanding(
-    val player: String,
-    val lap: Int,
-    val progress: Float,
-    val place: Int,
-)
-
-internal fun parseNativeStandings(json: String): List<NativeStanding> {
-    val text = json.trim()
-    if (!text.startsWith("[") || !text.endsWith("]")) return emptyList()
-    val rows = text.removePrefix("[").removeSuffix("]").split("},")
-    if (rows.size == 1 && rows[0].isBlank()) return emptyList()
-    return rows.mapNotNull { row ->
-        val obj = row.trim().removeSuffix("}").removePrefix("{")
-
-        fun field(name: String): String? {
-            val key = "\"$name\":"
-            val at = obj.indexOf(key)
-            if (at < 0) return null
-            val rest = obj.substring(at + key.length).trim()
-            return if (rest.startsWith("\"")) {
-                rest.removePrefix("\"").substringBefore("\"")
-            } else {
-                rest.substringBefore(",").trim()
-            }
-        }
-        val player = field("player")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-        val lap = field("lap")?.toIntOrNull()?.takeIf { it >= 0 } ?: return@mapNotNull null
-        val progress =
-            field("progress")
-                ?.toFloatOrNull()
-                ?.takeIf { it.isFinite() }
-                ?.coerceIn(0f, 1f)
-                ?: return@mapNotNull null
-        val place = field("place")?.toIntOrNull()?.takeIf { it >= 1 } ?: return@mapNotNull null
-        NativeStanding(player, lap, progress, place)
-    }
-}

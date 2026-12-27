@@ -11,9 +11,7 @@ import com.vayunmathur.games.kart.platform.KartViewModel
  * The ViewModel already implements the actions contract, so this only has to collect state.
  */
 @Composable
-fun KartGamePage(
-    viewModel: KartViewModel,
-) {
+fun KartGamePage(viewModel: KartViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val racePhase by viewModel.racePhase.collectAsState()
     KartGameScreen(

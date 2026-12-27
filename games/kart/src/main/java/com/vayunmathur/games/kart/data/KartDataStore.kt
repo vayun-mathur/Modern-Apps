@@ -29,9 +29,9 @@ private val Context.dataStore by preferencesDataStore(
 /**
  * Everything the game remembers.
  *
- * A single cup pointer plus lifetime counters; advancing moves the pointer, it clears nothing.
- * Recovers from file corruption or I/O errors with documented defaults (`currentCup = 0`,
- * `racesWon = 0`, `bestLapMs = 0L`).
+ * Persists selected cup, track index within the cup, speed class (50cc / 100cc / 150cc),
+ * and lifetime counters (`racesWon`, `bestLapMs`). Recovers from file corruption or I/O
+ * errors with documented defaults.
  */
 class KartDataStore(
     private val context: Context,
@@ -48,6 +48,14 @@ class KartDataStore(
         }
 
     val currentCup: Flow<Int> = safeData.map { (it[CUP_KEY] ?: DEFAULT_CUP).coerceAtLeast(0) }
+
+    /** Selected track index (`0..3`) inside the current cup. */
+    val selectedTrack: Flow<Int> =
+        safeData.map { (it[TRACK_KEY] ?: DEFAULT_TRACK).coerceIn(0, MAX_TRACK_INDEX) }
+
+    /** Selected engine speed class (`50cc` / `100cc` / `150cc`). */
+    val speedClass: Flow<SpeedClass> =
+        safeData.map { SpeedClass.fromId(it[SPEED_CLASS_KEY] ?: SpeedClass.CC_100.id) }
 
     /** Lifetime race wins, banked by [recordRaceResult] when a native race finishes. */
     val racesWon: Flow<Int> = safeData.map { (it[RACES_WON_KEY] ?: DEFAULT_RACES_WON).coerceAtLeast(0) }
@@ -67,15 +75,32 @@ class KartDataStore(
         }
     }
 
+    /** Persists the selected track index (`0..3`) within the active cup. */
+    suspend fun saveSelectedTrack(trackIndex: Int) {
+        val sanitized = trackIndex.coerceIn(0, MAX_TRACK_INDEX)
+        try {
+            context.dataStore.edit { prefs -> prefs[TRACK_KEY] = sanitized }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.error(TAG, "Could not persist selected track", e)
+        }
+    }
+
+    /** Persists the selected speed class (`50cc` / `100cc` / `150cc`). */
+    suspend fun saveSpeedClass(speedClass: SpeedClass) {
+        try {
+            context.dataStore.edit { prefs -> prefs[SPEED_CLASS_KEY] = speedClass.id }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.error(TAG, "Could not persist speed class", e)
+        }
+    }
+
     /**
      * Bank one finished native race: +1 win when [won], and [bestLapMs] replaces the stored
      * best only when it beats it.
-     *
-     * [bestLapMs] must be a real timed lap (from `LapTracker`): null (no lap completed) and
-     * non-positive values never write. Zero stored means no lap has been timed yet, so the
-     * first real lap always replaces it. Callers gate placeholder races out entirely (see
-     * `KartViewModel.bankRaceStats`): this owner just applies the counters it is given, in a
-     * single edit so a win and a new best land together.
      */
     suspend fun recordRaceResult(
         won: Boolean,
@@ -103,10 +128,14 @@ class KartDataStore(
 
     private companion object {
         const val DEFAULT_CUP = 0
+        const val DEFAULT_TRACK = 0
+        const val MAX_TRACK_INDEX = 3
         const val DEFAULT_RACES_WON = 0
         const val DEFAULT_BEST_LAP_MS = 0L
 
         val CUP_KEY = intPreferencesKey("current_cup")
+        val TRACK_KEY = intPreferencesKey("selected_track")
+        val SPEED_CLASS_KEY = intPreferencesKey("speed_class")
         val RACES_WON_KEY = intPreferencesKey("races_won")
         val BEST_LAP_KEY = longPreferencesKey("best_lap_ms")
     }

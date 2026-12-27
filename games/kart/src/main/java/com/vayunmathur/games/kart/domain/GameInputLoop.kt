@@ -37,7 +37,6 @@ data class KartControl(
  * costs one tick of staleness and repairs itself.
  */
 object GameInputLoop {
-
     /** Stick deflection below this is rest, not input. Matches the voxels move stick. */
     const val DEADZONE = 0.15f
 
@@ -62,21 +61,24 @@ object GameInputLoop {
             if (input.isPressed(ControllerButton.DPAD_LEFT)) steering = -0.6f
             if (input.isPressed(ControllerButton.DPAD_RIGHT)) steering = 0.6f
         }
-        val throttle = maxOf(
-            curve(if (throttleAxis.isFinite()) throttleAxis.coerceIn(0f, 1f) else 0f),
-            curve(-stickY),
-        )
-        val brake = maxOf(
-            curve(if (brakeAxis.isFinite()) brakeAxis.coerceIn(0f, 1f) else 0f),
-            curve(stickY),
-        )
+        val throttle =
+            maxOf(
+                curve(if (throttleAxis.isFinite()) throttleAxis.coerceIn(0f, 1f) else 0f),
+                curve(-stickY),
+            )
+        val brake =
+            maxOf(
+                curve(if (brakeAxis.isFinite()) brakeAxis.coerceIn(0f, 1f) else 0f),
+                curve(stickY),
+            )
 
         return KartControl(
             throttle = throttle.coerceIn(0f, 1f),
             steering = steering.coerceIn(-1f, 1f),
             brake = brake.coerceIn(0f, 1f),
-            drift = input.isPressed(ControllerButton.RIGHT_SHOULDER) ||
-                input.isPressed(ControllerButton.LEFT_SHOULDER),
+            drift =
+                input.isPressed(ControllerButton.RIGHT_SHOULDER) ||
+                    input.isPressed(ControllerButton.LEFT_SHOULDER),
             itemUse = input.isPressed(ControllerButton.A),
         )
     }

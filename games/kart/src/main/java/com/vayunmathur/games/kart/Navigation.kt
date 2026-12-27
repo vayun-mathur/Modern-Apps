@@ -38,7 +38,10 @@ fun Navigation(viewModel: KartViewModel) {
  * a finished race.
  */
 @Composable
-private fun KartRouteEffect(backStack: NavBackStack<Route>, viewModel: KartViewModel) {
+private fun KartRouteEffect(
+    backStack: NavBackStack<Route>,
+    viewModel: KartViewModel,
+) {
     val phase by viewModel.racePhase.collectAsState()
     val top = backStack.backStack.lastOrNull()
     var prevTop by remember { mutableStateOf(top) }
@@ -60,19 +63,24 @@ private fun KartRouteEffect(backStack: NavBackStack<Route>, viewModel: KartViewM
  * Idempotent: a phase whose destination is already on top leaves the
  * stack untouched.
  */
-internal fun syncKartRoute(backStack: NavBackStack<Route>, phase: RacePhase) {
+internal fun syncKartRoute(
+    backStack: NavBackStack<Route>,
+    phase: RacePhase,
+) {
     val top = backStack.backStack.lastOrNull()
     when (phase) {
         is RacePhase.Lobby -> if (top != Route.Lobby) backStack.reset(Route.Lobby)
-        is RacePhase.Countdown, is RacePhase.Racing -> when (top) {
-            Route.Race -> Unit
-            Route.Results -> backStack.setLast(Route.Race)
-            else -> backStack.add(Route.Race)
-        }
-        is RacePhase.Results -> when (top) {
-            Route.Results -> Unit
-            Route.Race -> backStack.setLast(Route.Results)
-            else -> backStack.add(Route.Results)
-        }
+        is RacePhase.Countdown, is RacePhase.Racing ->
+            when (top) {
+                Route.Race -> Unit
+                Route.Results -> backStack.setLast(Route.Race)
+                else -> backStack.add(Route.Race)
+            }
+        is RacePhase.Results ->
+            when (top) {
+                Route.Results -> Unit
+                Route.Race -> backStack.setLast(Route.Results)
+                else -> backStack.add(Route.Results)
+            }
     }
 }

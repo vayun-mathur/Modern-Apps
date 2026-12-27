@@ -13,16 +13,16 @@
 
 use crate::gles::buffers::{self, MeshBuffer};
 use crate::gles::egl::Egl;
-use crate::gles::shaders::{self, U_CAM_POS, U_SUN_DIR, U_VIEW_PROJ};
+use crate::gles::shaders::{self, U_CAM_POS, U_SKY_COLOR, U_SUN_DIR, U_VIEW_PROJ};
 use crate::mesh::KartVertex;
 use glow::HasContext as _;
 
-/// Static track mesh budget: the oval sweep is ~30k verts; 64k leaves margin.
-pub const TRACK_VERT_CAP: usize = 65_536;
+/// Static track mesh budget: circuits with scenery props stay comfortably under 128k verts.
+pub const TRACK_VERT_CAP: usize = 131_072;
 #[cfg(test)]
 mod renderer_tests;
-/// Dynamic mesh budget per frame: 8 karts (~160 verts each) + boxes + shells.
-pub const DYNAMIC_VERT_CAP: usize = 8_192;
+/// Dynamic mesh budget per frame: 8 detailed karts + sparks + boxes + shells + bananas.
+pub const DYNAMIC_VERT_CAP: usize = 16_384;
 
 /// Sky clear color, shared with the Vulkan clear value and `kart_gles.frag`.
 pub const SKY: [f32; 3] = [0.45, 0.68, 0.94];
@@ -44,6 +44,8 @@ pub struct GlesRenderer {
     u_sun_dir: glow::UniformLocation,
     /// `uCamPos` uniform location.
     u_cam_pos: glow::UniformLocation,
+    /// `uSkyColor` uniform location.
+    u_sky_color: glow::UniformLocation,
     /// Static track VAO/VBO (re-uploaded per race).
     track: MeshBuffer,
     /// Per-frame dynamic VAO/VBO (karts, shells, boxes).
@@ -94,7 +96,7 @@ impl GlesRenderer {
         };
         let program = unsafe { shaders::compile_program(&gl)? };
         crate::gles::egl::step_log("program compiled+linked");
-        let (u_view_proj, u_sun_dir, u_cam_pos) = unsafe {
+        let (u_view_proj, u_sun_dir, u_cam_pos, u_sky_color) = unsafe {
             let view = gl
                 .get_uniform_location(program, U_VIEW_PROJ)
                 .ok_or_else(|| format!("missing uniform {U_VIEW_PROJ}"))?;
@@ -104,7 +106,10 @@ impl GlesRenderer {
             let cam = gl
                 .get_uniform_location(program, U_CAM_POS)
                 .ok_or_else(|| format!("missing uniform {U_CAM_POS}"))?;
-            (view, sun, cam)
+            let sky = gl
+                .get_uniform_location(program, U_SKY_COLOR)
+                .ok_or_else(|| format!("missing uniform {U_SKY_COLOR}"))?;
+            (view, sun, cam, sky)
         };
         crate::gles::egl::step_log("uniforms located");
         let track = unsafe { MeshBuffer::new(&gl)? };
@@ -118,6 +123,7 @@ impl GlesRenderer {
             u_view_proj,
             u_sun_dir,
             u_cam_pos,
+            u_sky_color,
             track,
             dynamic,
             width: width.max(1),
@@ -146,6 +152,7 @@ impl GlesRenderer {
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
+        sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
@@ -154,12 +161,18 @@ impl GlesRenderer {
         let flat = flatten(&view_proj);
         let sun = normalize(SUN_DIR);
         unsafe {
-            self.gl.clear_color(SKY[0], SKY[1], SKY[2], 1.0);
+            self.gl.clear_color(sky_color[0], sky_color[1], sky_color[2], 1.0);
             self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
             self.gl.use_program(Some(self.program));
             self.gl.uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
             self.gl.uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
             self.gl.uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
+            self.gl.uniform_3_f32(
+                Some(&self.u_sky_color),
+                sky_color[0],
+                sky_color[1],
+                sky_color[2],
+            );
         }
         unsafe {
             self.track.draw(&self.gl);

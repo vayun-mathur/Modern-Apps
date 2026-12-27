@@ -101,4 +101,49 @@
     <string name="results_winner_state">Winner</string>
     <!-- KartGameScreen results button: returns to the pre-race lobby; lobby = pre-race room, not a building lobby. Button label. -->
     <string name="back_to_lobby">Back to Lobby</string>
+
+    <!-- KartLobbyBody section label for choosing a grand-prix cup (tournament series). Short label. -->
+    <string name="lobby_cup_label">Cup</string>
+    <!-- KartLobbyBody section label for choosing a race circuit inside the active cup. Short label. -->
+    <string name="lobby_track_label">Track</string>
+    <!-- KartLobbyBody section label for choosing engine displacement / speed tier (50cc, 100cc, 150cc). Short label. -->
+    <string name="lobby_speed_label">Speed Class</string>
+    <!-- KartLobbyBody engine speed class chip label: cc = cubic centimeters racing class. {cc} = 50, 100, or 150 -->
+    <string name="speed_cc"><xliff:g id="cc" example="100">%1$d</xliff:g>cc</string>
+
+    <!-- KartRaceHud live position badge for first place in the race. Ordinal rank. -->
+    <string name="place_1st">1st</string>
+    <!-- KartRaceHud live position badge for second place in the race. Ordinal rank. -->
+    <string name="place_2nd">2nd</string>
+    <!-- KartRaceHud live position badge for third place in the race. Ordinal rank. -->
+    <string name="place_3rd">3rd</string>
+    <!-- KartRaceHud live position badge for fourth place and lower in the race. {rank} = rank number, e.g. 4 -->
+    <string name="place_nth"><xliff:g id="rank" example="4">%1$d</xliff:g>th</string>
+    <!-- KartRaceHud live speedometer readout in kilometers per hour. {speed} = speed integer, e.g. 144 -->
+    <string name="race_speed_kmh"><xliff:g id="speed" example="144">%1$d</xliff:g> km/h</string>
+    <!-- KartRaceHud live elapsed race timer. {time} = formatted timer, e.g. 0:42.5 -->
+    <string name="race_timer">Time <xliff:g id="time" example="0:42.5">%1$s</xliff:g></string>
+    <!-- KartRaceHud warning banner when the player drives backwards on the circuit. Urgent short warning. -->
+    <string name="race_wrong_way">WRONG WAY</string>
+    <!-- KartRaceHud drift mini-turbo charge bar label while building drift charge. Short label. -->
+    <string name="hud_drift_charge">Drift Charge</string>
+    <!-- KartRaceHud speed gauge status badge while a speed boost is burning. Exclamation badge. -->
+    <string name="hud_boost_active">BOOST!</string>
+    <!-- KartRaceHud speed gauge status badge while an Invincibility Star is active. Exclamation badge. -->
+    <string name="hud_star_active">STAR!</string>
+    <!-- KartRaceHud held item badge when the player holds no race power-up. Short label. -->
+    <string name="item_none">No Item</string>
+    <!-- KartRaceHud held item badge for the Mushroom speed-boost power-up. Noun. -->
+    <string name="item_mushroom">Mushroom</string>
+    <!-- KartRaceHud held item badge for the straight-flying Green Shell projectile. Noun phrase. -->
+    <string name="item_green_shell">Green Shell</string>
+    <!-- KartRaceHud held item badge for the homing Red Shell projectile. Noun phrase. -->
+    <string name="item_red_shell">Red Shell</string>
+    <!-- KartRaceHud held item badge for the dropped Banana peel hazard. Noun. -->
+    <string name="item_banana">Banana</string>
+    <!-- KartRaceHud held item badge for the Invincibility Star power-up. Noun. -->
+    <string name="item_star">Star</string>
+    <!-- KartMinimap TalkBack description for the 2D circuit minimap canvas. {track} = circuit name, e.g. Sunset Oval -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="minimap_desc">Track minimap for <xliff:g id="track" example="Sunset Oval">%1$s</xliff:g></string>
 </resources>

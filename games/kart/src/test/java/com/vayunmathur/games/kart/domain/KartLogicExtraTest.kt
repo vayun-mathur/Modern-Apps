@@ -10,7 +10,6 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class KartLogicExtraTest {
-
     private fun input(
         buttons: Long = 0L,
         axes: List<Float> = List(6) { 0f },
@@ -114,9 +113,10 @@ class KartLogicExtraTest {
     @Test fun dpadRightSteersAndStickOverridesDpad() {
         val dpad = GameInputLoop.normalize(input(buttons = ControllerButton.DPAD_RIGHT.bit))
         assertEquals(0.6f, dpad.steering)
-        val stick = GameInputLoop.normalize(
-            input(buttons = ControllerButton.DPAD_RIGHT.bit, axes = listOf(1f, 0f, 0f, 0f, 0f, 0f)),
-        )
+        val stick =
+            GameInputLoop.normalize(
+                input(buttons = ControllerButton.DPAD_RIGHT.bit, axes = listOf(1f, 0f, 0f, 0f, 0f, 0f)),
+            )
         assertEquals(1f, stick.steering)
     }
 
@@ -196,25 +196,27 @@ class KartLogicExtraTest {
     // --- RumbleDecider edges ---
 
     @Test fun customCooldownRespected() {
-        val buzz = RumbleDecider.decide(
-            prevOrder = listOf("a-remote", "you"),
-            newOrder = listOf("you", "a-remote"),
-            localPlayerIds = setOf("you"),
-            lastBuzzMs = mapOf("a-remote" to 1_000L),
-            nowMs = 1_500L,
-            cooldownMs = 100L,
-        )
+        val buzz =
+            RumbleDecider.decide(
+                prevOrder = listOf("a-remote", "you"),
+                newOrder = listOf("you", "a-remote"),
+                localPlayerIds = setOf("you"),
+                lastBuzzMs = mapOf("a-remote" to 1_000L),
+                nowMs = 1_500L,
+                cooldownMs = 100L,
+            )
         assertEquals(listOf("a-remote"), buzz)
     }
 
     @Test fun multipleLosersBuzzInNewOrder() {
-        val buzz = RumbleDecider.decide(
-            prevOrder = listOf("r1", "r2", "you"),
-            newOrder = listOf("you", "r2", "r1"),
-            localPlayerIds = setOf("you"),
-            lastBuzzMs = emptyMap(),
-            nowMs = 0L,
-        )
+        val buzz =
+            RumbleDecider.decide(
+                prevOrder = listOf("r1", "r2", "you"),
+                newOrder = listOf("you", "r2", "r1"),
+                localPlayerIds = setOf("you"),
+                lastBuzzMs = emptyMap(),
+                nowMs = 0L,
+            )
         // r2: place 1->1? prev index1, new index1 => no. r1: 0->2 yes
         assertEquals(listOf("r1"), buzz)
     }

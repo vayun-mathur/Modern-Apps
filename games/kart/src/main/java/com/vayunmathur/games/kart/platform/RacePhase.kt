@@ -1,6 +1,26 @@
 package com.vayunmathur.games.kart.platform
 
+import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.sdk.controller.LobbyState
+
+/**
+ * Live local-player and minimap telemetry surfaced alongside standings in [RacePhase.Racing].
+ * All fields have safe defaults so legacy previews and unit tests stay concise.
+ */
+data class KartHudTelemetry(
+    val speedKmh: Int = 0,
+    val heldItem: KartItem = KartItem.NONE,
+    val driftCharge: Float = 0f,
+    val driftTier: Int = 0,
+    val isBoosting: Boolean = false,
+    val isStarActive: Boolean = false,
+    val wrongWay: Boolean = false,
+    val elapsedRaceMs: Long = 0L,
+    val trackId: Int = 0,
+    val localPlayerId: String? = null,
+    /** Seat id to normalized `[0..1, 0..1]` minimap coordinates. */
+    val kartPositions: Map<String, Pair<Float, Float>> = emptyMap(),
+)
 
 /** Where a race stands. The garage is [Lobby]; [Results] banks progress on entry. */
 sealed interface RacePhase {
@@ -17,8 +37,6 @@ sealed interface RacePhase {
     /**
      * Live race. [order] is player ids (humans then AI) by progress descending; [lapProgress]
      * maps each id to 0..1 through its current lap; [playerLap] is this device's completed laps.
-     * [lastLapMs] is how long the local player's last completed lap took, [bestLapMs] the best
-     * local lap this race; both are null until the first lap completes.
      */
     data class Racing(
         val order: List<String>,
@@ -29,6 +47,8 @@ sealed interface RacePhase {
         val bestLapMs: Long? = null,
         /** Seat id to join display name, snapshotted at race start. AI seats are absent. */
         val names: Map<String, String> = emptyMap(),
+        /** Live speedometer, drift, item, timer, wrong-way, and minimap telemetry. */
+        val telemetry: KartHudTelemetry = KartHudTelemetry(),
     ) : RacePhase
 
     /** Across the line. [winner] may be an AI id; [order] is the final standing. */

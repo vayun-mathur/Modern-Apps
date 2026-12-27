@@ -47,7 +47,7 @@ impl KartVkVertex {
     }
 }
 
-/// Uniforms for `kart.vert`/`kart.frag`: view-projection, sun, camera.
+/// Uniforms for `kart.vert`/`kart.frag`: view-projection, sun, camera, sky.
 /// `#[repr(C)]` + explicit padding so the host layout matches std140.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
@@ -62,6 +62,10 @@ pub struct KartUbo {
     pub cam_pos: [f32; 3],
     /// std140 pad.
     pub _pad1: f32,
+    /// Per-track sky/fog RGB.
+    pub sky_color: [f32; 3],
+    /// std140 pad.
+    pub _pad2: f32,
 }
 
 impl Default for KartUbo {
@@ -72,6 +76,8 @@ impl Default for KartUbo {
             _pad0: 0.0,
             cam_pos: [0.0, 4.0, 20.0],
             _pad1: 0.0,
+            sky_color: [0.45, 0.68, 0.94],
+            _pad2: 0.0,
         }
     }
 }

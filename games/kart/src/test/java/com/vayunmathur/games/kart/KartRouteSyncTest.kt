@@ -16,14 +16,14 @@ import kotlin.test.assertEquals
  */
 @RunWith(RobolectricTestRunner::class)
 class KartRouteSyncTest {
-
     private val lobby = RacePhase.Lobby(LobbyState(gameId = "kart"))
-    private val racing = RacePhase.Racing(
-        order = listOf("local"),
-        lapProgress = mapOf("local" to 0.5f),
-        playerLap = 1,
-        totalLaps = 3,
-    )
+    private val racing =
+        RacePhase.Racing(
+            order = listOf("local"),
+            lapProgress = mapOf("local" to 0.5f),
+            playerLap = 1,
+            totalLaps = 3,
+        )
     private val results = RacePhase.Results(winner = "local", order = listOf("local"))
 
     @Test

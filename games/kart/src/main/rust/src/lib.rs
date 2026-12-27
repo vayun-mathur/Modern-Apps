@@ -9,10 +9,13 @@ pub mod engine;
 pub mod gles;
 pub mod items;
 pub mod mesh;
+pub mod mesh_props;
 pub mod physics;
 pub mod race;
 pub mod renderer;
 pub mod track;
+pub mod track_catalog;
+mod track_catalog_star;
 pub mod vulkan;
 
 use jni::objects::{JClass, JObject, JString};
@@ -46,6 +49,13 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeIni
     engine::ensure_engine();
     true
 }
+
+jni_direct! { /// Select the track id (`0..11`) and speed class (`0=50cc, 1=100cc, 2=150cc`) for the next race.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeConfigureRace; (_class: JClass<'l>, track_id: jint, speed_class: jint) {
+    engine::ensure_engine();
+    let tid = track_id.max(0) as usize;
+    engine::configure_race(tid, physics::SpeedClass::from_id(speed_class));
+} }
 
 /// Start (or restart) a race. `player_ids_csv` is the comma-separated human
 /// seat ids in grid order; AI fills the rest of the grid.

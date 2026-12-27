@@ -9,7 +9,6 @@ import kotlin.test.assertNotNull
 
 @RunWith(RobolectricTestRunner::class)
 class KartSurfaceViewTest {
-
     private val ctx get() = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     @Test fun surfaceCallbacksAreSafeWithoutNativeEngine() {

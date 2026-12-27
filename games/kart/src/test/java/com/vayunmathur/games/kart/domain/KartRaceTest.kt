@@ -7,7 +7,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class KartRaceTest {
-
     private fun input(
         seq: Long = 1,
         buttons: Long = 0L,
@@ -89,18 +88,20 @@ class KartRaceTest {
 
     @Test
     fun shoulderIsDriftAndAIsItem() {
-        val control = GameInputLoop.normalize(
-            input(buttons = ControllerButton.RIGHT_SHOULDER.bit or ControllerButton.A.bit),
-        )
+        val control =
+            GameInputLoop.normalize(
+                input(buttons = ControllerButton.RIGHT_SHOULDER.bit or ControllerButton.A.bit),
+            )
         assertTrue(control.drift)
         assertTrue(control.itemUse)
     }
 
     @Test
     fun dpadSteersAtRest() {
-        val control = GameInputLoop.normalize(
-            input(buttons = ControllerButton.DPAD_LEFT.bit, axes = List(6) { 0f }),
-        )
+        val control =
+            GameInputLoop.normalize(
+                input(buttons = ControllerButton.DPAD_LEFT.bit, axes = List(6) { 0f }),
+            )
         assertTrue(control.steering < 0f)
     }
 
@@ -147,13 +148,14 @@ class KartRaceTest {
     @Test
     fun placeLossTriggersRumble() {
         // remote-1 drops from 2nd to 3rd (got passed); remote-2 climbs past them.
-        val buzzed = RumbleDecider.decide(
-            prevOrder = listOf("you", "remote-1", "remote-2"),
-            newOrder = listOf("you", "remote-2", "remote-1"),
-            localPlayerIds = setOf("you"),
-            lastBuzzMs = emptyMap(),
-            nowMs = 10_000L,
-        )
+        val buzzed =
+            RumbleDecider.decide(
+                prevOrder = listOf("you", "remote-1", "remote-2"),
+                newOrder = listOf("you", "remote-2", "remote-1"),
+                localPlayerIds = setOf("you"),
+                lastBuzzMs = emptyMap(),
+                nowMs = 10_000L,
+            )
         assertEquals(listOf("remote-1"), buzzed)
     }
 
@@ -203,13 +205,14 @@ class KartRaceTest {
     fun localSeatsAndAiNeverBuzz() {
         // The touch seat, a plugged-in gamepad, and AI rivals all worsen — none buzz; only the
         // remote phone that dropped from 1st to 4th does.
-        val buzzed = RumbleDecider.decide(
-            prevOrder = listOf("remote-1", "you", "pad-1", "ai-0"),
-            newOrder = listOf("you", "pad-1", "ai-0", "remote-1"),
-            localPlayerIds = setOf("you", "pad-1"),
-            lastBuzzMs = emptyMap(),
-            nowMs = 10_000L,
-        )
+        val buzzed =
+            RumbleDecider.decide(
+                prevOrder = listOf("remote-1", "you", "pad-1", "ai-0"),
+                newOrder = listOf("you", "pad-1", "ai-0", "remote-1"),
+                localPlayerIds = setOf("you", "pad-1"),
+                lastBuzzMs = emptyMap(),
+                nowMs = 10_000L,
+            )
         assertEquals(listOf("remote-1"), buzzed)
     }
 
@@ -281,9 +284,10 @@ class KartRaceTest {
 
     @Test
     fun nonFiniteAxesAndDtDoNotPoisonControlOrProgress() {
-        val control = GameInputLoop.normalize(
-            input(axes = listOf(Float.NaN, Float.POSITIVE_INFINITY, 0f, 0f, Float.NaN, Float.NEGATIVE_INFINITY)),
-        )
+        val control =
+            GameInputLoop.normalize(
+                input(axes = listOf(Float.NaN, Float.POSITIVE_INFINITY, 0f, 0f, Float.NaN, Float.NEGATIVE_INFINITY)),
+            )
         assertEquals(0f, control.throttle)
         assertEquals(0f, control.steering)
         assertEquals(0f, control.brake)
@@ -294,5 +298,46 @@ class KartRaceTest {
         race.setControl("p1", KartControl(throttle = 1f))
         race.tick(Float.NaN)
         assertEquals(0f, race.lapProgress("p1"))
+    }
+
+    @Test
+    fun speedClassScalesPaceAndMinimapOutlinesCoverAllTwelveTracks() {
+        val slow =
+            PlaceholderRace(
+                playerIds = listOf("p1"),
+                aiCount = 0,
+                speedClass = com.vayunmathur.games.kart.data.SpeedClass.CC_50,
+            )
+        val fast =
+            PlaceholderRace(
+                playerIds = listOf("p1"),
+                aiCount = 0,
+                speedClass = com.vayunmathur.games.kart.data.SpeedClass.CC_150,
+            )
+        slow.setControl("p1", KartControl(throttle = 1f))
+        fast.setControl("p1", KartControl(throttle = 1f))
+        slow.tick(2f)
+        fast.tick(2f)
+        assertTrue(fast.lapProgress("p1") > slow.lapProgress("p1"))
+        assertTrue(fast.speedKmh("p1") > slow.speedKmh("p1"))
+
+        for (track in com.vayunmathur.games.kart.data.TRACKS) {
+            val outline = KartMinimapMath.outline(track)
+            assertTrue(outline.size >= 48, "track ${track.name} outline too sparse")
+            assertTrue(outline.all { (x, z) -> x in 0f..1f && z in 0f..1f })
+            val mid = KartMinimapMath.pointAtProgress(track, 0.5f)
+            assertTrue(mid.first in 0f..1f && mid.second in 0f..1f)
+        }
+    }
+
+    @Test
+    fun placeholderDriftChargesAndReleasesMiniTurbo() {
+        val race = PlaceholderRace(playerIds = listOf("p1"), aiCount = 0)
+        race.setControl("p1", KartControl(throttle = 1f, steering = 0.8f, drift = true))
+        repeat(100) { race.tick(1f / 60f) }
+        assertEquals(2, race.driftTier("p1"))
+        race.setControl("p1", KartControl(throttle = 1f, steering = 0f, drift = false))
+        race.tick(1f / 60f)
+        assertTrue(race.isBoosting("p1"))
     }
 }
