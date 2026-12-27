@@ -299,4 +299,6 @@
     <string name="full_screen_intent_needed">Vollbild-Benachrichtigungen für Medikament-Erinnerungen erlauben.</string>
     <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
     <string name="lab_import_from_pdf">PDF-Import · Seite <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
+    <string name="use_typed_name">\"<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>\" verwenden</string>
+    <string name="social_drugs">Wie viel Male im vergangenen Jahr haben Sie eine illegale Droge oder ein verschriebenes Medikament für nicht-medizinische Zwecke verwendet?</string>
 </resources>
