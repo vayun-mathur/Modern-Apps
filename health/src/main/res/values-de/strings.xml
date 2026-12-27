@@ -168,4 +168,10 @@
     <string name="log_hydration">Hydration eintragen</string>
     <string name="metric_body_water_mass">Körperwassermasse</string>
     <string name="unit_fl">St</string>
+    <string name="today_no_metrics_title">Heute noch keine Daten</string>
+    <string name="food_database_absent">Essens-Datenbank wird vorbereitet. Gespeicherte Elemente funktionieren jetzt.</string>
+    <string name="view_full_breakdown">Komplette Auswertung ansehen</string>
+    <string name="today_no_metrics_message">Wechseln Sie auf \"Alle\", um jede Metrik zu sehen.</string>
+    <string name="segments">Segmente</string>
+    <string name="lap">Runde <xliff:g id="lap_index" example="1">%1$s</xliff:g></string>
 </resources>
