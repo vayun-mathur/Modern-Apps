@@ -1,3 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    </resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    
+    <string name="open_file">Deschide fișier</string>
+    <string name="editor">Editor</string>
+    <string name="delete_message">Acțiunea este permanentă.</string>
+    <string name="replace">Înlocuește</string>
+    <string name="find">Găsește</string>
+    <string name="open_a_folder_to_browse_your_project_or">Deschide un folder sau un fișier.</string>
+    <string name="delete_title">Ștergeți \"<xliff:g id="name" example="Main.kt">%1$s</xliff:g>\"?</string>
+    <string name="new_file">Fișier nou</string>
+    <string name="tab_width">Lățime tab</string>
+    <string name="no_file_open">Niciun fișier deschis</string>
+    <string name="explorer">Explorator</string>
+    <string name="appearance">Aparență</string>
+    <string name="font_size">Mărime font</string>
+    <string name="theme">Temă</string>
+    <string name="app_name">Cod</string>
+    <string name="no_folder_opened">Niciun folder deschis</string>
+    <string name="open_folder">Deschide folder</string>
+    <string name="new_folder">Folder nou</string>
+</resources>
