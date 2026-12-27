@@ -173,4 +173,5 @@
     <string name="setting_update_check_title">Sprawdzanie aktualizacji w tle</string>
     <string name="search_failed_title">Błąd wyszukiwania</string>
     <string name="search_prompt_title">Szukaj aplikacji</string>
+    <string name="setting_update_check_never">Jeszcze nie sprawdzano</string>
 </resources>
