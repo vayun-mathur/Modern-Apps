@@ -295,4 +295,6 @@
     <string name="social_alcohol">Wie oft trinken Sie Alkohol?</string>
     <string name="phr_permission_unavailable">Health-Connect-Berechtigungen konnten nicht geöffnet werden.</string>
     <string name="search">Suchen</string>
+    <string name="full_screen_intent_settings_unavailable">Einstellungen für Vollbild-Benachrichtungen konnten nicht geöffnet werden.</string>
+    <string name="full_screen_intent_needed">Vollbild-Benachrichtigungen für Medikament-Erinnerungen erlauben.</string>
 </resources>
