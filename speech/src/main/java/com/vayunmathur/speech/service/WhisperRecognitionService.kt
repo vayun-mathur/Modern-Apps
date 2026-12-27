@@ -1,18 +1,21 @@
 package com.vayunmathur.speech.service
 
 import android.Manifest
+import android.content.ContextParams
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.os.RemoteException
 import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.speech.intents.RecognitionIntentContract
 import com.vayunmathur.speech.platform.WhisperEngine
+import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.atomic.AtomicReference
@@ -38,7 +41,7 @@ open class WhisperRecognitionService : RecognitionService() {
     /** Factory so tests can substitute a fake engine; production uses the real one. */
     protected open fun createEngine(): WhisperEngine = WhisperEngine(applicationContext)
 
-    private val activeSession = AtomicReference<Session?>(null)
+    private val activeSession = AtomicReference<RecognitionSession?>(null)
 
     @Volatile
     private var destroyed = false
@@ -64,16 +67,39 @@ open class WhisperRecognitionService : RecognitionService() {
         recognizerIntent: Intent,
         callback: Callback,
     ) {
+        val request = RecognitionIntentContract.parse(recognizerIntent)
         if (activeSession.get() != null) {
+            closeDescriptorQuietly(request.audioSource?.descriptor)
             safe { callback.error(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
             return
         }
+        if (request.invalidAudioSource) {
+            safe { callback.error(SpeechRecognizer.ERROR_AUDIO) }
+            return
+        }
         if (!engine.isModelPresent()) {
+            closeDescriptorQuietly(request.audioSource?.descriptor)
             safe { callback.error(SpeechRecognizer.ERROR_SERVER) }
             return
         }
-        val request = RecognitionIntentContract.parse(recognizerIntent)
-        val newSession = Session(callback, request.language)
+        val audioSource = request.audioSource
+        var createdSession: RecognitionSession? = null
+        val newSession: RecognitionSession =
+            if (audioSource != null) {
+                markAttributionContextHandled(callback)
+                AudioSourceSession(
+                    cb = callback,
+                    lang = request.language,
+                    audioSource = audioSource,
+                    segmentedSession = request.segmentedSession,
+                    engine = engine,
+                    onComplete = { createdSession?.let(::clearSession) },
+                    safe = { block -> safe(block) },
+                )
+            } else {
+                Session(callback, request.language)
+            }
+        createdSession = newSession
         if (!activeSession.compareAndSet(null, newSession)) {
             newSession.cancel()
             safe { callback.error(SpeechRecognizer.ERROR_RECOGNIZER_BUSY) }
@@ -99,15 +125,53 @@ open class WhisperRecognitionService : RecognitionService() {
         super.onDestroy()
     }
 
-    private fun clearSession(s: Session) {
+    private fun clearSession(s: RecognitionSession) {
         activeSession.compareAndSet(s, null)
     }
 
-    /** One recognition session: records, VADs for pauses, transcribes. */
+    /**
+     * Marks attribution as handled for `EXTRA_AUDIO_SOURCE` sessions so Android's
+     * [RecognitionService] does not demand live `RECORD_AUDIO` data delivery when the service
+     * is only reading caller-supplied PCM bytes instead of opening the microphone.
+     */
+    private fun markAttributionContextHandled(callback: Callback) {
+        val source =
+            try {
+                callback.callingAttributionSource
+            } catch (e: IllegalStateException) {
+                Log.debug(TAG, "Attribution source unavailable", e)
+                null
+            } ?: return
+        try {
+            createContext(
+                ContextParams
+                    .Builder()
+                    .setNextAttributionSource(source)
+                    .build(),
+            )
+        } catch (e: IllegalArgumentException) {
+            Log.debug(TAG, "Attribution context creation skipped", e)
+        } catch (e: IllegalStateException) {
+            Log.debug(TAG, "Attribution context creation skipped", e)
+        } catch (e: SecurityException) {
+            Log.debug(TAG, "Attribution context creation skipped", e)
+        }
+    }
+
+    private fun closeDescriptorQuietly(descriptor: ParcelFileDescriptor?) {
+        if (descriptor == null) return
+        try {
+            descriptor.close()
+        } catch (e: IOException) {
+            Log.debug(TAG, "Failed closing rejected audio source descriptor", e)
+        }
+    }
+
+    /** One microphone recognition session: records, VADs for pauses, transcribes. */
     private inner class Session(
         private val cb: Callback,
         private val lang: String?,
-    ) {
+    ) : RecognitionSession {
         private val chunks = ArrayList<ShortArray>()
 
         @Volatile
@@ -137,7 +201,7 @@ open class WhisperRecognitionService : RecognitionService() {
         @Volatile
         private var partialPending = false
 
-        fun start() {
+        override fun start() {
             if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 finishError(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS)
                 return
@@ -185,11 +249,11 @@ open class WhisperRecognitionService : RecognitionService() {
             thread = Thread({ loop() }, "whisper-record").apply { start() }
         }
 
-        fun requestStop() {
+        override fun requestStop() {
             userStopped = true
         }
 
-        fun cancel() {
+        override fun cancel() {
             cancelled = true
             running = false
             releaseRecord()
@@ -392,8 +456,8 @@ open class WhisperRecognitionService : RecognitionService() {
                         putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
                         putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, floatArrayOf(1f))
                     }
-                safe { cb.results(b) }
                 clearSession(this)
+                safe { cb.results(b) }
             }
             transcribeExec.shutdown()
         }
@@ -412,15 +476,15 @@ open class WhisperRecognitionService : RecognitionService() {
         private fun finishNoMatch() {
             releaseRecord()
             transcribeExec.shutdownNow()
-            safe { cb.error(SpeechRecognizer.ERROR_NO_MATCH) }
             clearSession(this)
+            safe { cb.error(SpeechRecognizer.ERROR_NO_MATCH) }
         }
 
         private fun finishError(code: Int) {
             releaseRecord()
             transcribeExec.shutdownNow()
-            safe { cb.error(code) }
             clearSession(this)
+            safe { cb.error(code) }
         }
 
         private fun releaseRecord() {

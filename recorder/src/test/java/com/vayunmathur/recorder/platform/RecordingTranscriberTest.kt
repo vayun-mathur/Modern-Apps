@@ -2,12 +2,17 @@ package com.vayunmathur.recorder.platform
 
 import android.Manifest
 import android.app.Application
-import android.content.Intent
+import android.content.ComponentName
 import android.content.IntentFilter
 import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
+import android.media.AudioFormat
+import android.os.Bundle
+import android.os.Looper
+import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.speech.RecognitionService
+import android.speech.SpeechRecognizer
 import androidx.test.core.app.ApplicationProvider
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,10 +22,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Recognizer selection and availability regression tests for [RecordingTranscriber]. */
+/** Recognizer discovery, `EXTRA_AUDIO_SOURCE` delivery, and lifecycle tests for [RecordingTranscriber]. */
 @RunWith(RobolectricTestRunner::class)
 class RecordingTranscriberTest {
     private val app: Application get() = ApplicationProvider.getApplicationContext()
@@ -52,7 +58,7 @@ class RecordingTranscriberTest {
         packageName: String = "com.vayunmathur.speech",
         className: String = "com.vayunmathur.speech.service.WhisperRecognitionService",
         requestedPermissions: Array<String> = arrayOf(Manifest.permission.RECORD_AUDIO),
-    ) {
+    ): ComponentName {
         val pm = shadowOf(app.packageManager)
         val pkgInfo =
             PackageInfo().apply {
@@ -60,7 +66,7 @@ class RecordingTranscriberTest {
                 this.requestedPermissions = requestedPermissions
             }
         pm.installPackage(pkgInfo)
-        val component = android.content.ComponentName(packageName, className)
+        val component = ComponentName(packageName, className)
         pm.addOrUpdateService(
             ServiceInfo().apply {
                 this.packageName = packageName
@@ -68,132 +74,307 @@ class RecordingTranscriberTest {
             },
         )
         pm.addIntentFilterForService(component, IntentFilter(RecognitionService.SERVICE_INTERFACE))
+        return component
+    }
+
+    private fun createTempRecordingFile(name: String): File =
+        File(app.cacheDir, name).apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+
+    private fun syncTranscriber(
+        callbacks: RecordingCallbacks,
+        pcmOut: File,
+        sampleCount: Long = 16_000L,
+        failDecode: Boolean = false,
+    ): RecordingTranscriber =
+        RecordingTranscriber(
+            context = app,
+            callbacks = callbacks,
+            decodeFile = { _, _ ->
+                if (failDecode) {
+                    null
+                } else {
+                    pcmOut.writeBytes(ByteArray(32) { 1 })
+                    DecodedPcmFile(pcmOut, sampleCount)
+                }
+            },
+            runAsync = { task -> task() },
+        )
+
+    @Test
+    fun selectRecognizerTargetPrefersSelectedOfflineAndAutoDiscoversMaSpeech() {
+        val maSpeech =
+            InstalledRecognitionService(
+                ComponentName("com.vayunmathur.speech", "com.vayunmathur.speech.service.WhisperRecognitionService"),
+                isOffline = true,
+            )
+        val localOther =
+            InstalledRecognitionService(
+                ComponentName("org.example.localstt", "org.example.localstt.LocalService"),
+                isOffline = true,
+            )
+        val cloud =
+            InstalledRecognitionService(
+                ComponentName("com.example.cloudstt", "com.example.cloudstt.CloudService"),
+                isOffline = false,
+            )
+
+        // User-selected offline service wins even if MA Speech is also installed.
+        val selectedOffline =
+            selectRecognizerTarget(
+                onDeviceAvailable = true,
+                installedServices = listOf(maSpeech, localOther),
+                selectedSystemComponent = localOther.component,
+            )
+        val explicitLocal = assertIs<RecognizerTarget.ExplicitService>(selectedOffline)
+        assertEquals(localOther.component, explicitLocal.component)
+        assertFalse(explicitLocal.isMaSpeech)
+
+        // MA Speech is automatically discovered even when voice_recognition_service is unset.
+        val autoMaSpeech =
+            selectRecognizerTarget(
+                onDeviceAvailable = false,
+                installedServices = listOf(cloud, maSpeech),
+                selectedSystemComponent = null,
+            )
+        val explicitMa = assertIs<RecognizerTarget.ExplicitService>(autoMaSpeech)
+        assertEquals(maSpeech.component, explicitMa.component)
+        assertTrue(explicitMa.isMaSpeech)
+        assertTrue(explicitMa.isOffline)
     }
 
     @Test
-    fun selectRecognizerModePrefersOfflineSystemThenOnDeviceThenSystemDefault() {
-        // GrapheneOS / AOSP + MA Speech: ROM on-device is false, system service is offline.
+    fun selectRecognizerTargetFallsBackToOnDeviceOfflineSystemDefaultOrUnavailable() {
+        val localOther =
+            InstalledRecognitionService(
+                ComponentName("org.example.localstt", "org.example.localstt.LocalService"),
+                isOffline = true,
+            )
+        val cloud =
+            InstalledRecognitionService(
+                ComponentName("com.example.cloudstt", "com.example.cloudstt.CloudService"),
+                isOffline = false,
+            )
+
+        // Without MA Speech or selected offline, ROM on-device recognizer wins over cloud service.
         assertEquals(
-            RecognizerSelection.SYSTEM_OFFLINE,
-            selectRecognizerMode(onDeviceAvailable = false, systemAvailable = true, selectedSystemIsOffline = true),
+            RecognizerTarget.OnDevice,
+            selectRecognizerTarget(
+                onDeviceAvailable = true,
+                installedServices = listOf(cloud),
+                selectedSystemComponent = cloud.component,
+            ),
         )
-        // Stock Android where user explicitly chose MA Speech over the ROM recognizer.
+
+        // Another installed offline service is bound explicitly when ROM on-device is absent.
+        val fallbackOffline =
+            selectRecognizerTarget(
+                onDeviceAvailable = false,
+                installedServices = listOf(cloud, localOther),
+                selectedSystemComponent = null,
+            )
+        assertEquals(localOther.component, assertIs<RecognizerTarget.ExplicitService>(fallbackOffline).component)
+
+        // Configured system default is used when only a cloud service is configured.
         assertEquals(
-            RecognizerSelection.SYSTEM_OFFLINE,
-            selectRecognizerMode(onDeviceAvailable = true, systemAvailable = true, selectedSystemIsOffline = true),
+            RecognizerTarget.SystemDefault,
+            selectRecognizerTarget(
+                onDeviceAvailable = false,
+                installedServices = listOf(cloud),
+                selectedSystemComponent = cloud.component,
+            ),
         )
-        // Stock Android with default networked system service: prefer strictly on-device ROM service.
+
+        // Unconfigured single installed service is still bound explicitly instead of failing ERROR_CLIENT.
+        val unconfigured =
+            selectRecognizerTarget(
+                onDeviceAvailable = false,
+                installedServices = listOf(cloud),
+                selectedSystemComponent = null,
+            )
+        assertEquals(cloud.component, assertIs<RecognizerTarget.ExplicitService>(unconfigured).component)
+
+        // Nothing installed and no ROM on-device -> Unavailable.
         assertEquals(
-            RecognizerSelection.ON_DEVICE,
-            selectRecognizerMode(onDeviceAvailable = true, systemAvailable = true, selectedSystemIsOffline = false),
-        )
-        // ROM on-device service only (no public RecognitionService intent filter).
-        assertEquals(
-            RecognizerSelection.ON_DEVICE,
-            selectRecognizerMode(onDeviceAvailable = true, systemAvailable = false, selectedSystemIsOffline = false),
-        )
-        // GrapheneOS / AOSP with third-party system RecognitionService (no ROM on-device service).
-        assertEquals(
-            RecognizerSelection.SYSTEM_DEFAULT,
-            selectRecognizerMode(onDeviceAvailable = false, systemAvailable = true, selectedSystemIsOffline = false),
-        )
-        // No recognizer at all.
-        assertEquals(
-            RecognizerSelection.UNAVAILABLE,
-            selectRecognizerMode(onDeviceAvailable = false, systemAvailable = false, selectedSystemIsOffline = false),
-        )
-        assertEquals(
-            RecognizerSelection.UNAVAILABLE,
-            selectRecognizerMode(onDeviceAvailable = false, systemAvailable = false, selectedSystemIsOffline = true),
+            RecognizerTarget.Unavailable,
+            selectRecognizerTarget(
+                onDeviceAvailable = false,
+                installedServices = emptyList(),
+                selectedSystemComponent = null,
+            ),
         )
     }
 
     @Test
-    fun isSelectedSystemRecognizerOfflineDetectsMaSpeechAndNonNetworkedServices() {
-        Settings.Secure.putString(app.contentResolver, "voice_recognition_service", null)
-        assertFalse(isSelectedSystemRecognizerOffline(app))
+    fun isRecognitionPackageOfflineClassifiesMaSpeechAndPermissions() {
+        assertTrue(isRecognitionPackageOffline(app, "com.vayunmathur.speech"))
 
-        // MA Speech is always recognized as offline.
-        Settings.Secure.putString(
-            app.contentResolver,
-            "voice_recognition_service",
-            "com.vayunmathur.speech/com.vayunmathur.speech.service.WhisperRecognitionService",
-        )
-        assertTrue(isSelectedSystemRecognizerOffline(app))
-
-        // Another service package without INTERNET permission is also offline.
         installRecognitionService(
             packageName = "org.example.localstt",
             className = "org.example.localstt.LocalRecognitionService",
             requestedPermissions = arrayOf(Manifest.permission.RECORD_AUDIO),
         )
-        Settings.Secure.putString(
-            app.contentResolver,
-            "voice_recognition_service",
-            "org.example.localstt/org.example.localstt.LocalRecognitionService",
-        )
-        assertTrue(isSelectedSystemRecognizerOffline(app))
+        assertTrue(isRecognitionPackageOffline(app, "org.example.localstt"))
 
-        // A service package requesting INTERNET is not treated as strictly offline.
         installRecognitionService(
             packageName = "com.example.cloudstt",
             className = "com.example.cloudstt.CloudRecognitionService",
             requestedPermissions = arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.INTERNET),
         )
-        Settings.Secure.putString(
-            app.contentResolver,
-            "voice_recognition_service",
-            "com.example.cloudstt/com.example.cloudstt.CloudRecognitionService",
-        )
-        assertFalse(isSelectedSystemRecognizerOffline(app))
+        assertFalse(isRecognitionPackageOffline(app, "com.example.cloudstt"))
     }
 
     @Test
-    fun transcriberIsAvailableWhenSystemRecognitionServiceExistsWithoutRomOnDevice() {
-        // Simulate GrapheneOS / AOSP where the ROM provides no on-device recognition service.
+    fun transcriberDiscoversMaSpeechWithoutVoiceRecognitionSettingAndPassesAudioSource() {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
+        Settings.Secure.putString(app.contentResolver, "voice_recognition_service", null)
 
-        val callbacks = RecordingCallbacks()
-        val transcriber = RecordingTranscriber(app, callbacks)
+        val recording = createTempRecordingFile("rec-source.m4a")
+        val decodedPcm = File(app.cacheDir, "decoded-source.pcm")
+        try {
+            val callbacksUnavailable = RecordingCallbacks()
+            val unavailableTranscriber = syncTranscriber(callbacksUnavailable, decodedPcm)
+            assertFalse(unavailableTranscriber.isAvailable())
+            unavailableTranscriber.start(recording)
+            assertEquals(1, callbacksUnavailable.unavailableCount)
 
-        // Without any installed RecognitionService, transcription reports unavailable.
-        assertFalse(transcriber.isAvailable())
-        val dummyFile = File(app.filesDir, "recording-1792782600000.m4a")
-        transcriber.start(dummyFile)
-        assertEquals(1, callbacks.unavailableCount)
+            // Install MA Speech without configuring Settings.Secure.VOICE_RECOGNITION_SERVICE.
+            installRecognitionService()
+            val callbacks = RecordingCallbacks()
+            val transcriber = syncTranscriber(callbacks, decodedPcm)
+            assertTrue(transcriber.isAvailable())
 
-        // Installing MA Speech's RecognitionService makes transcription available and creates
-        // a SpeechRecognizer instead of reporting unavailable.
-        installRecognitionService()
-        Settings.Secure.putString(
-            app.contentResolver,
-            "voice_recognition_service",
-            "com.vayunmathur.speech/com.vayunmathur.speech.service.WhisperRecognitionService",
-        )
-        assertTrue(
-            app.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0).isNotEmpty(),
-        )
-        assertTrue(transcriber.isAvailable())
+            transcriber.start(recording)
+            shadowOf(Looper.getMainLooper()).idle()
 
-        val callbacks2 = RecordingCallbacks()
-        val transcriber2 = RecordingTranscriber(app, callbacks2)
-        transcriber2.start(dummyFile)
-        assertEquals(0, callbacks2.unavailableCount)
-        assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
-        transcriber2.destroy()
+            val sr = assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+            val shadowSr = shadowOf(sr)
+            val intent = assertNotNull(shadowSr.lastRecognizerIntent)
+            assertEquals(1, intent.getIntExtra(EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, -1))
+            assertEquals(AudioFormat.ENCODING_PCM_16BIT, intent.getIntExtra(EXTRA_AUDIO_SOURCE_ENCODING, -1))
+            assertEquals(16_000, intent.getIntExtra(EXTRA_AUDIO_SOURCE_SAMPLING_RATE, -1))
+            val pfd = intent.getParcelableExtra(EXTRA_AUDIO_SOURCE, ParcelFileDescriptor::class.java)
+            assertNotNull(pfd, "EXTRA_AUDIO_SOURCE ParcelFileDescriptor must be attached")
+
+            // Deliver partial + final results and verify transcript saved and temp PCM deleted.
+            val partial =
+                Bundle().apply {
+                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("hello"))
+                }
+            shadowSr.triggerOnPartialResults(partial)
+            assertEquals(listOf("hello"), callbacks.previews)
+
+            val finalBundle =
+                Bundle().apply {
+                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("hello world"))
+                }
+            shadowSr.triggerOnResults(finalBundle)
+            assertEquals("hello world", callbacks.finishedText)
+            assertFalse(decodedPcm.exists(), "temp PCM file must be deleted after finish")
+        } finally {
+            recording.delete()
+            decodedPcm.delete()
+        }
     }
 
     @Test
-    fun transcriberUsesOnDeviceRecognizerWhenRomProvidesOneWithoutSystemService() {
-        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
-        val callbacks = RecordingCallbacks()
-        val transcriber = RecordingTranscriber(app, callbacks)
+    fun transcriberAssemblesSegmentedAudioSourceResultsAndCleansUp() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
+        installRecognitionService()
+        val recording = createTempRecordingFile("rec-segmented.m4a")
+        val decodedPcm = File(app.cacheDir, "decoded-segmented.pcm")
+        try {
+            val callbacks = RecordingCallbacks()
+            val transcriber = syncTranscriber(callbacks, decodedPcm)
+            transcriber.start(recording)
+            shadowOf(Looper.getMainLooper()).idle()
 
-        assertTrue(transcriber.isAvailable())
-        val dummyFile = File(app.filesDir, "recording-1792782600000.m4a")
-        transcriber.start(dummyFile)
-        assertEquals(0, callbacks.unavailableCount)
-        assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
-        transcriber.destroy()
+            val sr = assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+            val shadowSr = shadowOf(sr)
+            shadowSr.triggerOnReadyForSpeech(Bundle())
+            shadowSr.triggerOnSegmentResults(
+                Bundle().apply {
+                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("first sentence"))
+                },
+            )
+            shadowSr.triggerOnSegmentResults(
+                Bundle().apply {
+                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("second sentence"))
+                },
+            )
+            shadowSr.triggerOnEndOfSegmentedSession()
+
+            assertEquals(listOf("first sentence", "first sentence second sentence"), callbacks.previews)
+            assertEquals("first sentence second sentence", callbacks.finishedText)
+            assertEquals(null, callbacks.lastError)
+            assertFalse(decodedPcm.exists(), "temp PCM file must be deleted after segmented session ends")
+        } finally {
+            recording.delete()
+            decodedPcm.delete()
+        }
+    }
+
+    @Test
+    fun transcriberRetriesWithoutSegmentedSessionOnEarlyClientError() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
+        installRecognitionService()
+        val recording = createTempRecordingFile("rec-retry.m4a")
+        val decodedPcm = File(app.cacheDir, "decoded-retry.pcm")
+        try {
+            val callbacks = RecordingCallbacks()
+            val transcriber = syncTranscriber(callbacks, decodedPcm)
+            transcriber.start(recording)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val firstSr = assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+            val firstIntent = assertNotNull(shadowOf(firstSr).lastRecognizerIntent)
+            assertEquals(EXTRA_AUDIO_SOURCE, firstIntent.getStringExtra(EXTRA_SEGMENTED_SESSION))
+
+            // Simulate a recognizer rejecting EXTRA_SEGMENTED_SESSION with ERROR_CLIENT.
+            shadowOf(firstSr).triggerOnError(SpeechRecognizer.ERROR_CLIENT)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val secondSr = assertNotNull(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+            val retryIntent = assertNotNull(shadowOf(secondSr).lastRecognizerIntent)
+            assertEquals(null, retryIntent.getStringExtra(EXTRA_SEGMENTED_SESSION))
+            assertNotNull(retryIntent.getParcelableExtra(EXTRA_AUDIO_SOURCE, ParcelFileDescriptor::class.java))
+
+            val finalBundle =
+                Bundle().apply {
+                    putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("recovered"))
+                }
+            shadowOf(secondSr).triggerOnResults(finalBundle)
+            assertEquals("recovered", callbacks.finishedText)
+            assertEquals(null, callbacks.lastError)
+            assertFalse(decodedPcm.exists())
+        } finally {
+            recording.delete()
+            decodedPcm.delete()
+        }
+    }
+
+    @Test
+    fun transcriberReportsDecodeFailureAndCleansUpOnDestroy() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val recording = createTempRecordingFile("rec-fail.m4a")
+        val decodedPcm = File(app.cacheDir, "decoded-fail.pcm")
+        try {
+            val callbacksFail = RecordingCallbacks()
+            val failing = syncTranscriber(callbacksFail, decodedPcm, failDecode = true)
+            failing.start(recording)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertNotNull(callbacksFail.lastError)
+
+            val callbacksCancel = RecordingCallbacks()
+            val active = syncTranscriber(callbacksCancel, decodedPcm, failDecode = false)
+            active.start(recording)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue(decodedPcm.exists())
+            active.destroy()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(decodedPcm.exists(), "destroy() must delete temp PCM file")
+        } finally {
+            recording.delete()
+            decodedPcm.delete()
+        }
     }
 }

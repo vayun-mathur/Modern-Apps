@@ -4,22 +4,28 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.media.AudioFormat
 import android.media.AudioRecord
+import android.os.ParcelFileDescriptor
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.speech.intents.RecognitionIntentContract
+import com.vayunmathur.speech.platform.WhisperEngine
 import com.vayunmathur.speech.testing.FakeAudioRecordShadow
 import com.vayunmathur.speech.testing.ThrowingDetachFdShadow
-import com.vayunmathur.speech.platform.WhisperEngine
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.TimeUnit
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class WhisperHarness : WhisperRecognitionService() {
     fun start(intent: Intent, cb: RecordingRecognitionCallback) = onStartListening(intent, cb.callback)
@@ -64,7 +70,9 @@ class WhisperRecognitionSessionTest {
     class FakeWhisperEngine(context: Context) : WhisperEngine(context) {
         var modelPresent = true
         var transcript: String? = " hello world "
+        var chunkTranscripts: ArrayDeque<String?> = ArrayDeque()
         val languages = mutableListOf<String?>()
+        val receivedSampleCounts = mutableListOf<Int>()
         var transcribeCalls = 0
         var closed = false
         override fun isModelPresent(): Boolean = modelPresent
@@ -72,7 +80,8 @@ class WhisperRecognitionSessionTest {
         override fun transcribe(pcm16k: ShortArray, language: String?): String? {
             transcribeCalls++
             languages += language
-            return transcript
+            receivedSampleCounts += pcm16k.size
+            return if (chunkTranscripts.isNotEmpty()) chunkTranscripts.removeFirst() else transcript
         }
         override fun close() { closed = true }
     }
@@ -262,5 +271,148 @@ class WhisperRecognitionSessionTest {
         assertTrue(cb.awaitTerminal(), "no terminal callback; errors=${cb.errors} results=${cb.resultsTexts}")
         assertEquals(listOf("hello world"), cb.resultsTexts.toList())
         assertTrue(cb.errors.isEmpty(), "errors=${cb.errors}")
+    }
+
+    private fun writePcmFile(samples: ShortArray): File {
+        val file = File.createTempFile("whisper-audio-source-", ".pcm")
+        val buf = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (s in samples) buf.putShort(s)
+        file.writeBytes(buf.array())
+        return file
+    }
+
+    @Test
+    fun audioSourceTranscribesPcmWithoutMicPermission() {
+        // Deliberately do NOT grant RECORD_AUDIO: EXTRA_AUDIO_SOURCE must not open the mic.
+        val (service, fake) = fakeService { transcript = "file transcript" }
+        FakeAudioRecordShadow.reset(emptyList())
+        val pcmFile = writePcmFile(ShortArray(16_000) { 2_000 })
+        try {
+            val pfd = ParcelFileDescriptor.open(pcmFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent =
+                Intent().apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16_000)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                    putExtra(
+                        RecognitionIntentContract.EXTRA_AUDIO_SOURCE_ENCODING,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                    )
+                }
+            val cb = RecordingRecognitionCallback(service)
+            service.start(intent, cb)
+            assertTrue(cb.awaitTerminal(), "no terminal callback; errors=${cb.errors}")
+            assertEquals(listOf("file transcript"), cb.resultsTexts.toList())
+            assertTrue(cb.errors.isEmpty(), "errors=${cb.errors}")
+            assertEquals(1, cb.readyCalls)
+            assertEquals(1, cb.beginningCalls)
+            assertEquals(1, cb.endOfSpeechCalls)
+            assertEquals(0, FakeAudioRecordShadow.reads, "EXTRA_AUDIO_SOURCE must never read AudioRecord")
+            assertEquals(listOf(16_000), fake.receivedSampleCounts)
+            assertEquals(listOf<String?>("en"), fake.languages)
+        } finally {
+            pcmFile.delete()
+        }
+    }
+
+    @Test
+    fun audioSourceSegmentedSessionSplitsLongAudioIntoChunks() {
+        val (service, fake) =
+            fakeService {
+                chunkTranscripts.addLast("first part")
+                chunkTranscripts.addLast("second part")
+            }
+        // 35 seconds of audio at 16 kHz -> must split into two chunks <= 29 s each.
+        val samples = ShortArray(16_000 * 35) { 3_000 }
+        // Quiet pause around 24 s so the splitter cuts cleanly there.
+        for (i in (16_000 * 24) until (16_000 * 24 + 3_200)) {
+            samples[i] = 0
+        }
+        val pcmFile = writePcmFile(samples)
+        try {
+            val pfd = ParcelFileDescriptor.open(pcmFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent =
+                Intent().apply {
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+                    putExtra(
+                        RecognitionIntentContract.EXTRA_SEGMENTED_SESSION,
+                        RecognitionIntentContract.EXTRA_AUDIO_SOURCE,
+                    )
+                }
+            val cb = RecordingRecognitionCallback(service)
+            service.start(intent, cb)
+            assertTrue(cb.awaitTerminal(), "no terminal callback; errors=${cb.errors}")
+            assertTrue(cb.errors.isEmpty(), "errors=${cb.errors}")
+            assertEquals(2, fake.transcribeCalls)
+            assertTrue(fake.receivedSampleCounts.all { it <= 16_000 * 29 })
+            assertEquals(listOf("first part", "second part"), cb.segmentTexts.toList())
+            assertEquals(1, cb.endOfSegmentedSessionCalls)
+        } finally {
+            pcmFile.delete()
+        }
+    }
+
+    @Test
+    fun audioSourceNonSegmentedJoinsLongAudioAndEmitsPartials() {
+        val (service, fake) =
+            fakeService {
+                chunkTranscripts.addLast("part one")
+                chunkTranscripts.addLast("part two")
+            }
+        val pcmFile = writePcmFile(ShortArray(16_000 * 35) { 2_500 })
+        try {
+            val pfd = ParcelFileDescriptor.open(pcmFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent =
+                Intent().apply {
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+                }
+            val cb = RecordingRecognitionCallback(service)
+            service.start(intent, cb)
+            assertTrue(cb.awaitTerminal(), "no terminal callback; errors=${cb.errors}")
+            assertTrue(cb.errors.isEmpty(), "errors=${cb.errors}")
+            assertEquals(2, fake.transcribeCalls)
+            assertEquals(listOf("part one part two"), cb.resultsTexts.toList())
+            assertTrue(cb.partialTexts.contains("part one"), "partials=${cb.partialTexts}")
+        } finally {
+            pcmFile.delete()
+        }
+    }
+
+    @Test
+    fun audioSourcePureSilenceReturnsNoMatchWithoutCallingEngine() {
+        val (service, fake) = fakeService()
+        val pcmFile = writePcmFile(ShortArray(16_000 * 2) { 0 })
+        try {
+            val pfd = ParcelFileDescriptor.open(pcmFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent = Intent().putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+            val cb = RecordingRecognitionCallback(service)
+            service.start(intent, cb)
+            assertTrue(cb.awaitTerminal(), "no terminal callback; errors=${cb.errors}")
+            assertEquals(listOf(SpeechRecognizer.ERROR_NO_MATCH), cb.errors.toList())
+            assertEquals(0, fake.transcribeCalls)
+        } finally {
+            pcmFile.delete()
+        }
+    }
+
+    @Test
+    fun audioSourceInvalidExtrasReportAudioError() {
+        val (service, _) = fakeService()
+        val pcmFile = writePcmFile(ShortArray(160) { 1_000 })
+        try {
+            val pfd = ParcelFileDescriptor.open(pcmFile, ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent =
+                Intent().apply {
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 99)
+                }
+            val cb = RecordingRecognitionCallback(service)
+            service.start(intent, cb)
+            assertTrue(cb.awaitTerminal())
+            assertEquals(listOf(SpeechRecognizer.ERROR_AUDIO), cb.errors.toList())
+        } finally {
+            pcmFile.delete()
+        }
     }
 }

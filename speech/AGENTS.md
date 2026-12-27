@@ -13,7 +13,7 @@ _Install: ./install <device> speech (release by default)._
 ## Overview
 **Purpose:** Fully offline speech-to-text (Whisper) + text-to-speech (Supertonic) that also serves as the system `SpeechRecognizer` and TTS engine. All models ship in-app; works on clean install with no DataStore or runtime downloads.
 **Key features:**
-- Whisper-base STT bundled, GPU-accelerated via the repo compute runtime (`:library:ml`); `WhisperRecognitionService` answers system recognition requests with atomic session lifecycle and energy VAD
+- Whisper-base STT bundled, GPU-accelerated via the repo compute runtime (`:library:ml`); `WhisperRecognitionService` answers system recognition requests for both live microphone capture (atomic session lifecycle + energy VAD) and caller-supplied PCM descriptors (`EXTRA_AUDIO_SOURCE` + optional `EXTRA_SEGMENTED_SESSION`, streaming in <=29 s pause-split chunks without opening the microphone)
 - Supertonic 3 TTS, 10 voices × 31 languages (`SupertonicVoices` catalog); `SupertonicTtsService` answers system synthesis requests with bounded IPC text/locale validation and per-sentence chunking
 - `MainActivity` + `ui/` form the setup and test surface — adaptive single-column (`Compact`/`Medium`) or two-column setup + test bench (`Expanded`, 840dp+), with `rememberSaveable` state survival, TalkBack headings/live regions, and `ExternalIntents`/`AppMessages` settings launch fallback
 **Architecture / data-flow:** System binds `service/` endpoints → `intents/` validates exported `Intent` / `SynthesisRequest` inputs → `platform/WhisperEngine` (+ features/tokenizer/model) or `platform/SupertonicEngine` (+ `SupertonicBundle`) → `:library:ml` GPU runtime; both model bundles ship in `assets/`.
@@ -30,6 +30,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ## Key files
 ### service/ — system entries (the product)
 - com/vayunmathur/speech/service/WhisperRecognitionService.kt
+- com/vayunmathur/speech/service/AudioSourceSession.kt
 - com/vayunmathur/speech/service/SupertonicTtsService.kt
 - com/vayunmathur/speech/service/CheckVoiceDataActivity.kt
 ### intents/ — exported IPC validation contracts
@@ -37,6 +38,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/speech/intents/TtsIntentContract.kt
 - com/vayunmathur/speech/intents/CheckVoiceDataIntentContract.kt
 ### platform/ + domain/ — Whisper and Supertonic stacks
+- com/vayunmathur/speech/platform/PcmStreamConverter.kt
 - com/vayunmathur/speech/platform/WhisperEngine.kt
 - com/vayunmathur/speech/platform/WhisperModel.kt
 - com/vayunmathur/speech/platform/WhisperFeatures.kt

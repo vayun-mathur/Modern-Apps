@@ -46,9 +46,59 @@ class SpeechIntentContractsTest {
     @Test
     fun recognitionContractParsesIntentSafely() {
         val intent = Intent().putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ja_JP")
-        assertEquals("ja", RecognitionIntentContract.parse(intent).language)
+        val parsed = RecognitionIntentContract.parse(intent)
+        assertEquals("ja", parsed.language)
+        assertNull(parsed.audioSource)
+        assertFalse(parsed.invalidAudioSource)
+        assertFalse(parsed.segmentedSession)
         assertNull(RecognitionIntentContract.parse(null).language)
         assertNull(RecognitionIntentContract.parse(Intent()).language)
+    }
+
+    @Test
+    fun recognitionContractParsesAndValidatesAudioSourceExtras() {
+        val temp = java.io.File.createTempFile("contract-audio-", ".pcm")
+        temp.writeBytes(byteArrayOf(0, 0, 1, 0))
+        try {
+            val pfd = android.os.ParcelFileDescriptor.open(temp, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            val intent =
+                Intent().apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, pfd)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 44_100)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 2)
+                    putExtra(
+                        RecognitionIntentContract.EXTRA_AUDIO_SOURCE_ENCODING,
+                        android.media.AudioFormat.ENCODING_PCM_16BIT,
+                    )
+                    putExtra(
+                        RecognitionIntentContract.EXTRA_SEGMENTED_SESSION,
+                        RecognitionIntentContract.EXTRA_AUDIO_SOURCE,
+                    )
+                }
+            val parsed = RecognitionIntentContract.parse(intent)
+            assertEquals("en", parsed.language)
+            assertFalse(parsed.invalidAudioSource)
+            assertTrue(parsed.segmentedSession)
+            val audio = parsed.audioSource!!
+            assertEquals(44_100, audio.sampleRate)
+            assertEquals(2, audio.channelCount)
+            assertEquals(android.media.AudioFormat.ENCODING_PCM_16BIT, audio.encoding)
+            audio.descriptor.close()
+
+            // Unsupported sample rate marks audio source invalid and closes descriptor.
+            val badPfd = android.os.ParcelFileDescriptor.open(temp, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            val badIntent =
+                Intent().apply {
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE, badPfd)
+                    putExtra(RecognitionIntentContract.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 123)
+                }
+            val invalid = RecognitionIntentContract.parse(badIntent)
+            assertTrue(invalid.invalidAudioSource)
+            assertNull(invalid.audioSource)
+        } finally {
+            temp.delete()
+        }
     }
 
     @Test

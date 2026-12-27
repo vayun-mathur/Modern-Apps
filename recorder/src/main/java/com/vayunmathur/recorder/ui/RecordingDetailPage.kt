@@ -2,6 +2,7 @@ package com.vayunmathur.recorder.ui
 
 import android.Manifest
 import android.content.Intent
+import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,8 +86,12 @@ fun RecordingDetailPage(
 
                     override fun onFinished(text: String) {
                         isTranscribing = false
-                        viewModel.saveTranscript(id, text)
-                        messenger.show(if (text.isNotBlank()) transcriptSavedMessage else noSpeechMessage)
+                        if (text.isNotBlank()) {
+                            viewModel.saveTranscript(id, text)
+                            messenger.show(transcriptSavedMessage)
+                        } else {
+                            messenger.show(noSpeechMessage)
+                        }
                     }
 
                     override fun onUnavailable() {
@@ -116,24 +121,29 @@ fun RecordingDetailPage(
             )
         }
 
+    val startTranscription: () -> Unit = {
+        val current = recording
+        if (current != null && !isTranscribing && !isRecording) {
+            val file = viewModel.fileFor(current)
+            if (file == null) {
+                messenger.show(playbackFailedMessage)
+            } else {
+                player.pause()
+                isPlaying = false
+                liveTranscript = ""
+                isTranscribing = true
+                transcriber.start(file)
+            }
+        }
+    }
+
     val requestMicForTranscribe =
         rememberPermissionRequest(Manifest.permission.RECORD_AUDIO) { granted ->
             if (!granted) {
                 messenger.show(permissionMessage)
                 return@rememberPermissionRequest
             }
-            val current = recording ?: return@rememberPermissionRequest
-            if (isTranscribing || isRecording) return@rememberPermissionRequest
-            val file = viewModel.fileFor(current)
-            if (file == null) {
-                messenger.show(playbackFailedMessage)
-                return@rememberPermissionRequest
-            }
-            player.pause()
-            isPlaying = false
-            liveTranscript = current.transcript
-            isTranscribing = true
-            transcriber.start(file)
+            startTranscription()
         }
 
     // Two-pane mutual exclusion: starting a new take stops playback and transcription.
@@ -271,7 +281,13 @@ fun RecordingDetailPage(
 
                 override fun transcribe() {
                     if (recording == null || isTranscribing || isRecording) return
-                    requestMicForTranscribe()
+                    // API 33+ RecognitionService bypasses RECORD_AUDIO when EXTRA_AUDIO_SOURCE is supplied;
+                    // API 31-32 preflight still checks RECORD_AUDIO before dispatching to the service.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        startTranscription()
+                    } else {
+                        requestMicForTranscribe()
+                    }
                 }
 
                 override fun saveTranscript(text: String) {

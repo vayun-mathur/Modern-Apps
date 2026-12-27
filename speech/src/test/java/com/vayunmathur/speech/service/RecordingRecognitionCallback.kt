@@ -23,10 +23,12 @@ class RecordingRecognitionCallback(service: RecognitionService) {
     val errors = CopyOnWriteArrayList<Int>()
     val resultsTexts = CopyOnWriteArrayList<String?>()
     val partialTexts = CopyOnWriteArrayList<String?>()
+    val segmentTexts = CopyOnWriteArrayList<String?>()
     val rmsValues = CopyOnWriteArrayList<Float>()
     @Volatile var readyCalls = 0
     @Volatile var beginningCalls = 0
     @Volatile var endOfSpeechCalls = 0
+    @Volatile var endOfSegmentedSessionCalls = 0
     private val terminalLatch = CountDownLatch(1)
 
     val callback: RecognitionService.Callback
@@ -45,6 +47,11 @@ class RecordingRecognitionCallback(service: RecognitionService) {
                     terminalLatch.countDown()
                 }
                 "onPartialResults" -> partialTexts += firstText(args[0] as? Bundle)
+                "onSegmentResults" -> segmentTexts += firstText(args[0] as? Bundle)
+                "onEndOfSegmentedSession" -> {
+                    endOfSegmentedSessionCalls++
+                    terminalLatch.countDown()
+                }
             }
             defaultValue(method.returnType)
         }

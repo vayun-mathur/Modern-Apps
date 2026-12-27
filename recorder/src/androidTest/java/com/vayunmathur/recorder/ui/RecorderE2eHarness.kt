@@ -95,7 +95,7 @@ internal object RecorderE2eHarness {
     const val TRANSCRIBE = "Transcribe"
     const val RETRANSCRIBE = "Re-transcribe"
     const val TRANSCRIBING = "Transcribing\u2026"
-    const val TRANSCRIPT_PLAYBACK_HINT = "Plays aloud; keep volume up"
+    const val TRANSCRIPT_PLAYBACK_HINT = "Transcribing on device\u2026"
     const val TRANSCRIPT_UNAVAILABLE = "On-device speech recognition unavailable"
     const val TRANSCRIPT_SAVED = "Transcript saved"
     const val NO_SPEECH = "No speech recognized"

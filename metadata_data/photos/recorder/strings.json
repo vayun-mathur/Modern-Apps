@@ -158,7 +158,7 @@
     {"shot": "translate/10.png", "preview": "99-detail-snackbars", "box": [74, 1923, 369, 53], "img_size": [1079, 2339]}
   ],
   "transcript_playback_hint": [
-    {"shot": "translate/8.png", "preview": "97-detail-transcribing", "box": [42, 917, 420, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "97-detail-transcribing", "box": [42, 917, 356, 42], "img_size": [1079, 2339]}
   ],
   "transcript_saved": [
     {"shot": "translate/10.png", "preview": "99-detail-snackbars", "box": [74, 1776, 275, 53], "img_size": [1079, 2339]}

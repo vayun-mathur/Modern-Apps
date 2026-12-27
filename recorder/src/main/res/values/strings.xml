@@ -85,8 +85,8 @@
     <string name="transcribing">Transcribing…</string>
     <!-- Used as: section heading and text-field label for the transcript on the detail screen; sense: transcript = recognised text of the audio (noun). -->
     <string name="transcript">Transcript</string>
-    <!-- Used as: live-region hint during transcription on the detail screen, because transcription plays the audio aloud for the recogniser. -->
-    <string name="transcript_playback_hint">Plays aloud; keep volume up</string>
+    <!-- Used as: live-region status hint during silent on-device file transcription on the detail screen. -->
+    <string name="transcript_playback_hint">Transcribing on device…</string>
     <!-- Used as: messenger error on the detail page when no on-device speech recogniser is available; transcription is offline-only. -->
     <string name="transcript_unavailable">On-device speech recognition unavailable</string>
     <!-- Used as: placeholder in the editable transcript field on the detail screen when no transcript has been produced yet. -->
