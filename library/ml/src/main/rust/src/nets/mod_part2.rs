@@ -286,8 +286,8 @@ pub(crate) enum Node {
         scale: f32,
         /// Take the key range from the step rather than the cache's shape. See [`Push::dyn_keys`].
         dynamic: bool,
-        /// Whether this layer's window applies. See [`Push::sliding`].
-        sliding: bool,
+        /// `0` = full, `1` = linear sliding window, `2` = ring-buffer sliding window.
+        sliding: u32,
         /// Keys a sliding query sees when Q holds several queries (`gemma4_part7.rs`), else 0.
         window: u32,
     },
@@ -301,8 +301,8 @@ pub(crate) enum Node {
         kv_heads: u32,
         /// Take the key range from the step rather than the cache's shape. See [`Push::dyn_keys`].
         dynamic: bool,
-        /// Whether this layer's window applies. See [`Push::sliding`].
-        sliding: bool,
+        /// `0` = full, `1` = linear sliding window, `2` = ring-buffer sliding window.
+        sliding: u32,
         /// As on [`Node::AttnScoresCached`].
         window: u32,
         /// An int8 round-trip scale folded into the store, or `None` for none.
@@ -317,15 +317,16 @@ pub(crate) enum Node {
         out: Id,
         /// Which of the three softmax shaders normalises the row.
         mode: SoftmaxMode,
-        /// Whether this layer's window applies. See [`Push::sliding`].
-        sliding: bool,
+        /// `0` = full, `1` = linear sliding window, `2` = ring-buffer sliding window.
+        sliding: u32,
         /// Keys a causal row may look back over, or 0 for the whole prefix.
         window: u32,
     },
-    /// Append `row` to `cache` at the step's prefix. See [`Kind::CacheWrite`].
+    /// Append `row` to `cache` at the step's prefix (wrapping modulo capacity when `ring`).
     CacheWrite {
         row: Id,
         cache: Id,
+        ring: bool,
     },
     /// `tanh(x / cap) * cap`. See [`Kind::Softcap`].
     Softcap {

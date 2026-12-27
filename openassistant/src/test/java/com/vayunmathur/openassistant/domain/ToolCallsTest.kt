@@ -53,4 +53,15 @@ class ToolCallsTest {
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "Infinity")))
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "-Infinity")))
     }
+
+    @Test
+    fun detectsDegenerateUnusedPlaceholderOutputWithoutFalsePositives() {
+        assertTrue(containsDegenerateUnusedTokens("<unused0><unused12><unused44>"))
+        assertTrue(containsDegenerateUnusedTokens("   <unused7>  "))
+        assertTrue(containsDegenerateUnusedTokens("hi <unused3> <unused9>"))
+        assertFalse(containsDegenerateUnusedTokens("Normal reply discussing unused variables."))
+        assertFalse(containsDegenerateUnusedTokens("Mentioning <unused0> once in prose is fine."))
+        assertFalse(containsDegenerateUnusedTokens("<unused> without digits"))
+        assertFalse(containsDegenerateUnusedTokens(""))
+    }
 }

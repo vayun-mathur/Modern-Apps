@@ -349,3 +349,83 @@ fn a_given_fixture_refuses_values_that_do_not_match_its_dims() {
     assert!(err.contains("holds 2 values"), "{err}");
     assert!(given.shaped(9, &[1]).is_err(), "past the fixture's tensors");
 }
+
+#[test]
+fn ring_sliding_attention_matches_linear_across_wraparound() {
+    // 14 logical positions, sliding window 4, ring capacity 8 vs linear capacity 16.
+    // Query at prefix 11 attends logical keys 8..=11 (slots 0..=3) and at prefix 9 attends
+    // 6..=9 (wrapping slots 6, 7, 0, 1). Both single-step and multi-query must agree bit-for-bit.
+    const HEADS: u32 = 2;
+    const KV_HEADS: u32 = 1;
+    const DIM: u32 = 4;
+    const WINDOW: u32 = 4;
+    const RING: u32 = 8;
+    const LINEAR: u32 = 16;
+    let given = Given::new(&[]).expect("no tensors");
+
+    let mut lin_k = vec![0.0f32; (LINEAR * DIM) as usize];
+    let mut lin_v = vec![0.0f32; (LINEAR * DIM) as usize];
+    let mut ring_k = vec![0.0f32; (RING * DIM) as usize];
+    let mut ring_v = vec![0.0f32; (RING * DIM) as usize];
+    for pos in 0..14u32 {
+        for d in 0..DIM {
+            let kv = ((pos * 7 + d * 3) % 11) as f32 * 0.125 - 0.5;
+            let vv = ((pos * 5 + d * 2 + 1) % 9) as f32 * 0.125 - 0.4;
+            lin_k[(pos * DIM + d) as usize] = kv;
+            lin_v[(pos * DIM + d) as usize] = vv;
+            let slot = pos % RING;
+            ring_k[(slot * DIM + d) as usize] = kv;
+            ring_v[(slot * DIM + d) as usize] = vv;
+        }
+    }
+
+    // Multi-query (T=3) at prefix 9: queries 9, 10, 11 attend [6..=9], [7..=10], [8..=11].
+    let q_multi: Vec<f32> =
+        (0..(HEADS * DIM * 3) as usize).map(|i| ((i % 7) as f32 - 3.0) * 0.25).collect();
+    let mut b_lin = Builder::new(&given);
+    let ql = b_lin.input(Shape::new(HEADS * DIM, 1, 3));
+    let kl = b_lin.input(Shape::new(LINEAR, 1, DIM));
+    let vl = b_lin.input(Shape::new(LINEAR, 1, DIM));
+    let ol = b_lin.attn_cached_multi(ql, kl, vl, HEADS, KV_HEADS, WINDOW);
+    let p_lin = b_lin.finish(&[ol]).expect("linear builds");
+
+    let mut b_ring = Builder::new(&given);
+    let qr = b_ring.input(Shape::new(HEADS * DIM, 1, 3));
+    let kr = b_ring.input(Shape::new(RING, 1, DIM));
+    let vr = b_ring.input(Shape::new(RING, 1, DIM));
+    let or = b_ring.attn_cached_multi_ring(qr, kr, vr, HEADS, KV_HEADS, WINDOW, true);
+    let p_ring = b_ring.finish(&[or]).expect("ring builds");
+
+    let out_lin =
+        run_multi_at(&p_lin, given.data(), &[&q_multi, &lin_k, &lin_v], 9, 6).expect("lin runs");
+    let out_ring = run_multi_at(&p_ring, given.data(), &[&q_multi, &ring_k, &ring_v], 9, 6)
+        .expect("ring runs");
+    close(&out_ring[0], &out_lin[0]);
+
+    // Single-query decode step at prefix 9 (window_start 6 -> slots 6, 7, 0, 1).
+    let q_one: Vec<f32> =
+        (0..(HEADS * DIM) as usize).map(|i| ((i % 5) as f32 - 2.0) * 0.25).collect();
+    let mut b_lin1 = Builder::new(&given);
+    let ql1 = b_lin1.input(Shape::new(HEADS * DIM, 1, 1));
+    let kl1 = b_lin1.input(Shape::new(LINEAR, 1, DIM));
+    let vl1 = b_lin1.input(Shape::new(LINEAR, 1, DIM));
+    let s1 = b_lin1.attn_scores_cached_prescaled(ql1, kl1, HEADS, KV_HEADS, true);
+    let pr1 = b_lin1.softmax_prefix(s1, true);
+    let o1 = b_lin1.attn_apply_cached_grouped(pr1, vl1, HEADS, KV_HEADS, true);
+    let p_lin1 = b_lin1.finish(&[o1]).expect("lin1 builds");
+
+    let mut b_ring1 = Builder::new(&given);
+    let qr1 = b_ring1.input(Shape::new(HEADS * DIM, 1, 1));
+    let kr1 = b_ring1.input(Shape::new(RING, 1, DIM));
+    let vr1 = b_ring1.input(Shape::new(RING, 1, DIM));
+    let sr1 = b_ring1.attn_scores_cached_prescaled_ring(qr1, kr1, HEADS, KV_HEADS, true);
+    let prr1 = b_ring1.softmax_prefix_ring(sr1, true);
+    let or1 = b_ring1.attn_apply_cached_grouped_ring(prr1, vr1, HEADS, KV_HEADS, true);
+    let p_ring1 = b_ring1.finish(&[or1]).expect("ring1 builds");
+
+    let out_lin1 =
+        run_multi_at(&p_lin1, given.data(), &[&q_one, &lin_k, &lin_v], 9, 6).expect("lin1 runs");
+    let out_ring1 = run_multi_at(&p_ring1, given.data(), &[&q_one, &ring_k, &ring_v], 9, 6)
+        .expect("ring1 runs");
+    close(&out_ring1[0], &out_lin1[0]);
+}

@@ -223,7 +223,7 @@ impl<'a> Builder<'a> {
                         count: so.len(),
                         dyn_keys: u32::from(*dynamic),
                         kv_heads: *kv_heads,
-                        sliding: u32::from(*sliding),
+                        sliding: *sliding,
                         // Several queries (`so.h`): the per-query range path. Zero otherwise,
                         // so a decode step's push is unchanged.
                         dil_h: if so.h > 1 || *window != 0 { so.h } else { 0 },

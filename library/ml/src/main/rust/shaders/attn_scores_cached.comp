@@ -55,7 +55,7 @@ void main() {
     unpack(index, head, row, key);
     // Outside the range this query attends over. Only possible when the plan is built at a
     // maximum, in which case the dispatch covers the whole stride.
-    if (key < attn_first_q(row) || key > attn_last_q(p.out_w, row)) {
+    if (!attn_slot_in_range(key, attn_first_q(row), attn_last_q(p.out_w, row), p.out_w)) {
         return;
     }
     uint head_dim = p.in_c / p.group;

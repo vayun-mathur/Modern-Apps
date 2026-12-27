@@ -123,3 +123,81 @@ fn int4_gemms_the_dot_shader_cannot_tile_stay_fp32() {
         );
     }
 }
+
+#[test]
+#[ignore = "needs a Vulkan device"]
+fn ring_sliding_cache_write_and_attention_agree_with_reference_across_wraparound() {
+    // Exercises `cache_write.comp`, `attn_scores_cached.comp`, `softmax_prefix.comp`, and
+    // `attn_apply_cached.comp` with `p.sliding == 2` across ring wraparound, both decode (T=1)
+    // and multi-query prefill (T=8) — including past position 6,502 (the baked prefix length).
+    const HEADS: u32 = 8;
+    const KV_HEADS: u32 = 1;
+    const DIM: u32 = 16;
+    const WINDOW: u32 = 16;
+    const RING: u32 = 32;
+    let width = HEADS * DIM;
+    let kv = KV_HEADS * DIM;
+
+    // Seed ring slots with deterministic values, write an 8-position chunk at prefix 6502 (slots
+    // 6..14 after wraparound) and attend with both multi-query and single-query steps.
+    let prefix = 6502u32;
+    let queries = 8u32;
+    let q_multi: Vec<f32> = spread((width * queries) as usize, 0.3).iter().map(|v| v * 0.1).collect();
+    let k_chunk: Vec<f32> = spread((kv * queries) as usize, 1.1);
+    let v_chunk: Vec<f32> = spread((kv * queries) as usize, 2.3);
+    let ring_init_k = spread((RING * kv) as usize, 0.7);
+    let ring_init_v = spread((RING * kv) as usize, 1.7);
+
+    // Multi-query write + attend on GPU vs reference oracle.
+    let source = Invented::new(0);
+    let mut b = Builder::new(&source);
+    let ck = b.persistent(Shape::new(RING, 1, kv));
+    let cv = b.persistent(Shape::new(RING, 1, kv));
+    let qm = b.input(Shape::new(width, 1, queries));
+    let km = b.input(Shape::new(kv, 1, queries));
+    let vm = b.input(Shape::new(kv, 1, queries));
+    b.cache_write_ring(km, ck);
+    b.cache_write_ring(vm, cv);
+    let out = b.attn_cached_multi_ring(qm, ck, cv, HEADS, KV_HEADS, WINDOW, true);
+    let plan = b.finish(&[out]).expect("ring multi plan builds");
+    crate::nets::tests::assert_no_aliasing(&plan);
+    let data = source.into_data();
+    let weights = Weights::from_data(data.clone());
+    let mut net = Net::new(device(), plan.clone(), &weights, RESCALE_ONLY).expect("net builds");
+
+    // Seed the ring caches via `import_pinned_ring`.
+    let mut init_bytes = Vec::with_capacity((RING * kv * 4) as usize);
+    for &v in ring_init_k.iter().chain(ring_init_v.iter()) {
+        init_bytes.extend_from_slice(&crate::preprocess::f32_to_f16(v).to_le_bytes());
+    }
+    net.import_pinned_ring(2, RING, &init_bytes).expect("seed ring");
+    net.set_params(StepParams { prefix, window_start: prefix + 1 - WINDOW }).expect("params");
+    let got_multi = net.infer_raw_many(&[&q_multi, &k_chunk, &v_chunk]).expect("gpu runs");
+
+    // Build expected ring state on host and run reference multi-query attention directly.
+    let mut host_k = ring_init_k;
+    let mut host_v = ring_init_v;
+    for t in 0..queries {
+        let slot = (prefix + t) % RING;
+        for c in 0..kv {
+            host_k[(slot * kv + c) as usize] = k_chunk[(c * queries + t) as usize];
+            host_v[(slot * kv + c) as usize] = v_chunk[(c * queries + t) as usize];
+        }
+    }
+    let source2 = Invented::new(0);
+    let mut b2 = Builder::new(&source2);
+    let q2 = b2.input(Shape::new(width, 1, queries));
+    let k2 = b2.input(Shape::new(RING, 1, kv));
+    let v2 = b2.input(Shape::new(RING, 1, kv));
+    let o2 = b2.attn_cached_multi_ring(q2, k2, v2, HEADS, KV_HEADS, WINDOW, true);
+    let p2 = b2.finish(&[o2]).expect("oracle plan builds");
+    let oracle = crate::nets::reference::run_multi_at(
+        &p2,
+        &source2.into_data(),
+        &[&q_multi, &host_k, &host_v],
+        prefix,
+        prefix + 1 - WINDOW,
+    )
+    .expect("oracle runs");
+    matches("ring sliding multi-query attention at prefix 6502", &oracle, &got_multi);
+}

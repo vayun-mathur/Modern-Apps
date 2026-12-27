@@ -80,6 +80,9 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
     /** Whether the current KV cache was seeded from the baked `gemma4_prefix.kv` file. */
     internal var usedBakedPrefix: Boolean = false
 
+    /** Last baked prefix text loaded successfully; reloaded on seek miss after ring eviction. */
+    internal var lastBakedPrefixText: String? = null
+
     /** Non-PII diagnostics from the most recent [generate] call, for empty-reply recovery/reporting. */
     var lastDecodeDiagnostics: DecodeDiagnostics? = null
         internal set
@@ -89,6 +92,7 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         cachedIds = null
         cachedLeadingIds = null
         usedBakedPrefix = false
+        lastBakedPrefixText = null
         return handle != 0L && MlNative.disableIntDotGemma4(handle) == 1
     }
 
@@ -341,8 +345,21 @@ class Gemma4Handle private constructor(internal val directory: File) : MlHandle(
         if (reused > 0 && MlNative.seekGemma4(handle, reused) == reused) {
             Log.status(TAG, "reused $reused of $length positions, feeding ${length - reused}")
         } else {
-            reused = 0
-            reset()
+            // If sliding-window ring eviction blocked a long rewind, reload the baked prefix when
+            // available so switching conversations still skips the header prefill.
+            val reloaded = lastBakedPrefixText?.let { loadBakedPrefix(it) } == true
+            val reloadedReuse = if (reloaded) {
+                if (flat != null) reuseLength(cachedIds, flat) else leadingReuseLength(cachedIds, null, leading)
+            } else {
+                0
+            }
+            if (reloadedReuse > 0 && MlNative.seekGemma4(handle, reloadedReuse) == reloadedReuse) {
+                reused = reloadedReuse
+                Log.status(TAG, "reloaded baked prefix: reused $reused of $length positions")
+            } else {
+                reused = 0
+                reset()
+            }
         }
         cachedIds = null
         cachedLeadingIds = null

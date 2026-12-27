@@ -60,16 +60,19 @@ impl Reference {
                     let (first, last) = self.attended_q(p, p.out_w, row % p.dil_h.max(1));
                     let mut peak = -65504.0f32;
                     for i in first..=last {
-                        peak = peak.max(self.load(p.in0, at + i)?);
+                        let slot = Self::attn_slot(p, i, p.out_w);
+                        peak = peak.max(self.load(p.in0, at + slot)?);
                     }
                     let mut total = 0.0;
                     for i in first..=last {
-                        total += (self.load(p.in0, at + i)? - peak).exp();
+                        let slot = Self::attn_slot(p, i, p.out_w);
+                        total += (self.load(p.in0, at + slot)? - peak).exp();
                     }
                     let inverse = 1.0 / total;
                     for i in first..=last {
-                        let value = (self.load(p.in0, at + i)? - peak).exp() * inverse;
-                        self.store(p.out, at + i, value)?;
+                        let slot = Self::attn_slot(p, i, p.out_w);
+                        let value = (self.load(p.in0, at + slot)? - peak).exp() * inverse;
+                        self.store(p.out, at + slot, value)?;
                     }
                     continue;
                 }

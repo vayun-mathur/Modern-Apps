@@ -424,6 +424,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class
         let mut best = f64::MAX;
         for _ in 0..3 {
             handle.position = 0;
+            handle.high_water = 0;
             let Ok(at) = handle.net.at(mode.at(handle.context)) else { continue };
             let _ = at.set_params(StepParams { prefix: 0, window_start: 0 });
             let started = std::time::Instant::now();
@@ -435,6 +436,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class
         log(&format!("gemma4 benchmark {label}: {best:.0} ms"));
     }
     handle.position = 0;
+    handle.high_water = 0;
     handle.pending.clear();
     -1
 } }

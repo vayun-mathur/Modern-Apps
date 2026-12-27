@@ -72,4 +72,49 @@ class Gemma4CacheReuseTest {
         assertEquals(0, leadingReuseLength(null, null, leading))
         assertEquals(0, leadingReuseLength(leading, leading, null))
     }
+
+    private fun fakePrefixBlob(
+        tokens: IntArray,
+        magic: String = "GKV1",
+        positions: Int = tokens.size,
+        stride: Int = GEMMA4_PREFIX_BYTES_PER_POSITION,
+        payloadBytes: Int = positions * stride,
+        digest: ByteArray = Gemma4Handle.digest(tokens),
+    ): ByteArray {
+        val out = ByteArray(Gemma4Handle.HEADER + payloadBytes)
+        magic.toByteArray(Charsets.US_ASCII).copyInto(out, 0)
+
+        fun putInt(
+            at: Int,
+            value: Int,
+        ) {
+            out[at] = (value and 0xFF).toByte()
+            out[at + 1] = ((value ushr 8) and 0xFF).toByte()
+            out[at + 2] = ((value ushr 16) and 0xFF).toByte()
+            out[at + 3] = ((value ushr 24) and 0xFF).toByte()
+        }
+        putInt(4, positions)
+        putInt(8, stride)
+        digest.copyInto(out, 12)
+        return out
+    }
+
+    @Test
+    fun `prefix header validation checks magic positions stride payload size and digest`() {
+        val tokens = intArrayOf(2, 105, 999)
+        assertEquals(null, validatePrefixHeader(fakePrefixBlob(tokens), tokens))
+        kotlin.test.assertNotNull(validatePrefixHeader(ByteArray(10), tokens))
+        kotlin.test.assertNotNull(validatePrefixHeader(fakePrefixBlob(tokens, magic = "BAD!"), tokens))
+        kotlin.test.assertNotNull(validatePrefixHeader(fakePrefixBlob(tokens, positions = 2), tokens))
+        kotlin.test.assertNotNull(validatePrefixHeader(fakePrefixBlob(tokens, stride = 4096), tokens))
+        kotlin.test.assertNotNull(
+            validatePrefixHeader(
+                fakePrefixBlob(tokens, payloadBytes = tokens.size * GEMMA4_PREFIX_BYTES_PER_POSITION - 2),
+                tokens,
+            ),
+        )
+        kotlin.test.assertNotNull(
+            validatePrefixHeader(fakePrefixBlob(tokens, digest = ByteArray(32)), tokens),
+        )
+    }
 }

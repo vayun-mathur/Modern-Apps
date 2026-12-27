@@ -1,18 +1,9 @@
 impl<'a> Builder<'a> {
     pub fn attn_apply_cached_dynamic(&mut self, probs: Id, cache: Id, heads: u32) -> Id {
-        self.attn_apply_cached_at(probs, cache, heads, heads, true, true)
+        self.attn_apply_cached_at(probs, cache, heads, heads, true, 1)
     }
 
-    // [`Builder::attn_apply_cached`] with the key count supplied by the step, not the shape.
-    //
-    // Must be paired with [`Builder::attn_scores_cached_dynamic`] and
-    // [`Builder::softmax_prefix`]: all three read the same bound, and mixing a dynamic score map
-    // with a full-width sum would fold unattended positions into the result.
-
     /// [`Builder::attn_apply_cached_dynamic`] where `kv_heads` heads supply the values.
-    ///
-    /// `out_channels` is the query side's width, `heads * head_dim`, which is what the next
-    /// projection reads — it cannot be inferred from a cache that is narrower.
     pub fn attn_apply_cached_grouped(
         &mut self,
         probs: Id,
@@ -21,7 +12,19 @@ impl<'a> Builder<'a> {
         kv_heads: u32,
         sliding: bool,
     ) -> Id {
-        self.attn_apply_cached_at(probs, cache, heads, kv_heads, true, sliding)
+        self.attn_apply_cached_at(probs, cache, heads, kv_heads, true, u32::from(sliding))
+    }
+
+    /// [`Builder::attn_apply_cached_grouped`] with `ring = true` addressing a ring-buffer cache.
+    pub fn attn_apply_cached_grouped_ring(
+        &mut self,
+        probs: Id,
+        cache: Id,
+        heads: u32,
+        kv_heads: u32,
+        ring: bool,
+    ) -> Id {
+        self.attn_apply_cached_at(probs, cache, heads, kv_heads, true, if ring { 2 } else { 0 })
     }
 
     fn attn_apply_cached_at(
@@ -31,7 +34,7 @@ impl<'a> Builder<'a> {
         heads: u32,
         kv_heads: u32,
         dynamic: bool,
-        sliding: bool,
+        sliding: u32,
     ) -> Id {
         let (sp, sc) = (self.shape_of(probs), self.shape_of(cache));
         if sp.c != heads || sp.h != 1 {
@@ -140,10 +143,16 @@ impl<'a> Builder<'a> {
     /// is the `[d_model, 1, 1]` a projection just produced. Returns nothing, because the cache is
     /// not a value: it is a region later ops read by identity.
     pub fn cache_write(&mut self, row: Id, cache: Id) {
+        self.cache_write_mode(row, cache, false);
+    }
+
+    /// [`Builder::cache_write`] into a ring-buffer sliding cache (`slot = pos % cache.shape.c`).
+    pub fn cache_write_ring(&mut self, row: Id, cache: Id) {
+        self.cache_write_mode(row, cache, true);
+    }
+
+    fn cache_write_mode(&mut self, row: Id, cache: Id, ring: bool) {
         let (sr, sc) = (self.shape_of(row), self.shape_of(cache));
-        // One position, or a whole prefill's worth. The rows are contiguous and the cache is
-        // position-major, so writing T of them is the same store with a longer count - see
-        // `shaders/cache_write.comp`, which needed no change for this.
         if sc.w == 0 || sr.len() % sc.w != 0 {
             self.fail(format!(
                 "appending {sr:?} to a cache {sc:?}: a position is the cache's width, \
@@ -154,7 +163,7 @@ impl<'a> Builder<'a> {
         if sc.h != 1 {
             self.fail(format!("a cache is [max_positions, 1, d_model], not {sc:?}"));
         }
-        self.nodes.push(Node::CacheWrite { row, cache });
+        self.nodes.push(Node::CacheWrite { row, cache, ring });
     }
 
     /// Copy `src` into `dst`, a [`Builder::persistent`] tensor of the same shape, as one
@@ -287,7 +296,7 @@ impl<'a> Builder<'a> {
             self.fail(format!("a softmax over {shape:?}, whose last axis is empty"));
         }
         let out = self.tensor(shape);
-        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Full, sliding: false, window: 0 });
+        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Full, sliding: 0, window: 0 });
         out
     }
 
@@ -300,7 +309,7 @@ impl<'a> Builder<'a> {
         }
         let out = self.tensor(shape);
         let window = if keys == shape.w { 0 } else { keys };
-        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Full, sliding: false, window });
+        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Full, sliding: 0, window });
         out
     }
 
@@ -344,7 +353,7 @@ impl<'a> Builder<'a> {
             input,
             out,
             mode: SoftmaxMode::Causal,
-            sliding: false,
+            sliding: 0,
             window,
         });
         out
@@ -362,15 +371,21 @@ impl<'a> Builder<'a> {
             ));
         }
         let out = self.tensor(shape);
-        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Causal, sliding: false, window: 0 });
+        self.nodes.push(Node::Softmax { input, out, mode: SoftmaxMode::Causal, sliding: 0, window: 0 });
         out
     }
 
     /// [`Builder::softmax`] over only the leading `prefix + 1` entries of each row.
-    ///
-    /// For a decode plan built once at a maximum context: the row is `shape.w` wide, but the step
-    /// supplies how much of it was written. See [`Kind::SoftmaxPrefix`].
     pub fn softmax_prefix(&mut self, input: Id, sliding: bool) -> Id {
+        self.softmax_prefix_mode(input, u32::from(sliding))
+    }
+
+    /// [`Builder::softmax_prefix`] with `ring = true` addressing a ring-buffer score map.
+    pub fn softmax_prefix_ring(&mut self, input: Id, ring: bool) -> Id {
+        self.softmax_prefix_mode(input, if ring { 2 } else { 0 })
+    }
+
+    fn softmax_prefix_mode(&mut self, input: Id, sliding: u32) -> Id {
         let shape = self.shape_of(input);
         if shape.w == 0 {
             self.fail(format!("a prefix softmax over {shape:?}, whose last axis is empty"));

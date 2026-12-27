@@ -332,10 +332,12 @@ impl Gemma4Handle {
             ));
         }
         let mut state = Vec::new();
-        let chunks = tokens.len().div_ceil(CHUNK as usize);
-        for (index, chunk) in tokens.chunks(CHUNK as usize).enumerate() {
+        let chunk_max = self.chunk();
+        let chunks = tokens.len().div_ceil(chunk_max as usize);
+        for (index, chunk) in tokens.chunks(chunk_max as usize).enumerate() {
             let real = chunk.len() as u32;
-            let width = crate::nets::gemma4_gather::padded(real, self.context - self.position);
+            let room = (self.context - self.position).min(chunk_max);
+            let width = crate::nets::gemma4_gather::padded(real, room);
             // Pad columns feed the pad token; nothing real reads them (see `padded`).
             let mut fed = chunk.to_vec();
             fed.resize(width as usize, 0);
@@ -362,9 +364,11 @@ impl Gemma4Handle {
                 self.context
             ));
         }
-        for chunk in values.chunks(d * CHUNK as usize) {
+        let chunk_max = self.chunk();
+        for chunk in values.chunks(d * chunk_max as usize) {
             let real = (chunk.len() / d) as u32;
-            let width = crate::nets::gemma4_gather::padded(real, self.context - self.position);
+            let room = (self.context - self.position).min(chunk_max);
+            let width = crate::nets::gemma4_gather::padded(real, room);
             self.prefill_chunk(real, width, None, |reader, tables| {
                 let mut hidden = vec![0f32; d * width as usize];
                 for (at, row) in chunk.chunks_exact(d).enumerate() {
@@ -450,7 +454,9 @@ impl Gemma4Handle {
             ran.elapsed().as_secs_f64() * 1000.0,
         ));
         let last = self.position + real - 1;
+        let written_end = self.position + width;
         self.position += real;
+        self.high_water = self.high_water.max(written_end);
         if tail.is_none() {
             return Ok(Vec::new());
         }

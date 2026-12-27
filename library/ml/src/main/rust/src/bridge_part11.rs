@@ -57,11 +57,14 @@ fn gemma4_head_file_plan(head: &Streamed) -> Option<Reshaped<crate::nets::gemma4
 /// trades GEMM width against the `8 x CHUNK x context` score maps (4 MB each at 256 x 1024).
 const CHUNK: u32 = 256;
 
-/// Grow the arena to the widest prefill chunk, then record the decode step. An arena growth drops
-/// every kept recording, so without this the first prompt re-records the decode step for the
-/// first token. A new prompt width then only records its own plan, built while its rows gather.
-fn warm_gemma4(net: &mut Reshaped<gemma4::Pass>, context: u32) -> Result<(), String> {
-    let width = CHUNK.min(context);
+/// Grow the arena to the widest prefill chunk that fits `max_storage_range`, then record the
+/// decode step so subsequent prompts never grow an already-populated KV cache arena.
+fn warm_gemma4(
+    net: &mut Reshaped<gemma4::Pass>,
+    context: u32,
+    max_storage_range: u64,
+) -> Result<(), String> {
+    let width = gemma4::prefill_chunk_for(context, max_storage_range);
     net.at(gemma4::Mode::Prefill { tokens: width }.at(context))?;
     net.at(gemma4::Mode::PrefillFresh { tokens: width }.at(context))?;
     net.at(gemma4::Mode::Tail.at(context))?;
@@ -84,12 +87,43 @@ fn argmax_checked(logits: &[f32]) -> Result<u32, String> {
     best.map(|(_, id)| id).ok_or_else(|| "all logits are non-finite".into())
 }
 
-/// Reject any hidden state containing NaN or Inf before feeding it into the logits head.
+/// Reject any hidden state containing NaN, Inf, or all zeros before feeding it into the logits head.
+/// An all-zero final hidden state (e.g. from a dropped/out-of-range GPU buffer store) is finite
+/// but produces 262,144 tied zero logits whose top-k tie-breaks to IDs 0..63 (`<unused0..50>`).
 fn check_finite_state(state: &[f32], position: u32) -> Result<(), String> {
-    if let Some((index, &value)) = state.iter().enumerate().find(|(_, v)| !v.is_finite()) {
-        return Err(format!("non-finite hidden state ({value}) at position {position}, dim {index}"));
+    let mut any_non_zero = false;
+    for (index, &value) in state.iter().enumerate() {
+        if !value.is_finite() {
+            return Err(format!("non-finite hidden state ({value}) at position {position}, dim {index}"));
+        }
+        if value != 0.0 {
+            any_non_zero = true;
+        }
+    }
+    if !any_non_zero {
+        return Err(format!("collapsed all-zero hidden state at position {position}"));
     }
     Ok(())
+}
+
+/// True when a `[logit, id, ...]` top-k list exhibits the exact signature of constant/zero/saturated
+/// logits over Gemma 4's vocabulary: at least 16 candidates with identical logits and consecutive
+/// lowest-index tie-break IDs `0, 1, 2, ...` (which decode largely to `<unused0>`..`<unused50>`).
+fn is_degenerate_top_k(pairs: &[f32]) -> bool {
+    let count = pairs.len() / 2;
+    if count < 16 {
+        return false;
+    }
+    let first_logit = pairs[0];
+    if !first_logit.is_finite() {
+        return true;
+    }
+    for i in 0..count {
+        if pairs[i * 2] != first_logit || pairs[i * 2 + 1] != i as f32 {
+            return false;
+        }
+    }
+    true
 }
 
 /// Format compact non-PII native runtime diagnostics parsed by `Gemma4Handle`.
@@ -238,22 +272,23 @@ fn build_gemma4<'l>(
     let global =
         reader.fp16(gemma4::ROTARY_GLOBAL, &[gemma4::MAX_CONTEXT, gemma4::GLOBAL_HEAD_DIM])?;
     drop(reader);
-    // The largest cache this device's memory budget affords. Kotlin measures the device;
-    // native turns that into positions, because only native knows a position costs 18 KB.
-    let cache = gemma4::tier_for(budget);
+    let ctx = context::shared()?;
+    let max_storage_range = ctx.limits.max_storage_buffer_range;
+    let cache = gemma4::tier_for_limits(budget, max_storage_range);
     log(&format!(
-        "gemma4 cache {cache} positions, {} MB, from a {} MB budget",
-        (u64::from(cache) * u64::from(gemma4::BYTES_PER_POSITION)) / 1_000_000,
+        "gemma4 cache {cache} positions, {} MB, from a {} MB budget (maxStorageBufferRange {} MB)",
+        gemma4::cache_bytes(cache) / 1_000_000,
         budget / 1_000_000,
+        max_storage_range / (1024 * 1024),
     ));
     let mut net = Reshaped::streamed(
-        context::shared()?,
+        std::sync::Arc::clone(&ctx),
         weights.offsets(),
         &weights,
         gemma4::Mode::DecodeStep.at(gemma4::CONTEXT_TIERS[0]),
         gemma4_plan,
     )?;
-    warm_gemma4(&mut net, gemma4::CONTEXT_TIERS[0])?;
+    warm_gemma4(&mut net, gemma4::CONTEXT_TIERS[0], max_storage_range)?;
     // Never `Reshaped::streamed` over EMBED: it uploads the whole 3.6 GB file, which on top of
     // TEXT OOM-kills a Pixel 8. The gather net is windowed to the tensors it reads.
     let mut head = head_file.as_ref().and_then(gemma4_head_file_plan);
@@ -285,12 +320,14 @@ fn build_gemma4<'l>(
         local,
         global,
         ceiling: cache,
+        max_storage_range,
         // Start at the smallest tier whatever the device affords. A conversation that stays
-        // short never pays for a cache it does not use, and 19 MB against 301 MB is the
+        // short never pays for a cache it does not use, and 19 MB against 108 MB is the
         // difference between the assistant being a background cost and being the reason
         // something else was killed.
         context: gemma4::CONTEXT_TIERS[0],
         position: 0,
+        high_water: 0,
         pending: Vec::new(),
         last_non_finite: false,
         last_decode_error: None,
@@ -343,10 +380,26 @@ mod gemma4_diag_tests {
     }
 
     #[test]
-    fn check_finite_state_catches_nan_and_inf() {
+    fn check_finite_state_catches_nan_inf_and_all_zero_collapse() {
         assert!(super::check_finite_state(&[0.0, -1.5, 42.0], 7).is_ok());
         assert!(super::check_finite_state(&[0.0, f32::NAN, 1.0], 7).is_err());
         assert!(super::check_finite_state(&[0.0, f32::INFINITY], 7).is_err());
+        let zero_err = super::check_finite_state(&[0.0; 16], 6515).expect_err("all-zero state");
+        assert!(zero_err.contains("all-zero"), "{zero_err}");
+    }
+
+    #[test]
+    fn is_degenerate_top_k_flags_constant_tie_break_over_low_ids() {
+        let zeros: Vec<f32> = (0..64).flat_map(|i| [0.0, i as f32]).collect();
+        assert!(super::is_degenerate_top_k(&zeros));
+        let saturated: Vec<f32> = (0..64).flat_map(|i| [30.0, i as f32]).collect();
+        assert!(super::is_degenerate_top_k(&saturated));
+        // Distinct logits or non-0..k ids are healthy.
+        let mut varied = zeros.clone();
+        varied[0] = 1.5;
+        assert!(!super::is_degenerate_top_k(&varied));
+        let shifted: Vec<f32> = (0..64).flat_map(|i| [0.0, (i + 100) as f32]).collect();
+        assert!(!super::is_degenerate_top_k(&shifted));
     }
 
     #[test]

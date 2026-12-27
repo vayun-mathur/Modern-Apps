@@ -14,6 +14,7 @@ import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.prefixHeader
 import com.vayunmathur.openassistant.domain.ToolLoopOutcome
+import com.vayunmathur.openassistant.domain.containsDegenerateUnusedTokens
 import com.vayunmathur.openassistant.domain.decodeWavMono16k
 import com.vayunmathur.openassistant.domain.fitConversation
 import com.vayunmathur.openassistant.domain.runToolLoop
@@ -345,10 +346,20 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
                 // it on this assistant message.
                 val pendingUi = tools.consumePendingRenderUi()
                 val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
-                if (text.isNotBlank()) {
+                val degenerate = containsDegenerateUnusedTokens(text)
+                if (text.isNotBlank() && !degenerate) {
                     ChatResult.Reply(text, halted = false)
                 } else {
-                    recoverBlankReply(model, conversation, request.system, onText)
+                    if (degenerate) {
+                        Log.status(TAG, "degenerate <unused> output detected; retrying cleanly")
+                    }
+                    recoverBlankReply(
+                        model,
+                        conversation,
+                        request.system,
+                        onText,
+                        forceDisableAccelerators = degenerate,
+                    )
                 }
             }
             is ToolLoopOutcome.Halted -> {
@@ -428,7 +439,9 @@ open class MamlChatEngine(private val modelDir: File) : AutoCloseable {
             }
         } ?: return ChatResult.Unavailable
         val clean = stripToolMarkup(reply, streaming = false)
-        if (clean.isNotBlank()) return ChatResult.Reply(clean, halted = halted)
+        if (clean.isNotBlank() && !containsDegenerateUnusedTokens(clean)) {
+            return ChatResult.Reply(clean, halted = halted)
+        }
         val finalDiag = mutex.withLock {
             onEngineThread(initialDiag) { model.lastDecodeDiagnostics() ?: initialDiag }
         }

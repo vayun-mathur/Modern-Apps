@@ -142,3 +142,39 @@ private fun trimPartialMarker(out: StringBuilder) {
     val tail = out.substring(lt)
     if (PARTIAL_CANDIDATES.any { it.startsWith(tail) }) out.setLength(lt)
 }
+
+private const val UNUSED_TOKEN_PREFIX = "<unused"
+
+/**
+ * True when [text] looks like degenerate Gemma 4 `<unusedN>` placeholder output (for example when
+ * collapsed/tied logits sample from vocabulary IDs 0..63, 51 of which are `<unused0>`..`<unused50>`).
+ * Implemented without regex so Android's ICU regex compiler is never touched.
+ */
+fun containsDegenerateUnusedTokens(text: String): Boolean {
+    var count = 0
+    var nonUnusedChars = 0
+    var i = 0
+    while (i < text.length) {
+        val end = matchUnusedTokenEnd(text, i)
+        if (end > i) {
+            count++
+            if (count >= 2) return true
+            i = end
+        } else {
+            if (!text[i].isWhitespace()) nonUnusedChars++
+            i++
+        }
+    }
+    return count >= 1 && nonUnusedChars == 0
+}
+
+private fun matchUnusedTokenEnd(
+    text: String,
+    start: Int,
+): Int {
+    if (!text.startsWith(UNUSED_TOKEN_PREFIX, start)) return start
+    var j = start + UNUSED_TOKEN_PREFIX.length
+    val digitsStart = j
+    while (j < text.length && text[j] in '0'..'9') j++
+    return if (j > digitsStart && j < text.length && text[j] == '>') j + 1 else start
+}

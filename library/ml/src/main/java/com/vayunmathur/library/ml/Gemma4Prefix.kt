@@ -41,17 +41,50 @@ internal fun Gemma4Handle.loadBakedPrefix(prefix: String): Boolean {
     val tokens = readPrefixTokens(prefix)
     val blob = readPrefixBlob()
     if (tokens == null || blob == null) return false
-    return installValidatedPrefix(blob, tokens)
+    val installed = installValidatedPrefix(blob, tokens)
+    if (installed) lastBakedPrefixText = prefix
+    return installed
 }
 
 /** Validates the cached blob against [tokens] and installs it, or false (with logs) on mismatch. */
 private fun Gemma4Handle.installValidatedPrefix(blob: ByteArray, tokens: IntArray): Boolean {
-    if (!isBakedCache(blob)) return false
-    val positions = Gemma4Handle.readInt(blob, PREFIX_POSITIONS_OFFSET)
-    if (!positionsMatch(tokens, positions)) return false
-    if (!digestMatches(tokens, blob)) return false
+    val problem = validatePrefixHeader(blob, tokens)
+    if (problem != null) {
+        Log.status(Gemma4Handle.TAG, "${Gemma4Handle.PREFIX_CACHE} $problem - prefilling instead")
+        return false
+    }
+    val positions = tokens.size
     if (!ensurePrefixCapacity(positions)) return false
     return installPrefix(blob, tokens, positions)
+}
+
+/**
+ * Pure validation of a `GKV1` prefix cache header and payload size against [tokens].
+ * Returns `null` when valid, or a short non-PII diagnostic explaining why it was rejected.
+ */
+internal fun validatePrefixHeader(blob: ByteArray, tokens: IntArray): String? {
+    if (blob.size < Gemma4Handle.HEADER ||
+        String(blob, 0, PREFIX_MAGIC_BYTES, Charsets.US_ASCII) != PREFIX_MAGIC
+    ) {
+        return "is not a baked cache"
+    }
+    val positions = Gemma4Handle.readInt(blob, PREFIX_POSITIONS_OFFSET)
+    if (positions <= 0 || positions != tokens.size) {
+        return "is $positions positions, this prefix is ${tokens.size}"
+    }
+    val stride = Gemma4Handle.readInt(blob, PREFIX_STRIDE_OFFSET)
+    if (stride != GEMMA4_PREFIX_BYTES_PER_POSITION) {
+        return "has stride $stride, expected $GEMMA4_PREFIX_BYTES_PER_POSITION"
+    }
+    val expectedBytes = Gemma4Handle.HEADER.toLong() + positions.toLong() * stride.toLong()
+    if (blob.size.toLong() != expectedBytes) {
+        return "is ${blob.size} bytes, expected $expectedBytes"
+    }
+    val digest = blob.copyOfRange(PREFIX_DIGEST_OFFSET, PREFIX_DIGEST_OFFSET + PREFIX_DIGEST_BYTES)
+    if (!Gemma4Handle.digest(tokens).contentEquals(digest)) {
+        return "DIGEST MISMATCH"
+    }
+    return null
 }
 
 private fun Gemma4Handle.readPrefixTokens(prefix: String): IntArray? {
@@ -74,45 +107,6 @@ private fun Gemma4Handle.readPrefixBlob(): ByteArray? {
     val file = java.io.File(directory, Gemma4Handle.PREFIX_CACHE)
     if (!file.isFile) return null
     return runCatching { file.readBytes() }.getOrNull()
-}
-
-private fun isBakedCache(blob: ByteArray): Boolean {
-    if (blob.size < Gemma4Handle.HEADER ||
-        String(blob, 0, PREFIX_MAGIC_BYTES, Charsets.US_ASCII) != PREFIX_MAGIC
-    ) {
-        Log.status(Gemma4Handle.TAG, "${Gemma4Handle.PREFIX_CACHE} is not a baked cache")
-        return false
-    }
-    return true
-}
-
-private fun Gemma4Handle.positionsMatch(tokens: IntArray, positions: Int): Boolean {
-    // The size check stays enforced even though the digest does not: `positions` decides
-    // where the next token goes and how many ids are recorded as cached, so a wrong count
-    // corrupts the bookkeeping rather than merely the contents.
-    if (positions != tokens.size) {
-        Log.status(
-            Gemma4Handle.TAG,
-            "${Gemma4Handle.PREFIX_CACHE} is $positions positions, this prefix is ${tokens.size}"
-        )
-        return false
-    }
-    return true
-}
-
-private fun Gemma4Handle.digestMatches(tokens: IntArray, blob: ByteArray): Boolean {
-    // The digest IS enforced: it says whether these keys and values were computed from
-    // *these* tokens, and a mismatch means the model is about to attend over a prompt it was
-    // not given. That failure is silent - a fluent reply to a conversation that never happened -
-    // so a stale cache falls back to prefilling: slow and correct. The loud log stays either
-    // way, because a mismatch means the baked asset and the declared prompt have drifted apart
-    // and someone needs to re-run `bake_gemma4_prefix`.
-    val digest = blob.copyOfRange(PREFIX_DIGEST_OFFSET, PREFIX_DIGEST_OFFSET + PREFIX_DIGEST_BYTES)
-    if (!Gemma4Handle.digest(tokens).contentEquals(digest)) {
-        Log.status(Gemma4Handle.TAG, "${Gemma4Handle.PREFIX_CACHE} DIGEST MISMATCH - prefilling instead")
-        return false
-    }
-    return true
 }
 
 private fun Gemma4Handle.ensurePrefixCapacity(positions: Int): Boolean {
@@ -188,9 +182,11 @@ internal fun leadingReuseLength(
 private const val PREFIX_MAGIC = "GKV1"
 private const val PREFIX_MAGIC_BYTES = 4
 private const val PREFIX_POSITIONS_OFFSET = 4
+private const val PREFIX_STRIDE_OFFSET = 8
 private const val PREFIX_DIGEST_OFFSET = 12
 private const val PREFIX_DIGEST_BYTES = 32
 private const val PREFIX_SLACK_POSITIONS = 2
+internal const val GEMMA4_PREFIX_BYTES_PER_POSITION = 18_432
 
 /**
  * Open both graphs, read the tokenizer, and hand the descriptors over.

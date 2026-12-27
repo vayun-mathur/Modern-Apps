@@ -101,7 +101,7 @@ impl Node {
             // The cache is listed alongside the row so that neither can be freed under this op.
             // The cache is pinned and so was never a candidate, but saying it here keeps the
             // dependency visible to `last_use` rather than relying on that.
-            Node::CacheWrite { row, cache } => vec![*row, *cache],
+            Node::CacheWrite { row, cache, .. } => vec![*row, *cache],
             // The only op with no arena input at all: it reads the weights file.
             Node::Constant { .. } => Vec::new(),
             Node::Zipformer(z) => z.inputs(),

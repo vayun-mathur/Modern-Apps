@@ -98,47 +98,95 @@ pub const VOCAB: u32 = 262_144;
 /// Sliding attention window, in positions.
 pub const WINDOW: u32 = 512;
 
-/// Positions a decode plan is built for, and so the length of every KV cache.
+/// Ring-buffer slots held by each sliding-window KV cache (`2 * WINDOW`, power of two).
 ///
-/// `max_position_embeddings` is 131072, which no arena here could hold: fifteen caches at that
-/// length would be gigabytes. This is the context the runtime actually offers.
-///
-/// A sliding layer never attends more than [`WINDOW`] positions back, so twelve of the fifteen
-/// caches are far larger than they need to be. Making those a ring buffer would cut the arena by
-/// most of its size, and needs modular indexing in `cache_write.comp` and in the attended range -
-/// worth doing, deliberately not done here, so that the first version has one indexing scheme
-/// rather than two.
+/// Twelve of the fifteen cache-owning layers attend at most [`WINDOW`] positions back; bounding
+/// their caches here instead of scaling them with `context` cuts KV VRAM at 8,192 positions from
+/// 144 MiB to 60 MiB (and at 16,384 from 288 MiB to 108 MiB), keeping the activation arena inside
+/// Vulkan's 128 MiB `maxStorageBufferRange` guarantee (e.g. Adreno 660). Double [`WINDOW`] gives
+/// 512 positions of room so batched prefill chunks (`<= MAX_PREFILL_CHUNK`) never overwrite keys
+/// needed by the first query in the chunk, and short rewinds (`seekGemma4`) stay intact.
+pub const SLIDING_CACHE_CAP: u32 = WINDOW * 2;
+
+/// Widest batched `Attend::Cache` prefill chunk that cannot overwrite any key inside query 0's
+/// sliding window in a [`SLIDING_CACHE_CAP`]-slot ring (`T + WINDOW - 1 <= SLIDING_CACHE_CAP`).
+pub const MAX_PREFILL_CHUNK: u32 = SLIDING_CACHE_CAP - WINDOW;
+
+/// Positions a decode plan is built for, and the length of every full-attention KV cache.
 pub const MAX_CONTEXT: u32 = 16_384;
 
-/// Cache lengths a conversation is allowed to grow through.
-///
-/// The KV cache costs **18,432 bytes a position** - twelve sliding layers at 512 bytes and three
-/// full ones at 1,024, doubled for keys and values. So the tier is the conversation length, and
-/// the memory follows it linearly: 1,024 positions is 19 MB and 16,384 is 302 MB.
-///
-/// Tiers rather than a smooth grow because each change re-records the plan and **loses the cache**
-/// - the arena is reallocated, so the whole prompt is prefilled again. Doubling makes that happen
-///   a handful of times over a long conversation instead of continuously.
-///
 /// Pinned tensors that are KV caches, and the first that many in the plan.
-///
-/// `build` declares the caches before anything else, so they are a prefix of `Plan::pinned` -
-/// which also holds the multimodal soft-token buffers. Only these are a function of the prompt,
-/// so only these are worth saving. Two per layer that owns one.
 pub const CACHE_TENSORS: usize = OWNS_CACHE_LAYERS * 2;
 
 pub const CONTEXT_TIERS: [u32; 5] = [1024, 2048, 4096, 8192, 16_384];
 
-/// Bytes of KV cache one position costs. See [`CONTEXT_TIERS`].
+/// Linear `GKV1` prefix-file bytes per position (all 15 owning layers un-ringed).
 pub const BYTES_PER_POSITION: u32 = 18_432;
 
-/// The largest tier whose cache fits in `budget` bytes, or the smallest if none do.
+/// Physical row count allocated for owning layer `index` at `context`: full layers hold every
+/// position, sliding layers hold a [`SLIDING_CACHE_CAP`]-slot ring buffer.
+pub const fn cache_len(index: usize, context: u32) -> u32 {
+    if is_full_attention(index) || context < SLIDING_CACHE_CAP {
+        context
+    } else {
+        SLIDING_CACHE_CAP
+    }
+}
+
+/// Device bytes the 30 KV caches occupy at `context` (12 sliding rings + 3 full caches).
+pub const fn cache_bytes(context: u32) -> u64 {
+    let sliding = cache_len(0, context) as u64;
+    // 12 sliding layers * 2 (K/V) * 256 fp16 * 2 B + 3 full layers * 2 (K/V) * 512 fp16 * 2 B.
+    12 * 1024 * sliding + 3 * 2048 * (context as u64)
+}
+
+/// Conservative upper bound on the arena bytes `Mode::Prefill { tokens: chunk }.at(context)` needs,
+/// used to keep every recorded arena strictly within `maxStorageBufferRange`.
+pub const fn estimated_prefill_arena_bytes(context: u32, chunk: u32) -> u64 {
+    let c = chunk as u64;
+    let ctx = context as u64;
+    // Live scores + probs for a full-attention layer (`2 * HEADS * chunk * context * 2 B`) plus
+    // per-token inputs/FFN/int8-dot staging scratch and a 2 MiB fixed alignment/overhead margin.
+    cache_bytes(context) + 32 * c * ctx + 81_920 * c + 2 * 1024 * 1024
+}
+
+/// Widest prefill chunk width (`<= 256`) whose arena fits inside `max_storage_range` at `context`.
+pub const fn prefill_chunk_for(context: u32, max_storage_range: u64) -> u32 {
+    const CANDIDATES: [u32; 6] = [256, 128, 64, 32, 16, 8];
+    let mut i = 0;
+    while i < CANDIDATES.len() {
+        let chunk = CANDIDATES[i];
+        if chunk <= context && estimated_prefill_arena_bytes(context, chunk) <= max_storage_range {
+            return chunk;
+        }
+        i += 1;
+    }
+    1
+}
+
+/// Whether seeking the KV cache back to `target` preserves every sliding-window key query `target`
+/// (and all later queries) will attend to, given the highest position `high_water` ever written.
+pub const fn can_seek_ring(target: u32, high_water: u32) -> bool {
+    let oldest_live = high_water.saturating_sub(SLIDING_CACHE_CAP);
+    let oldest_needed = target.saturating_sub(WINDOW - 1);
+    oldest_live <= oldest_needed
+}
+
+/// The largest tier whose KV cache fits in `budget` bytes, or the smallest if none do.
 pub const fn tier_for(budget: u64) -> u32 {
+    tier_for_limits(budget, u64::MAX)
+}
+
+/// The largest tier whose KV cache fits in `budget` bytes and whose minimal prefill arena fits in
+/// `max_storage_range`, or the smallest tier if none do.
+pub const fn tier_for_limits(budget: u64, max_storage_range: u64) -> u32 {
     let mut best = CONTEXT_TIERS[0];
     let mut index = 0;
     while index < CONTEXT_TIERS.len() {
         let tier = CONTEXT_TIERS[index];
-        if (tier as u64) * (BYTES_PER_POSITION as u64) <= budget {
+        if cache_bytes(tier) <= budget
+            && estimated_prefill_arena_bytes(tier, 8) <= max_storage_range
+        {
             best = tier;
         }
         index += 1;

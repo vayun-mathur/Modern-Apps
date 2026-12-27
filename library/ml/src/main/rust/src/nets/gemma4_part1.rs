@@ -136,9 +136,15 @@ pub fn build(weights: &dyn WeightSource, pass: Pass) -> Result<Plan, String> {
             return Err("a prefill of no positions".into())
         }
         // Past the owning layers a prefill column reaches no cache, so they stop here.
-        Mode::Prefill { tokens } | Mode::PrefillFresh { tokens } if tokens <= context => {
+        Mode::Prefill { tokens } if tokens <= context && tokens <= MAX_PREFILL_CHUNK => {
             0..OWNS_CACHE_LAYERS
         }
+        Mode::Prefill { tokens } if tokens <= context => {
+            return Err(format!(
+                "a prefill of {tokens} positions exceeds the {MAX_PREFILL_CHUNK}-token sliding ring chunk cap"
+            ))
+        }
+        Mode::PrefillFresh { tokens } if tokens <= context => 0..OWNS_CACHE_LAYERS,
         Mode::Prefill { tokens } | Mode::PrefillFresh { tokens } => {
             return Err(format!("a prefill of {tokens} positions, past a {context} cache"))
         }
@@ -169,9 +175,9 @@ pub fn build(weights: &dyn WeightSource, pass: Pass) -> Result<Plan, String> {
     let caches: Vec<(Id, Id)> = (0..OWNS_CACHE_LAYERS)
         .map(|index| {
             let width = KV_HEADS * head_dim(index);
-            // Only as long as this conversation has grown to need.
-            let k = b.persistent(Shape::new(context, 1, width));
-            let v = b.persistent(Shape::new(context, 1, width));
+            let len = cache_len(index, context);
+            let k = b.persistent(Shape::new(len, 1, width));
+            let v = b.persistent(Shape::new(len, 1, width));
             (k, v)
         })
         .collect();
@@ -356,9 +362,15 @@ fn prefill_layer(
         // the cache write. The decode path must read what this wrote.
         let ones = if is_full_attention(index) { ONE_FULL } else { ONE_SLIDING };
         let v = b.rms_norm(v, ones, EPSILON);
-        // Positions `prefix .. prefix + T`, transposed into the position-major cache.
-        b.cache_write(k, cache_k);
-        b.cache_write(v, cache_v);
+        // Positions `prefix .. prefix + T`, transposed into the position-major cache
+        // (ring-wrapped modulo `SLIDING_CACHE_CAP` on sliding layers).
+        if is_full_attention(index) {
+            b.cache_write(k, cache_k);
+            b.cache_write(v, cache_v);
+        } else {
+            b.cache_write_ring(k, cache_k);
+            b.cache_write_ring(v, cache_v);
+        }
         mine = Some((k, v));
     }
 
@@ -367,7 +379,15 @@ fn prefill_layer(
         // Every query attends the cache - the positions before this chunk and the chunk
         // itself, which the owning layer just wrote. The scale is already inside `q_norm`.
         Attend::Cache => {
-            b.attn_cached_multi(q, cache_k, cache_v, HEADS, KV_HEADS, if slides { WINDOW } else { 0 })
+            b.attn_cached_multi_ring(
+                q,
+                cache_k,
+                cache_v,
+                HEADS,
+                KV_HEADS,
+                if slides { WINDOW } else { 0 },
+                slides,
+            )
         }
         Attend::Chunk(carried) => {
             let (k, v) = mine

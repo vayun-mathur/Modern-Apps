@@ -9,8 +9,8 @@ pub(crate) struct CachedScores {
     pub dynamic: bool,
     /// Whether to derive `1 / sqrt(head_dim)` here.
     pub derive_scale: bool,
-    /// Whether this layer's sliding window applies.
-    pub sliding: bool,
+    /// `0` = full, `1` = linear sliding window, `2` = ring-buffer sliding window.
+    pub sliding: u32,
 }
 
 impl<'a> Builder<'a> {
@@ -367,7 +367,7 @@ impl<'a> Builder<'a> {
     /// One query is what makes a causal mask unnecessary — a decode step attends over exactly the
     /// positions in the cache, so the prefix bound is the tensor's own length.
     pub fn attn_scores_cached(&mut self, q: Id, cache: Id, heads: u32) -> Id {
-        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads: heads, dynamic: false, derive_scale: true, sliding: true })
+        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads: heads, dynamic: false, derive_scale: true, sliding: 1 })
     }
 
     /// [`Builder::attn_scores_cached`] with the key count supplied by the step, not the shape.
@@ -375,7 +375,7 @@ impl<'a> Builder<'a> {
     /// `cache` is then sized to the **maximum** context the plan is built for, and only its
     /// leading `prefix + 1` positions are attended. See [`Push::dyn_keys`].
     pub fn attn_scores_cached_dynamic(&mut self, q: Id, cache: Id, heads: u32) -> Id {
-        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads: heads, dynamic: true, derive_scale: true, sliding: true })
+        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads: heads, dynamic: true, derive_scale: true, sliding: 1 })
     }
 
     /// [`Builder::attn_scores_cached_dynamic`] where `kv_heads` heads supply the keys.
@@ -389,7 +389,7 @@ impl<'a> Builder<'a> {
         heads: u32,
         kv_heads: u32,
     ) -> Id {
-        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: true, sliding: true })
+        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: true, sliding: 1 })
     }
 
     /// [`Builder::attn_scores_cached_grouped`] for a query that is **already scaled**.
@@ -409,7 +409,19 @@ impl<'a> Builder<'a> {
         kv_heads: u32,
         sliding: bool,
     ) -> Id {
-        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: false, sliding })
+        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: false, sliding: u32::from(sliding) })
+    }
+
+    /// [`Builder::attn_scores_cached_prescaled`] with `ring = true` addressing a ring-buffer cache.
+    pub fn attn_scores_cached_prescaled_ring(
+        &mut self,
+        q: Id,
+        cache: Id,
+        heads: u32,
+        kv_heads: u32,
+        ring: bool,
+    ) -> Id {
+        self.attn_scores_cached_at(q, cache, CachedScores { heads, kv_heads, dynamic: true, derive_scale: false, sliding: if ring { 2 } else { 0 } })
     }
 
     fn attn_scores_cached_at(&mut self, q: Id, cache: Id, scores: CachedScores) -> Id {
@@ -453,7 +465,7 @@ impl<'a> Builder<'a> {
     /// `[d_model, 1, 1]` — back in the channel-major layout the next projection reads, so the
     /// cache layout is confined to the two operands that are caches.
     pub fn attn_apply_cached(&mut self, probs: Id, cache: Id, heads: u32) -> Id {
-        self.attn_apply_cached_at(probs, cache, heads, heads, false, true)
+        self.attn_apply_cached_at(probs, cache, heads, heads, false, 1)
     }
     // [`Builder::attn_apply_cached`] with the key count supplied by the step, not the shape.
     //

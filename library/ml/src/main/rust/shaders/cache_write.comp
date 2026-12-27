@@ -47,8 +47,11 @@ void main() {
     uint positions = max(p.group, 1u);
     uint channel = index / positions;
     uint position = index % positions;
-    if (step_params.prefix + position >= p.in_h) {
+    uint target = step_params.prefix + position;
+    if (p.sliding == 2u) {
+        target = target % p.in_h;
+    } else if (target >= p.in_h) {
         return;
     }
-    ST_ARENA(p.out_at + (step_params.prefix + position) * p.in_c + channel, LD_ARENA(p.in0 + index));
+    ST_ARENA(p.out_at + target * p.in_c + channel, LD_ARENA(p.in0 + index));
 }

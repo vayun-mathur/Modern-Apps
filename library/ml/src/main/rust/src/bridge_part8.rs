@@ -38,8 +38,14 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_clas
                     ));
                 }
                 let at = handle.net.at(gemma4::Mode::DecodeStep.at(handle.context))?;
-                at.import_pinned(gemma4::CACHE_TENSORS, positions, &bytes)?;
+                at.import_pinned_prefix(
+                    gemma4::CACHE_TENSORS,
+                    positions,
+                    &bytes,
+                    |i| !gemma4::is_full_attention(i / 2),
+                )?;
                 handle.position = positions;
+                handle.high_water = positions;
                 handle.pending.clear();
                 Ok(positions)
             });
@@ -127,12 +133,22 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JCl
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
     match u32::try_from(position) {
         Ok(position) if position <= handle.position => {
+            if !gemma4::can_seek_ring(position, handle.high_water) {
+                log(&format!(
+                    "gemma4 cannot seek to {position} from high_water {}: sliding ring evicted",
+                    handle.high_water
+                ));
+                return -1;
+            }
             handle.position = position;
             handle.pending.clear();
             jint::try_from(position).unwrap_or(-1)
         }
         // Inside what was pushed but not yet run: keep that much of it.
         Ok(position) if position <= handle.fed() => {
+            if !gemma4::can_seek_ring(handle.position, handle.high_water) {
+                return -1;
+            }
             handle.pending.truncate((position - handle.position) as usize);
             jint::try_from(position).unwrap_or(-1)
         }
@@ -161,6 +177,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_resetGemma4; (_class: JClass<'l>
     // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
     let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
     handle.position = 0;
+    handle.high_water = 0;
     handle.pending.clear();
 } }
 
@@ -205,6 +222,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_disableIntDotGemma4 -> jint; (_c
     };
     ctx.disable_int_dot();
     handle.position = 0;
+    handle.high_water = 0;
     handle.pending.clear();
     handle.clear_step_diag();
     match handle.net.invalidate_recordings() {

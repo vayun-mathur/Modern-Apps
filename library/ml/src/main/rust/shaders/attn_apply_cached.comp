@@ -62,8 +62,11 @@ void main() {
     uint vstride = kv_stride(head_dim);
 
     float total = 0.0;
-    for (uint j = attn_first_q(q); j <= attn_last_q(stride, q); j++) {
-        total += LD_ARENA(row + j) * LD_ARENA(value + j * vstride);
+    uint first = attn_first_q(q);
+    uint last = attn_last_q(stride, q);
+    for (uint j = first; j <= last; j++) {
+        uint slot = attn_slot(j, stride);
+        total += LD_ARENA(row + slot) * LD_ARENA(value + slot * vstride);
     }
     // A folded int8 round-trip: the attention mixture's `Quantize` (live's
     // `Mm` round-trip at `MM_SCALE`) stores here instead of its own dispatch.

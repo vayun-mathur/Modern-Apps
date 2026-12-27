@@ -610,4 +610,39 @@ class MamlChatEngineFakeModelTest {
         assertTrue(reply.diagnostic!!.contains("stop=106"))
         e.close()
     }
+
+    @Test fun degenerateUnusedOutputTriggersCleanRecoveryWithoutPrefixOrIntDot() = runBlocking {
+        val fake = FakeTextModel()
+        var call = 0
+        var dotDisabled = 0
+        var resets = 0
+        val recording = object : MamlChatEngine.TextModel by fake {
+            override fun generate(
+                conversation: List<Gemma4Handle.Turn>, system: String?,
+                tools: List<Gemma4Handle.ToolDeclaration>, limit: Int,
+                continuation: String, sampling: Sampling, onToken: (String) -> Boolean,
+            ): String? {
+                call++
+                return if (call == 1) {
+                    "<unused12><unused4><unused39><unused7>"
+                } else {
+                    onToken("Clean answer after recovery.")
+                    "Clean answer after recovery."
+                }
+            }
+            override fun disableIntDot(): Boolean { dotDisabled++; return true }
+            override fun reset() { resets++ }
+        }
+        val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+        e.textModelOpener = { recording to null }
+        val result = e.chat(ChatRequest("sys", emptyList(), "hello"), tools()) { true }
+        assertEquals(ChatResult.Reply("Clean answer after recovery.", halted = false), result)
+        assertEquals(2, call)
+        assertEquals(1, dotDisabled)
+        assertEquals(1, resets)
+        val loadsBeforeNext = fake.prefixLoads
+        e.chat(ChatRequest("sys", emptyList(), "next"), tools()) { true }
+        assertEquals(loadsBeforeNext, fake.prefixLoads, "baked prefix stays bypassed after degenerate recovery")
+        e.close()
+    }
 }

@@ -155,3 +155,61 @@ fn fill_widened_converts_int8_bytes_to_fp16_in_place() {
     super::fill_widened(&laid, &blob, 100, &mut out, &mut scratch).expect("fills nothing");
     assert_eq!(out, vec![0u8; 4]);
 }
+
+#[test]
+fn validate_finite_f16_bytes_rejects_nan_and_inf() {
+    let ok = [0x00u8, 0x3c, 0x00, 0x00, 0x00, 0xbc]; // 1.0, 0.0, -1.0
+    assert!(super::validate_finite_f16_bytes(&ok, 0).is_ok());
+    let pos_inf = [0x00u8, 0x7c];
+    assert!(super::validate_finite_f16_bytes(&pos_inf, 1).is_err());
+    let neg_inf = [0x00u8, 0xfc];
+    assert!(super::validate_finite_f16_bytes(&neg_inf, 2).is_err());
+    let nan = [0x01u8, 0x7e];
+    assert!(super::validate_finite_f16_bytes(&nan, 3).is_err());
+}
+
+#[test]
+fn plan_ring_prefix_writes_folds_long_gkv1_tail_into_modular_slots() {
+    // Cache 0: sliding ring of cap 4, width 2 at arena offset 100.
+    // Cache 1: full linear cache of cap 8, width 2 at arena offset 200.
+    let caches = [
+        Binding { at: 100, shape: Shape::new(4, 1, 2) },
+        Binding { at: 200, shape: Shape::new(8, 1, 2) },
+    ];
+    // Linear GKV1 with 6 positions: rows 0..6, each row p holds [p, p + 10] as fp16.
+    let f16_bytes = |v: f32| crate::preprocess::f32_to_f16(v).to_le_bytes();
+    let mut payload = Vec::new();
+    for _cache in 0..2 {
+        for pos in 0..6u32 {
+            payload.extend_from_slice(&f16_bytes(pos as f32));
+            payload.extend_from_slice(&f16_bytes((pos + 10) as f32));
+        }
+    }
+    let (ranges, staged) =
+        super::plan_ring_prefix_writes(&caches, 6, &payload, |i| i == 0).expect("plans");
+    // Ring cache (positions=6, cap=4): tail is rows 2..6.
+    // start_pos=2 -> start_slot=2: rows 2,3 land at slots 2,3 (offset 100 + 2*2 = 104, 4 elems);
+    // rows 4,5 land at slots 0,1 (offset 100, 4 elems).
+    // Full cache: all 6 rows land linearly at offset 200 (12 elems).
+    assert_eq!(ranges, vec![(104, 4), (100, 4), (200, 12)]);
+    let vals: Vec<f32> = staged
+        .chunks_exact(2)
+        .map(|c| crate::preprocess::f16_to_f32(u16::from_le_bytes([c[0], c[1]])))
+        .collect();
+    assert_eq!(
+        vals,
+        vec![
+            2.0, 12.0, 3.0, 13.0, // ring slots 2, 3
+            4.0, 14.0, 5.0, 15.0, // ring slots 0, 1
+            0.0, 10.0, 1.0, 11.0, 2.0, 12.0, 3.0, 13.0, 4.0, 14.0, 5.0, 15.0, // full 0..6
+        ]
+    );
+    // Non-ring cache past its capacity is refused.
+    assert!(super::plan_ring_prefix_writes(&caches, 9, &[0u8; 9 * 2 * 2 * 2], |i| i == 0).is_err());
+    // NaN inside the imported tail is refused.
+    let mut poisoned = payload.clone();
+    let tail_byte = 5 * 4; // row 5 of cache 0
+    poisoned[tail_byte] = 0x01;
+    poisoned[tail_byte + 1] = 0x7e;
+    assert!(super::plan_ring_prefix_writes(&caches, 6, &poisoned, |i| i == 0).is_err());
+}

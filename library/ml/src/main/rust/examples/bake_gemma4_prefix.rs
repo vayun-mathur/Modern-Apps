@@ -44,8 +44,8 @@ use modelrunner::vulkan::reshape::Reshaped;
 use modelrunner::vulkan::run::StepParams;
 use modelrunner::weights::{graph, Weights};
 
-/// Positions one prefill submit covers. As the bridge's, for the same fence reasons.
-const CHUNK: usize = 4096;
+/// Positions one prefill submit covers (within `gemma4::MAX_PREFILL_CHUNK`).
+const CHUNK: usize = 256;
 
 /// The markers a rendered prompt may contain. Mirrors `Gemma4Handle.MARKERS`.
 const MARKERS: [&str; 11] = [
@@ -179,13 +179,14 @@ fn main() {
     println!();
 
     let positions = fed as u32;
-    let payload = match net.at(gemma4::Mode::DecodeStep.at(tier)) {
-        Ok(net) => match net.export_pinned(gemma4::CACHE_TENSORS, positions) {
+    let ring_payload = match net.at(gemma4::Mode::DecodeStep.at(tier)) {
+        Ok(net) => match net.export_pinned_ring(gemma4::CACHE_TENSORS, positions) {
             Ok(bytes) => bytes,
             Err(why) => return println!("the cache did not export: {why}"),
         },
         Err(why) => return println!("{why}"),
     };
+    let payload = unring_to_gkv1(&ring_payload, positions);
 
     let mut file = Vec::with_capacity(payload.len() + 64);
     file.extend_from_slice(b"GKV1");
@@ -209,7 +210,11 @@ fn main() {
     };
     match fresh.at(gemma4::Mode::DecodeStep.at(tier)) {
         Ok(net) => {
-            if let Err(why) = net.import_pinned(gemma4::CACHE_TENSORS, positions, &payload) {
+            if let Err(why) =
+                net.import_pinned_prefix(gemma4::CACHE_TENSORS, positions, &payload, |i| {
+                    !gemma4::is_full_attention(i / 2)
+                })
+            {
                 return println!("the cache did not import: {why}");
             }
         }
@@ -246,6 +251,37 @@ fn main() {
         }
         Err(why) => println!("cannot write {out}: {why}"),
     }
+}
+
+/// Expand a ring-exported KV buffer into the linear `GKV1` payload layout (positions rows per
+/// tensor), unwrapping each sliding ring's live tail into its logical positions.
+fn unring_to_gkv1(ring_payload: &[u8], positions: u32) -> Vec<u8> {
+    let mut out = Vec::with_capacity(positions as usize * gemma4::BYTES_PER_POSITION as usize);
+    let mut cursor = 0usize;
+    for tensor in 0..gemma4::CACHE_TENSORS {
+        let layer = tensor / 2;
+        let width = (gemma4::KV_HEADS * gemma4::head_dim(layer)) as usize;
+        let row_bytes = width * 2;
+        let cap = gemma4::cache_len(layer, gemma4::MAX_CONTEXT);
+        let live_rows = positions.min(cap) as usize;
+        let src = &ring_payload[cursor..cursor + live_rows * row_bytes];
+        cursor += live_rows * row_bytes;
+        if positions <= cap {
+            out.extend_from_slice(src);
+        } else {
+            let start_pos = positions - cap;
+            let start_slot = (start_pos % cap) as usize;
+            let first_rows = (cap as usize) - start_slot;
+            out.resize(out.len() + (start_pos as usize) * row_bytes, 0);
+            out.extend_from_slice(
+                &src[start_slot * row_bytes..(start_slot + first_rows) * row_bytes],
+            );
+            if start_slot > 0 {
+                out.extend_from_slice(&src[..start_slot * row_bytes]);
+            }
+        }
+    }
+    out
 }
 
 /// Write one position's `values` into column `column` of a `[C, 1, width]` block.

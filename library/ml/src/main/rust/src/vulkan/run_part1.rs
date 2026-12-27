@@ -67,6 +67,12 @@ impl Net {
         // `weights_u32` and 64-bit `uvec2` quad loads in `ML_PACKED_FP16` shaders never read
         // past the Vulkan buffer range on odd-length tensors.
         let arena_bytes = ((plan.arena_elems as vk::DeviceSize) * 2).div_ceil(8).max(1) * 8;
+        if arena_bytes > context.limits.max_storage_buffer_range {
+            return Err(format!(
+                "arena of {arena_bytes} bytes exceeds maxStorageBufferRange {}",
+                context.limits.max_storage_buffer_range
+            ));
+        }
         // fp16 copies of the int8 weights the plan asked to widen go after the window.
         let base = (hi - lo).div_ceil(super::segment::ALIGNMENT) * super::segment::ALIGNMENT;
         let widened = widened_layout(widen, weights.tensors(), window, base);
@@ -226,6 +232,12 @@ impl Net {
             }
         }
         let arena_bytes = ((plan.arena_elems as vk::DeviceSize) * 2).div_ceil(8).max(1) * 8;
+        if arena_bytes > self.context.limits.max_storage_buffer_range {
+            return Err(format!(
+                "arena of {arena_bytes} bytes exceeds maxStorageBufferRange {}",
+                self.context.limits.max_storage_buffer_range
+            ));
+        }
         let input_elems = binding_elems(&plan.inputs);
         let output_elems = binding_elems(&plan.outputs);
         let staging_bytes = (input_elems.max(output_elems) as vk::DeviceSize) * 2;

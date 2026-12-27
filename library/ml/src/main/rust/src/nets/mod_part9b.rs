@@ -29,7 +29,7 @@ impl<'a> Builder<'a> {
                         count: so.len(),
                         dyn_keys: u32::from(*dynamic),
                         kv_heads: *kv_heads,
-                        sliding: u32::from(*sliding),
+                        sliding: *sliding,
                         // A folded int8 round-trip scale, or zero for none. Free on
                         // this kind (it carries no other scalar); `quant_store`
                         // in the shader reads it.
@@ -173,7 +173,7 @@ impl<'a> Builder<'a> {
                     invocations: so.len(),
                 });
             }
-            Node::CacheWrite { row, cache } => {
+            Node::CacheWrite { row, cache, ring } => {
                 let (sr, sc) = (shape(*row), shape(*cache));
                 ops.push(Op::Dispatch {
                     kind: Kind::CacheWrite,
@@ -182,7 +182,8 @@ impl<'a> Builder<'a> {
                         out: at(*cache)?,
                         // The distance between cache rows, and the length of the one written.
                         in_c: sc.w,
-                        // Positions the cache can hold, so a step past the end writes nothing.
+                        // Positions the cache can hold, so a step past the end writes nothing
+                        // (or wraps modulo `in_h` when `sliding == 2`).
                         in_h: sc.c,
                         in_w: 1,
                         // The cache's real dimensions: their product is the region
@@ -194,6 +195,7 @@ impl<'a> Builder<'a> {
                         // are channel-major and need transposing into the cache.
                         group: sr.len() / sc.w.max(1),
                         count: sr.len(),
+                        sliding: if *ring { 2 } else { 0 },
                         ..Push::default()
                     },
                     invocations: sr.len(),
@@ -421,7 +423,7 @@ impl<'a> Builder<'a> {
                         out_w: so.w,
                         count: rows,
                         dyn_keys: u32::from(*mode == SoftmaxMode::Prefix),
-                        sliding: u32::from(*sliding),
+                        sliding: *sliding,
                         // Only the causal shader reads it, and only when non-zero.
                         kh: *window,
                         kw,

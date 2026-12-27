@@ -10,7 +10,12 @@ impl Reference {
     fn attended(&self, p: &Push, stride: u32) -> (u32, u32) {
         if p.dyn_keys != 0 {
             let first = if p.sliding != 0 { self.window_start } else { 0 };
-            (first, self.prefix.min(stride.saturating_sub(1)))
+            let last = if p.sliding == 2 {
+                self.prefix
+            } else {
+                self.prefix.min(stride.saturating_sub(1))
+            };
+            (first, last)
         } else {
             (0, stride.saturating_sub(1))
         }
@@ -24,7 +29,13 @@ impl Reference {
         }
         let pos = self.prefix + q;
         let first = if p.sliding != 0 && p.dil_w != 0 { (pos + 1).saturating_sub(p.dil_w) } else { 0 };
-        (first, pos.min(stride.saturating_sub(1)))
+        let last = if p.sliding == 2 { pos } else { pos.min(stride.saturating_sub(1)) };
+        (first, last)
+    }
+
+    /// Physical slot in a cache or score-map row for logical key `key`.
+    fn attn_slot(p: &Push, key: u32, stride: u32) -> u32 {
+        if p.sliding == 2 { key % stride } else { key }
     }
 
     /// The KV head a query head reads from. Mirrors `kv_head_of` in `shaders/common.glsl`.
@@ -123,20 +134,25 @@ impl Reference {
             for index in 0..p.count {
                 let channel = index / positions;
                 let position = index % positions;
-                if self.prefix + position >= p.in_h {
+                let mut target = self.prefix + position;
+                if p.sliding == 2 {
+                    target %= p.in_h;
+                } else if target >= p.in_h {
                     continue;
                 }
                 let value = self.load(p.in0, index)?;
-                self.store(p.out, (self.prefix + position) * p.in_c + channel, value)?;
+                self.store(p.out, target * p.in_c + channel, value)?;
             }
             return Ok(());
         }
-        // Past the end writes nothing, matching the shader. The caller stops before this; a
-        // silent drop is a better failure than a store outside the cache.
-        if self.prefix >= p.in_h {
+        let target = if p.sliding == 2 {
+            self.prefix % p.in_h
+        } else if self.prefix >= p.in_h {
             return Ok(());
-        }
-        let base = self.prefix * p.in_c;
+        } else {
+            self.prefix
+        };
+        let base = target * p.in_c;
         for index in 0..p.count {
             let value = self.load(p.in0, index)?;
             self.store(p.out, base + index, value)?;
@@ -188,13 +204,14 @@ impl Reference {
                 let query_base = head * head_dim * queries + q;
                 let (first, last) = self.attended_q(p, p.out_w, q);
                 for key in first..=last {
-                    let key_base = key * stride + kv_base;
+                    let slot = Self::attn_slot(p, key, p.out_w);
+                    let key_base = slot * stride + kv_base;
                     let mut total = 0.0;
                     for d in 0..head_dim {
                         total += self.load(p.in0, query_base + d * queries)?
                             * self.load(p.in1, key_base + d)?;
                     }
-                    self.store(p.out, nchw(p, head, q, key), total * scale)?;
+                    self.store(p.out, nchw(p, head, q, slot), total * scale)?;
                 }
             }
         }
@@ -221,8 +238,9 @@ impl Reference {
                 let (first, last) = self.attended_q(p, stride, q);
                 let mut total = 0.0;
                 for key in first..=last {
-                    total += self.load(p.in0, row + key)?
-                        * self.load(p.in1, value + key * vstride)?;
+                    let slot = Self::attn_slot(p, key, stride);
+                    total += self.load(p.in0, row + slot)?
+                        * self.load(p.in1, value + slot * vstride)?;
                 }
                 self.store(p.out, channel * queries + q, self.fused_quant(p, total)?)?;
             }

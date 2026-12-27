@@ -161,6 +161,7 @@ impl Gemma4Handle {
             ));
         }
         self.position += 1;
+        self.high_water = self.high_water.max(self.position);
         if !want_logits {
             return Ok(None);
         }
@@ -213,6 +214,7 @@ impl Gemma4Handle {
         })?;
         let out = at.infer_raw_many(&[hidden, per_layer, &local, &global])?;
         self.position += 1;
+        self.high_water = self.high_water.max(self.position);
         if out.len() != 1 {
             return Err(format!("a step returned {} tensors, not 1 hidden state", out.len()));
         }
@@ -251,6 +253,9 @@ impl Gemma4Handle {
                 return Err(format!("a head split of {} values, not {}", split.len(), crate::nets::gemma4_head::CLASSES_PER_CHUNK));
             }
             for &value in split {
+                if !value.is_finite() {
+                    return Err(self.mark_non_finite(format!("non-finite raw head logit ({value})")));
+                }
                 logits.push(gemma4::LOGIT_CAP * (value / gemma4::LOGIT_CAP).tanh());
             }
         }
@@ -339,7 +344,10 @@ impl Gemma4Handle {
     /// host tied-head fallbacks if `HeadOut::TopK` fails or yields no valid candidates.
     fn head_top_k(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {
         match self.head_top_k_device(state, k) {
-            Ok(pairs) if !pairs.is_empty() => return Ok(pairs),
+            Ok(pairs) if !pairs.is_empty() && !is_degenerate_top_k(&pairs) => return Ok(pairs),
+            Ok(pairs) if !pairs.is_empty() => {
+                log("gemma4 device top-k returned degenerate constant logits; falling back to logits head")
+            }
             Ok(_) => {
                 log("gemma4 device top-k returned no valid candidates; falling back to logits head")
             }
@@ -348,21 +356,21 @@ impl Gemma4Handle {
         match self.head_logits(state) {
             Ok(logits) => {
                 let pairs = top_k_pairs(&logits, k);
-                if !pairs.is_empty() {
+                if !pairs.is_empty() && !is_degenerate_top_k(&pairs) {
                     return Ok(pairs);
                 }
-                log("gemma4 logits head returned no finite logits");
+                log("gemma4 logits head returned no valid non-degenerate logits");
             }
             Err(e) => log(&format!("gemma4 logits head failed ({e})")),
         }
         if self.head.is_some() && gemma4::embed::carries_head_table(self.embed.len()) {
             let logits = self.tied_head_logits(state)?;
             let pairs = top_k_pairs(&logits, k);
-            if !pairs.is_empty() {
+            if !pairs.is_empty() && !is_degenerate_top_k(&pairs) {
                 return Ok(pairs);
             }
         }
-        Err(self.mark_non_finite("top-k produced no valid candidates".into()))
+        Err(self.mark_non_finite("top-k produced no valid non-degenerate candidates".into()))
     }
 
     fn head_top_k_device(&mut self, state: &[f32], k: usize) -> Result<Vec<f32>, String> {
@@ -412,7 +420,7 @@ impl Gemma4Handle {
         // the tens of seconds of prefill it saves.
         let carried = if self.position > 0 {
             let at = self.net.at(gemma4::Mode::DecodeStep.at(self.context))?;
-            Some(at.export_pinned(gemma4::CACHE_TENSORS, self.position)?)
+            Some(at.export_pinned_ring(gemma4::CACHE_TENSORS, self.high_water.max(self.position))?)
         } else {
             None
         };
@@ -423,24 +431,26 @@ impl Gemma4Handle {
             gemma4::Mode::DecodeStep.at(tier),
             gemma4_plan,
         )?;
-        warm_gemma4(&mut rebuilt, tier)?;
+        warm_gemma4(&mut rebuilt, tier, self.max_storage_range)?;
         if let Some(bytes) = &carried {
             let at = rebuilt.at(gemma4::Mode::DecodeStep.at(tier))?;
-            at.import_pinned(gemma4::CACHE_TENSORS, self.position, bytes)?;
+            at.import_pinned_ring(gemma4::CACHE_TENSORS, self.high_water.max(self.position), bytes)?;
         }
         log(&format!(
-            "gemma4 cache grew {} -> {tier} positions ({} MB), so the prompt is re-fed",
+            "gemma4 cache grew {} -> {tier} positions ({} MB), carried {} positions",
             self.context,
-            (u64::from(tier) * u64::from(gemma4::BYTES_PER_POSITION)) / 1_000_000,
-        ));
-        log(&format!(
-            "gemma4 carried {} positions into the new cache",
-            if carried.is_some() { self.position } else { 0 }
+            gemma4::cache_bytes(tier) / 1_000_000,
+            if carried.is_some() { self.position } else { 0 },
         ));
         self.net = rebuilt;
         self.context = tier;
-        // `self.position` is deliberately kept: the cache came with it.
+        // `self.position` and `self.high_water` are kept: the cache came with them.
         Ok(tier)
+    }
+
+    /// Prefill chunk width bounded by this device's `maxStorageBufferRange` at the active tier.
+    fn chunk(&self) -> u32 {
+        gemma4::prefill_chunk_for(self.context, self.max_storage_range)
     }
 
 } // close impl Gemma4Handle: everything below is a free function.

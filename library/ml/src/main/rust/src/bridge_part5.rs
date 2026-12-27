@@ -379,22 +379,19 @@ struct Gemma4Handle {
     local: Vec<f32>,
     /// The same for the full-attention layers, `[MAX_CONTEXT, GLOBAL_HEAD_DIM]`.
     global: Vec<f32>,
-    /// The largest tier this device's memory affords. See `gemma4::tier_for`.
+    /// The largest tier this device's memory and `maxStorageBufferRange` afford.
     ceiling: u32,
+    /// `VkPhysicalDeviceLimits::maxStorageBufferRange` for this device, sizing prefill chunks.
+    max_storage_range: u64,
 
     /// Positions the KV caches are allocated for: one of [`gemma4::CONTEXT_TIERS`].
-    ///
-    /// Chosen per device rather than compiled in, because 18 KB a position means the tier *is*
-    /// the memory: 19 MB at 1,024 and 302 MB at 16,384. A phone with 4 GB should hold a short
-    /// conversation rather than fail to start.
     context: u32,
 
     /// Positions already in the KV cache, which is the next token's position.
-    ///
-    /// Resetting a conversation sets this to zero and nothing else: attention reads only
-    /// `[window_start, prefix]`, so rows past the new prefix are never looked at again and
-    /// overwriting them lazily is free.
     position: u32,
+    /// Highest logical position written to the sliding ring buffers since the last reset/import.
+    /// Used by `seekGemma4` to refuse rewinds that would read evicted sliding-window slots.
+    high_water: u32,
     /// Pushed tokens not yet in the cache: held so the next step runs them and its own token as
     /// one prefill and reads its logits off the last column, with no decode step of its own.
     pending: Vec<u32>,

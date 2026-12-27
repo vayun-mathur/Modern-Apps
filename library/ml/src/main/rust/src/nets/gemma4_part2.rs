@@ -81,17 +81,21 @@ fn layer(
         let v = b.rms_norm(v, ones, EPSILON);
         let k_row = b.reshaped(k, Shape::new(1, 1, KV_HEADS * dim));
         let v_row = b.reshaped(v, Shape::new(1, 1, KV_HEADS * dim));
-        b.cache_write(k_row, cache_k);
-        b.cache_write(v_row, cache_v);
+        if is_full_attention(index) {
+            b.cache_write(k_row, cache_k);
+            b.cache_write(v_row, cache_v);
+        } else {
+            b.cache_write_ring(k_row, cache_k);
+            b.cache_write_ring(v_row, cache_v);
+        }
     }
 
-    // Layers 0-3 of every group of five slide; layer 4 attends the whole prefix. One
-    // `window_start` in `StepParams` serves both because this flag decides, per op, whether to
-    // read it - see `Push::sliding`.
+    // Layers 0-3 of every group of five slide over a ring-buffer cache; layer 4 attends the whole
+    // linear prefix. One `window_start` in `StepParams` serves both via `Push::sliding`.
     let slides = !is_full_attention(index);
-    let scores = b.attn_scores_cached_prescaled(q, cache_k, HEADS, KV_HEADS, slides);
-    let probs = b.softmax_prefix(scores, slides);
-    let mixed = b.attn_apply_cached_grouped(probs, cache_v, HEADS, KV_HEADS, slides);
+    let scores = b.attn_scores_cached_prescaled_ring(q, cache_k, HEADS, KV_HEADS, slides);
+    let probs = b.softmax_prefix_ring(scores, slides);
+    let mixed = b.attn_apply_cached_grouped_ring(probs, cache_v, HEADS, KV_HEADS, slides);
     // Live round-trips the mixture through int8 at the per-layer `MM_SCALE`
     // before the O projection consumes it (S10's `attn_vec_einsum/composite`).
     // Without this the O-tail runs at full precision and diverges from live

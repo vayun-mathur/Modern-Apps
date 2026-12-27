@@ -80,13 +80,13 @@ fn layer_tail(
     let v = b.rms_norm(v, ONE_SLIDING, EPSILON);
     let k_row = b.reshaped(k, Shape::new(1, 1, KV_HEADS * dim));
     let v_row = b.reshaped(v, Shape::new(1, 1, KV_HEADS * dim));
-    b.cache_write(k_row, cache_k);
-    b.cache_write(v_row, cache_v);
+    b.cache_write_ring(k_row, cache_k);
+    b.cache_write_ring(v_row, cache_v);
 
     let slides = !is_full_attention(0);
-    let scores = b.attn_scores_cached_prescaled(q, cache_k, HEADS, KV_HEADS, slides);
-    let probs = b.softmax_prefix(scores, slides);
-    let mixed = b.attn_apply_cached_grouped(probs, cache_v, HEADS, KV_HEADS, slides);
+    let scores = b.attn_scores_cached_prescaled_ring(q, cache_k, HEADS, KV_HEADS, slides);
+    let probs = b.softmax_prefix_ring(scores, slides);
+    let mixed = b.attn_apply_cached_grouped_ring(probs, cache_v, HEADS, KV_HEADS, slides);
     // The live int8 round-trip, as in [`layer`]: the tail bisect compares this
     // run against the round-tripped numpy oracle path.
     let mixed = b.quantize(mixed, MM_SCALE[0]);

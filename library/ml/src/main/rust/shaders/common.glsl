@@ -258,7 +258,12 @@ uint attn_first() {
 }
 
 uint attn_last(uint stride) {
-    return p.dyn_keys != 0u ? min(step_params.prefix, stride - 1u) : stride - 1u;
+    if (p.dyn_keys == 0u) {
+        return stride - 1u;
+    }
+    // `p.sliding == 2u` is a ring-buffer cache of `stride` slots: logical positions walk past
+    // `stride - 1u` and map to physical slots via `attn_slot`.
+    return p.sliding == 2u ? step_params.prefix : min(step_params.prefix, stride - 1u);
 }
 
 // The same range for query `q` of a multi-query op (`p.dil_h` queries at positions `prefix + q`,
@@ -276,7 +281,31 @@ uint attn_last_q(uint stride, uint q) {
     if (p.dil_h == 0u) {
         return attn_last(stride);
     }
-    return min(step_params.prefix + q, stride - 1u);
+    uint pos = step_params.prefix + q;
+    return p.sliding == 2u ? pos : min(pos, stride - 1u);
+}
+
+// Physical cache / score-map slot for logical position `logical_key`.
+// Linear caches (`p.sliding != 2u`) are the identity; ring caches wrap modulo `stride`.
+uint attn_slot(uint logical_key, uint stride) {
+    return p.sliding == 2u ? (logical_key % stride) : logical_key;
+}
+
+// Whether physical slot `slot` belongs to the inclusive logical key range `[first, last]`.
+bool attn_slot_in_range(uint slot, uint first, uint last, uint stride) {
+    if (p.sliding != 2u) {
+        return slot >= first && slot <= last;
+    }
+    if (last < first) {
+        return false;
+    }
+    uint len = last - first + 1u;
+    if (len >= stride) {
+        return true;
+    }
+    uint first_slot = first % stride;
+    uint dist = slot >= first_slot ? (slot - first_slot) : (slot + stride - first_slot);
+    return dist < len;
 }
 
 // The KV head a query head reads from.
