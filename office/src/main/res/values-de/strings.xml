@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
@@ -32,4 +32,13 @@
     <string name="replace_hint">Ersetzen mit...</string>
     <string name="meta_description">Beschreibung</string>
     <string name="document_info">Info</string>
+    <string name="sort_rows">Zeilen anordnen</string>
+    <string name="edit_image">Bild bearbeiten</string>
+    <string name="empty_spreadsheet">Leeres Tabellendokument</string>
+    <string name="display_text">Text anzeigen</string>
+    <string name="sort">Anordnen</string>
+    <string name="insert_comment">Kommentar einfügen</string>
+    <string name="empty_presentation">Leeres Präsentationsdokument</string>
+    <string name="font_size_1">Schriftgröße</string>
+    <string name="slide_number_1">Slide-Nummer (1-<xliff:g id="total" example="10">%1$s</xliff:g>)</string>
 </resources>
