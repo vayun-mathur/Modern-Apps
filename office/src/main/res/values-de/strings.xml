@@ -11,4 +11,25 @@
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
     <string name="share">Teilen</string>
+    <string name="meta_modified">Geändert</string>
+    <string name="meta_subject">Thema</string>
+    <string name="meta_pages">Seiten</string>
+    <string name="meta_created">Erstellt</string>
+    <string name="meta_author">Autor</string>
+    <string name="open_document">Dokument öffnen</string>
+    <string name="meta_title">Titel</string>
+    <string name="search_hint">Suchen</string>
+    <string name="app_name">Office</string>
+    <string name="unsaved_changes">Nicht-gespeicherte Änderungen</string>
+    <string name="meta_words">Wörter</string>
+    <string name="print_doc">Drucken</string>
+    <string name="discard">Verwerfen</string>
+    <string name="meta_keywords">Schlagworte</string>
+    <string name="close_search">Schließen</string>
+    <string name="outline">Gliederung</string>
+    <string name="unsaved_changes_message">Vor dem Verlassen Änderungen speichern?</string>
+    <string name="header">Kopfzeile</string>
+    <string name="replace_hint">Ersetzen mit...</string>
+    <string name="meta_description">Beschreibung</string>
+    <string name="document_info">Info</string>
 </resources>
