@@ -173,4 +173,7 @@
     <string name="clear_date">Usuń datę</string>
     <string name="add_to_favorites">Dodaj do ulubionych</string>
     <string name="remove_from_favorites">Usuń z ulubionuch</string>
+    <string name="name">Nazwa</string>
+    <string name="display">Wyświetlanie</string>
+    <string name="sort_by">Sortuj według</string>
 </resources>
