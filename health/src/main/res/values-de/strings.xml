@@ -289,4 +289,10 @@
     <string name="housing_none">Ich habe keinen festen Wohnort</string>
     <string name="a11y_collapsed">Eingeklappt</string>
     <string name="social_housing">Was ist Ihre aktuelle Wohnssituation?</string>
+    <string name="section_nutrient_breakdown">Nährstoffe-Auswertung</string>
+    <string name="picker_unavailable">Datei-Auswahl-App konnte nicht geöffnet werden.,</string>
+    <string name="a11y_disabled">Deaktiviert</string>
+    <string name="social_alcohol">Wie oft trinken Sie Alkohol?</string>
+    <string name="phr_permission_unavailable">Health-Connect-Berechtigungen konnten nicht geöffnet werden.</string>
+    <string name="search">Suchen</string>
 </resources>
