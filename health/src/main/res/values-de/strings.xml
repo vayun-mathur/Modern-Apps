@@ -303,4 +303,6 @@
     <string name="social_drugs">Wie viel Male im vergangenen Jahr haben Sie eine illegale Droge oder ein verschriebenes Medikament für nicht-medizinische Zwecke verwendet?</string>
     <string name="social_food_worried">In den letzten 12 Monaten haben wir uns Sorgen gemacht, ob unsere Lebensmittel ausgehen, bevor wie Geld erhalten, um neue zu kaufen.</string>
     <string name="food_database_preparing">Bereite <xliff:g id="products_done" example="120,000">%1$s</xliff:g> von <xliff:g id="products_total" example="465,000">%2$s</xliff:g> vor</string>
+    <string name="social_food_ran_out">In den letzten 12 Monaten haben die gekauften Lebensmittel nicht gereicht und wir hatten kein Geld, um mehr zu kaufen.</string>
+    <string name="social_transport">Hat das Fehlen von Transportmöglichkeiten Sie daran gehindert, zu Arztterminen bzw. zur Arbeit zu gelangen oder Dinge des täglichen Lebensbedarfs zu besorgen?</string>
 </resources>
