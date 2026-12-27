@@ -1,0 +1,5 @@
+• transcribe recordings directly via EXTRA_AUDIO_SOURCE
+• fix remaining E2E test failures
+• fix speech transcription with system recognition service (#1033)
+• center round red record/stop button (#1032)
+• expand E2E coverage across all user actions and states

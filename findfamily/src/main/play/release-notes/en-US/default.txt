@@ -1,0 +1,3 @@
+• add Wi-Fi anchor indoor drift suppression on Android and iOS
+• fix Android 16 E2E harness cache, IME/sheet scroll, and location age
+• redesign location background service from the ground up (#991)

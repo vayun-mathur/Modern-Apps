@@ -1,0 +1,2 @@
+• target body field index, use top-bar Back, and clear a11y cache in E2E
+• require confirmation dialog before deleting notes (#1027)

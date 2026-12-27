@@ -1,0 +1,2 @@
+• fix MultiSelectDropdown back-dismiss bug and E2E failures
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,2 @@
+• fix Sandbox FAB semantics and Android 16 E2E suite
+• add comprehensive E2E coverage across all user actions and states

@@ -1,0 +1,3 @@
+• add habit completion heatmap to Habits view and detail screen
+• render single-group headers, fix drawer long-press and close, and fix E2E suite
+• expand E2E coverage across all user actions and states

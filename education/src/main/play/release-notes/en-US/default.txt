@@ -1,0 +1,2 @@
+• fix Android 16 accessibility queries, cache clearing, and transition waits in E2E
+• expand E2E coverage across all user actions and states

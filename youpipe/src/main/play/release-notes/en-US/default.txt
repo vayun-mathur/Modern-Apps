@@ -1,0 +1,7 @@
+• fix E2E button-enabled checks and scroll flakiness
+• fix failing E2E tests and expand user-action and state coverage
+• pass EnvUnowned by value in YouPipeNative JNI exports
+• wire v5 AI titles and cached labels across all phone and TV surfaces
+• upgrade clickbait title rewriter to v5 pretrained T5 model
+• upgrade on-device SponsorBlock AI to v5 neural sequence tagger
+• fix caption loading and long-session playback expiry (PipePipe parity)

@@ -1,0 +1,2 @@
+• fix E2E appops crash, clear Android 16 a11y cache, and format androidTest
+• expand E2E coverage across all user actions and states

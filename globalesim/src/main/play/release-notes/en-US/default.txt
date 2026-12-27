@@ -1,0 +1,4 @@
+• fix card sheet back dismissal and E2E test failures
+• update store metadata summary prices to USD
+• add Connection & APN setup helper on Purchase screen
+• require $10 minimum on first top-up ($5 for refills)

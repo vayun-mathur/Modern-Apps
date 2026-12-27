@@ -1,0 +1,2 @@
+• fix portrait hotbar/inventory clipping and E2E suite
+• expand E2E coverage across all user actions and states

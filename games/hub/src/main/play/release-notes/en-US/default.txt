@@ -1,0 +1,2 @@
+• fix profile save race, level table spacing, and E2E failures
+• add comprehensive E2E coverage across all user actions and states

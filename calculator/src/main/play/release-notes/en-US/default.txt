@@ -1,0 +1,2 @@
+• fix E2E appops crash, dropdown scrolling, graph tap, widget binding, and a11y cache
+• add collapsible Simple Mode as default view (#974)

@@ -1,0 +1,2 @@
+• make instrument persistence non-cancellable and await fresh relaunch
+• expand E2E coverage across all user actions and states

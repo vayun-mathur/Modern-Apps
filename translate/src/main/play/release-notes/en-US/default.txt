@@ -1,0 +1,2 @@
+• reset picker scroll on search change and fix E2E suite
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,4 @@
+• fix Android 16 E2E cache staleness and camera-revoke crash
+• expand E2E coverage across all user actions and states
+• scroll Haptic feedback row into view in MeasureContentsCoverageTest
+• fix inverted level bubble axes and orientation signs

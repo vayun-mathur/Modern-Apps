@@ -1,0 +1,3 @@
+• fix Android 16 E2E harness cache, semantics, and Learn move
+• add comprehensive E2E coverage across all user actions and states
+• remove puzzle retry button and allow direct move retry

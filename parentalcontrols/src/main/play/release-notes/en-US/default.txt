@@ -1,0 +1,2 @@
+• prevent exiting PIN routes from clobbering navigation
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,4 @@
+• recover cleanly from Vulkan ERROR_DEVICE_LOST and chunk submits
+• avoid ForegroundServiceStartNotAllowedException in InferenceService
+• fix Gemma 4 <unused> output from >128 MiB Vulkan arena
+• fix empty reply on NaN logits, prefix barrier, and leading stop (#978)

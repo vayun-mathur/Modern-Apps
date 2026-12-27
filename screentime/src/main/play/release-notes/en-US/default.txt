@@ -1,0 +1,2 @@
+• fix pager StaleObjectException and scrolled-back dashboard check
+• expand E2E coverage across all user actions and states

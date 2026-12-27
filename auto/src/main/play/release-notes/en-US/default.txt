@@ -1,0 +1,5 @@
+• fix WifiDirectConnector empty deviceAddress crash and E2E suite
+• expand E2E coverage across all user actions and states
+• add MAOS car-host bridge fallback, media control, and AA root hints
+• universal Android Auto host and 18.3 pixel-level visual parity
+• implement Coolwalk / Cielo Android Auto 18.3 launcher parity

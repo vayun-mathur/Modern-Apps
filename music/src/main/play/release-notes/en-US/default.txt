@@ -1,0 +1,2 @@
+• fix playlist-delete crash, Media3 session commands, and E2E tests
+• expand E2E coverage across all user actions and states

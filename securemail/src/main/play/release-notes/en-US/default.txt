@@ -1,0 +1,2 @@
+• fix stale nav state, composer snackbar host, sheet back, and E2E
+• expand E2E coverage across all user actions and states

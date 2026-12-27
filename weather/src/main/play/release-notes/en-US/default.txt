@@ -1,0 +1,2 @@
+• prevent delete sheet on reorder drag and fix E2E cache/scroll checks
+• expand E2E coverage across all user actions and states

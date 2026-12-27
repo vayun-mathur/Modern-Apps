@@ -1,0 +1,2 @@
+• fix stale ResultEffect callbacks, preserve form state across tabs, wire fare chip click, and fix E2E suite
+• expand E2E coverage across all user actions and states

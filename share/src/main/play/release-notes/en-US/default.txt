@@ -1,0 +1,2 @@
+• host snackbar E2E test inside MainNavigation and clear a11y cache
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,3 @@
+• add loyalty cards, BCBP boarding-pass scanner, live flight info, and QoL upgrades
+• poll disappearing detail actions and clear a11y cache in E2E
+• expand E2E coverage across all user actions and states

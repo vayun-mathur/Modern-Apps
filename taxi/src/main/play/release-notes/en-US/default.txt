@@ -1,0 +1,2 @@
+• clear accessibility cache in E2E polling helpers
+• expand E2E coverage across all user actions and states

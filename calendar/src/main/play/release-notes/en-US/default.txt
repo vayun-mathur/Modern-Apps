@@ -1,0 +1,4 @@
+• preserve dateViewing in Agenda/Month, clear deleted calendar prefs, and fix E2E suite
+• expand E2E coverage across all user actions and states
+• remove "The only" claim from store listing metadata
+• span multi-day events continuously across days (#1009)

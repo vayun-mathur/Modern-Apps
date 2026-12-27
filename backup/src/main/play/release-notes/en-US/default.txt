@@ -1,0 +1,2 @@
+• read ViewModel state inside NavEntry composables and fix E2E suite
+• expand E2E coverage across all user actions and states

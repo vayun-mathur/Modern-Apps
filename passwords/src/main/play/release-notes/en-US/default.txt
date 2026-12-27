@@ -1,0 +1,3 @@
+• fix passkey-link snackbar, vault-password UI refresh, and E2E checks
+• expand E2E coverage across all user actions and states
+• reset KDBX sync baseline when creating a new file (#1003)

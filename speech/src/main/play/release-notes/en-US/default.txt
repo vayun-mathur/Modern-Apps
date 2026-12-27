@@ -1,0 +1,2 @@
+• fix TTS service main-thread teardown block and E2E settings quotes
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,4 @@
+• add boolean curated feeds with field query operators
+• isolate Room cache and fix E2E story, chip, and reader flows
+• remove on-device sitemap and RSS crawl fallback
+• maximize article text extraction coverage and accuracy

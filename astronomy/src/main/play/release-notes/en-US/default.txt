@@ -1,0 +1,2 @@
+• fix E2E appops crash, IME/viewport scrolling, DatePicker tap, and VM test teardown
+• expand E2E coverage across all user actions and states

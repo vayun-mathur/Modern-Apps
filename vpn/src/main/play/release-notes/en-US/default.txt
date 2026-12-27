@@ -1,0 +1,2 @@
+• fix bypass-switch and geo-country selectors in E2E tests
+• fix top bar alignment and remove excessive top spacing

@@ -1,0 +1,2 @@
+• fix multi-select modifier recomposition and E2E test suite
+• expand E2E coverage across all user actions and states

@@ -1,0 +1,2 @@
+• fix Material3 button enabled checks and Back key selection in E2E
+• add comprehensive E2E coverage across all user actions and states

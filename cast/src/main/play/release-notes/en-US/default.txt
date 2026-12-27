@@ -1,0 +1,2 @@
+• check clickable ancestor enabled state and fix loopback pairing gate
+• expand E2E coverage across all user actions and states

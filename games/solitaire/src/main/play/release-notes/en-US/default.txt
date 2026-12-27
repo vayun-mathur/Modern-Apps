@@ -1,0 +1,2 @@
+• fix Android 16 E2E harness cache, selection, and Skip race
+• add comprehensive E2E coverage across all user actions and states

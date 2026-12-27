@@ -1,0 +1,6 @@
+• fix address pill a11y, WebView nav clobber, and E2E test failures
+• fix failing E2E tests and expand browser action and state coverage
+• fix TrichromeWebView native SIGSEGV on navigation and FaviconStore temp race
+• add Web Share, Wake Lock, File System Access, Contact Picker, Notifications, Badging, and BarcodeDetector APIs
+• add WebSerial, WebHID, Web Bluetooth, Web NFC, and Web MIDI support
+• add WebUSB (navigator.usb) support backed by Android UsbManager

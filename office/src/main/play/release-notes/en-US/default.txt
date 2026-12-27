@@ -1,0 +1,2 @@
+• reflect dark-mode toggle in View menu and fix E2E a11y checks
+• expand E2E coverage across all user actions and states

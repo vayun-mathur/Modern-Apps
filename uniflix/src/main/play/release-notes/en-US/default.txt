@@ -1,0 +1,2 @@
+• fix E2E cache clearing, button-enabled checks, and IME/scroll handling
+• expand E2E coverage across all user actions and states

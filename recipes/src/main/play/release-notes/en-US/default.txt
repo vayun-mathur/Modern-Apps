@@ -1,0 +1,1 @@
+• add offline Recipes app with Cooklang/JSON-LD/Paprika import and Health Connect meal logging

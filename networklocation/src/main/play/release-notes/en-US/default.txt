@@ -1,0 +1,2 @@
+• fix merged-semantics card text inspection in E2E harness
+• expand E2E coverage across all user actions and states

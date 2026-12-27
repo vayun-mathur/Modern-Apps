@@ -1,0 +1,2 @@
+• fix cold-start labels, sheet Back, drawer scroll, and E2E tests
+• expand E2E coverage across all user actions and states

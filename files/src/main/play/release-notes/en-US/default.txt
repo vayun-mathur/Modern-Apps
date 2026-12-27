@@ -1,0 +1,2 @@
+• scroll breadcrumbs with LazyRow and fix Android 16 E2E suite
+• expand E2E coverage across all user actions and states

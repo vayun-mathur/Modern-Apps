@@ -1,0 +1,3 @@
+• add Simple and Advanced photo and video editing modes
+• fix editor nav-bar overlap, album tile tap area, and E2E failures
+• drag-to-merge/reorder face groups and remove hide/delete faces (#950)
