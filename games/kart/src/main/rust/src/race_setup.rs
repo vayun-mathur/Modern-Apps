@@ -1,18 +1,36 @@
 //! Seat spawning, arena AI target selection, moving-hazard checks, and ranking for [`Race`].
 
-use crate::build_parts::{GameMode, KartBuild};
-use crate::items::{AiDriver, HeldItem, ItemSlot};
+use crate::build_parts::{GameMode, ItemRule, KartBuild, RaceConfig};
+use crate::items::{AiDriver, HeldItem, ItemBox, ItemSlot};
+use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::physics::{DriveInput, KartBody};
-use crate::race::{progress_key, Race, Seat};
+use crate::race::{Race, Seat, RACE_LAPS};
 use crate::track::Track;
 
 impl Race {
+    pub(crate) fn spawn_item_boxes(track: &Track, config: RaceConfig) -> Vec<ItemBox> {
+        let mut boxes = Vec::new();
+        if config.item_rule == ItemRule::NoItems || config.mode == GameMode::TimeTrials {
+            return boxes;
+        }
+        let lane_span =
+            if track.is_arena { 12.0 } else { (track.half_width * 0.48).clamp(3.2, 4.6) };
+        for (row_idx, &row_s) in track.box_rows.iter().enumerate() {
+            for (col_idx, lane) in [-lane_span, 0.0, lane_span].into_iter().enumerate() {
+                let is_double = col_idx == 1 && row_idx % 2 == 0;
+                boxes.push(ItemBox { track_s: row_s, lane, is_double, respawn_left: 0.0 });
+            }
+        }
+        boxes
+    }
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn spawn_seat(
         id: String,
         grid_idx: usize,
         grid_size: usize,
         track: &Track,
         build: KartBuild,
+        yuu: Option<YuuDriverTraits>,
         ai: Option<AiDriver>,
         mode: GameMode,
     ) -> Seat {
@@ -48,6 +66,7 @@ impl Race {
             secondary: ItemSlot::default(),
             balloons: 3,
             battle_score: 0,
+            yuu,
             ai,
         }
     }
@@ -111,5 +130,39 @@ impl Race {
             });
         }
         order
+    }
+
+    pub(crate) fn check_split_finish(&mut self) {
+        if self.config.mode.is_battle() || self.human_count <= 1 {
+            return;
+        }
+        let humans_done =
+            self.seats.iter().filter(|s| s.ai.is_none()).all(|s| s.kart.lap >= RACE_LAPS);
+        let grace_done =
+            self.first_human_finish_tick.is_some_and(|t| self.ticks.saturating_sub(t) >= 600);
+        if humans_done || grace_done {
+            self.finished = true;
+        }
+    }
+}
+
+pub(crate) fn lap_fraction(track_len: f32, k: &KartBody) -> f32 {
+    let frac = k.track_s / track_len;
+    if !k.passed_half && frac >= 0.5 {
+        frac - 1.0
+    } else {
+        frac
+    }
+}
+
+pub(crate) fn progress_key(track_len: f32, k: &KartBody) -> f32 {
+    k.lap as f32 + lap_fraction(track_len, k)
+}
+
+pub(crate) fn grid_lane(i: usize, _grid: usize) -> f32 {
+    if i % 2 == 0 {
+        -3.0
+    } else {
+        3.0
     }
 }

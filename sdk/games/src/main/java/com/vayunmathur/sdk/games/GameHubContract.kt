@@ -11,7 +11,6 @@ import androidx.core.net.toUri
  * Legacy authority (also served by hub): com.vayunmathur.games.provider
  */
 object GameHubContract {
-
     const val AUTHORITY = "com.vayunmathur.games.hub.provider"
     const val LEGACY_AUTHORITY = "com.vayunmathur.games.provider"
     const val HUB_PACKAGE = "com.vayunmathur.games.hub"
@@ -76,7 +75,17 @@ object GameHubContract {
         const val LAST_UPDATED = "last_updated"
     }
 
+    /** Read-only Yuu avatar profile exposed by Games Hub to first-party games. */
+    object Yuu {
+        const val ID = "id"
+        const val NAME = "name"
+        const val CONFIG_JSON = "config_json"
+        const val IS_PROFILE = "is_profile"
+        const val UPDATED_AT = "updated_at"
+    }
+
     // Legacy columns (from old SDK)
+
     /** Legacy column names kept for the older Games Hub provider schema. */
     object Legacy {
         const val ACHIEVEMENT_ID = "achievement_id"
@@ -92,31 +101,92 @@ object GameHubContract {
     fun buildGamesUri(): Uri = BASE_URI.buildUpon().appendPath("games").build()
 
     fun buildGameUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("games").appendPath(gameId).build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("games")
+            .appendPath(gameId)
+            .build()
 
     fun buildAchievementDefsUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("achievements").appendPath(gameId).appendPath("defs").build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("achievements")
+            .appendPath(gameId)
+            .appendPath("defs")
+            .build()
 
     fun buildAchievementProgressUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("achievements").appendPath(gameId).appendPath("progress").build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("achievements")
+            .appendPath(gameId)
+            .appendPath("progress")
+            .build()
 
-    fun buildAchievementProgressItemUri(gameId: String, achievementId: String): Uri =
-        BASE_URI.buildUpon().appendPath("achievements").appendPath(gameId)
-            .appendPath("progress").appendPath(achievementId).build()
+    fun buildAchievementProgressItemUri(
+        gameId: String,
+        achievementId: String,
+    ): Uri =
+        BASE_URI
+            .buildUpon()
+            .appendPath("achievements")
+            .appendPath(gameId)
+            .appendPath("progress")
+            .appendPath(achievementId)
+            .build()
 
     fun buildSessionsUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("sessions").appendPath(gameId).build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("sessions")
+            .appendPath(gameId)
+            .build()
 
-    fun buildSessionItemUri(gameId: String, sessionId: String): Uri =
-        BASE_URI.buildUpon().appendPath("sessions").appendPath(gameId).appendPath(sessionId).build()
+    fun buildSessionItemUri(
+        gameId: String,
+        sessionId: String,
+    ): Uri =
+        BASE_URI
+            .buildUpon()
+            .appendPath("sessions")
+            .appendPath(gameId)
+            .appendPath(sessionId)
+            .build()
 
     fun buildStreakUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("streaks").appendPath(gameId).build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("streaks")
+            .appendPath(gameId)
+            .build()
+
+    /** Read-only URI returning the player's active Yuu avatar (0 or 1 row). */
+    fun buildActiveYuuUri(): Uri =
+        BASE_URI
+            .buildUpon()
+            .appendPath("yuu")
+            .appendPath("active")
+            .build()
+
+    /** Read-only URI returning all Yuu avatars stored in Games Hub (profile first). */
+    fun buildYuusUri(): Uri = BASE_URI.buildUpon().appendPath("yuu").build()
 
     // Legacy URI helpers
     fun buildLegacyAchievementsUri(gameId: String): Uri =
-        BASE_URI.buildUpon().appendPath("achievements").appendPath(gameId).build()
+        BASE_URI
+            .buildUpon()
+            .appendPath("achievements")
+            .appendPath(gameId)
+            .build()
 
-    fun buildLegacyAchievementItemUri(gameId: String, achievementId: String): Uri =
-        BASE_URI.buildUpon().appendPath("achievements").appendPath(gameId).appendPath(achievementId).build()
+    fun buildLegacyAchievementItemUri(
+        gameId: String,
+        achievementId: String,
+    ): Uri =
+        BASE_URI
+            .buildUpon()
+            .appendPath("achievements")
+            .appendPath(gameId)
+            .appendPath(achievementId)
+            .build()
 }

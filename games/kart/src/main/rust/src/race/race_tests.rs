@@ -211,3 +211,65 @@ fn reaching_race_laps_sets_finished() {
     assert!(race.finished);
     assert!(race.winner().is_some());
 }
+
+#[test]
+fn four_player_split_screen_inputs_cameras_and_yuu_drivers_stay_independent() {
+    use crate::build_parts::{KartBuild, RaceConfig, YUU_DRIVER_ID};
+    use crate::mesh_yuu_driver::YuuDriverTraits;
+
+    let humans: Vec<String> = (1..=4).map(|n| format!("p{n}")).collect();
+    let yuus = [
+        Some(YuuDriverTraits { hair_style: 2, hat_style: 1, ..Default::default() }),
+        Some(YuuDriverTraits { hair_style: 6, glasses_style: 5, ..Default::default() }),
+        None,
+        Some(YuuDriverTraits { hair_style: 10, beard_style: 4, ..Default::default() }),
+    ];
+    let config = RaceConfig {
+        player_build: KartBuild { driver_id: YUU_DRIVER_ID, ..Default::default() },
+        ..Default::default()
+    };
+    let mut race = Race::new_with_config_and_yuus(&humans, config, Default::default(), &yuus);
+    assert_eq!(race.human_count, 4);
+    assert_eq!(race.seat_count(), MAX_SEATS);
+    assert!(race.seats[0].yuu.is_some());
+    assert!(race.seats[1].yuu.is_some());
+    assert!(race.seats[2].yuu.is_none());
+    assert!(race.seats[3].yuu.is_some());
+
+    // Drive P1 full throttle straight, P2 throttle + steering + look-back, P3 coasting, P4 drift.
+    race.set_input(0, DriveInput { throttle: 1.0, ..Default::default() });
+    race.set_input(
+        1,
+        DriveInput { throttle: 1.0, steering: 0.7, look_back: true, ..Default::default() },
+    );
+    race.set_input(2, DriveInput::default());
+    race.set_input(
+        3,
+        DriveInput { throttle: 0.9, steering: -0.8, drift: true, ..Default::default() },
+    );
+    for _ in 0..90 {
+        race.tick(1.0 / 60.0);
+    }
+
+    assert!(race.seats[0].kart.speed > race.seats[2].kart.speed + 5.0);
+    assert!(race.seats[1].kart.speed > race.seats[2].kart.speed + 5.0);
+    assert!(race.seats[3].kart.speed > race.seats[2].kart.speed + 5.0);
+
+    // Every human seat produces a distinct finite chase camera; P2's look_back faces backward.
+    let c0 = race.camera_for(0);
+    let c1 = race.camera_for(1);
+    let c2 = race.camera_for(2);
+    let c3 = race.camera_for(3);
+    assert_ne!(c0.0, c1.0);
+    assert_ne!(c0.0, c2.0);
+    assert_ne!(c0.0, c3.0);
+
+    // Dynamic frame assembly with 3 custom Yuu drivers stays well inside vertex cap.
+    let dynamic = crate::engine_io::build_dynamic_frame(&race);
+    assert!(!dynamic.is_empty());
+    assert!(dynamic.len() < 32_768, "4P + Yuu dynamic verts: {}", dynamic.len());
+
+    let telem = race.telemetry();
+    assert_eq!(telem.iter().filter(|t| t.human).count(), 4);
+    assert!(telem.iter().find(|t| t.player == "p2").expect("p2").look_back);
+}

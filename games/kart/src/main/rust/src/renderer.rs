@@ -7,6 +7,7 @@
 
 use crate::gles::renderer::GlesRenderer;
 use crate::mesh::KartVertex;
+use crate::split_screen::ViewportPass;
 use crate::vulkan::renderer::KartRenderer;
 #[cfg(test)]
 mod renderer_tests;
@@ -78,6 +79,23 @@ impl Renderer {
                 r.draw(view_proj, cam_pos, sky_color, track_count, dynamic)
             },
             Self::Gles(r) => unsafe { r.draw(view_proj, cam_pos, sky_color, track_count, dynamic) },
+        }
+    }
+
+    /// Draw 1–4 split-screen viewports into the swapchain/EGL surface.
+    ///
+    /// # Safety
+    /// Must be called on the render thread with the backend's context current.
+    pub unsafe fn draw_views(
+        &mut self,
+        passes: &[ViewportPass],
+        sky_color: [f32; 3],
+        track_count: usize,
+        dynamic: &[KartVertex],
+    ) -> Result<(), String> {
+        match self {
+            Self::Vulkan(r) => unsafe { r.draw_views(passes, sky_color, track_count, dynamic) },
+            Self::Gles(r) => unsafe { r.draw_views(passes, sky_color, track_count, dynamic) },
         }
     }
 

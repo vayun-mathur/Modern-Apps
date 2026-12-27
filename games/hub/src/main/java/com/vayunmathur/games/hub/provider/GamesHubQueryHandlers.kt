@@ -1,9 +1,13 @@
 package com.vayunmathur.games.hub.provider
 
 import android.database.Cursor
+import android.database.MatrixCursor
 import android.net.Uri
 import com.vayunmathur.games.hub.data.GamesHubRepository
+import com.vayunmathur.games.hub.data.YuuUiModel
+import com.vayunmathur.games.hub.data.entities.encode
 import com.vayunmathur.games.hub.intents.GamesHubIpcContract
+import com.vayunmathur.sdk.games.GameHubContract
 import kotlinx.coroutines.flow.first
 
 internal suspend fun GamesHubProvider.queryGame(
@@ -29,8 +33,11 @@ internal suspend fun GamesHubProvider.queryLegacyAchievements(
 ): Cursor? {
     val gameId = GamesHubIpcContract.optionalValidId(uri.pathSegments.getOrNull(1)) ?: return null
     val allDefs = repo.achievements.achievementDefsByGameFlow(gameId).first()
-    val progressMap = repo.achievements.progressByGameFlow(gameId).first()
-        .associateBy { it.achievementId }
+    val progressMap =
+        repo.achievements
+            .progressByGameFlow(gameId)
+            .first()
+            .associateBy { it.achievementId }
     return cursorFromLegacyAchievements(allDefs, progressMap)
 }
 
@@ -70,4 +77,47 @@ internal suspend fun GamesHubProvider.queryStreak(
 ): Cursor? {
     val gameId = GamesHubIpcContract.optionalValidId(uri.pathSegments.getOrNull(1)) ?: return null
     return cursorFromStreaks(listOfNotNull(repo.streaks.getStreak(gameId)))
+}
+
+internal suspend fun GamesHubProvider.queryActiveYuu(repo: GamesHubRepository): Cursor {
+    val active =
+        repo.yuus.getProfileYuu() ?: repo.yuus
+            .yuusFlow()
+            .first()
+            .firstOrNull()
+    return cursorFromYuus(listOfNotNull(active))
+}
+
+internal suspend fun GamesHubProvider.queryAllYuus(repo: GamesHubRepository): Cursor {
+    val all =
+        repo.yuus
+            .yuusFlow()
+            .first()
+            .sortedByDescending { it.isProfile }
+    return cursorFromYuus(all)
+}
+
+internal fun cursorFromYuus(yuus: List<YuuUiModel>): MatrixCursor {
+    val c =
+        MatrixCursor(
+            arrayOf(
+                GameHubContract.Yuu.ID,
+                GameHubContract.Yuu.NAME,
+                GameHubContract.Yuu.CONFIG_JSON,
+                GameHubContract.Yuu.IS_PROFILE,
+                GameHubContract.Yuu.UPDATED_AT,
+            ),
+        )
+    for (y in yuus) {
+        c.addRow(
+            arrayOf<Any?>(
+                y.id,
+                y.name,
+                y.config.sanitized().encode(),
+                if (y.isProfile) 1 else 0,
+                y.updatedAt,
+            ),
+        )
+    }
+    return c
 }

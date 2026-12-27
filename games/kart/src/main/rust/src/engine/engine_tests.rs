@@ -9,7 +9,9 @@ fn state_with_pending(n: usize) -> EngineState {
     EngineState {
         race: None,
         next_config: crate::build_parts::RaceConfig::default(),
+        next_yuu_configs: [None; MAX_SPLIT_PLAYERS],
         next_ghost: crate::ghost::GhostTrack::default(),
+        paused: false,
         renderer: None,
         track_count: 0,
         pending: (0..n).map(|_| DriveInput::default()).collect(),

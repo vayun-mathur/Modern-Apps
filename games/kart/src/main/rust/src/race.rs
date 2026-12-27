@@ -1,17 +1,19 @@
 //! Full MK8D race & battle simulation: 8-racer grid, 4 game modes, double item
 //! slots, coins, moving hazards, ghost recording/playback, rear-view camera, and SFX events.
 
-use crate::build_parts::{GameMode, ItemRule, KartBuild, RaceConfig};
+use crate::build_parts::{GameMode, KartBuild, RaceConfig, YUU_DRIVER_ID};
 use crate::ghost::GhostTrack;
 use crate::items::{
     deal_item_with_rule, tick_bananas_full, tick_bombs, tick_shells_full, AiDriver, Banana,
     BlastBomb, BlastRing, ItemBox, ItemSlot, Shell, BOX_RADIUS, BOX_RESPAWN,
 };
 use crate::items_ai::ai_should_fire;
+use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::physics::{
     resolve_kart_collisions, tick_slipstream, DriveAssists, DriveInput, KartBody, RocketStart,
     SpeedClass,
 };
+use crate::split_screen::MAX_SPLIT_PLAYERS;
 use crate::track::{self, Track};
 
 /// Laps per standard race.
@@ -81,6 +83,8 @@ pub struct Seat {
     pub balloons: u8,
     /// Score in Balloon Battle (hits) or Coin Runners (coins).
     pub battle_score: i32,
+    /// Optional custom 3D Yuu avatar traits behind the wheel.
+    pub yuu: Option<YuuDriverTraits>,
     /// AI brain, present for AI seats only.
     pub ai: Option<AiDriver>,
 }
@@ -114,7 +118,11 @@ pub struct Race {
     pub ticks: u64,
     /// True once race or timed battle finishes.
     pub finished: bool,
-    /// Seat index the chase camera follows.
+    /// Number of simultaneous split-screen human players (`1..=4`).
+    pub human_count: usize,
+    /// Tick when the first human crossed the finish line in split-screen mode.
+    pub first_human_finish_tick: Option<u64>,
+    /// Seat index the primary chase camera follows.
     pub cam_seat: usize,
 }
 
@@ -139,6 +147,21 @@ impl Race {
         config: RaceConfig,
         playback_ghost: GhostTrack,
     ) -> Self {
+        Self::new_with_config_and_yuus(
+            human_ids,
+            config,
+            playback_ghost,
+            &[None; MAX_SPLIT_PLAYERS],
+        )
+    }
+
+    /// New race or battle with full [`RaceConfig`], optional ghost, and per-seat Yuu avatars (`P1..P4`).
+    pub fn new_with_config_and_yuus(
+        human_ids: &[String],
+        config: RaceConfig,
+        playback_ghost: GhostTrack,
+        seat_yuus: &[Option<YuuDriverTraits>; MAX_SPLIT_PLAYERS],
+    ) -> Self {
         let track = track::track_by_id_mirrored(config.track_id, config.speed_class.is_mirrored());
         let humans = if config.mode == GameMode::TimeTrials {
             human_ids.len().min(1)
@@ -150,8 +173,23 @@ impl Race {
         let mut seats = Vec::with_capacity(humans + ai);
         let grid = (humans + ai).max(1);
         for (i, id) in human_ids.iter().take(humans).enumerate() {
-            let build = if i == 0 { config.player_build } else { KartBuild::for_ai(i) };
-            seats.push(Self::spawn_seat(id.clone(), i, grid, &track, build, None, config.mode));
+            let mut build = if i == 0 { config.player_build } else { KartBuild::for_ai(i) };
+            let mut yuu = seat_yuus.get(i).copied().flatten();
+            if i == 0 && build.is_yuu() && yuu.is_none() {
+                yuu = Some(YuuDriverTraits::default());
+            } else if i > 0 && yuu.is_some() {
+                build.driver_id = YUU_DRIVER_ID;
+            }
+            seats.push(Self::spawn_seat(
+                id.clone(),
+                i,
+                grid,
+                &track,
+                build,
+                yuu,
+                None,
+                config.mode,
+            ));
         }
         for n in 0..ai {
             let i = humans + n;
@@ -163,23 +201,13 @@ impl Race {
                 grid,
                 &track,
                 build,
+                None,
                 Some(driver),
                 config.mode,
             ));
         }
 
-        let mut boxes = Vec::new();
-        if config.item_rule != ItemRule::NoItems && config.mode != GameMode::TimeTrials {
-            let lane_span =
-                if track.is_arena { 12.0 } else { (track.half_width * 0.48).clamp(3.2, 4.6) };
-            for (row_idx, &row_s) in track.box_rows.iter().enumerate() {
-                for (col_idx, lane) in [-lane_span, 0.0, lane_span].into_iter().enumerate() {
-                    // Center box on alternating rows is a Double Item Box!
-                    let is_double = col_idx == 1 && row_idx % 2 == 0;
-                    boxes.push(ItemBox { track_s: row_s, lane, is_double, respawn_left: 0.0 });
-                }
-            }
-        }
+        let boxes = Self::spawn_item_boxes(&track, config);
         let coins = Self::spawn_live_coins(&track);
         Self {
             track,
@@ -198,6 +226,8 @@ impl Race {
             sfx_events: 0,
             ticks: 0,
             finished: false,
+            human_count: humans.clamp(1, MAX_SPLIT_PLAYERS),
+            first_human_finish_tick: None,
             cam_seat: 0,
         }
     }
@@ -316,7 +346,7 @@ impl Race {
                 )
             };
 
-            let assists = if si == 0 && self.seats[si].ai.is_none() {
+            let assists = if self.seats[si].ai.is_none() {
                 DriveAssists {
                     auto_accel: self.config.auto_accel,
                     smart_steer: self.config.smart_steer,
@@ -327,7 +357,7 @@ impl Race {
             {
                 let seat = &mut self.seats[si];
                 seat.kart.tick_with_assists(&self.track, self.speed_class, &control, assists, dt);
-                if si == self.cam_seat {
+                if si < self.human_count || si == self.cam_seat {
                     if seat.kart.boost_left > prev_boost + 0.1 {
                         self.sfx_events |= SFX_BOOST;
                     }
@@ -336,7 +366,11 @@ impl Race {
                     }
                 }
                 if !self.config.mode.is_battle() && seat.kart.lap >= RACE_LAPS {
-                    self.finished = true;
+                    if self.human_count <= 1 {
+                        self.finished = true;
+                    } else if seat.ai.is_none() && self.first_human_finish_tick.is_none() {
+                        self.first_human_finish_tick = Some(self.ticks);
+                    }
                 }
             }
             if fire_back {
@@ -429,7 +463,8 @@ impl Race {
             self.record_combat_hit(victim, attacker);
         }
 
-        // Record Time Trials ghost keyframe.
+        // Split-screen multiplayer finish + Time Trials ghost recording.
+        self.check_split_finish();
         if self.config.mode == GameMode::TimeTrials {
             if let Some(s) = self.seats.first() {
                 self.recorded_ghost
@@ -439,26 +474,7 @@ impl Race {
     }
 }
 
-pub(crate) fn lap_fraction(track_len: f32, k: &KartBody) -> f32 {
-    let frac = k.track_s / track_len;
-    if !k.passed_half && frac >= 0.5 {
-        frac - 1.0
-    } else {
-        frac
-    }
-}
-
-pub(crate) fn progress_key(track_len: f32, k: &KartBody) -> f32 {
-    k.lap as f32 + lap_fraction(track_len, k)
-}
-
-pub(crate) fn grid_lane(i: usize, _grid: usize) -> f32 {
-    if i % 2 == 0 {
-        -3.0
-    } else {
-        3.0
-    }
-}
+pub(crate) use crate::race_setup::{grid_lane, lap_fraction, progress_key};
 
 #[cfg(test)]
 mod race_tests;

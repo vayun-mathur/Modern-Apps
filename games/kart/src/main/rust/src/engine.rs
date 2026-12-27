@@ -6,9 +6,11 @@ use crate::engine_io;
 use crate::engine_io::escape;
 use crate::ghost::GhostTrack;
 use crate::mesh;
+use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::physics::{DriveInput, RocketStart, SpeedClass};
 use crate::race::Race;
 use crate::renderer::Renderer;
+use crate::split_screen::{self, ViewportPass, MAX_SPLIT_PLAYERS};
 use crate::vulkan::context::{ANativeWindow, VulkanContext};
 use crate::vulkan::renderer::KartRenderer;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,8 +26,12 @@ pub struct EngineState {
     pub race: Option<Race>,
     /// Selected race configuration for the next `start_race`.
     pub next_config: RaceConfig,
+    /// Per-seat custom 3D Yuu traits for P1..P4 (`None` = built-in driver).
+    pub next_yuu_configs: [Option<YuuDriverTraits>; MAX_SPLIT_PLAYERS],
     /// Loaded Time Trials playback ghost for the next `start_race`.
     pub next_ghost: GhostTrack,
+    /// True while race simulation is paused (renders static frame without stepping).
+    pub paused: bool,
     /// The renderer (created by `create_renderer`).
     pub renderer: Option<Renderer>,
     /// Static track vertex count (from the last `upload_track`).
@@ -100,11 +106,43 @@ pub fn export_ghost() -> String {
         .unwrap_or_default()
 }
 
+/// Set or clear a custom Yuu avatar appearance JSON for human seat `seat` (`0..4`).
+pub fn set_seat_yuu(seat: usize, config_json: &str) {
+    if seat >= MAX_SPLIT_PLAYERS {
+        return;
+    }
+    let parsed = YuuDriverTraits::from_config_json(config_json);
+    with_engine(|s| {
+        s.next_yuu_configs[seat] = parsed;
+        if let Some(race) = s.race.as_mut() {
+            if let Some(slot) = race.seats.get_mut(seat) {
+                if slot.ai.is_none() {
+                    slot.yuu = parsed;
+                }
+            }
+        }
+    });
+}
+
+/// Pause or resume the 60 Hz race simulation.
+pub fn set_paused(paused: bool) {
+    with_engine(|s| {
+        s.paused = paused;
+        s.last_tick = Instant::now();
+    });
+}
+
 /// Start (or restart) a race with these human seat ids using `next_config`.
 pub fn start_race(human_ids: Vec<String>) {
     with_engine(|s| {
-        let mut race = Race::new_with_config(&human_ids, s.next_config, s.next_ghost.clone());
+        let mut race = Race::new_with_config_and_yuus(
+            &human_ids,
+            s.next_config,
+            s.next_ghost.clone(),
+            &s.next_yuu_configs,
+        );
         race.cam_seat = 0;
+        s.paused = false;
         s.pending = vec![DriveInput::default(); race.seat_count()];
         if let Some(r) = s.renderer.as_mut() {
             let mesh = mesh::build_track_mesh_for(&race.track);
@@ -269,33 +307,8 @@ pub(crate) unsafe fn try_vulkan(
     }
 }
 
-/// Log the winning backend.
-pub(crate) fn log_backend(msg: &str) {
-    #[cfg(target_os = "android")]
-    unsafe {
-        use std::ffi::CString;
-        use std::os::raw::{c_char, c_int};
-        extern "C" {
-            fn __android_log_print(
-                prio: c_int,
-                tag: *const c_char,
-                fmt: *const c_char,
-                ...
-            ) -> c_int;
-        }
-        if let (Ok(tag), Ok(line), Ok(fmt)) = (
-            CString::new("kart_engine"),
-            CString::new(format!("backend: {msg}")),
-            CString::new("%s"),
-        ) {
-            __android_log_print(4, tag.as_ptr(), fmt.as_ptr(), line.as_ptr());
-        }
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        eprintln!("kart_engine backend: {msg}");
-    }
-}
+pub(crate) use crate::engine_io::log_backend;
+pub use crate::engine_io::view_proj_for;
 
 /// Resize swapchain or EGL surface.
 pub fn resize_renderer(width: i32, height: i32) {
@@ -374,55 +387,39 @@ pub fn tick_and_render() {
         let (Some(renderer), Some(race)) = (s.renderer.as_mut(), s.race.as_mut()) else {
             return;
         };
-        s.accumulator += frame_dt;
-        let mut steps = 0;
-        while s.accumulator >= STEP && steps < 5 {
-            for (seat, input) in s.pending.iter().enumerate() {
-                race.set_input(seat, *input);
+        if !s.paused {
+            s.accumulator += frame_dt;
+            let mut steps = 0;
+            while s.accumulator >= STEP && steps < 5 {
+                for (seat, input) in s.pending.iter().enumerate() {
+                    race.set_input(seat, *input);
+                }
+                for p in s.pending.iter_mut() {
+                    p.item = false;
+                    p.item_back = false;
+                }
+                race.tick(STEP);
+                s.accumulator -= STEP;
+                steps += 1;
             }
-            for p in s.pending.iter_mut() {
-                p.item = false;
-                p.item_back = false;
-            }
-            race.tick(STEP);
-            s.accumulator -= STEP;
-            steps += 1;
         }
 
         let dynamic = engine_io::build_dynamic_frame(race);
-        let (cam_pos, look) = race.camera();
-        let view_proj = view_proj_for(
-            cam_pos,
-            look,
-            renderer.width(),
-            renderer.height(),
-            renderer.pre_rotation(),
-        );
+        let rects =
+            split_screen::compute_viewports(race.human_count, renderer.width(), renderer.height());
+        let pre_rot = renderer.pre_rotation();
+        let passes: Vec<ViewportPass> = rects
+            .into_iter()
+            .map(|rect| {
+                let (cam_pos, look) = race.camera_for(rect.seat);
+                let view_proj = view_proj_for(cam_pos, look, rect.width, rect.height, pre_rot);
+                ViewportPass { rect, view_proj, cam_pos }
+            })
+            .collect();
         let sky_color = race.track.theme.sky;
         let track_count = s.track_count;
-        let _ = unsafe { renderer.draw(view_proj, cam_pos, sky_color, track_count, &dynamic) };
+        let _ = unsafe { renderer.draw_views(&passes, sky_color, track_count, &dynamic) };
     });
-}
-
-/// View-projection for the chase camera.
-pub fn view_proj_for(
-    cam_pos: [f32; 3],
-    look: [f32; 3],
-    width: u32,
-    height: u32,
-    pre_rotation: (bool, f32),
-) -> [[f32; 4]; 4] {
-    use glam::{Mat4, Vec3};
-    let (swap_aspect, rot) = pre_rotation;
-    let (w, h) = if swap_aspect {
-        (height.max(1) as f32, width.max(1) as f32)
-    } else {
-        (width.max(1) as f32, height.max(1) as f32)
-    };
-    let view = Mat4::look_at_rh(Vec3::from(cam_pos), Vec3::from(look), Vec3::Y);
-    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 900.0);
-    let rot_m = Mat4::from_rotation_z(rot);
-    (rot_m * proj * view).to_cols_array_2d()
 }
 
 /// Create the engine state if absent.
@@ -434,7 +431,9 @@ pub fn ensure_engine() {
         *guard = Some(EngineState {
             race: None,
             next_config: RaceConfig::default(),
+            next_yuu_configs: [None; MAX_SPLIT_PLAYERS],
             next_ghost: GhostTrack::default(),
+            paused: false,
             renderer: None,
             track_count: 0,
             pending: Vec::new(),

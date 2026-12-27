@@ -1,7 +1,6 @@
 package com.vayunmathur.sdk.controller
 
 import com.vayunmathur.library.log.Log
-import java.util.Base64
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -10,12 +9,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Base64
 
 private const val TAG = "ControllerHost"
+private const val MAX_AVATAR_CONFIG_CHARS = 4096
 
 /** JVM Base64, so the pairing path round-trips in a plain JVM test. */
 private object HostBase64 {
     fun encode(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+
     fun decode(text: String): ByteArray? = runCatching { Base64.getDecoder().decode(text) }.getOrNull()
 }
 
@@ -66,14 +68,15 @@ class ControllerHost(
      */
     private val openJoin: Boolean = false,
 ) {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _lobby = MutableStateFlow(LobbyState(gameId = gameId))
+
     /** The current lobby, broadcast to every phone whenever it changes. Replaces wholesale. */
     val lobby: StateFlow<LobbyState> = _lobby.asStateFlow()
 
     private val _inputs = MutableStateFlow<Map<String, ControllerInput>>(emptyMap())
+
     /**
      * The latest accepted sample per player.
      *
@@ -107,14 +110,24 @@ class ControllerHost(
      * Indistinguishable downstream: the game reads [inputs] and [lobby] and never learns which
      * seats are network and which are local.
      */
-    fun addLocalPlayer(playerId: String, displayName: String) {
+    fun addLocalPlayer(
+        playerId: String,
+        displayName: String,
+        avatarConfigJson: String? = null,
+    ) {
         synchronized(lock) {
             if (players.size >= ControllerContract.MAX_PLAYERS) {
                 Log.status(TAG, "lobby full - local player $displayName refused")
                 return
             }
             if (players.containsKey(playerId)) return
-            val slot = PlayerSlot(playerId, displayName, remote = false)
+            val slot =
+                PlayerSlot(
+                    playerId = playerId,
+                    displayName = displayName,
+                    remote = false,
+                    avatarConfigJson = avatarConfigJson?.take(MAX_AVATAR_CONFIG_CHARS),
+                )
             players[playerId] = RemotePlayer(slot, ControllerSocket().also { it.close() })
             publishLobbyLocked()
         }
@@ -137,7 +150,10 @@ class ControllerHost(
     }
 
     /** Ask one phone to buzz. Fire and forget - a missed buzz is not worth a round trip. */
-    fun rumble(playerId: String, rumble: RumbleFeedback) {
+    fun rumble(
+        playerId: String,
+        rumble: RumbleFeedback,
+    ) {
         val player = synchronized(lock) { players[playerId] } ?: return
         if (!player.slot.remote) return
         player.socket.send(ControllerRumble(rumble))
@@ -160,17 +176,18 @@ class ControllerHost(
 
     fun close() {
         scope.cancel()
-        val socketsToClose = synchronized(lock) {
-            val sockets = players.values.map { it.socket }
-            players.clear()
-            pairingGates.clear()
-            pairingCode = null
-            _inputs.value = emptyMap()
-            // A restarted host must heartbeat again: the loop died with the cancelled scope.
-            heartbeatStarted = false
-            publishLobbyLocked()
-            sockets
-        }
+        val socketsToClose =
+            synchronized(lock) {
+                val sockets = players.values.map { it.socket }
+                players.clear()
+                pairingGates.clear()
+                pairingCode = null
+                _inputs.value = emptyMap()
+                // A restarted host must heartbeat again: the loop died with the cancelled scope.
+                heartbeatStarted = false
+                publishLobbyLocked()
+                sockets
+            }
         socketsToClose.forEach { runCatching { it.close() } }
     }
 
@@ -186,10 +203,18 @@ class ControllerHost(
         socket: ControllerSocket,
         transcript: ControllerTranscript,
     ): ControllerHello? {
-        val hello = socket.receive() ?: run { socket.close(); return null }
+        val hello =
+            socket.receive() ?: run {
+                socket.close()
+                return null
+            }
         transcript.add(hello.body)
-        val helloMsg = hello.message as? ControllerHello
-            ?: run { socket.close(); return null }
+        val helloMsg =
+            hello.message as? ControllerHello
+                ?: run {
+                    socket.close()
+                    return null
+                }
         if (helloMsg.version != ControllerContract.CONTROLLER_PROTOCOL_VERSION) {
             Log.status(TAG, "refusing version ${helloMsg.version} from ${helloMsg.senderName}")
             socket.close()
@@ -203,21 +228,42 @@ class ControllerHost(
         socket: ControllerSocket,
         transcript: ControllerTranscript,
     ): ControllerKeys? {
-        val bundle = providePublicBundle() ?: run { socket.close(); return null }
-        val hostHello = ControllerHostHello(
-            hostName = hostName,
-            hostId = hostId,
-            publicBundle = HostBase64.encode(bundle),
-            gameId = gameId,
-        )
-        val hostHelloBody = socket.send(hostHello) ?: run { socket.close(); return null }
+        val bundle =
+            providePublicBundle() ?: run {
+                socket.close()
+                return null
+            }
+        val hostHello =
+            ControllerHostHello(
+                hostName = hostName,
+                hostId = hostId,
+                publicBundle = HostBase64.encode(bundle),
+                gameId = gameId,
+            )
+        val hostHelloBody =
+            socket.send(hostHello) ?: run {
+                socket.close()
+                return null
+            }
         transcript.add(hostHelloBody)
-        val sealed = socket.receive() ?: run { socket.close(); return null }
+        val sealed =
+            socket.receive() ?: run {
+                socket.close()
+                return null
+            }
         transcript.add(sealed.body)
-        val sealedMsg = sealed.message as? ControllerSealedSecret
-            ?: run { socket.close(); return null }
-        val secretBytes = HostBase64.decode(sealedMsg.sealed)?.let { unsealSecret(it) }
-            ?: run { socket.close(); return null }
+        val sealedMsg =
+            sealed.message as? ControllerSealedSecret
+                ?: run {
+                    socket.close()
+                    return null
+                }
+        val secretBytes =
+            HostBase64.decode(sealedMsg.sealed)?.let { unsealSecret(it) }
+                ?: run {
+                    socket.close()
+                    return null
+                }
         if (secretBytes.size != ControllerKeys.SECRET_BYTES) {
             Log.status(TAG, "refusing ${secretBytes.size}-byte unsealed secret")
             socket.close()
@@ -258,8 +304,9 @@ class ControllerHost(
             return
         }
         val proofBytes = receiveProof(socket) ?: return
-        var result = verifyProof(socket, gate, wantsCode, keys, transcript.value(), remembered, proofBytes)
-            ?: return
+        var result =
+            verifyProof(socket, gate, wantsCode, keys, transcript.value(), remembered, proofBytes)
+                ?: return
         if (result is ControllerPairResult.Wrong && !wantsCode) {
             // The remembered-device proof failed: the phone holds a key this TV no
             // longer matches (or vice versa). Falling back to the code on this same
@@ -275,15 +322,22 @@ class ControllerHost(
             }
             val codeProofBytes = receiveProof(socket) ?: return
             result = verifyProof(
-                socket, gate, wantsCode, keys, transcript.value(), remembered, codeProofBytes,
+                socket,
+                gate,
+                wantsCode,
+                keys,
+                transcript.value(),
+                remembered,
+                codeProofBytes,
             ) ?: return
         }
         when (result) {
             is ControllerPairResult.Ok -> {
                 result.deviceKey?.let { saveDeviceKey(hello.senderId, it) }
-                val sent = socket.send(
-                    ControllerPairOk(result.deviceKey?.let { HostBase64.encode(it) }),
-                )
+                val sent =
+                    socket.send(
+                        ControllerPairOk(result.deviceKey?.let { HostBase64.encode(it) }),
+                    )
                 if (sent == null) {
                     finishPairing(socket)
                     socket.close()
@@ -302,14 +356,22 @@ class ControllerHost(
 
     /** Reads and decodes PAIR_PROOF, finishing pairing and closing on any failure. */
     private fun receiveProof(socket: ControllerSocket): ByteArray? {
-        val proof = socket.receive() ?: run {
-            finishPairing(socket); socket.close(); return null
-        }
-        val proofMsg = proof.message as? ControllerPairProof ?: run {
-            finishPairing(socket); socket.close(); return null
-        }
+        val proof =
+            socket.receive() ?: run {
+                finishPairing(socket)
+                socket.close()
+                return null
+            }
+        val proofMsg =
+            proof.message as? ControllerPairProof ?: run {
+                finishPairing(socket)
+                socket.close()
+                return null
+            }
         return HostBase64.decode(proofMsg.proof) ?: run {
-            finishPairing(socket); socket.close(); return null
+            finishPairing(socket)
+            socket.close()
+            return null
         }
     }
 
@@ -331,12 +393,13 @@ class ControllerHost(
         // (`wantsCode` is `remembered == null || !paired`), so `remembered` is present.
         // Checked rather than asserted: a null here is a confused host, and failing closed
         // beats crashing the session thread.
-        val rememberedKey = remembered ?: run {
-            socket.send(ControllerPairFailed(ControllerPairCode.MAX_ATTEMPTS))
-            finishPairing(socket)
-            socket.close()
-            return null
-        }
+        val rememberedKey =
+            remembered ?: run {
+                socket.send(ControllerPairFailed(ControllerPairCode.MAX_ATTEMPTS))
+                finishPairing(socket)
+                socket.close()
+                return null
+            }
         return gate.verifyDevice(keys, transcriptValue, rememberedKey, proofBytes)
     }
 
@@ -352,8 +415,16 @@ class ControllerHost(
         deviceKey: ByteArray?,
     ) {
         // JOIN
-        val join = socket.receive() ?: run { socket.close(); return }
-        val joinMsg = join.message as? ControllerJoin ?: run { socket.close(); return }
+        val join =
+            socket.receive() ?: run {
+                socket.close()
+                return
+            }
+        val joinMsg =
+            join.message as? ControllerJoin ?: run {
+                socket.close()
+                return
+            }
         val playerId = hello.senderId
         if (!admitPlayer(socket, playerId, joinMsg, keys, deviceKey)) {
             socket.send(ControllerBye("lobby full or racing"))
@@ -388,26 +459,36 @@ class ControllerHost(
         deviceKey: ByteArray?,
     ): Boolean {
         var replacedSocket: ControllerSocket? = null
-        val admitted = synchronized(lock) {
-            if (_lobby.value.racing) return@synchronized false
-            val existing = players[playerId]
-            if (existing != null) {
-                if (!existing.slot.remote) return@synchronized false
-                replacedSocket = existing.socket
-            } else if (players.size >= ControllerContract.MAX_PLAYERS) {
-                return@synchronized false
+        val admitted =
+            synchronized(lock) {
+                if (_lobby.value.racing) return@synchronized false
+                val existing = players[playerId]
+                if (existing != null) {
+                    if (!existing.slot.remote) return@synchronized false
+                    replacedSocket = existing.socket
+                } else if (players.size >= ControllerContract.MAX_PLAYERS) {
+                    return@synchronized false
+                }
+                val slot =
+                    PlayerSlot(
+                        playerId = playerId,
+                        displayName = joinMsg.displayName,
+                        remote = true,
+                        avatarConfigJson = joinMsg.avatarConfigJson?.take(MAX_AVATAR_CONFIG_CHARS),
+                    )
+                players[playerId] = RemotePlayer(slot, socket, keys, deviceKey = deviceKey)
+                publishLobbyLocked()
+                true
             }
-            val slot = PlayerSlot(playerId, joinMsg.displayName, remote = true)
-            players[playerId] = RemotePlayer(slot, socket, keys, deviceKey = deviceKey)
-            publishLobbyLocked()
-            true
-        }
         replacedSocket?.let { runCatching { it.close() } }
         return admitted
     }
 
     /** The joined session's message loop: input, leave, and ping echo until it ends. */
-    private fun runInputLoop(socket: ControllerSocket, playerId: String) {
+    private fun runInputLoop(
+        socket: ControllerSocket,
+        playerId: String,
+    ) {
         var open = true
         while (open) {
             val received = socket.receive() ?: break
@@ -428,7 +509,10 @@ class ControllerHost(
      * hostile client cannot crowd out the rest of the grid. Drops rather than applies over the
      * limit.
      */
-    private fun onRemoteInput(playerId: String, input: ControllerInput) {
+    private fun onRemoteInput(
+        playerId: String,
+        input: ControllerInput,
+    ) {
         val nowMs = android.os.SystemClock.uptimeMillis()
         synchronized(lock) {
             val player = players[playerId] ?: return
@@ -459,18 +543,20 @@ class ControllerHost(
         scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(ControllerContract.PING_INTERVAL_MS)
-                val targets = synchronized(lock) {
-                    players.values.filter { it.slot.remote }.map { it.socket }
-                }
+                val targets =
+                    synchronized(lock) {
+                        players.values.filter { it.slot.remote }.map { it.socket }
+                    }
                 targets.forEach { it.send(ControllerPing) }
             }
         }
     }
 
     private fun broadcastLobby() {
-        val (snapshot, targets) = synchronized(lock) {
-            _lobby.value to players.values.filter { it.slot.remote }.map { it.socket }
-        }
+        val (snapshot, targets) =
+            synchronized(lock) {
+                _lobby.value to players.values.filter { it.slot.remote }.map { it.socket }
+            }
         targets.forEach { it.send(ControllerLobby(snapshot)) }
     }
 }

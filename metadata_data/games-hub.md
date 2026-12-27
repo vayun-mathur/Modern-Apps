@@ -7,6 +7,6 @@ Features:
 - Daily streaks and an activity feed
 - Per-game detail and a player profile with your active Yuu avatar
 - Games report in over local IPC, so nothing leaves your device
-- Play on TV: use this phone as a controller for TV-hosted games over your Wi-Fi
+- Play on TV: use this phone as an inputs-only controller over Wi-Fi for TV-hosted games, including Kart TV's dedicated racing deck (steering wheel & optional tilt-steering, gas/auto-gas, drift, brake, item, rear-view, pause, slot badge, latency, haptic rumble, and automatic Yuu driver sync)
 
 100% offline

@@ -30,6 +30,7 @@ import com.vayunmathur.games.kart.data.GLIDERS
 import com.vayunmathur.games.kart.data.KartBuild
 import com.vayunmathur.games.kart.data.KartBuildStats
 import com.vayunmathur.games.kart.data.TIRES
+import com.vayunmathur.games.kart.data.YUU_DRIVER_ID
 import com.vayunmathur.games.kart.platform.KartGameActions
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
@@ -48,8 +49,15 @@ fun KartBuilderPanel(
     build: KartBuild,
     actions: KartGameActions,
     modifier: Modifier = Modifier,
+    activeYuuName: String? = null,
 ) {
     val stats = build.stats()
+    val yuuLabel =
+        if (!activeYuuName.isNullOrBlank()) {
+            stringResource(R.string.builder_my_yuu_named, activeYuuName)
+        } else {
+            stringResource(R.string.builder_my_yuu)
+        }
     Column(
         modifier =
             modifier
@@ -73,6 +81,12 @@ fun KartBuilderPanel(
             selectedId = build.driver.id,
             columns = 4,
             onSelect = actions::selectDriver,
+        )
+        BuilderPill(
+            label = yuuLabel,
+            isSelected = build.isYuu,
+            onClick = { actions.selectDriver(YUU_DRIVER_ID) },
+            modifier = Modifier.fillMaxWidth(),
         )
         BuilderPartRow(
             label = stringResource(R.string.builder_chassis),

@@ -82,7 +82,8 @@ class KartDataStore(
 
     suspend fun saveBuild(build: KartBuild) =
         safeEdit("kart build") { prefs ->
-            prefs[DRIVER_KEY] = build.driverId.mod(DRIVERS.size)
+            prefs[DRIVER_KEY] =
+                if (build.driverId == YUU_DRIVER_ID) YUU_DRIVER_ID else build.driverId.mod(DRIVERS.size)
             prefs[CHASSIS_KEY] = build.chassisId.mod(CHASSIS.size)
             prefs[TIRE_KEY] = build.tireId.mod(TIRES.size)
             prefs[GLIDER_KEY] = build.gliderId.mod(GLIDERS.size)
@@ -182,13 +183,16 @@ class KartDataStore(
             timeTrials = decodeTimeTrials(prefs),
         )
 
-    private fun decodeBuild(prefs: Preferences): KartBuild =
-        KartBuild(
-            driverId = (prefs[DRIVER_KEY] ?: DEFAULT_DRIVER).mod(DRIVERS.size),
+    private fun decodeBuild(prefs: Preferences): KartBuild {
+        val rawDriver = prefs[DRIVER_KEY] ?: DEFAULT_DRIVER
+        val driverId = if (rawDriver == YUU_DRIVER_ID) YUU_DRIVER_ID else rawDriver.mod(DRIVERS.size)
+        return KartBuild(
+            driverId = driverId,
             chassisId = (prefs[CHASSIS_KEY] ?: 0).mod(CHASSIS.size),
             tireId = (prefs[TIRE_KEY] ?: 0).mod(TIRES.size),
             gliderId = (prefs[GLIDER_KEY] ?: 0).mod(GLIDERS.size),
         )
+    }
 
     private fun decodeTimeTrials(prefs: Preferences): Map<Int, TimeTrialRecord> =
         buildMap {

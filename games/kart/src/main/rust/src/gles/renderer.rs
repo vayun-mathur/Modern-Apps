@@ -15,6 +15,7 @@ use crate::gles::buffers::{self, MeshBuffer};
 use crate::gles::egl::Egl;
 use crate::gles::shaders::{self, U_CAM_POS, U_SKY_COLOR, U_SUN_DIR, U_VIEW_PROJ};
 use crate::mesh::KartVertex;
+use crate::split_screen::{ViewportPass, ViewportRect, SPLIT_BG_COLOR};
 use glow::HasContext as _;
 
 /// Static track mesh budget: circuits with ramps/mag rails/props stay comfortably under 192k verts.
@@ -86,6 +87,9 @@ impl GlesRenderer {
             "glGenVertexArrays",
             "glBindVertexArray",
             "glViewport",
+            "glScissor",
+            "glEnable",
+            "glDisable",
             "glClearColor",
             "glClear",
         ] {
@@ -141,10 +145,7 @@ impl GlesRenderer {
         unsafe { buffers::upload_track_mesh(&self.gl, &mut self.track, mesh) };
     }
 
-    /// Draw one frame: clear, set the three uniforms, draw static + dynamic,
-    /// `eglSwapBuffers`.
-    /// `track_count` is informational (the count lives in the track VBO, as on
-    /// Vulkan where it is passed per frame alongside the buffer).
+    /// Draw one single-camera frame (delegates to [`Self::draw_views`]).
     ///
     /// # Safety
     /// Must be called on the render thread with the EGL context current.
@@ -156,28 +157,84 @@ impl GlesRenderer {
         track_count: usize,
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
+        let pass = ViewportPass {
+            rect: ViewportRect {
+                x: 0,
+                y: 0,
+                width: self.width.max(1),
+                height: self.height.max(1),
+                seat: 0,
+            },
+            view_proj,
+            cam_pos,
+        };
+        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic) }
+    }
+
+    /// Draw 1–4 split-screen viewports using `glViewport` + `glScissor` and swap buffers.
+    ///
+    /// # Safety
+    /// Must be called on the render thread with the EGL context current.
+    pub unsafe fn draw_views(
+        &mut self,
+        passes: &[ViewportPass],
+        sky_color: [f32; 3],
+        track_count: usize,
+        dynamic: &[KartVertex],
+    ) -> Result<(), String> {
         let _ = track_count;
+        if passes.is_empty() {
+            return Ok(());
+        }
         unsafe { buffers::upload_dynamic_mesh(&self.gl, &mut self.dynamic, dynamic) };
-        let flat = flatten(&view_proj);
         let sun = normalize(SUN_DIR);
+        let multi = passes.len() > 1;
         unsafe {
-            self.gl.clear_color(sky_color[0], sky_color[1], sky_color[2], 1.0);
+            self.gl.disable(glow::SCISSOR_TEST);
+            let bg = if multi { SPLIT_BG_COLOR } else { sky_color };
+            self.gl.clear_color(bg[0], bg[1], bg[2], 1.0);
             self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+            if multi {
+                self.gl.enable(glow::SCISSOR_TEST);
+            }
             self.gl.use_program(Some(self.program));
-            self.gl.uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
             self.gl.uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
-            self.gl.uniform_3_f32(Some(&self.u_cam_pos), cam_pos[0], cam_pos[1], cam_pos[2]);
             self.gl.uniform_3_f32(
                 Some(&self.u_sky_color),
                 sky_color[0],
                 sky_color[1],
                 sky_color[2],
             );
-        }
-        unsafe {
-            self.track.draw(&self.gl);
-            self.dynamic.draw(&self.gl);
+            for pass in passes {
+                let r = pass.rect;
+                let gl_y = r.to_gl_y(self.height) as i32;
+                self.gl.viewport(r.x as i32, gl_y, r.width.max(1) as i32, r.height.max(1) as i32);
+                if multi {
+                    self.gl.scissor(
+                        r.x as i32,
+                        gl_y,
+                        r.width.max(1) as i32,
+                        r.height.max(1) as i32,
+                    );
+                    self.gl.clear_color(sky_color[0], sky_color[1], sky_color[2], 1.0);
+                    self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+                }
+                let flat = flatten(&pass.view_proj);
+                self.gl.uniform_matrix_4_f32_slice(Some(&self.u_view_proj), false, &flat);
+                self.gl.uniform_3_f32(
+                    Some(&self.u_cam_pos),
+                    pass.cam_pos[0],
+                    pass.cam_pos[1],
+                    pass.cam_pos[2],
+                );
+                self.track.draw(&self.gl);
+                self.dynamic.draw(&self.gl);
+            }
             self.gl.use_program(None);
+            if multi {
+                self.gl.disable(glow::SCISSOR_TEST);
+                self.gl.viewport(0, 0, self.width as i32, self.height as i32);
+            }
         }
         self.egl.swap_buffers()
     }

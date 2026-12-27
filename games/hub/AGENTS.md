@@ -7,7 +7,8 @@ _Install: ./install games/hub (dev by default)._
 - Package roots present: ui, data, domain, network, provider, intents, platform
 - Entry files: MainActivity.kt (no Route.kt — dashboard/list/detail/profile flow)
 - Deps: :library, :library:format, :library:ui, :library:room, :library:avatar, :sdk:games, :sdk:controller, :library:e2ee-p2p
-- Play on TV: the `:sdk:controller` pad screen lives here (`ui/screens/ControllerPad.kt`, `ui/screens/ControllerPadPane.kt`, `ui/screens/PlayOnTvScreen.kt`), backed by `network/PlayOnTvSession.kt` and `data/HubPrefs.kt`
+- Play on TV: the `:sdk:controller` pad screen lives here (`ui/screens/ControllerPad.kt`, `ui/screens/ControllerPadPane.kt`, `ui/screens/KartControllerDeck.kt`, `ui/screens/KartSteeringSlider.kt`, `ui/screens/PlayOnTvScreen.kt`), backed by `network/PlayOnTvSession.kt` and `data/HubPrefs.kt`. When connected to Kart TV (`gameId == "kart"`), `ControllerPad` renders the inputs-only `KartControllerDeck` (zero 3D rendering on the phone: analog steering slider + optional accelerometer tilt-steering, Gas + Auto-Gas, Drift, Brake, Item, Back-Throw, Rear-View, Pause, P1–P4 slot badge, latency, and haptic rumble) and forwards the active Yuu name and avatar config in the join payload.
+- Read-only Yuu provider: `provider/GamesHubProvider.kt` and `provider/GamesHubQueryHandlers.kt` expose `yuu/active` and `yuu` queries over `:sdk:games` so MA games (such as `:games:kart`) can read the active Yuu profile fail-softly without mutating hub data.
 - Metadata: metadata_data/games-hub.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -83,8 +84,10 @@ _Install: ./install games/hub (dev by default)._
 - com/vayunmathur/games/hub/ui/screens/ProfileScreen.kt
 - com/vayunmathur/games/hub/ui/screens/ProfilePage.kt
 - com/vayunmathur/games/hub/ui/screens/PlayOnTvScreen.kt
-- com/vayunmathur/games/hub/ui/screens/ControllerPad.kt — phone-as-controller discovery, pairing, and seating panes
-- com/vayunmathur/games/hub/ui/screens/ControllerPadPane.kt — seated gamepad deck (portrait + wide/landscape)
+- com/vayunmathur/games/hub/ui/screens/ControllerPad.kt — phone-as-controller discovery, pairing, and seating panes (routes Kart TV to `KartControllerDeck`)
+- com/vayunmathur/games/hub/ui/screens/ControllerPadPane.kt — generic seated gamepad deck (portrait + wide/landscape)
+- com/vayunmathur/games/hub/ui/screens/KartControllerDeck.kt — inputs-only ergonomic Kart TV controller deck (steering, tilt toggle, gas/auto-gas, drift, brake, item, back-throw, rear-view, pause, P1–P4 badge, latency, rumble)
+- com/vayunmathur/games/hub/ui/screens/KartSteeringSlider.kt — analog horizontal steering wheel slider, pure `tiltToSteer` math, and `DeckHoldButton`
 - com/vayunmathur/games/hub/ui/screens/YuuScreen.kt
 - com/vayunmathur/games/hub/ui/screens/YuuPage.kt
 - com/vayunmathur/games/hub/ui/screens/YuuEditorScreen.kt

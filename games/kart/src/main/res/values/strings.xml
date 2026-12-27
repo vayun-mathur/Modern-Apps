@@ -290,4 +290,24 @@
     <!-- KartMinimap TalkBack description for the 2D circuit minimap canvas. {track} = circuit name, e.g. Sunset Oval -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="minimap_desc">Track minimap for <xliff:g id="track" example="Sunset Oval">%1$s</xliff:g></string>
+    <!-- KartBuilderPanel custom Yuu avatar driver pill label when no named Yuu is loaded. Short label. -->
+    <string name="builder_my_yuu">My Yuu</string>
+    <!-- KartBuilderPanel custom Yuu avatar driver pill label with the active Yuu name. {name} = Yuu avatar name -->
+    <string name="builder_my_yuu_named">My Yuu · <xliff:g id="name" example="Alex">%1$s</xliff:g></string>
+    <!-- KartTvLobbySlots and KartSplitScreenOverlay player slot badge: P1..P4. Universal slot code. -->
+    <string name="tv_slot_label" translatable="false">P<xliff:g id="slot" example="1">%1$d</xliff:g></string>
+    <!-- KartTvLobbySlots status badge for a phone connected via Games Hub. {name} = player name -->
+    <string name="tv_slot_phone">Phone: <xliff:g id="name" example="Alex">%1$s</xliff:g></string>
+    <!-- KartTvLobbySlots fallback status badge for a hardware gamepad. {number} = controller slot number -->
+    <string name="tv_slot_controller">Controller #<xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <!-- KartTvLobbySlots prompt shown on an empty P1-P4 TV lobby slot. Short instruction. -->
+    <string name="tv_slot_open">Press A or connect in Games Hub</string>
+    <!-- KartSplitScreenOverlay quadrant banner when a player crosses the finish line. {rank} = ordinal rank, e.g. 1st -->
+    <string name="split_finish_rank">FINISH · <xliff:g id="rank" example="1st">%1$s</xliff:g></string>
+    <!-- KartSplitScreenOverlay 4th-quadrant live standings header in 3-player mode. Noun. -->
+    <string name="split_standings_title">Standings</string>
+    <!-- KartPauseOverlay heading shown while a race is paused. Short state label. -->
+    <string name="race_paused">Paused</string>
+    <!-- KartPauseOverlay button to continue a paused race. Verb. -->
+    <string name="race_resume">Resume</string>
 </resources>

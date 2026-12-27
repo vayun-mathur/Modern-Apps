@@ -6,6 +6,7 @@
 //! frame from [`crate::race`] transforms. View-projection comes from the
 //! chase camera with the surface pre-rotation prepended.
 use crate::mesh::KartVertex;
+use crate::split_screen::{ViewportPass, ViewportRect, MAX_SPLIT_PLAYERS, SPLIT_BG_COLOR};
 use crate::vulkan::buffers::{AllocatedBuffer, KartUbo, KartVkVertex};
 use crate::vulkan::context::VulkanContext;
 use crate::vulkan::pipeline::Pipelines;
@@ -30,8 +31,8 @@ pub struct KartRenderer {
     pub track_buf: AllocatedBuffer,
     /// Per-frame dynamic vertex buffer (karts, shells, boxes).
     pub dyn_buf: AllocatedBuffer,
-    /// Uniform buffer (view-projection + sun + camera).
-    pub ubo_buf: AllocatedBuffer,
+    /// Per-viewport uniform buffers (up to 4 split-screen cameras).
+    pub ubo_bufs: Vec<AllocatedBuffer>,
     /// Command pool (graphics family).
     pub pool: vk::CommandPool,
     /// One reusable command buffer.
@@ -57,14 +58,18 @@ impl KartRenderer {
     pub unsafe fn new(ctx: VulkanContext, width: u32, height: u32) -> Result<Self, String> {
         let swap = Swapchain::new(&ctx, width, height)?;
         let ubo_size = mem::size_of::<KartUbo>() as u64;
-        let ubo_buf = AllocatedBuffer::new(
-            &ctx.instance,
-            &ctx.device,
-            ctx.physical_device,
-            ubo_size,
-            vk::BufferUsageFlags::UNIFORM_BUFFER,
-        )?;
-        let pipes = Pipelines::new(&ctx.device, swap.render_pass, ubo_buf.buffer, ubo_size)?;
+        let mut ubo_bufs = Vec::with_capacity(MAX_SPLIT_PLAYERS);
+        for _ in 0..MAX_SPLIT_PLAYERS {
+            ubo_bufs.push(AllocatedBuffer::new(
+                &ctx.instance,
+                &ctx.device,
+                ctx.physical_device,
+                ubo_size,
+                vk::BufferUsageFlags::UNIFORM_BUFFER,
+            )?);
+        }
+        let ubo_handles: Vec<vk::Buffer> = ubo_bufs.iter().map(|b| b.buffer).collect();
+        let pipes = Pipelines::new(&ctx.device, swap.render_pass, &ubo_handles, ubo_size)?;
         let vert_size = (mem::size_of::<KartVkVertex>() * TRACK_VERT_CAP) as u64;
         let track_buf = AllocatedBuffer::new(
             &ctx.instance,
@@ -115,7 +120,7 @@ impl KartRenderer {
             pipes,
             track_buf,
             dyn_buf,
-            ubo_buf,
+            ubo_bufs,
             pool,
             cmd,
             fence,
@@ -144,12 +149,10 @@ impl KartRenderer {
         // update below (see draw: track_count is passed per frame).
     }
 
-    /// Draw one frame: upload UBO + dynamic mesh, record, submit, present.
-    /// `track_count` is the vertex count from the last [`Self::upload_track`].
+    /// Draw one single-camera frame (delegates to [`Self::draw_views`]).
     ///
     /// # Safety
-    /// Must be called on the render thread while this renderer's device
-    /// and swapchain are live.
+    /// Must be called on the render thread while this renderer's device and swapchain are live.
     #[allow(clippy::too_many_arguments)]
     pub unsafe fn draw(
         &mut self,
@@ -159,8 +162,35 @@ impl KartRenderer {
         track_count: usize,
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
+        let pass = ViewportPass {
+            rect: ViewportRect {
+                x: 0,
+                y: 0,
+                width: self.swap.extent.width.max(1),
+                height: self.swap.extent.height.max(1),
+                seat: 0,
+            },
+            view_proj,
+            cam_pos,
+        };
+        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic) }
+    }
+
+    /// Draw 1–4 split-screen viewports inside one render pass with crisp divider borders.
+    ///
+    /// # Safety
+    /// Must be called on the render thread while this renderer's device and swapchain are live.
+    pub unsafe fn draw_views(
+        &mut self,
+        passes: &[ViewportPass],
+        sky_color: [f32; 3],
+        track_count: usize,
+        dynamic: &[KartVertex],
+    ) -> Result<(), String> {
+        if passes.is_empty() {
+            return Ok(());
+        }
         let device = &self.ctx.device;
-        // Wait for the last frame, then reset.
         device
             .wait_for_fences(std::slice::from_ref(&self.fence), true, 1_000_000_000)
             .map_err(|e| format!("fence wait {e:?}"))?;
@@ -168,24 +198,26 @@ impl KartRenderer {
             .reset_fences(std::slice::from_ref(&self.fence))
             .map_err(|e| format!("fence reset {e:?}"))?;
 
-        // UBO: view-projection + fixed sun + camera + sky.
-        let ubo = KartUbo {
-            view_proj,
-            sun_dir: normalize([0.35, -1.0, 0.45]),
-            _pad0: 0.0,
-            cam_pos,
-            _pad1: 0.0,
-            sky_color,
-            _pad2: 0.0,
-        };
-        let ubo_bytes = unsafe {
-            std::slice::from_raw_parts(
-                (&ubo as *const KartUbo) as *const u8,
-                mem::size_of::<KartUbo>(),
-            )
-        };
-        self.ubo_buf.upload(device, ubo_bytes);
-        // Dynamic mesh.
+        let sun_dir = normalize([0.35, -1.0, 0.45]);
+        let view_count = passes.len().min(self.ubo_bufs.len());
+        for (i, pass) in passes.iter().take(view_count).enumerate() {
+            let ubo = KartUbo {
+                view_proj: pass.view_proj,
+                sun_dir,
+                _pad0: 0.0,
+                cam_pos: pass.cam_pos,
+                _pad1: 0.0,
+                sky_color,
+                _pad2: 0.0,
+            };
+            let ubo_bytes = unsafe {
+                std::slice::from_raw_parts(
+                    (&ubo as *const KartUbo) as *const u8,
+                    mem::size_of::<KartUbo>(),
+                )
+            };
+            self.ubo_bufs[i].upload(device, ubo_bytes);
+        }
         let n = dynamic.len().min(DYNAMIC_VERT_CAP);
         let dyn_bytes = unsafe {
             std::slice::from_raw_parts(
@@ -211,12 +243,9 @@ impl KartRenderer {
             .map_err(|e| format!("reset cmd {e:?}"))?;
         let begin = vk::CommandBufferBeginInfo::default();
         device.begin_command_buffer(self.cmd, &begin).map_err(|e| format!("begin {e:?}"))?;
+        let bg = if view_count > 1 { SPLIT_BG_COLOR } else { sky_color };
         let clear = [
-            vk::ClearValue {
-                color: vk::ClearColorValue {
-                    float32: [sky_color[0], sky_color[1], sky_color[2], 1.0],
-                },
-            },
+            vk::ClearValue { color: vk::ClearColorValue { float32: [bg[0], bg[1], bg[2], 1.0] } },
             vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } },
         ];
         let rp = vk::RenderPassBeginInfo::default()
@@ -228,44 +257,76 @@ impl KartRenderer {
             })
             .clear_values(&clear);
         device.cmd_begin_render_pass(self.cmd, &rp, vk::SubpassContents::INLINE);
-        let viewport = vk::Viewport::default()
-            .x(0.0)
-            .y(0.0)
-            .width(self.swap.extent.width as f32)
-            .height(self.swap.extent.height as f32)
-            .min_depth(0.0)
-            .max_depth(1.0);
-        device.cmd_set_viewport(self.cmd, 0, std::slice::from_ref(&viewport));
-        let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent: self.swap.extent };
-        device.cmd_set_scissor(self.cmd, 0, std::slice::from_ref(&scissor));
         device.cmd_bind_pipeline(self.cmd, vk::PipelineBindPoint::GRAPHICS, self.pipes.pipeline);
-        device.cmd_bind_descriptor_sets(
-            self.cmd,
-            vk::PipelineBindPoint::GRAPHICS,
-            self.pipes.layout,
-            0,
-            std::slice::from_ref(&self.pipes.descriptor_set),
-            &[],
-        );
-        // Static track.
-        if track_count > 0 {
-            device.cmd_bind_vertex_buffers(
+
+        for (i, pass) in passes.iter().take(view_count).enumerate() {
+            let rect = pass.rect;
+            let scissor = vk::Rect2D {
+                offset: vk::Offset2D { x: rect.x as i32, y: rect.y as i32 },
+                extent: vk::Extent2D { width: rect.width.max(1), height: rect.height.max(1) },
+            };
+            if view_count > 1 {
+                let clear_atts = [
+                    vk::ClearAttachment {
+                        aspect_mask: vk::ImageAspectFlags::COLOR,
+                        color_attachment: 0,
+                        clear_value: vk::ClearValue {
+                            color: vk::ClearColorValue {
+                                float32: [sky_color[0], sky_color[1], sky_color[2], 1.0],
+                            },
+                        },
+                    },
+                    vk::ClearAttachment {
+                        aspect_mask: vk::ImageAspectFlags::DEPTH,
+                        color_attachment: 0,
+                        clear_value: vk::ClearValue {
+                            depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 },
+                        },
+                    },
+                ];
+                let clear_rect =
+                    vk::ClearRect { rect: scissor, base_array_layer: 0, layer_count: 1 };
+                device.cmd_clear_attachments(
+                    self.cmd,
+                    &clear_atts,
+                    std::slice::from_ref(&clear_rect),
+                );
+            }
+            let viewport = vk::Viewport::default()
+                .x(rect.x as f32)
+                .y(rect.y as f32)
+                .width(rect.width.max(1) as f32)
+                .height(rect.height.max(1) as f32)
+                .min_depth(0.0)
+                .max_depth(1.0);
+            device.cmd_set_viewport(self.cmd, 0, std::slice::from_ref(&viewport));
+            device.cmd_set_scissor(self.cmd, 0, std::slice::from_ref(&scissor));
+            device.cmd_bind_descriptor_sets(
                 self.cmd,
+                vk::PipelineBindPoint::GRAPHICS,
+                self.pipes.layout,
                 0,
-                std::slice::from_ref(&self.track_buf.buffer),
-                &[0],
+                std::slice::from_ref(&self.pipes.descriptor_sets[i]),
+                &[],
             );
-            device.cmd_draw(self.cmd, track_count.min(TRACK_VERT_CAP) as u32, 1, 0, 0);
-        }
-        // Dynamic karts/shells/boxes.
-        if n > 0 {
-            device.cmd_bind_vertex_buffers(
-                self.cmd,
-                0,
-                std::slice::from_ref(&self.dyn_buf.buffer),
-                &[0],
-            );
-            device.cmd_draw(self.cmd, n as u32, 1, 0, 0);
+            if track_count > 0 {
+                device.cmd_bind_vertex_buffers(
+                    self.cmd,
+                    0,
+                    std::slice::from_ref(&self.track_buf.buffer),
+                    &[0],
+                );
+                device.cmd_draw(self.cmd, track_count.min(TRACK_VERT_CAP) as u32, 1, 0, 0);
+            }
+            if n > 0 {
+                device.cmd_bind_vertex_buffers(
+                    self.cmd,
+                    0,
+                    std::slice::from_ref(&self.dyn_buf.buffer),
+                    &[0],
+                );
+                device.cmd_draw(self.cmd, n as u32, 1, 0, 0);
+            }
         }
         device.cmd_end_render_pass(self.cmd);
         device.end_command_buffer(self.cmd).map_err(|e| format!("end {e:?}"))?;
@@ -304,7 +365,9 @@ impl KartRenderer {
         device.destroy_semaphore(self.sem_render, None);
         device.destroy_fence(self.fence, None);
         device.destroy_command_pool(self.pool, None);
-        self.ubo_buf.destroy(device);
+        for ubo in &mut self.ubo_bufs {
+            ubo.destroy(device);
+        }
         self.dyn_buf.destroy(device);
         self.track_buf.destroy(device);
         self.pipes.destroy(device);

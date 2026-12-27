@@ -35,6 +35,23 @@ data class KartPart(
     val traction: Int,
 )
 
+/** Reserved driver id for a player's custom 3D Yuu avatar from Games Hub. */
+const val YUU_DRIVER_ID = 8
+
+/** Balanced middleweight stats for custom 3D Yuu avatar drivers (matches Rust `build_parts::YUU_DRIVER`). */
+val YUU_DRIVER =
+    KartDriver(
+        id = YUU_DRIVER_ID,
+        name = "My Yuu",
+        weightClass = WeightClass.MEDIUM,
+        accentArgb = 0xFF387AD6L,
+        speed = 3,
+        accel = 4,
+        weight = 3,
+        handling = 4,
+        traction = 3,
+    )
+
 /** Selected driver + chassis + tires + glider persisted in `KartDataStore`. */
 data class KartBuild(
     val driverId: Int = 2,
@@ -42,7 +59,10 @@ data class KartBuild(
     val tireId: Int = 0,
     val gliderId: Int = 0,
 ) {
-    val driver: KartDriver get() = DRIVERS[driverId.mod(DRIVERS.size)]
+    /** True when the player selected their custom 3D Yuu avatar as driver. */
+    val isYuu: Boolean get() = driverId == YUU_DRIVER_ID
+
+    val driver: KartDriver get() = if (isYuu) YUU_DRIVER else DRIVERS[driverId.mod(DRIVERS.size)]
     val chassis: KartPart get() = CHASSIS[chassisId.mod(CHASSIS.size)]
     val tires: KartPart get() = TIRES[tireId.mod(TIRES.size)]
     val glider: KartPart get() = GLIDERS[gliderId.mod(GLIDERS.size)]

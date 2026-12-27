@@ -54,6 +54,8 @@ interface KartGameActions {
 
     fun onTouchDrive(state: TouchDriveState) {}
 
+    fun togglePause() {}
+
     /** Shared constants and helpers for KartGameActions. */
     companion object {
         val Noop: KartGameActions = object : KartGameActions {}
@@ -66,4 +68,5 @@ data class KartUiState(
     val progress: KartProgress = KartProgress(),
     val selectedTrack: KartTrack? = null,
     val speedClass: SpeedClass = SpeedClass.CC_100,
+    val activeYuuName: String? = null,
 )

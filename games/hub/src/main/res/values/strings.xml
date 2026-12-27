@@ -373,6 +373,33 @@
     <!-- ControllerPadPane: TalkBack label for joystick; analog stick=thumb joystick, pad=controller. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="pad_analog_stick">Analog stick</string>
+    <!-- KartControllerDeck: player slot badge showing which split-screen seat this phone holds (P1..P4). Universal slot code. -->
+    <string name="pad_slot_badge" translatable="false">P<xliff:g id="slot" example="1">%1$d</xliff:g></string>
+    <!-- KartControllerDeck: connection latency readout in milliseconds. {ms} = ping latency, e.g. 12 -->
+    <string name="pad_latency_ms"><xliff:g id="ms" example="12">%1$d</xliff:g> ms</string>
+    <!-- KartControllerDeck: connection status label before the first latency sample arrives. State. -->
+    <string name="pad_connected">Connected</string>
+    <!-- KartControllerDeck: toggle chip enabling accelerometer tilt steering. Short label. -->
+    <string name="pad_tilt_steer">Tilt Steer</string>
+    <!-- KartControllerDeck: toggle chip enabling automatic acceleration on the phone controller. Short label. -->
+    <string name="pad_auto_gas">Auto-Gas</string>
+    <!-- KartControllerDeck: TalkBack description for the horizontal analog steering wheel slider. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="pad_steer_wheel">Steering wheel</string>
+    <!-- KartControllerDeck: accelerator pedal button on phone controller; gas=throttle pedal. -->
+    <string name="pad_gas">Gas</string>
+    <!-- KartControllerDeck: brake pedal button on phone controller. -->
+    <string name="pad_brake">Brake</string>
+    <!-- KartControllerDeck: drift button on phone controller; drift=controlled corner slide. -->
+    <string name="pad_drift">Drift</string>
+    <!-- KartControllerDeck: use held item button on phone controller. -->
+    <string name="pad_item">Item</string>
+    <!-- KartControllerDeck: throw held item backward button on phone controller. -->
+    <string name="pad_back_throw">Back</string>
+    <!-- KartControllerDeck: rear-view look-back camera button on phone controller. -->
+    <string name="pad_rear_view">Rear</string>
+    <!-- KartControllerDeck: pause TV race button on phone controller. -->
+    <string name="pad_pause">Pause</string>
     <!-- YuuEditorScreen: TalkBack swatch label; {label}=section label, {index}=1-based option index. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="yuu_color_option"><xliff:g id="label" example="Hair color">%1$s</xliff:g> option <xliff:g id="index" example="1">%2$d</xliff:g></string>

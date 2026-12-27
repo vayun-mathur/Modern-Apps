@@ -28,11 +28,12 @@ androidComponents {
 // KartNative.isAvailable gates every call, so devices without the .so run the
 // placeholder race. Listing images are hand-captured (Layoutlib can't render
 // the Vulkan surface); see the plan's verification notes.
-// Phone-only: arm64 like every other app. The GLES renderer stays in the
-// engine as the non-Vulkan fallback.
+// Phone builds compile arm64-v8a only; TV builds (-PformFactor=tv) package both
+// arm64-v8a and armeabi-v7a so 32-bit Android TV boxes run the GLES renderer.
 rustNativeLib(
     "kart_engine",
     "kart",
+    extraAbis = listOf(ABI_ARMV7),
     // kart_gles.* are GLSL ES, compiled at run time by the GLES fallback.
     shaders = listOf("kart.vert", "kart.frag"),
 )
@@ -76,6 +77,7 @@ rustNativeTests {
 
 dependencies {
     implementation(project(":sdk:controller"))
+    implementation(project(":sdk:games"))
     implementation(project(":library:e2ee-p2p"))
     implementation(libs.androidx.datastore.preferences)
 }

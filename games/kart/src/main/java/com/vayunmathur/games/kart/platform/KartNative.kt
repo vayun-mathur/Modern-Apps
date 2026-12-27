@@ -146,6 +146,21 @@ object KartNative {
     /** Export recorded Time Trials ghost keyframes from the live/finished race. */
     fun getGhostData(): String = if (isAvailable) nativeGetGhostData() else ""
 
+    /** Assign (or clear with empty JSON) a custom 3D Yuu avatar for human seat `seat` (`0..3`). */
+    fun setSeatYuu(
+        seat: Int,
+        configJson: String,
+    ) {
+        if (!isAvailable || seat !in 0 until com.vayunmathur.games.kart.domain.GamepadMapper.MAX_TV_SLOTS) return
+        nativeSetSeatYuu(seat, configJson)
+    }
+
+    /** Pause or resume the live native 60 Hz race simulation. */
+    fun setPaused(paused: Boolean) {
+        if (!isAvailable) return
+        nativeSetPaused(paused)
+    }
+
     /** Snapshot for HUD/standings + minimap + SFX events. */
     fun getStandingsJson(): String = if (isAvailable) nativeGetStandingsJson() else "[]"
 
@@ -226,6 +241,13 @@ object KartNative {
     private external fun nativeLoadGhost(ghostData: String)
 
     private external fun nativeGetGhostData(): String
+
+    private external fun nativeSetSeatYuu(
+        seat: Int,
+        configJson: String,
+    )
+
+    private external fun nativeSetPaused(paused: Boolean)
 
     private external fun nativeGetStandingsJson(): String
 

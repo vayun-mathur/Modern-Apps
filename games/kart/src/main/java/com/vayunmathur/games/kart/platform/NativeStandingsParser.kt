@@ -24,6 +24,9 @@ internal data class NativeStanding(
     val lap: Int,
     val progress: Float,
     val place: Int,
+    val seat: Int = -1,
+    val human: Boolean = false,
+    val finished: Boolean = false,
     val speedKmh: Int = 0,
     val item: KartItem = KartItem.NONE,
     val secondaryItem: KartItem = KartItem.NONE,
@@ -72,6 +75,9 @@ private fun parseStandingRow(row: String): NativeStanding? {
         lap = lap,
         progress = progress,
         place = place,
+        seat = extractField(obj, "seat")?.toIntOrNull() ?: -1,
+        human = extractField(obj, "human")?.let { it == "true" } ?: !player.startsWith("ai-"),
+        finished = extractField(obj, "finished") == "true",
         speedKmh = extractField(obj, "speed")?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
         item = KartItem.fromWire(extractField(obj, "item")),
         secondaryItem = KartItem.fromWire(extractField(obj, "secondary_item")),
@@ -154,6 +160,36 @@ internal fun buildNativeTelemetry(
     )
 }
 
+internal fun buildNativeHumanQuads(
+    ordered: List<NativeStanding>,
+    seats: List<String>,
+    names: Map<String, String>,
+    totalLaps: Int,
+): List<PlayerQuadTelemetry> {
+    val byPlayer = ordered.associateBy { it.player }
+    return seats.take(com.vayunmathur.games.kart.domain.GamepadMapper.MAX_TV_SLOTS).mapIndexedNotNull { idx, id ->
+        val row = byPlayer[id] ?: return@mapIndexedNotNull null
+        PlayerQuadTelemetry(
+            slotIndex = idx,
+            playerId = id,
+            displayName = names[id].orEmpty().ifBlank { "P${idx + 1}" },
+            place = row.place,
+            lap = row.lap,
+            totalLaps = totalLaps,
+            coins = row.coins,
+            heldItem = row.item,
+            secondaryItem = row.secondaryItem,
+            itemCharges = row.itemCharges,
+            driftTier = row.driftTier,
+            speedKmh = row.speedKmh,
+            wrongWay = row.wrongWay,
+            finished = row.finished || row.lap >= totalLaps,
+            balloons = row.balloons,
+            battleScore = row.battleScore,
+        )
+    }
+}
+
 @Suppress("LongParameterList")
 internal fun buildPlaceholderRacingPhase(
     race: PlaceholderRace,
@@ -167,6 +203,8 @@ internal fun buildPlaceholderRacingPhase(
     elapsedMs: Long,
     seriesRaceIndex: Int = 0,
     seriesRaceCount: Int = 4,
+    seats: List<String> = listOf(localSeat),
+    isPaused: Boolean = false,
 ): RacePhase.Racing {
     val progressMap = order.associateWith { race.lapProgress(it) }
     val mirrored = race.speedClass.isMirrored
@@ -206,8 +244,39 @@ internal fun buildPlaceholderRacingPhase(
                 localPlayerId = localSeat,
                 kartPositions = positions,
             ),
+        humanPlayers = buildPlaceholderHumanQuads(race, order, seats, names, totalLaps),
+        isPaused = isPaused,
     )
 }
+
+private fun buildPlaceholderHumanQuads(
+    race: PlaceholderRace,
+    order: List<String>,
+    seats: List<String>,
+    names: Map<String, String>,
+    totalLaps: Int,
+): List<PlayerQuadTelemetry> =
+    seats.take(com.vayunmathur.games.kart.domain.GamepadMapper.MAX_TV_SLOTS).mapIndexed { idx, id ->
+        val rank = (order.indexOf(id).takeIf { it >= 0 } ?: idx) + 1
+        PlayerQuadTelemetry(
+            slotIndex = idx,
+            playerId = id,
+            displayName = names[id].orEmpty().ifBlank { "P${idx + 1}" },
+            place = rank,
+            lap = race.lapOf(id),
+            totalLaps = totalLaps,
+            coins = race.coins(id),
+            heldItem = race.heldItem(id),
+            secondaryItem = race.secondaryItem(id),
+            itemCharges = race.itemCharges(id),
+            driftTier = race.driftTier(id),
+            speedKmh = race.speedKmh(id),
+            wrongWay = false,
+            finished = race.lapOf(id) >= totalLaps || race.finished,
+            balloons = race.balloons(id),
+            battleScore = race.battleScore(id),
+        )
+    }
 
 internal object KartSavedResults {
     private const val KEY_RESULTS_WINNER = "kart_results_winner"

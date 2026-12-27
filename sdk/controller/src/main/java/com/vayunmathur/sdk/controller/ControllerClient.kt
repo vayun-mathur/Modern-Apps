@@ -1,8 +1,6 @@
 package com.vayunmathur.sdk.controller
 
 import com.vayunmathur.library.log.Log
-import java.util.Base64
-import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,12 +11,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Base64
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "ControllerClient"
 
 /** JVM Base64, so the pairing path round-trips in a plain JVM test. */
 private object ClientBase64 {
     fun encode(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+
     fun decode(text: String): ByteArray? = runCatching { Base64.getDecoder().decode(text) }.getOrNull()
 }
 
@@ -26,6 +27,7 @@ private object ClientBase64 {
 enum class ClientState {
     IDLE,
     CONNECTING,
+
     /** Waiting for the user to type the six digits the TV is showing. */
     AWAITING_CODE,
     PAIRED,
@@ -48,19 +50,28 @@ class ControllerClient(
     private val loadDeviceKey: (hostId: String) -> ByteArray?,
     private val saveDeviceKey: (hostId: String, key: ByteArray) -> Unit,
 ) {
-
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _state = MutableStateFlow(ClientState.IDLE)
     val state: StateFlow<ClientState> = _state.asStateFlow()
 
     private val _lobby = MutableStateFlow(LobbyState())
+
     /** The latest lobby snapshot the TV broadcast. Replaces wholesale. */
     val lobby: StateFlow<LobbyState> = _lobby.asStateFlow()
+
+    private val _latencyMs = MutableStateFlow<Int?>(null)
+
+    /** Last measured ping round-trip latency in milliseconds, or null before the first probe. */
+    val latencyMs: StateFlow<Int?> = _latencyMs.asStateFlow()
+
+    @Volatile
+    private var lastPingSentMs: Long = 0L
 
     @Volatile
     private var socket: ControllerSocket? = null
     private val seq = AtomicLong(0L)
+
     @Volatile
     private var outboundInputs: Channel<ControllerInputFrame>? = null
 
@@ -79,19 +90,23 @@ class ControllerClient(
     }
 
     /** Take a seat. Only valid once paired. */
-    fun join(displayName: String) {
+    fun join(
+        displayName: String,
+        avatarConfigJson: String? = null,
+    ) {
         scope.launch {
             val socket = socket ?: return@launch
-            socket.send(ControllerJoin(displayName))
+            socket.send(ControllerJoin(displayName, avatarConfigJson))
             val joined = socket.receive()
             // The TV answers a JOIN by broadcasting the lobby; anything else is a refusal.
             val lobbyMsg = joined?.message as? ControllerLobby
             if (lobbyMsg != null) {
                 _lobby.value = lobbyMsg.lobby
-                val channel = Channel<ControllerInputFrame>(
-                    capacity = INPUT_QUEUE_CAPACITY,
-                    onBufferOverflow = BufferOverflow.DROP_OLDEST,
-                )
+                val channel =
+                    Channel<ControllerInputFrame>(
+                        capacity = INPUT_QUEUE_CAPACITY,
+                        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+                    )
                 outboundInputs = channel
                 _state.value = ClientState.JOINED
                 runLoop(socket, channel)
@@ -113,17 +128,18 @@ class ControllerClient(
     ) {
         if (_state.value != ClientState.JOINED) return
         val channel = outboundInputs ?: return
-        val input = ControllerInput(
-            playerId = senderId,
-            seq = seq.incrementAndGet(),
-            buttons = buttons,
-            axes = axes,
-            hatX = hatX,
-            hatY = hatY,
-            touchX = touchX,
-            touchY = touchY,
-            clientTimestampMs = android.os.SystemClock.uptimeMillis(),
-        )
+        val input =
+            ControllerInput(
+                playerId = senderId,
+                seq = seq.incrementAndGet(),
+                buttons = buttons,
+                axes = axes,
+                hatX = hatX,
+                hatY = hatY,
+                touchX = touchX,
+                touchY = touchY,
+                clientTimestampMs = android.os.SystemClock.uptimeMillis(),
+            )
         channel.trySend(ControllerInputFrame(input))
     }
 
@@ -137,6 +153,8 @@ class ControllerClient(
     private fun disconnect() {
         outboundInputs?.close()
         outboundInputs = null
+        lastPingSentMs = 0L
+        _latencyMs.value = null
         runCatching { socket?.close() }
         socket = null
         _state.value = ClientState.IDLE
@@ -151,6 +169,7 @@ class ControllerClient(
     private var pendingTranscript: ControllerTranscript? = null
     private var pendingHostId: String? = null
     private var pendingWantsCode = false
+
     /** True when the tapped beacon advertised an open lobby: pair without any code. */
     private var pendingOpenJoin = false
 
@@ -216,18 +235,30 @@ class ControllerClient(
         transcript: ControllerTranscript,
         remembered: ByteArray?,
     ): ControllerHostHello? {
-        val helloBody = socket.send(
-            ControllerHello(
-                senderName = senderName,
-                senderId = senderId,
-                paired = remembered != null,
-            ),
-        ) ?: run { failed(socket); return null }
+        val helloBody =
+            socket.send(
+                ControllerHello(
+                    senderName = senderName,
+                    senderId = senderId,
+                    paired = remembered != null,
+                ),
+            ) ?: run {
+                failed(socket)
+                return null
+            }
         transcript.add(helloBody)
-        val hostHello = socket.receive() ?: run { failed(socket); return null }
+        val hostHello =
+            socket.receive() ?: run {
+                failed(socket)
+                return null
+            }
         transcript.add(hostHello.body)
-        val hostHelloMsg = hostHello.message as? ControllerHostHello
-            ?: run { failed(socket); return null }
+        val hostHelloMsg =
+            hostHello.message as? ControllerHostHello
+                ?: run {
+                    failed(socket)
+                    return null
+                }
         if (hostHelloMsg.version != ControllerContract.CONTROLLER_PROTOCOL_VERSION) {
             Log.status(TAG, "refusing version ${hostHelloMsg.version} from ${hostHelloMsg.hostName}")
             failed(socket)
@@ -242,18 +273,38 @@ class ControllerClient(
         transcript: ControllerTranscript,
         hostHelloMsg: ControllerHostHello,
     ): ControllerKeys? {
-        val bundle = ClientBase64.decode(hostHelloMsg.publicBundle)
-            ?: run { failed(socket); return null }
+        val bundle =
+            ClientBase64.decode(hostHelloMsg.publicBundle)
+                ?: run {
+                    failed(socket)
+                    return null
+                }
         val secret = ControllerKeys.newSecret()
-        val sealed = sealToBundle(bundle, secret) ?: run { failed(socket); return null }
+        val sealed =
+            sealToBundle(bundle, secret) ?: run {
+                failed(socket)
+                return null
+            }
         val keys = ControllerKeys.of(secret)
-        val sealedBody = socket.send(ControllerSealedSecret(ClientBase64.encode(sealed)))
-            ?: run { failed(socket); return null }
+        val sealedBody =
+            socket.send(ControllerSealedSecret(ClientBase64.encode(sealed)))
+                ?: run {
+                    failed(socket)
+                    return null
+                }
         transcript.add(sealedBody)
         socket.codec.useSessionKey(keys.control)
-        val required = socket.receive() ?: run { failed(socket); return null }
-        val requiredMsg = required.message as? ControllerPairRequired
-            ?: run { failed(socket); return null }
+        val required =
+            socket.receive() ?: run {
+                failed(socket)
+                return null
+            }
+        val requiredMsg =
+            required.message as? ControllerPairRequired
+                ?: run {
+                    failed(socket)
+                    return null
+                }
         pendingWantsCode = requiredMsg.code
         return keys
     }
@@ -290,10 +341,11 @@ class ControllerClient(
         val proof = keys.pairProof(code, transcript.value())
         socket.send(ControllerPairProof(ClientBase64.encode(proof))) ?: return failed()
         val ok = socket.receive() ?: return failed()
-        val okMsg = ok.message as? ControllerPairOk ?: run {
-            _state.value = ClientState.AWAITING_CODE
-            return
-        }
+        val okMsg =
+            ok.message as? ControllerPairOk ?: run {
+                _state.value = ClientState.AWAITING_CODE
+                return
+            }
         saveProvedDeviceKey(okMsg)
         _state.value = ClientState.PAIRED
     }
@@ -315,22 +367,26 @@ class ControllerClient(
         }
     }
 
-    private fun runLoop(socket: ControllerSocket, inputChannel: Channel<ControllerInputFrame>) {
+    private fun runLoop(
+        socket: ControllerSocket,
+        inputChannel: Channel<ControllerInputFrame>,
+    ) {
         scope.launch {
-            val sender = launch {
-                for (frame in inputChannel) {
-                    if (socket.send(frame) == null) break
+            val sender =
+                launch {
+                    for (frame in inputChannel) {
+                        if (socket.send(frame) == null) break
+                    }
                 }
-            }
-            val heartbeat = launch {
-                // The heartbeat mirror: PING while joined, so a quiet lobby still produces traffic
-                // inside the host's 60 s read bound. State-guarded, so it ends with the session
-                // rather than pinging a dead socket.
-                while (_state.value == ClientState.JOINED) {
-                    kotlinx.coroutines.delay(ControllerContract.PING_INTERVAL_MS)
-                    if (_state.value == ClientState.JOINED) socket.send(ControllerPing)
+            val heartbeat =
+                launch {
+                    // Immediate initial latency probe, then periodic heartbeat inside the 60 s read bound.
+                    while (_state.value == ClientState.JOINED) {
+                        lastPingSentMs = android.os.SystemClock.uptimeMillis()
+                        socket.send(ControllerPing)
+                        kotlinx.coroutines.delay(ControllerContract.PING_INTERVAL_MS)
+                    }
                 }
-            }
             try {
                 var open = true
                 while (open) {
@@ -338,7 +394,16 @@ class ControllerClient(
                     when (val msg = received.message) {
                         is ControllerLobby -> _lobby.value = msg.lobby
                         is ControllerRumble -> onRumble(msg.rumble)
-                        is ControllerPing -> socket.send(ControllerPing)
+                        is ControllerPing -> {
+                            val sent = lastPingSentMs
+                            if (sent > 0L) {
+                                lastPingSentMs = 0L
+                                val rtt = (android.os.SystemClock.uptimeMillis() - sent).toInt().coerceIn(0, 9_999)
+                                _latencyMs.value = rtt
+                            } else {
+                                socket.send(ControllerPing)
+                            }
+                        }
                         is ControllerBye -> open = false
                         else -> Log.status(TAG, "unexpected ${msg::class.simpleName} from host")
                     }

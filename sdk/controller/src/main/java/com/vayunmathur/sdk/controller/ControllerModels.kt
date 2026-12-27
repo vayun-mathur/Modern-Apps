@@ -38,10 +38,23 @@ data class ControllerInput(
  * Declaration order is the wire format: each button owns bit `1L shl ordinal`.
  */
 enum class ControllerButton {
-    A, B, X, Y,
-    LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_TRIGGER, RIGHT_TRIGGER,
-    START, SELECT, LEFT_STICK, RIGHT_STICK,
-    DPAD_UP, DPAD_DOWN, DPAD_LEFT, DPAD_RIGHT;
+    A,
+    B,
+    X,
+    Y,
+    LEFT_SHOULDER,
+    RIGHT_SHOULDER,
+    LEFT_TRIGGER,
+    RIGHT_TRIGGER,
+    START,
+    SELECT,
+    LEFT_STICK,
+    RIGHT_STICK,
+    DPAD_UP,
+    DPAD_DOWN,
+    DPAD_LEFT,
+    DPAD_RIGHT,
+    ;
 
     /** This button's bit in [ControllerInput.buttons]. */
     val bit: Long get() = 1L shl ordinal
@@ -78,6 +91,8 @@ data class PlayerSlot(
     val remote: Boolean,
     val connected: Boolean = true,
     val lastSeq: Long = 0L,
+    /** Optional serialized avatar config JSON carried from join (backward-compatible). */
+    val avatarConfigJson: String? = null,
 )
 
 /** The whole lobby, broadcast whenever it changes. Replaces wholesale; no deltas. */
@@ -125,7 +140,9 @@ data class ControllerHostHello(
 /** The session secret, sealed to [ControllerHostHello.publicBundle]. Base64 of the sealed bytes. */
 @Serializable
 @SerialName("SEALED_SECRET")
-data class ControllerSealedSecret(val sealed: String) : ControllerMessage
+data class ControllerSealedSecret(
+    val sealed: String,
+) : ControllerMessage
 
 /**
  * The TV's answer to `SEALED_SECRET`, and again after a remembered-device proof the TV cannot
@@ -147,7 +164,9 @@ data class ControllerPairRequired(
  */
 @Serializable
 @SerialName("PAIR_PROOF")
-data class ControllerPairProof(val proof: String) : ControllerMessage
+data class ControllerPairProof(
+    val proof: String,
+) : ControllerMessage
 
 /**
  * Paired.
@@ -158,37 +177,53 @@ data class ControllerPairProof(val proof: String) : ControllerMessage
  */
 @Serializable
 @SerialName("PAIR_OK")
-data class ControllerPairOk(val deviceKey: String? = null) : ControllerMessage
+data class ControllerPairOk(
+    val deviceKey: String? = null,
+) : ControllerMessage
 
 /** Wrong proof. [attemptsLeft] is how many tries remain against the code currently on screen. */
 @Serializable
 @SerialName("PAIR_FAILED")
-data class ControllerPairFailed(val attemptsLeft: Int) : ControllerMessage
+data class ControllerPairFailed(
+    val attemptsLeft: Int,
+) : ControllerMessage
 
 /** A phone announcing which seat it wants, after pairing. */
 @Serializable
 @SerialName("JOIN")
-data class ControllerJoin(val displayName: String) : ControllerMessage
+data class ControllerJoin(
+    val displayName: String,
+    /** Optional serialized avatar appearance JSON (backward-compatible; older peers ignore). */
+    val avatarConfigJson: String? = null,
+) : ControllerMessage
 
 /** A phone leaving, or the host removing it. */
 @Serializable
 @SerialName("LEAVE")
-data class ControllerLeave(val reason: String = "") : ControllerMessage
+data class ControllerLeave(
+    val reason: String = "",
+) : ControllerMessage
 
 /** One input sample, phone to TV, at [ControllerContract.INPUT_HZ]. */
 @Serializable
 @SerialName("INPUT")
-data class ControllerInputFrame(val input: ControllerInput) : ControllerMessage
+data class ControllerInputFrame(
+    val input: ControllerInput,
+) : ControllerMessage
 
 /** The current lobby, TV to every phone, whenever it changes. */
 @Serializable
 @SerialName("LOBBY")
-data class ControllerLobby(val lobby: LobbyState) : ControllerMessage
+data class ControllerLobby(
+    val lobby: LobbyState,
+) : ControllerMessage
 
 /** Rumble, TV to one phone. */
 @Serializable
 @SerialName("RUMBLE")
-data class ControllerRumble(val rumble: RumbleFeedback) : ControllerMessage
+data class ControllerRumble(
+    val rumble: RumbleFeedback,
+) : ControllerMessage
 
 /**
  * Nothing to say, said out loud.
@@ -209,7 +244,9 @@ data object ControllerPing : ControllerMessage
  */
 @Serializable
 @SerialName("BYE")
-data class ControllerBye(val reason: String = "") : ControllerMessage
+data class ControllerBye(
+    val reason: String = "",
+) : ControllerMessage
 
 /** The control-channel message, discriminated by `type`. */
 @Serializable
@@ -222,9 +259,10 @@ sealed interface ControllerMessage
  * `encodeDefaults` because the discriminator and the version are defaulted constants that the peer
  * genuinely needs. `explicitNulls` off so an absent `deviceKey` stays absent.
  */
-val ControllerJson: Json = Json {
-    ignoreUnknownKeys = true
-    encodeDefaults = true
-    explicitNulls = false
-    classDiscriminator = "type"
-}
+val ControllerJson: Json =
+    Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        explicitNulls = false
+        classDiscriminator = "type"
+    }

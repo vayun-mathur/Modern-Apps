@@ -5,7 +5,9 @@ package com.vayunmathur.sdk.games
  * Matches Play Games parity design: BRONZE=10, SILVER=25, GOLD=50, PLATINUM=100.
  */
 @Suppress("MagicNumber")
-enum class AchievementTier(val defaultXp: Int) {
+enum class AchievementTier(
+    val defaultXp: Int,
+) {
     BRONZE(10),
     SILVER(25),
     GOLD(50),
@@ -20,7 +22,7 @@ data class GameMetadata(
     val displayName: String,
     val description: String? = null,
     val versionName: String? = null,
-    val versionCode: Long? = null
+    val versionCode: Long? = null,
 )
 
 /**
@@ -34,7 +36,7 @@ data class AchievementDefinition(
     val targetProgress: Int = 1,
     val isSecret: Boolean = false,
     val tier: AchievementTier = AchievementTier.BRONZE,
-    val iconResName: String? = null
+    val iconResName: String? = null,
 )
 
 /**
@@ -44,7 +46,7 @@ data class AchievementProgress(
     val achievementId: String,
     val progress: Int = 0,
     val isUnlocked: Boolean = false,
-    val unlockedAt: Long? = null
+    val unlockedAt: Long? = null,
 )
 
 /**
@@ -59,6 +61,19 @@ data class DailyStreak(
     val lastCompletedDay: Long,
 )
 
+/**
+ * Read-only snapshot of a player's Yuu avatar read from Games Hub's provider.
+ *
+ * [configJson] carries the serialized `YuuFaceConfig` appearance JSON (skin tone,
+ * hair style/color, eyes, glasses, beard, hat, shirt/accent colors).
+ */
+data class YuuProfile(
+    val id: Long = 0L,
+    val name: String = "",
+    val configJson: String = "",
+    val isProfile: Boolean = true,
+)
+
 // ──────── Legacy models — kept for backward compatibility ────────
 
 /**
@@ -69,7 +84,7 @@ data class Achievement(
     val id: String,
     val name: String,
     val description: String,
-    val iconResName: String? = null
+    val iconResName: String? = null,
 )
 
 /**
@@ -79,9 +94,8 @@ data class Achievement(
 data class AchievementStatus(
     val achievement: Achievement,
     val unlocked: Boolean,
-    val unlockedAt: Long?
+    val unlockedAt: Long?,
 )
 
 /** Thrown when the Games Hub app is not installed on this device. */
-class GameHubNotInstalledException :
-    Exception("Games Hub app is not installed on this device")
+class GameHubNotInstalledException : Exception("Games Hub app is not installed on this device")

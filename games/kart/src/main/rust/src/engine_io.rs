@@ -13,13 +13,16 @@ pub(crate) fn format_standings_json(race: &mut Race) -> String {
             out.push(',');
         }
         out.push_str(&format!(
-            "{{\"player\":\"{}\",\"lap\":{},\"progress\":{:.4},\"place\":{},\
+            "{{\"player\":\"{}\",\"seat\":{},\"human\":{},\"finished\":{},\"lap\":{},\"progress\":{:.4},\"place\":{},\
 \"speed\":{},\"item\":\"{}\",\"secondary_item\":\"{}\",\"charges\":{},\
 \"drift_charge\":{:.3},\"drift_tier\":{},\"boost\":{},\"star\":{},\"wrong_way\":{},\
 \"coins\":{},\"balloons\":{},\"battle_score\":{},\"battle_ms\":{},\
 \"gliding\":{},\"mag\":{},\"draft\":{},\"bullet\":{},\"phantom\":{},\"shrunk\":{},\
 \"mirrored\":{},\"look_back\":{},\"sfx\":{},\"mx\":{:.4},\"mz\":{:.4}}}",
             escape(&t.player),
+            t.seat,
+            t.human,
+            t.finished,
             t.lap,
             t.progress,
             t.place,
@@ -88,6 +91,7 @@ pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
                 primary_charges: ks.primary_charges,
                 trailing: ks.trailing,
                 is_ghost: ks.is_ghost,
+                yuu: ks.yuu,
                 ticks: race.ticks,
             },
         );
@@ -114,4 +118,53 @@ pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
         mesh::build_item_box_mesh(&mut dynamic, x, y, z, is_double, race.ticks);
     }
     dynamic
+}
+
+/// View-projection for one chase camera viewport.
+pub fn view_proj_for(
+    cam_pos: [f32; 3],
+    look: [f32; 3],
+    width: u32,
+    height: u32,
+    pre_rotation: (bool, f32),
+) -> [[f32; 4]; 4] {
+    use glam::{Mat4, Vec3};
+    let (swap_aspect, rot) = pre_rotation;
+    let (w, h) = if swap_aspect {
+        (height.max(1) as f32, width.max(1) as f32)
+    } else {
+        (width.max(1) as f32, height.max(1) as f32)
+    };
+    let view = Mat4::look_at_rh(Vec3::from(cam_pos), Vec3::from(look), Vec3::Y);
+    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 900.0);
+    let rot_m = Mat4::from_rotation_z(rot);
+    (rot_m * proj * view).to_cols_array_2d()
+}
+
+/// Log the winning GPU backend.
+pub(crate) fn log_backend(msg: &str) {
+    #[cfg(target_os = "android")]
+    unsafe {
+        use std::ffi::CString;
+        use std::os::raw::{c_char, c_int};
+        extern "C" {
+            fn __android_log_print(
+                prio: c_int,
+                tag: *const c_char,
+                fmt: *const c_char,
+                ...
+            ) -> c_int;
+        }
+        if let (Ok(tag), Ok(line), Ok(fmt)) = (
+            CString::new("kart_engine"),
+            CString::new(format!("backend: {msg}")),
+            CString::new("%s"),
+        ) {
+            __android_log_print(4, tag.as_ptr(), fmt.as_ptr(), line.as_ptr());
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        eprintln!("kart_engine backend: {msg}");
+    }
 }

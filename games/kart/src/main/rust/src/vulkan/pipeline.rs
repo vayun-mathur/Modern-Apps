@@ -34,7 +34,7 @@ pub fn spv_words(spv: &[u8]) -> Vec<u32> {
 #[cfg(test)]
 mod pipeline_tests;
 
-/// Pipeline + layout + the single UBO descriptor set.
+/// Pipeline + layout + per-viewport UBO descriptor sets (up to 4 split-screen views).
 pub struct Pipelines {
     /// Pipeline layout (one UBO set).
     pub layout: vk::PipelineLayout,
@@ -42,24 +42,27 @@ pub struct Pipelines {
     pub pipeline: vk::Pipeline,
     /// Descriptor set layout (binding 0 = UBO).
     pub descriptor_set_layout: vk::DescriptorSetLayout,
-    /// Descriptor pool (one set).
+    /// Descriptor pool (`MAX_SPLIT_PLAYERS` sets).
     pub descriptor_pool: vk::DescriptorPool,
-    /// The allocated set (UBO bound at creation).
+    /// Primary descriptor set (viewport 0).
     pub descriptor_set: vk::DescriptorSet,
+    /// Per-viewport descriptor sets (`0..4`, each bound to its own UBO buffer).
+    pub descriptor_sets: Vec<vk::DescriptorSet>,
 }
 
 impl Pipelines {
-    /// Build against the swapchain's render pass, binding `ubo_buffer`.
+    /// Build against the swapchain's render pass, binding one UBO buffer per split-screen slot.
     ///
     /// # Safety
-    /// `device`, `render_pass`, and `ubo_buffer` must be valid handles
+    /// `device`, `render_pass`, and every handle in `ubo_buffers` must be valid handles
     /// from a live Vulkan context that outlives the returned pipelines.
     pub unsafe fn new(
         device: &ash::Device,
         render_pass: vk::RenderPass,
-        ubo_buffer: vk::Buffer,
+        ubo_buffers: &[vk::Buffer],
         ubo_size: u64,
     ) -> Result<Self, String> {
+        let count = ubo_buffers.len().max(1) as u32;
         let bindings = [vk::DescriptorSetLayoutBinding::default()
             .binding(0)
             .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
@@ -71,38 +74,41 @@ impl Pipelines {
                 None,
             )
             .map_err(|e| format!("dsl {e:?}"))?;
-        let layouts = [dsl];
+        let layout_slice = [dsl];
         let layout = device
             .create_pipeline_layout(
-                &vk::PipelineLayoutCreateInfo::default().set_layouts(&layouts),
+                &vk::PipelineLayoutCreateInfo::default().set_layouts(&layout_slice),
                 None,
             )
             .map_err(|e| format!("layout {e:?}"))?;
         let pool_sizes = [vk::DescriptorPoolSize::default()
             .ty(vk::DescriptorType::UNIFORM_BUFFER)
-            .descriptor_count(1)];
+            .descriptor_count(count)];
         let pool = device
             .create_descriptor_pool(
-                &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(1),
+                &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(count),
                 None,
             )
             .map_err(|e| format!("pool {e:?}"))?;
+        let set_layouts = vec![dsl; count as usize];
         let sets = device
             .allocate_descriptor_sets(
                 &vk::DescriptorSetAllocateInfo::default()
                     .descriptor_pool(pool)
-                    .set_layouts(&layouts),
+                    .set_layouts(&set_layouts),
             )
             .map_err(|e| format!("alloc {e:?}"))?;
+        for (&set, &ubo_buffer) in sets.iter().zip(ubo_buffers.iter()) {
+            let buf_info =
+                vk::DescriptorBufferInfo::default().buffer(ubo_buffer).offset(0).range(ubo_size);
+            let writes = [vk::WriteDescriptorSet::default()
+                .dst_set(set)
+                .dst_binding(0)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .buffer_info(std::slice::from_ref(&buf_info))];
+            device.update_descriptor_sets(&writes, &[]);
+        }
         let set = sets[0];
-        let buf_info =
-            vk::DescriptorBufferInfo::default().buffer(ubo_buffer).offset(0).range(ubo_size);
-        let writes = [vk::WriteDescriptorSet::default()
-            .dst_set(set)
-            .dst_binding(0)
-            .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-            .buffer_info(std::slice::from_ref(&buf_info))];
-        device.update_descriptor_sets(&writes, &[]);
 
         let vert_mod = Self::create_module(device, KART_VERT_SPV)?;
         let frag_mod = Self::create_module(device, KART_FRAG_SPV)?;
@@ -169,6 +175,7 @@ impl Pipelines {
             descriptor_set_layout: dsl,
             descriptor_pool: pool,
             descriptor_set: set,
+            descriptor_sets: sets,
         })
     }
 

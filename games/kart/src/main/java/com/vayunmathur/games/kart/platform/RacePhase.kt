@@ -41,6 +41,26 @@ data class KartHudTelemetry(
     val kartPositions: Map<String, Pair<Float, Float>> = emptyMap(),
 )
 
+/** Per-quadrant HUD telemetry for one human split-screen player (`P1`–`P4`). */
+data class PlayerQuadTelemetry(
+    val slotIndex: Int,
+    val playerId: String,
+    val displayName: String,
+    val place: Int,
+    val lap: Int,
+    val totalLaps: Int,
+    val coins: Int = 0,
+    val heldItem: KartItem = KartItem.NONE,
+    val secondaryItem: KartItem = KartItem.NONE,
+    val itemCharges: Int = 0,
+    val driftTier: Int = 0,
+    val speedKmh: Int = 0,
+    val wrongWay: Boolean = false,
+    val finished: Boolean = false,
+    val balloons: Int = 3,
+    val battleScore: Int = 0,
+)
+
 /** Where a race stands. The garage is [Lobby]; [Results] banks progress on entry. */
 sealed interface RacePhase {
     /** Seats filling up. [lobby] mirrors `ControllerHost.lobby`. */
@@ -66,6 +86,10 @@ sealed interface RacePhase {
         val names: Map<String, String> = emptyMap(),
         /** Live speedometer, double items, coins, drift, mode, and minimap telemetry. */
         val telemetry: KartHudTelemetry = KartHudTelemetry(),
+        /** Per-player telemetry for P1–P4 split-screen quadrant HUD overlays. */
+        val humanPlayers: List<PlayerQuadTelemetry> = emptyList(),
+        /** True while the race is paused via hardware Start or phone Pause. */
+        val isPaused: Boolean = false,
     ) : RacePhase
 
     /** Across the line (or battle timer expired). Supports Grand Prix / VS / Time Trials / Battle. */

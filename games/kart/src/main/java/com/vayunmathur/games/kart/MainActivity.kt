@@ -20,6 +20,11 @@ class MainActivity : MaActivity() {
                 context = this,
                 onSeat = { playerId, name, present -> vm.onGamepadSeat(playerId, name, present) },
                 onInput = { input -> vm.onGamepadInput(input) },
+                isDrivingActive = {
+                    val phase = vm.racePhase.value
+                    phase is com.vayunmathur.games.kart.platform.RacePhase.Racing ||
+                        phase is com.vayunmathur.games.kart.platform.RacePhase.Countdown
+                },
             )
     }
 

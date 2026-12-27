@@ -2,6 +2,7 @@ package com.vayunmathur.games.kart.ui
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -95,6 +96,7 @@ fun KartGameScreen(
                     RacingBody(
                         phase = p,
                         actions = actions,
+                        isTelevision = isTelevision,
                         sideBySideViewport = expandedWidth && !compactHeight && KartNative.isAvailable,
                     )
                 is RacePhase.Results ->
@@ -113,34 +115,58 @@ fun KartGameScreen(
 private fun ColumnScope.RacingBody(
     phase: RacePhase.Racing,
     actions: KartGameActions,
+    isTelevision: Boolean,
     sideBySideViewport: Boolean,
 ) {
-    if (sideBySideViewport) {
-        Row(
-            Modifier.fillMaxWidth().weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            AndroidView(
-                factory = { ctx -> KartSurfaceView(ctx) },
-                modifier = Modifier.weight(0.60f).fillMaxSize(),
-            )
-            KartRaceHud(
-                phase = phase,
-                modifier = Modifier.weight(0.40f),
-            )
+    val splitScreen = phase.humanPlayers.size >= 2
+    if (splitScreen) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
+            if (KartNative.isAvailable) {
+                AndroidView(
+                    factory = { ctx -> KartSurfaceView(ctx) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            KartSplitScreenOverlay(phase = phase, modifier = Modifier.fillMaxSize())
+            if (phase.isPaused) KartPauseOverlay(actions = actions)
         }
-    } else {
-        if (KartNative.isAvailable) {
-            AndroidView(
-                factory = { ctx -> KartSurfaceView(ctx) },
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-        }
-        KartRaceHud(
-            phase = phase,
-            modifier = Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth(),
-        )
+        return
     }
-    KartTouchControls(actions)
+    Box(Modifier.fillMaxWidth().weight(1f)) {
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            if (sideBySideViewport) {
+                Row(
+                    Modifier.fillMaxWidth().weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    AndroidView(
+                        factory = { ctx -> KartSurfaceView(ctx) },
+                        modifier = Modifier.weight(0.60f).fillMaxSize(),
+                    )
+                    KartRaceHud(
+                        phase = phase,
+                        modifier = Modifier.weight(0.40f),
+                    )
+                }
+            } else {
+                if (KartNative.isAvailable) {
+                    AndroidView(
+                        factory = { ctx -> KartSurfaceView(ctx) },
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+                }
+                KartRaceHud(
+                    phase = phase,
+                    modifier = Modifier.widthIn(max = DesktopContentMaxWidth).fillMaxWidth(),
+                )
+            }
+            if (!isTelevision) KartTouchControls(actions)
+        }
+        if (phase.isPaused) KartPauseOverlay(actions = actions)
+    }
 }

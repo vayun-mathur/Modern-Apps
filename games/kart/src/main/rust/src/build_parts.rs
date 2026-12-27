@@ -181,6 +181,19 @@ pub const DRIVERS: [DriverSpec; 8] = [
     },
 ];
 
+/// Reserved driver id for a player's custom 3D Yuu avatar.
+pub const YUU_DRIVER_ID: u8 = 8;
+
+/// Balanced middleweight stats for custom Yuu avatar drivers.
+pub const YUU_DRIVER: DriverSpec = DriverSpec {
+    id: YUU_DRIVER_ID,
+    name: "My Yuu",
+    weight_class: WeightClass::Medium,
+    helmet: [0.22, 0.48, 0.84],
+    suit: [0.22, 0.48, 0.84],
+    stats: [3, 4, 3, 4, 3],
+};
+
 /// All 4 chassis bodies.
 pub const CHASSIS: [ChassisSpec; 4] = [
     ChassisSpec {
@@ -250,9 +263,18 @@ impl Default for KartBuild {
 }
 
 impl KartBuild {
+    /// True when this build drives a custom 3D Yuu avatar behind the wheel.
+    pub fn is_yuu(self) -> bool {
+        self.driver_id == YUU_DRIVER_ID
+    }
+
     /// Resolve driver spec safely.
     pub fn driver(self) -> &'static DriverSpec {
-        &DRIVERS[self.driver_id as usize % DRIVERS.len()]
+        if self.driver_id == YUU_DRIVER_ID {
+            &YUU_DRIVER
+        } else {
+            &DRIVERS[self.driver_id as usize % DRIVERS.len()]
+        }
     }
 
     /// Resolve chassis spec safely.

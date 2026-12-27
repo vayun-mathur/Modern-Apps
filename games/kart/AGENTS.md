@@ -6,12 +6,12 @@ _Install: ./install games/kart (release by default)._
 - Gradle: :games:kart / dir: games/kart/
 - Package roots present: data, domain, platform, ui
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :sdk:controller, :library:e2ee-p2p
+- Deps: :sdk:controller, :sdk:games, :library:e2ee-p2p
 - Metadata: metadata_data/games-kart.md (present)
-- Rust: yes / screenshotTest: yes
+- Rust: yes / screenshotTest: yes / TV form factor: `src/tv/AndroidManifest.xml` + `src/tv/res/drawable-{xhdpi,xxhdpi}/tv_banner.png` (`-PformFactor=tv` only)
 
 ## Overview
-**Purpose:** 3D kart racer with 16 original circuits across 4 cups (Mushroom, Flower, Star, Crown), 2 Battle Arenas (Neon Courtyard, Sky Stadium), 5 speed classes (50cc, 100cc, 150cc, Mirror 150cc, 200cc with brake-drifting), and 4 game modes (Grand Prix 4-race championships with `[15,12,10,9,8,7,6,5]` points, Gold/Silver/Bronze trophies & 1–3 Star ratings; VS Race with configurable AI difficulty, item rules, and race count; Time Trials solo 3-lap runs with 3 starting Turbo Mushrooms, 3D Ghost recording/playback, and persisted personal bests; and Balloon Battle & Coin Runners Battle Modes). Powered by the native Rust `kart_engine` (Vulkan with GLES 3.0 fallback) featuring an 8-racer grid, 3-tier drift mini-turbos (Blue → Orange → Purple Ultra), Rocket Start timing, Jump Trick Ramps & Glider Pads, banked Mag-Track anti-gravity sections with Spin Boost collisions, track coins (0–10 speed bonus, drop on hit), Slipstream drafting, Auto-Accelerate & Smart Steering assists, Rear-View Look-Back camera, a Driver & Kart Builder (8 original drivers across Light/Medium/Heavy, 4 chassis, 4 tire sets, 3 gliders with 5 live physics stat bars reflected in 3D geometry and physics), Double Item Slots with 18 clean-room distance-weighted item variants (including Sonic Horn countering Blue Leader Shells, trailing rear shields, and backward throws), zero-asset procedural PCM audio SFX via `AudioTrack` (`platform/KartAudio.kt`) with persisted mute toggle, and open LAN multiplayer via Games Hub alongside physical Android gamepads.
+**Purpose:** 3D kart racer with 16 original circuits across 4 cups (Mushroom, Flower, Star, Crown), 2 Battle Arenas (Neon Courtyard, Sky Stadium), 5 speed classes (50cc, 100cc, 150cc, Mirror 150cc, 200cc with brake-drifting), and 4 game modes (Grand Prix 4-race championships with `[15,12,10,9,8,7,6,5]` points, Gold/Silver/Bronze trophies & 1–3 Star ratings; VS Race with configurable AI difficulty, item rules, and race count; Time Trials solo 3-lap runs with 3 starting Turbo Mushrooms, 3D Ghost recording/playback, and persisted personal bests; and Balloon Battle & Coin Runners Battle Modes). Powered by the native Rust `kart_engine` (Vulkan with GLES 3.0 fallback) featuring an 8-racer grid, 1–4 player real split-screen rendering (1P full-screen, 2P top/bottom split, 3P–4P 2×2 grid with live standings + minimap in 3P bottom-right) in both Vulkan and GLES, custom 3D Yuu avatars behind the wheel ("My Yuu" driver via `:sdk:games` read-only provider + per-seat custom Yuu visuals for P1–P4 on TV), 3-tier drift mini-turbos (Blue → Orange → Purple Ultra), Rocket Start timing, Jump Trick Ramps & Glider Pads, banked Mag-Track anti-gravity sections with Spin Boost collisions, track coins (0–10 speed bonus, drop on hit), Slipstream drafting, Auto-Accelerate & Smart Steering assists, Rear-View Look-Back camera, a Driver & Kart Builder (8 original drivers plus "My Yuu" across Light/Medium/Heavy, 4 chassis, 4 tire sets, 3 gliders with 5 live physics stat bars reflected in 3D geometry and physics), Double Item Slots with 18 clean-room distance-weighted item variants (including Sonic Horn countering Blue Leader Shells, trailing rear shields, and backward throws), zero-asset procedural PCM audio SFX via `AudioTrack` (`platform/KartAudio.kt`) with persisted mute toggle, and unified mixed-input 1–4P TV multiplayer combining physical Bluetooth/USB/TV gamepads (`domain/GamepadMapper.kt` + `platform/GamepadDirect.kt`) with phones via Games Hub (`:sdk:controller`, inputs-only on phone).
 **Game shape:** `Route` (`Lobby` / `Race` / `Results`) → `platform/KartViewModel` (delegating to `KartRaceSession`, `KartSeriesScoring`, `KartLobbySettings`, `KartIdentityLoader`, and `KartAudio`, with `SavedStateHandle` results and local-seat survival) → `domain/` race, scoring, minimap geometry, input, and LAN sanitization rules + `platform/KartHost` (`:sdk:controller` lobby fan-in) → `platform/KartNative` → `src/main/rust/` engine; achievements via :library's `AchievementsManager` → `:sdk:games` → hub. Local input (touch + gamepad) is recorded by the ViewModel itself and merged over the host fan-in, so solo races drive even when the LAN host is down.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/KartGameScreen.kt` → `platform/KartViewModel.kt` → `platform/KartNative.kt` / `domain/PlaceholderRace.kt`.
 **Layout & accessibility:** `ui/KartGameScreen.kt`, `ui/KartLobbyBody.kt`, `ui/KartBuilderPanel.kt`, `ui/KartRaceHud.kt`, and `ui/KartResultsBody.kt` adapt across phones, landscape phones, foldables, tablets, and TVs using `isExpandedWidth()`, `isMediumWidth()`, `isCompactHeight()`, `DesktopMaxWidthContainer`, `paneContentMargin()`, TV overscan padding (`UI_MODE_TYPE_TELEVISION`), and D-pad initial focus (`FocusRequester` + `focusGroup()`). `ui/KartTouchControls.kt` caps touch-control span on wide displays, enforces >=48dp targets, exposes Left/Right/Rear-View + Gas/Brake/Drift/Item/Back-Throw controls, and sets `Role.Button`, descriptions, and held/released state for TalkBack; countdown, lap, wrong-way, and finish headers expose headings and live regions.
@@ -39,6 +39,7 @@ _Install: ./install games/kart (release by default)._
 - com/vayunmathur/games/kart/domain/LanSanitizer.kt — untrusted LAN display-name, seat-id, sender-id, track-name, and payload bounds
 - com/vayunmathur/games/kart/domain/LapTracker.kt
 - com/vayunmathur/games/kart/domain/GameInputLoop.kt
+- com/vayunmathur/games/kart/domain/GamepadMapper.kt — pure Android gamepad key/axis mapping, dynamic P1–P4 slot assignment, and unified phone + controller TV lobby slot model
 - com/vayunmathur/games/kart/domain/PlaceholderRace.kt — software fallback simulation for all modes/items when native `.so` is absent
 - com/vayunmathur/games/kart/domain/RumbleDecider.kt
 - com/vayunmathur/games/kart/domain/TouchDriveState.kt — held touch state (steer/gas/brake/drift/item/back-throw/rear-view) → `ControllerInput`
@@ -61,6 +62,9 @@ _Install: ./install games/kart (release by default)._
 ### ui/ — modular race screens, garage builder, HUD, minimap, touch controls, and native surface
 - com/vayunmathur/games/kart/ui/KartGameScreen.kt
 - com/vayunmathur/games/kart/ui/KartLobbyBody.kt
+- com/vayunmathur/games/kart/ui/KartTvLobbySlots.kt — D-pad-navigable 4-slot (`P1`–`P4`) TV lobby row showing phones, hardware controllers, and Yuu badges
+- com/vayunmathur/games/kart/ui/KartSplitScreenOverlay.kt — 2P/3P/4P split-screen quadrant HUD overlay + 3P bottom-right live standings/minimap card
+- com/vayunmathur/games/kart/ui/KartPauseOverlay.kt — controller/D-pad-navigable in-race pause overlay (Resume / Quit)
 - com/vayunmathur/games/kart/ui/KartSetupSelectors.kt
 - com/vayunmathur/games/kart/ui/KartVsOptionsPanel.kt
 - com/vayunmathur/games/kart/ui/KartBuilderPanel.kt
@@ -82,8 +86,8 @@ _Install: ./install games/kart (release by default)._
 - src/main/rust/src/items.rs, items_sim.rs, items_ai.rs — 18 clean-room items, distance-weighted table, projectiles, Battle & circuit AI
 - src/main/rust/src/race.rs, race_setup.rs, race_items.rs, race_render.rs — 8-racer loop, Double Item Slots, trailing shields, Sonic Horn counter, Time Trials, Battle Mode, Look-Back camera
 - src/main/rust/src/ghost.rs — 10 Hz Time Trials ghost recorder, 60 Hz interpolator, compact text codec
-- src/main/rust/src/mesh.rs, mesh_kart.rs, mesh_items.rs, mesh_track_features.rs, mesh_props.rs — procedural 3D meshes for karts/parts/gliders, items, coins, ramps, Mag-Track rails, arenas, and trackside props
-- src/main/rust/src/renderer.rs, vulkan/mod.rs, gles/mod.rs — Vulkan & GLES 3.0 renderers
+- src/main/rust/src/mesh.rs, mesh_kart.rs, mesh_yuu_driver.rs, yuu_traits.rs, mesh_items.rs, mesh_track_features.rs, mesh_props.rs — procedural 3D meshes for karts/parts/gliders, sculpted 3D Yuu cockpit drivers, items, coins, ramps, Mag-Track rails, arenas, and trackside props
+- src/main/rust/src/split_screen.rs, renderer.rs, vulkan/mod.rs, gles/mod.rs — 1–4P split-screen viewport layout and multi-viewport Vulkan & GLES 3.0 renderers
 
 ## Verify (this module only)
 ```

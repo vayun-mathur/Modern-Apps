@@ -15,6 +15,7 @@ pub mod mesh_items;
 pub mod mesh_kart;
 pub mod mesh_props;
 pub mod mesh_track_features;
+pub mod mesh_yuu_driver;
 pub mod physics;
 pub mod physics_pack;
 pub mod race;
@@ -23,6 +24,7 @@ mod race_items;
 mod race_render;
 mod race_setup;
 pub mod renderer;
+pub mod split_screen;
 pub mod track;
 pub mod track_catalog;
 mod track_catalog_crown;
@@ -30,6 +32,7 @@ mod track_catalog_early;
 mod track_catalog_star;
 mod track_math;
 pub mod vulkan;
+pub mod yuu_traits;
 
 use build_parts::{AiDifficulty, GameMode, ItemRule, KartBuild, RaceConfig};
 use jni::objects::{JClass, JObject, JString};
@@ -183,6 +186,32 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeLoa
         .resolve::<jni::errors::LogErrorAndDefault>();
     engine::load_ghost(&data);
 }
+
+/// Assign (or clear with empty JSON) a custom 3D Yuu avatar for human seat `seat` (`0..4`).
+#[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSetSeatYuu<'l>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    seat: jint,
+    config_json: JString<'l>,
+) {
+    if seat < 0 {
+        return;
+    }
+    engine::ensure_engine();
+    let data: String = env
+        .with_env(|env| -> jni::errors::Result<String> {
+            Ok(get_string(env, &config_json).unwrap_or_default())
+        })
+        .resolve::<jni::errors::LogErrorAndDefault>();
+    engine::set_seat_yuu(seat as usize, &data);
+}
+
+jni_direct! { /// Pause or resume the live race simulation.
+Java_com_vayunmathur_games_kart_util_KartNative_nativeSetPaused; (_class: JClass<'l>, paused: jboolean) {
+    engine::ensure_engine();
+    engine::set_paused(paused != jni::sys::JNI_FALSE);
+} }
 
 jni_fn! { /// Export recorded Time Trials ghost keyframes from the current/last race.
 Java_com_vayunmathur_games_kart_util_KartNative_nativeGetGhostData -> jstring; (_class: JClass<'l>) |env| {

@@ -8,12 +8,7 @@
         android:name="com.vayunmathur.games.hub.permission.WRITE_GAME_DATA"
         android:protectionLevel="signature" />
 
-    <!-- "Play on TV": TCP control + mDNS discovery for the phone-as-controller session. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
-    <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
-
+    <!-- "Play on TV": TCP control + mDNS discovery + optional tilt-steering accelerometer. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

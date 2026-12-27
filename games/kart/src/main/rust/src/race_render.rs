@@ -3,6 +3,7 @@
 use crate::build_parts::{GameMode, KartBuild};
 use crate::ghost::GhostFrame;
 use crate::items::{BlastRing, HeldItem, ShellKind};
+use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::race::{Race, CAM_DIST, CAM_HEIGHT, CAM_LOOK_AHEAD, RACE_LAPS};
 
 /// Per-frame visual state of one kart for `mesh_kart::build_kart_mesh`.
@@ -34,6 +35,7 @@ pub struct KartRenderState {
     pub primary_charges: u8,
     pub trailing: bool,
     pub is_ghost: bool,
+    pub yuu: Option<YuuDriverTraits>,
 }
 
 /// Per-seat telemetry snapshot for the HUD and minimap.
@@ -41,6 +43,9 @@ pub struct KartRenderState {
 #[allow(missing_docs)]
 pub struct SeatTelemetry {
     pub player: String,
+    pub seat: usize,
+    pub human: bool,
+    pub finished: bool,
     pub lap: u32,
     pub progress: f32,
     pub place: usize,
@@ -96,6 +101,13 @@ impl Race {
                 let (mx, mz) = self.track.normalize_minimap(s.kart.x, s.kart.z);
                 SeatTelemetry {
                     player: s.id.clone(),
+                    seat: si,
+                    human: s.ai.is_none(),
+                    finished: if self.config.mode.is_battle() {
+                        self.finished
+                    } else {
+                        s.kart.lap >= RACE_LAPS
+                    },
                     lap: s.kart.lap.min(RACE_LAPS),
                     progress: crate::race::lap_fraction(len, &s.kart).clamp(0.0, 1.0),
                     place: idx + 1,
@@ -136,9 +148,14 @@ impl Race {
         self.standings().first().map(|(id, _, _)| id.clone())
     }
 
-    /// Elevation-aware chase camera with Rear-View / Look Back toggle.
+    /// Elevation-aware chase camera with Rear-View / Look Back toggle for `cam_seat`.
     pub fn camera(&self) -> ([f32; 3], [f32; 3]) {
-        let seat = self.seats.get(self.cam_seat).or(self.seats.first());
+        self.camera_for(self.cam_seat)
+    }
+
+    /// Elevation-aware chase camera for any human seat `seat_idx` (`0..4`) in split-screen.
+    pub fn camera_for(&self, seat_idx: usize) -> ([f32; 3], [f32; 3]) {
+        let seat = self.seats.get(seat_idx).or(self.seats.first());
         match seat {
             None => ([0.0, 8.0, 20.0], [0.0, 0.0, 0.0]),
             Some(s) => {
@@ -206,6 +223,7 @@ impl Race {
                 primary_charges: s.primary.charges,
                 trailing: s.trailing,
                 is_ghost: false,
+                yuu: s.yuu,
             })
             .collect();
         if self.config.mode == GameMode::TimeTrials {
@@ -236,6 +254,7 @@ impl Race {
                     primary_charges: 0,
                     trailing: false,
                     is_ghost: true,
+                    yuu: self.seats.first().and_then(|s| s.yuu),
                 });
             }
         }

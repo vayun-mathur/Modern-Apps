@@ -4,7 +4,7 @@ import android.os.SystemClock
 import com.vayunmathur.games.kart.data.GameMode
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.data.KartTrack
-import com.vayunmathur.games.kart.domain.GameInputLoop
+import com.vayunmathur.games.kart.domain.GamepadMapper
 import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.LapTracker
 import com.vayunmathur.games.kart.domain.PlaceholderRace
@@ -34,6 +34,7 @@ private class LoopCounters(
     var prevOrder: List<String> = emptyList(),
     var prevLap: Int = 0,
     var prevDriftTier: Int = 0,
+    var firstHumanFinishMs: Long? = null,
     var lapState: LapTracker.State = LapTracker.State(lastIncrementMs = startMs),
     val lastBuzzMs: MutableMap<String, Long> = mutableMapOf(),
 )
@@ -56,7 +57,18 @@ internal class KartRaceSession(
     private var tickJob: Job? = null
     private var placeholderRace: PlaceholderRace? = null
 
+    @Volatile
+    private var paused: Boolean = false
+
+    fun togglePause() {
+        val next = !paused
+        paused = next
+        KartNative.setPaused(next)
+    }
+
     fun cancel() {
+        paused = false
+        KartNative.setPaused(false)
         tickJob?.cancel()
         tickJob = null
         placeholderRace = null
@@ -71,10 +83,16 @@ internal class KartRaceSession(
         seriesIndex: Int,
         seriesCount: Int,
         rocketTier: Int,
+        seatYuus: List<String> = emptyList(),
     ) {
+        paused = false
+        KartNative.setPaused(false)
         val ghostData =
             if (progress.gameMode == GameMode.TIME_TRIALS) progress.timeTrialRecord(activeTrack.id).ghostData else ""
         KartNative.loadGhost(ghostData)
+        for (i in 0 until GamepadMapper.MAX_TV_SLOTS) {
+            KartNative.setSeatYuu(i, seatYuus.getOrNull(i).orEmpty())
+        }
         KartNative.configureRaceEx(
             trackId = activeTrack.id,
             speedClass = progress.speedClass,
@@ -89,6 +107,7 @@ internal class KartRaceSession(
         if (rocketTier != KartRules.ROCKET_NONE) KartNative.triggerRocketStart(0, rocketTier)
         val itemLatch = mutableMapOf<String, Boolean>()
         val backLatch = mutableMapOf<String, Boolean>()
+        val pauseLatch = mutableMapOf<String, Boolean>()
         val localSeats = localSeatsProvider()
         val counters = LoopCounters(SystemClock.uptimeMillis())
         tickJob?.cancel()
@@ -96,10 +115,11 @@ internal class KartRaceSession(
             scope.launch(exceptionHandler) {
                 while (isActive) {
                     delay(TICK_MS)
-                    applyNativeInputs(seats, itemLatch, backLatch)
+                    applyNativeInputs(seats, itemLatch, backLatch, pauseLatch)
                     val done =
                         stepNativeTick(
                             seat = seat,
+                            seats = seats,
                             names = names,
                             progress = progress,
                             activeTrack = activeTrack,
@@ -115,6 +135,7 @@ internal class KartRaceSession(
 
     private fun stepNativeTick(
         seat: String,
+        seats: List<String>,
         names: Map<String, String>,
         progress: KartProgress,
         activeTrack: KartTrack,
@@ -128,18 +149,13 @@ internal class KartRaceSession(
         val ordered = standings.sortedBy { it.place }
         val order = ordered.map { it.player }
         val nowMs = SystemClock.uptimeMillis()
-        val localRow = ordered.firstOrNull { it.player == seat }
+        val localRow = ordered.firstOrNull { it.player == seat } ?: ordered.firstOrNull { it.player in seats }
         val lap = localRow?.lap ?: 0
         if (lap > counters.prevLap && lap == RACE_LAPS - 1 && !progress.gameMode.isBattle) audio.playFinalLap()
         counters.lapState = LapTracker.onLapTick(counters.prevLap, lap, nowMs, counters.lapState)
         counters.prevLap = lap
-        dispatchNativeAudio(localRow, counters, nowMs)
-        val done =
-            if (progress.gameMode.isBattle) {
-                (localRow?.battleTimeLeftMs ?: 1L) <= 0L
-            } else {
-                standings.any { it.lap >= RACE_LAPS }
-            }
+        if (!paused) dispatchNativeAudio(localRow, counters, nowMs)
+        val done = isNativeRaceDone(progress, standings, seats, localRow, counters, nowMs)
         if (done) {
             val ghost = if (progress.gameMode == GameMode.TIME_TRIALS) KartNative.getGhostData() else ""
             onFinished(
@@ -176,8 +192,29 @@ internal class KartRaceSession(
                         seriesRaceIndex = seriesIndex,
                         seriesRaceCount = seriesCount,
                     ),
+                humanPlayers = buildNativeHumanQuads(ordered, seats, names, RACE_LAPS),
+                isPaused = paused,
             ),
         )
+        return false
+    }
+
+    private fun isNativeRaceDone(
+        progress: KartProgress,
+        standings: List<NativeStanding>,
+        seats: List<String>,
+        localRow: NativeStanding?,
+        counters: LoopCounters,
+        nowMs: Long,
+    ): Boolean {
+        if (progress.gameMode.isBattle) return (localRow?.battleTimeLeftMs ?: 1L) <= 0L
+        if (seats.size <= 1) return standings.any { it.lap >= RACE_LAPS }
+        val humanRows = standings.filter { it.player in seats }
+        if (humanRows.isNotEmpty() && humanRows.all { it.lap >= RACE_LAPS }) return true
+        if (humanRows.any { it.lap >= RACE_LAPS }) {
+            val first = counters.firstHumanFinishMs ?: nowMs.also { counters.firstHumanFinishMs = it }
+            if (nowMs - first >= MULTI_FINISH_GRACE_MS) return true
+        }
         return false
     }
 
@@ -216,6 +253,8 @@ internal class KartRaceSession(
             )
         newRace.applyRocketStart(seat, rocketTier)
         placeholderRace = newRace
+        paused = false
+        val pauseLatch = mutableMapOf<String, Boolean>()
         val localSeats = localSeatsProvider()
         val counters = LoopCounters(SystemClock.uptimeMillis())
         tickJob?.cancel()
@@ -227,12 +266,13 @@ internal class KartRaceSession(
                     val nowMs = SystemClock.uptimeMillis()
                     val dt = ((nowMs - lastMs).coerceAtMost(MAX_TICK_DT_MS)) / 1_000f
                     lastMs = nowMs
-                    applyPlaceholderInputs(newRace, seats)
-                    newRace.tick(dt)
+                    applyPlaceholderInputs(newRace, seats, pauseLatch)
+                    if (!paused) newRace.tick(dt)
                     val done =
                         stepPlaceholderTick(
                             newRace = newRace,
                             seat = seat,
+                            seats = seats,
                             names = names,
                             progress = progress,
                             activeTrack = activeTrack,
@@ -250,6 +290,7 @@ internal class KartRaceSession(
     private fun stepPlaceholderTick(
         newRace: PlaceholderRace,
         seat: String,
+        seats: List<String>,
         names: Map<String, String>,
         progress: KartProgress,
         activeTrack: KartTrack,
@@ -293,6 +334,8 @@ internal class KartRaceSession(
                 elapsedMs = nowMs - counters.startMs,
                 seriesRaceIndex = seriesIndex,
                 seriesRaceCount = seriesCount,
+                seats = seats,
+                isPaused = paused,
             ),
         )
         return false
@@ -302,11 +345,16 @@ internal class KartRaceSession(
         seats: List<String>,
         itemLatch: MutableMap<String, Boolean>,
         backLatch: MutableMap<String, Boolean>,
+        pauseLatch: MutableMap<String, Boolean>,
     ) {
         val latest = latestInputs()
         seats.forEachIndexed { index, id ->
             val sample = latest[id] ?: return@forEachIndexed
-            val control = GameInputLoop.normalize(sample)
+            val control = GamepadMapper.toKartControl(sample)
+            val pauseEdge = control.pause && pauseLatch[id] != true
+            pauseLatch[id] = control.pause
+            if (pauseEdge) togglePause()
+            if (paused) return@forEachIndexed
             KartNative.onDriveInput(index, control.throttle, control.steering, control.brake)
             KartNative.setDrift(index, control.drift)
             val fire = control.itemUse && itemLatch[id] != true
@@ -321,11 +369,16 @@ internal class KartRaceSession(
     private fun applyPlaceholderInputs(
         targetRace: PlaceholderRace,
         seats: List<String>,
+        pauseLatch: MutableMap<String, Boolean>,
     ) {
         val latest = latestInputs()
         seats.forEachIndexed { index, id ->
             val sample = latest[id] ?: return@forEachIndexed
-            val control = GameInputLoop.normalize(sample)
+            val control = GamepadMapper.toKartControl(sample)
+            val pauseEdge = control.pause && pauseLatch[id] != true
+            pauseLatch[id] = control.pause
+            if (pauseEdge) togglePause()
+            if (paused) return@forEachIndexed
             targetRace.setControl(id, control)
             KartNative.onDriveInput(index, control.throttle, control.steering, control.brake)
             KartNative.setDrift(index, control.drift)
@@ -363,5 +416,6 @@ internal class KartRaceSession(
         private const val TICK_MS = 50L
         private const val MAX_TICK_DT_MS = 250L
         private const val RUMBLE_HIT_MS = 180
+        private const val MULTI_FINISH_GRACE_MS = 10_000L
     }
 }

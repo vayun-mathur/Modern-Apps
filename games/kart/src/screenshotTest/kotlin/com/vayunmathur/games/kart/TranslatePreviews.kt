@@ -14,10 +14,12 @@ import com.vayunmathur.games.kart.data.TimeTrialRecord
 import com.vayunmathur.games.kart.platform.KartGameActions
 import com.vayunmathur.games.kart.platform.KartHudTelemetry
 import com.vayunmathur.games.kart.platform.KartUiState
+import com.vayunmathur.games.kart.platform.PlayerQuadTelemetry
 import com.vayunmathur.games.kart.platform.RacePhase
 import com.vayunmathur.games.kart.ui.KartGameScreen
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.sdk.controller.LobbyState
+import com.vayunmathur.sdk.controller.PlayerSlot
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val TABLET = "spec:width=960dp,height=720dp,dpi=240"
@@ -196,6 +198,98 @@ class TranslatePreviews {
                         trackId = 17,
                         localPlayerId = "you",
                     ),
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "99a-tv-lobby-yuu-slots", device = TABLET, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99aTvLobbyYuuSlots() {
+        Screen(
+            KartUiState(
+                cup = CUPS[0],
+                selectedTrack = CUPS[0].tracks[0],
+                activeYuuName = "Alex",
+            ),
+            RacePhase.Lobby(
+                LobbyState(
+                    gameId = "kart",
+                    slots =
+                        listOf(
+                            PlayerSlot("pad-1", "", remote = false),
+                            PlayerSlot("phone-1", "Alex", remote = true),
+                        ),
+                ),
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "99b-split-screen-3p", device = TABLET, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99bSplitScreen3p() {
+        Screen(
+            KartUiState(cup = CUPS[0], selectedTrack = CUPS[0].tracks[0]),
+            RacePhase.Racing(
+                order = listOf("p1", "p2", "p3", "ai-0"),
+                lapProgress = mapOf("p1" to 1f, "p2" to 0.7f, "p3" to 0.4f, "ai-0" to 0.3f),
+                playerLap = 2,
+                totalLaps = 3,
+                names = mapOf("p1" to "Alex", "p2" to "Sam", "p3" to "Kai"),
+                humanPlayers =
+                    listOf(
+                        PlayerQuadTelemetry(
+                            slotIndex = 0,
+                            playerId = "p1",
+                            displayName = "Alex",
+                            place = 1,
+                            lap = 3,
+                            totalLaps = 3,
+                            coins = 10,
+                            heldItem = KartItem.STAR,
+                            finished = true,
+                        ),
+                        PlayerQuadTelemetry(
+                            slotIndex = 1,
+                            playerId = "p2",
+                            displayName = "Sam",
+                            place = 2,
+                            lap = 2,
+                            totalLaps = 3,
+                            coins = 6,
+                            heldItem = KartItem.RED_SHELL,
+                            secondaryItem = KartItem.MUSHROOM,
+                            driftTier = 3,
+                        ),
+                        PlayerQuadTelemetry(
+                            slotIndex = 2,
+                            playerId = "p3",
+                            displayName = "Kai",
+                            place = 3,
+                            lap = 1,
+                            totalLaps = 3,
+                            coins = 3,
+                            heldItem = KartItem.BANANA,
+                            wrongWay = true,
+                        ),
+                    ),
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "99c-paused-overlay", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99cPausedOverlay() {
+        Screen(
+            KartUiState(cup = CUPS[0], selectedTrack = CUPS[0].tracks[0]),
+            RacePhase.Racing(
+                order = listOf("p1", "ai-0"),
+                lapProgress = mapOf("p1" to 0.5f, "ai-0" to 0.4f),
+                playerLap = 1,
+                totalLaps = 3,
+                isPaused = true,
             ),
         )
     }

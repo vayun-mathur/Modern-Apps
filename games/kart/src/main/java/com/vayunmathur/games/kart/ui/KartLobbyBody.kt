@@ -92,8 +92,13 @@ fun KartLobbyBody(
                         phase = phase,
                         actions = actions,
                         focusRequester = focusRequester,
+                        showTvSlots = isTelevision || phase.lobby.slots.size >= 2,
                     )
-                    KartBuilderPanel(build = state.progress.build, actions = actions)
+                    KartBuilderPanel(
+                        build = state.progress.build,
+                        actions = actions,
+                        activeYuuName = state.activeYuuName,
+                    )
                 }
             }
         } else {
@@ -106,6 +111,7 @@ fun KartLobbyBody(
                     phase = phase,
                     actions = actions,
                     focusRequester = focusRequester,
+                    showTvSlots = isTelevision || phase.lobby.slots.size >= 2,
                 )
                 KartSetupSelectors(
                     cup = cup,
@@ -114,7 +120,11 @@ fun KartLobbyBody(
                     progress = state.progress,
                     actions = actions,
                 )
-                KartBuilderPanel(build = state.progress.build, actions = actions)
+                KartBuilderPanel(
+                    build = state.progress.build,
+                    actions = actions,
+                    activeYuuName = state.activeYuuName,
+                )
             }
         }
     }
@@ -146,6 +156,7 @@ private fun LobbyActionColumn(
     actions: KartGameActions,
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
+    showTvSlots: Boolean = false,
 ) {
     val fallbackDriver = stringResource(R.string.driver_you)
     Column(
@@ -153,6 +164,9 @@ private fun LobbyActionColumn(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        if (showTvSlots) {
+            KartTvLobbySlots(lobby = phase.lobby)
+        }
         val seats = phase.lobby.slots.size
         if (seats > 0) {
             val driverNames =

@@ -20,6 +20,7 @@ data class KartControl(
     val itemHold: Boolean = false,
     val lookBack: Boolean = false,
     val trick: Boolean = false,
+    val pause: Boolean = false,
 ) {
     /** Shared constants and helpers for KartControl. */
     companion object {
@@ -51,11 +52,13 @@ object GameInputLoop {
         val throttle =
             maxOf(
                 curve(if (throttleAxis.isFinite()) throttleAxis.coerceIn(0f, 1f) else 0f),
+                if (input.isPressed(ControllerButton.RIGHT_TRIGGER)) 1f else 0f,
                 curve(-stickY),
             )
         val brake =
             maxOf(
                 curve(if (brakeAxis.isFinite()) brakeAxis.coerceIn(0f, 1f) else 0f),
+                if (input.isPressed(ControllerButton.B)) 1f else 0f,
                 curve(stickY),
             )
 
@@ -71,6 +74,7 @@ object GameInputLoop {
             itemHold = input.isPressed(ControllerButton.LEFT_TRIGGER),
             lookBack = input.isPressed(ControllerButton.X),
             trick = input.isPressed(ControllerButton.RIGHT_SHOULDER),
+            pause = input.isPressed(ControllerButton.START),
         )
     }
 

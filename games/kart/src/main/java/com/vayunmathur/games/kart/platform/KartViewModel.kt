@@ -13,7 +13,7 @@ import com.vayunmathur.games.kart.data.ItemRule
 import com.vayunmathur.games.kart.data.KartDataStore
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.data.SpeedClass
-import com.vayunmathur.games.kart.domain.GameInputLoop
+import com.vayunmathur.games.kart.domain.GamepadMapper
 import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.games.kart.domain.TouchDriveState
@@ -60,6 +60,9 @@ class KartViewModel
 
         @Volatile
         private var pqcIdentity: PqcIdentity? = null
+
+        @Volatile
+        private var activeYuu: YuuDriverInfo? = null
 
         private val kartHost =
             KartHost(
@@ -114,6 +117,13 @@ class KartViewModel
                 pqcIdentity =
                     KartIdentityLoader.loadPqcIdentity(pairingStore)
             }
+            viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
+                val yuu = KartIdentityLoader.loadActiveYuu(application)
+                activeYuu = yuu
+                if (yuu != null && yuu.name.isNotBlank()) {
+                    _uiState.value = _uiState.value.copy(activeYuuName = yuu.name)
+                }
+            }
             viewModelScope.launch(Dispatchers.IO + exceptionHandler) { kartHost.start() }
             viewModelScope.launch(exceptionHandler) {
                 kartHost.lobby.collectLatest { lobby ->
@@ -133,7 +143,13 @@ class KartViewModel
                     KartRules.trackAt(progress.currentCup, progress.selectedTrack)
                 }
             _uiState.value =
-                KartUiState(cup = cup, progress = progress, selectedTrack = track, speedClass = progress.speedClass)
+                KartUiState(
+                    cup = cup,
+                    progress = progress,
+                    selectedTrack = track,
+                    speedClass = progress.speedClass,
+                    activeYuuName = activeYuu?.name?.takeIf { it.isNotBlank() },
+                )
             kartHost.refreshBeacon()
         }
 
@@ -166,6 +182,8 @@ class KartViewModel
         override fun setSmartSteering(enabled: Boolean) = settings.setSmartSteering(enabled)
 
         override fun setAudioMuted(muted: Boolean) = settings.setAudioMuted(muted)
+
+        override fun togglePause() = raceSession.togglePause()
 
         override fun startRace() {
             if (_racePhase.value !is RacePhase.Lobby) return
@@ -251,7 +269,10 @@ class KartViewModel
         fun onGamepadInput(input: ControllerInput) {
             val phase = _racePhase.value
             if (phase is RacePhase.Countdown) {
-                recordCountdownGas(phase.secondsLeft, GameInputLoop.normalize(input).throttle > COUNTDOWN_GAS_THRESHOLD)
+                recordCountdownGas(
+                    phase.secondsLeft,
+                    GamepadMapper.toKartControl(input).throttle > COUNTDOWN_GAS_THRESHOLD,
+                )
                 return
             }
             if (phase !is RacePhase.Racing) return
@@ -273,8 +294,10 @@ class KartViewModel
         ) {
             localInputs.value = emptyMap()
             val fallbackDriver = getApplication<Application>().getString(R.string.driver_you)
-            val (seats, names) = KartIdentityLoader.snapshotGrid(kartHost.latestLobby(), seat, fallbackDriver)
+            val lobby = kartHost.latestLobby()
+            val (seats, names) = KartIdentityLoader.snapshotGrid(lobby, seat, fallbackDriver)
             val progress = _uiState.value.progress
+            val seatYuus = KartIdentityLoader.resolveSeatYuus(seats, lobby, seat, progress.build, activeYuu)
             val activeTrack = KartIdentityLoader.resolveActiveTrack(progress, seriesCupId, seriesRaceIndex)
             kartHost.host?.startRace()
             if (KartNative.isAvailable) {
@@ -287,6 +310,7 @@ class KartViewModel
                     seriesRaceIndex,
                     seriesRaceCount,
                     rocketTier,
+                    seatYuus,
                 )
             } else {
                 raceSession.startPlaceholder(

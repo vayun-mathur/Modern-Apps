@@ -16,7 +16,6 @@ import kotlinx.coroutines.runBlocking
 
 /** Games Hub Provider: a content provider implementation for games hub provider. */
 open class GamesHubProvider : ContentProvider() {
-
     /** Shared constants and helpers for GamesHubProvider. */
     companion object {
         internal const val MILLIS_PER_SECOND = 1000L
@@ -31,33 +30,41 @@ open class GamesHubProvider : ContentProvider() {
         private const val CODE_SESSIONS_BY_GAME = 50
         private const val CODE_SESSION_ITEM = 51
         private const val CODE_STREAK_BY_GAME = 60
+        private const val CODE_YUU_ACTIVE = 70
+        private const val CODE_YUUS = 71
 
-        private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
-            addURI(GameHubContract.AUTHORITY, "games", CODE_GAMES)
-            addURI(GameHubContract.AUTHORITY, "games/*", CODE_GAME_ITEM)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "games", CODE_GAMES)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "games/*", CODE_GAME_ITEM)
+        private val uriMatcher =
+            UriMatcher(UriMatcher.NO_MATCH).apply {
+                addURI(GameHubContract.AUTHORITY, "games", CODE_GAMES)
+                addURI(GameHubContract.AUTHORITY, "games/*", CODE_GAME_ITEM)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "games", CODE_GAMES)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "games/*", CODE_GAME_ITEM)
 
-            addURI(GameHubContract.AUTHORITY, "achievements/*/defs", CODE_ACH_DEFS)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/defs", CODE_ACH_DEFS)
-            addURI(GameHubContract.AUTHORITY, "achievements/*/progress", CODE_ACH_PROGRESS)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/progress", CODE_ACH_PROGRESS)
-            addURI(GameHubContract.AUTHORITY, "achievements/*/progress/*", CODE_ACH_PROGRESS_ITEM)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/progress/*", CODE_ACH_PROGRESS_ITEM)
+                addURI(GameHubContract.AUTHORITY, "achievements/*/defs", CODE_ACH_DEFS)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/defs", CODE_ACH_DEFS)
+                addURI(GameHubContract.AUTHORITY, "achievements/*/progress", CODE_ACH_PROGRESS)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/progress", CODE_ACH_PROGRESS)
+                addURI(GameHubContract.AUTHORITY, "achievements/*/progress/*", CODE_ACH_PROGRESS_ITEM)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/progress/*", CODE_ACH_PROGRESS_ITEM)
 
-            addURI(GameHubContract.AUTHORITY, "achievements/*", CODE_LEGACY_ACHIEVEMENTS)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*", CODE_LEGACY_ACHIEVEMENTS)
-            addURI(GameHubContract.AUTHORITY, "achievements/*/*", CODE_LEGACY_ACHIEVEMENT_ITEM)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/*", CODE_LEGACY_ACHIEVEMENT_ITEM)
+                addURI(GameHubContract.AUTHORITY, "achievements/*", CODE_LEGACY_ACHIEVEMENTS)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*", CODE_LEGACY_ACHIEVEMENTS)
+                addURI(GameHubContract.AUTHORITY, "achievements/*/*", CODE_LEGACY_ACHIEVEMENT_ITEM)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "achievements/*/*", CODE_LEGACY_ACHIEVEMENT_ITEM)
 
-            addURI(GameHubContract.AUTHORITY, "sessions/*", CODE_SESSIONS_BY_GAME)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "sessions/*", CODE_SESSIONS_BY_GAME)
-            addURI(GameHubContract.AUTHORITY, "sessions/*/*", CODE_SESSION_ITEM)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "sessions/*/*", CODE_SESSION_ITEM)
+                addURI(GameHubContract.AUTHORITY, "sessions/*", CODE_SESSIONS_BY_GAME)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "sessions/*", CODE_SESSIONS_BY_GAME)
+                addURI(GameHubContract.AUTHORITY, "sessions/*/*", CODE_SESSION_ITEM)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "sessions/*/*", CODE_SESSION_ITEM)
 
-            addURI(GameHubContract.AUTHORITY, "streaks/*", CODE_STREAK_BY_GAME)
-            addURI(GameHubContract.LEGACY_AUTHORITY, "streaks/*", CODE_STREAK_BY_GAME)
-        }
+                addURI(GameHubContract.AUTHORITY, "streaks/*", CODE_STREAK_BY_GAME)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "streaks/*", CODE_STREAK_BY_GAME)
+
+                addURI(GameHubContract.AUTHORITY, "yuu/active", CODE_YUU_ACTIVE)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "yuu/active", CODE_YUU_ACTIVE)
+                addURI(GameHubContract.AUTHORITY, "yuu", CODE_YUUS)
+                addURI(GameHubContract.LEGACY_AUTHORITY, "yuu", CODE_YUUS)
+            }
     }
 
     private fun getRepo(): GamesHubRepository {
@@ -77,7 +84,10 @@ open class GamesHubProvider : ContentProvider() {
 
     // ContentProvider IPC overrides are synchronous Android Binder callbacks invoked on Binder
     // worker threads; bridging them to suspend Room 3 DAOs requires runBlocking(Dispatchers.IO).
-    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? {
         enforceGamesCaller()
         val v = values ?: return null
         return runBlocking(Dispatchers.IO) {
@@ -115,7 +125,12 @@ open class GamesHubProvider : ContentProvider() {
         }
     }
 
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int {
+    override fun update(
+        uri: Uri,
+        values: ContentValues?,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
         enforceGamesCaller()
         val v = values ?: return 0
         return runBlocking(Dispatchers.IO) {
@@ -162,6 +177,8 @@ open class GamesHubProvider : ContentProvider() {
                     CODE_ACH_PROGRESS_ITEM -> queryProgressItem(uri, repo)
                     CODE_LEGACY_ACHIEVEMENT_ITEM -> queryLegacyAchievementItem(uri, repo)
                     CODE_STREAK_BY_GAME -> queryStreak(uri, repo)
+                    CODE_YUU_ACTIVE -> queryActiveYuu(repo)
+                    CODE_YUUS -> queryAllYuus(repo)
                     else -> null
                 }
             } catch (e: IllegalArgumentException) {
@@ -177,7 +194,11 @@ open class GamesHubProvider : ContentProvider() {
         }
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
         enforceGamesCaller()
         return 0
     }

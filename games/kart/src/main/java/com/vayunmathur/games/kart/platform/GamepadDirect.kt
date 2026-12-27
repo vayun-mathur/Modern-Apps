@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import com.vayunmathur.games.kart.domain.GamepadMapper
 import com.vayunmathur.games.kart.domain.LanSanitizer
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.AXIS_BRAKE
@@ -40,6 +41,7 @@ class GamepadDirect(
     context: Context,
     private val onSeat: (playerId: String, name: String, present: Boolean) -> Unit,
     private val onInput: (ControllerInput) -> Unit,
+    private val isDrivingActive: () -> Boolean = { true },
 ) {
     private val inputManager: InputManager? =
         context.applicationContext.getSystemService(InputManager::class.java)
@@ -94,29 +96,52 @@ class GamepadDirect(
      * input.
      */
     fun onKeyEvent(event: KeyEvent): Boolean {
-        val bit = keyCodeToBit(event.keyCode) ?: return false
-        var playerId = synchronized(lock) { seats[event.deviceId] }
-        if (playerId == null) {
-            val device = InputDevice.getDevice(event.deviceId)
-            if (device == null || !isGamepad(device)) return false
-            playerId = addDevice(event.deviceId) ?: return false
-        }
+        val device = InputDevice.getDevice(event.deviceId)
+        tryClaimController(event, device)
+        val bit = if (isDrivingActive()) keyCodeToBit(event.keyCode) else null
+        val playerId = bit?.let { resolveSeatForKey(event.deviceId, device) } ?: return false
         if (event.repeatCount > 0) return true
-        val deviceId = event.deviceId
-        when (event.action) {
-            KeyEvent.ACTION_DOWN ->
-                synchronized(lock) {
-                    buttons[deviceId] = (buttons[deviceId] ?: 0L) or bit
-                }
-            KeyEvent.ACTION_UP ->
-                synchronized(lock) {
-                    buttons[deviceId] = (buttons[deviceId] ?: 0L) and bit.inv()
-                }
-            else -> return false
-        }
-        emit(deviceId, playerId)
-        return true
+        val applied = updateButtonMask(event.deviceId, event.action, bit)
+        if (applied) emit(event.deviceId, playerId)
+        return applied
     }
+
+    private fun tryClaimController(
+        event: KeyEvent,
+        device: InputDevice?,
+    ) {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return
+        if (device == null || !GamepadMapper.isSlotClaimKey(event.keyCode)) return
+        if (GamepadMapper.isControllerSource(device.sources)) {
+            seatDevice(event.deviceId, device)
+        }
+    }
+
+    private fun resolveSeatForKey(
+        deviceId: Int,
+        device: InputDevice?,
+    ): String? {
+        val seated = synchronized(lock) { seats[deviceId] }
+        if (seated != null) return seated
+        return if (device != null && isGamepad(device)) seatDevice(deviceId, device) else null
+    }
+
+    private fun updateButtonMask(
+        deviceId: Int,
+        action: Int,
+        bit: Long,
+    ): Boolean =
+        when (action) {
+            KeyEvent.ACTION_DOWN -> {
+                synchronized(lock) { buttons[deviceId] = (buttons[deviceId] ?: 0L) or bit }
+                true
+            }
+            KeyEvent.ACTION_UP -> {
+                synchronized(lock) { buttons[deviceId] = (buttons[deviceId] ?: 0L) and bit.inv() }
+                true
+            }
+            else -> false
+        }
 
     /**
      * Feed a motion event from the activity. True when a seated pad owned it.
@@ -196,14 +221,22 @@ class GamepadDirect(
     private fun addDevice(deviceId: Int): String? {
         val device = InputDevice.getDevice(deviceId) ?: return null
         if (!isGamepad(device)) return null
+        return seatDevice(deviceId, device)
+    }
+
+    private fun seatDevice(
+        deviceId: Int,
+        device: InputDevice,
+    ): String? {
         val (playerId, added) =
             synchronized(lock) {
                 seats[deviceId]?.let { return@synchronized it to false }
-                val id = "pad-$deviceId"
+                if (seats.size >= GamepadMapper.MAX_TV_SLOTS) return@synchronized null to false
+                val id = GamepadMapper.hardwarePlayerId(deviceId)
                 seats[deviceId] = id
                 id to true
             }
-        if (added) {
+        if (added && playerId != null) {
             val safeName = LanSanitizer.sanitizeDisplayName(device.name.orEmpty(), fallback = "")
             Log.status(TAG, "seated $safeName as $playerId")
             onSeat(playerId, safeName, true)

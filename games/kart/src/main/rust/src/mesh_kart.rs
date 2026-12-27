@@ -5,6 +5,7 @@
 use crate::build_parts::{ChassisKind, GliderKind, KartBuild, TireKind};
 use crate::items::HeldItem;
 use crate::mesh::{box_at, darken, quad, KartVertex, AI_DARKEN, KART_COLORS};
+use crate::mesh_yuu_driver::{build_yuu_driver_mesh, YuuDriverTraits};
 
 /// Placement, build, and live animation state for one kart.
 #[derive(Clone, Copy, Debug)]
@@ -57,6 +58,8 @@ pub struct KartMeshSpec {
     pub trailing: bool,
     /// True for translucent-look Time Trials Ghost Kart.
     pub is_ghost: bool,
+    /// Optional custom 3D Yuu avatar traits behind the wheel.
+    pub yuu: Option<YuuDriverTraits>,
     /// Frame tick counter for animations.
     pub ticks: u64,
 }
@@ -88,6 +91,7 @@ impl Default for KartMeshSpec {
             primary_charges: 0,
             trailing: false,
             is_ghost: false,
+            yuu: None,
             ticks: 0,
         }
     }
@@ -183,12 +187,19 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         }
     }
 
-    // Driver torso, helmet, and visor using driver's palette.
-    let suit = if spec.is_ghost { [0.50, 0.80, 0.96] } else { driver.suit };
-    let helmet = if spec.is_ghost { [0.82, 0.96, 1.0] } else { driver.helmet };
-    emit_box(out, &put, [0.0, 0.80, -0.15], [0.76, 0.52, 0.68], suit);
-    emit_box(out, &put, [0.0, 1.30, -0.10], [0.58, 0.48, 0.58], helmet);
-    emit_box(out, &put, [0.0, 1.44, 0.18], [0.46, 0.18, 0.10], [0.10, 0.16, 0.28]);
+    // Driver cockpit figure: custom sculpted 3D Yuu avatar or standard helmeted driver.
+    if let Some(yuu_traits) =
+        spec.yuu
+            .or_else(|| if spec.build.is_yuu() { Some(YuuDriverTraits::default()) } else { None })
+    {
+        build_yuu_driver_mesh(out, &put, &yuu_traits, spec.is_ghost, spec.steer);
+    } else {
+        let suit = if spec.is_ghost { [0.50, 0.80, 0.96] } else { driver.suit };
+        let helmet = if spec.is_ghost { [0.82, 0.96, 1.0] } else { driver.helmet };
+        emit_box(out, &put, [0.0, 0.80, -0.15], [0.76, 0.52, 0.68], suit);
+        emit_box(out, &put, [0.0, 1.30, -0.10], [0.58, 0.48, 0.58], helmet);
+        emit_box(out, &put, [0.0, 1.44, 0.18], [0.46, 0.18, 0.10], [0.10, 0.16, 0.28]);
+    }
 
     // Tire geometry by TireKind (and glowing blue mag-wheels inside Mag-Track zones!).
     let (w_scale_x, w_scale_y, wheel_col) = match spec.build.tires().kind {

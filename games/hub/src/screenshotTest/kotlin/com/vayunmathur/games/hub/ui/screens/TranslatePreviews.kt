@@ -673,10 +673,87 @@ class TranslatePreviews {
                                             PlayerSlot("p1", "Ada", remote = true),
                                             PlayerSlot("p2", "Grace", remote = false),
                                         ),
-                                    gameId = "kart",
+                                    gameId = "",
                                     racing = true,
                                 ),
                             lastRumble = RumbleFeedback(durationMs = 120),
+                        ),
+                    onConnect = {},
+                    onProveCode = {},
+                    onJoin = {},
+                    onInput = { _, _, _, _ -> },
+                    onLeave = {},
+                    onRescan = {},
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "997b-controller-kart-deck", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview997bControllerKartDeck() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.play_on_tv)) { padding ->
+                ControllerPad(
+                    state =
+                        ControllerPadState(
+                            clientState = ClientState.JOINED,
+                            localPlayerId = "p1",
+                            latencyMs = 12,
+                            lobby =
+                                LobbyState(
+                                    slots =
+                                        listOf(
+                                            PlayerSlot("p1", "Alex", remote = true),
+                                            PlayerSlot("p2", "Sam", remote = false),
+                                        ),
+                                    gameId = "kart",
+                                    racing = true,
+                                ),
+                            lastRumble = RumbleFeedback(durationMs = 140),
+                        ),
+                    onConnect = {},
+                    onProveCode = {},
+                    onJoin = {},
+                    onInput = { _, _, _, _ -> },
+                    onLeave = {},
+                    onRescan = {},
+                    modifier =
+                        Modifier
+                            .fillMaxSize()
+                            .padding(padding),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "997c-controller-kart-connected", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview997cControllerKartConnected() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(title = stringResource(R.string.play_on_tv)) { padding ->
+                ControllerPad(
+                    state =
+                        ControllerPadState(
+                            clientState = ClientState.JOINED,
+                            localPlayerId = "p2",
+                            latencyMs = null,
+                            lobby =
+                                LobbyState(
+                                    slots =
+                                        listOf(
+                                            PlayerSlot("p1", "Alex", remote = false),
+                                            PlayerSlot("p2", "Sam", remote = true),
+                                        ),
+                                    gameId = "kart",
+                                    racing = false,
+                                ),
                         ),
                     onConnect = {},
                     onProveCode = {},

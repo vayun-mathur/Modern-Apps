@@ -62,7 +62,14 @@ data class ControllerPadState(
     val localNetworkBlocked: Boolean = false,
     val lobby: LobbyState = LobbyState(),
     val lastRumble: RumbleFeedback? = null,
-)
+    val localPlayerId: String = "",
+    val defaultPlayerName: String? = null,
+    val latencyMs: Int? = null,
+) {
+    /** 0-based player slot (`0..3`) in [lobby], or 0 when not yet listed. */
+    val playerSlotIndex: Int
+        get() = lobby.slots.indexOfFirst { it.playerId == localPlayerId }.takeIf { it >= 0 } ?: 0
+}
 
 /**
  * The reusable phone-as-controller screen: find a game, take a seat, drive.
@@ -93,15 +100,20 @@ fun ControllerPad(
             modifier = modifier.padding(Spacing.md),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            PadPane(state, onInput, onLeave)
+            if (state.lobby.gameId == "kart") {
+                KartControllerDeck(state, onInput, onLeave)
+            } else {
+                PadPane(state, onInput, onLeave)
+            }
         }
     } else {
         DesktopMaxWidthContainer(modifier = modifier) {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(Spacing.md),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.md),
             ) {
                 when (state.clientState) {
@@ -224,10 +236,11 @@ private fun PinPane(onProveCode: (String) -> Unit) {
         label = { Text(stringResource(R.string.pad_code_label)) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.NumberPassword,
-            imeAction = ImeAction.Done,
-        ),
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = KeyboardType.NumberPassword,
+                imeAction = ImeAction.Done,
+            ),
         keyboardActions = KeyboardActions(onDone = { submit() }),
     )
     Button(
@@ -238,9 +251,13 @@ private fun PinPane(onProveCode: (String) -> Unit) {
 }
 
 @Composable
-private fun NamePane(state: ControllerPadState, onJoin: (String) -> Unit) {
+private fun NamePane(
+    state: ControllerPadState,
+    onJoin: (String) -> Unit,
+) {
     val defaultName = stringResource(R.string.player)
-    var name by rememberSaveable { mutableStateOf(defaultName) }
+    val initialName = state.defaultPlayerName?.takeIf { it.isNotBlank() } ?: defaultName
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
     val seats = state.lobby.slots.size
     val submit = { onJoin(name.trim().ifBlank { defaultName }) }
     Text(
@@ -254,10 +271,11 @@ private fun NamePane(state: ControllerPadState, onJoin: (String) -> Unit) {
         label = { Text(stringResource(R.string.display_name)) },
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.PersonName,
-            imeAction = ImeAction.Done,
-        ),
+        keyboardOptions =
+            KeyboardOptions(
+                keyboardType = KeyboardType.PersonName,
+                imeAction = ImeAction.Done,
+            ),
         keyboardActions = KeyboardActions(onDone = { submit() }),
     )
     Button(

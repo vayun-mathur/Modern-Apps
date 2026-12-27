@@ -5,7 +5,9 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import com.vayunmathur.e2ee.Pqc
+import com.vayunmathur.games.hub.data.GamesHubRepository
 import com.vayunmathur.games.hub.data.HubPrefs
+import com.vayunmathur.games.hub.data.entities.encode
 import com.vayunmathur.games.hub.ui.screens.ControllerPadState
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.sdk.controller.ClientState
@@ -13,9 +15,6 @@ import com.vayunmathur.sdk.controller.ControllerClient
 import com.vayunmathur.sdk.controller.ControllerDiscovery
 import com.vayunmathur.sdk.controller.ControllerHostInfo
 import com.vayunmathur.sdk.controller.RumbleFeedback
-import java.io.IOException
-import java.security.GeneralSecurityException
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +29,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "PlayOnTvSession"
 
@@ -53,8 +55,9 @@ class PlayOnTvSession internal constructor(
     internal val senderId: String,
     initialDeviceKeys: Map<String, ByteArray>,
     private val prefs: HubPrefs = HubPrefs(context),
+    private val defaultPlayerName: String? = null,
+    private val activeYuuConfigJson: String? = null,
 ) {
-
     private val appContext = context.applicationContext
 
     private val discovery = ControllerDiscovery(appContext)
@@ -63,45 +66,51 @@ class PlayOnTvSession internal constructor(
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val client = ControllerClient(
-        senderId = senderId,
-        senderName = Build.MODEL ?: "Phone",
-        sealToBundle = { bundle, secret ->
-            try {
-                Pqc.encryptTo(bundle, secret)
-            } catch (e: GeneralSecurityException) {
-                Log.error(TAG, "PQC sealing failed", e)
-                null
-            } catch (e: IllegalArgumentException) {
-                Log.error(TAG, "PQC sealing failed", e)
-                null
-            } catch (e: IllegalStateException) {
-                Log.error(TAG, "PQC sealing failed", e)
-                null
-            }
-        },
-        loadDeviceKey = { hostId -> loadDeviceKey(hostId) },
-        saveDeviceKey = { hostId, key -> saveDeviceKey(hostId, key) },
-    )
+    private val client =
+        ControllerClient(
+            senderId = senderId,
+            senderName = Build.MODEL ?: "Phone",
+            sealToBundle = { bundle, secret ->
+                try {
+                    Pqc.encryptTo(bundle, secret)
+                } catch (e: GeneralSecurityException) {
+                    Log.error(TAG, "PQC sealing failed", e)
+                    null
+                } catch (e: IllegalArgumentException) {
+                    Log.error(TAG, "PQC sealing failed", e)
+                    null
+                } catch (e: IllegalStateException) {
+                    Log.error(TAG, "PQC sealing failed", e)
+                    null
+                }
+            },
+            loadDeviceKey = { hostId -> loadDeviceKey(hostId) },
+            saveDeviceKey = { hostId, key -> saveDeviceKey(hostId, key) },
+        )
 
     private val lastRumbleFlow = MutableStateFlow<RumbleFeedback?>(null)
 
     /** The pad state the screen renders. Collect with the lifecycle. */
-    val state: StateFlow<ControllerPadState> = combine(
-        client.state,
-        discovery.hosts,
-        discovery.localNetworkBlocked,
-        client.lobby,
-        lastRumbleFlow,
-    ) { clientState, hosts, blocked, lobby, rumble ->
-        ControllerPadState(
-            clientState = clientState,
-            hosts = hosts,
-            localNetworkBlocked = blocked,
-            lobby = lobby,
-            lastRumble = rumble,
+    val state: StateFlow<ControllerPadState> =
+        combine(
+            combine(client.state, discovery.hosts, discovery.localNetworkBlocked) { s, h, b -> Triple(s, h, b) },
+            combine(client.lobby, lastRumbleFlow, client.latencyMs) { l, r, lat -> Triple(l, r, lat) },
+        ) { (clientState, hosts, blocked), (lobby, rumble, latencyMs) ->
+            ControllerPadState(
+                clientState = clientState,
+                hosts = hosts,
+                localNetworkBlocked = blocked,
+                lobby = lobby,
+                lastRumble = rumble,
+                localPlayerId = senderId,
+                defaultPlayerName = defaultPlayerName,
+                latencyMs = latencyMs,
+            )
+        }.stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            ControllerPadState(localPlayerId = senderId, defaultPlayerName = defaultPlayerName),
         )
-    }.stateIn(scope, SharingStarted.Eagerly, ControllerPadState())
 
     private var discoverJob: Job? = null
 
@@ -127,13 +136,18 @@ class PlayOnTvSession internal constructor(
         client.proveCode(code)
     }
 
-    /** Take a seat. Only valid once paired. */
+    /** Take a seat, forwarding the active Yuu config JSON when present. Only valid once paired. */
     fun join(displayName: String) {
-        client.join(displayName)
+        client.join(displayName, activeYuuConfigJson)
     }
 
     /** One input sample at the pad's emit cadence. Drops when not joined. */
-    fun sendInput(buttons: Long, axes: List<Float>, hatX: Int, hatY: Int) {
+    fun sendInput(
+        buttons: Long,
+        axes: List<Float>,
+        hatX: Int,
+        hatY: Int,
+    ) {
         client.sendInput(buttons = buttons, axes = axes, hatX = hatX, hatY = hatY)
     }
 
@@ -168,19 +182,20 @@ class PlayOnTvSession internal constructor(
 
     private fun startDiscovery() {
         discoverJob?.cancel()
-        discoverJob = scope.launch(Dispatchers.IO) {
-            try {
-                discovery.discover().collectLatest { /* hosts accumulate in discovery.hosts */ }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: SecurityException) {
-                Log.error(TAG, "Controller discovery failed", e)
-            } catch (e: IOException) {
-                Log.error(TAG, "Controller discovery failed", e)
-            } catch (e: IllegalStateException) {
-                Log.error(TAG, "Controller discovery failed", e)
+        discoverJob =
+            scope.launch(Dispatchers.IO) {
+                try {
+                    discovery.discover().collectLatest { /* hosts accumulate in discovery.hosts */ }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: SecurityException) {
+                    Log.error(TAG, "Controller discovery failed", e)
+                } catch (e: IOException) {
+                    Log.error(TAG, "Controller discovery failed", e)
+                } catch (e: IllegalStateException) {
+                    Log.error(TAG, "Controller discovery failed", e)
+                }
             }
-        }
     }
 
     private fun playRumble(rumble: RumbleFeedback) {
@@ -188,9 +203,10 @@ class PlayOnTvSession internal constructor(
         val manager = appContext.getSystemService(VibratorManager::class.java) ?: return
         val vibrator = manager.defaultVibrator
         val duration = rumble.durationMs.coerceIn(1, MAX_RUMBLE_MS).toLong()
-        val amplitude = (rumble.highFreq.coerceIn(0f, 1f) * MAX_AMPLITUDE)
-            .toInt()
-            .coerceIn(1, MAX_AMPLITUDE)
+        val amplitude =
+            (rumble.highFreq.coerceIn(0f, 1f) * MAX_AMPLITUDE)
+                .toInt()
+                .coerceIn(1, MAX_AMPLITUDE)
         try {
             vibrator.vibrate(VibrationEffect.createOneShot(duration, amplitude))
         } catch (e: SecurityException) {
@@ -204,7 +220,10 @@ class PlayOnTvSession internal constructor(
 
     private fun loadDeviceKey(hostId: String): ByteArray? = deviceKeys[hostId]?.copyOf()
 
-    private fun saveDeviceKey(hostId: String, key: ByteArray) {
+    private fun saveDeviceKey(
+        hostId: String,
+        key: ByteArray,
+    ) {
         // Refuse to persist a degenerate key: an empty key proves nothing and would
         // wedge the next session into the no-code path against a TV that forgot us.
         if (hostId.isBlank() || key.isEmpty()) return
@@ -223,16 +242,48 @@ class PlayOnTvSession internal constructor(
          * Loads the persisted sender id and device keys on [Dispatchers.IO] and
          * constructs a ready [PlayOnTvSession] without blocking the main thread.
          */
-        suspend fun create(context: Context): PlayOnTvSession = withContext(Dispatchers.IO) {
-            val prefs = HubPrefs(context)
-            val senderId = prefs.getOrCreateSenderId()
-            val keys = prefs.loadAllDeviceKeys()
-            PlayOnTvSession(
-                context = context,
-                senderId = senderId,
-                initialDeviceKeys = keys,
-                prefs = prefs,
-            )
-        }
+        suspend fun create(context: Context): PlayOnTvSession =
+            withContext(Dispatchers.IO) {
+                val prefs = HubPrefs(context)
+                val senderId = prefs.getOrCreateSenderId()
+                val keys = prefs.loadAllDeviceKeys()
+                val (yuuName, yuuJson) = loadActiveYuuForJoin(context)
+                PlayOnTvSession(
+                    context = context,
+                    senderId = senderId,
+                    initialDeviceKeys = keys,
+                    prefs = prefs,
+                    defaultPlayerName = yuuName,
+                    activeYuuConfigJson = yuuJson,
+                )
+            }
+
+        private suspend fun loadActiveYuuForJoin(context: Context): Pair<String?, String?> =
+            try {
+                val repo = GamesHubRepository.get(context.applicationContext)
+                val yuu = repo.yuus.getProfileYuu()
+                val profileName =
+                    repo.profile
+                        .getProfile()
+                        ?.displayName
+                        ?.takeIf { it.isNotBlank() }
+                val name = yuu?.name?.takeIf { it.isNotBlank() } ?: profileName
+                val json = yuu?.config?.sanitized()?.encode()
+                name to json
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: GeneralSecurityException) {
+                Log.error(TAG, "Keystore unavailable while loading active Yuu for Play on TV", e)
+                null to null
+            } catch (e: IOException) {
+                Log.error(TAG, "I/O error loading active Yuu for Play on TV", e)
+                null to null
+            } catch (e: android.database.SQLException) {
+                Log.error(TAG, "Could not load active Yuu for Play on TV", e)
+                null to null
+            } catch (e: IllegalStateException) {
+                Log.error(TAG, "Could not load active Yuu for Play on TV", e)
+                null to null
+            }
     }
 }
