@@ -1,3 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings_drawer_list_summary">Zeigt Apps als Liste anstatt als Raster</string>
+    <string name="app_name">Launcher</string>
+    <string name="settings_drawer_list_title">Listen-Layout</string>
+    <string name="search">Suchen</string>
 </resources>
