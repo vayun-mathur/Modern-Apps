@@ -151,4 +151,13 @@
     <string name="lab_import_working">PDF wird gelesen...</string>
     <string name="lab_import_new_test">Neuer Test</string>
     <string name="medical_empty">Keine</string>
+    <string name="create_recipe">Rezept erstellen</string>
+    <string name="add_your_first_ingredient">Zutat hinzufügen</string>
+    <string name="today_filter_available">Verfügbar</string>
+    <string name="no_meals_logged_today">Heute keine Mahlzeiten eingetragen</string>
+    <string name="today_filter_all">Alle</string>
+    <string name="today_no_activity">Heute bislang keine Aktivitäten</string>
+    <string name="ingredient">(Zutat)</string>
+    <string name="create_your_first_recipe">Rezept erstellen</string>
+    <string name="edit_recipe">Rezept bearbeiten</string>
 </resources>
