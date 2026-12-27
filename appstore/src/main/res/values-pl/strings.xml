@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="update_all">Aktualizuj wszystko (%1$d)</string>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="update_all">Aktualizuj wszystko (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
     <string name="installed">Zainstalowano</string>
     <string name="all_apps_up_to_date">Wszystko jest aktualne</string>
     <string name="uninstall">Odinstaluj</string>
-    <string name="this_will_uninstall_you_can_reinstall_la">Aplikacja %1$s zostanie usunięta. Możesz ją zainstalować ponownie w dowolnym momencie.</string>
+    <string name="this_will_uninstall_you_can_reinstall_la">Aplikacja <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g> zostanie usunięta. Możesz ją zainstalować ponownie w dowolnym momencie.</string>
     <plurals name="updates_count">
-        <item quantity="one">Dostępna jest %1$d aktualizacja</item>
-        <item quantity="few">Dostępne są %1$d aktualizacje</item>
-        <item quantity="many">Dostępne jest %1$d aktualizacji</item>
-        <item quantity="other">Dostępne jest %1$d aktualizacji</item>
+        <item quantity="one">Dostępna jest <xliff:g id="count" example="1">%1$d</xliff:g> aktualizacja</item>
+        <item quantity="few">Dostępne są <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacje</item>
+        <item quantity="many">Dostępne jest <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji</item>
+        <item quantity="other">Dostępne jest <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji</item>
     </plurals>
-    <string name="uninstall_3">Odinstalować %1$s?</string>
+    <string name="uninstall_3">Odinstalować <xliff:g id="app_name" example="Notes">%1$s</xliff:g>?</string>
     <string name="view_in_play_store">Zobacz w Sklepie Play</string>
-    <string name="installed_2">Zainstalowano %1$s</string>
+    <string name="installed_2">Zainstalowano <xliff:g id="version" example="1.2.3">%1$s</xliff:g></string>
     <string name="filter_all">Wszystko</string>
     <string name="section_play_top_charts">Najpopularniejsze w Sklepie Play</string>
     <string name="nav_library">Biblioteka</string>
@@ -23,7 +23,7 @@
     <string name="nav_updates">Aktualizacje</string>
     <string name="section_modern_apps">Z Modern Apps</string>
     <string name="section_modern_apps_subtitle">Zbudowano w tym repozytorium i podpisano tym samym kluczem co ten sklep</string>
-    <string name="filter_with_count">%1$s (%2$d)</string>
+    <string name="filter_with_count"><xliff:g id="filter" example="F-Droid">%1$s</xliff:g> (<xliff:g id="count" example="12">%2$d</xliff:g>)</string>
     <string name="home_empty_title">Jeszcze nic tu nie ma</string>
     <string name="home_empty_message">Zsynchronizuj źródła, aby je uzupełnić, lub wyszukaj aplikację według nazwy.</string>
     <string name="updates_banner_subtitle">Kliknij, aby przejrzeć i zainstalować</string>
@@ -31,24 +31,24 @@
     <string name="sync_step_fdroid">Sprawdzanie kompilacji F-Droid…</string>
     <string name="sync_step_modern_apps">Sprawdzanie Modern Apps…</string>
     <plurals name="sync_done">
-        <item quantity="one">Katalog zaktualizowany — %1$d aplikacji</item>
-        <item quantity="few">Katalog zaktualizowany — %1$d aplikacji</item>
-        <item quantity="many">Katalog zaktualizowany — %1$d aplikacji</item>
-        <item quantity="other">Katalog zaktualizowany — %1$d aplikacji</item>
+        <item quantity="one">Katalog zaktualizowany — <xliff:g id="count" example="1">%1$d</xliff:g> aplikacji</item>
+        <item quantity="few">Katalog zaktualizowany — <xliff:g id="count" example="42">%1$d</xliff:g> aplikacji</item>
+        <item quantity="many">Katalog zaktualizowany — <xliff:g id="count" example="42">%1$d</xliff:g> aplikacji</item>
+        <item quantity="other">Katalog zaktualizowany — <xliff:g id="count" example="42">%1$d</xliff:g> aplikacji</item>
     </plurals>
     <string name="sync_failed_all">Żadne ze źródeł nie zostało zsynchronizowane. Twój obecny katalog pozostał niezmieniony.</string>
     <string name="sync_failed_fdroid">F-Droid nie został zsynchronizowany. Istniejące aplikacje pozostały niezmienione.</string>
     <string name="sync_failed_modern_apps">Modern Apps nie zostało zsynchronizowane. Istniejące aplikacje pozostały niezmienione.</string>
-    <string name="play_unavailable">Wyniki w Sklepie Play są niedostępne: %1$s</string>
+    <string name="play_unavailable">Wyniki w Sklepie Play są niedostępne: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="search_prompt_message">Modern Apps i F-Droid odpowiadają bezpośrednio z tego telefonu; wyniki z Google Play pojawią się chwilę później.</string>
-    <string name="search_no_results_title">Brak wyników dla „%1$s”</string>
+    <string name="search_no_results_title">Brak wyników dla „<xliff:g id="query" example="weather">%1$s</xliff:g>”</string>
     <string name="search_no_results_message">Spróbuj podać krótsze zapytanie lub część nazwy pakietu.</string>
     <string name="library_empty_title">Nic nie pasuje do tego filtra</string>
     <string name="library_empty_message">Tutaj znajdziesz listę instalowanych przez Ciebie aplikacji, pogrupowanych według źródła, z którego pochodzą.</string>
     <string name="action_check_again">Sprawdź ponownie</string>
     <string name="updates_empty_message">Źródła są sprawdzane w tle co dwanaście godzin poprzez Wi-Fi.</string>
     <string name="updates_checking">Sprawdzanie aktualizacji…</string>
-    <string name="updates_last_checked">Ostatnio sprawdzono %1$s</string>
+    <string name="updates_last_checked">Ostatnio sprawdzono <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
     <string name="updates_notification_body">Otwórz App Store, aby je przejrzeć i zainstalować.</string>
     <string name="updates_channel_name">Aktualizacje aplikacji</string>
     <string name="updates_channel_description">Informuje, czy aplikacje zainstalowane tutaj mają nowszą wersję.</string>
@@ -57,16 +57,16 @@
     <string name="action_read_more">Czytaj więcej</string>
     <string name="action_show_less">Pokaż mniej</string>
     <string name="stage_preparing">Przygotowywanie…</string>
-    <string name="stage_downloading">Pobieranie %1$d%%</string>
+    <string name="stage_downloading">Pobieranie <xliff:g id="percent" example="45">%1$d</xliff:g>%%</string>
     <string name="stage_verifying">Sprawdzanie pobierania…</string>
     <string name="stage_installing">Instalowanie…</string>
-    <string name="stage_failed">Błąd: %1$s</string>
-    <string name="install_started">Instalowanie %1$s</string>
-    <string name="install_started_unverified">Instalowanie %1$s, niezweryfikowane</string>
-    <string name="install_blocked">%1$s został zablokowany: %2$s</string>
-    <string name="install_failed">Nie udało się zainstalować %1$s</string>
+    <string name="stage_failed">Błąd: <xliff:g id="reason" example="Network error">%1$s</xliff:g></string>
+    <string name="install_started">Instalowanie <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
+    <string name="install_started_unverified">Instalowanie <xliff:g id="app_name" example="Notes">%1$s</xliff:g>, niezweryfikowane</string>
+    <string name="install_blocked"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> został zablokowany: <xliff:g id="reason" example="Signature mismatch">%2$s</xliff:g></string>
+    <string name="install_failed">Nie udało się zainstalować <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
     <string name="uninstaller_unavailable">Nie można uruchomić programu odinstalowującego</string>
-    <string name="share_app_text">%1$s — %2$s</string>
+    <string name="share_app_text"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> — <xliff:g id="url" example="https://f-droid.org/packages/org.example.notes">%2$s</xliff:g></string>
     <string name="fact_rating">Ocena</string>
     <string name="fact_size">Rozmiar</string>
     <string name="fact_rated">Oceniony</string>
@@ -82,9 +82,9 @@
     <string name="link_website">Strona internetowa</string>
     <string name="link_source">Kod źródłowy</string>
     <string name="link_privacy">Polityka prywatności</string>
-    <string name="detail_install_blocked">Instalacja zablokowana: %1$s</string>
-    <string name="detail_checked_on_install">Sprawdzono podczas instalacji: %1$s</string>
-    <string name="detail_installed_unverified">Zainstalowano niezweryfikowaną aplikację: %1$s</string>
+    <string name="detail_install_blocked">Instalacja zablokowana: <xliff:g id="reason" example="Signature mismatch">%1$s</xliff:g></string>
+    <string name="detail_checked_on_install">Sprawdzono podczas instalacji: <xliff:g id="detail" example="SHA-256 verified">%1$s</xliff:g></string>
+    <string name="detail_installed_unverified">Zainstalowano niezweryfikowaną aplikację: <xliff:g id="reason" example="No signing metadata">%1$s</xliff:g></string>
     <string name="trust_play_title">Google Play</string>
     <string name="source_play">Sklep Play (anonimowy)</string>
     <string name="source_chip_accrescent">Accrescent</string>
@@ -93,40 +93,40 @@
     <string name="setting_auto_install_updates_title">Automatyczna instalacja aktualizacji</string>
     <string name="setting_auto_install_updates_summary">Po włączeniu aktualizacje są instalowane natychmiast po ich znalezieniu. Po wyłączeniu oczekują na zatwierdzenie. Aplikacje zainstalowane przez ten sklep aktualizują się w tle, a pozostałe wysyłają tylko powiadomienie.</string>
     <plurals name="updates_installing">
-        <item quantity="one">Instalowanie %1$d aktualizacji…</item>
-        <item quantity="few">Instalowanie %1$d aktualizacji…</item>
-        <item quantity="many">Instalowanie %1$d aktualizacji…</item>
-        <item quantity="other">Instalowanie %1$d aktualizacji…</item>
+        <item quantity="one">Instalowanie <xliff:g id="count" example="1">%1$d</xliff:g> aktualizacji…</item>
+        <item quantity="few">Instalowanie <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji…</item>
+        <item quantity="many">Instalowanie <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji…</item>
+        <item quantity="other">Instalowanie <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji…</item>
     </plurals>
     <plurals name="updates_installed">
-        <item quantity="one">Zainstalowano %1$d aktualizację</item>
-        <item quantity="few">Zainstalowano %1$d aktualizacje</item>
-        <item quantity="many">Zainstalowano %1$d aktualizacji</item>
-        <item quantity="other">Zainstalowano %1$d aktualizacji</item>
+        <item quantity="one">Zainstalowano <xliff:g id="count" example="1">%1$d</xliff:g> aktualizację</item>
+        <item quantity="few">Zainstalowano <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacje</item>
+        <item quantity="many">Zainstalowano <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji</item>
+        <item quantity="other">Zainstalowano <xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji</item>
     </plurals>
     <string name="updates_confirm_notification_body">System Android pozwala sklepowi na aktualizowanie tylko tych aplikacji, które sam zainstalował, dlatego te pozycje wymagają Twojego zatwierdzenia. Otwórz App Store, aby je zainstalować.</string>
     <plurals name="updates_confirm_count">
-        <item quantity="one">%1$d aktualizacja wymaga Twojego potwierdzenia</item>
-        <item quantity="few">%1$d aktualizacje wymagają Twojego potwierdzenia</item>
-        <item quantity="many">%1$d aktualizacji wymaga Twojego potwierdzenia</item>
-        <item quantity="other">%1$d aktualizacji wymaga Twojego potwierdzenia</item>
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> aktualizacja wymaga Twojego potwierdzenia</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> aktualizacje wymagają Twojego potwierdzenia</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji wymaga Twojego potwierdzenia</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> aktualizacji wymaga Twojego potwierdzenia</item>
     </plurals>
-    <string name="install_failed_reason">Nie można zainstalować %1$s: %2$s</string>
+    <string name="install_failed_reason">Nie można zainstalować <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g>: <xliff:g id="reason" example="Not enough storage">%2$s</xliff:g></string>
     <string name="install_failure_incompatible">Aplikavja nie jest przeznaczona na to urządzenie</string>
     <string name="install_failure_storage">niewystarczająca ilość pamięci</string>
     <string name="install_failure_conflict">koliduje z wersją już zainstalowaną</string>
     <string name="install_failure_unknown">odrzucone przez system</string>
-    <string name="version_update">%1$s → %2$s</string>
+    <string name="version_update"><xliff:g id="current_version" example="1.2">%1$s</xliff:g> → <xliff:g id="new_version" example="1.3">%2$s</xliff:g></string>
     <string name="sources_all_disabled">Wszystkie źródła są wyłączone, więc nie ma czego przeglądać, czego szukać ani czego aktualizować.</string>
     <string name="sync_all_sources_off">Nie ma nic do zsynchronizowania — wszystkie źródła są wyłączone.</string>
-    <string name="updates_progress">Aktualizowanie %1$s — %2$d z %3$d</string>
+    <string name="updates_progress">Aktualizowanie <xliff:g id="app_name" example="Notes">%1$s</xliff:g> — <xliff:g id="current" example="1">%2$d</xliff:g> z <xliff:g id="total" example="4">%3$d</xliff:g></string>
     <plurals name="updates_batch_installed">
-        <item quantity="one">Zaktualizowano %1$d aplikację</item>
-        <item quantity="few">Zaktualizowano %1$d aplikacje</item>
-        <item quantity="many">Zaktualizowano %1$d aplikacji</item>
-        <item quantity="other">Zaktualizowano %1$d aplikacji</item>
+        <item quantity="one">Zaktualizowano <xliff:g id="count" example="1">%1$d</xliff:g> aplikację</item>
+        <item quantity="few">Zaktualizowano <xliff:g id="count" example="4">%1$d</xliff:g> aplikacje</item>
+        <item quantity="many">Zaktualizowano <xliff:g id="count" example="4">%1$d</xliff:g> aplikacji</item>
+        <item quantity="other">Zaktualizowano <xliff:g id="count" example="4">%1$d</xliff:g> aplikacji</item>
     </plurals>
-    <string name="updates_batch_partial">Zaktualizowano %1$d z %2$d. Reszta nie powiodła się: %3$s</string>
+    <string name="updates_batch_partial">Zaktualizowano <xliff:g id="updated_count" example="2">%1$d</xliff:g> z <xliff:g id="total" example="3">%2$d</xliff:g>. Reszta nie powiodła się: <xliff:g id="reason" example="Network error">%3$s</xliff:g></string>
     <string name="source_chip_proprietary">Własnościowe</string>
     <string name="section_modern_apps_recent">Nowości od Modern Apps</string>
     <string name="section_modern_apps_recent_subtitle">Najnowsze wersje z tego repozytorium</string>
@@ -147,12 +147,12 @@
     <string name="section_izzy_recent_subtitle">Najnowsze zweryfikowane kompilacje w IzzyOnDroid</string>
     <string name="sync_step_izzy">Sprawdzanie kompilacji IzzyOnDroid…</string>
     <string name="sync_failed_izzy">Repozytorium IzzyOnDroid nie zostało zsynchronizowane. Dotychczasowe aplikacje pozostały bez zmian.</string>
-    <string name="tv_updates_with_count">Aktualizacje · %1$d</string>
+    <string name="tv_updates_with_count">Aktualizacje · <xliff:g id="count" example="3">%1$d</xliff:g></string>
     <string name="tv_search_prompt_tv">Modern Apps i F-Droid odpowiadają bezpośrednio z poziomu telewizora; wyniki z Play pojawią się za chwilę.</string>
     <string name="tv_detail_screenshots">Zrzuty ekranu</string>
     <string name="updates_foreign_title">Zainstalowane z innych źródeł</string>
     <string name="updates_foreign_subtitle">Funkcja „Aktualizuj wszystkie” pomija te aplikacje – aby zaktualizować wybraną pozycję tutaj, dotknij przy niej „Aktualizuj”.</string>
-    <string name="install_confirm_title">Aktualizacja gotowa dla %1$s</string>
+    <string name="install_confirm_title">Aktualizacja gotowa dla <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g></string>
     <string name="install_confirm_body">Dotknij, aby potwierdzić aktualizację.</string>
     <string name="install_confirm_channel_name">Potwierdzenia instalacji</string>
     <string name="install_confirm_channel_description">Prosi o potwierdzenie aktualizacji, która pojawiła się, gdy sklep był uruchomiony w tle.</string>
@@ -163,4 +163,11 @@
     <string name="open">Otwórz</string>
     <string name="retry">Ponów</string>
     <string name="search">Szukaj</string>
+    <string name="source_chip_watch_faces">Tarcze zegarka</string>
+    <string name="sync_step_watch_faces">Sprawdzanie tarcz zegarka…</string>
+    <string name="section_watch_faces">Tarcze zegarka</string>
+    <string name="section_category_subtitle">Aplikacje w tej kategorii</string>
+    <string name="section_watch_faces_subtitle">Dla Twojego zegarka</string>
+    <string name="play_rate_limited">Limit zapytań Sklepu Play – oczekiwanie…</string>
+    <string name="nav_home">Główna</string>
 </resources>
