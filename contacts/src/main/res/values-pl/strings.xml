@@ -176,4 +176,6 @@
     <string name="name">Nazwa</string>
     <string name="display">Wyświetlanie</string>
     <string name="sort_by">Sortuj według</string>
+    <string name="group_name">Nazwa grupy</string>
+    <string name="rename_group">Zmień nazwę grupy</string>
 </resources>
