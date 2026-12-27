@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoAddTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -42,7 +41,11 @@ class TodoAddTest {
             device.wait(Until.findObject(By.text("Repeating")), TodoE2eHarness.SHORT_TIMEOUT_MS),
         )
 
-        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        val fields =
+            device.wait(
+                Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("editor fields never appeared", fields)
         fields!![0].click()
         fields[0].setText(TASK_TITLE)
@@ -88,21 +91,18 @@ class TodoAddTest {
     @Test
     fun quickAddBar_inlineWithTokens_createsTaskWithTagAndPriority() {
         val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
-        val quickAddHint = device.wait(Until.findObject(By.text("Add a task")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
-        assertNotNull("QuickAddBar placeholder missing", quickAddHint)
-        quickAddHint!!.click()
-        val fields = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS))
-        assertTrue("expected search + quick-add fields", fields.size >= 2)
-        fields[1].setText("Buy apples !1 #fruit")
+        val quickAddField = TodoE2eHarness.findQuickAddField(device)
+        quickAddField.click()
+        quickAddField.setText("Buy apples !1 #fruit")
 
         // Parsed preview chips appear under the bar before submission.
         assertNotNull(
             "parsed priority chip missing",
-            device.wait(Until.findObject(By.text("Priority 1")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("Priority 1"), TodoE2eHarness.SHORT_TIMEOUT_MS, device),
         )
         assertNotNull(
             "parsed tag chip missing",
-            device.wait(Until.findObject(By.text("#fruit")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("fruit"), TodoE2eHarness.SHORT_TIMEOUT_MS, device),
         )
 
         val submit = device.wait(Until.findObject(By.desc("Add task")), TodoE2eHarness.SHORT_TIMEOUT_MS)
@@ -113,9 +113,10 @@ class TodoAddTest {
             "quick-added task never appeared in list",
             device.wait(Until.findObject(By.text("Buy apples")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        val stored = TodoE2eHarness.sync {
-            TodoE2eHarness.repo.getAll().firstOrNull { it.title == "Buy apples" }
-        }
+        val stored =
+            TodoE2eHarness.sync {
+                TodoE2eHarness.repo.getAll().firstOrNull { it.title == "Buy apples" }
+            }
         assertNotNull("quick-added task not persisted", stored)
         assertEquals(1, stored!!.priority)
         assertEquals(listOf("fruit"), stored.tags)
@@ -127,10 +128,11 @@ class TodoAddTest {
         val context = TodoE2eHarness.context
 
         // First trigger multi-line QuickAddSheet and pick "Add as one task".
-        val pasteIntent1 = Intent(context, MainActivity::class.java)
-            .setAction(IntentRouter.ACTION_QUICK_ADD)
-            .putExtra(Intent.EXTRA_TEXT, "Joined Part One\nJoined Part Two")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pasteIntent1 =
+            Intent(context, MainActivity::class.java)
+                .setAction(IntentRouter.ACTION_QUICK_ADD)
+                .putExtra(Intent.EXTRA_TEXT, "Joined Part One\nJoined Part Two")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(pasteIntent1)
         assertNotNull(
             "multi-line paste confirmation never appeared",
@@ -139,21 +141,28 @@ class TodoAddTest {
         TodoE2eHarness.clickDialogButton("Add several tasks?", "Add as one task", dev = device)
         assertNotNull(
             "joined text never populated quick-add input",
-            device.wait(Until.findObject(By.text("Joined Part One Joined Part Two")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text("Joined Part One Joined Part Two")),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
         val submit = device.wait(Until.findObject(By.desc("Add task")), TodoE2eHarness.SHORT_TIMEOUT_MS)
         assertNotNull("QuickAddSheet submit button missing", submit)
         submit!!.click()
         assertNotNull(
             "joined single task never appeared in list",
-            device.wait(Until.findObject(By.text("Joined Part One Joined Part Two")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+            device.wait(
+                Until.findObject(By.text("Joined Part One Joined Part Two")),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            ),
         )
 
         // Second trigger multi-line QuickAddSheet and pick "Add 2 tasks".
-        val pasteIntent2 = Intent(context, MainActivity::class.java)
-            .setAction(IntentRouter.ACTION_QUICK_ADD)
-            .putExtra(Intent.EXTRA_TEXT, "Split Task One\nSplit Task Two")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val pasteIntent2 =
+            Intent(context, MainActivity::class.java)
+                .setAction(IntentRouter.ACTION_QUICK_ADD)
+                .putExtra(Intent.EXTRA_TEXT, "Split Task One\nSplit Task Two")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(pasteIntent2)
         assertNotNull(
             "second multi-line paste confirmation never appeared",

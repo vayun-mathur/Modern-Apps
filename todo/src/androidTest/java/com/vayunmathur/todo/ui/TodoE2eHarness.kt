@@ -1,9 +1,11 @@
 package com.vayunmathur.todo.ui
 
+import android.app.NotificationManager
 import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
@@ -20,9 +22,6 @@ import com.vayunmathur.todo.data.TodoRepository
 import com.vayunmathur.todo.data.TodoSettings
 import com.vayunmathur.todo.data.upsertList
 import com.vayunmathur.todo.platform.IntentRouter
-import java.io.IOException
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,6 +29,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Shared deterministic harness for `:todo` on-device E2E tests.
@@ -39,7 +41,6 @@ import org.junit.Assert.assertTrue
  * on a headless `Medium_Phone` emulator.
  */
 internal object TodoE2eHarness {
-
     const val CONTENT_TIMEOUT_MS = 15_000L
     const val SHORT_TIMEOUT_MS = 5_000L
     const val GATE_TIMEOUT_MS = 5_000L
@@ -62,17 +63,21 @@ internal object TodoE2eHarness {
     // Fixed deterministic timestamps (never wall-clock relative).
     // 2020-01-01T00:00:00Z — guaranteed overdue, so Today view always displays it under Overdue.
     const val FIXED_PAST_DUE_MS = 1_577_836_800_000L
+
     // 2025-01-01T00:00:00Z — deterministic creation/completion baseline.
     const val FIXED_CREATED_AT_MS = 1_735_689_600_000L
+
     // 2099-06-15T00:00:00Z — guaranteed upcoming (Later bucket).
     const val FIXED_FUTURE_DUE_EARLY_MS = 4_085_164_800_000L
+
     // 2100-01-01T00:00:00Z — guaranteed after FIXED_FUTURE_DUE_EARLY_MS (also useful for future startAt).
     const val FIXED_FUTURE_DUE_LATE_MS = 4_102_444_800_000L
 
-    private val SPECIAL_ACCESS_COMMANDS = arrayOf(
-        "appops set %s SCHEDULE_EXACT_ALARM allow",
-        "appops set %s USE_FULL_SCREEN_INTENT allow",
-    )
+    private val SPECIAL_ACCESS_COMMANDS =
+        arrayOf(
+            "appops set %s SCHEDULE_EXACT_ALARM allow",
+            "appops set %s USE_FULL_SCREEN_INTENT allow",
+        )
 
     val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     val device: UiDevice get() = UiDevice.getInstance(instrumentation)
@@ -101,9 +106,10 @@ internal object TodoE2eHarness {
         return result as T
     }
 
-    /** Clears all Room tables, pending intents, and resets preferences to clean defaults. */
+    /** Clears all Room tables, notifications, pending intents, and resets preferences to clean defaults. */
     fun resetAppState() {
         IntentRouter.consume()
+        context.getSystemService(NotificationManager::class.java)?.cancelAll()
         sync {
             repo.inTransaction {
                 repo.dao.deleteAll()
@@ -140,17 +146,97 @@ internal object TodoE2eHarness {
         }
     }
 
+    @Volatile
+    private var permissionsGranted = false
+
+    fun clearAccessibilityCache() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.clearCache()
+        }
+    }
+
+    fun waitFor(
+        selector: BySelector,
+        timeoutMs: Long = CONTENT_TIMEOUT_MS,
+        dev: UiDevice = device,
+    ): UiObject2? {
+        val deadline = SystemClock.uptimeMillis() + timeoutMs
+        while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
+            dev.findObject(selector)?.let { return it }
+            SystemClock.sleep(POLL_MS)
+        }
+        clearAccessibilityCache()
+        return dev.findObject(selector)
+    }
+
+    /** Finds the top-bar ScaffoldSearch EditText (distinct from the body QuickAddBar EditText). */
+    fun findSearchField(dev: UiDevice = device): UiObject2 {
+        var found: UiObject2? = null
+        pollUntil(CONTENT_TIMEOUT_MS) {
+            val fields = dev.findObjects(By.pkg(packageName).clazz(EDIT_TEXT_CLASS)).orEmpty()
+            found = fields.minByOrNull { it.visibleBounds.top }
+            found != null
+        }
+        assertNotNull("search field never appeared", found)
+        return found!!
+    }
+
+    /** Finds the inline QuickAddBar EditText below the top bar. */
+    fun findQuickAddField(dev: UiDevice = device): UiObject2 {
+        var found: UiObject2? = null
+        pollUntil(CONTENT_TIMEOUT_MS) {
+            val fields = dev.findObjects(By.pkg(packageName).clazz(EDIT_TEXT_CLASS)).orEmpty()
+            found = fields
+                .filter { it.visibleBounds.top >= dev.displayHeight / 10 }
+                .minByOrNull { it.visibleBounds.top }
+                ?: fields.maxByOrNull { it.visibleBounds.top }
+            found != null
+        }
+        assertNotNull("quick-add field never appeared", found)
+        return found!!
+    }
+
+    /** Finds an EditText scoped strictly inside the dialog containing [dialogTitle]. */
+    fun findDialogEditText(
+        dialogTitle: String,
+        index: Int = 0,
+        dev: UiDevice = device,
+    ): UiObject2 {
+        val title = waitFor(By.text(dialogTitle), CONTENT_TIMEOUT_MS, dev)
+        assertNotNull("dialog '$dialogTitle' never appeared", title)
+        var node = title!!.parent
+        repeat(DIALOG_PARENT_DEPTH) {
+            val current = node ?: return@repeat
+            val edits =
+                current
+                    .findObjects(By.clazz(EDIT_TEXT_CLASS))
+                    .orEmpty()
+                    .sortedBy { it.visibleBounds.top }
+            if (edits.size > index) {
+                return edits[index]
+            }
+            node = current.parent
+        }
+        throw AssertionError("EditText #$index not inside '$dialogTitle' dialog")
+    }
+
     fun grantAllRequestedPermissions(
         uiAutomation: UiAutomation = instrumentation.uiAutomation,
         packageManager: PackageManager = context.packageManager,
         pkg: String = packageName,
     ) {
-        val info = try {
-            packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
-        } catch (e: PackageManager.NameNotFoundException) {
-            throw AssertionError("package $pkg not installed", e)
-        }
+        if (permissionsGranted && pkg == packageName) return
+        val info =
+            try {
+                packageManager.getPackageInfo(pkg, PackageManager.GET_PERMISSIONS)
+            } catch (e: PackageManager.NameNotFoundException) {
+                throw AssertionError("package $pkg not installed", e)
+            }
         for (permission in info.requestedPermissions.orEmpty()) {
+            if (pkg == packageName && context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                continue
+            }
             try {
                 uiAutomation.executeShellCommand("pm grant $pkg $permission").close()
             } catch (ignored: SecurityException) {
@@ -168,6 +254,7 @@ internal object TodoE2eHarness {
                 // Shell pipe failed.
             }
         }
+        if (pkg == packageName) permissionsGranted = true
     }
 
     /** Launches the app into its default view and asserts the list chrome is ready. */
@@ -177,36 +264,59 @@ internal object TodoE2eHarness {
         assertNotNull("no launcher intent for $packageName", intent)
         intent!!.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
+        var sawList = false
+        var sawGate = false
+        pollUntil(CONTENT_TIMEOUT_MS) {
+            if (device.findObject(By.text(expectedSearchPlaceholder)) != null &&
+                device.findObject(By.text("Add a task")) != null
+            ) {
+                sawList = true
+                true
+            } else if (device.findObject(By.text(PERMISSION_GATE_TITLE)) != null) {
+                sawGate = true
+                true
+            } else {
+                false
+            }
+        }
         assertNull(
             "permission gate is showing; grants did not clear it",
-            device.wait(Until.findObject(By.text(PERMISSION_GATE_TITLE)), GATE_TIMEOUT_MS),
+            if (sawGate) PERMISSION_GATE_TITLE else device.findObject(By.text(PERMISSION_GATE_TITLE)),
         )
-        assertNotNull(
+        assertTrue(
             "todo list never appeared ($expectedSearchPlaceholder)",
-            device.wait(Until.findObject(By.text(expectedSearchPlaceholder)), CONTENT_TIMEOUT_MS),
+            sawList,
         )
         assertEquals(packageName, device.currentPackageName)
         return device
     }
 
     /** Monotonic uptime-based polling helper (never uses wall clock). */
-    fun pollUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+    fun pollUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
         val deadline = SystemClock.uptimeMillis() + timeoutMs
         while (SystemClock.uptimeMillis() < deadline) {
+            clearAccessibilityCache()
             if (condition()) return true
             SystemClock.sleep(POLL_MS)
         }
+        clearAccessibilityCache()
         return condition()
     }
 
-    /** Opens the navigation drawer via the Menu button. */
+    /** Opens the navigation drawer via the Menu button, retrying once if tapped mid-transition. */
     fun openDrawer(dev: UiDevice = device) {
-        val menu = dev.wait(Until.findObject(By.desc("Menu")), CONTENT_TIMEOUT_MS)
+        val menu = waitFor(By.pkg(packageName).desc("Menu"), CONTENT_TIMEOUT_MS, dev)
         assertNotNull("Menu button not found", menu)
         menu!!.click()
+        if (waitFor(By.text("Inbox"), 2_500L, dev) != null) return
+        val retryMenu = waitFor(By.pkg(packageName).desc("Menu"), SHORT_TIMEOUT_MS, dev)
+        retryMenu?.click()
         assertNotNull(
             "navigation drawer did not open",
-            dev.wait(Until.findObject(By.text("Inbox")), CONTENT_TIMEOUT_MS),
+            waitFor(By.text("Inbox"), CONTENT_TIMEOUT_MS, dev),
         )
     }
 
@@ -244,14 +354,17 @@ internal object TodoE2eHarness {
         dev: UiDevice = device,
         maxSwipes: Int = 10,
     ): UiObject2? {
+        clearAccessibilityCache()
         dev.findObject(selector)?.let { return it }
         val x = (dev.displayWidth / 4).coerceAtLeast(100)
         val startY = dev.displayHeight * 3 / 4
         val endY = dev.displayHeight / 4
         repeat(maxSwipes) {
-            dev.swipe(x, startY, x, endY, 15)
-            dev.wait(Until.findObject(selector), 500L)?.let { return it }
+            dev.swipe(x, startY, x, endY, 18)
+            SystemClock.sleep(300L)
+            waitFor(selector, 500L, dev)?.let { return it }
         }
+        clearAccessibilityCache()
         return dev.findObject(selector)
     }
 
@@ -261,14 +374,17 @@ internal object TodoE2eHarness {
         dev: UiDevice = device,
         maxSwipes: Int = 10,
     ): UiObject2? {
+        clearAccessibilityCache()
         dev.findObject(selector)?.let { return it }
         val x = dev.displayWidth / 2
         val startY = dev.displayHeight * 3 / 4
         val endY = dev.displayHeight / 4
         repeat(maxSwipes) {
-            dev.swipe(x, startY, x, endY, 15)
-            dev.wait(Until.findObject(selector), 500L)?.let { return it }
+            dev.swipe(x, startY, x, endY, 18)
+            SystemClock.sleep(300L)
+            waitFor(selector, 500L, dev)?.let { return it }
         }
+        clearAccessibilityCache()
         return dev.findObject(selector)
     }
 
@@ -278,14 +394,17 @@ internal object TodoE2eHarness {
         dev: UiDevice = device,
         maxSwipes: Int = 8,
     ): UiObject2? {
+        clearAccessibilityCache()
         dev.findObject(selector)?.let { return it }
         val x = dev.displayWidth / 2
         val startY = dev.displayHeight * 3 / 5
         val endY = dev.displayHeight * 2 / 5
         repeat(maxSwipes) {
-            dev.swipe(x, startY, x, endY, 15)
-            dev.wait(Until.findObject(selector), 500L)?.let { return it }
+            dev.swipe(x, startY, x, endY, 18)
+            SystemClock.sleep(300L)
+            waitFor(selector, 500L, dev)?.let { return it }
         }
+        clearAccessibilityCache()
         return dev.findObject(selector)
     }
 
@@ -295,14 +414,17 @@ internal object TodoE2eHarness {
         dev: UiDevice = device,
         maxSwipes: Int = 10,
     ): UiObject2? {
+        clearAccessibilityCache()
         dev.findObject(selector)?.let { return it }
         val x = dev.displayWidth / 2
         val startY = dev.displayHeight / 4
         val endY = dev.displayHeight * 3 / 4
         repeat(maxSwipes) {
-            dev.swipe(x, startY, x, endY, 15)
-            dev.wait(Until.findObject(selector), 500L)?.let { return it }
+            dev.swipe(x, startY, x, endY, 18)
+            SystemClock.sleep(300L)
+            waitFor(selector, 500L, dev)?.let { return it }
         }
+        clearAccessibilityCache()
         return dev.findObject(selector)
     }
 
@@ -311,23 +433,25 @@ internal object TodoE2eHarness {
         expectedSearchPlaceholder: String? = null,
         dev: UiDevice = device,
     ) {
-        val backButton = dev.findObject(By.desc("Back"))
+        clearAccessibilityCache()
+        val backButton = dev.findObject(By.pkg(packageName).desc("Back"))
         if (backButton != null) {
             backButton.click()
         } else {
             dev.pressBack()
         }
-        val selector = if (expectedSearchPlaceholder != null) {
-            By.text(expectedSearchPlaceholder)
-        } else {
-            By.textStartsWith("Search ")
-        }
-        if (dev.wait(Until.findObject(selector), SHORT_TIMEOUT_MS) == null) {
+        val selector =
+            if (expectedSearchPlaceholder != null) {
+                By.text(expectedSearchPlaceholder)
+            } else {
+                By.textStartsWith("Search ")
+            }
+        if (waitFor(selector, SHORT_TIMEOUT_MS, dev) == null) {
             // If IME swallowed a hardware back or focus was held, press back once more.
             dev.pressBack()
             assertNotNull(
                 "did not return to todo list",
-                dev.wait(Until.findObject(selector), CONTENT_TIMEOUT_MS),
+                waitFor(selector, CONTENT_TIMEOUT_MS, dev),
             )
         }
     }
@@ -369,14 +493,19 @@ internal object TodoE2eHarness {
         timeoutMs: Long = CONTENT_TIMEOUT_MS,
         dev: UiDevice = device,
     ) {
-        val title = dev.wait(Until.findObject(By.text(dialogTitle)), timeoutMs)
+        val title = waitFor(By.text(dialogTitle), timeoutMs, dev)
         assertNotNull("dialog '$dialogTitle' never appeared", title)
         var node = title!!.parent
         repeat(DIALOG_PARENT_DEPTH) {
             val current = node ?: throw AssertionError("button '$buttonText' not inside '$dialogTitle' dialog")
-            val match = findTextInTree(current, buttonText)
-            if (match != null) {
-                match.click()
+            val matches = findAllTextsInTree(current, buttonText)
+            if (matches.isNotEmpty()) {
+                // Prefer a clickable match or the bottom-most match so dialogs whose title equals
+                // the confirm label (e.g. ConfirmDialog "Reset") click the action button, not the title.
+                val target =
+                    matches.lastOrNull { it.isClickable || it.parent?.isClickable == true }
+                        ?: matches.maxByOrNull { it.visibleBounds.bottom }!!
+                target.click()
                 return
             }
             node = current.parent
@@ -384,15 +513,24 @@ internal object TodoE2eHarness {
         throw AssertionError("button '$buttonText' not inside '$dialogTitle' dialog")
     }
 
-    fun findTextInTree(root: UiObject2, text: String): UiObject2? {
+    fun findTextInTree(
+        root: UiObject2,
+        text: String,
+    ): UiObject2? = findAllTextsInTree(root, text).firstOrNull()
+
+    fun findAllTextsInTree(
+        root: UiObject2,
+        text: String,
+    ): List<UiObject2> {
+        val results = mutableListOf<UiObject2>()
         val queue = ArrayDeque<UiObject2>()
         queue.add(root)
         while (queue.isNotEmpty()) {
             val node = queue.removeFirst()
-            if (node.text == text) return node
+            if (node.text == text) results.add(node)
             queue.addAll(node.children)
         }
-        return null
+        return results
     }
 
     /**
@@ -402,7 +540,10 @@ internal object TodoE2eHarness {
      * pointer, falls back to the item's `"Edit list"` custom accessibility action exposed by
      * `ViewDrawerContent`.
      */
-    fun openEditListFromDrawer(listName: String, dev: UiDevice = device) {
+    fun openEditListFromDrawer(
+        listName: String,
+        dev: UiDevice = device,
+    ) {
         val item = scrollDrawerUntilFound(By.text(listName), dev)
         assertNotNull("drawer list '$listName' not found", item)
         item!!.longClick()
@@ -425,7 +566,10 @@ internal object TodoE2eHarness {
     }
 
     /** Performs a named custom accessibility action on the node (or ancestor) containing [nodeText]. */
-    fun performCustomAccessibilityAction(nodeText: String, actionLabel: String): Boolean {
+    fun performCustomAccessibilityAction(
+        nodeText: String,
+        actionLabel: String,
+    ): Boolean {
         val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
         val matches = root.findAccessibilityNodeInfosByText(nodeText)
         for (match in matches) {
@@ -441,12 +585,16 @@ internal object TodoE2eHarness {
         return false
     }
 
-    /** Performs a horizontal swipe across [row] from start-to-end or end-to-start. */
-    fun swipeRow(row: UiObject2, startToEnd: Boolean, dev: UiDevice = device) {
+    /** Performs a horizontal swipe across the row body (staying clear of the trailing drag handle). */
+    fun swipeRow(
+        row: UiObject2,
+        startToEnd: Boolean,
+        dev: UiDevice = device,
+    ) {
         val bounds = row.visibleBounds
         val y = bounds.centerY()
-        val leftX = bounds.left + (bounds.width() / 10).coerceAtLeast(16)
-        val rightX = bounds.right - (bounds.width() / 10).coerceAtLeast(16)
+        val leftX = (dev.displayWidth * 10 / 100).coerceAtLeast(32)
+        val rightX = (dev.displayWidth * 75 / 100).coerceAtMost(dev.displayWidth - 160)
         if (startToEnd) {
             dev.swipe(leftX, y, rightX, y, 20)
         } else {

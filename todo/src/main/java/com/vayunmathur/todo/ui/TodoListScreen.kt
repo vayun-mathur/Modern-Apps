@@ -85,10 +85,16 @@ fun TodoListScreen(
     val byId = allRows.associateBy { it.todo.id }
     val activeSelected = selected.filter { it in byId }.toSet()
     val listState = rememberLazyListState()
+    val singleGroupHeader =
+        if (model.groups.size == 1 && model.groups[0].key != GroupKey.None && model.groups[0].rows.isNotEmpty()) {
+            model.groups[0].key
+        } else {
+            null
+        }
     val reorder = rememberTodoReorderState(
         todos = openRows.map { it.todo },
         listState = listState,
-        indexOffset = 1,
+        indexOffset = if (singleGroupHeader != null) 2 else 1,
         onMoveTick = { haptics.tick() },
         onCommit = { actions.upsertAll(it) },
     ).takeIf { model.canReorder && activeSelected.isEmpty() }
@@ -260,6 +266,9 @@ fun TodoListScreen(
             }
         }
         if (reorder != null) {
+            if (singleGroupHeader != null) {
+                item(key = "header-$singleGroupHeader") { GroupHeader(singleGroupHeader) }
+            }
             items(reorder.rows, key = { it.id }) { todo ->
                 val row = byId[todo.id]?.copy(todo = todo) ?: TodoRow(todo)
                 TodoListRow(row, display(row), reorder, haptics, handlers)

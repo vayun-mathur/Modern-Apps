@@ -17,7 +17,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoHomeTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -26,7 +25,11 @@ class TodoHomeTest {
     @Test
     fun searchField_typeQuery_queryStaysVisible() {
         val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
-        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        val fields =
+            device.wait(
+                Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         val searchField = fields?.firstOrNull()
         assertNotNull("list search field never appeared", searchField)
         searchField!!.click()
@@ -52,13 +55,12 @@ class TodoHomeTest {
         )
 
         // 2. Empty search state.
-        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
-        assertNotNull("search field missing", fields)
-        fields!![0].click()
-        fields[0].setText("zzzz-no-match")
+        val searchField = TodoE2eHarness.findSearchField(device)
+        searchField.click()
+        searchField.setText("zzzz-no-match")
         assertNotNull(
             "No matching tasks empty state missing",
-            device.wait(Until.findObject(By.text("No matching tasks")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("No matching tasks"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
         )
         val clear = device.wait(Until.findObject(By.desc("Close")), TodoE2eHarness.SHORT_TIMEOUT_MS)
         assertNotNull("search clear button missing", clear)

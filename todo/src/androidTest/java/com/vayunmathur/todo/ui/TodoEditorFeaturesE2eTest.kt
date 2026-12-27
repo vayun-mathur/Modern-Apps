@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoEditorFeaturesE2eTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -75,17 +74,26 @@ class TodoEditorFeaturesE2eTest {
             device.wait(Until.findObject(By.text("Sub Beta")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
 
-        // Toggle Sub Alpha complete via its row checkbox.
-        val subAlphaNode = device.findObject(By.text("Sub Alpha"))
+        // Toggle Sub Alpha complete via the checkbox vertically aligned with its row.
+        val subAlphaNode = TodoE2eHarness.waitFor(By.text("Sub Alpha"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device)
         assertNotNull("Sub Alpha node missing", subAlphaNode)
-        val subAlphaCheckbox = subAlphaNode!!.parent?.findObject(By.desc("Mark done"))
-            ?: device.findObjects(By.desc("Mark done")).last()
-        subAlphaCheckbox.click()
+        val alphaY = subAlphaNode!!.visibleBounds.centerY()
+        val subAlphaCheckbox =
+            device
+                .findObjects(By.desc("Mark done"))
+                .orEmpty()
+                .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - alphaY) }
+        assertNotNull("Sub Alpha checkbox missing", subAlphaCheckbox)
+        subAlphaCheckbox!!.click()
         assertTrue(
             "Sub Alpha completion did not persist",
             TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
                 TodoE2eHarness.sync {
-                    TodoE2eHarness.repo.getSubtasks("ed-sub-parent").firstOrNull { it.title == "Sub Alpha" }?.done == true
+                    TodoE2eHarness.repo
+                        .getSubtasks("ed-sub-parent")
+                        .firstOrNull { it.title == "Sub Alpha" }
+                        ?.done ==
+                        true
                 }
             },
         )
@@ -105,9 +113,14 @@ class TodoEditorFeaturesE2eTest {
         )
         val subBetaNode = TodoE2eHarness.scrollDownUntilFound(By.text("Sub Beta"), device)
         assertNotNull("Sub Beta missing on reopen", subBetaNode)
-        val closeBtn = subBetaNode!!.parent?.findObject(By.desc("Close"))
-            ?: device.findObjects(By.desc("Close")).last()
-        closeBtn.click()
+        val betaY = subBetaNode!!.visibleBounds.centerY()
+        val closeBtn =
+            device
+                .findObjects(By.desc("Close"))
+                .orEmpty()
+                .minByOrNull { kotlin.math.abs(it.visibleBounds.centerY() - betaY) }
+        assertNotNull("Sub Beta delete button missing", closeBtn)
+        closeBtn!!.click()
         assertTrue(
             "Sub Beta was not deleted",
             TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -118,7 +131,7 @@ class TodoEditorFeaturesE2eTest {
         TodoE2eHarness.navigateBackToList(TodoE2eHarness.SEARCH_TODAY, device)
         assertNotNull(
             "1/1 subtask progress missing after deleting second subtask",
-            device.wait(Until.findObject(By.text("1/1")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("1/1"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
         )
     }
 
@@ -291,7 +304,11 @@ class TodoEditorFeaturesE2eTest {
             device.wait(Until.findObject(By.text("How often?")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
         device.wait(Until.findObject(By.text("Every weekday")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
-        val weekdayChip = device.wait(Until.findObject(By.textStartsWith("Weekly on")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        val weekdayChip =
+            device.wait(
+                Until.findObject(By.textStartsWith("Weekly on")),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("weekday recurrence chip missing", weekdayChip)
 
         // Custom recurrence: 3 days after completion.
@@ -301,7 +318,11 @@ class TodoEditorFeaturesE2eTest {
             "Custom recurrence editor never appeared",
             device.wait(Until.findObject(By.text("Every")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        val intervalField = device.wait(Until.findObject(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        val intervalField =
+            device.wait(
+                Until.findObject(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)),
+                TodoE2eHarness.SHORT_TIMEOUT_MS,
+            )
         assertNotNull("custom interval field missing", intervalField)
         intervalField!!.setText("3")
         device.wait(Until.findObject(By.text("days")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
@@ -362,7 +383,11 @@ class TodoEditorFeaturesE2eTest {
         device.wait(Until.findObject(By.text("Reminder Target")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
 
         device.wait(Until.findObject(By.text("Remind me")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
-        val onTheDay = device.wait(Until.findObject(By.textStartsWith("On the day at")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        val onTheDay =
+            device.wait(
+                Until.findObject(By.textStartsWith("On the day at")),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("On the day reminder option missing", onTheDay)
         onTheDay!!.click()
         assertTrue(
@@ -373,8 +398,9 @@ class TodoEditorFeaturesE2eTest {
         )
 
         // Tap the reminder chip (contains the formatted 2099-06-15 time) and clear via "No reminder".
-        val setChip = device.wait(Until.findObject(By.textStartsWith("Jun 15 ")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
-            ?: device.wait(Until.findObject(By.textContains(":00")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        val setChip =
+            device.wait(Until.findObject(By.textStartsWith("Jun 15 ")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+                ?: device.wait(Until.findObject(By.textContains(":00")), TodoE2eHarness.SHORT_TIMEOUT_MS)
         assertNotNull("set reminder chip missing", setChip)
         setChip!!.click()
         device.wait(Until.findObject(By.text("No reminder")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
@@ -422,14 +448,21 @@ class TodoEditorFeaturesE2eTest {
         // 1. Tags dialog Cancel then Done with new tag.
         device.wait(Until.findObject(By.text("Tags")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.click()
         TodoE2eHarness.clickDialogButton("Tags", "Cancel", dev = device)
-        assertNotNull("Tags chip changed after Cancel", device.wait(Until.findObject(By.text("Tags")), TodoE2eHarness.SHORT_TIMEOUT_MS))
+        assertNotNull(
+            "Tags chip changed after Cancel",
+            device.wait(Until.findObject(By.text("Tags")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+        )
 
         device.findObject(By.text("Tags"))!!.click()
         assertNotNull(
             "Add a tag input missing",
             device.wait(Until.findObject(By.text("Add a tag")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        val tagField = device.wait(Until.findObject(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        val tagField =
+            device.wait(
+                Until.findObject(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)),
+                TodoE2eHarness.SHORT_TIMEOUT_MS,
+            )
         assertNotNull("Tag dialog EditText missing", tagField)
         tagField!!.setText("focus")
         TodoE2eHarness.clickDialogButton("Tags", "Done", dev = device)
@@ -453,7 +486,11 @@ class TodoEditorFeaturesE2eTest {
         )
 
         // 3. Hide until (startAt): Cancel keeps it hidden, Show it now clears startAt.
-        val hiddenChip = device.wait(Until.findObject(By.textStartsWith("Hidden until")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        val hiddenChip =
+            device.wait(
+                Until.findObject(By.textStartsWith("Hidden until")),
+                TodoE2eHarness.SHORT_TIMEOUT_MS,
+            )
         assertNotNull("Hidden until chip missing", hiddenChip)
         hiddenChip!!.click()
         TodoE2eHarness.clickDialogButton("Hide until", "Cancel", dev = device)

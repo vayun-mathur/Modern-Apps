@@ -5,18 +5,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -82,28 +90,61 @@ fun ViewDrawerContent(state: DrawerUiState, actions: DrawerActions, modifier: Mo
         SectionLabel(stringResource(R.string.lists))
         state.lists.forEach { list ->
             val view = TodoView.InList(list.syncId)
+            val isSelected = state.view == view
             val tint = list.color?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
-            NavigationDrawerItem(
-                label = { Text(list.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                selected = state.view == view,
-                onClick = { actions.select(view) },
-                icon = { ListIcon(list.icon, tint = tint) },
-                badge = state.counts[view]?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
+            val count = state.counts[view]?.takeIf { it > 0 }
+            val containerColor =
+                if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+            val contentColor =
+                if (isSelected) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            // Custom pill row instead of NavigationDrawerItem so its inner Surface(onClick) does
+            // not swallow touch long-presses or block the "Edit list" accessibility custom action.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clip(CircleShape)
+                    .background(containerColor)
                     .combinedClickable(
                         onClick = { actions.select(view) },
                         onLongClick = { actions.editList(list) },
                         onLongClickLabel = editListLabel,
                     )
-                    .semantics {
+                    .semantics(mergeDescendants = true) {
+                        selected = isSelected
                         customActions = listOf(
                             CustomAccessibilityAction(editListLabel) {
                                 actions.editList(list)
                                 true
                             },
                         )
-                    },
-            )
+                    }
+                    .padding(start = 16.dp, end = 24.dp),
+            ) {
+                ListIcon(list.icon, tint = tint)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    list.name,
+                    color = contentColor,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (count != null) {
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        count.toString(),
+                        color = contentColor,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
         }
         NavigationDrawerItem(
             label = { Text(stringResource(R.string.new_list), maxLines = 1, overflow = TextOverflow.Ellipsis) },

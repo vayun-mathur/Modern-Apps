@@ -18,7 +18,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoCompleteTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -27,7 +26,11 @@ class TodoCompleteTest {
     @Test
     fun createTodo_completeAndUncompleteInDetail_updatesListAndCompletedSection() {
         val device = TodoE2eHarness.launch(TodoE2eHarness.SEARCH_TODAY)
-        TodoE2eHarness.createTodoViaFab(TASK_TITLE, expectedSearchPlaceholder = TodoE2eHarness.SEARCH_TODAY, dev = device)
+        TodoE2eHarness.createTodoViaFab(
+            TASK_TITLE,
+            expectedSearchPlaceholder = TodoE2eHarness.SEARCH_TODAY,
+            dev = device,
+        )
 
         // Open task and mark done via detail checkbox.
         device.findObject(By.text(TASK_TITLE))!!.click()
@@ -177,7 +180,13 @@ class TodoCompleteTest {
             },
         )
 
-        val deleteRow = device.wait(Until.findObject(By.text("Swipe To Delete")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        // Wait for Swipe To Complete to leave the open list so Swipe To Delete settles at its new y.
+        TodoE2eHarness.pollUntil(TodoE2eHarness.SHORT_TIMEOUT_MS) {
+            device.findObject(By.text("Swipe To Complete")) == null
+        }
+        android.os.SystemClock.sleep(350L)
+
+        val deleteRow = TodoE2eHarness.waitFor(By.text("Swipe To Delete"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device)
         assertNotNull("Swipe To Delete row missing", deleteRow)
         TodoE2eHarness.swipeRow(deleteRow!!, startToEnd = false, dev = device)
         assertTrue(
@@ -186,7 +195,13 @@ class TodoCompleteTest {
                 TodoE2eHarness.sync { TodoE2eHarness.repo.getBySyncId("swipe-delete-2")?.deleted == true }
             },
         )
-        val undo = device.wait(Until.findObject(By.text("Undo")), TodoE2eHarness.SHORT_TIMEOUT_MS)
+        // Wait for the delete snackbar ("Task deleted") to reach the front of SnackbarHostState
+        // behind the earlier "Task completed" snackbar before tapping Undo.
+        assertNotNull(
+            "delete snackbar message missing",
+            TodoE2eHarness.waitFor(By.text("Task deleted"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
+        )
+        val undo = TodoE2eHarness.waitFor(By.text("Undo"), TodoE2eHarness.SHORT_TIMEOUT_MS, device)
         assertNotNull("Undo snackbar after swipe delete missing", undo)
         undo!!.click()
         assertTrue(

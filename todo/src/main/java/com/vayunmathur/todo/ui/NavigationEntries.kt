@@ -83,6 +83,7 @@ internal fun EntryProviderScope<Route>.registerPrimaryEntries(
 internal fun EntryProviderScope<Route>.registerListDialogs(
     backStack: NavBackStack<Route>,
     todoViewModel: TodoViewModel,
+    shell: TodoShellState,
 ) {
     entry<Route.ListEditDialog>(metadata = DialogPage()) { route ->
         val lists by todoViewModel.lists.collectAsStateWithLifecycle()
@@ -94,6 +95,7 @@ internal fun EntryProviderScope<Route>.registerListDialogs(
                 if (route.listSyncId == null) {
                     todoViewModel.clearSearchQuery()
                     backStack.reset(Route.TodoList(TodoView.InList(saved.syncId).key))
+                    shell.closeDrawer()
                 } else {
                     backStack.pop()
                 }
@@ -118,6 +120,7 @@ internal fun EntryProviderScope<Route>.registerListDialogs(
                 val current = backStack.backStack.filterIsInstance<Route.TodoList>().lastOrNull()
                 if (current?.viewKey == TodoView.InList(route.listSyncId).key) {
                     backStack.reset(Route.TodoList(TodoView.Inbox.key))
+                    shell.closeDrawer()
                 }
             },
             onDismiss = { backStack.pop() },

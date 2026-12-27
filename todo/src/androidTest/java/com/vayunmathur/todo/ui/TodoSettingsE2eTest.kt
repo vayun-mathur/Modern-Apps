@@ -22,7 +22,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoSettingsE2eTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()

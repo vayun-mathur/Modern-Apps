@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoFeatureGapTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -32,11 +31,12 @@ class TodoFeatureGapTest {
     @Test
     fun quickAdd_withDateText_dueParsed() {
         val now = TodoE2eHarness.FIXED_CREATED_AT_MS
-        val parsed = QuickAddParser.parse(
-            "E2EGAP Milk tomorrow",
-            now,
-            TimeZone.UTC,
-        )
+        val parsed =
+            QuickAddParser.parse(
+                "E2EGAP Milk tomorrow",
+                now,
+                TimeZone.UTC,
+            )
         assertEquals("E2EGAP Milk", parsed.title)
         assertNotNull("QuickAdd must parse a due date from 'tomorrow'", parsed.dueAt)
         assertTrue("parsed due must be in the future", parsed.dueAt!! > now)
@@ -145,7 +145,7 @@ class TodoFeatureGapTest {
         )
         assertNotNull(
             "parsed quantity chip never appeared in Groceries",
-            device.wait(Until.findObject(By.text("2x")), TodoE2eHarness.SHORT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("×2"), TodoE2eHarness.SHORT_TIMEOUT_MS, device),
         )
         assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
     }

@@ -19,7 +19,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoEffectJourneyTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -31,10 +30,9 @@ class TodoEffectJourneyTest {
         TodoE2eHarness.createTodoViaFab(ALPHA_TITLE, dev = device)
         TodoE2eHarness.createTodoViaFab(BETA_TITLE, dev = device)
 
-        val search = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
-        assertNotNull("search field never appeared", search)
-        search!![0].click()
-        search[0].setText(QUERY_BETA)
+        val search = TodoE2eHarness.findSearchField(device)
+        search.click()
+        search.setText(QUERY_BETA)
         assertTrue(
             "matching todo never appeared under search",
             TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -70,7 +68,11 @@ class TodoEffectJourneyTest {
             "todo editor never reopened",
             device.wait(Until.findObject(By.text("Notes")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
+        val fields =
+            device.wait(
+                Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)),
+                TodoE2eHarness.CONTENT_TIMEOUT_MS,
+            )
         assertNotNull("editor fields never appeared", fields)
         fields!![0].click()
         fields[0].setText(EDITED_TITLE)
@@ -224,9 +226,10 @@ class TodoEffectJourneyTest {
                 device.findObject(By.text("Projects / Phase 1")) != null
             },
         )
-        val moved = TodoE2eHarness.sync {
-            TodoE2eHarness.repo.getAll().firstOrNull { it.listSyncId == "eff-list-proj" }
-        }
+        val moved =
+            TodoE2eHarness.sync {
+                TodoE2eHarness.repo.getAll().firstOrNull { it.listSyncId == "eff-list-proj" }
+            }
         assertNotNull("moved task missing in repository", moved)
         assertEquals("Phase 1", moved!!.section)
     }

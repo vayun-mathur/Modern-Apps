@@ -21,7 +21,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoListManagementE2eTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -38,9 +37,8 @@ class TodoListManagementE2eTest {
             "New list dialog never opened",
             device.wait(Until.findObject(By.text("Name")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
         )
-        val cancelFields = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS))
-        assertTrue(cancelFields.isNotEmpty())
-        cancelFields[0].setText("Discarded List")
+        val cancelName = TodoE2eHarness.findDialogEditText("New list", index = 0, dev = device)
+        cancelName.setText("Discarded List")
         TodoE2eHarness.clickDialogButton("New list", "Cancel", dev = device)
         assertTrue(
             "cancelled list must not be saved",
@@ -53,10 +51,9 @@ class TodoListManagementE2eTest {
         newListBtn!!.click()
         assertNotNull(
             "New list dialog never reopened",
-            device.wait(Until.findObject(By.text("Name")), TodoE2eHarness.CONTENT_TIMEOUT_MS),
+            TodoE2eHarness.waitFor(By.text("Name"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
         )
-        val fields = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS))
-        fields[0].setText("Work")
+        TodoE2eHarness.findDialogEditText("New list", index = 0, dev = device).setText("Work")
         device.wait(Until.findObject(By.desc("Blue")), TodoE2eHarness.SHORT_TIMEOUT_MS)?.click()
 
         // Add three sections: Backlog, Active, Temp.
@@ -66,12 +63,12 @@ class TodoListManagementE2eTest {
         )
         for (section in listOf("Backlog", "Active", "Temp")) {
             TodoE2eHarness.scrollDialogUntilFound(By.text("New section"), device)
-            val currentField = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)).last()
+            val currentField = TodoE2eHarness.findDialogEditText("New list", index = 1, dev = device)
             currentField.setText(section)
-            device.wait(Until.findObject(By.text("Add")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+            TodoE2eHarness.waitFor(By.text("Add"), TodoE2eHarness.SHORT_TIMEOUT_MS, device)!!.click()
             assertNotNull(
                 "section '$section' never appeared in dialog",
-                device.wait(Until.findObject(By.text(section)), TodoE2eHarness.SHORT_TIMEOUT_MS),
+                TodoE2eHarness.waitFor(By.text(section), TodoE2eHarness.SHORT_TIMEOUT_MS, device),
             )
         }
         // Move second section ("Active") up so order becomes [Active, Backlog, Temp], then remove Temp.
@@ -98,7 +95,13 @@ class TodoListManagementE2eTest {
         )
 
         // Seed a task into the Active section and verify the Active section header renders.
-        val workId = TodoE2eHarness.sync { TodoE2eHarness.repo.getLists().first { it.name == "Work" }.syncId }
+        val workId =
+            TodoE2eHarness.sync {
+                TodoE2eHarness.repo
+                    .getLists()
+                    .first { it.name == "Work" }
+                    .syncId
+            }
         TodoE2eHarness.seedTodos(
             Todo(
                 syncId = "list-sec-task",
@@ -148,9 +151,7 @@ class TodoListManagementE2eTest {
         // Open Edit list dialog from drawer and rename Errands -> Chores.
         TodoE2eHarness.openDrawer(device)
         TodoE2eHarness.openEditListFromDrawer("Errands", device)
-        val fields = device.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS))
-        assertTrue(fields.isNotEmpty())
-        fields[0].setText("Chores")
+        TodoE2eHarness.findDialogEditText("Edit list", index = 0, dev = device).setText("Chores")
         TodoE2eHarness.clickDialogButton("Edit list", "Save", dev = device)
         assertTrue(
             "renamed list Chores not persisted",

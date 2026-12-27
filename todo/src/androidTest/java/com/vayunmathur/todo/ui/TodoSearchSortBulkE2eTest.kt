@@ -20,7 +20,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class TodoSearchSortBulkE2eTest {
-
     @Before
     fun setUp() {
         TodoE2eHarness.resetAppState()
@@ -202,9 +201,15 @@ class TodoSearchSortBulkE2eTest {
         )
 
         // Bulk Move dialog Cancel then Confirm -> moves both to Archive.
-        device.wait(Until.findObject(By.text("Bulk Alpha")), TodoE2eHarness.CONTENT_TIMEOUT_MS)!!.longClick()
-        device.wait(Until.findObject(By.text("Bulk Beta")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
-        assertNotNull(device.wait(Until.findObject(By.text("2 selected")), TodoE2eHarness.SHORT_TIMEOUT_MS))
+        // Wait for BulkActionBar from the previous priority action to exit cleanly first.
+        TodoE2eHarness.waitFor(By.text(TodoE2eHarness.SEARCH_INBOX), TodoE2eHarness.CONTENT_TIMEOUT_MS, device)
+        TodoE2eHarness.waitFor(By.text("Bulk Alpha"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device)!!.longClick()
+        assertNotNull(
+            "BulkActionBar did not re-enter 1 selected",
+            TodoE2eHarness.waitFor(By.text("1 selected"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
+        )
+        TodoE2eHarness.waitFor(By.text("Bulk Beta"), TodoE2eHarness.SHORT_TIMEOUT_MS, device)!!.click()
+        assertNotNull(TodoE2eHarness.waitFor(By.text("2 selected"), TodoE2eHarness.SHORT_TIMEOUT_MS, device))
         device.findObject(By.desc("More"))!!.click()
         device.wait(Until.findObject(By.text("Move to…")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
         assertNotNull(
@@ -270,7 +275,13 @@ class TodoSearchSortBulkE2eTest {
                 TodoE2eHarness.sync { TodoE2eHarness.repo.getBySyncId("blk-2")?.deleted == true }
             },
         )
-        device.wait(Until.findObject(By.text("Undo")), TodoE2eHarness.SHORT_TIMEOUT_MS)!!.click()
+        // Wait for the bulk-delete snackbar ("1 task deleted") to replace any still-visible
+        // "Task completed" snackbar before tapping Undo so Undo restores Bulk Beta.
+        assertNotNull(
+            "bulk delete snackbar never appeared",
+            TodoE2eHarness.waitFor(By.textContains("deleted"), TodoE2eHarness.CONTENT_TIMEOUT_MS, device),
+        )
+        TodoE2eHarness.waitFor(By.text("Undo"), TodoE2eHarness.SHORT_TIMEOUT_MS, device)!!.click()
         assertTrue(
             "Undo after bulk delete did not restore Bulk Beta",
             TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -289,7 +300,10 @@ class TodoSearchSortBulkE2eTest {
         assertEquals(TodoE2eHarness.packageName, device.currentPackageName)
     }
 
-    private fun pickSortMode(device: UiDevice, label: String) {
+    private fun pickSortMode(
+        device: UiDevice,
+        label: String,
+    ) {
         val sortBtn = device.wait(Until.findObject(By.desc("Sort")), TodoE2eHarness.CONTENT_TIMEOUT_MS)
         assertNotNull("Sort button missing", sortBtn)
         sortBtn!!.click()
@@ -298,7 +312,12 @@ class TodoSearchSortBulkE2eTest {
         option!!.click()
     }
 
-    private fun assertVerticalOrder(device: UiDevice, first: String, second: String, third: String) {
+    private fun assertVerticalOrder(
+        device: UiDevice,
+        first: String,
+        second: String,
+        third: String,
+    ) {
         assertTrue(
             "tasks did not settle in order [$first, $second, $third]",
             TodoE2eHarness.pollUntil(TodoE2eHarness.CONTENT_TIMEOUT_MS) {
@@ -310,9 +329,12 @@ class TodoSearchSortBulkE2eTest {
         )
     }
 
-    private fun setSearch(device: UiDevice, query: String) {
-        val fields = device.wait(Until.findObjects(By.clazz(TodoE2eHarness.EDIT_TEXT_CLASS)), TodoE2eHarness.CONTENT_TIMEOUT_MS)
-        assertNotNull("search field missing", fields)
-        fields!![0].setText(query)
+    private fun setSearch(
+        device: UiDevice,
+        query: String,
+    ) {
+        val search = TodoE2eHarness.findSearchField(device)
+        search.click()
+        search.setText(query)
     }
 }

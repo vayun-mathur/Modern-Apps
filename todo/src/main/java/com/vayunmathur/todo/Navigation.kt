@@ -34,7 +34,7 @@ fun Navigation(todoViewModel: TodoViewModel) {
     TodoShell(shell, todoViewModel, backStack) {
         MainNavigation(backStack) {
             registerPrimaryEntries(backStack, todoViewModel, shell, defaultView)
-            registerListDialogs(backStack, todoViewModel)
+            registerListDialogs(backStack, todoViewModel, shell)
             registerTodoDialogs(backStack, todoViewModel)
             registerBulkDialogs(backStack, todoViewModel)
             registerSettingsDialogs(backStack, todoViewModel)
