@@ -1,4 +1,4 @@
-A wallet for `.pkpass` passes, loyalty & membership cards, and airline boarding passes
+A wallet for .pkpass passes, loyalty & membership cards, and boarding passes
 
 Features:
 - Import Apple Wallet `.pkpass` files from other apps or the file picker
@@ -8,3 +8,5 @@ Features:
 - Automatic maximum screen brightness on barcode view and tap-to-zoom full-screen barcode mode
 - Search, category filter chips, hide-expired toggle, pinned passes, countdown badges, one-tap copy, notes, duplicate, and share
 - Manifest verification shown on `.pkpass` passes, with expired passes marked
+
+Internet only used for: optional live flight status

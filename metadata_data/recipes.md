@@ -1,4 +1,4 @@
-An offline recipe book with massive archive search, Cook Mode, portable import/export, and Health Connect meal logging
+An offline recipe book with Cook Mode, archive search, and meal logging
 
 Features:
 - Search and browse recipes by title or ingredients, with a built-in starter catalog and an optional downloadable offline SQLite+FTS5 recipe archive
