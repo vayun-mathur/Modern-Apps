@@ -13,7 +13,7 @@
     <string name="select_target_language">Zielsprache</string>
     <string name="enter_text">Text eingeben</string>
     <string name="no_voice_installed">Keine Stimme für <xliff:g id="language" example="Spanish">%1$s</xliff:g> installiert</string>
-    <string name="app_name">Übersetzer</string>
+    <string name="app_name">Übersetzung\n</string>
     <string name="speak">Sprechen</string>
     <string name="translation">Übersetzung</string>
     <string name="select_source_language">Ursprungssprache</string>
@@ -23,7 +23,7 @@
     <string name="no_languages_match">Keine Sprachen passen zu \"<xliff:g id="query" example="xyz">%1$s</xliff:g>\"</string>
     <string name="history">Verlauf</string>
     <string name="shared_image_too_large">Bild ist zu groß</string>
-    <string name="translation_placeholder">Übersetzung wird hier erscheinen</string>
+    <string name="translation_placeholder">Übersetzung erscheint hier</string>
     <string name="listening">Höre zu...</string>
     <string name="transcribing">Transkribiere...</string>
     <string name="pick_another_image">Wählen Sie ein anderes Bild</string>

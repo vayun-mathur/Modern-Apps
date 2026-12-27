@@ -60,7 +60,7 @@
     <string name="add_bookmark">Lesezeichen hinzufügen</string>
     <string name="new_folder">Neuer Ordner</string>
     <string name="cat_audio">Audio</string>
-    <string name="recent_files">Kürzliche Dateien</string>
+    <string name="recent_files">Zuletzt verwendete Dateien</string>
     <string name="bookmarks">Lesezeichen</string>
     <string name="storage_usage"><xliff:g id="used" example="12 GB">%1$s</xliff:g> genutzt von <xliff:g id="total" example="128 GB">%2$s</xliff:g></string>
     <string name="cat_downloads">Downloads</string>
@@ -79,7 +79,7 @@
     <string name="saf_use_this_folder">Diesen Ordner benutzen</string>
     <string name="no_files">Nichts hier</string>
     <string name="trash">Papierkorb</string>
-    <string name="trash_auto_delete_note">Nach 30 Tagen gelöscht</string>
+    <string name="trash_auto_delete_note">Dateien im Papierkorb werden nach 30 Tagen gelöscht</string>
     <string name="type_folder">Ordner</string>
     <string name="no_search_results">Keine Ergebnisse für \"<xliff:g id="query" example="invoice">%1$s</xliff:g>\"</string>
     <string name="type_file">Datei</string>

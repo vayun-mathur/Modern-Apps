@@ -17,7 +17,7 @@
     <string name="app_name">Communicate</string>
     <string name="new_message">Neue Nachricht</string>
     <string name="voicemail_no_audio">Kein Audio verfügbar</string>
-    <string name="empty_call_logs">Keine kürzlichen Anrufe gefunden</string>
+    <string name="empty_call_logs">Keine letzten Anrufe gefunden</string>
     <string name="empty_contacts">Keine Kontakte gefunden</string>
     <string name="phone_number">Telefonnummer</string>
     <string name="message_hint">Nachricht</string>

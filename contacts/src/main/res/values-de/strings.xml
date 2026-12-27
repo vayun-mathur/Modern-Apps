@@ -302,4 +302,12 @@
     <string name="add_to_favorites">Zu Favoriten hinzufügen</string>
     <string name="group_collapsed">Eingeklappt</string>
     <string name="group_expanded">Ausgeklappt</string>
+    <string name="sim_name_too_long">Name ist zu lang für SIM-Speicherung</string>
+    <string name="sim_storage_full">SIM-Karten-Speicher ist voll</string>
+    <string name="sim_invalid_phone">Für SIM geben müssen Sie eine gültige Telefonnummer eingeben</string>
+    <string name="sim_phone_required">SIM-Kontakte erfordern eine Telefonnummer</string>
+    <string name="sim_email_not_supported">Ohne E-Mail gespeichert — diese SIM unterstützt E-Mails nicht</string>
+    <string name="sim_not_writable">Diese SIM unterstützt das Speichern von Kontakten nicht</string>
+    <string name="sim_phone_too_long">Telefonnummer ist zu lang für SIM-Speicherung</string>
+    <string name="delete_failed">Kontakt konnte nicht gelöscht werden</string>
 </resources>
