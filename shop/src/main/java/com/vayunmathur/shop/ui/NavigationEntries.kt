@@ -1,14 +1,18 @@
 package com.vayunmathur.shop.ui
 
 import androidx.compose.runtime.LaunchedEffect
+import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.library.util.SiblingPage
+import com.vayunmathur.shop.R
 import com.vayunmathur.shop.Route
 import com.vayunmathur.shop.platform.ShopViewModel
+import com.vayunmathur.shop.ui.dialogs.TrackShipmentDialog
 
 /** True when a tab reset to [target] can run immediately (not already there, loading, or gated). */
 internal fun Route?.canResetTo(target: Route): Boolean =
@@ -92,7 +96,29 @@ internal fun EntryProviderScope<Route>.shopEntries(
     }
     entry<Route.Orders>(metadata = SiblingPage()) {
         LaunchedEffect(Unit) { viewModel.refreshTracking(context) }
-        OrdersScreen(viewModel = viewModel)
+        OrdersScreen(
+            viewModel = viewModel,
+            onAddShipment = { backStack.add(Route.TrackShipmentDialog()) },
+            onEditShipment = { order -> backStack.add(Route.TrackShipmentDialog(order.checkoutId)) },
+        )
+    }
+    entry<Route.TrackShipmentDialog>(metadata = DialogPage()) { route ->
+        val existing =
+            route.checkoutId?.let { id ->
+                viewModel.orders.firstOrNull { it.isManualShipment && it.checkoutId == id }
+            }
+        TrackShipmentDialog(
+            existing = existing,
+            onSave = { shipment ->
+                if (viewModel.saveManualShipment(context, existing?.checkoutId, shipment)) {
+                    AppMessages.show(context.getString(R.string.shipment_saved))
+                    if (backStack.backStack.lastOrNull() is Route.TrackShipmentDialog) backStack.pop()
+                }
+            },
+            onDismiss = {
+                if (backStack.backStack.lastOrNull() is Route.TrackShipmentDialog) backStack.pop()
+            },
+        )
     }
     entry<Route.Profile>(metadata = SiblingPage()) {
         ProfileScreen(viewModel, required = false)

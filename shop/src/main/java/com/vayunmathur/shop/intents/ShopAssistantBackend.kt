@@ -308,7 +308,10 @@ internal suspend fun getOrders(
             checkoutId = order.checkoutId,
             shopDomain = order.shopDomain,
             storeName = order.displayName,
-            status = order.tracking?.status?.takeIf { it.isNotBlank() } ?: order.status,
+            status =
+                order.manualShipment?.status?.takeIf { it.isNotBlank() }
+                    ?: order.tracking?.status?.takeIf { it.isNotBlank() }
+                    ?: order.status,
             total = order.total.amount,
             currency = order.total.currency,
             itemCount = order.itemCount,

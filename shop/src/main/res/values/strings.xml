@@ -201,4 +201,48 @@
     <string name="retry">Retry</string>
     <!-- Profile: user sees or taps "Save"; "save" here means write/save to storage, not rescue someone. -->
     <string name="save">Save</string>
+    <!-- Orders: button adding an arbitrary shipment to track; "order" here means a purchase order, not command or sequence order. -->
+    <string name="add_order">Add order</string>
+    <!-- Orders empty state subtitle explaining that Shop orders and manual tracked shipments appear here. -->
+    <string name="orders_empty_hint">Track any package or checkout from stores you browse.</string>
+    <!-- TrackShipmentDialog: dialog title when adding a new manual shipment; "track" here means follow a parcel delivery, not a race track. -->
+    <string name="track_shipment">Track shipment</string>
+    <!-- TrackShipmentDialog: dialog title when editing an existing manual shipment. -->
+    <string name="edit_shipment">Edit shipment</string>
+    <!-- TrackShipmentDialog: required label for the shipment or order name field. -->
+    <string name="shipment_title_label">Item or order name</string>
+    <!-- TrackShipmentDialog: optional label for the merchant or sender field; "store" here means a shop/store, not to store/save data. -->
+    <string name="shipment_sender_label">Store or sender (optional)</string>
+    <!-- TrackShipmentDialog: required label for the carrier tracking number field. -->
+    <string name="tracking_number_label">Tracking number</string>
+    <!-- TrackShipmentDialog: label for the parcel carrier dropdown selector. -->
+    <string name="carrier_label">Carrier</string>
+    <!-- TrackShipmentDialog / Orders: fallback carrier option for unrecognized carriers or a custom tracking link. -->
+    <string name="carrier_other">Other / Custom URL</string>
+    <!-- TrackShipmentDialog: live chip showing the automatically recognized carrier name. {carrier} is the carrier brand name. -->
+    <string name="carrier_auto_detected">Detected: <xliff:g id="carrier" example="UPS">%1$s</xliff:g></string>
+    <!-- TrackShipmentDialog: optional custom HTTPS tracking URL field shown when Carrier is Other. -->
+    <string name="custom_tracking_url_label">Tracking URL (optional, https://)</string>
+    <!-- TrackShipmentDialog: validation error when the custom tracking URL is not a valid public HTTPS URL. -->
+    <string name="custom_url_invalid">Enter a valid https:// URL.</string>
+    <!-- TrackShipmentDialog: section label above the delivery status chips. -->
+    <string name="shipment_status_label">Status</string>
+    <!-- Manual shipment status: package has not shipped or moved yet. -->
+    <string name="shipment_status_pending">Pending</string>
+    <!-- TrackShipmentDialog: optional notes field for a tracked shipment. -->
+    <string name="shipment_notes_label">Notes (optional)</string>
+    <!-- TrackShipmentDialog: dismiss button label. -->
+    <string name="cancel">Cancel</string>
+    <!-- Orders: button copying a manual shipment's tracking number to the clipboard. -->
+    <string name="copy_tracking">Copy tracking</string>
+    <!-- Orders: button marking a manual shipment as delivered. -->
+    <string name="mark_delivered">Mark delivered</string>
+    <!-- Orders: snackbar shown after copying a tracking number to the clipboard. -->
+    <string name="tracking_copied">Tracking number copied</string>
+    <!-- Orders: snackbar shown after saving a manual shipment. -->
+    <string name="shipment_saved">Shipment saved</string>
+    <!-- Orders: snackbar shown after marking a manual shipment as delivered. -->
+    <string name="shipment_marked_delivered">Marked as delivered</string>
+    <!-- Orders: snackbar shown after deleting a manual shipment. -->
+    <string name="shipment_deleted">Shipment deleted</string>
 </resources>

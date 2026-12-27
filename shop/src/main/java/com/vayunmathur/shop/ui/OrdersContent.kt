@@ -37,6 +37,7 @@ import com.vayunmathur.library.ui.IconReceipt
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.paneContentMargin
@@ -63,11 +64,22 @@ fun OrdersContent(
     onRefresh: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onDeleteOrder: (PlacedOrder) -> Unit = {},
+    onAddShipment: () -> Unit = {},
+    onEditShipment: (PlacedOrder) -> Unit = {},
+    onMarkDelivered: (PlacedOrder) -> Unit = {},
+    onCopyTracking: (String) -> Unit = {},
 ) {
     val horizontalMargin = paneContentMargin()
     val expanded = isExpandedWidth()
     AppScaffold(
         title = stringResource(R.string.orders),
+        actions = {
+            if (orders.isNotEmpty()) {
+                TextButton(onClick = onAddShipment) {
+                    Text(stringResource(R.string.add_order))
+                }
+            }
+        },
         isRefreshing = refreshing,
         onRefresh = onRefresh,
     ) { padding ->
@@ -76,8 +88,14 @@ fun OrdersContent(
             if (!refreshing) {
                 EmptyState(
                     title = stringResource(R.string.no_orders_yet),
+                    message = stringResource(R.string.orders_empty_hint),
                     modifier = Modifier.fillMaxSize().padding(padding),
                     icon = { IconReceipt(modifier = Modifier.size(48.dp)) },
+                    action = {
+                        Button(onClick = onAddShipment) {
+                            Text(stringResource(R.string.add_order))
+                        }
+                    },
                 )
             }
         } else if (expanded) {
@@ -89,7 +107,14 @@ fun OrdersContent(
                 modifier = Modifier.fillMaxSize().padding(padding),
             ) {
                 gridItemsIndexed(orders, key = ::orderRowKey) { _, order ->
-                    OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
+                    OrderItemCard(
+                        order = order,
+                        onOpenUrl = onOpenUrl,
+                        onCopyTracking = onCopyTracking,
+                        onEditShipment = onEditShipment,
+                        onMarkDelivered = onMarkDelivered,
+                        onDeleteOrder = onDeleteOrder,
+                    )
                 }
             }
         } else {
@@ -100,11 +125,41 @@ fun OrdersContent(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     itemsIndexed(orders, key = ::orderRowKey) { _, order ->
-                        OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
+                        OrderItemCard(
+                            order = order,
+                            onOpenUrl = onOpenUrl,
+                            onCopyTracking = onCopyTracking,
+                            onEditShipment = onEditShipment,
+                            onMarkDelivered = onMarkDelivered,
+                            onDeleteOrder = onDeleteOrder,
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OrderItemCard(
+    order: PlacedOrder,
+    onOpenUrl: (String) -> Unit,
+    onCopyTracking: (String) -> Unit,
+    onEditShipment: (PlacedOrder) -> Unit,
+    onMarkDelivered: (PlacedOrder) -> Unit,
+    onDeleteOrder: (PlacedOrder) -> Unit,
+) {
+    if (order.isManualShipment) {
+        ManualShipmentCard(
+            order = order,
+            onOpenUrl = onOpenUrl,
+            onCopyTracking = onCopyTracking,
+            onEdit = { onEditShipment(order) },
+            onMarkDelivered = { onMarkDelivered(order) },
+            onDelete = { onDeleteOrder(order) },
+        )
+    } else {
+        OrderRow(order = order, onOpen = onOpenUrl, onDelete = { onDeleteOrder(order) })
     }
 }
 

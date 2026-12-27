@@ -44,6 +44,45 @@ object OrderStore {
         listOf(order) + others
     }
 
+    /**
+     * Inserts a new manual shipment at the top of the list, or updates an existing manual
+     * shipment in place (preserving its original [PlacedOrder.placedAtMs] and position).
+     */
+    suspend fun upsertManual(
+        context: Context,
+        order: PlacedOrder,
+    ): List<PlacedOrder> =
+        update(context) { current ->
+            val index = current.indexOfFirst { it.isManualShipment && it.checkoutId == order.checkoutId }
+            if (index >= 0) {
+                val existing = current[index]
+                current.toMutableList().also {
+                    it[index] = order.copy(placedAtMs = existing.placedAtMs)
+                }
+            } else {
+                listOf(order) + current
+            }
+        }
+
+    /** Marks a stored manual shipment as delivered without touching Shop orders. */
+    suspend fun markManualDelivered(
+        context: Context,
+        checkoutId: String,
+    ): List<PlacedOrder> =
+        update(context) { current ->
+            current.map { item ->
+                val manual = item.manualShipment
+                if (manual != null && item.checkoutId == checkoutId) {
+                    item.copy(
+                        status = "delivered",
+                        manualShipment = manual.copy(status = "delivered"),
+                    )
+                } else {
+                    item
+                }
+            }
+        }
+
     /** Atomically rewrites the stored list; returns the saved result. */
     suspend fun update(
         context: Context,

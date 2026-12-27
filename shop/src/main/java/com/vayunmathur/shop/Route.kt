@@ -41,6 +41,12 @@ sealed interface Route : NavKey {
     @Serializable
     data object Orders : Route
 
+    /** Dialog route for adding a new manual shipment or editing an existing one by [checkoutId]. */
+    @Serializable
+    data class TrackShipmentDialog(
+        val checkoutId: String? = null,
+    ) : Route
+
     /** Singleton holding profile state and operations. */
     @Serializable
     data object Profile : Route

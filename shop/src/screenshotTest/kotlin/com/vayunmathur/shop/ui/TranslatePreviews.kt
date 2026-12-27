@@ -21,6 +21,7 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.appBarScrollBehavior
 import com.vayunmathur.shop.R
 import com.vayunmathur.shop.data.CartLine
+import com.vayunmathur.shop.data.ManualShipment
 import com.vayunmathur.shop.data.Money
 import com.vayunmathur.shop.data.OrderShipment
 import com.vayunmathur.shop.data.OrderTracking
@@ -29,6 +30,9 @@ import com.vayunmathur.shop.data.ProductImage
 import com.vayunmathur.shop.data.ProductVariant
 import com.vayunmathur.shop.data.ShopProfile
 import com.vayunmathur.shop.data.UcpProduct
+import com.vayunmathur.shop.domain.ManualShipmentStatus
+import com.vayunmathur.shop.domain.ShipmentCarrier
+import com.vayunmathur.shop.ui.dialogs.TrackShipmentDialog
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val TABLET = "spec:width=900dp,height=640dp,dpi=320"
@@ -621,6 +625,183 @@ class TranslatePreviews {
                 ProfileContent(profile = sampleProfile, required = false, onSave = {})
                 PreviewSnackbar(
                     message = stringResource(R.string.profile_save_failed),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "920-track-shipment-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview920TrackShipmentDialog() {
+        DynamicTheme(darkTheme = true) {
+            TrackShipmentDialog(
+                existing = null,
+                onSave = {},
+                onDismiss = {},
+                initialDraft =
+                    ManualShipment(
+                        title = "Mechanical Keyboard",
+                        sender = "KeyCo",
+                        trackingNumber = "1Z999AA10123456784",
+                        carrierId = ShipmentCarrier.UPS.id,
+                        status = ManualShipmentStatus.PENDING.wireValue,
+                        notes = "Leave by front porch",
+                    ),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "921-track-shipment-dialog-edit", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview921TrackShipmentDialogEdit() {
+        DynamicTheme(darkTheme = true) {
+            TrackShipmentDialog(
+                existing =
+                    PlacedOrder(
+                        checkoutId = "manual-edit-1",
+                        placedAtMs = FIXED_ORDER_TIME_MS,
+                        status = ManualShipmentStatus.IN_TRANSIT.wireValue,
+                        platformId = "manual",
+                        manualShipment =
+                            ManualShipment(
+                                title = "Framed Poster",
+                                sender = "Print Lab",
+                                trackingNumber = "CUSTOM-42",
+                                carrierId = ShipmentCarrier.OTHER.id,
+                                status = ManualShipmentStatus.IN_TRANSIT.wireValue,
+                                customTrackingUrl = "http://invalid.example",
+                            ),
+                    ),
+                onSave = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "922-orders-manual-shipments", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview922OrdersManualShipments() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize()) {
+                OrdersContent(
+                    orders =
+                        listOf(
+                            PlacedOrder(
+                                checkoutId = "manual-ups-1",
+                                placedAtMs = FIXED_ORDER_TIME_MS,
+                                status = ManualShipmentStatus.IN_TRANSIT.wireValue,
+                                platformId = "manual",
+                                storeName = "KeyCo",
+                                manualShipment =
+                                    ManualShipment(
+                                        title = "Mechanical Keyboard",
+                                        sender = "KeyCo",
+                                        trackingNumber = "1Z999AA10123456784",
+                                        carrierId = ShipmentCarrier.UPS.id,
+                                        status = ManualShipmentStatus.IN_TRANSIT.wireValue,
+                                        notes = "Signature not required",
+                                    ),
+                            ),
+                            PlacedOrder(
+                                checkoutId = "manual-other-2",
+                                placedAtMs = FIXED_ORDER_TIME_MS,
+                                status = ManualShipmentStatus.PENDING.wireValue,
+                                platformId = "manual",
+                                manualShipment =
+                                    ManualShipment(
+                                        title = "Custom Desk Mat",
+                                        trackingNumber = "CUSTOM-42",
+                                        carrierId = ShipmentCarrier.OTHER.id,
+                                        status = ManualShipmentStatus.PENDING.wireValue,
+                                        customTrackingUrl = "https://track.example.com/CUSTOM-42",
+                                    ),
+                            ),
+                        ),
+                    refreshing = false,
+                    onRefresh = {},
+                    onOpenUrl = {},
+                )
+                PreviewSnackbar(
+                    message = stringResource(R.string.tracking_copied),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "923-orders-manual-saved", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview923OrdersManualSaved() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize()) {
+                OrdersContent(
+                    orders =
+                        listOf(
+                            PlacedOrder(
+                                checkoutId = "manual-delivered-1",
+                                placedAtMs = FIXED_ORDER_TIME_MS,
+                                status = ManualShipmentStatus.DELIVERED.wireValue,
+                                platformId = "manual",
+                                manualShipment =
+                                    ManualShipment(
+                                        title = "Hiking Socks",
+                                        trackingNumber = "9400111899223333444455",
+                                        carrierId = ShipmentCarrier.USPS.id,
+                                        status = ManualShipmentStatus.DELIVERED.wireValue,
+                                    ),
+                            ),
+                        ),
+                    refreshing = false,
+                    onRefresh = {},
+                    onOpenUrl = {},
+                )
+                PreviewSnackbar(
+                    message = stringResource(R.string.shipment_saved),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "924-orders-manual-delivered", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview924OrdersManualDelivered() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize()) {
+                OrdersContent(
+                    orders = emptyList(),
+                    refreshing = false,
+                    onRefresh = {},
+                    onOpenUrl = {},
+                )
+                PreviewSnackbar(
+                    message = stringResource(R.string.shipment_marked_delivered),
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "925-orders-manual-deleted", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview925OrdersManualDeleted() {
+        DynamicTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize()) {
+                OrdersContent(
+                    orders = emptyList(),
+                    refreshing = false,
+                    onRefresh = {},
+                    onOpenUrl = {},
+                )
+                PreviewSnackbar(
+                    message = stringResource(R.string.shipment_deleted),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }

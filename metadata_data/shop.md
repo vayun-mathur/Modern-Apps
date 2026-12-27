@@ -9,5 +9,6 @@ Features:
 - Save your name, contact details and delivery address once in an encrypted profile; checkout fills them in automatically
 - Pending sessions and cart lines survive browser handoffs and partial failures without confirming a paid order
 - Pay in app inside the store's own secure checkout, already filled in from your profile; completed orders appear under Orders
+- Track arbitrary packages from any carrier right in the Orders tab with automatic carrier detection, 1-tap tracking links, and delivery status updates
 
 Requires internet

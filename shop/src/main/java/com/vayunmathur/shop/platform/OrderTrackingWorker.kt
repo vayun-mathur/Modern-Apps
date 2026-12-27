@@ -101,6 +101,7 @@ object OrderTrackingSync {
 @StringRes
 fun trackingStatusRes(status: String): Int =
     when (status) {
+        "pending" -> R.string.shipment_status_pending
         "shipped" -> R.string.tracking_shipped
         "in_transit" -> R.string.tracking_in_transit
         "out_for_delivery" -> R.string.tracking_out_for_delivery

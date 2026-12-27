@@ -17,6 +17,7 @@ import com.vayunmathur.shop.data.CartLine
 import com.vayunmathur.shop.data.CheckoutInputs
 import com.vayunmathur.shop.data.CheckoutIntentStore
 import com.vayunmathur.shop.data.EmbeddedCheckoutRequest
+import com.vayunmathur.shop.data.ManualShipment
 import com.vayunmathur.shop.data.Money
 import com.vayunmathur.shop.data.NativeCheckoutState
 import com.vayunmathur.shop.data.OrderStore
@@ -27,11 +28,13 @@ import com.vayunmathur.shop.data.ShopProfile
 import com.vayunmathur.shop.data.UcpProduct
 import com.vayunmathur.shop.data.message
 import com.vayunmathur.shop.domain.EmbeddedCheckout
+import com.vayunmathur.shop.domain.ManualShipmentStatus
 import com.vayunmathur.shop.domain.MerchantLink
 import com.vayunmathur.shop.domain.MerchantLinks
 import com.vayunmathur.shop.domain.NativeCheckoutCoordinator
 import com.vayunmathur.shop.domain.OrderTrackingUpdates
 import com.vayunmathur.shop.domain.ProfileCheckout
+import com.vayunmathur.shop.domain.ShipmentCarrier
 import com.vayunmathur.shop.network.ShopBackend
 import com.vayunmathur.shop.network.ShopBackendException
 import com.vayunmathur.shop.network.ShopHttpBackend
@@ -42,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.util.UUID
 
 private const val TAG = "ShopViewModel"
 private const val MAX_QUANTITY = 99
@@ -343,16 +347,72 @@ class ShopViewModel internal constructor(
         }
     }
 
-    /** Deletes an in-progress order entirely from the persisted store. Completed orders are kept. */
+    /** Deletes an in-progress Shop order or a manual tracked shipment. Completed Shop orders are kept. */
     fun deleteOrder(
         order: PlacedOrder,
         context: Context,
     ) {
-        if (!order.isInProgress) return
+        if (!order.isDeletable) return
         viewModelScope.launch {
             orders = OrderStore.remove(context, order)
-            ShopCheckoutSession.clearIfMatching(nativeCheckout, context, order)
+            if (!order.isManualShipment) {
+                ShopCheckoutSession.clearIfMatching(nativeCheckout, context, order)
+            }
             OrderTrackingSync.schedule(context, orders)
+        }
+    }
+
+    /** Creates or updates a user-tracked manual shipment in [OrderStore]. */
+    fun saveManualShipment(
+        context: Context,
+        existingCheckoutId: String?,
+        shipment: ManualShipment,
+    ): Boolean {
+        val cleanTitle = shipment.title.trim()
+        val cleanTracking = shipment.trackingNumber.trim()
+        val carrier = ShipmentCarrier.fromId(shipment.carrierId)
+        val cleanCustomUrl =
+            if (carrier == ShipmentCarrier.OTHER) shipment.customTrackingUrl.trim() else ""
+        if (cleanTitle.isEmpty() || cleanTracking.isEmpty()) return false
+        if (!ShipmentCarrier.isValidOptionalCustomUrl(cleanCustomUrl)) return false
+        val status = ManualShipmentStatus.fromWire(shipment.status)
+        val cleanSender = shipment.sender.trim()
+        val cleanNotes = shipment.notes.trim()
+        val normalized =
+            ManualShipment(
+                title = cleanTitle,
+                sender = cleanSender,
+                trackingNumber = cleanTracking,
+                carrierId = carrier.id,
+                status = status.wireValue,
+                customTrackingUrl = cleanCustomUrl,
+                notes = cleanNotes,
+            )
+        val id = existingCheckoutId?.takeIf { it.isNotBlank() } ?: "manual-${UUID.randomUUID()}"
+        val order =
+            PlacedOrder(
+                checkoutId = id,
+                placedAtMs = System.currentTimeMillis(),
+                status = status.wireValue,
+                platformId = MANUAL_PLATFORM_ID,
+                shopDomain = "",
+                storeName = cleanSender,
+                manualShipment = normalized,
+            )
+        viewModelScope.launch {
+            orders = OrderStore.upsertManual(context, order)
+        }
+        return true
+    }
+
+    /** Marks an existing manual tracked shipment as delivered in [OrderStore]. */
+    fun markManualShipmentDelivered(
+        order: PlacedOrder,
+        context: Context,
+    ) {
+        if (!order.isManualShipment) return
+        viewModelScope.launch {
+            orders = OrderStore.markManualDelivered(context, order.checkoutId)
         }
     }
 
@@ -524,5 +584,6 @@ class ShopViewModel internal constructor(
     private companion object {
         const val SEARCH_LIMIT = 40
         const val LINKED_PRODUCT_LIMIT = 20
+        const val MANUAL_PLATFORM_ID = "manual"
     }
 }

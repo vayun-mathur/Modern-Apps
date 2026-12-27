@@ -146,6 +146,18 @@ data class OrderTracking(
 @Serializable
 data class OrderStatusQuery(val token: String, val orderId: String? = null)
 
+/** User-entered arbitrary shipment tracked alongside Shop orders in [OrderStore]. */
+@Serializable
+data class ManualShipment(
+    val title: String = "",
+    val sender: String = "",
+    val trackingNumber: String = "",
+    val carrierId: String = "other",
+    val status: String = "in_transit",
+    val customTrackingUrl: String = "",
+    val notes: String = "",
+)
+
 /** Legacy storage name retained for compatibility. Handoffs are pending, not placed orders. */
 @Serializable
 data class PlacedOrder(
@@ -165,11 +177,24 @@ data class PlacedOrder(
     val trackingToken: String = "",
     val orderId: String = "",
     val tracking: OrderTracking? = null,
+    val manualShipment: ManualShipment? = null,
 ) {
-    val displayName: String get() = storeName.ifBlank { shopDomain }
+    /** True when the user manually added this shipment to the Orders tab. */
+    val isManualShipment: Boolean get() = manualShipment != null
+
+    val displayName: String
+        get() =
+            manualShipment
+                ?.title
+                ?.ifBlank { manualShipment.sender }
+                ?.ifBlank { null }
+                ?: storeName.ifBlank { shopDomain }
 
     /** In-progress checkouts are the not-yet-completed records shown as "Continue in browser". */
-    val isInProgress: Boolean get() = status != "completed"
+    val isInProgress: Boolean get() = !isManualShipment && status != "completed"
+
+    /** True when this record may be deleted from the Orders tab (pending checkouts and manual shipments). */
+    val isDeletable: Boolean get() = isManualShipment || isInProgress
 }
 
 /** Contract for ucp error. */

@@ -7,7 +7,10 @@ import com.vayunmathur.shop.data.PlacedOrder
 /** Pure order-tracking bookkeeping shared by the Orders tab and the background worker. */
 object OrderTrackingUpdates {
     fun needsTracking(order: PlacedOrder): Boolean =
-        order.status == "completed" && order.trackingToken.isNotBlank() && order.tracking?.isFinal != true
+        !order.isManualShipment &&
+            order.status == "completed" &&
+            order.trackingToken.isNotBlank() &&
+            order.tracking?.isFinal != true
 
     fun queriesToPoll(orders: List<PlacedOrder>): List<OrderStatusQuery> =
         orders.filter(::needsTracking)
