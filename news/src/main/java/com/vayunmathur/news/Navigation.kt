@@ -3,6 +3,7 @@ package com.vayunmathur.news
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vayunmathur.library.util.DialogPage
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.ListPage
 import com.vayunmathur.library.util.LoadingPage
@@ -16,6 +17,8 @@ import com.vayunmathur.news.ui.NewsLoadingScreen
 import com.vayunmathur.news.ui.ReaderScreen
 import com.vayunmathur.news.ui.SavedScreen
 import com.vayunmathur.news.ui.StoryScreen
+import com.vayunmathur.news.ui.dialogs.CuratedFeedEditorDialog
+import com.vayunmathur.news.ui.dialogs.DeleteCuratedFeedDialog
 
 @Composable
 fun Navigation(viewModel: NewsViewModel) {
@@ -43,6 +46,8 @@ fun Navigation(viewModel: NewsViewModel) {
                 onOpenLocalLocation = {
                     backStack.pushOrReplace(Route.LocalLocation) { it is Route.LocalLocation }
                 },
+                onCreateCuratedFeed = { backStack.add(Route.CuratedFeedEditorDialog(feedId = null)) },
+                onEditCuratedFeed = { id -> backStack.add(Route.CuratedFeedEditorDialog(feedId = id)) },
             )
         }
         entry<Route.Story>(metadata = ListDetailPage()) {
@@ -66,6 +71,36 @@ fun Navigation(viewModel: NewsViewModel) {
                     backStack.pushOrReplace(Route.Reader(url)) { it is Route.Reader }
                 },
                 onBack = { backStack.pop() },
+            )
+        }
+        entry<Route.CuratedFeedEditorDialog>(metadata = DialogPage()) { route ->
+            val feeds by viewModel.curatedFeeds.collectAsStateWithLifecycle()
+            val suggestedSources by viewModel.suggestedSources.collectAsStateWithLifecycle()
+            val suggestedTopics by viewModel.suggestedTopics.collectAsStateWithLifecycle()
+            val existing = route.feedId?.let { id -> feeds.firstOrNull { it.id == id } }
+            CuratedFeedEditorDialog(
+                existing = existing,
+                suggestedSources = suggestedSources,
+                suggestedTopics = suggestedTopics,
+                countMatches = { expr -> viewModel.countCuratedFeedMatches(expr) },
+                onSave = { name, query -> viewModel.saveCuratedFeed(existing?.id, name, query) },
+                onRequestDelete =
+                    existing?.let { feed ->
+                        { backStack.add(Route.DeleteCuratedFeedDialog(feedId = feed.id, feedName = feed.name)) }
+                    },
+                onDismiss = backStack::pop,
+            )
+        }
+        entry<Route.DeleteCuratedFeedDialog>(metadata = DialogPage()) { route ->
+            DeleteCuratedFeedDialog(
+                feedName = route.feedName,
+                onConfirm = {
+                    viewModel.deleteCuratedFeed(route.feedId)
+                    if (backStack.backStack.lastOrNull() is Route.CuratedFeedEditorDialog) {
+                        backStack.pop()
+                    }
+                },
+                onDismiss = backStack::pop,
             )
         }
     }

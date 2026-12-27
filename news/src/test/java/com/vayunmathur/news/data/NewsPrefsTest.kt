@@ -2,6 +2,7 @@ package com.vayunmathur.news.data
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.news.domain.CuratedFeed
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -107,5 +108,41 @@ class NewsPrefsTest {
             assertEquals(NewsPrefs.MAX_TEXT_SP, prefs.readerTextSp.first())
             prefs.setReaderTextSp(NewsPrefs.DEFAULT_TEXT_SP)
             assertEquals(NewsPrefs.DEFAULT_TEXT_SP, prefs.readerTextSp.first())
+        }
+
+    @Test fun curatedFeedsPersistUpsertEditAndDelete() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Application>()
+            val prefs = NewsPrefs(context)
+            prefs.setCuratedFeeds(emptyList())
+            assertEquals(emptyList(), prefs.curatedFeeds.first())
+
+            val first = CuratedFeed(id = "cf-1", name = "  Tech Watch ", query = " topic=tech ", createdAt = 1000L)
+            prefs.upsertCuratedFeed(first)
+            assertEquals(
+                listOf(CuratedFeed(id = "cf-1", name = "Tech Watch", query = "topic=tech", createdAt = 1000L)),
+                prefs.curatedFeeds.first(),
+            )
+
+            // Updating same id replaces in place rather than duplicating.
+            val edited =
+                CuratedFeed(
+                    id = "cf-1",
+                    name = "AI & Tech",
+                    query = "topic=tech OR contains=ai",
+                    createdAt = 1000L,
+                )
+            prefs.upsertCuratedFeed(edited)
+            assertEquals(listOf(edited), prefs.curatedFeeds.first())
+
+            val second = CuratedFeed(id = "cf-2", name = "BBC World", query = "source=bbc", createdAt = 2000L)
+            prefs.upsertCuratedFeed(second)
+            assertEquals(listOf(edited, second), prefs.curatedFeeds.first())
+
+            prefs.deleteCuratedFeed("cf-1")
+            assertEquals(listOf(second), prefs.curatedFeeds.first())
+
+            prefs.deleteCuratedFeed("cf-2")
+            assertEquals(emptyList(), prefs.curatedFeeds.first())
         }
 }

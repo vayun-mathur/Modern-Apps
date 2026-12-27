@@ -3,6 +3,7 @@ package com.vayunmathur.news.data
 import android.content.Context
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
+import com.vayunmathur.news.domain.ArticleExtra
 import com.vayunmathur.news.domain.ArticleExtractor
 import com.vayunmathur.news.domain.BinaryFeedParser
 import com.vayunmathur.news.domain.DeviceLanguages
@@ -68,12 +69,24 @@ class NewsRepository internal constructor(
      */
     val feedRevision: StateFlow<Long> = _feedRevision.asStateFlow()
 
+    private val _bodyRevision = MutableStateFlow(0L)
+
+    /** Monotonic counter incremented when a cached extracted body is written or cleared. */
+    val bodyRevision: StateFlow<Long> = _bodyRevision.asStateFlow()
+
     private val dao get() = db.newsDao()
     private val json = Json { ignoreUnknownKeys = true }
 
     val articles: Flow<List<CachedArticle>> get() = dao.observeArticles()
     val bookmarked: Flow<List<CachedArticle>> get() = dao.observeBookmarked()
     val bookmarkedUrls: Flow<Set<String>> get() = dao.observeBookmarkedUrls().map { it.toHashSet() }
+
+    /** One-shot snapshot of cached extracted article bylines for `author=` curated queries. */
+    suspend fun articleExtrasSnapshot(): Map<String, ArticleExtra> {
+        val rows = dao.allBylines()
+        if (rows.isEmpty()) return emptyMap()
+        return rows.associate { it.url to ArticleExtra(byline = it.byline) }
+    }
 
     /** Fast bounded newest-first snapshot for Phase-1 cold-start rendering. */
     suspend fun recentArticlesSnapshot(limit: Int): List<CachedArticle> = dao.recentArticles(limit)
@@ -95,6 +108,7 @@ class NewsRepository internal constructor(
         mergedFeedMeta = null
         writePersistedFeedCacheMeta(ServerFeedCacheMeta())
         _feedRevision.value++
+        _bodyRevision.value++
     }
 
     /**
@@ -588,6 +602,7 @@ class NewsRepository internal constructor(
             throw IOException("No readable article content at $url")
         }
         dao.upsertBody(extracted.toCached(json))
+        _bodyRevision.value++
         return extracted
     }
 

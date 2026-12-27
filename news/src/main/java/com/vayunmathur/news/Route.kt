@@ -33,4 +33,17 @@ sealed interface Route : NavKey {
     @Serializable
     /** Picker for the manually chosen Local news location preference. */
     data object LocalLocation : Route
+
+    @Serializable
+    /** Dialog for creating or editing a saved boolean curated feed (null [feedId] creates new). */
+    data class CuratedFeedEditorDialog(
+        val feedId: String? = null,
+    ) : Route
+
+    @Serializable
+    /** Confirmation dialog before deleting a saved curated feed. */
+    data class DeleteCuratedFeedDialog(
+        val feedId: String,
+        val feedName: String,
+    ) : Route
 }

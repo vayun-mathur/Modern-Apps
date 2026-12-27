@@ -96,4 +96,47 @@
     <string name="retry">Retry</string>
     <!-- Search-field placeholder in Feed, loading and location screens. Search is the action/field label, not a result. -->
     <string name="search">Search</string>
+    <!-- FeedScreen chip at the end of the category strip to create a new boolean curated feed. -->
+    <string name="curated_feed_new_chip">Curated</string>
+    <!-- FeedScreen action button on the active curated-feed query strip to edit the active feed. -->
+    <string name="curated_feed_edit_action">Edit</string>
+    <!-- FeedScreen empty state when an active curated feed query matches zero loaded stories. -->
+    <string name="curated_feed_empty">No stories match this curated feed.</string>
+    <!-- FeedScreen button in the curated-feed empty state that opens the feed editor. -->
+    <string name="curated_feed_edit_button">Edit feed</string>
+    <!-- CuratedFeedEditorDialog title when creating a new curated feed. -->
+    <string name="curated_feed_create_title">New curated feed</string>
+    <!-- CuratedFeedEditorDialog title when editing an existing curated feed. -->
+    <string name="curated_feed_edit_title">Edit curated feed</string>
+    <!-- CuratedFeedEditorDialog text field label for the curated feed display name. -->
+    <string name="curated_feed_name_label">Feed name</string>
+    <!-- CuratedFeedEditorDialog text field label for the boolean filter query. -->
+    <string name="curated_feed_query_label">Query</string>
+    <!-- CuratedFeedEditorDialog helper hint shown while the query field is blank. -->
+    <string name="curated_feed_query_hint">Use AND, OR, NOT, ( ), and fields like source= or topic=</string>
+    <!-- CuratedFeedEditorDialog inline syntax error for an invalid boolean query. {reason} = parser error detail. -->
+    <string name="curated_feed_query_error">Invalid query: <xliff:g id="reason" example="Missing closing parenthesis">%1$s</xliff:g></string>
+    <!-- CuratedFeedEditorDialog live match count preview against currently loaded stories. {story_count} = matching story count. -->
+    <plurals name="curated_feed_matches">
+        <item quantity="one">Matches <xliff:g id="story_count" example="1">%d</xliff:g> story</item>
+        <item quantity="other">Matches <xliff:g id="story_count" example="12">%d</xliff:g> stories</item>
+    </plurals>
+    <!-- CuratedFeedEditorDialog section heading above quick-insert operator and field chips. -->
+    <string name="curated_feed_operators_label">Operators &amp; fields</string>
+    <!-- CuratedFeedEditorDialog section heading above clickable source suggestions from loaded stories. -->
+    <string name="curated_feed_sources_label">Sources in feed</string>
+    <!-- CuratedFeedEditorDialog section heading above clickable topic suggestions. -->
+    <string name="curated_feed_topics_label">Topics</string>
+    <!-- CuratedFeedEditorDialog destructive action to delete the curated feed being edited. -->
+    <string name="curated_feed_delete_action">Delete feed</string>
+    <!-- CuratedFeedEditorDialog confirm button to save the curated feed. -->
+    <string name="curated_feed_save">Save</string>
+    <!-- CuratedFeedEditorDialog and DeleteCuratedFeedDialog dismiss button. -->
+    <string name="curated_feed_cancel">Cancel</string>
+    <!-- DeleteCuratedFeedDialog confirmation title. -->
+    <string name="curated_feed_delete_title">Delete curated feed?</string>
+    <!-- DeleteCuratedFeedDialog confirmation body. {feed_name} = curated feed display name. -->
+    <string name="curated_feed_delete_message">Delete “<xliff:g id="feed_name" example="Tech Watch">%1$s</xliff:g>”? Saved articles are not affected.</string>
+    <!-- DeleteCuratedFeedDialog destructive confirm button. -->
+    <string name="curated_feed_delete_confirm">Delete</string>
 </resources>

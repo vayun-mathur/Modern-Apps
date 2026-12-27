@@ -20,9 +20,12 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
+import com.vayunmathur.news.domain.CuratedFeed
 import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.Story
+import com.vayunmathur.news.ui.dialogs.CuratedFeedEditorDialog
+import com.vayunmathur.news.ui.dialogs.DeleteCuratedFeedDialog
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val FIXED_NOW_MILLIS = 1_760_000_000_000L
@@ -270,6 +273,132 @@ class TranslatePreviews {
             WithSnackbar(message = stringResource(R.string.error_update_bookmark)) {
                 TranslateFeed(stories = translateStories)
             }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "106-curated-feed-editor-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview106CuratedFeedEditorDialog() {
+        TranslateTheme {
+            CuratedFeedEditorDialog(
+                existing = null,
+                suggestedSources = listOf("BBC News", "TechCrunch", "NPR"),
+                suggestedTopics = listOf("world", "us", "technology", "science"),
+                countMatches = { 12 },
+                onSave = { _, _ -> },
+                onDismiss = {},
+                initialName = "Tech & World",
+                initialQuery = "source=bbc OR topic=technology",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "107-curated-feed-editor-dialog-edit", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview107CuratedFeedEditorDialogEdit() {
+        TranslateTheme {
+            val feed =
+                CuratedFeed(
+                    id = "cf-1",
+                    name = "Tech Watch",
+                    query = "topic=technology AND NOT source=bbc",
+                )
+            CuratedFeedEditorDialog(
+                existing = feed,
+                suggestedSources = listOf("BBC News", "TechCrunch"),
+                suggestedTopics = listOf("technology", "science"),
+                countMatches = { 1 },
+                onSave = { _, _ -> },
+                onRequestDelete = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "108-curated-feed-editor-dialog-error", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview108CuratedFeedEditorDialogError() {
+        TranslateTheme {
+            CuratedFeedEditorDialog(
+                existing = null,
+                suggestedSources = listOf("BBC News", "TechCrunch"),
+                suggestedTopics = listOf("world", "technology"),
+                countMatches = { 0 },
+                onSave = { _, _ -> },
+                onDismiss = {},
+                initialName = "Broken",
+                initialQuery = "(source=bbc OR topic=tech",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "109-curated-feed-editor-dialog-hint", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview109CuratedFeedEditorDialogHint() {
+        TranslateTheme {
+            CuratedFeedEditorDialog(
+                existing = null,
+                suggestedSources = listOf("BBC News"),
+                suggestedTopics = listOf("world"),
+                countMatches = { 0 },
+                onSave = { _, _ -> },
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "110-delete-curated-feed-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview110DeleteCuratedFeedDialog() {
+        TranslateTheme {
+            DeleteCuratedFeedDialog(
+                feedName = "Tech Watch",
+                onConfirm = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "111-feed-curated-empty", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview111FeedCuratedEmpty() {
+        val sampleFeed =
+            CuratedFeed(
+                id = "cf-1",
+                name = "Tech Watch",
+                query = "source=techcrunch AND topic=technology",
+            )
+        TranslateTheme {
+            FeedContent(
+                stories = emptyList(),
+                corpusNotEmpty = true,
+                searchStories = emptyList(),
+                cachedByUrl = translateCached,
+                isRefreshing = false,
+                refreshFailed = false,
+                categoryFilter = null,
+                curatedFeeds = listOf(sampleFeed),
+                activeCuratedFeedId = sampleFeed.id,
+                localLocation = null,
+                searchQuery = "",
+                onSearchQueryChange = {},
+                onRefresh = {},
+                onCategoryFilterChange = {},
+                onSelectCuratedFeed = {},
+                onCreateCuratedFeed = {},
+                onEditCuratedFeed = {},
+                onToggleBookmark = {},
+                onOpenSaved = {},
+                onOpenStory = {},
+                onOpenLocalLocation = {},
+                chipListState = rememberLazyListState(initialFirstVisibleItemIndex = 5),
+            )
         }
     }
 }

@@ -3,28 +3,27 @@ package com.vayunmathur.news.platform
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.sqlite.SQLiteException
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
+import com.vayunmathur.news.data.FeedPrefsSnapshot
 import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
-import com.vayunmathur.news.data.toCachedArticle
-import com.vayunmathur.news.data.toFeedArticle
+import com.vayunmathur.news.domain.ArticleExtra
+import com.vayunmathur.news.domain.CuratedFeed
+import com.vayunmathur.news.domain.CuratedFeedExpr
+import com.vayunmathur.news.domain.CuratedFeedQuery
 import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
+import com.vayunmathur.news.domain.ParseResult
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
-import com.vayunmathur.news.domain.StoryGrouping
 import com.vayunmathur.news.domain.orderedBySearchHitsFromIndex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,18 +45,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.UUID
 
 /**
- * UI state and actions for feed, reader and saved screens.
+ * UI state and actions for feed, curated feeds, reader and saved screens.
  *
- * Feed = stories. Grouping ([StoryGrouping]) is purely mechanical —
+ * Feed = stories. Grouping (`StoryGrouping`) is purely mechanical —
  * exact server `storyId` key only, no client-side grouping — computed
- * in-memory over the Room article cache per emission (the two server
- * story columns are the only v2 addition). A null category filter is
- * "All"; a story matches a category when ANY member does.
- * [FeedRanking] only *orders* stories: descending source count,
- * then newest first. Search hits surface their whole story and keep
- * search relevance order.
+ * in-memory over the Room article cache per emission. A null category
+ * filter with no active curated feed is "All". [FeedRanking] orders
+ * stories by freshness-decayed coverage importance. Search hits surface
+ * their whole story and keep search relevance order.
  */
 class NewsViewModel(
     application: Application,
@@ -76,11 +74,34 @@ class NewsViewModel(
     private val _categoryFilter = MutableStateFlow(restoreCategoryFilter(savedStateHandle))
     val categoryFilter: StateFlow<NewsCategory?> = _categoryFilter.asStateFlow()
 
+    private val _curatedFeeds = MutableStateFlow<List<CuratedFeed>>(emptyList())
+
+    /** User-defined saved boolean curated feeds persisted in [NewsPrefs]. */
+    val curatedFeeds: StateFlow<List<CuratedFeed>> = _curatedFeeds.asStateFlow()
+
+    private val _activeCuratedFeedId =
+        MutableStateFlow(savedStateHandle.get<String>(KEY_CURATED_FEED_ID)?.takeIf { it.isNotBlank() })
+
+    /** Currently selected curated feed id, or null when browsing a built-in category / All. */
+    val activeCuratedFeedId: StateFlow<String?> = _activeCuratedFeedId.asStateFlow()
+
+    private val articleExtras = MutableStateFlow<Map<String, ArticleExtra>>(emptyMap())
+
+    private val _suggestedSources = MutableStateFlow<List<String>>(emptyList())
+
+    /** Top loaded source display names for clickable query builder suggestions. */
+    val suggestedSources: StateFlow<List<String>> = _suggestedSources.asStateFlow()
+
+    private val _suggestedTopics = MutableStateFlow(CorpusIndex.DEFAULT_SUGGESTED_TOPICS)
+
+    /** Available category/topic slugs for clickable query builder suggestions. */
+    val suggestedTopics: StateFlow<List<String>> = _suggestedTopics.asStateFlow()
+
     private val _hasLoaded = MutableStateFlow(false)
 
     /**
-     * Flips true once the initial Room article cache and local-location preference
-     * have emitted (even when empty), so startup navigation holds [com.vayunmathur.news.Route.Loading]
+     * Flips true once the initial Room article cache and preferences have
+     * emitted (even when empty), so startup navigation holds `Route.Loading`
      * until cached stories are ready instead of flashing an empty feed.
      */
     val hasLoaded: StateFlow<Boolean> = _hasLoaded.asStateFlow()
@@ -93,16 +114,13 @@ class NewsViewModel(
     private val corpusIndex = MutableStateFlow(CorpusIndex.EMPTY)
     private val _storiesById = MutableStateFlow<Map<String, Story>>(emptyMap())
 
-    @Volatile private var lastPublishedRankKey: Triple<CorpusIndex, NewsCategory?, String?>? = null
+    @Volatile private var lastPublishedFilterKey: FeedFilterKey? = null
 
     @Volatile private var lastHandledFeedRevision: Long = 0L
 
     private val _allStories = MutableStateFlow<List<Story>>(emptyList())
 
-    /**
-     * All stories over the loaded cache (unfiltered), grouped once per
-     * corpus revision off the main thread.
-     */
+    /** All stories over the loaded cache (unfiltered), grouped once per corpus revision. */
     val allStories: StateFlow<List<Story>> = _allStories.asStateFlow()
 
     private val _corpusNotEmpty = MutableStateFlow(false)
@@ -114,14 +132,18 @@ class NewsViewModel(
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
     private val _searchResults = MutableStateFlow<List<CachedArticle>>(emptyList())
 
+    private val activeCuratedState =
+        combine(_curatedFeeds, _activeCuratedFeedId, articleExtras) { feeds, activeId, extras ->
+            val feed = if (activeId != null) feeds.firstOrNull { it.id == activeId } else null
+            CuratedFilterState(
+                activeFeed = feed,
+                articleExtras = if (feed != null) extras else emptyMap(),
+            )
+        }
+
     /**
-     * Search composes with the category filter: the repository search
-     * runs over the whole local corpus, and its results are then kept to
-     * the selected category exactly like the feed. Search order is its
-     * relevance ranking, not the feed's source-count order.
-     * So searching searches *within* the selected category, and changing
-     * the category while a query is active re-filters the visible
-     * results without a new search.
+     * Search composes with the category filter (and active curated feed via [searchStories]).
+     * Search order stays relevance-ranked.
      */
     val searchResults: StateFlow<List<CachedArticle>> =
         combine(
@@ -140,7 +162,6 @@ class NewsViewModel(
                 ) {
                     return@filter false
                 }
-                // Topic tabs also accept the server's headline topics, as in Story.matchesFeedFilter.
                 if (category == NewsCategory.LOCAL) {
                     localIds != null && article.sourceId in localIds
                 } else if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
@@ -155,17 +176,27 @@ class NewsViewModel(
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Search hits expanded to their whole stories in O(hits) via the pre-built URL index. */
+    /** Search hits expanded to their whole stories in O(hits), filtered by any active curated feed. */
     val searchStories: StateFlow<List<Story>> =
         combine(
             corpusIndex,
             searchResults,
-        ) { index, hits ->
-            orderedBySearchHitsFromIndex(
-                hitUrlsInRankOrder = hits.map { it.url },
-                storiesByArticleUrl = index.storiesByArticleUrl,
-                allowedLanguages = allowedLanguages,
-            )
+            activeCuratedState,
+        ) { index, hits, curated ->
+            val expanded =
+                orderedBySearchHitsFromIndex(
+                    hitUrlsInRankOrder = hits.map { it.url },
+                    storiesByArticleUrl = index.storiesByArticleUrl,
+                    allowedLanguages = allowedLanguages,
+                )
+            val feed = curated.activeFeed ?: return@combine expanded
+            when (val parsed = CuratedFeedQuery.parse(feed.query)) {
+                is ParseResult.Error -> emptyList()
+                is ParseResult.Success -> {
+                    val now = System.currentTimeMillis()
+                    expanded.filter { parsed.expr.matches(it, now, curated.articleExtras) }
+                }
+            }
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     private var searchJob: Job? = null
@@ -206,11 +237,7 @@ class NewsViewModel(
 
     private val _stories = MutableStateFlow<List<Story>>(emptyList())
 
-    /**
-     * Feed stories: mechanical grouping, filter = any-member via
-     * [Story.matchesFeedFilter] (Local = any member from the user's set
-     * location only; unset location makes Local empty), then ranked.
-     */
+    /** Feed stories filtered by active category or curated feed query, then ranked. */
     val stories: StateFlow<List<Story>> = _stories.asStateFlow()
 
     private val _cachedByUrl = MutableStateFlow<Map<String, CachedArticle>>(emptyMap())
@@ -230,7 +257,7 @@ class NewsViewModel(
     /** O(1) story lookup by id from the loaded corpus, or null (story page lookup). */
     fun storyById(storyId: String): Story? = corpusIndex.value.storiesById[storyId]
 
-    /** O(1) story-id index exposed for [com.vayunmathur.news.ui.StoryScreen]. */
+    /** O(1) story-id index exposed for `StoryScreen`. */
     val storiesById: StateFlow<Map<String, Story>> = _storiesById.asStateFlow()
 
     /** Live set of bookmarked article URLs (backed by the tiny bookmarked index). */
@@ -268,55 +295,71 @@ class NewsViewModel(
                 Log.error(TAG, "Failed to clear legacy preferences", e)
             }
         }
-        // Keep localLocation live from DataStore without blocking startup on it.
         viewModelScope.launch {
-            prefs.localLocation
+            prefs.feedPrefs
                 .catch { e ->
                     if (e is CancellationException) throw e
-                    Log.error(TAG, "Failed to observe local location", e)
-                }.collect { _localLocation.value = it }
+                    Log.error(TAG, "Failed to observe feed preferences", e)
+                }.collect { snapshot ->
+                    _localLocation.value = snapshot.localLocation
+                    _curatedFeeds.value = snapshot.curatedFeeds
+                    val activeId = _activeCuratedFeedId.value
+                    if (activeId != null && snapshot.curatedFeeds.none { it.id == activeId }) {
+                        _activeCuratedFeedId.value = null
+                        savedStateHandle[KEY_CURATED_FEED_ID] = null
+                    }
+                }
         }
-        // Cancellable filter+rank pipeline: tapping a new category chip immediately
-        // cancels any in-flight ranking work instead of queueing behind it.
         viewModelScope.launch {
-            combine(corpusIndex, _categoryFilter, _localLocation) { index, category, location ->
-                Triple(index, category, location)
+            combine(corpusIndex, _categoryFilter, _localLocation, activeCuratedState) {
+                index,
+                category,
+                location,
+                curated,
+                ->
+                FeedFilterKey(index, category, location, curated)
             }.collectLatest { key ->
-                val (index, category, location) = key
-                if (index === CorpusIndex.EMPTY && !_hasLoaded.value) return@collectLatest
-                if (key == lastPublishedRankKey) return@collectLatest
+                if (key.index === CorpusIndex.EMPTY && !_hasLoaded.value) return@collectLatest
+                if (key == lastPublishedFilterKey) return@collectLatest
                 val ranked =
                     withContext(Dispatchers.Default) {
-                        filterAndRank(index.languageMatchedStories, category, location)
+                        filterAndRank(
+                            languageMatchedStories = key.index.languageMatchedStories,
+                            category = key.category,
+                            location = key.location,
+                            curated = key.curated,
+                        )
                     }
-                lastPublishedRankKey = key
+                lastPublishedFilterKey = key
                 _stories.value = ranked
             }
         }
-        // Two-phase cold start: load a fast recent window first so cached stories
-        // exit Route.Loading immediately, THEN launch refresh() and full-corpus
-        // hydration in the background so saved data is visible while fetching.
-        // On an empty DB, mark isRefreshing = true BEFORE flipping hasLoaded so
-        // FeedScreen never flashes "No articles yet." before refresh starts.
         viewModelScope.launch {
             var needsFullHydration = false
             var startedEmpty = false
             try {
-                val (initialLocation, recentRows) =
+                val (initialPrefs, recentRows) =
                     withContext(Dispatchers.Default) {
                         coroutineScope {
-                            val locDeferred =
+                            val prefsDeferred =
                                 async {
-                                    runCatching { prefs.localLocation.first() }.getOrNull()
+                                    runCatching { prefs.feedPrefs.first() }
+                                        .getOrDefault(FeedPrefsSnapshot())
                                 }
-                            val rowsDeferred =
-                                async {
-                                    repository.recentArticlesSnapshot(INITIAL_WINDOW_SIZE)
-                                }
-                            locDeferred.await() to rowsDeferred.await()
+                            val rowsDeferred = async { repository.recentArticlesSnapshot(INITIAL_WINDOW_SIZE) }
+                            prefsDeferred.await() to rowsDeferred.await()
                         }
                     }
+                val initialLocation = initialPrefs.localLocation
+                val initialCurated = initialPrefs.curatedFeeds
                 _localLocation.value = initialLocation
+                _curatedFeeds.value = initialCurated
+                val activeId = _activeCuratedFeedId.value
+                val activeFeed = if (activeId != null) initialCurated.firstOrNull { it.id == activeId } else null
+                if (activeId != null && activeFeed == null) {
+                    _activeCuratedFeedId.value = null
+                    savedStateHandle[KEY_CURATED_FEED_ID] = null
+                }
                 if (recentRows.isEmpty()) {
                     startedEmpty = true
                     _isRefreshing.value = true
@@ -326,11 +369,21 @@ class NewsViewModel(
                             buildCorpusIndex(recentRows, allowedLanguages)
                         }
                     val phase1Category = _categoryFilter.value
+                    val phase1Curated =
+                        CuratedFilterState(
+                            activeFeed = activeFeed,
+                            articleExtras = if (activeFeed != null) articleExtras.value else emptyMap(),
+                        )
                     val phase1Ranked =
                         withContext(Dispatchers.Default) {
-                            filterAndRank(phase1Index.languageMatchedStories, phase1Category, initialLocation)
+                            filterAndRank(
+                                languageMatchedStories = phase1Index.languageMatchedStories,
+                                category = phase1Category,
+                                location = initialLocation,
+                                curated = phase1Curated,
+                            )
                         }
-                    lastPublishedRankKey = Triple(phase1Index, phase1Category, initialLocation)
+                    lastPublishedFilterKey = FeedFilterKey(phase1Index, phase1Category, initialLocation, phase1Curated)
                     publishCorpusIndex(phase1Index)
                     _stories.value = phase1Ranked
                     needsFullHydration = recentRows.size >= INITIAL_WINDOW_SIZE
@@ -344,13 +397,14 @@ class NewsViewModel(
             } finally {
                 _hasLoaded.value = true
             }
-            // Start background network refresh ONLY after cached data has rendered.
             refreshInternal(alreadyMarkedRefreshing = startedEmpty)
+            loadArticleExtras()
             if (needsFullHydration) {
                 reloadFullCorpus()
             }
-            // Reload once per externally committed feed revision (never on bookmark toggles
-            // or revisions already published straight from memory during refresh).
+            viewModelScope.launch {
+                repository.bodyRevision.drop(1).collectLatest { loadArticleExtras() }
+            }
             repository.feedRevision
                 .drop(1)
                 .collectLatest { rev ->
@@ -362,6 +416,16 @@ class NewsViewModel(
         }
         if (_searchQuery.value.isNotBlank()) {
             setSearchQuery(_searchQuery.value)
+        }
+    }
+
+    private suspend fun loadArticleExtras() {
+        try {
+            articleExtras.value = withContext(Dispatchers.Default) { repository.articleExtrasSnapshot() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SQLiteException) {
+            Log.error(TAG, "Failed to load cached bylines", e)
         }
     }
 
@@ -387,16 +451,30 @@ class NewsViewModel(
         _allStories.value = index.allStories
         _corpusNotEmpty.value = index.allStories.isNotEmpty()
         _cachedByUrl.value = index.cachedByUrl
+        _suggestedSources.value = index.suggestedSources
+        _suggestedTopics.value = index.suggestedTopics
     }
 
     private fun filterAndRank(
         languageMatchedStories: List<Story>,
         category: NewsCategory?,
         location: String?,
+        curated: CuratedFilterState,
     ): List<Story> {
         if (languageMatchedStories.isEmpty()) return emptyList()
+        val activeFeed = curated.activeFeed
         val filtered =
-            if (category == null) {
+            if (activeFeed != null) {
+                when (val parsed = CuratedFeedQuery.parse(activeFeed.query)) {
+                    is ParseResult.Error -> return emptyList()
+                    is ParseResult.Success -> {
+                        val now = System.currentTimeMillis()
+                        languageMatchedStories.filter {
+                            parsed.expr.matches(it, now, curated.articleExtras)
+                        }
+                    }
+                }
+            } else if (category == null) {
                 languageMatchedStories
             } else {
                 val localIds =
@@ -409,10 +487,82 @@ class NewsViewModel(
         return FeedRanking.rankGroupedStories(filtered)
     }
 
-    /** Single-select category filter; null is "All". */
+    /** Single-select category filter; null is "All". Clears any active curated feed selection. */
     fun setCategoryFilter(category: NewsCategory?) {
+        _activeCuratedFeedId.value = null
+        savedStateHandle[KEY_CURATED_FEED_ID] = null
         _categoryFilter.value = category
         savedStateHandle[KEY_CATEGORY_FILTER] = category?.name
+    }
+
+    /** Selects the curated feed with [id] (clears category filter), or clears curated selection when null. */
+    fun selectCuratedFeed(id: String?) {
+        val clean = id?.takeIf { it.isNotBlank() }
+        if (clean != null) {
+            _categoryFilter.value = null
+            savedStateHandle[KEY_CATEGORY_FILTER] = null
+        }
+        _activeCuratedFeedId.value = clean
+        savedStateHandle[KEY_CURATED_FEED_ID] = clean
+    }
+
+    /** Looks up a saved curated feed by [id], or null if absent. */
+    fun curatedFeedById(id: String?): CuratedFeed? =
+        if (id == null) null else _curatedFeeds.value.firstOrNull { it.id == id }
+
+    /** Counts how many currently loaded language-matched stories match [expr]. */
+    fun countCuratedFeedMatches(
+        expr: CuratedFeedExpr,
+        nowEpochMs: Long = System.currentTimeMillis(),
+    ): Int {
+        val stories = corpusIndex.value.languageMatchedStories
+        if (stories.isEmpty()) return 0
+        val extras = articleExtras.value
+        var count = 0
+        for (story in stories) {
+            if (expr.matches(story, nowEpochMs, extras)) count++
+        }
+        return count
+    }
+
+    /** Creates or updates a curated feed, selects it, and persists it in [NewsPrefs]. */
+    fun saveCuratedFeed(
+        id: String?,
+        name: String,
+        query: String,
+    ): String {
+        val cleanName = name.trim()
+        val cleanQuery = query.trim()
+        val existing = id?.let { target -> _curatedFeeds.value.firstOrNull { it.id == target } }
+        val targetId = existing?.id ?: id?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
+        val feed =
+            CuratedFeed(
+                id = targetId,
+                name = cleanName,
+                query = cleanQuery,
+                createdAt = existing?.createdAt ?: System.currentTimeMillis(),
+            )
+        val current = _curatedFeeds.value
+        val idx = current.indexOfFirst { it.id == targetId }
+        _curatedFeeds.value =
+            if (idx >= 0) {
+                current.toMutableList().apply { this[idx] = feed }
+            } else {
+                current + feed
+            }
+        selectCuratedFeed(targetId)
+        launchPrefWrite("curatedFeeds") { prefs.upsertCuratedFeed(feed) }
+        return targetId
+    }
+
+    /** Deletes the curated feed with [id], clearing selection if it was active. */
+    fun deleteCuratedFeed(id: String) {
+        if (_activeCuratedFeedId.value == id) {
+            _activeCuratedFeedId.value = null
+            savedStateHandle[KEY_CURATED_FEED_ID] = null
+        }
+        _curatedFeeds.value = _curatedFeeds.value.filterNot { it.id == id }
+        launchPrefWrite("curatedFeeds") { prefs.deleteCuratedFeed(id) }
     }
 
     /** Persists the manual Local news location; null/blank clears it. */
@@ -455,8 +605,6 @@ class NewsViewModel(
                 val revAfter = repository.feedRevision.value
                 if (revAfter > revBefore) {
                     if (!publishedDirectly) {
-                        // Non-streaming path: reload BEFORE clearing isRefreshing
-                        // so FeedScreen never flashes "No articles yet." while reloading.
                         reloadFullCorpus()
                     }
                     lastHandledFeedRevision = revAfter
@@ -474,6 +622,13 @@ class NewsViewModel(
         val existingByUrl = corpusIndex.value.cachedByUrl
         val category = _categoryFilter.value
         val location = _localLocation.value
+        val activeId = _activeCuratedFeedId.value
+        val activeFeed = if (activeId != null) _curatedFeeds.value.firstOrNull { it.id == activeId } else null
+        val curated =
+            CuratedFilterState(
+                activeFeed = activeFeed,
+                articleExtras = if (activeFeed != null) articleExtras.value else emptyMap(),
+            )
         val (index, ranked) =
             withContext(Dispatchers.Default) {
                 val built =
@@ -483,10 +638,10 @@ class NewsViewModel(
                         bookmarkedUrls = currentBookmarks,
                         allowedLanguages = allowedLanguages,
                     )
-                val ordered = filterAndRank(built.languageMatchedStories, category, location)
+                val ordered = filterAndRank(built.languageMatchedStories, category, location, curated)
                 built to ordered
             }
-        lastPublishedRankKey = Triple(index, category, location)
+        lastPublishedFilterKey = FeedFilterKey(index, category, location, curated)
         publishCorpusIndex(index)
         _stories.value = ranked
     }
@@ -599,6 +754,7 @@ class NewsViewModel(
         const val SEARCH_DEBOUNCE_MS = 250L
         internal const val INITIAL_WINDOW_SIZE = 3_000
         private const val KEY_CATEGORY_FILTER = "category_filter"
+        private const val KEY_CURATED_FEED_ID = "curated_feed_id"
         private const val KEY_SEARCH_QUERY = "search_query"
 
         private fun restoreCategoryFilter(savedStateHandle: SavedStateHandle): NewsCategory? {
@@ -608,155 +764,14 @@ class NewsViewModel(
     }
 }
 
-private class CorpusIndex(
-    val allStories: List<Story>,
-    val languageMatchedStories: List<Story>,
-    val storiesById: Map<String, Story>,
-    val storiesByArticleUrl: Map<String, Story>,
-    val cachedByUrl: Map<String, CachedArticle>,
-) {
-    companion object {
-        val EMPTY =
-            CorpusIndex(
-                allStories = emptyList(),
-                languageMatchedStories = emptyList(),
-                storiesById = emptyMap(),
-                storiesByArticleUrl = emptyMap(),
-                cachedByUrl = emptyMap(),
-            )
-    }
-}
+private data class CuratedFilterState(
+    val activeFeed: CuratedFeed?,
+    val articleExtras: Map<String, ArticleExtra>,
+)
 
-private fun buildCorpusIndexFromFreshFeed(
-    freshArticles: List<FeedArticle>,
-    existingByUrl: Map<String, CachedArticle>,
-    bookmarkedUrls: Set<String>,
-    allowedLanguages: Set<String>,
-): CorpusIndex {
-    if (freshArticles.isEmpty()) return CorpusIndex.EMPTY
-    val now = System.currentTimeMillis()
-    val mergedCached = HashMap<String, CachedArticle>(((existingByUrl.size + freshArticles.size) * 4) / 3 + 1)
-    mergedCached.putAll(existingByUrl)
-    val mergedFeed = ArrayList<FeedArticle>(mergedCached.size + freshArticles.size)
-    val freshUrls = HashSet<String>((freshArticles.size * 4) / 3 + 1)
-    for (article in freshArticles) {
-        freshUrls.add(article.url)
-        val bookmarked = article.url in bookmarkedUrls || existingByUrl[article.url]?.bookmarked == true
-        mergedCached[article.url] = article.toCachedArticle(fetchedAtMillis = now, bookmarked = bookmarked)
-        mergedFeed.add(article)
-    }
-    if (existingByUrl.isNotEmpty()) {
-        for ((url, oldRow) in existingByUrl) {
-            if (url !in freshUrls) mergedFeed.add(oldRow.toFeedArticle())
-        }
-    }
-    val allStories = StoryGrouping.group(mergedFeed)
-    val languageMatched =
-        if (allowedLanguages.isEmpty()) {
-            allStories
-        } else {
-            allStories.filter { it.matchesLanguages(allowedLanguages) }
-        }
-    val storiesById = HashMap<String, Story>((allStories.size * 4) / 3 + 1)
-    val storiesByArticleUrl = HashMap<String, Story>((mergedFeed.size * 4) / 3 + 1)
-    for (story in allStories) {
-        storiesById[story.id] = story
-        for (article in story.articles) {
-            storiesByArticleUrl[article.url] = story
-        }
-    }
-    return CorpusIndex(
-        allStories = allStories,
-        languageMatchedStories = languageMatched,
-        storiesById = storiesById,
-        storiesByArticleUrl = storiesByArticleUrl,
-        cachedByUrl = mergedCached,
-    )
-}
-
-private fun buildCorpusIndex(
-    rows: List<CachedArticle>,
-    allowedLanguages: Set<String>,
-): CorpusIndex {
-    if (rows.isEmpty()) return CorpusIndex.EMPTY
-    val feedArticles = ArrayList<com.vayunmathur.news.domain.FeedArticle>(rows.size)
-    val cachedByUrl = HashMap<String, CachedArticle>((rows.size * 4) / 3 + 1)
-    for (row in rows) {
-        feedArticles.add(row.toFeedArticle())
-        cachedByUrl[row.url] = row
-    }
-    val allStories = StoryGrouping.group(feedArticles)
-    val languageMatched =
-        if (allowedLanguages.isEmpty()) {
-            allStories
-        } else {
-            allStories.filter { it.matchesLanguages(allowedLanguages) }
-        }
-    val storiesById = HashMap<String, Story>((allStories.size * 4) / 3 + 1)
-    val storiesByArticleUrl = HashMap<String, Story>((rows.size * 4) / 3 + 1)
-    for (story in allStories) {
-        storiesById[story.id] = story
-        for (article in story.articles) {
-            storiesByArticleUrl[article.url] = story
-        }
-    }
-    return CorpusIndex(
-        allStories = allStories,
-        languageMatchedStories = languageMatched,
-        storiesById = storiesById,
-        storiesByArticleUrl = storiesByArticleUrl,
-        cachedByUrl = cachedByUrl,
-    )
-}
-
-/**
- * Every language installed on the device, as primary subtags: the
- * system locale list (Settings → Languages / region settings), which
- * carries all installed languages in user order — not only the
- * currently selected UI language (the app/resources locale alone
- * would give just the selected one).
- */
-internal fun deviceLanguagePrimaries(context: android.content.Context): Set<String> {
-    val localeList =
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            context.getSystemService(android.app.LocaleManager::class.java)?.systemLocales
-                ?: android.content.res.Resources
-                    .getSystem()
-                    .configuration.locales
-        } else {
-            @Suppress("DEPRECATION")
-            android.content.res.Resources
-                .getSystem()
-                .configuration.locales
-        }
-    val tags =
-        (0 until localeList.size()).mapNotNull { i ->
-            localeList.get(i)?.let { locale -> locale.toLanguageTag() + "|" + locale.language }
-        }
-    // Both the BCP-47 tag and the legacy Java code are fed through
-    // the normaliser so e.g. Hebrew matches whether the OS reports
-    // `he` or `iw`.
-    return DeviceLanguages.primaryLanguages(tags.flatMap { it.split('|') })
-}
-
-/** Factory wiring the repository, prefs, and saved-state handle into [NewsViewModel]. */
-class NewsViewModelFactory(
-    private val application: Application,
-    private val repository: NewsRepository,
-) : ViewModelProvider.Factory {
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(
-        modelClass: Class<T>,
-        extras: CreationExtras,
-    ): T =
-        NewsViewModel(
-            application = application,
-            repository = repository,
-            prefs = NewsPrefs(application),
-            savedStateHandle = extras.createSavedStateHandle(),
-        ) as T
-
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T =
-        NewsViewModel(application, repository, NewsPrefs(application)) as T
-}
+private data class FeedFilterKey(
+    val index: CorpusIndex,
+    val category: NewsCategory?,
+    val location: String?,
+    val curated: CuratedFilterState,
+)

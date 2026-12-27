@@ -64,6 +64,12 @@ data class CachedBody(
     val fetchedAtMillis: Long = 0L,
 )
 
+/** Lightweight projection of cached extracted article bylines for `author=` queries. */
+data class CachedBylineRow(
+    val url: String,
+    val byline: String,
+)
+
 /** Room DAO for cached article stubs, downloaded bodies, bookmarks, and local search. */
 @Dao
 interface NewsDao {
@@ -102,6 +108,10 @@ interface NewsDao {
 
     @Query("SELECT * FROM CachedBody WHERE url = :url")
     suspend fun body(url: String): CachedBody?
+
+    /** One-shot url->byline rows from cached extracted bodies for `author=` curated queries. */
+    @Query("SELECT url, byline FROM CachedBody WHERE byline IS NOT NULL AND byline != ''")
+    suspend fun allBylines(): List<CachedBylineRow>
 
     // --- On-device search candidates (fallback when no in-memory corpus is supplied) ---
 

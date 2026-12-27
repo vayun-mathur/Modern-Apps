@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,7 +24,6 @@ import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExpandVisibility
-import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.IconBookmark
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconLocationOn
@@ -38,19 +36,16 @@ import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.isMediumWidth
 import com.vayunmathur.news.R
 import com.vayunmathur.news.data.CachedArticle
+import com.vayunmathur.news.domain.CuratedFeed
 import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.platform.NewsViewModel
 import androidx.compose.foundation.lazy.grid.items as gridItems
 
 /**
- * Merged story feed with category chips and pull-to-refresh. Every
- * story — multi-source or singleton — is a story card ordered by
- * descending source count, then newest first. Every source is always
- * in the corpus; chips are the categories of all sources (plus the
- * current selection, so it stays tappable). Feed controls hide while
- * searching — search keeps its relevance order. Selecting a category
- * also narrows search results (see NewsViewModel.searchResults).
+ * Merged story feed with category chips, saved boolean curated-feed chips,
+ * and pull-to-refresh. Feed controls hide while searching — search keeps its
+ * relevance order and narrows to the active category or curated feed.
  */
 @Composable
 fun FeedScreen(
@@ -59,11 +54,15 @@ fun FeedScreen(
     onOpenSaved: () -> Unit,
     onOpenStory: (String) -> Unit = { onOpenArticle(it) },
     onOpenLocalLocation: () -> Unit = {},
+    onCreateCuratedFeed: () -> Unit = {},
+    onEditCuratedFeed: (String) -> Unit = {},
 ) {
     val stories by viewModel.stories.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
     val refreshFailed by viewModel.refreshFailed.collectAsStateWithLifecycle()
     val categoryFilter by viewModel.categoryFilter.collectAsStateWithLifecycle()
+    val curatedFeeds by viewModel.curatedFeeds.collectAsStateWithLifecycle()
+    val activeCuratedFeedId by viewModel.activeCuratedFeedId.collectAsStateWithLifecycle()
     val bookmarkedUrls by viewModel.bookmarkedUrls.collectAsStateWithLifecycle()
     val localLocation by viewModel.localLocation.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -77,11 +76,16 @@ fun FeedScreen(
         isRefreshing = isRefreshing,
         refreshFailed = refreshFailed,
         categoryFilter = categoryFilter,
+        curatedFeeds = curatedFeeds,
+        activeCuratedFeedId = activeCuratedFeedId,
         localLocation = localLocation,
         searchQuery = searchQuery,
         onSearchQueryChange = viewModel::setSearchQuery,
         onRefresh = viewModel::refresh,
         onCategoryFilterChange = viewModel::setCategoryFilter,
+        onSelectCuratedFeed = viewModel::selectCuratedFeed,
+        onCreateCuratedFeed = onCreateCuratedFeed,
+        onEditCuratedFeed = onEditCuratedFeed,
         onToggleBookmarkUrl = { url -> viewModel.toggleBookmarkByUrl(url) },
         onOpenSaved = onOpenSaved,
         onOpenStory = onOpenStory,
@@ -91,14 +95,12 @@ fun FeedScreen(
 
 /**
  * Stateless feed body behind [FeedScreen]: every value is a parameter, so Compose
- * previews (src/screenshotTest) render the real screen from literal fixtures with
+ * previews (`src/screenshotTest`) render the real screen from literal fixtures with
  * no ViewModel, database or network.
  */
 @Composable
 internal fun FeedContent(
     stories: List<Story>,
-    // True when the unfiltered corpus has stories: an empty feed then
-    // means the device-language filter hid everything, not no data.
     corpusNotEmpty: Boolean = false,
     searchStories: List<Story>,
     cachedByUrl: Map<String, CachedArticle> = emptyMap(),
@@ -106,11 +108,16 @@ internal fun FeedContent(
     isRefreshing: Boolean,
     refreshFailed: Boolean,
     categoryFilter: NewsCategory?,
+    curatedFeeds: List<CuratedFeed> = emptyList(),
+    activeCuratedFeedId: String? = null,
     localLocation: String?,
     searchQuery: String,
     onSearchQueryChange: (String) -> Unit,
     onRefresh: () -> Unit,
     onCategoryFilterChange: (NewsCategory?) -> Unit,
+    onSelectCuratedFeed: (String) -> Unit = {},
+    onCreateCuratedFeed: () -> Unit = {},
+    onEditCuratedFeed: (String) -> Unit = {},
     onToggleBookmark: (CachedArticle) -> Unit = {},
     onToggleBookmarkUrl: ((String) -> Unit)? = null,
     onOpenSaved: () -> Unit,
@@ -120,10 +127,13 @@ internal fun FeedContent(
 ) {
     val searching = searchQuery.isNotBlank()
     val shownStories = if (searching) searchStories else stories
+    val activeCuratedFeed =
+        if (activeCuratedFeedId != null) {
+            curatedFeeds.firstOrNull { it.id == activeCuratedFeedId }
+        } else {
+            null
+        }
     AppScaffold(
-        // The search field IS the top app bar (no "News" title): declared
-        // through the scaffold's search parameter, which renders the field
-        // in the bar's title slot — the ListPage / notes / contacts placement.
         title = "",
         search =
             ScaffoldSearch(
@@ -140,49 +150,17 @@ internal fun FeedContent(
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             ExpandVisibility(visible = !searching) {
-                // Category chips (single-select, "All" = no category filter).
-                LazyRow(
-                    state = chipListState,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item {
-                        FilterChip(
-                            selected = categoryFilter == null,
-                            onClick = { onCategoryFilterChange(null) },
-                            label = {
-                                Text(
-                                    stringResource(R.string.feed_all_categories),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                        )
-                    }
-                    items(NewsCategory.entries) { category ->
-                        // The Local chip indicates the chosen location, if any.
-                        val label =
-                            if (category == NewsCategory.LOCAL && !localLocation.isNullOrBlank()) {
-                                stringResource(
-                                    R.string.feed_local_with_location,
-                                    localLocation.substringBefore(",").trim(),
-                                )
-                            } else {
-                                categoryLabel(category)
-                            }
-                        FilterChip(
-                            selected = categoryFilter == category,
-                            onClick = { onCategoryFilterChange(category) },
-                            label = {
-                                Text(
-                                    label,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            },
-                        )
-                    }
-                }
+                FeedCategoryBar(
+                    categoryFilter = categoryFilter,
+                    localLocation = localLocation,
+                    curatedFeeds = curatedFeeds,
+                    activeCuratedFeedId = activeCuratedFeedId,
+                    onCategoryFilterChange = onCategoryFilterChange,
+                    onSelectCuratedFeed = onSelectCuratedFeed,
+                    onCreateCuratedFeed = onCreateCuratedFeed,
+                    onEditCuratedFeed = onEditCuratedFeed,
+                    chipListState = chipListState,
+                )
             }
             if (refreshFailed && !searching) {
                 Text(
@@ -198,17 +176,16 @@ internal fun FeedContent(
                 )
             }
             if (shownStories.isEmpty() && !isRefreshing) {
-                // Local is honest when empty: no location set, or a set
-                // location with no matching downloaded sources — never a
-                // silent fall-back to national/world/other-local news.
                 val activeLocalLocation = localLocation?.takeIf { it.isNotBlank() }
                 val needsLocation =
                     !searching &&
+                        activeCuratedFeed == null &&
                         categoryFilter == NewsCategory.LOCAL &&
                         activeLocalLocation == null
                 val emptyText =
                     when {
                         searching -> stringResource(R.string.feed_search_empty)
+                        activeCuratedFeed != null -> stringResource(R.string.curated_feed_empty)
                         needsLocation -> stringResource(R.string.feed_local_no_location)
                         categoryFilter == NewsCategory.LOCAL && activeLocalLocation != null ->
                             stringResource(R.string.feed_local_empty, activeLocalLocation)
@@ -222,25 +199,30 @@ internal fun FeedContent(
                     icon = {
                         when {
                             searching -> IconSearch()
-                            categoryFilter == NewsCategory.LOCAL -> IconLocationOn()
+                            activeCuratedFeed == null && categoryFilter == NewsCategory.LOCAL -> IconLocationOn()
                             else -> IconNewspaper()
                         }
                     },
                     action =
-                        if (needsLocation) {
-                            {
-                                Button(onClick = onOpenLocalLocation) {
-                                    Text(stringResource(R.string.feed_local_set_location))
+                        when {
+                            activeCuratedFeed != null && !searching -> {
+                                {
+                                    Button(onClick = { onEditCuratedFeed(activeCuratedFeed.id) }) {
+                                        Text(stringResource(R.string.curated_feed_edit_button))
+                                    }
                                 }
                             }
-                        } else {
-                            null
+                            needsLocation -> {
+                                {
+                                    Button(onClick = onOpenLocalLocation) {
+                                        Text(stringResource(R.string.feed_local_set_location))
+                                    }
+                                }
+                            }
+                            else -> null
                         },
                 )
             } else if (isMediumWidth()) {
-                // Wide windows get story cards in as many ~280dp columns as fit
-                // (in the two-pane list pane that collapses back to one column);
-                // phones keep the single-column list. Same rows, same actions.
                 LazyVerticalGrid(
                     columns = adaptiveGridCells(280.dp),
                     modifier = Modifier.weight(1f).fillMaxSize(),
@@ -248,62 +230,64 @@ internal fun FeedContent(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     gridItems(shownStories, key = { it.id }, contentType = { "story" }) { story ->
-                        val repUrl = story.representative.url
-                        val representativeCached = if (bookmarkedUrls == null) cachedByUrl[repUrl] else null
-                        val isBookmarked =
-                            if (bookmarkedUrls !=
-                                null
-                            ) {
-                                repUrl in bookmarkedUrls
-                            } else {
-                                representativeCached?.bookmarked == true
-                            }
-                        StoryRow(
+                        FeedStoryItem(
                             story = story,
-                            bookmarked = isBookmarked,
-                            onClick = { onOpenStory(story.id) },
-                            onToggleBookmark = {
-                                if (onToggleBookmarkUrl != null) {
-                                    onToggleBookmarkUrl(repUrl)
-                                } else if (representativeCached != null) {
-                                    onToggleBookmark(representativeCached)
-                                }
-                            },
-                            bookmarkEnabled = onToggleBookmarkUrl != null || representativeCached != null,
+                            cachedByUrl = cachedByUrl,
+                            bookmarkedUrls = bookmarkedUrls,
+                            onOpenStory = onOpenStory,
+                            onToggleBookmark = onToggleBookmark,
+                            onToggleBookmarkUrl = onToggleBookmarkUrl,
                         )
                     }
                 }
             } else {
                 LazyColumn(modifier = Modifier.weight(1f).fillMaxSize()) {
                     items(shownStories, key = { it.id }, contentType = { "story" }) { story ->
-                        val repUrl = story.representative.url
-                        val representativeCached = if (bookmarkedUrls == null) cachedByUrl[repUrl] else null
-                        val isBookmarked =
-                            if (bookmarkedUrls !=
-                                null
-                            ) {
-                                repUrl in bookmarkedUrls
-                            } else {
-                                representativeCached?.bookmarked == true
-                            }
-                        StoryRow(
+                        FeedStoryItem(
                             story = story,
-                            bookmarked = isBookmarked,
-                            onClick = { onOpenStory(story.id) },
-                            onToggleBookmark = {
-                                if (onToggleBookmarkUrl != null) {
-                                    onToggleBookmarkUrl(repUrl)
-                                } else if (representativeCached != null) {
-                                    onToggleBookmark(representativeCached)
-                                }
-                            },
-                            bookmarkEnabled = onToggleBookmarkUrl != null || representativeCached != null,
+                            cachedByUrl = cachedByUrl,
+                            bookmarkedUrls = bookmarkedUrls,
+                            onOpenStory = onOpenStory,
+                            onToggleBookmark = onToggleBookmark,
+                            onToggleBookmarkUrl = onToggleBookmarkUrl,
                         )
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FeedStoryItem(
+    story: Story,
+    cachedByUrl: Map<String, CachedArticle>,
+    bookmarkedUrls: Set<String>?,
+    onOpenStory: (String) -> Unit,
+    onToggleBookmark: (CachedArticle) -> Unit,
+    onToggleBookmarkUrl: ((String) -> Unit)?,
+) {
+    val repUrl = story.representative.url
+    val representativeCached = if (bookmarkedUrls == null) cachedByUrl[repUrl] else null
+    val isBookmarked =
+        if (bookmarkedUrls != null) {
+            repUrl in bookmarkedUrls
+        } else {
+            representativeCached?.bookmarked == true
+        }
+    StoryRow(
+        story = story,
+        bookmarked = isBookmarked,
+        onClick = { onOpenStory(story.id) },
+        onToggleBookmark = {
+            if (onToggleBookmarkUrl != null) {
+                onToggleBookmarkUrl(repUrl)
+            } else if (representativeCached != null) {
+                onToggleBookmark(representativeCached)
+            }
+        },
+        bookmarkEnabled = onToggleBookmarkUrl != null || representativeCached != null,
+    )
 }
 
 @Composable

@@ -9,6 +9,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vayunmathur.news.domain.CuratedFeed
+import com.vayunmathur.news.domain.CuratedFeedCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -39,6 +41,12 @@ data class ServerFeedCacheMeta(
 ) {
     val isEmpty: Boolean get() = stamp == null && etag == null && lastModified == null
 }
+
+/** Combined user feed preferences read in one DataStore emission. */
+data class FeedPrefsSnapshot(
+    val localLocation: String? = null,
+    val curatedFeeds: List<CuratedFeed> = emptyList(),
+)
 
 /**
  * The app's only preferences owner. Reader settings and the Local
@@ -83,6 +91,18 @@ class NewsPrefs(
      * location. Blank stored values read as unset.
      */
     val localLocation: Flow<String?> = safeData.map { it[LOCAL_LOCATION]?.takeIf { v -> v.isNotBlank() } }
+
+    /** User-created saved boolean curated feeds; corrupt JSON recovers to empty. */
+    val curatedFeeds: Flow<List<CuratedFeed>> = safeData.map { CuratedFeedCodec.decode(it[CURATED_FEEDS]) }
+
+    /** Combined local-location + curated-feeds view read from one DataStore emission. */
+    val feedPrefs: Flow<FeedPrefsSnapshot> =
+        safeData.map { prefs ->
+            FeedPrefsSnapshot(
+                localLocation = prefs[LOCAL_LOCATION]?.takeIf { v -> v.isNotBlank() },
+                curatedFeeds = CuratedFeedCodec.decode(prefs[CURATED_FEEDS]),
+            )
+        }
 
     /**
      * `generated_at` stamp of the server feed last merged into Room.
@@ -177,12 +197,66 @@ class NewsPrefs(
         }
     }
 
+    /** Inserts or updates [feed] by its `id` in the persisted curated-feeds list. */
+    suspend fun upsertCuratedFeed(feed: CuratedFeed) {
+        val cleanName = feed.name.trim()
+        val cleanQuery = feed.query.trim()
+        if (feed.id.isBlank() || cleanName.isEmpty() || cleanQuery.isEmpty()) return
+        val normalized = feed.copy(name = cleanName, query = cleanQuery)
+        appContext.newsDataStore.edit { prefs ->
+            val existing = CuratedFeedCodec.decode(prefs[CURATED_FEEDS])
+            val idx = existing.indexOfFirst { it.id == normalized.id }
+            val updated =
+                if (idx >= 0) {
+                    existing.toMutableList().apply { this[idx] = normalized }
+                } else {
+                    existing + normalized
+                }
+            prefs[CURATED_FEEDS] = CuratedFeedCodec.encode(updated)
+        }
+    }
+
+    /** Removes the curated feed with [id]; removes the key when the list becomes empty. */
+    suspend fun deleteCuratedFeed(id: String) {
+        appContext.newsDataStore.edit { prefs ->
+            val existing = CuratedFeedCodec.decode(prefs[CURATED_FEEDS])
+            val updated = existing.filterNot { it.id == id }
+            if (updated.isEmpty()) {
+                prefs.remove(CURATED_FEEDS)
+            } else {
+                prefs[CURATED_FEEDS] = CuratedFeedCodec.encode(updated)
+            }
+        }
+    }
+
+    /** Replaces the persisted curated-feeds list; an empty list clears the key. */
+    suspend fun setCuratedFeeds(feeds: List<CuratedFeed>) {
+        val clean =
+            feeds.mapNotNull { feed ->
+                val name = feed.name.trim()
+                val query = feed.query.trim()
+                if (feed.id.isBlank() || name.isEmpty() || query.isEmpty()) {
+                    null
+                } else {
+                    feed.copy(name = name, query = query)
+                }
+            }
+        appContext.newsDataStore.edit { prefs ->
+            if (clean.isEmpty()) {
+                prefs.remove(CURATED_FEEDS)
+            } else {
+                prefs[CURATED_FEEDS] = CuratedFeedCodec.encode(clean)
+            }
+        }
+    }
+
     /** Default and bounding constants for reader preferences and DataStore keys. */
     companion object {
         const val DEFAULT_TEXT_SP = 17
         const val MIN_TEXT_SP = 13
         const val MAX_TEXT_SP = 24
         private val LOCAL_LOCATION = stringPreferencesKey("local_location")
+        private val CURATED_FEEDS = stringPreferencesKey("curated_feeds")
         private val SERVER_FEED_STAMP = stringPreferencesKey("server_feed_stamp")
         private val SERVER_FEED_ETAG = stringPreferencesKey("server_feed_etag")
         private val SERVER_FEED_LAST_MODIFIED = stringPreferencesKey("server_feed_last_modified")
