@@ -26,7 +26,11 @@ import com.vayunmathur.auto.platform.AudioSinkState
 import com.vayunmathur.auto.platform.AudioSinkStatus
 import com.vayunmathur.auto.platform.AutoConnectionState
 import com.vayunmathur.auto.platform.CallDirection
+import com.vayunmathur.auto.platform.CarMediaActionIcon
 import com.vayunmathur.auto.platform.CarMediaBrowserState
+import com.vayunmathur.auto.platform.CarMediaCustomAction
+import com.vayunmathur.auto.platform.CarMediaQueueItem
+import com.vayunmathur.auto.platform.CarMirroredMessage
 import com.vayunmathur.auto.platform.DiscoveredApp
 import com.vayunmathur.auto.platform.NowPlayingInfo
 import com.vayunmathur.auto.platform.PhoneContactItem
@@ -645,7 +649,8 @@ class TranslatePreviews {
                     call =
                         ActiveCallInfo(
                             telecomState = 4,
-                            number = "Alex Morgan",
+                            number = "+1 555-0101",
+                            callerName = "Alex Morgan",
                             acceptedMs = FIXED_NOW_MS - 125_000L,
                             held = false,
                             muted = false,
@@ -659,6 +664,35 @@ class TranslatePreviews {
                             onHoldToggle = {},
                         ),
                     nowMillis = FIXED_NOW_MS,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "80a-in-call-keypad", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview80aInCallKeypad() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarInCallScreen(
+                    call =
+                        ActiveCallInfo(
+                            telecomState = 4,
+                            number = "+1 555-0101",
+                            callerName = "Alex Morgan",
+                            acceptedMs = FIXED_NOW_MS - 125_000L,
+                        ),
+                    callbacks =
+                        CarInCallCallbacks(
+                            onBack = {},
+                            onAnswer = {},
+                            onEnd = {},
+                            onMuteToggle = {},
+                            onHoldToggle = {},
+                        ),
+                    nowMillis = FIXED_NOW_MS,
+                    initialKeypadOpen = true,
                 )
             }
         }
@@ -853,6 +887,42 @@ class TranslatePreviews {
     }
 
     @PreviewTest
+    @Preview(name = "85a-notifications-reading", device = CAR, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview85aNotificationsReading() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarNotificationsScreen(
+                    messages =
+                        listOf(
+                            CarMirroredMessage(
+                                id = "m-r1",
+                                threadId = "t-r1",
+                                sender = "Taylor Chen",
+                                body = "Flight landed early, waiting by pickup zone B.",
+                                timestampMs = FIXED_NOW_MS - 7_200_000L,
+                                canReply = true,
+                                canMarkRead = true,
+                                packageName = "org.thoughtcrime.securesms",
+                                appLabel = "Signal",
+                            ),
+                        ),
+                    canOpenMessaging = true,
+                    speakingMessageId = "m-r1",
+                    nowMillis = FIXED_NOW_MS,
+                    callbacks =
+                        CarNotificationsCallbacks(
+                            onClearAll = {},
+                            onClose = {},
+                            onReply = {},
+                            onDismiss = {},
+                        ),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
     @Preview(name = "86-phone-contacts", device = CAR_COMPACT, group = "translate", showSystemUi = false)
     @Composable
     fun Preview86PhoneContacts() {
@@ -1016,16 +1086,56 @@ class TranslatePreviews {
     }
 
     @PreviewTest
-    @Preview(name = "89-media-now-playing", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Preview(name = "89-media-now-playing", device = CAR, group = "translate", showSystemUi = false)
     @Composable
     fun Preview89MediaNowPlaying() {
         CarTheme(darkTheme = true) {
             Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
                 CarMediaAppScreen(
                     browserState = CarMediaBrowserState(appId = "tidal", appLabel = "TIDAL", connected = true),
-                    nowPlaying = baseSession.nowPlaying,
+                    nowPlaying =
+                        baseSession.nowPlaying?.copy(
+                            albumTitle = "After Hours",
+                            isExplicit = true,
+                            appLabel = "TIDAL",
+                            customActions =
+                                listOf(
+                                    CarMediaCustomAction(
+                                        "like",
+                                        "Like",
+                                        CarMediaActionIcon.HEART_FILLED,
+                                        active = true,
+                                    ),
+                                    CarMediaCustomAction("shuffle", "Shuffle", CarMediaActionIcon.SHUFFLE),
+                                    CarMediaCustomAction("repeat", "Repeat", CarMediaActionIcon.REPEAT),
+                                ),
+                            queue =
+                                listOf(
+                                    CarMediaQueueItem(0, "q0", "Midnight Drive", "Night Signals", active = true),
+                                    CarMediaQueueItem(1, "q1", "Coastal Highway", "Sunset Echo"),
+                                ),
+                            activeQueueIndex = 0,
+                        ),
                     callbacks = CarMediaAppCallbacks(),
                     initialMode = CarMediaAppMode.NOW_PLAYING,
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "89c-media-queue-empty", device = CAR_COMPACT, group = "translate", showSystemUi = false)
+    @Composable
+    fun Preview89cMediaQueueEmpty() {
+        CarTheme(darkTheme = true) {
+            Box(Modifier.fillMaxSize().background(LocalCarPalette.current.backdrop).padding(CarGutterPadding)) {
+                CarMediaNowPlayingPane(
+                    appLabel = "TIDAL",
+                    appIcon = null,
+                    nowPlaying = baseSession.nowPlaying,
+                    onSwitchToBrowse = {},
+                    callbacks = CarMediaAppCallbacks(),
+                    initialShowQueue = true,
                 )
             }
         }

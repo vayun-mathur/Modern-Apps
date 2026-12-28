@@ -369,6 +369,12 @@
     <string name="car_call_decline">Decline</string>
     <!-- CarInCallScreen: label for ending an active phone call. -->
     <string name="car_call_end">End</string>
+    <!-- CarInCallScreen: button label toggling the in-call DTMF dialpad overlay. -->
+    <string name="car_call_keypad">Keypad</string>
+    <!-- CarInCallScreen: button label closing the in-call DTMF dialpad overlay. -->
+    <string name="car_call_hide_keypad">Hide keypad</string>
+    <!-- CarInCallScreen: heading shown at the top of the in-call DTMF dialpad overlay. -->
+    <string name="car_call_keypad_title">Dial tones</string>
     <!-- CarInCallScreen: accessibility label for minimizing the full-screen call back to the dashboard. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_in_call_back">Return to dashboard</string>
@@ -382,9 +388,22 @@
     <string name="car_notifications_close_button">Close</string>
     <!-- CarNotificationsScreen: button sending a quick reply or opening messaging for a mirrored message. -->
     <string name="car_notifications_reply">Reply</string>
-    <!-- CarNotificationsScreen: quick-reply preset text sent from the car launcher when replying to a message. -->
-    <!-- STRING SCREENSHOT EXCEPTION: message reply payload sent via RemoteInput to messaging apps, not rendered as UI text -->
+    <!-- CarNotificationsScreen: 1-tap quick-reply chip text sent to messaging apps from the car launcher. -->
     <string name="car_notifications_quick_reply_text">On my way</string>
+    <!-- CarNotificationsScreen: 1-tap quick-reply chip text indicating the driver cannot talk right now. -->
+    <string name="car_notifications_quick_reply_cant_talk">Can\'t talk right now</string>
+    <!-- CarNotificationsScreen: 1-tap quick-reply chip text indicating the driver will arrive soon. -->
+    <string name="car_notifications_quick_reply_soon">Be there soon</string>
+    <!-- CarNotificationsScreen: short 1-tap affirmative quick-reply chip text. -->
+    <string name="car_notifications_quick_reply_ok">OK</string>
+    <!-- CarNotificationsScreen/CarMessageCard: relative timestamp for a message received less than a minute ago. -->
+    <string name="car_notifications_time_just_now">Just now</string>
+    <!-- CarNotificationsScreen/CarMessageCard: relative timestamp for a message received minutes ago. {minutes} is the elapsed minute count. -->
+    <string name="car_notifications_time_minutes"><xliff:g example="3" id="minutes">%1$d</xliff:g>m ago</string>
+    <!-- CarNotificationsScreen/CarMessageCard: relative timestamp for a message received hours ago. {hours} is the elapsed hour count. -->
+    <string name="car_notifications_time_hours"><xliff:g example="2" id="hours">%1$d</xliff:g>h ago</string>
+    <!-- CarNotificationsScreen/CarMessageCard: badge showing unread message count in a conversation. {count} is the unread count. -->
+    <string name="car_notifications_new_count"><xliff:g example="3" id="count">%1$d</xliff:g> new</string>
     <!-- CarMessageCard/CarNotificationsScreen: accessibility label for dismissing one message notification. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_notifications_dismiss">Dismiss message</string>
@@ -393,6 +412,8 @@
     <string name="car_notifications_close">Close notifications</string>
     <!-- CarNotificationsScreen/CarMessageCard: button to read a mirrored message aloud over car TTS. -->
     <string name="car_notifications_read_aloud">Read aloud</string>
+    <!-- CarNotificationsScreen/CarMessageCard: active label shown while car TTS is reading a message aloud. -->
+    <string name="car_notifications_reading">Reading…</string>
     <!-- CarNotificationsScreen: button to mark a mirrored conversation as read on the phone. -->
     <string name="car_notifications_mark_read">Mark read</string>
 
@@ -404,6 +425,24 @@
     <string name="car_media_loading">Loading library…</string>
     <!-- CarMediaAppScreen: empty-state text when a media folder or root has no browsable items. -->
     <string name="car_media_empty">Nothing to browse</string>
+    <!-- CarMediaBrowsePane/CarMediaNowPlayingPane: compact badge marking explicit media content. -->
+    <string name="car_media_explicit_badge">E</string>
+    <!-- CarMediaNowPlayingPane: toggle pill and panel heading for the Up Next playback queue. -->
+    <string name="car_media_up_next">Up next</string>
+    <!-- CarMediaQueuePanel: empty-state label when the active media session exposes no upcoming queue items. -->
+    <string name="car_media_queue_empty">No upcoming tracks</string>
+    <!-- CarMediaNowPlayingPane: accessibility label for toggling the Up Next queue panel. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_queue_toggle">Toggle up next queue</string>
+    <!-- CarMediaNowPlayingPane: accessibility label for scrubbing the playback progress bar. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_seek_bar">Playback position</string>
+    <!-- CarMediaBrowsePane: accessibility label for a downloaded-offline media badge. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_downloaded">Downloaded</string>
+    <!-- CarMediaMiniDock: accessibility label for expanding the mini player dock to full Now Playing. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="car_media_expand_player">Open now playing</string>
     <!-- CarMediaAppScreen: accessibility label for navigating up one folder in the media browser. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_media_back">Go back</string>
@@ -436,6 +475,8 @@
     <string name="car_phone_call_missed">Missed</string>
     <!-- CarPhoneScreen: placeholder shown above the dialpad before any digits are entered. -->
     <string name="car_phone_dial_placeholder">Enter number</string>
+    <!-- CarPhoneDialpadPane: prominent call pill text label on the car dialpad. -->
+    <string name="car_phone_call_button">Call</string>
     <!-- CarPhoneScreen: accessibility label for deleting the last dialed digit. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="car_phone_backspace">Delete digit</string>

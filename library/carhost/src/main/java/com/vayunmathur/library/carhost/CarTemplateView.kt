@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -62,6 +63,9 @@ import androidx.core.graphics.drawable.IconCompat
 import com.vayunmathur.library.ui.CircularProgressIndicator
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconNavigationArrow
+import com.vayunmathur.library.ui.IconPlay
+import com.vayunmathur.library.ui.IconSkipNext
+import com.vayunmathur.library.ui.IconSkipPrevious
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Surface
@@ -803,7 +807,14 @@ private fun MediaPlaybackRenderer(
     appIcon: Drawable?,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxSize()) {
+    val bgBrush =
+        Brush.verticalGradient(
+            listOf(
+                palette.accent.copy(alpha = if (palette.dark) 0.14f else 0.08f),
+                palette.surface,
+            ),
+        )
+    Column(modifier.fillMaxSize().background(bgBrush)) {
         if (template.header != null) {
             TemplateHeaderBar(template.header, template.title, palette, appIcon)
         }
@@ -812,18 +823,19 @@ private fun MediaPlaybackRenderer(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 16.dp),
+                    .padding(horizontal = 32.dp, vertical = 18.dp),
             horizontalArrangement = Arrangement.spacedBy(28.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 Text(
                     text = template.title ?: "Now playing",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = palette.primaryText,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -831,29 +843,51 @@ private fun MediaPlaybackRenderer(
                 // No transport callbacks exist on MediaPlayback (the host session
                 // owns playback): display-only glyphs, not buttons (NoDeadClick).
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("⏮", fontSize = 24.sp, color = palette.secondaryText)
-                    Surface(shape = CarTemplateDimens.PillShape, color = palette.accent) {
-                        Text(
-                            text = "▶  Play",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.onAccent,
-                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                        )
+                    Surface(shape = CircleShape, color = palette.surfaceElevated, modifier = Modifier.size(52.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            IconSkipPrevious(modifier = Modifier.size(28.dp), tint = palette.secondaryText)
+                        }
                     }
-                    Text("⏭", fontSize = 24.sp, color = palette.secondaryText)
+                    Surface(shape = CarTemplateDimens.PillShape, color = palette.accent) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 26.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            IconPlay(modifier = Modifier.size(24.dp), tint = palette.onAccent)
+                            Text(
+                                text = "Play",
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = palette.onAccent,
+                            )
+                        }
+                    }
+                    Surface(shape = CircleShape, color = palette.surfaceElevated, modifier = Modifier.size(52.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            IconSkipNext(modifier = Modifier.size(28.dp), tint = palette.secondaryText)
+                        }
+                    }
                 }
                 if (template.loading) TemplateLoadingRow()
             }
-            ArtworkTile(
-                icon = template.image,
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = palette.surfaceElevated,
+                border = BorderStroke(1.dp, palette.divider),
+                shadowElevation = 8.dp,
                 modifier = Modifier.size(MEDIA_ARTWORK_DP.dp),
-                shape = RoundedCornerShape(16.dp),
-                palette = palette,
-            )
+            ) {
+                ArtworkTile(
+                    icon = template.image,
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(18.dp),
+                    palette = palette,
+                )
+            }
         }
     }
 }
@@ -1254,6 +1288,6 @@ private data class Tile(
 )
 
 private const val DEFAULT_SECTION_GRID_COLUMNS = 4
-private const val MEDIA_ARTWORK_DP = 170
+private const val MEDIA_ARTWORK_DP = 188
 private const val TAB_INACTIVE_ALPHA = 0.56f
 private val WIDE_GRID_BREAKPOINT = 600.dp

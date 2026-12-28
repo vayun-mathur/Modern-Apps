@@ -16,7 +16,12 @@ data class ActiveCallInfo(
     val acceptedMs: Long = 0L,
     val held: Boolean = false,
     val muted: Boolean = false,
+    val callerName: String? = null,
+    val contactPhotoUri: String? = null,
 ) {
     /** True while ringing (incoming), false once active/held. */
     val isIncoming: Boolean get() = acceptedMs == 0L
+
+    /** Resolved caller display name when available, otherwise raw phone number. */
+    val displayTitle: String? get() = callerName?.takeIf { it.isNotBlank() } ?: number?.takeIf { it.isNotBlank() }
 }

@@ -1,13 +1,17 @@
 package com.vayunmathur.auto.telephony
 
 import android.content.Intent
+import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.telecom.Call
 import android.telecom.InCallService
 import android.telecom.VideoProfile
 import com.vayunmathur.auto.platform.ActiveCallInfo
 import com.vayunmathur.auto.platform.AutoSessionState
 import com.vayunmathur.auto.platform.CallCardPush
+import com.vayunmathur.auto.platform.CarPhoneDirectory
 import com.vayunmathur.library.log.Log
 
 /**
@@ -110,6 +114,24 @@ class CarProjectionInCallService : InCallService() {
             runCatching { details?.handle?.schemeSpecificPart }
                 .getOrNull()
                 ?.takeIf { it.isNotBlank() }
+        val contactName =
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    details?.contactDisplayName?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+            }.getOrNull()
+                ?: runCatching { details?.callerDisplayName?.takeIf { it.isNotBlank() } }.getOrNull()
+                ?: resolveCachedCallerName(number)
+        val photoUri =
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    details?.contactPhotoUri?.toString()?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
+            }.getOrNull()
         // CAPABILITY_HOLD indicates the call *can* be held, not that it *is* held.
         val held = state == Call.STATE_HOLDING
         return ActiveCallInfo(
@@ -118,13 +140,25 @@ class CarProjectionInCallService : InCallService() {
             acceptedMs = if (state == Call.STATE_RINGING) 0L else lastAcceptedMs(state),
             held = held,
             muted = lastMuted,
+            callerName = contactName,
+            contactPhotoUri = photoUri,
         )
+    }
+
+    private fun resolveCachedCallerName(number: String?): String? {
+        if (number.isNullOrBlank()) return null
+        if (number == cachedLookupNumber) return cachedLookupName
+        cachedLookupNumber = number
+        cachedLookupName = CarPhoneDirectory.lookupCallerName(this, number)
+        return cachedLookupName
     }
 
     /** Latest mute state from `onCallAudioStateChanged`; false until first report. */
     @Volatile private var lastMuted = false
 
     private var lastAcceptedMs = 0L
+    private var cachedLookupNumber: String? = null
+    private var cachedLookupName: String? = null
 
     private fun lastAcceptedMs(state: Int): Long {
         // First non-ringing sighting starts the duration ticker; later
@@ -178,5 +212,21 @@ class CarProjectionInCallService : InCallService() {
             runCatching { service.setMuted(!(service.callAudioState?.isMuted ?: false)) }
                 .onFailure { Log.status(TAG, "mute toggle failed", it) }
         }
+
+        /** Plays a short DTMF tone for [digit] (`0-9`, `*`, `#`) on the active call. */
+        fun sendDtmfTone(digit: Char) {
+            if (digit !in '0'..'9' && digit != '*' && digit != '#') return
+            val service = current ?: return
+            runCatching {
+                val call = service.calls.firstOrNull() ?: return
+                call.playDtmfTone(digit)
+                Handler(Looper.getMainLooper()).postDelayed(
+                    { runCatching { call.stopDtmfTone() } },
+                    DTMF_TONE_MS,
+                )
+            }.onFailure { Log.status(TAG, "DTMF tone '$digit' failed", it) }
+        }
+
+        private const val DTMF_TONE_MS = 180L
     }
 }

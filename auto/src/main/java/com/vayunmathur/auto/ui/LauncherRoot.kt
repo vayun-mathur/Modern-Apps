@@ -62,6 +62,7 @@ fun LauncherRoot(modifier: Modifier = Modifier) {
     val drivingRestricted by CarLauncherState.drivingRestricted.collectAsStateWithLifecycle()
     val activeCall by CarLauncherState.activeCall.collectAsStateWithLifecycle()
     val messages by CarLauncherState.messages.collectAsStateWithLifecycle()
+    val speakingMessageId by CarLauncherState.speakingMessageId.collectAsStateWithLifecycle()
     val assistant = remember(context) { CarApps.assistant(context) }
 
     val backStack =
@@ -126,6 +127,7 @@ fun LauncherRoot(modifier: Modifier = Modifier) {
             drivingRestricted = drivingRestricted,
             activeCall = activeCall,
             messages = messages,
+            speakingMessageId = speakingMessageId,
             quickReplyText = stringResource(R.string.car_notifications_quick_reply_text),
         )
     val railCallbacks =

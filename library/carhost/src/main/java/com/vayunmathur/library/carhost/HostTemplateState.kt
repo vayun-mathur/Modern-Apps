@@ -26,6 +26,8 @@ data class HostUiRow(
     val unread: Boolean = false,
     val secondaryAction: HostUiAction? = null,
     val largeImage: Boolean = false,
+    val isConversation: Boolean = false,
+    val extraActions: List<HostUiAction> = emptyList(),
 )
 
 /** One grid cell: title, subtitle, optional artwork, and the app's own click. */

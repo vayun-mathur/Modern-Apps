@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,19 +33,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.auto.R
+import com.vayunmathur.auto.domain.CarUiFormatters
 import com.vayunmathur.auto.platform.CarMirroredMessage
 import com.vayunmathur.library.ui.FilledTonalButton
-import com.vayunmathur.library.ui.IconClear
 import com.vayunmathur.library.ui.IconClose
-import com.vayunmathur.library.ui.IconMarkRead
-import com.vayunmathur.library.ui.IconPerson
-import com.vayunmathur.library.ui.IconSpeak
-import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
-import com.vayunmathur.library.ui.TextButton
-import java.text.DateFormat
-import java.util.Date
+import com.vayunmathur.library.ui.rememberClock
+import kotlin.time.Duration.Companion.seconds
 
 /** Actions emitted by the car Notification Center (`Route.Notifications`). */
 @Immutable
@@ -55,12 +51,14 @@ data class CarNotificationsCallbacks(
     val onDismiss: (String) -> Unit,
     val onReadAloud: (CarMirroredMessage) -> Unit = {},
     val onMarkRead: (CarMirroredMessage) -> Unit = {},
+    val onQuickReply: (CarMirroredMessage, String) -> Unit = { msg, _ -> onReply(msg) },
 )
 
 /**
- * Coolwalk Notification Center (`Route.Notifications`, matching `10_notifications.png`):
- * centered `"No notifications"` + `"Close"` pill when empty, and Coolwalk message cards
- * with Read Aloud, Mark Read, Reply, Clear all, and Close controls when populated.
+ * Coolwalk Notification Center (`Route.Notifications`):
+ * centered `"No notifications"` + `"Close"` pill when empty, and grouped Coolwalk
+ * conversation cards with monogram avatars, app badges, relative timestamps,
+ * Read Aloud speaking state, Mark Read, 1-tap Quick Reply chips, and Dismiss.
  */
 @Composable
 fun CarNotificationsScreen(
@@ -68,15 +66,28 @@ fun CarNotificationsScreen(
     canOpenMessaging: Boolean,
     callbacks: CarNotificationsCallbacks,
     modifier: Modifier = Modifier,
+    speakingMessageId: String? = null,
+    nowMillis: Long? = null,
 ) {
     val palette = LocalCarPalette.current
-    val surfaceBg = if (palette.dark) Color(0xFF1C1C1C) else palette.cardSurface
+    val surfaceBg = if (palette.dark) Color(0xFF1A1B1C) else palette.cardSurface
+    val clockNow = rememberClock(30.seconds)
+    val effectiveNow = nowMillis ?: clockNow()
+    val conversations =
+        remember(messages) {
+            CarUiFormatters.groupConversations(
+                messages = messages,
+                threadIdOf = { it.threadId.ifBlank { it.id } },
+                maxLinesPerThread = 3,
+            )
+        }
+
     Surface(
         modifier = modifier.fillMaxSize(),
         shape = LocalCarCardShape.current,
         color = surfaceBg,
     ) {
-        if (messages.isEmpty()) {
+        if (conversations.isEmpty()) {
             NotificationsEmptyBody(
                 onClose = callbacks.onClose,
                 modifier = Modifier.fillMaxSize(),
@@ -84,22 +95,29 @@ fun CarNotificationsScreen(
         } else {
             Column(Modifier.fillMaxSize()) {
                 NotificationsHeader(
+                    unreadTotal = messages.size,
                     onClearAll = callbacks.onClearAll,
                     onClose = callbacks.onClose,
                 )
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(messages, key = { it.id }) { message ->
-                        NotificationMessageItem(
-                            message = message,
-                            canReplyOrOpen = message.canReply || canOpenMessaging,
-                            onReadAloud = { callbacks.onReadAloud(message) },
-                            onMarkRead = { callbacks.onMarkRead(message) },
-                            onReply = { callbacks.onReply(message) },
-                            onDismiss = { callbacks.onDismiss(message.id) },
+                    items(conversations, key = { it.threadId }) { conv ->
+                        val latest = conv.latest
+                        CarNotificationMessageCard(
+                            conversation = conv,
+                            canReplyOrOpen = latest.canReply || canOpenMessaging,
+                            isSpeaking =
+                                speakingMessageId != null &&
+                                    conv.recentMessages.any { it.id == speakingMessageId },
+                            nowMillis = effectiveNow,
+                            onReadAloud = { callbacks.onReadAloud(latest) },
+                            onMarkRead = { callbacks.onMarkRead(latest) },
+                            onReply = { callbacks.onReply(latest) },
+                            onQuickReply = { text -> callbacks.onQuickReply(latest, text) },
+                            onDismiss = { callbacks.onDismiss(latest.id) },
                         )
                     }
                 }
@@ -110,6 +128,7 @@ fun CarNotificationsScreen(
 
 @Composable
 private fun NotificationsHeader(
+    unreadTotal: Int,
     onClearAll: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -123,15 +142,26 @@ private fun NotificationsHeader(
         Text(
             text = stringResource(R.string.car_notifications_title),
             fontSize = 26.sp,
-            fontWeight = FontWeight.Normal,
+            fontWeight = FontWeight.SemiBold,
             color = palette.primaryText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.semantics { heading() },
         )
-        FilledTonalButton(onClick = onClearAll) {
+        Surface(shape = RoundedCornerShape(percent = 50), color = palette.badgeBackground) {
+            Text(
+                text = unreadTotal.coerceAtMost(99).toString(),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                color = palette.onBadge,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+            )
+        }
+        Box(Modifier.weight(1f))
+        FilledTonalButton(onClick = onClearAll, modifier = Modifier.heightIn(min = 52.dp)) {
             Text(
                 text = stringResource(R.string.car_notifications_clear_all),
+                fontSize = 17.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -141,15 +171,13 @@ private fun NotificationsHeader(
             shape = CircleShape,
             color = palette.cardSurfaceElevated,
             modifier =
-                Modifier
-                    .size(48.dp)
-                    .semantics {
-                        contentDescription = closeDescription
-                        role = Role.Button
-                    },
+                Modifier.size(52.dp).semantics {
+                    contentDescription = closeDescription
+                    role = Role.Button
+                },
         ) {
             Box(modifier = Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                IconClose(modifier = Modifier.size(22.dp), tint = palette.primaryText)
+                IconClose(modifier = Modifier.size(24.dp), tint = palette.primaryText)
             }
         }
     }
@@ -179,7 +207,7 @@ private fun NotificationsEmptyBody(
             onClick = onClose,
             shape = RoundedCornerShape(percent = 50),
             color = closeBg,
-            modifier = Modifier.widthIn(min = 128.dp).heightIn(min = 56.dp),
+            modifier = Modifier.widthIn(min = 136.dp).heightIn(min = 56.dp),
         ) {
             Box(
                 modifier = Modifier.padding(horizontal = 30.dp, vertical = 14.dp),
@@ -195,152 +223,4 @@ private fun NotificationsEmptyBody(
             }
         }
     }
-}
-
-@Composable
-private fun NotificationMessageItem(
-    message: CarMirroredMessage,
-    canReplyOrOpen: Boolean,
-    onReadAloud: () -> Unit,
-    onMarkRead: () -> Unit,
-    onReply: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val palette = LocalCarPalette.current
-    val dismissDescription = stringResource(R.string.car_notifications_dismiss)
-    val senderName = message.sender.ifBlank { message.conversationTitle }
-    val timeLabel = formatMessageTime(message.timestampMs)
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = palette.cardSurface,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    shape = CircleShape,
-                    color = palette.accent,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        val initial = senderName.firstOrNull()?.uppercaseChar()
-                        if (initial != null && initial.isLetterOrDigit()) {
-                            Text(
-                                text = initial.toString(),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = palette.onAccent,
-                            )
-                        } else {
-                            IconPerson(modifier = Modifier.size(22.dp), tint = palette.onAccent)
-                        }
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = senderName,
-                            fontSize = 21.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = palette.primaryText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        if (message.appLabel.isNotBlank()) {
-                            Text(
-                                text = message.appLabel,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = palette.accent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (timeLabel != null) {
-                            Text(
-                                text = timeLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.secondaryText,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    Text(
-                        text = message.body,
-                        fontSize = 18.sp,
-                        color = palette.secondaryText,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Surface(
-                    onClick = onDismiss,
-                    shape = CircleShape,
-                    color = palette.cardSurfaceElevated,
-                    modifier =
-                        Modifier
-                            .size(44.dp)
-                            .semantics {
-                                contentDescription = dismissDescription
-                                role = Role.Button
-                            },
-                ) {
-                    Box(modifier = Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) {
-                        IconClear(
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = palette.secondaryText,
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                TextButton(onClick = onReadAloud) {
-                    IconSpeak(modifier = Modifier.size(18.dp), tint = palette.accent)
-                    Text(
-                        text = stringResource(R.string.car_notifications_read_aloud),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                }
-                TextButton(onClick = onMarkRead) {
-                    IconMarkRead(modifier = Modifier.size(18.dp), tint = palette.accent)
-                    Text(
-                        text = stringResource(R.string.car_notifications_mark_read),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
-                }
-                TextButton(onClick = onReply, enabled = canReplyOrOpen) {
-                    Text(
-                        text = stringResource(R.string.car_notifications_reply),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun formatMessageTime(timestampMs: Long): String? {
-    if (timestampMs <= 0L) return null
-    return DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(timestampMs))
 }

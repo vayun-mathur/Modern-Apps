@@ -331,24 +331,29 @@ object HostTemplateParsers {
     private fun parseConversation(item: ConversationItem): HostUiRow? {
         val title = carText(runCatching { item.title }.getOrNull()) ?: return null
         val messages = runCatching { item.messages }.getOrNull().orEmpty()
-        val lastMsg = messages.lastOrNull()
-        val lastBody = lastMsg?.let { msg -> carText(runCatching { msg.body }.getOrNull()) }
-        val senderPrefix =
-            lastMsg
-                ?.sender
-                ?.name
-                ?.toString()
-                ?.takeIf { it.isNotBlank() && it != title }
-        val snippet =
-            when {
-                senderPrefix != null && lastBody != null -> "$senderPrefix: $lastBody"
-                else -> lastBody
-            }
+        val snippets =
+            messages
+                .takeLast(MAX_CONVERSATION_SNIPPETS)
+                .mapNotNull { msg ->
+                    val body = carText(runCatching { msg.body }.getOrNull()) ?: return@mapNotNull null
+                    val senderPrefix =
+                        msg.sender
+                            ?.name
+                            ?.toString()
+                            ?.takeIf { it.isNotBlank() && it != title }
+                    if (senderPrefix != null) "$senderPrefix: $body" else body
+                }
         val unread = messages.any { !runCatching { it.isRead }.getOrDefault(true) }
         val delegate = runCatching { item.conversationCallbackDelegate }.getOrNull()
+        val itemActions =
+            runCatching { item.actions }
+                .getOrNull()
+                .orEmpty()
+                .mapNotNull { act -> parseAction(act, onBackPressed = null) }
+                .take(MAX_CONVERSATION_EXTRA_ACTIONS)
         return HostUiRow(
             title = title,
-            texts = listOfNotNull(snippet),
+            texts = snippets,
             browse = true,
             image = carIcon(runCatching { item.icon }.getOrNull()),
             onClick =
@@ -365,6 +370,8 @@ object HostTemplateParsers {
                     }
                 },
             largeImage = true,
+            isConversation = true,
+            extraActions = itemActions,
         )
     }
 
@@ -944,6 +951,8 @@ object HostTemplateParsers {
     private const val BACK_LABEL = "Back"
     private const val DEFAULT_REPLY_LABEL = "Reply"
     private const val DEFAULT_QUICK_REPLY = "On my way"
+    private const val MAX_CONVERSATION_SNIPPETS = 2
+    private const val MAX_CONVERSATION_EXTRA_ACTIONS = 2
 
     private const val STRAIGHT_ARROW = "↑"
     private const val SLIGHT_LEFT_ARROW = "⬉"

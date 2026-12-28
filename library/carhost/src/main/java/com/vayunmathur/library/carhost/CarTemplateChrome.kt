@@ -67,6 +67,7 @@ import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconBack
 import com.vayunmathur.library.ui.IconChevronRight
 import com.vayunmathur.library.ui.IconMusicNote
+import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.CancellationException
@@ -351,28 +352,46 @@ internal fun TemplateListRow(
     endPadding: Dp = CarTemplateDimens.ScrollbarLaneEndPadding,
 ) {
     val click = row.onClick
+    val isConversation = row.isConversation || row.unread
+    val verticalPad = if (isConversation) 14.dp else CarTemplateDimens.RowVerticalPadding
+    val conversationChips =
+        if (isConversation) {
+            row.extraActions + listOfNotNull(row.secondaryAction)
+        } else {
+            emptyList()
+        }
     Column(Modifier.fillMaxWidth()) {
         Row(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = CarTemplateDimens.RowMinHeight)
+                    .heightIn(min = if (isConversation) 80.dp else CarTemplateDimens.RowMinHeight)
                     .let { base -> if (click != null) base.clickable(role = Role.Button, onClick = click) else base }
                     .padding(
                         start = horizontalPadding,
                         end = endPadding,
-                        top = CarTemplateDimens.RowVerticalPadding,
-                        bottom = CarTemplateDimens.RowVerticalPadding,
+                        top = verticalPad,
+                        bottom = if (conversationChips.isNotEmpty()) 8.dp else verticalPad,
                     ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            row.image?.let { icon ->
-                RowLeadingArtwork(icon = icon, largeImage = row.largeImage, palette = palette)
+            if (isConversation) {
+                ConversationLeadingAvatar(row = row, palette = palette)
+            } else {
+                row.image?.let { icon ->
+                    RowLeadingArtwork(icon = icon, largeImage = row.largeImage, palette = palette)
+                }
             }
             RowTextColumn(row = row, palette = palette, modifier = Modifier.weight(1f))
-            row.secondaryAction?.let { secondary ->
-                Spacer(Modifier.width(12.dp))
-                TemplateHeaderActionPill(action = secondary, palette = palette)
+            if (!isConversation) {
+                for (extra in row.extraActions) {
+                    Spacer(Modifier.width(10.dp))
+                    TemplateHeaderActionPill(action = extra, palette = palette)
+                }
+                row.secondaryAction?.let { secondary ->
+                    Spacer(Modifier.width(10.dp))
+                    TemplateHeaderActionPill(action = secondary, palette = palette)
+                }
             }
             if (row.browse && click != null) {
                 Spacer(Modifier.width(12.dp))
@@ -380,6 +399,24 @@ internal fun TemplateListRow(
                     modifier = Modifier.size(28.dp).clearAndSetSemantics {},
                     tint = palette.primaryText,
                 )
+            }
+        }
+        if (conversationChips.isNotEmpty()) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            start = horizontalPadding + CarTemplateDimens.RowLargeImageSize + 18.dp,
+                            end = endPadding,
+                            bottom = 14.dp,
+                        ),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (chip in conversationChips) {
+                    TemplateHeaderActionPill(action = chip, palette = palette)
+                }
             }
         }
         if (showDivider) {
@@ -391,6 +428,90 @@ internal fun TemplateListRow(
         }
     }
 }
+
+@Composable
+private fun ConversationLeadingAvatar(
+    row: HostUiRow,
+    palette: CarTemplatePalette,
+) {
+    val avatarSize = CarTemplateDimens.RowLargeImageSize
+    Box(modifier = Modifier.size(avatarSize)) {
+        val icon = row.image
+        if (icon != null) {
+            ArtworkTile(
+                icon = icon,
+                modifier = Modifier.fillMaxSize(),
+                shape = CircleShape,
+                palette = palette,
+                crop = true,
+            )
+        } else {
+            val bg = conversationAvatarColor(row.title)
+            val initials = conversationMonogram(row.title)
+            Surface(shape = CircleShape, color = bg, modifier = Modifier.fillMaxSize()) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (initials.isNotEmpty()) {
+                        Text(
+                            text = initials,
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                    } else {
+                        IconPerson(modifier = Modifier.size(28.dp), tint = Color.White)
+                    }
+                }
+            }
+        }
+        if (row.unread) {
+            Box(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(palette.surface),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(11.dp).clip(CircleShape).background(palette.accent))
+            }
+        }
+    }
+    Spacer(Modifier.width(18.dp))
+}
+
+private fun conversationMonogram(name: String): String {
+    val parts =
+        name
+            .trim()
+            .split(' ', '\t', '-')
+            .mapNotNull { part -> part.firstOrNull { it.isLetter() }?.uppercaseChar() }
+    return when {
+        parts.isEmpty() -> ""
+        parts.size == 1 -> parts[0].toString()
+        else -> "${parts.first()}${parts.last()}"
+    }
+}
+
+private fun conversationAvatarColor(seed: String): Color {
+    var hash = 0x811C9DC5.toInt()
+    for (ch in seed.trim().lowercase()) {
+        hash = hash xor ch.code
+        hash *= 0x01000193
+    }
+    return CONVERSATION_AVATAR_COLORS[(hash and Int.MAX_VALUE) % CONVERSATION_AVATAR_COLORS.size]
+}
+
+private val CONVERSATION_AVATAR_COLORS =
+    listOf(
+        Color(0xFF0277BD),
+        Color(0xFFD84315),
+        Color(0xFF00695C),
+        Color(0xFF7B1FA2),
+        Color(0xFF2E7D32),
+        Color(0xFF283593),
+    )
 
 @Composable
 private fun RowLeadingArtwork(

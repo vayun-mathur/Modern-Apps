@@ -71,11 +71,18 @@ class CarTts(
         guidance()?.startStream()
     }
 
-    /** Reads [text] aloud on the car speakers. Fire-and-forget. */
-    fun speak(text: String) {
-        val target = handler ?: return
+    /** Reads [text] aloud on the car speakers. Fire-and-forget, invoking [onFinished] when done or dropped. */
+    fun speak(
+        text: String,
+        onFinished: (() -> Unit)? = null,
+    ) {
+        val target =
+            handler ?: run {
+                onFinished?.invoke()
+                return
+            }
         val snapshot = text.take(MAX_CHARS)
-        target.post { synthesize(snapshot) }
+        target.post { synthesize(snapshot, onFinished) }
     }
 
     fun stop() {
@@ -86,7 +93,12 @@ class CarTts(
             synchronized(pending) {
                 pending.values.toList().also { pending.clear() }
             }
+        val leftoverCallbacks =
+            synchronized(pending) {
+                completionCallbacks.values.toList().also { completionCallbacks.clear() }
+            }
         leftover.forEach { runCatching { it.file.delete() } }
+        leftoverCallbacks.forEach { runCatching { it.invoke() } }
         handler?.removeCallbacksAndMessages(null)
         handler?.post {
             runCatching {
@@ -101,17 +113,22 @@ class CarTts(
         handler = null
     }
 
-    private fun synthesize(text: String) {
+    private fun synthesize(
+        text: String,
+        onFinished: (() -> Unit)?,
+    ) {
         val tts = engine
         if (!engineReady || tts == null) {
             Log.dev(TAG, "dropping ${text.length} chars; tts not ready")
             onEvent(AudioEvent.TtsDropped("engine-unready"))
+            onFinished?.invoke()
             return
         }
         val sink =
             systemSink() ?: run {
                 Log.dev(TAG, "dropping ${text.length} chars; no system sink")
                 onEvent(AudioEvent.TtsDropped("no-sink"))
+                onFinished?.invoke()
                 return
             }
         val file = File(appContext.cacheDir, "maauto-tts-${UUID.randomUUID()}.wav")
@@ -120,13 +137,18 @@ class CarTts(
         // binder callback (onDone/onError) cannot race and miss the entry.
         synchronized(pending) {
             pending[utteranceId] = PendingUtterance(sink, file)
+            if (onFinished != null) completionCallbacks[utteranceId] = onFinished
         }
         val queued = tts.synthesizeToFile(text, null, file, utteranceId)
         if (queued != TextToSpeech.SUCCESS) {
-            synchronized(pending) { pending.remove(utteranceId) }
+            synchronized(pending) {
+                pending.remove(utteranceId)
+                completionCallbacks.remove(utteranceId)
+            }
             Log.status(TAG, "tts synthesize failed ($queued)")
             runCatching { file.delete() }
             onEvent(AudioEvent.TtsDropped("synthesize-failed"))
+            onFinished?.invoke()
             return
         }
     }
@@ -137,35 +159,48 @@ class CarTts(
     )
 
     private val pending = mutableMapOf<String, PendingUtterance>()
+    private val completionCallbacks = mutableMapOf<String, () -> Unit>()
 
     private val progressListener =
         object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) = Unit
 
             override fun onDone(utteranceId: String?) {
-                val pendingUtterance =
-                    synchronized(pending) { pending.remove(utteranceId) }
-                        ?: return
-                val fileLength = pendingUtterance.file.length()
-                if (fileLength > MAX_WAV_BYTES) {
+                val (pendingUtterance, onFinished) =
+                    synchronized(pending) {
+                        pending.remove(utteranceId) to completionCallbacks.remove(utteranceId)
+                    }
+                if (pendingUtterance == null) {
+                    runCatching { onFinished?.invoke() }
+                    return
+                }
+                try {
+                    val fileLength = pendingUtterance.file.length()
+                    if (fileLength > MAX_WAV_BYTES) {
+                        runCatching { pendingUtterance.file.delete() }
+                        Log.status(TAG, "dropping oversized tts wav ($fileLength B)")
+                        onEvent(AudioEvent.TtsDropped("oversized"))
+                        return
+                    }
+                    val wav = runCatching { pendingUtterance.file.readBytes() }.getOrNull()
                     runCatching { pendingUtterance.file.delete() }
-                    Log.status(TAG, "dropping oversized tts wav ($fileLength B)")
-                    onEvent(AudioEvent.TtsDropped("oversized"))
-                    return
+                    if (wav == null) {
+                        onEvent(AudioEvent.TtsDropped("read-failed"))
+                        return
+                    }
+                    pendingUtterance.sink.feedWav(wav)
+                } finally {
+                    runCatching { onFinished?.invoke() }
                 }
-                val wav = runCatching { pendingUtterance.file.readBytes() }.getOrNull()
-                runCatching { pendingUtterance.file.delete() }
-                if (wav == null) {
-                    onEvent(AudioEvent.TtsDropped("read-failed"))
-                    return
-                }
-                pendingUtterance.sink.feedWav(wav)
             }
 
             override fun onError(utteranceId: String?) {
-                synchronized(pending) { pending.remove(utteranceId) }?.let {
-                    runCatching { it.file.delete() }
-                }
+                val (item, onFinished) =
+                    synchronized(pending) {
+                        pending.remove(utteranceId) to completionCallbacks.remove(utteranceId)
+                    }
+                item?.let { runCatching { it.file.delete() } }
+                runCatching { onFinished?.invoke() }
                 Log.status(TAG, "tts utterance $utteranceId failed")
                 onEvent(AudioEvent.TtsDropped("utterance-error"))
             }
@@ -174,9 +209,12 @@ class CarTts(
                 utteranceId: String?,
                 interrupted: Boolean,
             ) {
-                synchronized(pending) { pending.remove(utteranceId) }?.let {
-                    runCatching { it.file.delete() }
-                }
+                val (item, onFinished) =
+                    synchronized(pending) {
+                        pending.remove(utteranceId) to completionCallbacks.remove(utteranceId)
+                    }
+                item?.let { runCatching { it.file.delete() } }
+                runCatching { onFinished?.invoke() }
             }
         }
 

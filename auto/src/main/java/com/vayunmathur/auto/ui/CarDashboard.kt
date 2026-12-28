@@ -29,6 +29,7 @@ data class CarDashboardState(
     val drivingRestricted: Boolean = false,
     val activeCall: ActiveCallInfo? = null,
     val messages: List<CarMirroredMessage> = emptyList(),
+    val speakingMessageId: String? = null,
     val nowMillis: Long? = null,
 )
 
@@ -118,6 +119,8 @@ fun CarDashboard(
                         onOpen = callbacks.onOpenNotifications,
                         onDismiss = { callbacks.onDismissMessage(latestMessage.id) },
                         onReadAloud = { callbacks.onReadAloudMessage(latestMessage) },
+                        isSpeaking = state.speakingMessageId == latestMessage.id,
+                        nowMillis = state.nowMillis,
                         modifier = Modifier.weight(MESSAGE_CARD_WEIGHT),
                     )
                 }

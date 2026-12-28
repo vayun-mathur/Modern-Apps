@@ -109,6 +109,32 @@ object CarPhoneDirectory {
         }.getOrDefault(false)
     }
 
+    /**
+     * Resolves a contact's display name for [rawNumber] via `ContactsContract.PhoneLookup`
+     * when `READ_CONTACTS` is granted. Fail-closed; returns null when missing or unavailable.
+     */
+    fun lookupCallerName(
+        context: Context,
+        rawNumber: String?,
+    ): String? {
+        val number = rawNumber?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        if (!hasPermission(context, Manifest.permission.READ_CONTACTS)) return null
+        return runCatching {
+            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            context.contentResolver
+                .query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    if (cursor.moveToFirst()) {
+                        cursor.getString(0)?.takeIf(String::isNotBlank)
+                    } else {
+                        null
+                    }
+                }
+        }.onFailure { err ->
+            Log.dev(TAG, "caller lookup failed: ${err.message}")
+        }.getOrNull()
+    }
+
     /** Strips any characters outside valid DTMF/dialable symbols (`0-9`, `+`, `*`, `#`). */
     internal fun sanitizeDialNumber(raw: String): String =
         buildString(raw.length) {

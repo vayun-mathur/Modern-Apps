@@ -207,7 +207,7 @@ class CarTemplateViewTest {
             )
         }
         rule.onNodeWithText("Song").assertExists()
-        rule.onNodeWithText("▶  Play").assertExists()
+        rule.onNodeWithText("Play").assertExists()
     }
 
     @Test fun mediaPlaybackDefaultTitle() {
@@ -493,25 +493,31 @@ class CarTemplateViewTest {
     @Test fun conversationRowRendersUnreadAndSecondaryReplyAction() {
         var marked = false
         var replied = false
+        var muted = false
         val row =
             HostUiRow(
-                title = "Jordan",
+                title = "Jordan Lee",
                 texts = listOf("See you soon"),
                 browse = true,
                 unread = true,
+                isConversation = true,
                 onClick = { marked = true },
                 secondaryAction = HostUiAction("Reply") { replied = true },
+                extraActions = listOf(HostUiAction("Mute") { muted = true }),
             )
         rule.setContent {
             CarTemplateView(
                 HostTemplate.TemplateList(title = "Chats", sections = listOf(HostUiSection(rows = listOf(row)))),
             )
         }
-        rule.onNodeWithText("Jordan").assertExists()
+        rule.onNodeWithText("JL").assertExists()
+        rule.onNodeWithText("Jordan Lee").assertExists()
         rule.onNodeWithText("See you soon").assertExists()
+        rule.onNodeWithText("Mute").performClick()
+        assertTrue(muted)
         rule.onNodeWithText("Reply").performClick()
         assertTrue(replied)
-        rule.onNodeWithText("Jordan").performClick()
+        rule.onNodeWithText("Jordan Lee").performClick()
         assertTrue(marked)
     }
 }

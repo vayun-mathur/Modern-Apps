@@ -180,11 +180,22 @@ class MetadataPreviews {
     private val previewMessages =
         listOf(
             CarMirroredMessage(
-                id = "m-1",
+                id = "m-1b",
                 threadId = "t-1",
                 sender = "Alex",
-                body = "See you at the coffee shop in 10 minutes!",
-                timestampMs = FIXED_MESSAGE_TIME_MS,
+                body = "Grabbed a table by the window — see you in 5!",
+                timestampMs = FIXED_MESSAGE_TIME_MS - 15_000L,
+                canReply = true,
+                canMarkRead = true,
+                packageName = "com.whatsapp",
+                appLabel = "WhatsApp",
+            ),
+            CarMirroredMessage(
+                id = "m-1a",
+                threadId = "t-1",
+                sender = "Alex",
+                body = "Almost at the coffee shop!",
+                timestampMs = FIXED_MESSAGE_TIME_MS - 180_000L,
                 canReply = true,
                 canMarkRead = true,
                 packageName = "com.whatsapp",
@@ -312,8 +323,9 @@ class MetadataPreviews {
                                         lanesText = "↑  →",
                                     ),
                                 mediaApp = musicApp,
-                                nowPlaying = session.nowPlaying,
+                                nowPlaying = session.nowPlaying?.copy(appLabel = "TIDAL"),
                                 messages = previewMessages,
+                                nowMillis = FIXED_MESSAGE_TIME_MS,
                             ),
                         callbacks = noopDashboardCallbacks(),
                         mapContent = { mod ->
@@ -473,6 +485,7 @@ class MetadataPreviews {
                     CarNotificationsScreen(
                         messages = previewMessages,
                         canOpenMessaging = true,
+                        nowMillis = FIXED_MESSAGE_TIME_MS,
                         callbacks =
                             CarNotificationsCallbacks(
                                 onClearAll = {},
@@ -585,23 +598,63 @@ class MetadataPreviews {
                             CarMediaBrowserState(
                                 appId = mediaBrowserApp.id,
                                 packageName = mediaBrowserApp.component.packageName,
-                                appLabel = "Spotify",
+                                appLabel = "TIDAL",
                                 connected = true,
                                 tabs =
                                     listOf(
-                                        CarMediaItem("tab-home", "Home", browsable = true),
+                                        CarMediaItem("tab-home", "For You", browsable = true),
                                         CarMediaItem("tab-library", "Your Library", browsable = true),
-                                        CarMediaItem("tab-playlists", "Playlists", browsable = true),
+                                        CarMediaItem("tab-explore", "Explore", browsable = true),
                                     ),
                                 activeTabId = "tab-home",
                                 items =
                                     listOf(
-                                        CarMediaItem("f1", "Road Trip Mix", "Playlist", browsable = true),
-                                        CarMediaItem("t1", "Midnight Drive", "Night Signals", playable = true),
-                                        CarMediaItem("t2", "Coastal Highway", "Sunset Echo", playable = true),
+                                        CarMediaItem(
+                                            "a1",
+                                            "Night Drive",
+                                            "Synthwave Mix",
+                                            browsable = true,
+                                            groupTitle = "Made for you",
+                                            preferGrid = true,
+                                            isExplicit = true,
+                                        ),
+                                        CarMediaItem(
+                                            "a2",
+                                            "Coastal Roads",
+                                            "Sunset Echo",
+                                            browsable = true,
+                                            groupTitle = "Made for you",
+                                            preferGrid = true,
+                                            isDownloaded = true,
+                                        ),
+                                        CarMediaItem(
+                                            "a3",
+                                            "Deep Focus",
+                                            "Ambient",
+                                            browsable = true,
+                                            groupTitle = "Made for you",
+                                            preferGrid = true,
+                                        ),
+                                        CarMediaItem(
+                                            "a4",
+                                            "City Lights",
+                                            "Midnight Club",
+                                            playable = true,
+                                            groupTitle = "Made for you",
+                                            preferGrid = true,
+                                        ),
+                                        CarMediaItem(
+                                            "t1",
+                                            "Midnight Drive",
+                                            "Night Signals",
+                                            playable = true,
+                                            groupTitle = "Recently played",
+                                            preferGrid = false,
+                                            isExplicit = true,
+                                        ),
                                     ),
                             ),
-                        nowPlaying = session.nowPlaying,
+                        nowPlaying = session.nowPlaying?.copy(appLabel = "TIDAL", albumTitle = "After Hours"),
                         callbacks = CarMediaAppCallbacks(),
                     )
                 }

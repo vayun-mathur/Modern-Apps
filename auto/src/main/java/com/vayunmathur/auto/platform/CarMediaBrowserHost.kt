@@ -31,6 +31,10 @@ data class CarMediaItem(
     val artworkUri: String? = null,
     val browsable: Boolean = false,
     val playable: Boolean = false,
+    val groupTitle: String? = null,
+    val preferGrid: Boolean? = null,
+    val isExplicit: Boolean = false,
+    val isDownloaded: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -41,6 +45,10 @@ data class CarMediaItem(
             artworkUri == other.artworkUri &&
             browsable == other.browsable &&
             playable == other.playable &&
+            groupTitle == other.groupTitle &&
+            preferGrid == other.preferGrid &&
+            isExplicit == other.isExplicit &&
+            isDownloaded == other.isDownloaded &&
             artworkMatches(other.artworkData)
     }
 
@@ -59,6 +67,10 @@ data class CarMediaItem(
         result = 31 * result + (artworkUri?.hashCode() ?: 0)
         result = 31 * result + browsable.hashCode()
         result = 31 * result + playable.hashCode()
+        result = 31 * result + (groupTitle?.hashCode() ?: 0)
+        result = 31 * result + (preferGrid?.hashCode() ?: 0)
+        result = 31 * result + isExplicit.hashCode()
+        result = 31 * result + isDownloaded.hashCode()
         return result
     }
 }
@@ -122,6 +134,7 @@ class CarMediaBrowserHost(
     private var browser: MediaBrowser? = null
     private var browserFuture: ListenableFuture<MediaBrowser>? = null
     private var activeApp: DiscoveredApp? = null
+    private var rootExtras: Bundle? = null
     private val mediaItemCache = linkedMapOf<String, MediaItem>()
 
     /** Optional seam for unit tests to intercept `getLibraryRoot(params)` calls. */
@@ -148,6 +161,10 @@ class CarMediaBrowserHost(
                 mediaItem: MediaItem?,
                 reason: Int,
             ) = publishNowPlaying()
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publishNowPlaying()
+
+            override fun onRepeatModeChanged(repeatMode: Int) = publishNowPlaying()
         }
 
     /** Connects to [app] and loads its root library tabs/items. Safe from any thread. */
@@ -303,6 +320,31 @@ class CarMediaBrowserHost(
         return true
     }
 
+    /** Sends a custom playback action (or synthetic shuffle/repeat) to the connected browser. */
+    fun sendCustomAction(actionId: String): Boolean {
+        val active = browser ?: return false
+        mainHandler.post {
+            CarMediaMetadataExtras.dispatchMedia3CustomAction(active, actionId)
+            publishNowPlaying()
+        }
+        return true
+    }
+
+    /** Jumps playback to queue [index] on the connected browser if within timeline bounds. */
+    fun playQueueIndex(index: Int): Boolean {
+        val active = browser ?: return false
+        mainHandler.post {
+            runCatching {
+                if (index in 0 until active.mediaItemCount) {
+                    active.seekToDefaultPosition(index)
+                    active.play()
+                }
+            }
+            publishNowPlaying()
+        }
+        return true
+    }
+
     /** Releases the active browser and resets [state]. Safe from any thread. */
     fun release() {
         mainHandler.post {
@@ -319,6 +361,7 @@ class CarMediaBrowserHost(
         browser?.removeListener(playerListener)
         runCatching { browser?.release() }
         browser = null
+        rootExtras = null
         mediaItemCache.clear()
     }
 
@@ -396,6 +439,7 @@ class CarMediaBrowserHost(
             }
             return
         }
+        rootExtras = result.params?.extras ?: result.value?.mediaMetadata?.extras
         updateState { it.copy(rootId = rootId) }
         loadRootChildren(tokenGen, rootId)
     }
@@ -432,7 +476,7 @@ class CarMediaBrowserHost(
                 updateState { it.copy(loading = false, errorMessage = "Unable to load library") }
                 return
             }
-        val mapped = cacheAndMap(raw)
+        val mapped = cacheAndMap(raw, parentExtras = result.params?.extras ?: rootExtras)
         val (nextState, firstTabId) = applyRootChildrenState(_state.value, mapped)
         setState(nextState)
         if (firstTabId != null) {
@@ -454,7 +498,7 @@ class CarMediaBrowserHost(
         future.addListener(
             {
                 val result = runCatching { future.get() }.getOrNull()
-                mainHandler.post { onFolderChildren(tokenGen, result) }
+                mainHandler.post { onFolderChildren(tokenGen, parentId, result) }
             },
             { it.run() },
         )
@@ -462,6 +506,7 @@ class CarMediaBrowserHost(
 
     private fun onFolderChildren(
         tokenGen: Int,
+        parentId: String,
         result: LibraryResult<com.google.common.collect.ImmutableList<MediaItem>>?,
     ) {
         if (tokenGen != generation) return
@@ -469,16 +514,20 @@ class CarMediaBrowserHost(
             updateState { it.copy(loading = false, items = emptyList(), errorMessage = "Unable to load folder") }
             return
         }
-        val mapped = cacheAndMap(result.value.orEmpty())
+        val parentExtras = result.params?.extras ?: mediaItemCache[parentId]?.mediaMetadata?.extras ?: rootExtras
+        val mapped = cacheAndMap(result.value.orEmpty(), parentExtras = parentExtras)
         updateState { applyFolderChildrenState(it, mapped) }
     }
 
-    private fun cacheAndMap(items: List<MediaItem>): List<CarMediaItem> {
+    private fun cacheAndMap(
+        items: List<MediaItem>,
+        parentExtras: Bundle? = null,
+    ): List<CarMediaItem> {
         val out = ArrayList<CarMediaItem>(items.size)
         for (raw in items) {
             val id = raw.mediaId.takeIf { it.isNotBlank() } ?: continue
             mediaItemCache[id] = raw
-            out += mapMediaItem(raw)
+            out += mapMediaItem(raw, parentExtras = parentExtras)
         }
         return out
     }
@@ -489,6 +538,8 @@ class CarMediaBrowserHost(
         val icon =
             activeApp?.icon
                 ?: pkg?.let { p -> runCatching { appContext.packageManager.getApplicationIcon(p) }.getOrNull() }
+        val customActions = CarMediaMetadataExtras.extractMedia3CustomActions(active)
+        val (queue, activeQueueIndex) = CarMediaMetadataExtras.extractMedia3Queue(active)
         val snapshot =
             MediaPlaybackMonitor.extractMedia3NowPlaying(
                 playerMetadata = active.mediaMetadata,
@@ -500,6 +551,10 @@ class CarMediaBrowserHost(
                 hasNext = active.hasNextMediaItem(),
                 sourceIcon = icon,
                 packageName = pkg,
+                customActions = customActions,
+                queue = queue,
+                activeQueueIndex = activeQueueIndex,
+                appLabel = activeApp?.label?.toString()?.takeIf(String::isNotBlank),
             )
         if (snapshot.shouldShowCard()) {
             onNowPlaying(snapshot)
@@ -535,8 +590,11 @@ class CarMediaBrowserHost(
                 .build()
         }
 
-        /** Maps a Media3 [MediaItem] to a UI-ready [CarMediaItem]. */
-        internal fun mapMediaItem(item: MediaItem): CarMediaItem {
+        /** Maps a Media3 [MediaItem] to a UI-ready [CarMediaItem], parsing Android Auto `MediaConstants` extras. */
+        internal fun mapMediaItem(
+            item: MediaItem,
+            parentExtras: Bundle? = null,
+        ): CarMediaItem {
             val meta = item.mediaMetadata
             val title =
                 listOf(meta.displayTitle, meta.title)
@@ -545,14 +603,26 @@ class CarMediaBrowserHost(
             val subtitle =
                 listOf(meta.subtitle, meta.artist, meta.albumTitle, meta.description)
                     .firstNotNullOfOrNull { it?.toString()?.takeIf(String::isNotBlank) }
+            val isBrowsable = meta.isBrowsable == true
+            val inheritedGrid = CarMediaMetadataExtras.extractFolderGridHint(parentExtras, forBrowsable = isBrowsable)
+            val parsedExtras =
+                CarMediaMetadataExtras.parseItemExtras(
+                    extras = meta.extras,
+                    isBrowsable = isBrowsable,
+                    inheritedPreferGrid = inheritedGrid,
+                )
             return CarMediaItem(
                 mediaId = item.mediaId,
                 title = title,
                 subtitle = subtitle,
                 artworkData = meta.artworkData,
                 artworkUri = meta.artworkUri?.toString(),
-                browsable = meta.isBrowsable == true,
-                playable = meta.isPlayable == true || meta.isBrowsable != true,
+                browsable = isBrowsable,
+                playable = meta.isPlayable == true || !isBrowsable,
+                groupTitle = parsedExtras.groupTitle,
+                preferGrid = parsedExtras.preferGrid,
+                isExplicit = parsedExtras.isExplicit,
+                isDownloaded = parsedExtras.isDownloaded,
             )
         }
 

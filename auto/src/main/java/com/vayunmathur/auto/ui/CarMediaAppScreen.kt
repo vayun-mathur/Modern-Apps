@@ -30,6 +30,9 @@ data class CarMediaAppCallbacks(
     val onPlayPause: () -> Unit = {},
     val onPrevious: () -> Unit = {},
     val onNext: () -> Unit = {},
+    val onSeekTo: (Long) -> Unit = {},
+    val onCustomAction: (String) -> Unit = {},
+    val onPlayQueueIndex: (Int) -> Unit = {},
 )
 
 /**
@@ -59,6 +62,7 @@ fun CarMediaAppScreen(
                 CarMediaAppMode.BROWSE ->
                     CarMediaBrowsePane(
                         state = browserState,
+                        nowPlaying = nowPlaying,
                         callbacks =
                             CarMediaBrowseCallbacks(
                                 onSwitchToNowPlaying = { mode = CarMediaAppMode.NOW_PLAYING },
@@ -69,6 +73,7 @@ fun CarMediaAppScreen(
                                     callbacks.onPlayItem(item)
                                     mode = CarMediaAppMode.NOW_PLAYING
                                 },
+                                onPlayPause = callbacks.onPlayPause,
                             ),
                     )
                 CarMediaAppMode.NOW_PLAYING ->

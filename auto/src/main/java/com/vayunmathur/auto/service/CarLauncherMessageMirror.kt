@@ -90,7 +90,7 @@ internal class CarLauncherMessageMirror(
         MessageMirrorService.seedActive()
     }
 
-    /** Speaks [message] aloud through the session's [CarTts], when active. */
+    /** Speaks [message] aloud through the session's [CarTts], tracking live speaking state. */
     fun readAloud(message: CarMirroredMessage) {
         val sender = message.sender.ifBlank { message.conversationTitle }
         val spoken =
@@ -99,7 +99,13 @@ internal class CarLauncherMessageMirror(
             } else {
                 message.body
             }
-        tts()?.speak(spoken)
+        val engine = tts() ?: return
+        CarLauncherState.setSpeakingMessageId(message.id)
+        engine.speak(spoken) {
+            if (CarLauncherState.speakingMessageId.value == message.id) {
+                CarLauncherState.setSpeakingMessageId(null)
+            }
+        }
     }
 
     /** Fires the messaging app's mark-as-read `PendingIntent` (if any) and dismisses the message. */

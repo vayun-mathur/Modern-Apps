@@ -62,6 +62,11 @@ object CarLauncherState {
     /** Bounded newest-first list of mirrored phone message notifications. */
     val messages: StateFlow<List<CarMirroredMessage>> = _messages.asStateFlow()
 
+    private val _speakingMessageId = MutableStateFlow<String?>(null)
+
+    /** Message id currently being read aloud by car TTS, or null when silent. */
+    val speakingMessageId: StateFlow<String?> = _speakingMessageId.asStateFlow()
+
     private val _actions = MutableStateFlow(CarLauncherActions())
 
     /** Card taps and call actions, late-wired by the service like before. */
@@ -173,6 +178,12 @@ object CarLauncherState {
     /** Clears all mirrored messages from the car launcher. Thread-safe. */
     fun clearMirroredMessages() {
         _messages.value = emptyList()
+        _speakingMessageId.value = null
+    }
+
+    /** Records the message currently being read aloud by TTS (null clears). Thread-safe. */
+    fun setSpeakingMessageId(id: String?) {
+        _speakingMessageId.value = id
     }
 
     /** Replaces the card/call actions wholesale. Thread-safe. */
@@ -232,10 +243,14 @@ data class CarLauncherActions(
     val onPreviousTap: () -> Unit = {},
     val onNextTap: () -> Unit = {},
     val onMediaSeekTo: (Long) -> Unit = {},
+    val onMediaCustomAction: (String) -> Unit = {},
+    val onMediaPlayQueueIndex: (Int) -> Unit = {},
     val onAnswerCall: () -> Unit = {},
     val onEndCall: () -> Unit = {},
     val onHoldToggle: () -> Unit = {},
     val onMuteToggle: () -> Unit = {},
+    /** Sends one DTMF keypad tone (`0-9`, `*`, `#`) on the active call. */
+    val onSendDtmf: (Char) -> Unit = {},
     /** Places an outgoing call from the built-in Coolwalk Phone app. */
     val onPlaceCall: (String) -> Unit = {},
     /**

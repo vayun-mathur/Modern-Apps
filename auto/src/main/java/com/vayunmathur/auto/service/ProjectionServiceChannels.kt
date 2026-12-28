@@ -327,6 +327,9 @@ internal fun ProjectionService.startLauncherUniversalHosts() {
             onMediaNavigateUp = { browser.navigateUp() },
             onMediaPlayItem = { item -> browser.playItem(item) },
             onMediaSeekTo = { pos -> dispatchMediaSeekTo(pos) },
+            onMediaCustomAction = { actionId -> dispatchMediaCustomAction(actionId) },
+            onMediaPlayQueueIndex = { index -> dispatchMediaPlayQueueIndex(index) },
+            onSendDtmf = { digit -> CarProjectionInCallService.sendDtmfTone(digit) },
             onPlaceCall = { number ->
                 com.vayunmathur.auto.platform.CarPhoneDirectory
                     .placeCall(this, number)
@@ -353,6 +356,9 @@ internal fun ProjectionService.stopLauncherUniversalHosts() {
             onMediaNavigateUp = {},
             onMediaPlayItem = {},
             onMediaSeekTo = {},
+            onMediaCustomAction = {},
+            onMediaPlayQueueIndex = {},
+            onSendDtmf = {},
             onPlaceCall = {},
         )
     }
@@ -379,6 +385,18 @@ internal fun ProjectionService.dispatchMediaNext() {
 internal fun ProjectionService.dispatchMediaSeekTo(positionMs: Long) {
     if (!useBrowserHostForTransport() || mediaBrowserHost?.seekTo(positionMs) != true) {
         mediaMonitor?.seekTo(positionMs)
+    }
+}
+
+internal fun ProjectionService.dispatchMediaCustomAction(actionId: String) {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.sendCustomAction(actionId) != true) {
+        mediaMonitor?.sendCustomAction(actionId)
+    }
+}
+
+internal fun ProjectionService.dispatchMediaPlayQueueIndex(index: Int) {
+    if (!useBrowserHostForTransport() || mediaBrowserHost?.playQueueIndex(index) != true) {
+        mediaMonitor?.playQueueIndex(index)
     }
 }
 

@@ -10,7 +10,7 @@
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** Car-template host views for `:auto` — `CarTemplateView` renders standard `androidx.car.app` templates (Navigation, PlaceList, PlaceListNavigation, RoutePreviewNavigation, MapWithContent, List/SectionedItem with ConversationItem rows, Grid, Pane, Search, Message/LongMessage, TabTemplate with tab icons, SignInTemplate with PIN/QR/Provider/Input methods, MediaPlaybackTemplate, InCall, Keypad) with `HostTemplateState` and `HostTemplateParsers`. Companion to `:auto:protocol` (wire) and the `auto/` app (session).
+**Purpose:** Car-template host views for `:auto` — `CarTemplateView` renders standard `androidx.car.app` templates (Navigation, PlaceList, PlaceListNavigation, RoutePreviewNavigation, MapWithContent, List/SectionedItem with monogram-avatar `ConversationItem` rows carrying unread dots and Play/Reply/Mute chips, Grid, Pane, Search, Message/LongMessage, TabTemplate with tab icons, SignInTemplate with PIN/QR/Provider/Input methods, tinted `MediaPlaybackTemplate` with elevated artwork and Material transport glyphs, InCall, Keypad) with `HostTemplateState` and `HostTemplateParsers`. Companion to `:auto:protocol` (wire) and the `auto/` app (session).
 **How to use:** Host `CarTemplateView`, drive it from `HostTemplateState` / `HostTemplateParsers.parse(...)`; scope car UI work here, session work in `auto/`, wire work in `:auto:protocol`.
 **Entry points:** `CarTemplateView.kt` → `HostTemplateState.kt` → `HostTemplateParsers.kt`.
 **Gotchas:** Driver-distraction templating rules apply to anything rendered here.

@@ -72,6 +72,10 @@ class MediaPlaybackMonitor(
                 mediaItem: MediaItem?,
                 reason: Int,
             ) = publish()
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publish()
+
+            override fun onRepeatModeChanged(repeatMode: Int) = publish()
         }
 
     private val controllerListener =
@@ -91,6 +95,8 @@ class MediaPlaybackMonitor(
             override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
 
             override fun onMetadataChanged(metadata: PlatformMediaMetadata?) = publish()
+
+            override fun onQueueChanged(queue: MutableList<android.media.session.MediaSession.QueueItem>?) = publish()
 
             override fun onSessionDestroyed() {
                 detachPlatformController()
@@ -199,6 +205,36 @@ class MediaPlaybackMonitor(
                 runCatching { platformController?.transportControls?.seekTo(clamped) }
             } else {
                 controller?.seekTo(clamped)
+            }
+        }
+    }
+
+    /** Sends a custom playback action (Like, Shuffle, Repeat, etc.) to whichever session is active. */
+    fun sendCustomAction(actionId: String) {
+        mainHandler.post {
+            if (resolveActiveTransportTarget() == TransportTarget.PLATFORM) {
+                runCatching { platformController?.transportControls?.sendCustomAction(actionId, null) }
+            } else {
+                controller?.let { CarMediaMetadataExtras.dispatchMedia3CustomAction(it, actionId) }
+            }
+        }
+    }
+
+    /** Jumps playback to queue [index] on whichever session is currently active. */
+    fun playQueueIndex(index: Int) {
+        mainHandler.post {
+            if (resolveActiveTransportTarget() == TransportTarget.PLATFORM) {
+                val pc = platformController ?: return@post
+                val item = runCatching { pc.queue?.getOrNull(index) }.getOrNull() ?: return@post
+                runCatching { pc.transportControls.skipToQueueItem(item.queueId) }
+            } else {
+                val active = controller ?: return@post
+                runCatching {
+                    if (index in 0 until active.mediaItemCount) {
+                        active.seekToDefaultPosition(index)
+                        active.play()
+                    }
+                }
             }
         }
     }
@@ -359,6 +395,9 @@ class MediaPlaybackMonitor(
             pkg?.let { packageName ->
                 runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
             }
+        val appLabel = pkg?.let { resolveAppLabel(it) }
+        val customActions = CarMediaMetadataExtras.extractMedia3CustomActions(active)
+        val (queue, activeQueueIndex) = CarMediaMetadataExtras.extractMedia3Queue(active)
         return extractMedia3NowPlaying(
             playerMetadata = active.mediaMetadata,
             itemMetadata = active.currentMediaItem?.mediaMetadata,
@@ -369,6 +408,10 @@ class MediaPlaybackMonitor(
             hasNext = active.hasNextMediaItem(),
             sourceIcon = sourceIcon,
             packageName = pkg,
+            customActions = customActions,
+            queue = queue,
+            activeQueueIndex = activeQueueIndex,
+            appLabel = appLabel,
         )
     }
 
@@ -399,14 +442,32 @@ class MediaPlaybackMonitor(
             runCatching {
                 context.packageManager.getApplicationIcon(active.packageName)
             }.getOrNull()
+        val appLabel = resolveAppLabel(active.packageName)
+        val state = active.playbackState
+        val customActions = CarMediaMetadataExtras.extractPlatformCustomActions(state)
+        val (queue, activeQueueIndex) =
+            CarMediaMetadataExtras.extractPlatformQueue(
+                queue = runCatching { active.queue }.getOrNull(),
+                activeQueueId = state?.activeQueueItemId ?: -1L,
+            )
         return extractPlatformNowPlaying(
             metadata = meta,
-            state = active.playbackState,
+            state = state,
             artworkData = artworkBytes,
             sourceIcon = sourceIcon,
             packageName = active.packageName,
+            customActions = customActions,
+            queue = queue,
+            activeQueueIndex = activeQueueIndex,
+            appLabel = appLabel,
         )
     }
+
+    private fun resolveAppLabel(packageName: String): String? =
+        runCatching {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString().takeIf(String::isNotBlank)
+        }.getOrNull()
 
     private fun encodePlatformArtwork(metadata: PlatformMediaMetadata?): ByteArray? {
         val bitmap =
@@ -492,6 +553,10 @@ class MediaPlaybackMonitor(
             hasNext: Boolean,
             sourceIcon: Drawable? = null,
             packageName: String? = null,
+            customActions: List<CarMediaCustomAction> = emptyList(),
+            queue: List<CarMediaQueueItem> = emptyList(),
+            activeQueueIndex: Int = -1,
+            appLabel: String? = null,
         ): NowPlayingInfo =
             NowPlayingInfo(
                 title =
@@ -518,6 +583,15 @@ class MediaPlaybackMonitor(
                 hasPrevious = hasPrevious,
                 hasNext = hasNext,
                 packageName = packageName,
+                albumTitle = firstNonBlank(playerMetadata.albumTitle, itemMetadata?.albumTitle),
+                artworkUri = (playerMetadata.artworkUri ?: itemMetadata?.artworkUri)?.toString(),
+                isExplicit =
+                    CarMediaMetadataExtras.isExplicitExtra(playerMetadata.extras) ||
+                        CarMediaMetadataExtras.isExplicitExtra(itemMetadata?.extras),
+                customActions = customActions,
+                queue = queue,
+                activeQueueIndex = activeQueueIndex,
+                appLabel = appLabel,
             )
 
         internal fun extractPlatformNowPlaying(
@@ -526,8 +600,20 @@ class MediaPlaybackMonitor(
             artworkData: ByteArray? = null,
             sourceIcon: Drawable? = null,
             packageName: String? = null,
+            customActions: List<CarMediaCustomAction> = emptyList(),
+            queue: List<CarMediaQueueItem> = emptyList(),
+            activeQueueIndex: Int = -1,
+            appLabel: String? = null,
         ): NowPlayingInfo {
             val actions = state?.actions ?: 0L
+            val artUri =
+                firstNonBlank(
+                    metadata?.getString(PlatformMediaMetadata.METADATA_KEY_ALBUM_ART_URI),
+                    metadata?.getString(PlatformMediaMetadata.METADATA_KEY_ART_URI),
+                    metadata?.getString(PlatformMediaMetadata.METADATA_KEY_DISPLAY_ICON_URI),
+                )
+            val explicit =
+                runCatching { metadata?.getLong(CarMediaMetadataExtras.EXTRA_IS_EXPLICIT) == 1L }.getOrDefault(false)
             return NowPlayingInfo(
                 title =
                     firstNonBlank(
@@ -548,6 +634,13 @@ class MediaPlaybackMonitor(
                 hasPrevious = (actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS) != 0L,
                 hasNext = (actions and PlaybackState.ACTION_SKIP_TO_NEXT) != 0L,
                 packageName = packageName,
+                albumTitle = firstNonBlank(metadata?.getString(PlatformMediaMetadata.METADATA_KEY_ALBUM)),
+                artworkUri = artUri,
+                isExplicit = explicit,
+                customActions = customActions,
+                queue = queue,
+                activeQueueIndex = activeQueueIndex,
+                appLabel = appLabel,
             )
         }
 

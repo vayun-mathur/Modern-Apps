@@ -40,6 +40,7 @@ internal data class LauncherContentState(
     val drivingRestricted: Boolean,
     val activeCall: ActiveCallInfo?,
     val messages: List<CarMirroredMessage>,
+    val speakingMessageId: String? = null,
     val quickReplyText: String,
 )
 
@@ -80,6 +81,9 @@ internal fun LauncherRouteBody(
                         onPlayPause = actions.onMediaTap,
                         onPrevious = actions.onPreviousTap,
                         onNext = actions.onNextTap,
+                        onSeekTo = actions.onMediaSeekTo,
+                        onCustomAction = actions.onMediaCustomAction,
+                        onPlayQueueIndex = actions.onMediaPlayQueueIndex,
                     ),
                 modifier = Modifier.fillMaxSize(),
             )
@@ -104,6 +108,7 @@ internal fun LauncherRouteBody(
             CarNotificationsScreen(
                 messages = state.messages,
                 canOpenMessaging = state.messagingApp != null,
+                speakingMessageId = state.speakingMessageId,
                 callbacks =
                     CarNotificationsCallbacks(
                         onClearAll = { CarLauncherState.clearMirroredMessages() },
@@ -119,6 +124,12 @@ internal fun LauncherRouteBody(
                         onDismiss = { CarLauncherState.dismissMirroredMessage(it) },
                         onReadAloud = actions.onReadAloud,
                         onMarkRead = { msg -> actions.onMarkRead(msg.threadId, msg.id) },
+                        onQuickReply = { msg, replyText ->
+                            if (msg.canReply) {
+                                actions.onQuickReply(msg.threadId, replyText)
+                                CarLauncherState.dismissMirroredMessage(msg.id)
+                            }
+                        },
                     ),
                 modifier = Modifier.fillMaxSize(),
             )
@@ -132,6 +143,7 @@ internal fun LauncherRouteBody(
                         onEnd = actions.onEndCall,
                         onMuteToggle = actions.onMuteToggle,
                         onHoldToggle = actions.onHoldToggle,
+                        onSendDtmf = actions.onSendDtmf,
                     ),
                 modifier = Modifier.fillMaxSize(),
             )
@@ -147,6 +159,7 @@ internal fun LauncherRouteBody(
                         drivingRestricted = state.drivingRestricted,
                         activeCall = state.activeCall,
                         messages = state.messages,
+                        speakingMessageId = state.speakingMessageId,
                     ),
                 callbacks =
                     CarDashboardCallbacks(

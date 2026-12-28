@@ -99,7 +99,7 @@ private fun CallRailPill(
     modifier: Modifier = Modifier,
 ) {
     val palette = CoolwalkDarkPalette
-    val caller = call.number?.takeIf { it.isNotBlank() } ?: stringResource(R.string.car_call_unknown)
+    val caller = call.displayTitle ?: stringResource(R.string.car_call_unknown)
     val endDescription = stringResource(R.string.car_call_end)
     Surface(
         modifier = modifier.height(RAIL_WIDGET_HEIGHT).widthIn(max = RAIL_WIDGET_MAX_WIDTH),

@@ -34,19 +34,21 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vayunmathur.auto.R
+import com.vayunmathur.auto.domain.CarUiFormatters
 import com.vayunmathur.auto.platform.CallDirection
 import com.vayunmathur.auto.platform.PhoneDirectorySnapshot
 import com.vayunmathur.auto.platform.RecentCallItem
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCall
+import com.vayunmathur.library.ui.IconCallMade
+import com.vayunmathur.library.ui.IconCallMissed
+import com.vayunmathur.library.ui.IconCallReceived
 import com.vayunmathur.library.ui.IconContacts
 import com.vayunmathur.library.ui.IconDialpad
 import com.vayunmathur.library.ui.IconHistory
-import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -62,9 +64,10 @@ enum class CarPhoneTab {
 }
 
 /**
- * Built-in Coolwalk Phone / Dialer screen (`Route.Phone`, matching `07_phone.png`):
+ * Built-in Coolwalk Phone / Dialer screen (`Route.Phone`):
  * Material top tab header with Phone badge and 4 icon-over-label tabs (**Favorites**,
- * **Recents**, **Contacts**, **Dialpad**), circular contact avatars, and car dialpad.
+ * **Recents**, **Contacts**, **Dialpad**), contact tile grid, directional recent
+ * call rows, A–Z quick-jump contacts, and T9 car dialpad.
  */
 @Composable
 fun CarPhoneScreen(
@@ -79,12 +82,18 @@ fun CarPhoneScreen(
     Surface(modifier = modifier.fillMaxSize(), shape = LocalCarCardShape.current, color = palette.cardSurface) {
         Column(Modifier.fillMaxSize()) {
             PhoneHeaderTabs(activeTab = activeTab, onSelectTab = { activeTab = it })
+            HorizontalDivider(thickness = 1.dp, color = palette.divider.copy(alpha = 0.6f))
             val bodyMod = Modifier.weight(1f).fillMaxWidth()
             when (activeTab) {
-                CarPhoneTab.FAVORITES -> PhoneFavoritesBody(directory, onPlaceCall, bodyMod)
+                CarPhoneTab.FAVORITES -> CarPhoneFavoritesPane(directory, onPlaceCall, bodyMod)
                 CarPhoneTab.RECENTS -> PhoneRecentsBody(directory, onPlaceCall, bodyMod)
                 CarPhoneTab.CONTACTS -> CarPhoneContactsPane(directory, onPlaceCall, bodyMod)
-                CarPhoneTab.DIALPAD -> CarPhoneDialpadPane(onPlaceCall, bodyMod)
+                CarPhoneTab.DIALPAD ->
+                    CarPhoneDialpadPane(
+                        onPlaceCall = onPlaceCall,
+                        modifier = bodyMod,
+                        contacts = directory.contacts,
+                    )
             }
         }
     }
@@ -98,13 +107,13 @@ private fun PhoneHeaderTabs(
     val palette = LocalCarPalette.current
     val indicatorColor = if (palette.dark) Color(0xFF3C484B) else Color(0xFFD3E3FD)
     Row(
-        modifier = Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 24.dp),
+        modifier = Modifier.fillMaxWidth().height(86.dp).padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(44.dp)) {
+        Surface(shape = CircleShape, color = palette.callAnswer, modifier = Modifier.size(44.dp)) {
             Box(contentAlignment = Alignment.Center) {
-                IconCall(modifier = Modifier.size(24.dp), tint = Color(0xFF202124))
+                IconCall(modifier = Modifier.size(24.dp), tint = palette.onCallAction)
             }
         }
         Row(
@@ -182,7 +191,7 @@ private fun PhoneTabItem(
         Text(
             text = label,
             fontSize = 17.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             color = palette.primaryText.copy(alpha = alpha),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -218,17 +227,22 @@ private fun RecentCallRow(
     onClick: () -> Unit,
     palette: CarPalette,
 ) {
-    val displayTitle = item.name?.takeIf { it.isNotBlank() } ?: item.number
+    val formattedNumber = CarUiFormatters.formatDialedNumber(item.number)
+    val displayTitle = item.name?.takeIf { it.isNotBlank() } ?: formattedNumber
     val directionText =
         when (item.direction) {
             CallDirection.INCOMING -> stringResource(R.string.car_phone_call_incoming)
             CallDirection.OUTGOING -> stringResource(R.string.car_phone_call_outgoing)
             CallDirection.MISSED -> stringResource(R.string.car_phone_call_missed)
         }
+    val directionColor =
+        when (item.direction) {
+            CallDirection.MISSED -> Color(0xFFEA4335)
+            CallDirection.INCOMING -> Color(0xFF34A853)
+            CallDirection.OUTGOING -> Color(0xFF4285F4)
+        }
     val timeText =
-        if (item.timestampMs >
-            0L
-        ) {
+        if (item.timestampMs > 0L) {
             DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(item.timestampMs))
         } else {
             null
@@ -238,35 +252,60 @@ private fun RecentCallRow(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 76.dp)
+                    .heightIn(min = 74.dp)
                     .clickable(role = Role.Button, onClick = onClick)
-                    .padding(horizontal = 24.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PhoneContactAvatar(label = displayTitle, size = 52.dp)
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            CarContactAvatar(
+                displayName = displayTitle,
+                size = 52.dp,
+                ringColor = if (item.direction == CallDirection.MISSED) directionColor else null,
+            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = displayTitle,
-                    fontSize = 23.sp,
-                    color = if (item.direction == CallDirection.MISSED) palette.callEnd else palette.primaryText,
+                    fontSize = 22.sp,
+                    fontWeight = if (item.direction == CallDirection.MISSED) FontWeight.SemiBold else FontWeight.Medium,
+                    color = if (item.direction == CallDirection.MISSED) directionColor else palette.primaryText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = directionText,
-                        fontSize = 18.sp,
-                        color = if (item.direction == CallDirection.MISSED) palette.callEnd else palette.secondaryText,
-                        maxLines = 1,
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = directionColor.copy(alpha = if (palette.dark) 0.22f else 0.14f),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            when (item.direction) {
+                                CallDirection.MISSED ->
+                                    IconCallMissed(modifier = Modifier.size(16.dp), tint = directionColor)
+                                CallDirection.INCOMING ->
+                                    IconCallReceived(modifier = Modifier.size(16.dp), tint = directionColor)
+                                CallDirection.OUTGOING ->
+                                    IconCallMade(modifier = Modifier.size(16.dp), tint = directionColor)
+                            }
+                            Text(
+                                text = directionText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = directionColor,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                     if (item.name != null) {
                         Text(
-                            text = item.number,
-                            fontSize = 18.sp,
+                            text = formattedNumber,
+                            fontSize = 16.sp,
                             color = palette.secondaryText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -274,32 +313,18 @@ private fun RecentCallRow(
                         )
                     }
                     if (timeText != null) {
-                        Text(text = timeText, fontSize = 17.sp, color = palette.secondaryText, maxLines = 1)
+                        Text(text = timeText, fontSize = 16.sp, color = palette.secondaryText, maxLines = 1)
                     }
                 }
             }
-            IconCall(modifier = Modifier.size(26.dp), tint = palette.primaryText)
+            Surface(shape = CircleShape, color = palette.cardSurfaceElevated, modifier = Modifier.size(48.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    IconCall(modifier = Modifier.size(22.dp), tint = palette.callAnswer)
+                }
+            }
         }
         if (showDivider) {
             HorizontalDivider(Modifier.padding(horizontal = 24.dp), thickness = 1.dp, color = palette.divider)
-        }
-    }
-}
-
-@Composable
-internal fun PhoneContactAvatar(
-    label: String,
-    size: Dp = 52.dp,
-) {
-    val bg = AVATAR_COLORS[(label.hashCode() and Int.MAX_VALUE) % AVATAR_COLORS.size]
-    Surface(shape = CircleShape, color = bg, modifier = Modifier.size(size)) {
-        Box(contentAlignment = Alignment.Center) {
-            val initial = label.firstOrNull { it.isLetter() }?.uppercaseChar()
-            if (initial != null) {
-                Text(text = initial.toString(), fontSize = if (size >= 76.dp) 34.sp else 22.sp, color = Color.White)
-            } else {
-                IconPerson(modifier = Modifier.size(size * 0.5f), tint = Color.White)
-            }
         }
     }
 }
@@ -315,12 +340,3 @@ internal fun PhoneCenteredMessage(
 }
 
 private const val PHONE_TAB_INACTIVE_ALPHA = 0.56f
-private val AVATAR_COLORS =
-    listOf(
-        Color(0xFF0277BD),
-        Color(0xFFD84315),
-        Color(0xFF454746),
-        Color(0xFF00695C),
-        Color(0xFF7B1FA2),
-        Color(0xFF2E7D32),
-    )
