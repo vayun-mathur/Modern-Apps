@@ -1,9 +1,10 @@
-//! Skinned avatar mesh: vertex format, stylized procedural character builder,
+//! Skinned avatar mesh: vertex format, stylized parametric character builder,
 //! and glTF loading.
 //!
 //! [`build_avatar_mesh`] builds a complete stylized 3D upper-body character
-//! (rounded head, sculpted ears, torso/outfit, arms/hands, 3D hairstyles,
-//! glasses, headwear, facial hair, and face decals) bound to the 13-joint
+//! (continuous parametric head, sculpted ears, lofted neck/torso/outfit,
+//! lofted arms/hands, curved 3D hairstyles, torus/swept-tube glasses, sculpted
+//! headwear, contoured facial hair, and face decals) bound to the 13-joint
 //! [`crate::avatar`] skeleton. [`load_gltf_mesh`] parses a rigged
 //! `base_upperbody.glb` when bundled.
 
@@ -30,23 +31,10 @@ pub struct YuuVertex {
     pub weights: [f32; 4],
 }
 
-/// A rounded box part swept into skinned vertices with 2-bone seam blending.
-struct Part {
-    center: [f32; 3],
-    size: [f32; 3],
-    joint: f32,
-    blend_joint: f32,
-    blend: f32,
-    slot: MaterialSlot,
-    subdiv: usize,
-}
-
-/// Default subdivisions per face edge for hero parts (head).
-const ROUND_SUBDIV: usize = 4;
-
-// Procedural builders, hairstyles, accessories, outfits, glTF loader, and
-// packed attachments live in part files so every `.rs` file stays well under
-// the 500-line `rustFileLength` cap.
+// Parametric surface helpers, procedural head/body/hair/accessories, glTF
+// loader, and packed attachments live in part files so every `.rs` file stays
+// well under the 500-line `rustFileLength` cap.
+include!("mesh_param.rs");
 include!("mesh_procedural.rs");
 include!("mesh_hair.rs");
 include!("mesh_accessories.rs");

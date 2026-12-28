@@ -1,11 +1,13 @@
-// Detailed face feature painting for the 256×256 procedural atlas.
+// Crisp anti-aliased glossy Nintendo-style expressive face feature painting
+// for the 256×256 procedural atlas (aspect-compensated for 21×32 cells mapped
+// onto wide horizontal face decal bands so eyes & smiles render crisp and round).
 //
 // Included by `atlas.rs` (same module scope) to keep each Rust file well under
 // the 500-line `rustFileLength` limit.
 
 fn paint_face_features(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4], blinking: bool) {
     let (cw, ch) = face_cell();
-    let dark = [0x22, 0x1A, 0x14, 0xFF];
+    let dark = [0x1C, 0x16, 0x12, 0xFF];
     let white = [0xFF, 0xFF, 0xFF, 0xFF];
     let eye_tint = rgb_to_rgba(traits.eye_rgb());
     let brow_tint = rgb_to_rgba(traits.brow_rgb());
@@ -15,7 +17,26 @@ fn paint_face_features(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4], blinkin
     paint_brows(px, traits.brow_style, traits.brow_rotation, cw, ch, brow_tint);
     paint_nose(px, traits.nose_style, cw, ch, skin, dark);
     paint_mouth(px, traits.mouth_style, cw, ch, mouth_tint, white, dark, skin);
-    paint_overlays(px, traits, cw, ch, dark);
+    paint_overlays(px, traits, cw, ch, [0x22, 0x1A, 0x14, 0xFF]);
+}
+
+/// Anti-aliased filled ellipse with soft edge feathering.
+fn fill_aa_ellipse(px: &mut [u8], cx: f32, cy: f32, rx: f32, ry: f32, color: [u8; 3]) {
+    let x0 = (cx - rx - 1.5).floor().max(0.0) as usize;
+    let x1 = (cx + rx + 1.5).ceil().min((ATLAS_SIZE - 1) as f32) as usize;
+    let y0 = (cy - ry - 1.5).floor().max(0.0) as usize;
+    let y1 = (cy + ry + 1.5).ceil().min((ATLAS_SIZE - 1) as f32) as usize;
+    for y in y0..=y1 {
+        for x in x0..=x1 {
+            let dx = (x as f32 - cx) / rx.max(0.5);
+            let dy = (y as f32 - cy) / ry.max(0.5);
+            let d = (dx * dx + dy * dy).sqrt();
+            let a = (1.16 - d) / 0.34;
+            if a > 0.0 {
+                blend_px(px, x, y, color, a.clamp(0.0, 1.0));
+            }
+        }
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -33,64 +54,112 @@ fn paint_eyes(
     let col = (eye_style.max(0) as usize) % FACE_COLS;
     let x0 = FACE_X + col * cw;
     let y0 = FACE_Y;
-    let cy = y0 + ch / 2;
-    let centers = [x0 + cw / 4 + 1, x0 + (3 * cw) / 4 - 1];
+    let cy = y0 as f32 + ch as f32 * 0.52;
+    let centers = [x0 as f32 + cw as f32 * 0.27, x0 as f32 + cw as f32 * 0.73];
+    let dark_rgb = [dark[0], dark[1], dark[2]];
 
     if blinking {
         for cx in centers {
             for dx in -3i32..=3 {
-                let curve = if dx.abs() >= 2 { 1 } else { 0 };
-                let x = (cx as i32 + dx).max(x0 as i32) as usize;
-                fill_rect(px, x, cy + curve as usize, 1, 2, dark);
+                let u = dx as f32 / 3.0;
+                let y = cy + u * u * 3.5;
+                let x = (cx + dx as f32).round().max(x0 as f32) as usize;
+                for dy in 0..3 {
+                    blend_px(px, x, y.floor() as usize + dy, dark_rgb, 0.92);
+                }
             }
         }
         return;
     }
 
+    // Note: 21×32 cell maps onto ~2.6:1 wide eye quad, so ry ≈ 3.4 * rx produces
+    // crisp, charming round/oval Nintendo-style expressive eyes on screen!
     let archetype = col % 6;
     for (idx, cx) in centers.into_iter().enumerate() {
         let is_wink = col == 8 && idx == 1;
         if archetype == 2 || is_wink {
-            // Happy smiling arc (`^ ^`).
             for dx in -3i32..=3 {
-                let dy = (dx.abs() * dx.abs()) / 3;
-                let x = (cx as i32 + dx).max(x0 as i32) as usize;
-                let y = (cy as i32 - 2 + dy).max(y0 as i32) as usize;
-                fill_rect(px, x, y, 1, 2, dark);
+                let u = dx as f32 / 3.0;
+                let y = cy - 4.5 + u * u * 7.5;
+                let x = (cx + dx as f32).round().max(x0 as f32) as usize;
+                for dy in 0..3 {
+                    blend_px(px, x, y.round() as usize + dy, dark_rgb, 0.95);
+                }
             }
             continue;
         }
-        let (rx, ry) = match archetype {
-            0 => (4, 5), // Round
-            1 => (4, 4), // Oval
-            3 => (4, 3), // Cool half-lidded
-            4 => (4, 6), // Wide expressive
-            5 => (4, 5), // Starry
-            _ => (4, 4),
+        let (rx, ry): (f32, f32) = match archetype {
+            0 => (3.0, 9.6),  // Expressive round
+            1 => (3.1, 8.2),  // Sleek oval
+            3 => (3.2, 6.8),  // Cool half-lidded
+            4 => (3.2, 11.2), // Wide bright
+            5 => (3.1, 10.4), // Starry bright
+            _ => (3.0, 9.2),
         };
-        fill_ellipse(px, cx, cy, rx, ry, white);
-        // Sculpted upper lash line.
-        fill_rect(px, cx.saturating_sub(rx), cy.saturating_sub(ry), rx * 2 + 1, 2, dark);
-        // Colored iris + dark pupil.
-        let irx = (rx - 1).max(2);
-        let iry = (ry - 1).max(2);
-        fill_ellipse(px, cx, cy + 1, irx, iry, iris);
-        fill_ellipse(px, cx, cy + 1, (irx / 2).max(1), (iry / 2).max(1), dark);
-        // Crisp specular catchlight.
-        fill_rect(px, cx.saturating_sub(1), cy.saturating_sub(1), 2, 2, white);
-        if archetype == 4 || archetype == 5 {
-            // Extra sparkle highlight for Wide & Starry eyes.
-            fill_rect(px, cx + 1, cy + 2, 1, 1, white);
+        // Smooth white sclera.
+        fill_aa_ellipse(px, cx, cy, rx, ry, [0xFD, 0xFD, 0xFF]);
+
+        let y_top = (cy - ry - 1.0).floor().max(y0 as f32) as usize;
+        let y_bot = (cy + ry + 1.0).ceil().min((y0 + ch - 1) as f32) as usize;
+        let x_l = (cx - rx - 1.0).floor().max(x0 as f32) as usize;
+        let x_r = (cx + rx + 1.0).ceil().min((x0 + cw - 1) as f32) as usize;
+
+        // Glossy vertical iris gradient: deep dark top shadow -> saturated iris -> luminous lower crescent!
+        let irx = (rx * 0.72).max(1.8);
+        let iry = (ry * 0.78).max(5.0);
+        let icy = cy + 0.6;
+        for y in y_top..=y_bot {
+            for x in x_l..=x_r {
+                let dx = (x as f32 - cx) / irx;
+                let dy = (y as f32 - icy) / iry;
+                let d = (dx * dx + dy * dy).sqrt();
+                if d < 1.15 {
+                    let cov = ((1.15 - d) / 0.30).clamp(0.0, 1.0);
+                    let v_grad = ((dy + 1.0) * 0.5).clamp(0.0, 1.0);
+                    let shade = 0.56 + 0.62 * v_grad + 0.32 * v_grad * v_grad;
+                    let limbal = if d > 0.78 { 0.62 } else { 1.0 };
+                    let c = scale_rgba(iris, shade * limbal);
+                    blend_px(px, x, y, [c[0], c[1], c[2]], cov);
+                }
+            }
         }
-        if archetype == 5 {
-            // Starry cross gleam.
-            fill_rect(px, cx.saturating_sub(2), cy, 5, 1, white);
-            fill_rect(px, cx, cy.saturating_sub(2), 1, 5, white);
+        // Crisp dark pupil.
+        fill_aa_ellipse(px, cx, icy - 0.3, (irx * 0.52).max(1.1), (iry * 0.48).max(2.6), dark_rgb);
+
+        // Bold sculpted upper lash line arching smoothly over the eye.
+        for dx in -3i32..=3 {
+            let u = dx as f32 / (rx + 0.4);
+            if u.abs() <= 1.05 {
+                let arch = (1.0 - (u * 0.90).powi(2)).max(0.0).sqrt();
+                let ly = cy - ry * arch;
+                let lx = (cx + dx as f32).round().max(x0 as f32) as usize;
+                for dy in 0..3 {
+                    let yy = (ly.floor() as usize + dy).min(y0 + ch - 1);
+                    blend_px(px, lx, yy, dark_rgb, if dy < 2 { 0.96 } else { 0.65 });
+                }
+            }
         }
+
         if archetype == 3 {
-            // Cool relaxed upper eyelid cover.
-            fill_rect(px, cx.saturating_sub(rx), cy.saturating_sub(ry), rx * 2 + 1, 3, skin);
-            fill_rect(px, cx.saturating_sub(rx), cy.saturating_sub(ry) + 2, rx * 2 + 1, 2, dark);
+            let lid_y = (cy - ry * 0.25).round() as usize;
+            let lid_top = (cy - ry - 1.5).max(y0 as f32) as usize;
+            fill_rect(px, x_l, lid_top, (x_r - x_l + 1).max(1), lid_y.saturating_sub(lid_top), skin);
+            fill_rect(px, x_l, lid_y, (x_r - x_l + 1).max(1), 3, dark);
+        }
+
+        // Crisp glossy Nintendo-style dual specular catchlights (tall-proportioned for aspect).
+        let hx = (cx - 0.8).round().max(x0 as f32) as usize;
+        let hy = (cy - ry * 0.42).round().max(y0 as f32) as usize;
+        fill_rect(px, hx, hy, 2, 4, white);
+        let sx = (cx + 1.1).round().min((x0 + cw - 1) as f32) as usize;
+        let sy = (cy + ry * 0.30).round().min((y0 + ch - 2) as f32) as usize;
+        fill_rect(px, sx, sy, 1, 2, white);
+
+        if archetype == 5 {
+            let cxi = cx.round() as usize;
+            let cyi = cy.round() as usize;
+            fill_rect(px, cxi.saturating_sub(1), cyi, 3, 2, white);
+            fill_rect(px, cxi, cyi.saturating_sub(3), 1, 7, white);
         }
     }
 }
@@ -107,33 +176,42 @@ fn paint_brows(
     let x0 = FACE_X + col * cw;
     let y0 = FACE_Y + ch;
     let thick = match col % 5 {
-        1 => 4, // Thick
-        2 => 2, // Arched
-        3 => 2, // Flat
-        4 => 3, // Angled
-        _ => 3, // Natural
+        1 => 7.0f32, // Bold thick
+        2 => 4.2,    // Arched slender
+        3 => 4.5,    // Calm flat
+        4 => 5.5,    // Angled determined
+        _ => 5.2,    // Natural sculpted
     };
-    let user_tilt = ((brow_rotation.clamp(0.0, 1.0) - 0.5) * 4.0).round() as i32;
+    let user_tilt = (brow_rotation.clamp(0.0, 1.0) - 0.5) * 6.0;
     let style_tilt = match col % 5 {
-        2 => -1,
-        4 => 2,
-        _ => 0,
+        2 => -2.5,
+        4 => 4.0,
+        _ => 0.0,
     };
     let half_w = ((cw - 4) / 2).max(4);
+    let rgb = [brow_tint[0], brow_tint[1], brow_tint[2]];
     for side in 0..2 {
         let bx = x0 + 2 + side * half_w;
         for step in 0..half_w {
             let norm = step as f32 / (half_w.saturating_sub(1).max(1)) as f32;
+            let taper = 0.65 + 0.35 * (norm * std::f32::consts::PI).sin();
             let arch = if col % 5 == 2 || col % 5 == 0 {
-                -(((norm - 0.5) * 2.0).powi(2) * -2.0 + 2.0).round() as i32
+                -5.0 * (1.0 - ((norm - 0.5) * 2.0).powi(2))
             } else {
-                0
+                0.0
             };
             let dir = if side == 0 { 1.0 - norm } else { norm };
-            let slope = ((style_tilt + user_tilt) as f32 * (dir - 0.5)).round() as i32;
-            let yy = (y0 + ch / 2) as i32 + arch + slope;
-            if yy >= FACE_Y as i32 && (yy as usize + thick) < FACE_Y + FACE_H {
-                fill_rect(px, bx + step, yy as usize, 1, thick, brow_tint);
+            let slope = (style_tilt + user_tilt) * (dir - 0.5);
+            let yc = (y0 + ch / 2 + 2) as f32 + arch + slope;
+            let h = thick * taper;
+            let iy0 = (yc - h * 0.6).floor().max(FACE_Y as f32) as usize;
+            let iy1 = (yc + h * 0.6).ceil().min((FACE_Y + FACE_H - 1) as f32) as usize;
+            for yy in iy0..=iy1 {
+                let d = (yy as f32 - yc).abs() / (h * 0.55).max(0.5);
+                let a = ((1.2 - d) / 0.45).clamp(0.0, 1.0);
+                if a > 0.0 {
+                    blend_px(px, bx + step, yy, rgb, a);
+                }
             }
         }
     }
@@ -143,36 +221,39 @@ fn paint_nose(px: &mut [u8], nose_style: i32, cw: usize, ch: usize, skin: [u8; 4
     let col = (nose_style.max(0) as usize) % FACE_COLS;
     let x0 = FACE_X + col * cw;
     let y0 = FACE_Y + 2 * ch;
-    let shade = scale_rgba(skin, 0.82);
-    let highlight = scale_rgba(skin, 1.08);
-    let cx = x0 + cw / 2;
+    let shade = tint_rgba(skin, 0.78, 0.72, 0.70);
+    let hi = tint_rgba(skin, 1.10, 1.08, 1.06);
+    let cx = x0 as f32 + cw as f32 * 0.5;
+    let cy = y0 as f32 + ch as f32 * 0.54;
+    let sh = [shade[0], shade[1], shade[2]];
+    let hi_rgb = [hi[0], hi[1], hi[2]];
+
     match col % 5 {
         0 => {
-            // Cute button nose.
-            fill_ellipse(px, cx, y0 + ch / 2 + 2, 3, 2, shade);
-            fill_rect(px, cx.saturating_sub(1), y0 + ch / 2, 2, 1, highlight);
+            fill_aa_ellipse(px, cx, cy + 3.0, 3.4, 3.2, sh);
+            fill_aa_ellipse(px, cx - 0.5, cy - 0.5, 2.2, 2.0, hi_rgb);
         }
         1 => {
-            // Classic slender nose bridge.
-            fill_rect(px, cx.saturating_sub(1), y0 + 5, 3, ch - 12, shade);
-            fill_rect(px, cx, y0 + 6, 1, ch - 14, highlight);
-            fill_rect(px, cx.saturating_sub(3), y0 + ch - 7, 7, 2, dark);
+            for yy in (y0 + 5)..(y0 + ch - 7) {
+                blend_px(px, cx.round() as usize, yy, hi_rgb, 0.65);
+                blend_px(px, cx.round() as usize + 1, yy, sh, 0.65);
+            }
+            fill_aa_ellipse(px, cx, (y0 + ch - 7) as f32, 3.8, 2.4, sh);
         }
         2 => {
-            // Warm rounded nose.
-            fill_ellipse(px, cx, y0 + ch / 2 + 2, 4, 3, shade);
-            fill_ellipse(px, cx, y0 + ch / 2 + 1, 2, 1, highlight);
+            fill_aa_ellipse(px, cx, cy + 2.5, 4.4, 4.2, sh);
+            fill_aa_ellipse(px, cx - 0.4, cy, 2.5, 2.2, hi_rgb);
         }
         3 => {
-            // Pointed nose.
-            fill_rect(px, cx.saturating_sub(1), y0 + 6, 2, ch - 13, shade);
-            fill_rect(px, cx.saturating_sub(2), y0 + ch - 8, 5, 2, shade);
-            fill_rect(px, cx.saturating_sub(1), y0 + ch - 6, 3, 2, dark);
+            for yy in (y0 + 6)..(y0 + ch - 8) {
+                blend_px(px, cx.round() as usize, yy, sh, 0.72);
+            }
+            fill_aa_ellipse(px, cx, (y0 + ch - 7) as f32, 3.0, 2.4, sh);
+            blend_px(px, cx.round() as usize, y0 + ch - 6, [dark[0], dark[1], dark[2]], 0.35);
         }
         _ => {
-            // Wide friendly nose.
-            fill_rect(px, cx.saturating_sub(2), y0 + 7, 5, ch - 14, shade);
-            fill_rect(px, cx.saturating_sub(4), y0 + ch - 7, 9, 2, dark);
+            fill_aa_ellipse(px, cx, cy + 3.0, 4.8, 3.6, sh);
+            fill_aa_ellipse(px, cx, cy, 2.8, 2.2, hi_rgb);
         }
     }
 }
@@ -191,45 +272,65 @@ fn paint_mouth(
     let col = (mouth_style.max(0) as usize) % FACE_COLS;
     let x0 = FACE_X + col * cw;
     let y0 = FACE_Y + 3 * ch;
-    let cx = x0 + cw / 2;
-    let cy = y0 + ch / 2;
+    let cx = x0 as f32 + cw as f32 * 0.5;
+    let cy = y0 as f32 + ch as f32 * 0.50;
     let mw = (cw - 6).max(8);
-    let left = cx.saturating_sub(mw / 2);
+    let left = (cx - mw as f32 * 0.5).round().max(x0 as f32) as usize;
+    let lip = [mouth_tint[0], mouth_tint[1], mouth_tint[2]];
+    let lip_hi = scale_rgba(mouth_tint, 1.18);
 
     match col % 5 {
         0 => {
-            // Smile: warm upward curved smile.
+            // Warm cheerful upward curved smile (deep curve for 21×32 cell aspect).
             for step in 0..mw {
                 let norm = (step as f32 / (mw - 1) as f32) * 2.0 - 1.0;
-                let curve = ((1.0 - norm * norm) * 3.0).round() as usize;
-                fill_rect(px, left + step, cy.saturating_sub(1) + curve, 1, 3, mouth_tint);
+                let yc = cy - 3.5 + (1.0 - norm * norm) * 8.5;
+                let thick = 2.6 - 0.8 * norm * norm;
+                let iy0 = (yc - thick).floor().max(y0 as f32) as usize;
+                let iy1 = (yc + thick).ceil().min((y0 + ch - 1) as f32) as usize;
+                for yy in iy0..=iy1 {
+                    let a = ((thick + 0.5 - (yy as f32 - yc).abs()) / 1.0).clamp(0.0, 1.0);
+                    blend_px(px, left + step, yy, lip, a);
+                }
             }
         }
         1 => {
-            // Grin: wide smile with bright white teeth band.
-            fill_ellipse(px, cx, cy + 1, mw / 2, 5, mouth_tint);
-            fill_rect(px, left + 2, cy.saturating_sub(2), mw - 4, 3, white);
-            fill_rect(px, left + 1, cy.saturating_sub(3), mw - 2, 1, dark);
+            // Big bright grin with crisp white teeth & happy curved lower lip!
+            fill_aa_ellipse(px, cx, cy + 1.0, mw as f32 * 0.46, 9.2, lip);
+            fill_rect(px, left + 1, (cy - 9.0).max(y0 as f32) as usize, mw - 2, 7, skin);
+            fill_rect(px, left + 2, (cy - 2.0) as usize, mw - 4, 5, white);
+            fill_rect(px, left + 1, (cy - 3.0) as usize, mw - 2, 2, dark);
+            blend_px(px, cx.round() as usize, (cy + 7.0) as usize, [lip_hi[0], lip_hi[1], lip_hi[2]], 0.7);
         }
         2 => {
-            // Neutral: calm straight mouth.
-            fill_rect(px, left + 2, cy, mw - 4, 3, mouth_tint);
+            // Calm friendly neutral mouth.
+            for step in 2..(mw - 2) {
+                for dy in 0..4 {
+                    let c = if dy < 2 { lip } else { [lip_hi[0], lip_hi[1], lip_hi[2]] };
+                    blend_px(px, left + step, cy.round() as usize + dy, c, 0.88);
+                }
+            }
         }
         3 => {
-            // Open Laugh: big joyful D-shaped laugh with teeth + warm tongue.
-            let tongue = [0xE6, 0x6B, 0x6B, 0xFF];
-            fill_ellipse(px, cx, cy + 2, mw / 2, 7, dark);
-            fill_rect(px, left, cy.saturating_sub(6), mw, 5, skin);
-            fill_rect(px, left + 1, cy.saturating_sub(1), mw - 2, 3, white);
-            fill_ellipse(px, cx, cy + 5, (mw / 3).max(2), 3, tongue);
-            fill_rect(px, left, cy.saturating_sub(2), mw, 1, mouth_tint);
+            // Open Laugh: big joyful D-shaped laugh with teeth + warm tongue!
+            let tongue = [0xEE, 0x6E, 0x72];
+            fill_aa_ellipse(px, cx, cy + 1.5, mw as f32 * 0.47, 11.2, [dark[0], dark[1], dark[2]]);
+            fill_rect(px, left, (cy - 11.0).max(y0 as f32) as usize, mw, 9, skin);
+            fill_rect(px, left + 1, (cy - 2.0) as usize, mw - 2, 5, white);
+            fill_aa_ellipse(px, cx, cy + 7.5, (mw as f32 * 0.34).max(2.0), 4.5, tongue);
+            fill_rect(px, left, (cy - 3.0) as usize, mw, 2, mouth_tint);
         }
         _ => {
-            // Smirk: confident asymmetric side grin.
+            // Confident curved asymmetric smirk.
             for step in 0..mw {
                 let norm = step as f32 / (mw - 1) as f32;
-                let lift = (norm * norm * 4.0).round() as usize;
-                fill_rect(px, left + step, (cy + 2).saturating_sub(lift), 1, 3, mouth_tint);
+                let yc = cy + 4.0 - norm * norm * 9.5;
+                let iy0 = (yc - 2.4).floor().max(y0 as f32) as usize;
+                let iy1 = (yc + 2.4).ceil().min((y0 + ch - 1) as f32) as usize;
+                for yy in iy0..=iy1 {
+                    let a = ((2.6 - (yy as f32 - yc).abs()) / 1.0).clamp(0.0, 1.0);
+                    blend_px(px, left + step, yy, lip, a);
+                }
             }
         }
     }
@@ -248,23 +349,20 @@ fn paint_overlays(px: &mut [u8], traits: &YuuTraits, cw: usize, ch: usize, dark:
     }
     if traits.blush_style > 0 {
         let col = 8 + (traits.blush_style.max(0) as usize % 4);
-        let pink = [0xF0, 0x80, 0x78];
-        let cx_l = FACE_X + col * cw + 5;
-        let cx_r = FACE_X + col * cw + cw - 5;
+        let pink = [0xF2, 0x7A, 0x78];
+        let cx = FACE_X + col * cw + cw / 2;
         let cy = FACE_Y + ch + ch / 2;
-        for cx in [cx_l, cx_r] {
-            for dy in -3i32..=3 {
-                for dx in -4i32..=4 {
-                    let dist = ((dx as f32 / 4.0).powi(2) + (dy as f32 / 3.0).powi(2)).sqrt();
-                    if dist < 1.0 {
-                        blend_px(
-                            px,
-                            (cx as i32 + dx).max(0) as usize,
-                            (cy as i32 + dy).max(0) as usize,
-                            pink,
-                            (1.0 - dist) * 0.65,
-                        );
-                    }
+        for dy in -8i32..=8 {
+            for dx in -6i32..=6 {
+                let dist = ((dx as f32 / 6.0).powi(2) + (dy as f32 / 8.0).powi(2)).sqrt();
+                if dist < 1.0 {
+                    blend_px(
+                        px,
+                        (cx as i32 + dx).max(0) as usize,
+                        (cy as i32 + dy).max(0) as usize,
+                        pink,
+                        (1.0 - dist).powi(2) * 0.42,
+                    );
                 }
             }
         }

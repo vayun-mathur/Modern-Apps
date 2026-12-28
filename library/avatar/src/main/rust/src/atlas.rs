@@ -1,14 +1,17 @@
-//! Procedural avatar texture atlas: material swatches + expressive face features.
+//! Procedural avatar texture atlas: tactile material swatches + expressive face features.
 //!
 //! Generates a 256×256 RGBA8 atlas at runtime from [`YuuTraits`] — no external
 //! texture files needed.
 //! Layout:
-//! - `[0..64, 0..64]` (`u 0..0.25, v 0..0.25`): skin tone (`px[0..4]` = skin).
-//! - `[128..256, 0..128]` (`u 0.5..1.0, v 0..0.5`): shirt / outfit primary.
-//! - Spare top-half 32×32 material swatches: hair, beard, glasses frame/lens,
-//!   hat primary/accent, outfit accent, and shaded skin.
+//! - `[0..64, 0..64]` (`u 0..0.25, v 0..0.25`): skin tone with soft natural
+//!   gradient & subtle cheek warmth (`px[0..4]` = exact base skin).
+//! - `[128..256, 0..128]` (`u 0.5..1.0, v 0..0.5`): shirt / outfit primary with
+//!   subtle woven twill/knit fabric micro-grain.
+//! - Spare top-half 32×32 tactile material swatches: combed-strand hair, bristle
+//!   beard, glossy glasses frame/lens, knit/twill hat primary/accent, satin outfit
+//!   accent, and warm shaded skin.
 //! - Bottom half `[0..256, 128..256]` (`v 0.5..1.0`): 12×4 face feature grid
-//!   (row 0 eyes, row 1 brows + cols 8..11 overlays, row 2 nose, row 3 mouth).
+//!   (row 0 glossy eyes, row 1 brows + cols 8..11 overlays, row 2 nose, row 3 mouth).
 
 use crate::traits::YuuTraits;
 
@@ -110,6 +113,22 @@ fn scale_rgba(c: [u8; 4], factor: f32) -> [u8; 4] {
     ]
 }
 
+fn tint_rgba(c: [u8; 4], mr: f32, mg: f32, mb: f32) -> [u8; 4] {
+    [
+        ((c[0] as f32 * mr).clamp(0.0, 255.0)) as u8,
+        ((c[1] as f32 * mg).clamp(0.0, 255.0)) as u8,
+        ((c[2] as f32 * mb).clamp(0.0, 255.0)) as u8,
+        0xFF,
+    ]
+}
+
+fn set_px(px: &mut [u8], x: usize, y: usize, color: [u8; 4]) {
+    if x < ATLAS_SIZE && y < ATLAS_SIZE {
+        let o = (y * ATLAS_SIZE + x) * 4;
+        px[o..o + 4].copy_from_slice(&color);
+    }
+}
+
 /// Fill a clipped rectangle in the atlas buffer.
 fn fill_rect(px: &mut [u8], x: usize, y: usize, w: usize, h: usize, color: [u8; 4]) {
     for j in y..(y + h).min(ATLAS_SIZE) {
@@ -176,29 +195,145 @@ fn paint_material_swatches(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4]) {
     let beard = scale_rgba(rgb_to_rgba(traits.brow_rgb()), 0.92);
     let frame = rgb_to_rgba(traits.glasses_rgb());
     let lens =
-        if traits.glasses_style == 3 { [0x1A, 0x20, 0x2A, 0xFF] } else { [0xC8, 0xE2, 0xF5, 0xFF] };
+        if traits.glasses_style == 3 { [0x1C, 0x24, 0x32, 0xFF] } else { [0xCA, 0xE5, 0xF8, 0xFF] };
     let hat = rgb_to_rgba(traits.hat_rgb());
-    let hat_accent = if traits.hat_style == 3 { [0xF6, 0xC6, 0x3D, 0xFF] } else { accent };
-    let skin_shade = [
-        ((skin[0] as f32 * 0.88).clamp(0.0, 255.0)) as u8,
-        ((skin[1] as f32 * 0.80).clamp(0.0, 255.0)) as u8,
-        ((skin[2] as f32 * 0.78).clamp(0.0, 255.0)) as u8,
-        0xFF,
-    ];
+    let hat_accent = if traits.hat_style == 3 { [0xF8, 0xCA, 0x42, 0xFF] } else { accent };
+    let skin_shade = tint_rgba(skin, 0.87, 0.78, 0.76);
 
-    // Shirt block [128..256, 0..128] with gentle fabric vertical gradient.
-    for row in 0..128 {
-        let t = 0.94 + 0.08 * (1.0 - row as f32 / 128.0);
-        fill_rect(px, 128, row, 128, 1, scale_rgba(shirt, t));
+    // 1. Skin swatch [0..64, 0..64]: keep (0, 0) exact base skin and keep the
+    // front face-mask band (u near 0/1, v in 0.25..0.75) matched closely to base
+    // skin so face decals blend invisibly, while adding gentle cheek warmth &
+    // subtle crown-to-jaw tone modulation around the sides/cheeks/under-chin.
+    for y in 0..64 {
+        let v = y as f32 / 63.0; // 0 = crown, 1 = chin
+        for x in 0..64 {
+            if x == 0 && y == 0 {
+                continue;
+            }
+            let u = x as f32 / 63.0;
+            let th = u * std::f32::consts::TAU;
+            // Keep the entire front face mask matched byte-for-byte to base skin so decals are seamless.
+            let c_u = ((th.cos() - 0.35) / 0.40).clamp(0.0, 1.0);
+            let c_v = (1.0 - ((v - 0.50).abs() / 0.40).clamp(0.0, 1.0)).powf(0.5);
+            let side_mask = 1.0 - (c_u * c_v).clamp(0.0, 1.0);
+            let vert = 1.0 + (0.025 - 0.055 * v) * side_mask;
+            let cheek_u = th.sin().abs().powf(2.0) * th.cos().max(0.0);
+            let cheek_v = (1.0 - ((v - 0.56) / 0.22).powi(2)).clamp(0.0, 1.0);
+            let cheek = cheek_u * cheek_v * side_mask;
+            let c =
+                tint_rgba(skin, vert + cheek * 0.050, vert - cheek * 0.015, vert - cheek * 0.022);
+            set_px(px, x, y, c);
+        }
     }
-    fill_rect(px, 64, 0, 32, 32, hair);
-    fill_rect(px, 96, 0, 32, 32, beard);
-    fill_rect(px, 64, 32, 32, 32, frame);
-    fill_rect(px, 96, 32, 32, 32, lens);
-    fill_rect(px, 0, 64, 32, 32, hat);
-    fill_rect(px, 32, 64, 32, 32, hat_accent);
-    fill_rect(px, 64, 64, 32, 32, accent);
-    fill_rect(px, 96, 64, 32, 32, skin_shade);
+
+    // 2. Shirt block [128..256, 0..128]: tactile woven fabric twill / knit micro-grain
+    // + soft vertical chest-to-waist tonal gradient.
+    let style = traits.outfit_style.rem_euclid(4);
+    for row in 0..128 {
+        let v = row as f32 / 127.0;
+        let grad = 1.03 - 0.08 * v;
+        for col in 0..128 {
+            let weave = match style {
+                1 => {
+                    // Cozy French-terry fleece / rib knit micro-texture.
+                    let rib = if col % 3 == 0 { 0.022 } else { -0.010 };
+                    let knit = if (col + row * 2) % 4 == 0 { 0.014 } else { -0.008 };
+                    rib + knit
+                }
+                2 => {
+                    // Crisp diagonal jacket twill weave.
+                    if (col + row) % 4 == 0 {
+                        0.028
+                    } else if (col + row) % 4 == 2 {
+                        -0.018
+                    } else {
+                        0.0
+                    }
+                }
+                3 => {
+                    // Breathable athletic jersey mesh dot pattern.
+                    if col % 3 == 0 && row % 3 == 0 {
+                        -0.032
+                    } else {
+                        0.010
+                    }
+                }
+                _ => {
+                    // Fine combed cotton knit for Tee.
+                    let cross = if (col % 2 == 0) ^ (row % 2 == 0) { 0.015 } else { -0.015 };
+                    cross + if row % 4 == 0 { 0.008 } else { 0.0 }
+                }
+            };
+            set_px(px, 128 + col, row, scale_rgba(shirt, grad + weave));
+        }
+    }
+
+    // 3. Hair swatch [64..96, 0..32]: combed hair-strand grain lines + glossy sheen band
+    // (exact `hair` preserved at local (16, 16) -> global (80, 16)).
+    for ly in 0..32 {
+        let v = ly as f32 / 31.0;
+        let sheen = 0.09 * (-((v - 0.34) / 0.16).powi(2)).exp();
+        let root_shade = -0.04 * (1.0 - v).powi(2);
+        for lx in 0..32 {
+            if lx == 16 && ly == 16 {
+                set_px(px, 64 + lx, ly, hair);
+                continue;
+            }
+            let strand = 0.048 * ((lx as f32 - 16.0) * 1.45).sin()
+                + 0.024 * ((lx as f32 - 16.0) * 2.9 + ly as f32 * 0.12).cos();
+            let k = 1.0 + strand + sheen + root_shade;
+            set_px(px, 64 + lx, ly, scale_rgba(hair, k));
+        }
+    }
+
+    // 4. Beard swatch [96..128, 0..32]: fine directional bristle grain.
+    for ly in 0..32 {
+        for lx in 0..32 {
+            let bristle = 0.045 * ((lx as f32) * 1.85 + (ly as f32) * 0.25).sin();
+            set_px(px, 96 + lx, ly, scale_rgba(beard, 1.0 + bristle));
+        }
+    }
+
+    // 5. Glasses frame [64..96, 32..64]: sleek polished acetate sheen.
+    for ly in 0..32 {
+        let sheen = 1.0 + 0.12 * (-((ly as f32 / 31.0 - 0.28) / 0.18).powi(2)).exp();
+        fill_rect(px, 64, 32 + ly, 32, 1, scale_rgba(frame, sheen));
+    }
+
+    // 6. Glasses lens [96..128, 32..64]: glossy glass diagonal reflection band.
+    for ly in 0..32 {
+        for lx in 0..32 {
+            let diag = (lx as f32 + ly as f32) / 62.0;
+            let glint = 0.24 * (-((diag - 0.36) / 0.09).powi(2)).exp()
+                + 0.10 * (-((diag - 0.56) / 0.05).powi(2)).exp();
+            set_px(px, 96 + lx, 32 + ly, scale_rgba(lens, 1.0 + glint));
+        }
+    }
+
+    // 7. Hat swatch [0..32, 64..96]: tactile knit rib / cap twill weave
+    // (exact `hat` preserved at local (16, 16) -> global (16, 80)).
+    for ly in 0..32 {
+        for lx in 0..32 {
+            if lx == 16 && ly == 16 {
+                set_px(px, lx, 64 + ly, hat);
+                continue;
+            }
+            let grain = 0.032 * ((lx as f32 - 16.0) * 1.57).sin()
+                + if (lx + ly) % 3 == 0 { 0.014 } else { -0.008 };
+            set_px(px, lx, 64 + ly, scale_rgba(hat, 1.0 + grain));
+        }
+    }
+
+    // 8. Hat accent [32..64, 64..96], outfit accent [64..96, 64..96], skin shade [96..128, 64..96].
+    for ly in 0..32 {
+        let satin = 1.03 - 0.06 * (ly as f32 / 31.0);
+        for lx in 0..32 {
+            let weave = if (lx + ly) % 2 == 0 { 0.012 } else { -0.012 };
+            set_px(px, 32 + lx, 64 + ly, scale_rgba(hat_accent, satin + weave));
+            set_px(px, 64 + lx, 64 + ly, scale_rgba(accent, satin + weave));
+            set_px(px, 96 + lx, 64 + ly, scale_rgba(skin_shade, satin));
+        }
+    }
 }
 
 include!("atlas_features.rs");

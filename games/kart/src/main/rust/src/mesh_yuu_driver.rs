@@ -1,10 +1,21 @@
-//! Procedural 3D Yuu cockpit driver mesh builder for `kart_engine`.
+//! Parametric 3D Yuu cockpit driver mesh builder for `kart_engine`.
+//!
+//! Matches `:library:avatar`'s continuous `(theta, phi)` organic head, sculpted
+//! ears, smooth lofted torso/collar/arms/hands, and curved hairstyles/glasses/
+//! headwear/facial hair — zero cuboid/box primitives.
 
 use crate::mesh::{darken, KartVertex};
-use crate::mesh_driver_prims::{emit_box, emit_front_quad, emit_vinyl_head, ghost_tint};
+use crate::mesh_driver_prims::ghost_tint;
+use crate::mesh_yuu_accessories::{emit_yuu_beard, emit_yuu_glasses, emit_yuu_hat};
+use crate::mesh_yuu_param::{
+    emit_yuu_ellipsoid, emit_yuu_grid, emit_yuu_loft, emit_yuu_tube, yuu_head_point, MAT_FABRIC,
+    MAT_GLOSS, MAT_SKIN,
+};
+use crate::mesh_yuu_styles::emit_yuu_hair;
 pub use crate::yuu_traits::YuuDriverTraits;
+use glam::Vec3;
 
-/// Build the sculpted 3D Yuu avatar seated inside the kart cockpit.
+/// Build the continuous parametric 3D Yuu avatar seated inside the kart cockpit.
 pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
@@ -17,392 +28,278 @@ pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     let hair = ghost_tint(traits.hair_rgb(), is_ghost);
     let shirt = ghost_tint(traits.shirt_rgb(), is_ghost);
     let accent = ghost_tint(traits.accent_rgb(), is_ghost);
-    let width_scale = 0.88 + traits.body_weight.clamp(0.0, 1.0) * 0.24;
-    let height_scale = 0.92 + traits.body_height.clamp(0.0, 1.0) * 0.16;
+    let w_sc = 0.88 + traits.body_weight.clamp(0.0, 1.0) * 0.24;
+    let h_sc = 0.92 + traits.body_height.clamp(0.0, 1.0) * 0.16;
 
-    // Torso + outfit detail + steering arms.
-    let torso_w = 0.72 * width_scale;
-    let torso_h = 0.50 * height_scale;
-    emit_box(out, put, [lean * 0.5, 0.78, -0.16], [torso_w, torso_h, 0.56], shirt);
-    emit_outfit_detail(out, put, traits.outfit_style, lean * 0.5, torso_w, torso_h, accent);
-    // Left & right arms reaching forward to the steering wheel.
-    let arm_x = torso_w * 0.5 + 0.10;
-    emit_box(out, put, [-arm_x + lean * 0.4, 0.96, 0.16], [0.18, 0.16, 0.56], shirt);
-    emit_box(out, put, [arm_x + lean * 0.4, 0.96, 0.16], [0.18, 0.16, 0.56], shirt);
-    emit_box(out, put, [-0.24 + lean, 0.96, 0.44], [0.15, 0.14, 0.15], skin);
-    emit_box(out, put, [0.24 + lean, 0.96, 0.44], [0.15, 0.14, 0.15], skin);
-
-    // Neck + sculpted head.
-    let neck_y = 0.78 + torso_h;
-    emit_box(out, put, [lean, neck_y - 0.02, -0.12], [0.22, 0.14, 0.22], darken(skin, 0.92));
-    let hs = traits.head_scale();
-    let hw = 0.56 * hs[0];
-    let hh = 0.54 * hs[1];
-    let hd = 0.54 * hs[2];
-    let head_y = neck_y + 0.08;
-    let head_z = -0.10;
-    emit_vinyl_head(out, put, [lean, head_y, head_z], [hw, hh, hd], skin);
-
-    // Sculpted 3D ears.
-    let ear_s = 0.09 + traits.ear_size.clamp(0.0, 1.0) * 0.06;
-    emit_box(
+    // 1. Continuous lofted torso → sloped shoulders + smooth outfit details.
+    let torso_rx = 0.34 * w_sc;
+    let torso_rz = 0.24 * w_sc;
+    let torso_h = 0.50 * h_sc;
+    let tx = lean * 0.5;
+    let torso_rings = [
+        (Vec3::new(tx * 0.4, 0.78, -0.17), torso_rx * 0.86, torso_rz * 0.90),
+        (Vec3::new(tx * 0.7, 0.78 + torso_h * 0.38, -0.16), torso_rx * 1.02, torso_rz * 1.04),
+        (Vec3::new(tx * 0.9, 0.78 + torso_h * 0.76, -0.15), torso_rx * 0.98, torso_rz * 0.94),
+        (Vec3::new(tx, 0.78 + torso_h * 0.94, -0.14), torso_rx * 0.62, torso_rz * 0.66),
+        (Vec3::new(tx, 0.78 + torso_h, -0.13), 0.13, 0.12),
+    ];
+    emit_yuu_loft(out, put, &torso_rings, 10, true, false, shirt, MAT_FABRIC);
+    emit_outfit_detail(
         out,
         put,
-        [lean - hw * 0.5 - ear_s * 0.35, head_y + hh * 0.35, head_z],
-        [ear_s, ear_s * 1.4, ear_s],
-        darken(skin, 0.94),
-    );
-    emit_box(
-        out,
-        put,
-        [lean + hw * 0.5 + ear_s * 0.35, head_y + hh * 0.35, head_z],
-        [ear_s, ear_s * 1.4, ear_s],
-        darken(skin, 0.94),
+        traits.outfit_style,
+        tx,
+        torso_rx,
+        torso_rz,
+        torso_h,
+        shirt,
+        accent,
     );
 
-    // Facial features (front face at +Z).
-    let face_z = head_z + hd * 0.5 + 0.02;
-    let eye_col = ghost_tint(traits.eye_rgb(), is_ghost);
-    let brow_col = ghost_tint(traits.brow_rgb(), is_ghost);
-    let mouth_col = ghost_tint(traits.mouth_rgb(), is_ghost);
-    let eye_y = head_y + hh * 0.52;
+    // 2. Smooth lofted steering arms reaching from shoulders → elbows → rounded hands on wheel.
     for side in [-1.0f32, 1.0] {
-        let ex = lean + side * hw * 0.22;
-        emit_box(out, put, [ex, eye_y, face_z], [0.11, 0.09, 0.04], [0.96, 0.96, 0.98]);
-        emit_box(out, put, [ex, eye_y + 0.01, face_z + 0.015], [0.06, 0.07, 0.03], eye_col);
-        emit_front_quad(
+        let arm_spine = [
+            Vec3::new(tx + side * (torso_rx * 0.94), 0.78 + torso_h * 0.76, -0.13),
+            Vec3::new(tx + side * (torso_rx + 0.08), 0.98, 0.06),
+            Vec3::new(lean * 0.8 + side * 0.31, 0.96, 0.28),
+            Vec3::new(lean + side * 0.24, 0.96, 0.43),
+        ];
+        emit_yuu_tube(out, put, &arm_spine, 0.078, 0.078, 6, false, shirt, MAT_FABRIC);
+        emit_yuu_ellipsoid(
             out,
             put,
-            [ex - 0.015, eye_y + 0.06, face_z + 0.034],
-            0.028,
-            0.028,
-            [1.0; 3],
+            Vec3::new(lean + side * 0.24, 0.96, 0.45),
+            Vec3::new(0.075, 0.072, 0.078),
+            6,
+            4,
+            skin,
+            MAT_SKIN,
         );
-        emit_box(out, put, [ex, eye_y + 0.11, face_z], [0.12, 0.03, 0.03], brow_col);
     }
-    emit_box(
+
+    // 3. Smooth lofted neck rising seamlessly into skull base.
+    let neck_y = 0.78 + torso_h;
+    let neck_rings = [
+        (Vec3::new(lean * 0.85, neck_y - 0.03, -0.13), 0.115, 0.110),
+        (Vec3::new(lean * 0.95, neck_y + 0.05, -0.12), 0.098, 0.096),
+        (Vec3::new(lean, neck_y + 0.13, -0.11), 0.106, 0.106),
+    ];
+    emit_yuu_loft(out, put, &neck_rings, 8, false, false, darken(skin, 0.94), MAT_SKIN);
+
+    // 4. Continuous parametric `(theta, phi)` organic sculpted head!
+    let hs = traits.head_scale();
+    let head_r = Vec3::new(0.285 * hs[0], 0.295 * hs[1], 0.275 * hs[2]);
+    let head_c = Vec3::new(lean, neck_y + 0.07 + head_r.y, -0.10);
+    let tau = std::f32::consts::TAU;
+    let (nu, nv) = (12usize, 8usize);
+    let mut head_grid = Vec::with_capacity(nv + 1);
+    for iv in 0..=nv {
+        let phi = std::f32::consts::PI * (1.0 - iv as f32 / nv as f32);
+        let mut row = Vec::with_capacity(nu + 1);
+        for iu in 0..=nu {
+            let th = (iu as f32 / nu as f32) * tau;
+            row.push(yuu_head_point(th, phi, traits.face_shape, head_c, head_r, 0.0));
+        }
+        head_grid.push(row);
+    }
+    emit_yuu_grid(out, put, &head_grid, skin, MAT_SKIN, true, true, true);
+
+    // 5. Smooth sculpted organic ears scaled by `ear_size`.
+    let ear_s = 0.72 + traits.ear_size.clamp(0.0, 1.0) * 0.56;
+    for side in [-1.0f32, 1.0] {
+        let anchor = yuu_head_point(
+            side * std::f32::consts::FRAC_PI_2,
+            1.66,
+            traits.face_shape,
+            head_c,
+            head_r,
+            -0.01,
+        );
+        emit_yuu_ellipsoid(
+            out,
+            put,
+            anchor + Vec3::new(side * 0.018 * ear_s, 0.0, -0.012),
+            Vec3::new(0.038 * ear_s, 0.072 * ear_s, 0.048 * ear_s),
+            6,
+            4,
+            darken(skin, 0.94),
+            MAT_SKIN,
+        );
+    }
+
+    // 6. Sculpted expressive glossy eyes, curved brows, smooth nose & curved smile.
+    emit_yuu_face_features(out, put, traits, is_ghost, head_c, head_r, skin);
+
+    // 7. Parametric hair, facial hair, glasses, headwear.
+    emit_yuu_hair(
         out,
         put,
-        [lean, head_y + hh * 0.36, face_z + 0.02],
-        [0.07, 0.08, 0.06],
-        darken(skin, 0.90),
+        traits.hair_style,
+        traits.hat_style,
+        traits.face_shape,
+        head_c,
+        head_r,
+        hair,
+        accent,
     );
-    emit_box(out, put, [lean, head_y + hh * 0.18, face_z], [0.16, 0.04, 0.03], mouth_col);
-
-    // Hair, facial hair, glasses, headwear.
-    emit_hair(out, put, traits.hair_style, lean, head_y, head_z, hw, hh, hd, hair);
     if traits.beard_style > 0 {
-        emit_beard(out, put, traits.beard_style, lean, head_y, face_z, hw, hh, hair);
+        emit_yuu_beard(out, put, traits.beard_style, traits.face_shape, head_c, head_r, hair);
     }
     if traits.glasses_style > 0 {
         let g_col = ghost_tint(traits.glasses_rgb(), is_ghost);
-        emit_glasses(out, put, traits.glasses_style, lean, eye_y, face_z + 0.04, hw, g_col);
+        emit_yuu_glasses(out, put, traits.glasses_style, head_c, head_r, g_col);
     }
     if traits.hat_style > 0 {
         let hat_col = ghost_tint(traits.hat_rgb(), is_ghost);
-        emit_hat(out, put, traits.hat_style, lean, head_y + hh, head_z, hw, hd, hat_col, accent);
+        emit_yuu_hat(
+            out,
+            put,
+            traits.hat_style,
+            traits.face_shape,
+            head_c,
+            head_r,
+            hat_col,
+            accent,
+        );
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn emit_yuu_face_features<F: Fn(f32, f32, f32) -> [f32; 3]>(
+    out: &mut Vec<KartVertex>,
+    put: &F,
+    traits: &YuuDriverTraits,
+    is_ghost: bool,
+    head_c: Vec3,
+    head_r: Vec3,
+    skin: [f32; 3],
+) {
+    let eye_col = ghost_tint(traits.eye_rgb(), is_ghost);
+    let brow_col = ghost_tint(traits.brow_rgb(), is_ghost);
+    let mouth_col = ghost_tint(traits.mouth_rgb(), is_ghost);
+    let eye_y = head_c.y + head_r.y * 0.14;
+    let face_z = head_c.z + head_r.z;
+
+    for side in [-1.0f32, 1.0] {
+        let ex = head_c.x + side * head_r.x * 0.39;
+        let ez = face_z - 0.018;
+        // Glossy curved sclera oval + colored iris dome + bright specular catchlight!
+        emit_yuu_ellipsoid(
+            out,
+            put,
+            Vec3::new(ex, eye_y, ez),
+            Vec3::new(0.056, 0.058, 0.024),
+            6,
+            4,
+            [0.98, 0.98, 1.0],
+            MAT_GLOSS,
+        );
+        emit_yuu_ellipsoid(
+            out,
+            put,
+            Vec3::new(ex, eye_y - 0.002, ez + 0.014),
+            Vec3::new(0.036, 0.042, 0.018),
+            6,
+            3,
+            eye_col,
+            MAT_GLOSS,
+        );
+        emit_yuu_ellipsoid(
+            out,
+            put,
+            Vec3::new(ex - 0.014, eye_y + 0.020, ez + 0.026),
+            Vec3::new(0.015, 0.015, 0.010),
+            4,
+            3,
+            [1.0, 1.0, 1.0],
+            MAT_GLOSS,
+        );
+        // Arched curved eyebrow tube.
+        let brow = [
+            Vec3::new(ex - side * 0.055, eye_y + 0.088, ez - 0.005),
+            Vec3::new(ex, eye_y + 0.102, ez + 0.006),
+            Vec3::new(ex + side * 0.058, eye_y + 0.082, ez - 0.018),
+        ];
+        emit_yuu_tube(out, put, &brow, 0.014, 0.013, 4, false, brow_col, MAT_FABRIC);
+    }
+    // Smooth sculpted 3D button nose.
+    emit_yuu_ellipsoid(
+        out,
+        put,
+        Vec3::new(head_c.x, head_c.y - head_r.y * 0.08, face_z + 0.012),
+        Vec3::new(0.036, 0.036, 0.034),
+        6,
+        4,
+        darken(skin, 0.92),
+        MAT_SKIN,
+    );
+    // Warm curved smile arc hugging the lower face curve.
+    let smile = [
+        Vec3::new(head_c.x - 0.082, head_c.y - head_r.y * 0.34, face_z - 0.036),
+        Vec3::new(head_c.x - 0.032, head_c.y - head_r.y * 0.40, face_z - 0.014),
+        Vec3::new(head_c.x + 0.032, head_c.y - head_r.y * 0.40, face_z - 0.014),
+        Vec3::new(head_c.x + 0.082, head_c.y - head_r.y * 0.34, face_z - 0.036),
+    ];
+    emit_yuu_tube(out, put, &smile, 0.014, 0.014, 4, false, mouth_col, MAT_GLOSS);
+}
+
+#[allow(clippy::too_many_arguments)]
 fn emit_outfit_detail<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     style: i32,
-    cx: f32,
-    torso_w: f32,
+    tx: f32,
+    torso_rx: f32,
+    torso_rz: f32,
     torso_h: f32,
+    shirt: [f32; 3],
     accent: [f32; 3],
 ) {
+    let top_y = 0.78 + torso_h;
     match style.rem_euclid(4) {
         1 => {
-            // Hoodie: collar hood behind neck.
-            emit_box(
-                out,
-                put,
-                [cx, 0.78 + torso_h - 0.06, -0.44],
-                [torso_w * 0.72, 0.18, 0.20],
-                accent,
-            );
+            // Hoodie: draped curved rear hood torus hugging behind the neck.
+            let mut hood = Vec::with_capacity(7);
+            for i in 0..7 {
+                let th = std::f32::consts::PI + (i as f32 / 6.0 - 0.5) * 3.8;
+                hood.push(Vec3::new(tx + 0.21 * th.sin(), top_y - 0.02, -0.17 + 0.19 * th.cos()));
+            }
+            emit_yuu_tube(out, put, &hood, 0.072, 0.058, 5, false, accent, MAT_FABRIC);
         }
         2 => {
-            // Jacket: front center stripe & shoulder trim.
-            emit_box(out, put, [cx, 0.78, 0.14], [0.14, torso_h, 0.06], accent);
-            emit_box(
-                out,
-                put,
-                [cx, 0.78 + torso_h - 0.08, -0.16],
-                [torso_w + 0.06, 0.08, 0.58],
-                accent,
-            );
+            // Jacket: popped curved collar + front center zip accent.
+            let mut pop = Vec::with_capacity(7);
+            for i in 0..7 {
+                let th = std::f32::consts::PI + (i as f32 / 6.0 - 0.5) * 3.6;
+                pop.push(Vec3::new(tx + 0.16 * th.sin(), top_y + 0.02, -0.13 + 0.15 * th.cos()));
+            }
+            emit_yuu_tube(out, put, &pop, 0.032, 0.044, 4, false, shirt, MAT_FABRIC);
+            let stripe = [
+                Vec3::new(tx, 0.80, -0.16 + torso_rz * 1.02),
+                Vec3::new(tx, top_y - 0.08, -0.14 + torso_rz * 0.96),
+            ];
+            emit_yuu_tube(out, put, &stripe, 0.038, 0.020, 4, false, accent, MAT_FABRIC);
         }
         3 => {
-            // Racing jersey: twin vertical stripes on back & front.
-            emit_box(out, put, [cx - 0.14, 0.78, -0.46], [0.08, torso_h, 0.05], accent);
-            emit_box(out, put, [cx + 0.14, 0.78, -0.46], [0.08, torso_h, 0.05], accent);
-        }
-        _ => {
-            // Classic tee: collar ring.
-            emit_box(out, put, [cx, 0.78 + torso_h - 0.04, -0.14], [0.34, 0.06, 0.34], accent);
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_hair<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    style: i32,
-    cx: f32,
-    head_y: f32,
-    head_z: f32,
-    hw: f32,
-    hh: f32,
-    hd: f32,
-    hair: [f32; 3],
-) {
-    let top_y = head_y + hh - 0.05;
-    let back_z = head_z - hd * 0.5 - 0.04;
-    match style.rem_euclid(12) {
-        0 => {
-            // Buzz cut: tight thin cap.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.02, 0.10, hd * 1.02], hair);
-        }
-        2 => {
-            // Spiky: crown cap + 3 vertical spikes.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.08, 0.16, hd * 1.06], hair);
-            for sx in [-0.18f32, 0.0, 0.18] {
-                emit_box(
-                    out,
-                    put,
-                    [cx + sx, top_y + 0.14, head_z + 0.02],
-                    [0.12, 0.18, 0.16],
-                    hair,
-                );
+            // Racing jersey: twin vertical curved racing stripes on back (visible in chase cam!).
+            for side in [-1.0f32, 1.0] {
+                let stripe = [
+                    Vec3::new(tx + side * 0.12, 0.80, -0.17 - torso_rz * 0.94),
+                    Vec3::new(tx + side * 0.12, 0.78 + torso_h * 0.50, -0.16 - torso_rz * 1.04),
+                    Vec3::new(tx + side * 0.11, top_y - 0.06, -0.15 - torso_rz * 0.86),
+                ];
+                emit_yuu_tube(out, put, &stripe, 0.032, 0.018, 4, false, accent, MAT_FABRIC);
             }
         }
-        3 => {
-            // Swept bangs: top + angled front fringe.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.08, 0.18, hd * 1.08], hair);
-            emit_box(
-                out,
-                put,
-                [cx + 0.06, head_y + hh * 0.72, head_z + hd * 0.48],
-                [hw * 0.86, 0.16, 0.12],
-                hair,
-            );
-        }
-        4 => {
-            // Bob: thick dome + side framing cheeks.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.14, 0.18, hd * 1.12], hair);
-            emit_box(
-                out,
-                put,
-                [cx - hw * 0.52, head_y + 0.06, head_z - 0.04],
-                [0.12, hh * 0.90, hd * 0.88],
-                hair,
-            );
-            emit_box(
-                out,
-                put,
-                [cx + hw * 0.52, head_y + 0.06, head_z - 0.04],
-                [0.12, hh * 0.90, hd * 0.88],
-                hair,
-            );
-            emit_box(out, put, [cx, head_y + 0.06, back_z], [hw * 1.12, hh * 0.92, 0.14], hair);
-        }
-        5 => {
-            // Long flowing: cap + flowing back curtain down to shoulders.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.12, 0.18, hd * 1.10], hair);
-            emit_box(
-                out,
-                put,
-                [cx, head_y - 0.24, back_z - 0.04],
-                [hw * 1.16, hh + 0.28, 0.18],
-                hair,
-            );
-        }
-        6 => {
-            // Ponytail: cap + high tail projecting behind head (iconic from chase cam!).
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.08, 0.16, hd * 1.06], hair);
-            emit_box(out, put, [cx, head_y + 0.08, back_z], [hw * 1.02, hh * 0.88, 0.10], hair);
-            emit_box(out, put, [cx, head_y + 0.12, back_z - 0.18], [0.22, 0.34, 0.24], hair);
-        }
-        7 => {
-            // Afro / puffy crown.
-            emit_box(
-                out,
-                put,
-                [cx, head_y + hh * 0.72, head_z - 0.04],
-                [hw * 1.38, 0.38, hd * 1.32],
-                hair,
-            );
-        }
-        8 => {
-            // Side part: asymmetric crest + neat back.
-            emit_box(out, put, [cx - 0.04, top_y, head_z], [hw * 1.10, 0.18, hd * 1.08], hair);
-            emit_box(out, put, [cx, head_y + 0.10, back_z], [hw * 1.04, hh * 0.82, 0.10], hair);
-        }
-        9 => {
-            // Mohawk ridge down center.
-            emit_box(out, put, [cx, top_y + 0.02, head_z - 0.02], [0.16, 0.28, hd * 1.18], hair);
-        }
-        10 => {
-            // Twin buns on top left & right!
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.06, 0.15, hd * 1.06], hair);
-            emit_box(
-                out,
-                put,
-                [cx - hw * 0.48, top_y + 0.10, head_z - 0.04],
-                [0.22, 0.22, 0.22],
-                hair,
-            );
-            emit_box(
-                out,
-                put,
-                [cx + hw * 0.48, top_y + 0.10, head_z - 0.04],
-                [0.22, 0.22, 0.22],
-                hair,
-            );
-        }
-        11 => {
-            // Wavy curls: layered volume around back & sides.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.20, 0.22, hd * 1.16], hair);
-            emit_box(
-                out,
-                put,
-                [cx, head_y - 0.08, back_z - 0.02],
-                [hw * 1.22, hh * 1.05, 0.18],
-                hair,
-            );
-        }
         _ => {
-            // Style 1 (default): clean short crop + back trim.
-            emit_box(out, put, [cx, top_y, head_z - 0.02], [hw * 1.08, 0.16, hd * 1.08], hair);
-            emit_box(out, put, [cx, head_y + 0.14, back_z], [hw * 1.04, hh * 0.78, 0.10], hair);
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_beard<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    style: i32,
-    cx: f32,
-    head_y: f32,
-    face_z: f32,
-    hw: f32,
-    hh: f32,
-    hair: [f32; 3],
-) {
-    match style {
-        1 | 5 => {
-            // Mustache / handlebar.
-            let w = if style == 5 { hw * 0.72 } else { hw * 0.48 };
-            emit_box(out, put, [cx, head_y + hh * 0.24, face_z + 0.01], [w, 0.06, 0.05], hair);
-        }
-        2 => {
-            // Goatee.
-            emit_box(out, put, [cx, head_y + 0.02, face_z + 0.01], [hw * 0.34, 0.14, 0.06], hair);
-        }
-        3 => {
-            // Stubble jaw wrap.
-            emit_box(
-                out,
-                put,
-                [cx, head_y, face_z - 0.04],
-                [hw * 0.96, 0.14, 0.14],
-                darken(hair, 0.85),
-            );
-        }
-        _ => {
-            // Full beard.
-            emit_box(out, put, [cx, head_y - 0.04, face_z - 0.02], [hw * 0.98, 0.22, 0.16], hair);
-        }
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_glasses<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    style: i32,
-    cx: f32,
-    eye_y: f32,
-    z: f32,
-    hw: f32,
-    frame: [f32; 3],
-) {
-    if style == 5 {
-        // Racing shades / visor bar.
-        emit_box(out, put, [cx, eye_y - 0.01, z], [hw * 0.96, 0.13, 0.06], frame);
-        return;
-    }
-    let lens_h = if style == 1 || style == 3 { 0.13 } else { 0.10 };
-    emit_box(out, put, [cx - hw * 0.24, eye_y - 0.01, z], [0.18, lens_h, 0.05], frame);
-    emit_box(out, put, [cx + hw * 0.24, eye_y - 0.01, z], [0.18, lens_h, 0.05], frame);
-    emit_box(out, put, [cx, eye_y + 0.03, z], [0.12, 0.03, 0.04], frame);
-}
-
-#[allow(clippy::too_many_arguments)]
-fn emit_hat<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    style: i32,
-    cx: f32,
-    crown_y: f32,
-    head_z: f32,
-    hw: f32,
-    hd: f32,
-    hat_col: [f32; 3],
-    accent: [f32; 3],
-) {
-    match style {
-        1 => {
-            // Racing cap with forward brim.
-            emit_box(out, put, [cx, crown_y - 0.04, head_z], [hw * 1.12, 0.20, hd * 1.10], hat_col);
-            emit_box(
-                out,
-                put,
-                [cx, crown_y - 0.02, head_z + hd * 0.66],
-                [hw * 0.96, 0.06, 0.28],
-                accent,
-            );
-        }
-        2 => {
-            // Knit beanie with folded cuff & pom-pom.
-            emit_box(out, put, [cx, crown_y - 0.04, head_z], [hw * 1.14, 0.10, hd * 1.14], accent);
-            emit_box(out, put, [cx, crown_y + 0.04, head_z], [hw * 1.04, 0.20, hd * 1.02], hat_col);
-            emit_box(out, put, [cx, crown_y + 0.24, head_z], [0.14, 0.14, 0.14], accent);
-        }
-        3 => {
-            // Crown with 3 points.
-            emit_box(out, put, [cx, crown_y, head_z], [hw * 0.96, 0.12, hd * 0.96], hat_col);
-            for sx in [-0.18f32, 0.0, 0.18] {
-                emit_box(out, put, [cx + sx, crown_y + 0.12, head_z], [0.10, 0.14, 0.10], accent);
+            // Classic tee: smooth torus crew-neck collar ring.
+            let mut collar = Vec::with_capacity(8);
+            for i in 0..8 {
+                let a = (i as f32 / 8.0) * std::f32::consts::TAU;
+                collar.push(Vec3::new(tx + 0.145 * a.sin(), top_y - 0.01, -0.13 + 0.135 * a.cos()));
             }
-        }
-        4 => {
-            // Over-ear headphones band + ear cups.
-            emit_box(out, put, [cx, crown_y + 0.04, head_z], [hw * 1.24, 0.08, 0.12], hat_col);
-            emit_box(
-                out,
-                put,
-                [cx - hw * 0.60, crown_y - 0.26, head_z],
-                [0.14, 0.22, 0.20],
-                accent,
-            );
-            emit_box(
-                out,
-                put,
-                [cx + hw * 0.60, crown_y - 0.26, head_z],
-                [0.14, 0.22, 0.20],
-                accent,
-            );
-        }
-        _ => {
-            // Sport headband.
-            emit_box(out, put, [cx, crown_y - 0.08, head_z], [hw * 1.14, 0.09, hd * 1.14], hat_col);
+            emit_yuu_tube(out, put, &collar, 0.026, 0.024, 4, true, accent, MAT_FABRIC);
+            let _ = torso_rx;
         }
     }
 }
@@ -430,12 +327,12 @@ mod tests {
     }
 
     #[test]
-    fn generates_distinct_meshes_across_hair_hats_glasses_and_beards() {
+    fn generates_distinct_smooth_parametric_meshes_across_all_variants() {
         let mut base = Vec::new();
         build_yuu_driver_mesh(&mut base, &identity_put, &YuuDriverTraits::default(), false, 0.0);
         assert!(!base.is_empty());
         assert!(
-            base.len() < 1500,
+            base.len() < 4500,
             "cockpit yuu stays well inside dynamic vertex budget: {}",
             base.len()
         );
@@ -451,7 +348,7 @@ mod tests {
         let mut full = Vec::new();
         build_yuu_driver_mesh(&mut full, &identity_put, &accessorized, false, 0.5);
         assert!(full.len() > base.len(), "accessories must emit extra geometry");
-        assert!(full.len() < 2000, "fully accessorized yuu fits budget: {}", full.len());
+        assert!(full.len() < 6000, "fully accessorized yuu fits budget: {}", full.len());
 
         // Exercise every hairstyle, beard, glasses, hat, and outfit variant cleanly.
         for style in 0..12 {
@@ -467,7 +364,12 @@ mod tests {
             };
             build_yuu_driver_mesh(&mut v, &identity_put, &t, style % 2 == 0, -0.3);
             assert!(!v.is_empty());
+            assert_eq!(v.len() % 3, 0);
             assert!(v.iter().all(|vx| vx.pos.iter().all(|p| p.is_finite())));
+            assert!(v.iter().all(|vx| {
+                let n2: f32 = vx.normal.iter().map(|n| n * n).sum();
+                (n2 - 1.0).abs() < 1e-2
+            }));
         }
     }
 }
