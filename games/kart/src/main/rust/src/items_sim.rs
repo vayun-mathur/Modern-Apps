@@ -111,16 +111,21 @@ pub fn tick_shells_full(
             let p = track.point_at(s.track_s);
             let along = (s.x - p.x) * p.tx + (s.z - p.z) * p.tz;
             s.track_s = track.advance(s.track_s, along);
+            if track.is_point_to_point() && s.track_s >= track.length - 0.5 {
+                return false;
+            }
             let p_now = track.point_at(s.track_s);
-            s.y = p_now.y + if s.kind == ShellKind::BlueLeader { 0.8 } else { 0.0 };
             let lat = track::lateral(s.x, s.z, &p_now);
-            let wall = track.half_width + 1.5;
-            if s.kind == ShellKind::Green && lat.abs() > wall {
+            let surf = track::sample_road_surface(track, s.track_s, lat, 2);
+            s.y = surf.surface_y + if s.kind == ShellKind::BlueLeader { 0.8 } else { 0.0 };
+            let wall_min = surf.min_lat + 2.0;
+            let wall_max = surf.max_lat - 2.0;
+            if s.kind == ShellKind::Green && (lat < wall_min || lat > wall_max) {
                 if s.bounces_left == 0 {
                     return false;
                 }
                 s.bounces_left -= 1;
-                let excess = lat - lat.clamp(-wall, wall);
+                let excess = lat - lat.clamp(wall_min, wall_max);
                 s.x -= p_now.nx * excess;
                 s.z -= p_now.nz * excess;
                 let (fx, fz) = (s.yaw.sin(), -s.yaw.cos());

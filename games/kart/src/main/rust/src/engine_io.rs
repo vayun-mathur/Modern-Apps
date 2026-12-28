@@ -117,6 +117,8 @@ pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
     for (x, y, z, is_double) in race.box_positions_3d() {
         mesh::build_item_box_mesh(&mut dynamic, x, y, z, is_double, race.ticks);
     }
+    let cam_lap = race.seats.get(race.cam_seat).map_or(0, |s| s.kart.lap);
+    crate::mesh_splits::build_dynamic_lap_visuals(&mut dynamic, &race.track, cam_lap, race.ticks);
     dynamic
 }
 
@@ -136,7 +138,7 @@ pub fn view_proj_for(
         (width.max(1) as f32, height.max(1) as f32)
     };
     let view = Mat4::look_at_rh(Vec3::from(cam_pos), Vec3::from(look), Vec3::Y);
-    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 900.0);
+    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 1500.0);
     let rot_m = Mat4::from_rotation_z(rot);
     (rot_m * proj * view).to_cols_array_2d()
 }

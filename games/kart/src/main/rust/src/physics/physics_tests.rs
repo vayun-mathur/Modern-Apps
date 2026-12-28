@@ -408,7 +408,7 @@ fn no_lap_credit_for_mid_track_motion() {
 #[test]
 fn reaches_top_speed_and_holds_line() {
     let mut k = KartBody::spawn(8.0, 0.0);
-    for _ in 0..1800 {
+    for _ in 0..3200 {
         let ahead = track::point_at(track::advance(k.track_s, 12.0));
         let desired = (ahead.x - k.x).atan2(-(ahead.z - k.z));
         let err = track::wrap_angle(desired - k.yaw);

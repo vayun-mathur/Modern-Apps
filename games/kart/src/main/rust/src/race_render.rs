@@ -90,7 +90,6 @@ impl Race {
 
     /// Full ordered telemetry snapshot for HUD, minimap, and SFX.
     pub fn telemetry(&self) -> Vec<SeatTelemetry> {
-        let len = self.track.length;
         let order = self.ranked_indices();
         let battle_ms = (self.battle_time_left * 1000.0).round().max(0.0) as u64;
         order
@@ -109,7 +108,7 @@ impl Race {
                         s.kart.lap >= RACE_LAPS
                     },
                     lap: s.kart.lap.min(RACE_LAPS),
-                    progress: crate::race::lap_fraction(len, &s.kart).clamp(0.0, 1.0),
+                    progress: crate::race::track_lap_fraction(&self.track, &s.kart).clamp(0.0, 1.0),
                     place: idx + 1,
                     speed_kmh: s.kart.speed_kmh(),
                     item: s.primary.item.as_str(),
@@ -291,15 +290,22 @@ impl Race {
         self.coins.iter().filter(|c| c.respawn_left <= 0.0).map(|c| (c.x, c.y, c.z)).collect()
     }
 
-    /// Live moving track hazard 3D positions & radii.
+    /// Live moving track hazard 3D positions & radii (surging faster on Lap 3 when enabled).
     pub fn moving_hazard_positions(&self) -> Vec<(f32, f32, f32, f32)> {
         let t = self.ticks as f32 / 60.0;
+        let surge = if self.track.lap_variant.lap3_hazard_surge
+            && self.seats.iter().any(|s| s.kart.lap >= 2)
+        {
+            1.35
+        } else {
+            1.0
+        };
         self.track
             .hazard_specs
             .iter()
             .map(|h| {
                 let p = self.track.point_at(h.track_s);
-                let lane = h.base_lane + (t * h.freq + h.phase).sin() * h.amp;
+                let lane = h.base_lane + (t * h.freq * surge + h.phase).sin() * h.amp;
                 (p.x + p.nx * lane, p.y, p.z + p.nz * lane, h.radius)
             })
             .collect()

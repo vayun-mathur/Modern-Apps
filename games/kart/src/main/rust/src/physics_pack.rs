@@ -200,6 +200,95 @@ impl KartBody {
     pub fn drift_charge_ratio(&self) -> f32 {
         (self.drift_charge / crate::physics::DRIFT_TIER3_TIME).clamp(0.0, 1.0)
     }
+
+    /// Project kart onto the course centerline, advance laps (looping or 3-part sequential),
+    /// clamp against split-branch-aware guardrails, and sample 3D road elevation.
+    pub(crate) fn project_and_contain(&mut self, track: &track::Track, dt: f32) {
+        if track.is_arena {
+            let r = self.x.hypot(self.z);
+            let max_r = track.arena_radius - 2.0;
+            if r > max_r && r > 1e-4 {
+                self.x = self.x / r * max_r;
+                self.z = self.z / r * max_r;
+                self.speed *= 0.85;
+            }
+            self.y = self.air_height;
+            self.in_mag_zone = false;
+            self.mag_bank = 0.0;
+            self.wrong_way = false;
+            return;
+        }
+
+        let old_s = self.track_s;
+        let mut s_proj = old_s;
+        let mut total_along = 0.0f32;
+        for _ in 0..2 {
+            let p = track.point_at(s_proj);
+            let along = (self.x - p.x) * p.tx + (self.z - p.z) * p.tz;
+            total_along += along;
+            s_proj = track.advance(s_proj, along);
+        }
+        let advanced = s_proj;
+        let raw = old_s + total_along;
+        if track.is_point_to_point() {
+            let sec1 = track.length / 3.0;
+            let sec2 = track.length * 2.0 / 3.0;
+            if advanced >= sec1 && self.lap < 1 {
+                self.lap = 1;
+            }
+            if advanced >= sec2 && self.lap < 2 {
+                self.lap = 2;
+            }
+            if raw >= track.length - 1.5 && self.lap >= 2 {
+                self.lap = 3;
+            }
+            self.passed_half = advanced >= track.length * 0.5;
+            if raw < 0.0 {
+                let p0 = track.point_at(0.0);
+                let back = (self.x - p0.x) * p0.tx + (self.z - p0.z) * p0.tz;
+                if back < 0.0 {
+                    self.x -= p0.tx * back;
+                    self.z -= p0.tz * back;
+                    self.speed *= 0.5;
+                }
+            }
+        } else {
+            let half = track.length * 0.5;
+            if raw >= track.length {
+                if self.passed_half {
+                    self.lap += 1;
+                }
+                self.passed_half = false;
+            } else if raw < 0.0 {
+                self.passed_half = false;
+            } else if total_along > 0.0 && old_s < half && advanced >= half {
+                self.passed_half = true;
+            } else if total_along < 0.0 && old_s >= half && advanced < half {
+                self.passed_half = false;
+            }
+        }
+        self.track_s = advanced;
+
+        let p_new = track.point_at(self.track_s);
+        let lat_new = track::lateral(self.x, self.z, &p_new);
+        let surf_new = track::sample_road_surface(track, self.track_s, lat_new, self.lap);
+        if lat_new < surf_new.min_lat || lat_new > surf_new.max_lat {
+            let clamped = lat_new.clamp(surf_new.min_lat, surf_new.max_lat);
+            let excess = lat_new - clamped;
+            self.x -= p_new.nx * excess;
+            self.z -= p_new.nz * excess;
+            self.speed *= (1.0 - 0.8 * dt).max(0.5);
+        }
+        if let Some(bank) = track.in_mag_zone(self.track_s) {
+            self.in_mag_zone = true;
+            self.mag_bank += (bank - self.mag_bank) * (8.0 * dt).min(1.0);
+        } else {
+            self.in_mag_zone = false;
+            self.mag_bank *= (1.0 - 8.0 * dt).max(0.0);
+        }
+        self.y = surf_new.surface_y + self.air_height;
+        self.wrong_way = self.speed > 3.0 && track::heading_error(self.yaw, &p_new).abs() > 2.0;
+    }
 }
 
 /// Separate overlapping karts, handle Star/Bullet ramming, and fire Mag-Track Spin Boosts.

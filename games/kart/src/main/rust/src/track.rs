@@ -1,19 +1,27 @@
-//! 3D circuit and arena geometry: 16 circuits across 4 cups plus 2 Battle Arenas.
+//! 3D circuit, sequential point-to-point course, and Battle Arena geometry:
+//! 16 courses across 4 cups plus 2 Battle Arenas.
 //!
-//! Each [`Track`] parameterizes its closed centerline by arc length (`length`
-//! metres), returning a [`TrackPoint`] with 3D position `(x, y, z)`, horizontal
-//! unit tangent `(tx, tz)`, slope `ty`, and left unit normal `(nx, nz)`.
-//! Battle Arenas (`is_arena = true`) expose an open circular/octagonal deck of
-//! radius `arena_radius` while retaining a perimeter reference ring.
+//! Each [`Track`] parameterizes its centerline by arc length (`length` metres),
+//! supporting both closed 3-lap [`TrackTopology::Circuit`] loops and zero-overlap
+//! sequential 3-part [`TrackTopology::PointToPoint`] runs, plus real 3D drivable
+//! [`SplitBranch`] road forks and [`LapVariant`] lap-evolving dynamics.
 
 use crate::track_catalog;
 
-/// Total metres of centerline per lap for Sunset Oval (`2 * STRAIGHT + 2 * PI * RADIUS` ≈ 777 m).
+pub use crate::track_sections::{
+    LapVariant, SectionBiome, TrackArchetype, TrackTopology, ESTIMATED_150CC_PACE_MPS,
+};
+pub use crate::track_splits::{
+    ai_branch_target_lane, branch_profile, sample_road_surface, BranchSample, RoadSurface,
+    SplitBranch,
+};
+
+/// Total metres of centerline per lap for Sunset Oval (`2 * STRAIGHT + 2 * PI * RADIUS` ≈ 1840 m).
 pub const TRACK_LENGTH: f32 = 2.0 * STRAIGHT + 2.0 * std::f32::consts::PI * RADIUS;
-/// Straight section length in metres (Sunset Oval).
-pub const STRAIGHT: f32 = 200.0;
+/// Straight section length in metres (Sunset Oval — authentic MK8D ~38 s/lap at 150cc).
+pub const STRAIGHT: f32 = 480.0;
 /// End-cap radius in metres (Sunset Oval).
-pub const RADIUS: f32 = 60.0;
+pub const RADIUS: f32 = 140.0;
 /// Default half asphalt width in metres.
 pub const HALF_WIDTH: f32 = 9.0;
 /// Fraction of top speed kept off-road (grass/sand/snow). Punishing but recoverable.
@@ -21,7 +29,7 @@ pub const OFF_TRACK_KEEP: f32 = 0.55;
 /// Extra lateral room past the asphalt edge before hitting the outer guard wall.
 pub const OUTER_WALL_MARGIN: f32 = 7.5;
 
-/// Number of playable circuit tracks (4 cups × 4 tracks) and total courses (+2 arenas).
+/// Number of playable circuit/point-to-point tracks (4 cups × 4 tracks) and total courses (+2 arenas).
 pub use crate::track_catalog::{ARENA_COUNT, TOTAL_COURSE_COUNT, TRACK_COUNT};
 
 /// A point on the centerline plus elevation, direction of travel, and left normal.
@@ -112,6 +120,16 @@ pub struct BoostPad {
     pub length: f32,
     /// Pad width across the road in metres.
     pub width: f32,
+    /// Bitmask of laps when this pad is active (`0b111` = always, `0b100` = Lap-3 Overdrive).
+    pub lap_mask: u8,
+}
+
+impl BoostPad {
+    /// True when this boost pad is active on zero-based `lap` (`0 = Lap 1`, `2 = Lap 3`).
+    pub fn is_active_on_lap(&self, lap: u32) -> bool {
+        let bit = 1u8 << (lap.min(2) as u8);
+        (self.lap_mask & bit) != 0
+    }
 }
 
 /// A jump trick ramp or glider launch pad placed on the track.
@@ -180,10 +198,10 @@ enum TrackKind {
     Spline(Vec<TrackPoint>),
 }
 
-/// A complete playable 3D circuit or Battle Arena.
+/// A complete playable 3D circuit, sequential point-to-point run, or Battle Arena.
 #[derive(Debug, Clone)]
 pub struct Track {
-    /// Global course id (`0..16` circuits, `16..18` battle arenas).
+    /// Global course id (`0..16` tracks, `16..18` battle arenas).
     pub id: usize,
     /// Human-readable course name.
     pub name: &'static str,
@@ -193,6 +211,14 @@ pub struct Track {
     pub half_width: f32,
     /// Visual palette & sky color.
     pub theme: TrackTheme,
+    /// Looping circuit vs. zero-overlap 3-part point-to-point topology.
+    pub topology: TrackTopology,
+    /// Optional distinct visual biomes for the 3 sequential sections of a point-to-point track.
+    pub section_biomes: Option<[SectionBiome; 3]>,
+    /// Parallel drivable split-path forks (`SplitBranch`) along this course.
+    pub splits: Vec<SplitBranch>,
+    /// Dynamic lap-by-lap evolution rules for circuits.
+    pub lap_variant: LapVariant,
     /// Speed boost pads on the road.
     pub boost_pads: Vec<BoostPad>,
     /// Jump trick ramps & glider pads.
@@ -216,8 +242,12 @@ pub struct Track {
     kind: TrackKind,
 }
 
-/// Extra spatial features attached to a circuit during construction.
+/// Extra spatial features attached to a course during construction.
 pub(crate) struct TrackExtras {
+    pub topology: TrackTopology,
+    pub section_biomes: Option<[SectionBiome; 3]>,
+    pub splits: Vec<SplitBranch>,
+    pub lap_variant: LapVariant,
     pub ramps: Vec<JumpRamp>,
     pub mag_zones: Vec<MagZone>,
     pub coin_spawns: Vec<TrackCoin>,
@@ -255,7 +285,7 @@ impl Track {
         )
     }
 
-    /// Construct a uniform-arc-length spline circuit or Battle Arena.
+    /// Construct a uniform-arc-length spline circuit, point-to-point run, or Battle Arena.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new_spline(
         id: usize,
@@ -302,6 +332,10 @@ impl Track {
             length,
             half_width,
             theme,
+            topology: extras.topology,
+            section_biomes: extras.section_biomes,
+            splits: extras.splits,
+            lap_variant: extras.lap_variant,
             boost_pads,
             ramps: extras.ramps,
             mag_zones: extras.mag_zones,
@@ -316,12 +350,15 @@ impl Track {
         }
     }
 
-    /// Wrap an arc distance into `[0, self.length)`.
+    /// Normalize an arc distance: wrap modulo `length` for circuits, clamp `[0, length]` for Point-to-Point.
     pub fn wrap_s(&self, s: f32) -> f32 {
-        s.rem_euclid(self.length)
+        match self.topology {
+            TrackTopology::Circuit => s.rem_euclid(self.length),
+            TrackTopology::PointToPoint => s.clamp(0.0, self.length),
+        }
     }
 
-    /// Advance `s` by `ds` metres, wrapping cleanly around the loop.
+    /// Advance `s` by `ds` metres, wrapping on circuits and clamping on Point-to-Point tracks.
     pub fn advance(&self, s: f32, ds: f32) -> f32 {
         self.wrap_s(s + ds)
     }
@@ -339,10 +376,21 @@ impl Track {
             }
             TrackKind::Spline(samples) => {
                 let n = samples.len();
-                let u = self.wrap_s(s) / self.length * n as f32;
-                let i0 = (u.floor() as usize) % n;
-                let i1 = (i0 + 1) % n;
-                let f = u - u.floor();
+                let (i0, i1, f) = match self.topology {
+                    TrackTopology::Circuit => {
+                        let u = self.wrap_s(s) / self.length * n as f32;
+                        let i0 = (u.floor() as usize) % n;
+                        let i1 = (i0 + 1) % n;
+                        (i0, i1, u - u.floor())
+                    }
+                    TrackTopology::PointToPoint => {
+                        let clamped = s.clamp(0.0, self.length);
+                        let u = (clamped / self.length.max(1e-4)) * (n - 1) as f32;
+                        let i0 = (u.floor() as usize).min(n - 1);
+                        let i1 = (i0 + 1).min(n - 1);
+                        (i0, i1, (u - i0 as f32).clamp(0.0, 1.0))
+                    }
+                };
                 let a = samples[i0];
                 let b = samples[i1];
                 let tx = a.tx + (b.tx - a.tx) * f;
@@ -363,7 +411,7 @@ impl Track {
         }
     }
 
-    /// True when `(x, z)` lies on the drivable road (always true inside Battle Arenas).
+    /// True when `(x, z)` lies on the primary road (always true inside Battle Arenas).
     pub fn on_track(&self, x: f32, z: f32, p: &TrackPoint) -> bool {
         if self.is_arena {
             return x.hypot(z) <= self.arena_radius - 1.0;
@@ -371,19 +419,31 @@ impl Track {
         lateral(x, z, p).abs() <= self.half_width + 0.5
     }
 
-    /// Signed distance along the circular track from `from_s` to `to_s`, in `[-length/2, +length/2]`.
+    /// Signed distance along the track from `from_s` to `to_s`.
+    /// Circular shortest delta for circuits; direct linear delta for Point-to-Point.
     pub fn signed_delta_s(&self, from_s: f32, to_s: f32) -> f32 {
-        let mut d = (to_s - from_s).rem_euclid(self.length);
-        if d > self.length * 0.5 {
-            d -= self.length;
+        match self.topology {
+            TrackTopology::PointToPoint => to_s - from_s,
+            TrackTopology::Circuit => {
+                let mut d = (to_s - from_s).rem_euclid(self.length);
+                if d > self.length * 0.5 {
+                    d -= self.length;
+                }
+                d
+            }
         }
-        d
     }
 
-    /// True when a kart at `(s, lat)` is touching any boost pad.
+    /// True when a kart at `(s, lat)` is touching any boost pad active on Lap 1.
     pub fn on_boost_pad(&self, s: f32, lat: f32) -> bool {
+        self.on_boost_pad_for_lap(s, lat, 0)
+    }
+
+    /// True when a kart at `(s, lat)` is touching a boost pad active on `lap`.
+    pub fn on_boost_pad_for_lap(&self, s: f32, lat: f32, lap: u32) -> bool {
         self.boost_pads.iter().any(|pad| {
-            self.signed_delta_s(pad.track_s, s).abs() <= pad.length * 0.5
+            pad.is_active_on_lap(lap)
+                && self.signed_delta_s(pad.track_s, s).abs() <= pad.length * 0.5
                 && (lat - pad.lane).abs() <= pad.width * 0.5 + 0.8
         })
     }

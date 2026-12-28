@@ -75,27 +75,27 @@ pub fn build_start_gantry(out: &mut Vec<KartVertex>, track: &Track) {
 
 /// Emit themed trackside scenery props spaced along both sides of `track`.
 pub fn build_scenery_props(out: &mut Vec<KartVertex>, track: &Track) {
-    let spacing = 34.0;
+    let spacing = if track.is_point_to_point() { 54.0 } else { 38.0 };
     let count = (track.length / spacing).floor() as usize;
     let offset_base = track.half_width + 11.0;
     for i in 0..count {
         let s = i as f32 * spacing + 14.0;
-        if s >= track.length - 10.0 {
+        if s >= track.length - 12.0 {
+            continue;
+        }
+        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let hits_split = track
+            .splits
+            .iter()
+            .any(|b| s >= b.start_s - 12.0 && s <= b.end_s + 12.0 && b.lateral_offset * side > 0.0);
+        if hits_split {
             continue;
         }
         let p = track.point_at(s);
-        let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+        let biome = track.biome_at(s);
         let extra = ((i * 7) % 5) as f32 * 2.2;
         let lat = side * (offset_base + extra);
-        emit_prop(
-            out,
-            &p,
-            lat,
-            track.theme.prop_kind,
-            track.theme.prop_primary,
-            track.theme.prop_secondary,
-            i,
-        );
+        emit_prop(out, &p, lat, biome.prop_kind, biome.prop_primary, biome.prop_secondary, i);
     }
 }
 

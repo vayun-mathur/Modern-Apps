@@ -142,7 +142,16 @@ data class TimeTrialRecord(
 )
 
 /**
- * One playable 3D circuit or Battle Arena matching `track_catalog*.rs` 1:1.
+ * One branching split path along a track for 2D minimap rendering, matching Rust `SplitBranch`.
+ */
+data class KartSplitBranch(
+    val startFrac: Float,
+    val endFrac: Float,
+    val lateralOffset: Float,
+)
+
+/**
+ * One playable 3D circuit, sequential point-to-point run, or Battle Arena matching `track_catalog*.rs` 1:1.
  *
  * [controlPoints] are the exact 2D `(x, z)` spline vertices so Lobby previews and
  * live Race minimaps draw the identical silhouette without requiring native code.
@@ -155,7 +164,9 @@ data class KartTrack(
     val accentArgb: Long,
     val isOval: Boolean = false,
     val isArena: Boolean = false,
+    val isPointToPoint: Boolean = false,
     val controlPoints: List<Pair<Float, Float>> = emptyList(),
+    val splitBranches: List<KartSplitBranch> = emptyList(),
 )
 
 /** A grand-prix cup containing four distinct 3D tracks. */

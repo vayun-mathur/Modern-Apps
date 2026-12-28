@@ -35,10 +35,12 @@ private val KART_MARKER_COLORS =
         Color(0xFF26C6DA),
         Color(0xFFECEFF1),
     )
+private val FINISH_GOLD = Color(0xFFFFD54F)
+private val GATE_CYAN = Color(0xFF26E5F5)
 
 /**
- * Compact 2D circuit & Battle Arena minimap rendered via Compose [Canvas].
- * Supports all 16 circuits, 2 Battle Arenas, and horizontal Mirror 150cc flip.
+ * Compact 2D circuit, sequential Point-to-Point, split-branch & Battle Arena minimap
+ * rendered via Compose [Canvas], with horizontal Mirror 150cc flip.
  */
 @Composable
 fun KartMinimap(
@@ -49,9 +51,10 @@ fun KartMinimap(
     localPlayerId: String? = null,
     mirrored: Boolean = false,
 ) {
-    val outline = remember(track.id, mirrored) { KartMinimapMath.outline(track, mirrored = mirrored) }
+    val geom = remember(track.id, mirrored) { KartMinimapMath.geometry(track, mirrored = mirrored) }
     val desc = stringResource(R.string.minimap_desc, track.name)
     val trackAccent = Color(track.accentArgb)
+    val splitAccent = trackAccent.copy(alpha = 0.78f)
     val roadBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.22f)
     val containerBg = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
 
@@ -63,19 +66,29 @@ fun KartMinimap(
                 .semantics { contentDescription = desc },
     ) {
         Canvas(Modifier.fillMaxSize()) {
+            val outline = geom.primary
             if (outline.size < 3) return@Canvas
             val w = size.width
             val h = size.height
-            val path =
-                Path().apply {
-                    val (sx, sz) = outline.first()
-                    moveTo(sx * w, sz * h)
-                    for (i in 1 until outline.size) {
-                        val (px, pz) = outline[i]
-                        lineTo(px * w, pz * h)
-                    }
-                    close()
-                }
+
+            // Render every branching split path so players can read upcoming forks at a glance!
+            for (branchPts in geom.splits) {
+                if (branchPts.size < 2) continue
+                val bPath = buildPolylinePath(branchPts, w, h, closed = false)
+                drawPath(
+                    path = bPath,
+                    color = roadBg,
+                    style = Stroke(width = 6.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+                drawPath(
+                    path = bPath,
+                    color = splitAccent,
+                    style = Stroke(width = 3f, cap = StrokeCap.Round, join = StrokeJoin.Round),
+                )
+            }
+
+            // Primary spline (closed for looping circuits, open Start→Finish for Point-to-Point!).
+            val path = buildPolylinePath(outline, w, h, closed = geom.isClosed)
             drawPath(
                 path = path,
                 color = roadBg,
@@ -87,8 +100,17 @@ fun KartMinimap(
                 style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
             if (!track.isArena) {
-                val (fx, fz) = outline.first()
-                drawCircle(color = Color.White, radius = 4.5f, center = Offset(fx * w, fz * h))
+                val (sx, sz) = outline.first()
+                drawCircle(color = Color.White, radius = 4.5f, center = Offset(sx * w, sz * h))
+                if (track.isPointToPoint) {
+                    val gate1 = outline[outline.size / 3]
+                    val gate2 = outline[(outline.size * 2) / 3]
+                    drawCircle(color = GATE_CYAN, radius = 3.2f, center = Offset(gate1.first * w, gate1.second * h))
+                    drawCircle(color = GATE_CYAN, radius = 3.2f, center = Offset(gate2.first * w, gate2.second * h))
+                    val (fx, fz) = outline.last()
+                    drawCircle(color = FINISH_GOLD, radius = 5.2f, center = Offset(fx * w, fz * h))
+                    drawCircle(color = Color.Black, radius = 2.4f, center = Offset(fx * w, fz * h))
+                }
             }
             val seats = if (order.isNotEmpty()) order else kartPositions.keys.toList()
             seats.forEachIndexed { idx, id ->
@@ -106,3 +128,19 @@ fun KartMinimap(
         }
     }
 }
+
+private fun buildPolylinePath(
+    pts: List<Pair<Float, Float>>,
+    w: Float,
+    h: Float,
+    closed: Boolean,
+): Path =
+    Path().apply {
+        val (sx, sz) = pts.first()
+        moveTo(sx * w, sz * h)
+        for (i in 1 until pts.size) {
+            val (px, pz) = pts[i]
+            lineTo(px * w, pz * h)
+        }
+        if (closed) close()
+    }

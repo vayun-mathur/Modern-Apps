@@ -1,0 +1,217 @@
+package com.vayunmathur.games.kart.data
+
+/** Mushroom Cup (0..3) and Flower Cup (4..7) track blueprints mirroring Rust `track_catalog*.rs` 1:1. */
+internal val EARLY_TRACKS: List<KartTrack> =
+    listOf(
+        // Mushroom Cup (0..3)
+        KartTrack(
+            id = 0,
+            cupId = 0,
+            indexInCup = 0,
+            name = "Sunset Oval",
+            accentArgb = 0xFFE53935L,
+            isOval = true,
+            splitBranches = listOf(KartSplitBranch(0.53f, 0.72f, -26f)),
+        ),
+        KartTrack(
+            id = 1,
+            cupId = 0,
+            indexInCup = 1,
+            name = "Meadow Circuit",
+            accentArgb = 0xFF43A047L,
+            controlPoints =
+                listOf(
+                    178f to -168f,
+                    0f to -178f,
+                    -212f to -158f,
+                    -324f to -45f,
+                    -290f to 124f,
+                    -134f to 178f,
+                    -22f to 98f,
+                    102f to 190f,
+                    278f to 162f,
+                    332f to 10f,
+                    290f to -134f,
+                ),
+            splitBranches = listOf(KartSplitBranch(0.20f, 0.36f, 28f)),
+        ),
+        KartTrack(
+            id = 2,
+            cupId = 0,
+            indexInCup = 2,
+            name = "Palm Coast",
+            accentArgb = 0xFF00ACC1L,
+            controlPoints =
+                listOf(
+                    192f to -182f,
+                    0f to -192f,
+                    -224f to -182f,
+                    -332f to -75f,
+                    -300f to 75f,
+                    -172f to 108f,
+                    -96f to 224f,
+                    75f to 252f,
+                    246f to 182f,
+                    332f to 42f,
+                    300f to -118f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.16f, 0.32f, -27f),
+                    KartSplitBranch(0.58f, 0.75f, 28f),
+                ),
+        ),
+        KartTrack(
+            id = 3,
+            cupId = 0,
+            indexInCup = 3,
+            name = "Canyon Switchback",
+            accentArgb = 0xFFFB8C00L,
+            isPointToPoint = true,
+            controlPoints =
+                listOf(
+                    -840f to -520f,
+                    -560f to -560f,
+                    -280f to -470f,
+                    0f to -540f,
+                    290f to -460f,
+                    580f to -530f,
+                    840f to -410f,
+                    890f to -140f,
+                    620f to -40f,
+                    330f to 65f,
+                    40f to -35f,
+                    -250f to 75f,
+                    -540f to -10f,
+                    -820f to 110f,
+                    -870f to 370f,
+                    -590f to 480f,
+                    -300f to 400f,
+                    -10f to 510f,
+                    280f to 420f,
+                    570f to 520f,
+                    850f to 460f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.13f, 0.24f, 28f),
+                    KartSplitBranch(0.48f, 0.59f, -28f),
+                ),
+        ),
+        // Flower Cup (4..7)
+        KartTrack(
+            id = 4,
+            cupId = 1,
+            indexInCup = 0,
+            name = "Alpine Pass",
+            accentArgb = 0xFF1E88E5L,
+            isPointToPoint = true,
+            controlPoints =
+                listOf(
+                    -560f to -860f,
+                    -600f to -560f,
+                    -490f to -260f,
+                    -580f to 40f,
+                    -480f to 340f,
+                    -540f to 640f,
+                    -360f to 880f,
+                    -70f to 840f,
+                    40f to 540f,
+                    -60f to 240f,
+                    60f to -60f,
+                    -50f to -360f,
+                    70f to -660f,
+                    240f to -880f,
+                    500f to -790f,
+                    440f to -490f,
+                    560f to -190f,
+                    460f to 110f,
+                    580f to 410f,
+                    490f to 700f,
+                    580f to 920f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.14f, 0.25f, -28f),
+                    KartSplitBranch(0.72f, 0.84f, 28f),
+                ),
+        ),
+        KartTrack(
+            id = 5,
+            cupId = 1,
+            indexInCup = 1,
+            name = "Sakura Gardens",
+            accentArgb = 0xFFEC407AL,
+            controlPoints =
+                listOf(
+                    164f to -172f,
+                    -24f to -192f,
+                    -208f to -164f,
+                    -296f to -48f,
+                    -204f to 48f,
+                    -280f to 172f,
+                    -128f to 236f,
+                    48f to 164f,
+                    204f to 216f,
+                    316f to 96f,
+                    284f to -90f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.16f, 0.31f, 26f),
+                    KartSplitBranch(0.58f, 0.74f, -26f),
+                ),
+        ),
+        KartTrack(
+            id = 6,
+            cupId = 1,
+            indexInCup = 2,
+            name = "Harbor Docks",
+            accentArgb = 0xFF546E7AL,
+            controlPoints =
+                listOf(
+                    210f to -164f,
+                    0f to -164f,
+                    -220f to -164f,
+                    -304f to -84f,
+                    -304f to 96f,
+                    -210f to 176f,
+                    -70f to 104f,
+                    70f to 192f,
+                    256f to 184f,
+                    320f to 76f,
+                    310f to -88f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.18f, 0.34f, 26f),
+                    KartSplitBranch(0.56f, 0.74f, -27f),
+                ),
+        ),
+        KartTrack(
+            id = 7,
+            cupId = 1,
+            indexInCup = 3,
+            name = "Emerald Valley",
+            accentArgb = 0xFF2E7D32L,
+            controlPoints =
+                listOf(
+                    196f to -192f,
+                    0f to -218f,
+                    -224f to -188f,
+                    -346f to -74f,
+                    -288f to 74f,
+                    -160f to 138f,
+                    -42f to 252f,
+                    144f to 238f,
+                    246f to 124f,
+                    346f to 38f,
+                    324f to -132f,
+                ),
+            splitBranches =
+                listOf(
+                    KartSplitBranch(0.14f, 0.32f, 28f),
+                    KartSplitBranch(0.50f, 0.70f, -28f),
+                ),
+        ),
+    )

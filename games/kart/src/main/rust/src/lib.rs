@@ -19,6 +19,7 @@ pub mod mesh_props;
 pub mod mesh_scrap_drivers;
 mod mesh_scrap_drivers_b;
 mod mesh_scrap_drivers_c;
+pub mod mesh_splits;
 pub mod mesh_track_features;
 pub mod mesh_yuu_driver;
 pub mod physics;
@@ -32,10 +33,14 @@ pub mod renderer;
 pub mod split_screen;
 pub mod track;
 pub mod track_catalog;
+mod track_catalog_arenas;
 mod track_catalog_crown;
 mod track_catalog_early;
+mod track_catalog_flower;
 mod track_catalog_star;
 mod track_math;
+pub mod track_sections;
+pub mod track_splits;
 pub mod vulkan;
 pub mod yuu_traits;
 
@@ -60,6 +65,8 @@ fn parse_player_ids(csv: &str) -> Vec<String> {
 mod lib_tests;
 #[cfg(test)]
 mod mk8d_parity_tests;
+#[cfg(test)]
+mod track_mk8d_tests;
 
 /// Adopt the engine state (idempotent; called once from `KartNative` init).
 #[no_mangle]

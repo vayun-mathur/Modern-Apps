@@ -7,6 +7,7 @@
 
 use crate::items::ShellKind;
 use crate::mesh_props;
+use crate::mesh_splits::{build_point_to_point_gates, build_split_branches_mesh};
 use crate::mesh_track_features::{
     build_arena_mesh, build_mag_zones_mesh, build_ramps_mesh, rainbow_road_color,
 };
@@ -124,18 +125,21 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         return out;
     }
 
-    let steps = (track.length / MESH_STEP).ceil() as usize;
+    let mesh_step = if track.is_point_to_point() { 7.0 } else { MESH_STEP };
+    let steps = (track.length / mesh_step).ceil() as usize;
     let hw = track.half_width;
     let curb_w = 1.0;
-    let theme = track.theme;
 
     for i in 0..steps {
-        let s0 = i as f32 * MESH_STEP;
-        let s1 = ((i + 1) as f32 * MESH_STEP).min(track.length);
+        let s0 = i as f32 * mesh_step;
+        let s1 = ((i + 1) as f32 * mesh_step).min(track.length);
         let p0 = track.point_at(s0);
         let p1 = track.point_at(s1);
+        let biome = track.biome_at(s0);
+        let is_checker = s0 < mesh_step * 2.0
+            || (track.is_point_to_point() && s1 >= track.length - mesh_step * 2.0);
 
-        if s0 < MESH_STEP * 2.0 {
+        if is_checker {
             let cols = 6usize;
             for c in 0..cols {
                 let l0 = -hw + (2.0 * hw) * (c as f32 / cols as f32);
@@ -151,12 +155,12 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                 );
             }
         } else {
-            let road_col = if theme.rainbow_road {
+            let road_col = if biome.rainbow_road {
                 rainbow_road_color(i)
             } else if i % 2 == 0 {
-                theme.asphalt
+                biome.asphalt
             } else {
-                theme.asphalt_alt
+                biome.asphalt_alt
             };
             quad(
                 &mut out,
@@ -174,12 +178,12 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                     [p0.x + p0.nx * sw, p0.y + 0.02, p0.z + p0.nz * sw],
                     [p1.x - p1.nx * sw, p1.y + 0.02, p1.z - p1.nz * sw],
                     [p1.x + p1.nx * sw, p1.y + 0.02, p1.z + p1.nz * sw],
-                    theme.stripe,
+                    biome.stripe,
                 );
             }
         }
 
-        let curb_col = if i % 2 == 0 { theme.curb_a } else { theme.curb_b };
+        let curb_col = if i % 2 == 0 { biome.curb_a } else { biome.curb_b };
         for side in [-1.0f32, 1.0] {
             let c0 = hw;
             let c1 = hw + curb_w;
@@ -202,9 +206,9 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                 let c1 = [p1.x + p1.nx * side * g0, p1.y - 0.05, p1.z + p1.nz * side * g0];
                 let d1 = [p1.x + p1.nx * side * g1, p1.y - 0.05, p1.z + p1.nz * side * g1];
                 let g = if (i + band + usize::from(side > 0.0)) % 2 == 0 {
-                    theme.ground_a
+                    biome.ground_a
                 } else {
-                    theme.ground_b
+                    biome.ground_b
                 };
                 if side > 0.0 {
                     quad(&mut out, c0, d0, c1, d1, g);
@@ -216,6 +220,13 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
 
         let wall_lat = hw + track::OUTER_WALL_MARGIN + 0.6;
         for side in [-1.0f32, 1.0] {
+            // Leave the main guardrail open across every SplitBranch fork/merge zone on that side!
+            let split_open_side = track.splits.iter().any(|b| {
+                s0 >= b.start_s - 6.0 && s1 <= b.end_s + 6.0 && b.lateral_offset * side > 0.0
+            });
+            if split_open_side {
+                continue;
+            }
             let e0 = [p0.x + p0.nx * side * wall_lat, p0.y, p0.z + p0.nz * side * wall_lat];
             let e1 = [p1.x + p1.nx * side * wall_lat, p1.y, p1.z + p1.nz * side * wall_lat];
             quad(
@@ -229,8 +240,11 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         }
     }
 
-    // Glowing chevron boost pads.
+    // Always-on glowing chevron boost pads (lap-gated overdrive pads render dynamically).
     for pad in &track.boost_pads {
+        if (pad.lap_mask & 0b111) != 0b111 {
+            continue;
+        }
         let stripes = 4usize;
         let seg_len = pad.length / stripes as f32;
         let hw_pad = pad.width * 0.5;
@@ -252,6 +266,8 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         }
     }
 
+    build_split_branches_mesh(&mut out, track);
+    build_point_to_point_gates(&mut out, track);
     build_ramps_mesh(&mut out, track);
     build_mag_zones_mesh(&mut out, track);
     mesh_props::build_start_gantry(&mut out, track);

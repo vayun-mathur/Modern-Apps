@@ -1,45 +1,51 @@
-//! Track catalog: 16 distinct 3D circuits across 4 cups + 2 Battle Arenas.
-//!
-//! Track 0 (Sunset Oval) preserves the analytical oval while tracks 1..15 use
-//! periodic Catmull-Rom 3D splines resampled to uniform arc length, and ids
-//! 16..17 are open 3D Battle Arenas (Neon Courtyard, Sky Stadium).
-//! Mirror 150cc flips horizontal geometry (`x -> -x`) and lateral offsets cleanly.
+//! Track catalog: 16 distinct 3D courses across 4 cups (mixing looping circuits,
+//! lap-evolving circuits, branching split paths, and zero-overlap 3-part sequential
+//! point-to-point tracks) plus 2 Battle Arenas.
 
 use crate::track::{
-    BoostPad, JumpRamp, MagZone, MovingHazardSpec, PropKind, Track, TrackCoin, TrackExtras,
-    TrackPoint, TrackTheme, HALF_WIDTH, RADIUS, STRAIGHT,
+    BoostPad, JumpRamp, LapVariant, MagZone, MovingHazardSpec, PropKind, SectionBiome, SplitBranch,
+    Track, TrackCoin, TrackExtras, TrackPoint, TrackTheme, TrackTopology, HALF_WIDTH, RADIUS,
+    STRAIGHT,
 };
-use crate::track_catalog_crown::{build_arena, CROWN_CIRCUITS};
+use crate::track_catalog_arenas::build_arena;
+use crate::track_catalog_crown::CROWN_CIRCUITS;
 use crate::track_catalog_early::EARLY_CIRCUITS;
+use crate::track_catalog_flower::FLOWER_CIRCUITS;
 use crate::track_catalog_star::STAR_CIRCUITS;
+use crate::track_sections::{sample_closed_spline, sample_open_spline};
+use crate::track_splits::SplitBranchSpec;
 
-/// Number of playable circuit tracks across all 4 cups (4 × 4).
+/// Number of playable tracks across all 4 cups (4 × 4).
 pub const TRACK_COUNT: usize = 16;
 /// Number of dedicated Battle Arenas (`16 = Neon Courtyard`, `17 = Sky Stadium`).
 pub const ARENA_COUNT: usize = 2;
-/// Total playable courses (16 circuits + 2 Battle Arenas).
+/// Total playable courses (16 tracks + 2 Battle Arenas).
 pub const TOTAL_COURSE_COUNT: usize = TRACK_COUNT + ARENA_COUNT;
 
-const SPLINE_SAMPLES: usize = 256;
-const MEASURE_SUBSTEPS: usize = 24;
-
-/// Static blueprint for one spline-based circuit.
+/// Static blueprint for one spline-based circuit or point-to-point course.
 pub(crate) struct CircuitSpec {
     pub id: usize,
     pub name: &'static str,
     pub half_width: f32,
+    pub topology: TrackTopology,
     pub theme: TrackTheme,
-    /// Closed loop of 3D control points `(x, y, z)` in metres.
+    /// Optional 3-section biome overrides for [`TrackTopology::PointToPoint`] courses.
+    pub section_biomes: Option<[SectionBiome; 3]>,
+    /// Dynamic lap-by-lap route evolution flags (for circuits).
+    pub lap_variant: LapVariant,
+    /// Control points `(x, y, z)` in metres (closed loop or open sequential spline).
     pub points: &'static [[f32; 3]],
-    /// Boost pads as `(lap_fraction, lane_offset, length)`.
-    pub boost_pads: &'static [(f32, f32, f32)],
-    /// Item-box rows as lap fractions `0.0..1.0`.
+    /// Parallel drivable split branches along the spline.
+    pub splits: &'static [SplitBranchSpec],
+    /// Boost pads as `(fraction, lane_offset, length, lap_mask)`.
+    pub boost_pads: &'static [(f32, f32, f32, u8)],
+    /// Item-box rows as spline fractions `0.0..1.0`.
     pub box_rows: &'static [f32],
-    /// Ramps as `(lap_fraction, lane_offset, length, is_glider)`.
+    /// Ramps as `(fraction, lane_offset, length, is_glider)`.
     pub ramps: &'static [(f32, f32, f32, bool)],
     /// Banked mag-track segments as `(start_frac, end_frac, bank_rad)`.
     pub mag_zones: &'static [(f32, f32, f32)],
-    /// Moving hazards as `(lap_frac, base_lane, amp, freq)`.
+    /// Moving hazards as `(frac, base_lane, amp, freq)`.
     pub hazards: &'static [(f32, f32, f32, f32)],
 }
 
@@ -55,7 +61,11 @@ pub fn build_track(track_id: usize, mirrored: bool) -> Track {
     if id <= EARLY_CIRCUITS.len() {
         return build_spline_track(&EARLY_CIRCUITS[id - 1], mirrored);
     }
-    let star_idx = id - 1 - EARLY_CIRCUITS.len();
+    let flower_idx = id - 1 - EARLY_CIRCUITS.len();
+    if flower_idx < FLOWER_CIRCUITS.len() {
+        return build_spline_track(&FLOWER_CIRCUITS[flower_idx], mirrored);
+    }
+    let star_idx = flower_idx - FLOWER_CIRCUITS.len();
     if star_idx < STAR_CIRCUITS.len() {
         return build_spline_track(&STAR_CIRCUITS[star_idx], mirrored);
     }
@@ -70,19 +80,40 @@ fn lane_sign(mirrored: bool) -> f32 {
     }
 }
 
-/// Populate collectible spinning coin arcs along a circuit centerline.
+/// Populate collectible spinning coin arcs along a track centerline and any coin-bearing split branches.
 pub(crate) fn generate_circuit_coins(
     length: f32,
+    topology: TrackTopology,
+    splits: &[SplitBranch],
     sample_fn: impl Fn(f32) -> TrackPoint,
     mirrored: bool,
 ) -> Vec<TrackCoin> {
     let mut coins = Vec::new();
     let sign = lane_sign(mirrored);
-    let clusters = [(0.08, -2.5), (0.24, 2.5), (0.41, 0.0), (0.58, -2.2), (0.75, 2.2), (0.90, 0.0)];
-    for &(base_frac, lane_raw) in &clusters {
+    let clusters: &[(f32, f32)] = match topology {
+        TrackTopology::Circuit => {
+            &[(0.08, -2.5), (0.24, 2.5), (0.41, 0.0), (0.58, -2.2), (0.75, 2.2), (0.90, 0.0)]
+        }
+        TrackTopology::PointToPoint => &[
+            (0.06, -2.4),
+            (0.16, 2.4),
+            (0.27, 0.0),
+            (0.39, -2.2),
+            (0.51, 2.2),
+            (0.62, 0.0),
+            (0.73, -2.4),
+            (0.84, 2.4),
+            (0.93, 0.0),
+        ],
+    };
+    for &(base_frac, lane_raw) in clusters {
         let lane = lane_raw * sign;
         for k in 0..4 {
-            let s = (base_frac * length + k as f32 * 5.0).rem_euclid(length);
+            let raw_s = base_frac * length + k as f32 * 6.5;
+            let s = match topology {
+                TrackTopology::Circuit => raw_s.rem_euclid(length),
+                TrackTopology::PointToPoint => raw_s.clamp(12.0, (length - 20.0).max(12.0)),
+            };
             let p = sample_fn(s);
             coins.push(TrackCoin {
                 x: p.x + p.nx * lane,
@@ -93,10 +124,47 @@ pub(crate) fn generate_circuit_coins(
             });
         }
     }
+    // Bonus coin lines along every split branch marked `has_coins`.
+    for branch in splits {
+        if !branch.has_coins {
+            continue;
+        }
+        let span = branch.end_s - branch.start_s;
+        for k in 0..4 {
+            let u = 0.28 + k as f32 * 0.14;
+            let s = branch.start_s + span * u;
+            let p = sample_fn(s);
+            let bs = branch.sample_with_point(&p, u);
+            coins.push(TrackCoin { x: bs.x, y: bs.y, z: bs.z, track_s: s, lane: bs.center_lat });
+        }
+    }
     coins
 }
 
-/// Track 0: Sunset Oval — analytical rounded rectangle, classic fast flow.
+/// Expand 2D minimap bounds `[min_x, max_x, min_z, max_z]` to include every [`SplitBranch`].
+fn expand_bounds_with_splits(
+    mut bounds: [f32; 4],
+    splits: &[SplitBranch],
+    sample_fn: impl Fn(f32) -> TrackPoint,
+) -> [f32; 4] {
+    for b in splits {
+        let span = b.end_s - b.start_s;
+        for step in 0..=16 {
+            let u = step as f32 / 16.0;
+            let s = b.start_s + span * u;
+            let p = sample_fn(s);
+            let bs = b.sample_with_point(&p, u);
+            bounds[0] = bounds[0].min(bs.x);
+            bounds[1] = bounds[1].max(bs.x);
+            bounds[2] = bounds[2].min(bs.z);
+            bounds[3] = bounds[3].max(bs.z);
+        }
+    }
+    bounds
+}
+
+/// Track 0: Sunset Oval — analytical rounded rectangle (~1,840 m/lap), Lap-Evolving with
+/// a Lap 2/3 inner boost bypass on the back straight and Lap-3 Overdrive pads.
 fn build_sunset_oval(mirrored: bool) -> Track {
     let length = 2.0 * STRAIGHT + 2.0 * std::f32::consts::PI * RADIUS;
     let sign = lane_sign(mirrored);
@@ -115,44 +183,69 @@ fn build_sunset_oval(mirrored: bool) -> Track {
         rainbow_road: false,
     };
     let boost_pads = vec![
-        BoostPad { track_s: 110.0, lane: 0.0, length: 14.0, width: 4.5 },
-        BoostPad { track_s: length * 0.60, lane: 0.0, length: 14.0, width: 4.5 },
+        BoostPad { track_s: 210.0, lane: 0.0, length: 16.0, width: 4.5, lap_mask: 0b111 },
+        BoostPad { track_s: length * 0.58, lane: 0.0, length: 16.0, width: 4.5, lap_mask: 0b111 },
+        BoostPad { track_s: length * 0.86, lane: 0.0, length: 16.0, width: 4.5, lap_mask: 0b111 },
+        // Lap-3 Overdrive pads ignite on the Final Lap!
+        BoostPad {
+            track_s: length * 0.08,
+            lane: -2.0 * sign,
+            length: 18.0,
+            width: 5.0,
+            lap_mask: 0b100,
+        },
+        BoostPad {
+            track_s: length * 0.38,
+            lane: 2.0 * sign,
+            length: 18.0,
+            width: 5.0,
+            lap_mask: 0b100,
+        },
     ];
+    let splits = vec![SplitBranch {
+        start_s: length * 0.53,
+        end_s: length * 0.72,
+        lateral_offset: -26.0 * sign,
+        elev_offset: 3.5,
+        width: 13.0,
+        has_boost: true,
+        has_coins: true,
+        lap_mask: 0b110, // Energy gate opens on Lap 2 & Lap 3!
+    }];
     let ramps = vec![
         JumpRamp {
-            track_s: length * 0.15,
+            track_s: length * 0.16,
             lane: -2.0 * sign,
-            length: 10.0,
+            length: 11.0,
             width: 5.5,
             height: 1.8,
             is_glider: false,
         },
         JumpRamp {
-            track_s: length * 0.66,
+            track_s: length * 0.67,
             lane: 0.0,
-            length: 12.0,
+            length: 13.0,
             width: 6.5,
-            height: 2.2,
+            height: 2.3,
             is_glider: true,
         },
     ];
     let mag_zones =
         vec![MagZone { start_s: length * 0.27, end_s: length * 0.46, bank_angle: 0.18 * sign }];
-    let box_rows = vec![length * 0.18, length * 0.50, length * 0.82];
-    let coins = generate_circuit_coins(
-        length,
-        |s| {
-            let p = crate::track::point_at(s);
-            if mirrored {
-                crate::track::mirror_point(p)
-            } else {
-                p
-            }
-        },
-        mirrored,
-    );
+    let box_rows = vec![length * 0.18, length * 0.48, length * 0.78];
+    let sample_oval = |s: f32| {
+        let p = crate::track::point_at(s);
+        if mirrored {
+            crate::track::mirror_point(p)
+        } else {
+            p
+        }
+    };
+    let coins =
+        generate_circuit_coins(length, TrackTopology::Circuit, &splits, sample_oval, mirrored);
     let min_x = -(STRAIGHT / 2.0 + RADIUS);
     let max_x = STRAIGHT / 2.0 + RADIUS;
+    let bounds = expand_bounds_with_splits([min_x, max_x, -RADIUS, RADIUS], &splits, sample_oval);
     Track::new_oval(
         0,
         "Sunset Oval",
@@ -161,8 +254,16 @@ fn build_sunset_oval(mirrored: bool) -> Track {
         theme,
         boost_pads,
         box_rows,
-        [min_x, max_x, -RADIUS, RADIUS],
+        bounds,
         TrackExtras {
+            topology: TrackTopology::Circuit,
+            section_biomes: None,
+            splits,
+            lap_variant: LapVariant {
+                evolving: true,
+                lap3_overdrive: true,
+                lap3_hazard_surge: false,
+            },
             ramps,
             mag_zones,
             coin_spawns: coins,
@@ -174,108 +275,50 @@ fn build_sunset_oval(mirrored: bool) -> Track {
     )
 }
 
-fn catmull_rom(pts: &[[f32; 3]], i: usize, t: f32) -> [f32; 3] {
-    let n = pts.len();
-    let p0 = pts[(i + n - 1) % n];
-    let p1 = pts[i % n];
-    let p2 = pts[(i + 1) % n];
-    let p3 = pts[(i + 2) % n];
-    let t2 = t * t;
-    let t3 = t2 * t;
-    let mut out = [0.0; 3];
-    for c in 0..3 {
-        out[c] = 0.5
-            * ((2.0 * p1[c])
-                + (-p0[c] + p2[c]) * t
-                + (2.0 * p0[c] - 5.0 * p1[c] + 4.0 * p2[c] - p3[c]) * t2
-                + (-p0[c] + 3.0 * p1[c] - 3.0 * p2[c] + p3[c]) * t3);
-    }
-    out
-}
-
 pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
     let sign = lane_sign(mirrored);
     let mir_pts: Vec<[f32; 3]> = spec.points.iter().map(|&[x, y, z]| [x * sign, y, z]).collect();
-    let n = mir_pts.len();
-    let total_raw = n * MEASURE_SUBSTEPS;
-    let mut raw_pts = Vec::with_capacity(total_raw + 1);
-    let mut cum_len = Vec::with_capacity(total_raw + 1);
-    cum_len.push(0.0f32);
-    let mut dist = 0.0f32;
-    for seg in 0..n {
-        for sub in 0..MEASURE_SUBSTEPS {
-            let t = sub as f32 / MEASURE_SUBSTEPS as f32;
-            let p = catmull_rom(&mir_pts, seg, t);
-            if let Some(prev) = raw_pts.last() {
-                dist += dist3(*prev, p);
-                cum_len.push(dist);
-            }
-            raw_pts.push(p);
-        }
-    }
-    let close = raw_pts[0];
-    dist += dist3(*raw_pts.last().unwrap(), close);
-    raw_pts.push(close);
-    cum_len.push(dist);
-    let length = dist;
+    let (length, samples, raw_bounds) = match spec.topology {
+        TrackTopology::Circuit => sample_closed_spline(&mir_pts),
+        TrackTopology::PointToPoint => sample_open_spline(&mir_pts),
+    };
 
-    let mut pos = Vec::with_capacity(SPLINE_SAMPLES);
-    let mut cursor = 0usize;
-    for k in 0..SPLINE_SAMPLES {
-        let target = length * (k as f32 / SPLINE_SAMPLES as f32);
-        while cursor + 1 < cum_len.len() && cum_len[cursor + 1] < target {
-            cursor += 1;
-        }
-        let s0 = cum_len[cursor];
-        let s1 = cum_len[(cursor + 1).min(cum_len.len() - 1)];
-        let f =
-            if (s1 - s0).abs() > 1e-6 { ((target - s0) / (s1 - s0)).clamp(0.0, 1.0) } else { 0.0 };
-        let a = raw_pts[cursor];
-        let b = raw_pts[(cursor + 1).min(raw_pts.len() - 1)];
-        pos.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]);
-    }
+    let norm_s = |frac: f32| match spec.topology {
+        TrackTopology::Circuit => (frac * length).rem_euclid(length),
+        TrackTopology::PointToPoint => (frac * length).clamp(0.0, length),
+    };
 
-    let mut samples = Vec::with_capacity(SPLINE_SAMPLES);
-    let (mut min_x, mut max_x) = (f32::INFINITY, f32::NEG_INFINITY);
-    let (mut min_z, mut max_z) = (f32::INFINITY, f32::NEG_INFINITY);
-    for k in 0..SPLINE_SAMPLES {
-        let prev = pos[(k + SPLINE_SAMPLES - 1) % SPLINE_SAMPLES];
-        let curr = pos[k];
-        let next = pos[(k + 1) % SPLINE_SAMPLES];
-        let (dx, dy, dz) = (next[0] - prev[0], next[1] - prev[1], next[2] - prev[2]);
-        let hlen = dx.hypot(dz).max(1e-5);
-        let (tx, tz) = (dx / hlen, dz / hlen);
-        min_x = min_x.min(curr[0]);
-        max_x = max_x.max(curr[0]);
-        min_z = min_z.min(curr[2]);
-        max_z = max_z.max(curr[2]);
-        samples.push(TrackPoint {
-            x: curr[0],
-            y: curr[1],
-            z: curr[2],
-            tx,
-            ty: dy / hlen,
-            tz,
-            nx: -tz,
-            nz: tx,
-        });
-    }
+    let splits: Vec<SplitBranch> = spec
+        .splits
+        .iter()
+        .map(|s| SplitBranch {
+            start_s: norm_s(s.start_frac),
+            end_s: norm_s(s.end_frac),
+            lateral_offset: s.lateral_offset * sign,
+            elev_offset: s.elev_offset,
+            width: s.width,
+            has_boost: s.has_boost,
+            has_coins: s.has_coins,
+            lap_mask: s.lap_mask,
+        })
+        .collect();
 
     let boost_pads = spec
         .boost_pads
         .iter()
-        .map(|&(frac, lane, pad_len)| BoostPad {
-            track_s: (frac * length).rem_euclid(length),
+        .map(|&(frac, lane, pad_len, lap_mask)| BoostPad {
+            track_s: norm_s(frac),
             lane: lane * sign,
             length: pad_len,
             width: 4.5,
+            lap_mask,
         })
         .collect();
     let ramps = spec
         .ramps
         .iter()
         .map(|&(frac, lane, rlen, is_glider)| JumpRamp {
-            track_s: (frac * length).rem_euclid(length),
+            track_s: norm_s(frac),
             lane: lane * sign,
             length: rlen,
             width: if is_glider { 7.0 } else { 5.5 },
@@ -287,8 +330,8 @@ pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
         .mag_zones
         .iter()
         .map(|&(a, b, bank)| MagZone {
-            start_s: (a * length).rem_euclid(length),
-            end_s: (b * length).rem_euclid(length),
+            start_s: norm_s(a),
+            end_s: norm_s(b),
             bank_angle: bank * sign,
         })
         .collect();
@@ -297,7 +340,7 @@ pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
         .iter()
         .enumerate()
         .map(|(idx, &(frac, base_lane, amp, freq))| MovingHazardSpec {
-            track_s: (frac * length).rem_euclid(length),
+            track_s: norm_s(frac),
             base_lane: base_lane * sign,
             amp,
             freq,
@@ -305,15 +348,25 @@ pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
             radius: 1.9,
         })
         .collect();
-    let box_rows = spec.box_rows.iter().map(|&f| (f * length).rem_euclid(length)).collect();
-    let coins = generate_circuit_coins(
-        length,
-        |s| {
-            let u = s.rem_euclid(length) / length * samples.len() as f32;
-            samples[(u.floor() as usize) % samples.len()]
-        },
-        mirrored,
-    );
+    let box_rows = spec.box_rows.iter().map(|&f| norm_s(f)).collect();
+
+    let sample_at = |s: f32| -> TrackPoint {
+        let n = samples.len();
+        match spec.topology {
+            TrackTopology::Circuit => {
+                let u = s.rem_euclid(length) / length * n as f32;
+                samples[(u.floor() as usize) % n]
+            }
+            TrackTopology::PointToPoint => {
+                let u = (s.clamp(0.0, length) / length.max(1e-4)) * (n - 1) as f32;
+                samples[(u.round() as usize).min(n - 1)]
+            }
+        }
+    };
+
+    let coins = generate_circuit_coins(length, spec.topology, &splits, sample_at, mirrored);
+    let bounds = expand_bounds_with_splits(raw_bounds, &splits, sample_at);
+
     Track::new_spline(
         spec.id,
         spec.name,
@@ -323,8 +376,12 @@ pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
         boost_pads,
         box_rows,
         samples,
-        [min_x, max_x, min_z, max_z],
+        bounds,
         TrackExtras {
+            topology: spec.topology,
+            section_biomes: spec.section_biomes,
+            splits,
+            lap_variant: spec.lap_variant,
             ramps,
             mag_zones,
             coin_spawns: coins,
@@ -334,9 +391,4 @@ pub(crate) fn build_spline_track(spec: &CircuitSpec, mirrored: bool) -> Track {
             arena_radius: 0.0,
         },
     )
-}
-
-fn dist3(a: [f32; 3], b: [f32; 3]) -> f32 {
-    let (dx, dy, dz) = (b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    (dx * dx + dy * dy + dz * dz).sqrt()
 }

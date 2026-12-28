@@ -96,12 +96,21 @@ class KartMk8dFeaturesTest {
 
     @Test
     fun mirroredMinimapAndArenaOutlinesAndPlaceholderModes() {
+        assertTrue(TRACKS.count { it.isPointToPoint } >= 6, "at least 6 sequential Point-to-Point tracks")
+        assertTrue(TRACKS.count { it.splitBranches.isNotEmpty() } >= 8, "at least 8 tracks with split paths")
         for (course in TRACKS + ARENAS) {
-            val normal = KartMinimapMath.outline(course, mirrored = false)
-            val mirror = KartMinimapMath.outline(course, mirrored = true)
-            assertTrue(normal.size >= 48)
-            assertEquals(normal.size, mirror.size)
-            assertTrue((normal[0].first + mirror[0].first - 1f) in -0.02f..0.02f)
+            val normal = KartMinimapMath.geometry(course, mirrored = false)
+            val mirror = KartMinimapMath.geometry(course, mirrored = true)
+            assertTrue(normal.primary.size >= 48)
+            assertEquals(normal.primary.size, mirror.primary.size)
+            assertEquals(!course.isPointToPoint, normal.isClosed)
+            assertEquals(course.splitBranches.size, normal.splits.size)
+            assertEquals(normal.splits.size, mirror.splits.size)
+            assertTrue((normal.primary[0].first + mirror.primary[0].first - 1f) in -0.02f..0.02f)
+            for (split in normal.splits) {
+                assertTrue(split.size >= 10)
+                assertTrue(split.all { (mx, mz) -> mx in 0.02f..0.98f && mz in 0.02f..0.98f })
+            }
         }
 
         // Time Trials starts with Triple Mushroom and 0 AI.

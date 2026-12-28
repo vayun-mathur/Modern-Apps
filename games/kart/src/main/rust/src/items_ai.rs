@@ -32,9 +32,11 @@ pub fn effective_pace(wobble: f32, deficit_laps: f32) -> f32 {
     (AI_PACE * wobble + rubber_boost(deficit_laps)).min(AI_PACE_MAX)
 }
 
-/// One AI driver: skill wobble, racing line bias, and smoothed steering.
+/// One AI driver: skill wobble, racing line bias, branch choice seed, and smoothed steering.
 #[derive(Debug, Clone)]
 pub struct AiDriver {
+    /// Stable AI seat index used for deterministic branch-split variety.
+    pub index: usize,
     /// Per-driver pace multiplier (`0.88..=0.98`).
     pub wobble: f32,
     /// Smoothed steering output `-1..1`.
@@ -62,7 +64,7 @@ impl AiDriver {
             4 => -3.2,
             _ => 0.2,
         };
-        Self { wobble: 0.90 + 0.08 * (1.0 - spread), steer: 0.0, lane_bias, difficulty }
+        Self { index, wobble: 0.90 + 0.08 * (1.0 - spread), steer: 0.0, lane_bias, difficulty }
     }
 
     /// Drive one tick on Sunset Oval (compatibility helper for unit tests).
@@ -71,7 +73,7 @@ impl AiDriver {
         self.control_on(&track, kart, deficit_laps, SpeedClass::Cc100, &[])
     }
 
-    /// Drive one tick on circuit `track`.
+    /// Drive one tick on circuit or point-to-point `track` (including split-branch selection).
     pub fn control_on(
         &mut self,
         track: &Track,
@@ -84,19 +86,32 @@ impl AiDriver {
         let ahead_s = track.advance(kart.track_s, look_dist);
         let ahead = track.point_at(ahead_s);
 
-        let mut target_lane = self.lane_bias;
-        for pad in &track.boost_pads {
-            let ds = track.signed_delta_s(kart.track_s, pad.track_s);
-            if ds > 4.0 && ds < 28.0 {
-                target_lane = pad.lane;
-                break;
+        let branch_lane = track::ai_branch_target_lane(
+            track,
+            self.index,
+            kart.track_s,
+            ahead_s,
+            kart.lap,
+            self.difficulty == AiDifficulty::Hard,
+        );
+        let mut target_lane = branch_lane.unwrap_or(self.lane_bias);
+        if branch_lane.is_none() {
+            for pad in &track.boost_pads {
+                if !pad.is_active_on_lap(kart.lap) {
+                    continue;
+                }
+                let ds = track.signed_delta_s(kart.track_s, pad.track_s);
+                if ds > 4.0 && ds < 28.0 {
+                    target_lane = pad.lane;
+                    break;
+                }
             }
-        }
-        for ramp in &track.ramps {
-            let ds = track.signed_delta_s(kart.track_s, ramp.track_s);
-            if ds > 5.0 && ds < 24.0 {
-                target_lane = ramp.lane;
-                break;
+            for ramp in &track.ramps {
+                let ds = track.signed_delta_s(kart.track_s, ramp.track_s);
+                if ds > 5.0 && ds < 24.0 {
+                    target_lane = ramp.lane;
+                    break;
+                }
             }
         }
         for b in bananas {
@@ -104,7 +119,7 @@ impl AiDriver {
             if dist < 14.0 {
                 let b_lat = track::lateral(b.x, b.z, &ahead);
                 if (b_lat - target_lane).abs() < 3.0 {
-                    target_lane = if b_lat >= 0.0 { -3.5 } else { 3.5 };
+                    target_lane += if b_lat >= target_lane { -3.5 } else { 3.5 };
                 }
             }
         }

@@ -1,20 +1,21 @@
-//! Crown Cup spline circuits (tracks 12..=15) and 2 dedicated 3D Battle Arenas (16..=17).
-//!
-//! 100% original clean-room courses: Crystal Cavern, Solar Spire, Frostbite Gorge,
-//! Prism Rainbow, plus Neon Courtyard and Sky Stadium arenas.
+//! Crown Cup spline courses (tracks 12..=15):
+//! - 12: Crystal Cavern (Split Circuit, ~2.04 km/lap)
+//! - 13: Solar Spire (Sequential 3-Part Desert-to-Crown Point-to-Point + Split, ~6.15 km)
+//! - 14: Frostbite Gorge (Split + Lap-Evolving Glacier Circuit, ~2.03 km/lap)
+//! - 15: Prism Rainbow (Flagship Point-to-Point + 3 Splits: Scraplands → Neon Grid → Prism Spire, ~6.25 km)
 
-use crate::track::{
-    BoostPad, JumpRamp, PropKind, Track, TrackCoin, TrackExtras, TrackPoint, TrackTheme,
-};
-use crate::track_catalog::{CircuitSpec, TRACK_COUNT};
+use crate::track::{LapVariant, PropKind, SectionBiome, TrackTheme, TrackTopology};
+use crate::track_catalog::CircuitSpec;
+use crate::track_splits::SplitBranchSpec;
 
-/// The four Crown Cup circuits (ids 12..=15).
+/// The four Crown Cup courses (ids 12..=15).
 pub(crate) const CROWN_CIRCUITS: [CircuitSpec; 4] = [
-    // 12: Crystal Cavern — glowing sapphire gemstone grotto with mag-track curves
+    // 12: Crystal Cavern — Twin-Gallery Split Circuit (~2,040 m/lap)
     CircuitSpec {
         id: 12,
         name: "Crystal Cavern",
         half_width: 9.0,
+        topology: TrackTopology::Circuit,
         theme: TrackTheme {
             asphalt: [0.14, 0.17, 0.28],
             asphalt_alt: [0.18, 0.22, 0.35],
@@ -29,30 +30,64 @@ pub(crate) const CROWN_CIRCUITS: [CircuitSpec; 4] = [
             prop_secondary: [0.72, 0.36, 1.00],
             rainbow_road: false,
         },
+        section_biomes: None,
+        lap_variant: LapVariant {
+            evolving: false,
+            lap3_overdrive: false,
+            lap3_hazard_surge: false,
+        },
         points: &[
-            [102.0, 0.0, -96.0],
-            [-14.0, 3.0, -108.0],
-            [-126.0, 8.5, -88.0],
-            [-178.0, 6.0, -14.0],
-            [-132.0, 2.0, 46.0],
-            [-162.0, 0.0, 108.0],
-            [-74.0, 3.5, 132.0],
-            [18.0, 7.0, 92.0],
-            [102.0, 5.0, 122.0],
-            [174.0, 2.0, 66.0],
-            [164.0, 0.0, -48.0],
+            [188.0, 0.0, -176.0],
+            [-26.0, 6.0, -198.0],
+            [-232.0, 16.0, -162.0],
+            [-328.0, 12.0, -26.0],
+            [-242.0, 4.0, 84.0],
+            [-298.0, 0.0, 198.0],
+            [-136.0, 7.0, 242.0],
+            [34.0, 14.0, 168.0],
+            [188.0, 10.0, 224.0],
+            [320.0, 4.0, 122.0],
+            [302.0, 0.0, -88.0],
         ],
-        boost_pads: &[(0.12, 0.0, 15.0), (0.34, -2.0, 15.0), (0.60, 2.0, 15.0), (0.86, 0.0, 15.0)],
-        box_rows: &[0.18, 0.42, 0.68, 0.88],
-        ramps: &[(0.24, 0.0, 11.0, false), (0.54, 0.0, 13.0, true), (0.80, -1.5, 10.0, false)],
-        mag_zones: &[(0.28, 0.48, 0.26), (0.70, 0.86, -0.24)],
-        hazards: &[(0.40, 0.0, 4.6, 2.1), (0.74, 0.0, 4.6, 1.9)],
+        splits: &[
+            SplitBranchSpec {
+                start_frac: 0.16,
+                end_frac: 0.33,
+                lateral_offset: 27.0,
+                elev_offset: 5.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+            SplitBranchSpec {
+                start_frac: 0.56,
+                end_frac: 0.75,
+                lateral_offset: -27.0,
+                elev_offset: 6.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+        ],
+        boost_pads: &[
+            (0.10, 0.0, 16.0, 0b111),
+            (0.40, -2.0, 16.0, 0b111),
+            (0.84, 0.0, 16.0, 0b111),
+        ],
+        box_rows: &[0.14, 0.42, 0.76, 0.90],
+        ramps: &[(0.36, 0.0, 12.0, false), (0.50, 0.0, 13.0, true), (0.80, -1.5, 11.0, false)],
+        mag_zones: &[(0.36, 0.52, 0.26), (0.78, 0.88, -0.24)],
+        hazards: &[(0.44, 0.0, 4.6, 2.1), (0.82, 0.0, 4.6, 1.9)],
     },
-    // 13: Solar Spire — golden high-altitude sun temple with massive glider leaps
+    // 13: Solar Spire — Ascending 3-Biome Point-to-Point + Split (~6,150 m)
+    // Lap 1/3: Desert Ruins -> Lap 2/3: Molten Terraces -> Lap 3/3: Solar Crown Sky-Altar
     CircuitSpec {
         id: 13,
         name: "Solar Spire",
-        half_width: 9.0,
+        half_width: 9.2,
+        topology: TrackTopology::PointToPoint,
         theme: TrackTheme {
             asphalt: [0.36, 0.30, 0.22],
             asphalt_alt: [0.42, 0.35, 0.25],
@@ -67,36 +102,119 @@ pub(crate) const CROWN_CIRCUITS: [CircuitSpec; 4] = [
             prop_secondary: [0.96, 0.40, 0.14],
             rainbow_road: false,
         },
+        section_biomes: Some([
+            // Section 1: Sandstone Desert Ruins
+            SectionBiome {
+                asphalt: [0.36, 0.29, 0.22],
+                asphalt_alt: [0.42, 0.34, 0.26],
+                stripe: [0.98, 0.84, 0.36],
+                ground_a: [0.84, 0.62, 0.30],
+                ground_b: [0.72, 0.48, 0.22],
+                curb_a: [0.94, 0.56, 0.16],
+                curb_b: [0.98, 0.92, 0.78],
+                prop_kind: PropKind::Cactus,
+                prop_primary: [0.26, 0.52, 0.22],
+                prop_secondary: [0.74, 0.44, 0.20],
+                rainbow_road: false,
+            },
+            // Section 2: Molten Temple Terraces
+            SectionBiome {
+                asphalt: [0.20, 0.16, 0.16],
+                asphalt_alt: [0.25, 0.19, 0.18],
+                stripe: [1.00, 0.58, 0.12],
+                ground_a: [0.86, 0.34, 0.10],
+                ground_b: [0.32, 0.16, 0.12],
+                curb_a: [1.00, 0.48, 0.10],
+                curb_b: [0.96, 0.86, 0.56],
+                prop_kind: PropKind::Volcano,
+                prop_primary: [0.32, 0.20, 0.18],
+                prop_secondary: [1.00, 0.56, 0.12],
+                rainbow_road: false,
+            },
+            // Section 3: Golden Solar Crown Sky-Altar
+            SectionBiome {
+                asphalt: [0.78, 0.74, 0.66],
+                asphalt_alt: [0.84, 0.80, 0.72],
+                stripe: [1.00, 0.82, 0.14],
+                ground_a: [0.96, 0.76, 0.30],
+                ground_b: [0.90, 0.62, 0.22],
+                curb_a: [1.00, 0.76, 0.12],
+                curb_b: [1.00, 0.97, 0.88],
+                prop_kind: PropKind::SolarRing,
+                prop_primary: [1.00, 0.82, 0.18],
+                prop_secondary: [0.96, 0.42, 0.14],
+                rainbow_road: false,
+            },
+        ]),
+        lap_variant: LapVariant {
+            evolving: false,
+            lap3_overdrive: false,
+            lap3_hazard_surge: false,
+        },
         points: &[
-            [108.0, 0.0, -98.0],
-            [-8.0, 6.0, -112.0],
-            [-122.0, 13.0, -92.0],
-            [-182.0, 10.0, -22.0],
-            [-148.0, 4.0, 58.0],
-            [-74.0, 1.0, 98.0],
-            [8.0, 8.0, 52.0],
-            [82.0, 12.0, 114.0],
-            [164.0, 7.0, 82.0],
-            [180.0, 2.0, 4.0],
-            [154.0, 0.0, -70.0],
+            // Ascending terraced spiral climb around the Solar Spire (~6,350 m, zero overlap!)
+            [-760.0, 0.0, 630.0],
+            [-475.0, 3.0, 740.0],
+            [-170.0, 6.0, 645.0],
+            [135.0, 9.0, 750.0],
+            [435.0, 12.0, 645.0],
+            [720.0, 16.0, 475.0],
+            [800.0, 20.0, 170.0],
+            [720.0, 24.0, -135.0],
+            [780.0, 28.0, -435.0],
+            [570.0, 32.0, -685.0],
+            [265.0, 36.0, -750.0],
+            [-40.0, 40.0, -665.0],
+            [-340.0, 44.0, -740.0],
+            [-645.0, 48.0, -590.0],
+            [-760.0, 52.0, -305.0],
+            [-685.0, 55.0, 0.0],
+            [-530.0, 58.0, 265.0],
+            [-245.0, 62.0, 325.0],
+            [55.0, 66.0, 265.0],
+            [305.0, 70.0, 115.0],
+            [265.0, 74.0, -170.0],
+        ],
+        splits: &[
+            SplitBranchSpec {
+                start_frac: 0.43,
+                end_frac: 0.56,
+                lateral_offset: 28.0,
+                elev_offset: 6.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+            SplitBranchSpec {
+                start_frac: 0.74,
+                end_frac: 0.86,
+                lateral_offset: -28.0,
+                elev_offset: 9.0,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
         ],
         boost_pads: &[
-            (0.10, 0.0, 15.0),
-            (0.30, 1.5, 15.0),
-            (0.56, 0.0, 15.0),
-            (0.78, -1.5, 15.0),
-            (0.92, 0.0, 15.0),
+            (0.08, 0.0, 16.0, 0b111),
+            (0.24, 1.5, 16.0, 0b111),
+            (0.38, 0.0, 16.0, 0b111),
+            (0.62, -1.5, 16.0, 0b111),
+            (0.91, 0.0, 18.0, 0b111),
         ],
-        box_rows: &[0.16, 0.40, 0.66, 0.86],
-        ramps: &[(0.22, 0.0, 13.0, true), (0.64, 0.0, 13.0, true), (0.84, 0.0, 11.0, false)],
-        mag_zones: &[(0.34, 0.54, 0.25)],
-        hazards: &[(0.46, 0.0, 4.8, 2.0), (0.76, 0.0, 4.5, 2.2)],
+        box_rows: &[0.10, 0.27, 0.41, 0.61, 0.77, 0.90],
+        ramps: &[(0.22, 0.0, 13.0, true), (0.60, 0.0, 13.0, true), (0.88, 0.0, 12.0, false)],
+        mag_zones: &[(0.30, 0.40, 0.25), (0.63, 0.72, -0.25)],
+        hazards: &[(0.36, 0.0, 4.8, 2.0), (0.68, 0.0, 4.5, 2.2)],
     },
-    // 14: Frostbite Gorge — aurora-lit glacier canyon with ice crystals & twin gliders
+    // 14: Frostbite Gorge — Split + Lap-Evolving Aurora Ice Circuit (~2,030 m/lap)
     CircuitSpec {
         id: 14,
         name: "Frostbite Gorge",
-        half_width: 8.8,
+        half_width: 9.0,
+        topology: TrackTopology::Circuit,
         theme: TrackTheme {
             asphalt: [0.54, 0.72, 0.88],
             asphalt_alt: [0.62, 0.80, 0.94],
@@ -111,30 +229,63 @@ pub(crate) const CROWN_CIRCUITS: [CircuitSpec; 4] = [
             prop_secondary: [0.94, 0.98, 1.00],
             rainbow_road: false,
         },
+        section_biomes: None,
+        lap_variant: LapVariant { evolving: true, lap3_overdrive: true, lap3_hazard_surge: true },
         points: &[
-            [100.0, 0.0, -96.0],
-            [-14.0, 4.0, -108.0],
-            [-128.0, 11.0, -90.0],
-            [-180.0, 8.0, -24.0],
-            [-130.0, 3.0, 34.0],
-            [-166.0, 0.5, 102.0],
-            [-78.0, 2.0, 134.0],
-            [14.0, 6.0, 90.0],
-            [96.0, 9.5, 124.0],
-            [174.0, 5.0, 68.0],
-            [164.0, 0.5, -46.0],
+            [184.0, 0.0, -176.0],
+            [-26.0, 8.0, -198.0],
+            [-234.0, 20.0, -166.0],
+            [-330.0, 14.0, -44.0],
+            [-238.0, 6.0, 62.0],
+            [-304.0, 1.0, 188.0],
+            [-144.0, 4.0, 246.0],
+            [26.0, 12.0, 166.0],
+            [176.0, 18.0, 228.0],
+            [320.0, 10.0, 126.0],
+            [302.0, 1.0, -84.0],
         ],
-        boost_pads: &[(0.14, 0.0, 15.0), (0.38, -2.0, 15.0), (0.62, 2.0, 15.0), (0.88, 0.0, 15.0)],
-        box_rows: &[0.18, 0.44, 0.68, 0.88],
-        ramps: &[(0.28, 0.0, 13.0, true), (0.56, 0.0, 11.0, false), (0.76, 0.0, 13.0, true)],
-        mag_zones: &[(0.32, 0.50, 0.26), (0.64, 0.74, -0.22)],
-        hazards: &[(0.44, 0.0, 4.5, 2.1), (0.84, 0.0, 4.4, 2.3)],
+        splits: &[
+            SplitBranchSpec {
+                start_frac: 0.18,
+                end_frac: 0.34,
+                lateral_offset: 26.0,
+                elev_offset: 4.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+            // Aurora Ice-Bridge Shortcut opens on Lap 2 & Lap 3!
+            SplitBranchSpec {
+                start_frac: 0.56,
+                end_frac: 0.74,
+                lateral_offset: -28.0,
+                elev_offset: 8.0,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b110,
+            },
+        ],
+        boost_pads: &[
+            (0.11, 0.0, 16.0, 0b111),
+            (0.42, -2.0, 16.0, 0b111),
+            (0.84, 0.0, 16.0, 0b111),
+            (0.36, 2.0, 18.0, 0b100),  // Lap-3 Overdrive
+            (0.91, -1.5, 18.0, 0b100), // Lap-3 Overdrive
+        ],
+        box_rows: &[0.14, 0.44, 0.76, 0.90],
+        ramps: &[(0.36, 0.0, 13.0, true), (0.52, 0.0, 11.0, false), (0.78, 0.0, 13.0, true)],
+        mag_zones: &[(0.38, 0.52, 0.26), (0.78, 0.88, -0.22)],
+        hazards: &[(0.46, 0.0, 4.5, 2.1), (0.86, 0.0, 4.4, 2.3)],
     },
-    // 15: Prism Rainbow — flagship Crown Cup finale with iridescent road & full mechanics
+    // 15: Prism Rainbow — Flagship Crown Cup Finale! Sequential 3-Part Point-to-Point + 3 Splits (~6,250 m)
+    // Lap 1/3: Scraplands Rusty Ruins -> Lap 2/3: Neon Grid Highway -> Lap 3/3: Prism Spire Rainbow Skyway!
     CircuitSpec {
         id: 15,
         name: "Prism Rainbow",
-        half_width: 9.0,
+        half_width: 9.2,
+        topology: TrackTopology::PointToPoint,
         theme: TrackTheme {
             asphalt: [0.22, 0.16, 0.36],
             asphalt_alt: [0.28, 0.20, 0.44],
@@ -149,153 +300,129 @@ pub(crate) const CROWN_CIRCUITS: [CircuitSpec; 4] = [
             prop_secondary: [0.20, 0.96, 0.98],
             rainbow_road: true,
         },
+        section_biomes: Some([
+            // Section 1 (Lap 1/3): Scraplands Rusty Launchpad
+            SectionBiome {
+                asphalt: [0.26, 0.21, 0.18],
+                asphalt_alt: [0.31, 0.25, 0.21],
+                stripe: [1.00, 0.70, 0.20],
+                ground_a: [0.42, 0.24, 0.16],
+                ground_b: [0.28, 0.16, 0.12],
+                curb_a: [0.96, 0.48, 0.16],
+                curb_b: [0.88, 0.80, 0.68],
+                prop_kind: PropKind::Tower,
+                prop_primary: [0.92, 0.46, 0.18],
+                prop_secondary: [0.36, 0.32, 0.34],
+                rainbow_road: false,
+            },
+            // Section 2 (Lap 2/3): Neon Grid Orbital Highway
+            SectionBiome {
+                asphalt: [0.10, 0.12, 0.24],
+                asphalt_alt: [0.14, 0.16, 0.30],
+                stripe: [0.14, 0.96, 1.00],
+                ground_a: [0.06, 0.06, 0.18],
+                ground_b: [0.14, 0.08, 0.28],
+                curb_a: [0.12, 0.94, 0.98],
+                curb_b: [0.98, 0.24, 0.80],
+                prop_kind: PropKind::NeonPylon,
+                prop_primary: [0.12, 0.96, 0.98],
+                prop_secondary: [0.98, 0.24, 0.80],
+                rainbow_road: false,
+            },
+            // Section 3 (Lap 3/3): Iridescent Prism Spire Rainbow Skyway!
+            SectionBiome {
+                asphalt: [0.22, 0.16, 0.36],
+                asphalt_alt: [0.28, 0.20, 0.44],
+                stripe: [1.00, 0.96, 0.42],
+                ground_a: [0.06, 0.04, 0.16],
+                ground_b: [0.14, 0.06, 0.28],
+                curb_a: [1.00, 0.34, 0.76],
+                curb_b: [0.22, 0.94, 1.00],
+                prop_kind: PropKind::PrismArch,
+                prop_primary: [0.98, 0.36, 0.82],
+                prop_secondary: [0.20, 0.96, 0.98],
+                rainbow_road: true,
+            },
+        ]),
+        lap_variant: LapVariant {
+            evolving: false,
+            lap3_overdrive: false,
+            lap3_hazard_surge: false,
+        },
         points: &[
-            [112.0, 0.0, -100.0],
-            [-10.0, 5.5, -118.0],
-            [-132.0, 12.0, -98.0],
-            [-188.0, 9.0, -28.0],
-            [-134.0, 4.0, 32.0],
-            [-174.0, 1.0, 106.0],
-            [-86.0, 0.0, 142.0],
-            [10.0, 6.5, 92.0],
-            [96.0, 11.5, 134.0],
-            [182.0, 7.0, 76.0],
-            [150.0, 3.0, 6.0],
-            [182.0, 0.0, -72.0],
+            [-835.0, 6.0, -550.0],
+            [-530.0, 10.0, -605.0],
+            [-228.0, 14.0, -495.0],
+            [75.0, 18.0, -590.0],
+            [380.0, 22.0, -485.0],
+            [685.0, 26.0, -540.0],
+            [910.0, 30.0, -350.0],
+            [890.0, 34.0, -48.0],
+            [608.0, 38.0, 72.0],
+            [304.0, 42.0, -42.0],
+            [0.0, 46.0, 86.0],
+            [-304.0, 48.0, -28.0],
+            [-608.0, 52.0, 95.0],
+            [-875.0, 56.0, 228.0],
+            [-835.0, 60.0, 512.0],
+            [-532.0, 64.0, 590.0],
+            [-228.0, 66.0, 475.0],
+            [76.0, 70.0, 590.0],
+            [380.0, 72.0, 485.0],
+            [685.0, 74.0, 570.0],
+            [930.0, 76.0, 504.0],
+        ],
+        splits: &[
+            // Section 1: Scraplands elevated ramp fork
+            SplitBranchSpec {
+                start_frac: 0.13,
+                end_frac: 0.24,
+                lateral_offset: 28.0,
+                elev_offset: 5.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+            // Section 2: Neon Grid parallel cyber-deck
+            SplitBranchSpec {
+                start_frac: 0.44,
+                end_frac: 0.56,
+                lateral_offset: -29.0,
+                elev_offset: 7.0,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
+            // Section 3: Prism Rainbow twin sky-ribbon!
+            SplitBranchSpec {
+                start_frac: 0.74,
+                end_frac: 0.87,
+                lateral_offset: 30.0,
+                elev_offset: 9.5,
+                width: 13.0,
+                has_boost: true,
+                has_coins: true,
+                lap_mask: 0b111,
+            },
         ],
         boost_pads: &[
-            (0.08, 0.0, 16.0),
-            (0.24, -2.0, 16.0),
-            (0.42, 2.0, 16.0),
-            (0.58, 0.0, 16.0),
-            (0.76, -1.5, 16.0),
-            (0.92, 0.0, 16.0),
+            (0.07, 0.0, 18.0, 0b111),
+            (0.28, -2.0, 18.0, 0b111),
+            (0.39, 2.0, 18.0, 0b111),
+            (0.61, 0.0, 18.0, 0b111),
+            (0.70, -1.5, 18.0, 0b111),
+            (0.92, 0.0, 20.0, 0b111),
         ],
-        box_rows: &[0.15, 0.34, 0.54, 0.72, 0.88],
+        box_rows: &[0.09, 0.27, 0.41, 0.60, 0.72, 0.90],
         ramps: &[
-            (0.18, 0.0, 12.0, false),
-            (0.46, 0.0, 14.0, true),
-            (0.68, 0.0, 12.0, false),
-            (0.84, 0.0, 14.0, true),
+            (0.27, 0.0, 13.0, false),
+            (0.38, 0.0, 14.0, true),
+            (0.62, 0.0, 13.0, false),
+            (0.89, 0.0, 14.0, true),
         ],
-        mag_zones: &[(0.22, 0.42, 0.28), (0.58, 0.78, -0.28)],
-        hazards: &[(0.32, 0.0, 4.8, 2.3), (0.64, 0.0, 4.8, 2.4), (0.88, 0.0, 4.5, 2.2)],
+        mag_zones: &[(0.30, 0.40, 0.28), (0.60, 0.71, -0.28)],
+        hazards: &[(0.36, 0.0, 4.8, 2.2), (0.65, 0.0, 4.8, 2.3), (0.90, 0.0, 4.5, 2.2)],
     },
 ];
-
-/// Build one of the 2 dedicated 3D Battle Arenas (`0 = Neon Courtyard`, `1 = Sky Stadium`).
-pub(crate) fn build_arena(arena_idx: usize) -> Track {
-    let is_sky = arena_idx % 2 == 1;
-    let id = TRACK_COUNT + (arena_idx % 2);
-    let name = if is_sky { "Sky Stadium" } else { "Neon Courtyard" };
-    let arena_radius = if is_sky { 88.0 } else { 82.0 };
-    let theme = if is_sky {
-        TrackTheme {
-            asphalt: [0.74, 0.78, 0.84],
-            asphalt_alt: [0.80, 0.84, 0.90],
-            stripe: [0.98, 0.78, 0.18],
-            ground_a: [0.58, 0.80, 0.98],
-            ground_b: [0.76, 0.89, 0.99],
-            curb_a: [0.98, 0.74, 0.16],
-            curb_b: [0.96, 0.98, 1.00],
-            sky: [0.54, 0.80, 0.98],
-            prop_kind: PropKind::SolarRing,
-            prop_primary: [0.98, 0.80, 0.24],
-            prop_secondary: [0.32, 0.76, 0.98],
-            rainbow_road: false,
-        }
-    } else {
-        TrackTheme {
-            asphalt: [0.11, 0.12, 0.20],
-            asphalt_alt: [0.15, 0.16, 0.26],
-            stripe: [0.14, 0.96, 0.98],
-            ground_a: [0.07, 0.06, 0.16],
-            ground_b: [0.14, 0.08, 0.24],
-            curb_a: [0.12, 0.94, 0.96],
-            curb_b: [0.98, 0.20, 0.78],
-            sky: [0.07, 0.06, 0.18],
-            prop_kind: PropKind::NeonPylon,
-            prop_primary: [0.12, 0.94, 0.98],
-            prop_secondary: [0.98, 0.22, 0.78],
-            rainbow_road: false,
-        }
-    };
-
-    // Perimeter reference ring so shared helpers (`point_at`, item boxes, ramps) work seamlessly.
-    let ring_r = arena_radius * 0.62;
-    let ring_len = 2.0 * std::f32::consts::PI * ring_r;
-    let n = 128usize;
-    let mut samples = Vec::with_capacity(n);
-    for k in 0..n {
-        let theta = 2.0 * std::f32::consts::PI * (k as f32 / n as f32);
-        let (sin, cos) = theta.sin_cos();
-        let (tx, tz) = (-sin, cos);
-        samples.push(TrackPoint {
-            x: ring_r * cos,
-            y: 0.0,
-            z: ring_r * sin,
-            tx,
-            ty: 0.0,
-            tz,
-            nx: -tz,
-            nz: tx,
-        });
-    }
-
-    let boost_pads = (0..4)
-        .map(|q| BoostPad {
-            track_s: ring_len * (q as f32 * 0.25 + 0.125),
-            lane: 0.0,
-            length: 12.0,
-            width: 5.0,
-        })
-        .collect();
-    let ramps = (0..4)
-        .map(|q| JumpRamp {
-            track_s: ring_len * (q as f32 * 0.25),
-            lane: 0.0,
-            length: 10.0,
-            width: 6.0,
-            height: 2.0,
-            is_glider: is_sky && q % 2 == 0,
-        })
-        .collect();
-    let box_rows = vec![0.0, ring_len * 0.25, ring_len * 0.50, ring_len * 0.75];
-
-    // Dense arena coin grid (inner ring + outer ring = 32 coins).
-    let mut coins = Vec::with_capacity(32);
-    for (ring_idx, &r) in [arena_radius * 0.30, arena_radius * 0.68].iter().enumerate() {
-        let count = if ring_idx == 0 { 12 } else { 20 };
-        for i in 0..count {
-            let a = 2.0 * std::f32::consts::PI * (i as f32 / count as f32);
-            coins.push(TrackCoin {
-                x: r * a.cos(),
-                y: 0.0,
-                z: r * a.sin(),
-                track_s: 0.0,
-                lane: 0.0,
-            });
-        }
-    }
-
-    Track::new_spline(
-        id,
-        name,
-        ring_len,
-        arena_radius,
-        theme,
-        boost_pads,
-        box_rows,
-        samples,
-        [-arena_radius, arena_radius, -arena_radius, arena_radius],
-        TrackExtras {
-            ramps,
-            mag_zones: Vec::new(),
-            coin_spawns: coins,
-            hazard_specs: Vec::new(),
-            mirrored: false,
-            is_arena: true,
-            arena_radius,
-        },
-    )
-}

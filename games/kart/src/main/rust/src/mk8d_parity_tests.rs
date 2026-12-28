@@ -27,12 +27,22 @@ fn all_sixteen_tracks_and_two_arenas_have_valid_geometry_and_meshes() {
         assert!(!t.coin_spawns.is_empty(), "course {id} needs collectible coins");
         if id < TRACK_COUNT {
             assert!(!t.is_arena);
-            assert!(t.length > 600.0 && t.length < 1600.0, "track {id} len={}", t.length);
+            if t.is_point_to_point() {
+                assert!(t.length > 4800.0 && t.length < 7000.0, "p2p track {id} len={}", t.length);
+                let p0 = t.point_at(0.0);
+                let pend = t.point_at(t.length);
+                assert!(
+                    (p0.x - pend.x).hypot(p0.z - pend.z) > 400.0,
+                    "p2p track {id} start & finish must not overlap"
+                );
+            } else {
+                assert!(t.length > 1550.0 && t.length < 2400.0, "circuit {id} len={}", t.length);
+                let p0 = t.point_at(0.0);
+                let pend = t.point_at(t.length);
+                assert!((p0.x - pend.x).hypot(p0.z - pend.z) < 0.05);
+            }
             assert!(!t.ramps.is_empty(), "track {id} needs jump/glider ramps");
             assert!(!t.mag_zones.is_empty(), "track {id} needs mag-track section");
-            let p0 = t.point_at(0.0);
-            let pend = t.point_at(t.length);
-            assert!((p0.x - pend.x).hypot(p0.z - pend.z) < 0.05);
         } else {
             assert!(t.is_arena);
             assert!(t.arena_radius >= 75.0);

@@ -153,15 +153,16 @@ impl KartBody {
     pub fn spawn_on(track: &Track, track_s: f32, lane: f32) -> Self {
         let s = track.wrap_s(track_s);
         let p = track.point_at(s);
+        let surf = track::sample_road_surface(track, s, lane, 0);
         Self {
             x: p.x + p.nx * lane,
-            y: p.y,
+            y: surf.surface_y,
             z: p.z + p.nz * lane,
             yaw: track::tangent_yaw(&p),
             speed: 0.0,
             track_s: s,
             lap: 0,
-            passed_half: s >= track.length * 0.5,
+            passed_half: !track.is_point_to_point() && s >= track.length * 0.5,
             drift_charge: 0.0,
             drift_tier: 0,
             boost_left: 0.0,
@@ -255,13 +256,22 @@ impl KartBody {
             return;
         }
 
-        // Smart steering gently guides players back onto the road near edges.
+        // Smart steering gently guides players back onto the active road deck near edges.
         if assists.smart_steer && !track.is_arena && !bullet_active && self.spin_left <= 0.0 {
             let p = track.point_at(self.track_s);
             let lat = track::lateral(self.x, self.z, &p);
-            if lat.abs() > track.half_width * 0.72 {
-                let ahead = track.point_at(track.advance(self.track_s, 14.0));
-                let desired = (ahead.x - self.x).atan2(-(ahead.z - self.z));
+            let surf = track::sample_road_surface(track, self.track_s, lat, self.lap);
+            if (lat - surf.active_center_lat).abs() > surf.active_half_width * 0.72 {
+                let ahead_s = track.advance(self.track_s, 14.0);
+                let ahead = track.point_at(ahead_s);
+                let target_lat = surf
+                    .branch_index
+                    .and_then(|bi| track.splits.get(bi))
+                    .and_then(|b| b.lateral_at(ahead_s))
+                    .unwrap_or(0.0);
+                let tx = ahead.x + ahead.nx * target_lat;
+                let tz = ahead.z + ahead.nz * target_lat;
+                let desired = (tx - self.x).atan2(-(tz - self.z));
                 let err = track::wrap_angle(desired - self.yaw);
                 steering = (steering * 0.4 + (err * 1.6).clamp(-1.0, 1.0) * 0.6).clamp(-1.0, 1.0);
             }
@@ -303,15 +313,20 @@ impl KartBody {
 
             let p = track.point_at(self.track_s);
             let lat = track::lateral(self.x, self.z, &p);
-            if !star_active
-                && !phantom_active
-                && self.air_height <= 0.1
-                && !track.on_track(self.x, self.z, &p)
-            {
+            let surface = if track.is_arena {
+                None
+            } else {
+                Some(track::sample_road_surface(track, self.track_s, lat, self.lap))
+            };
+            let on_asphalt =
+                surface.map_or_else(|| track.on_track(self.x, self.z, &p), |s| s.on_asphalt);
+            if !star_active && !phantom_active && self.air_height <= 0.1 && !on_asphalt {
                 let off_keep = (track::OFF_TRACK_KEEP + self.stats.offroad_bonus()).min(0.82);
                 top *= off_keep;
             }
-            if self.pad_cooldown <= 0.0 && track.on_boost_pad(self.track_s, lat) {
+            let hit_boost = track.on_boost_pad_for_lap(self.track_s, lat, self.lap)
+                || surface.is_some_and(|s| s.on_branch_boost);
+            if self.pad_cooldown <= 0.0 && hit_boost {
                 self.apply_boost(PAD_BOOST_TIME, BOOST_MULT);
                 self.pad_cooldown = 0.65;
             }
@@ -405,69 +420,8 @@ impl KartBody {
             }
         }
 
-        // Arena containment vs circuit spline projection.
-        if track.is_arena {
-            let r = self.x.hypot(self.z);
-            let max_r = track.arena_radius - 2.0;
-            if r > max_r && r > 1e-4 {
-                self.x = self.x / r * max_r;
-                self.z = self.z / r * max_r;
-                self.speed *= 0.85;
-            }
-            self.y = self.air_height;
-            self.in_mag_zone = false;
-            self.mag_bank = 0.0;
-            self.wrong_way = false;
-            return;
-        }
-
-        // Project onto circuit centerline (two passes for sharp hairpins).
-        let old_s = self.track_s;
-        let mut s_proj = old_s;
-        let mut total_along = 0.0f32;
-        for _ in 0..2 {
-            let p = track.point_at(s_proj);
-            let along = (self.x - p.x) * p.tx + (self.z - p.z) * p.tz;
-            total_along += along;
-            s_proj = track.advance(s_proj, along);
-        }
-        let advanced = s_proj;
-        let raw = old_s + total_along;
-        let half = track.length * 0.5;
-        if raw >= track.length {
-            if self.passed_half {
-                self.lap += 1;
-            }
-            self.passed_half = false;
-        } else if raw < 0.0 {
-            self.passed_half = false;
-        } else if total_along > 0.0 && old_s < half && advanced >= half {
-            self.passed_half = true;
-        } else if total_along < 0.0 && old_s >= half && advanced < half {
-            self.passed_half = false;
-        }
-        self.track_s = advanced;
-
-        // Guard-wall containment, Mag-Track banking, and 3D elevation sample.
-        let p_new = track.point_at(self.track_s);
-        let lat_new = track::lateral(self.x, self.z, &p_new);
-        let max_lat = track.half_width + track::OUTER_WALL_MARGIN;
-        if lat_new.abs() > max_lat {
-            let clamped = lat_new.clamp(-max_lat, max_lat);
-            let excess = lat_new - clamped;
-            self.x -= p_new.nx * excess;
-            self.z -= p_new.nz * excess;
-            self.speed *= (1.0 - 0.8 * dt).max(0.5);
-        }
-        if let Some(bank) = track.in_mag_zone(self.track_s) {
-            self.in_mag_zone = true;
-            self.mag_bank += (bank - self.mag_bank) * (8.0 * dt).min(1.0);
-        } else {
-            self.in_mag_zone = false;
-            self.mag_bank *= (1.0 - 8.0 * dt).max(0.0);
-        }
-        self.y = p_new.y + self.air_height;
-        self.wrong_way = self.speed > 3.0 && track::heading_error(self.yaw, &p_new).abs() > 2.0;
+        // Arena containment vs circuit/point-to-point spline projection & split-branch clamping.
+        self.project_and_contain(track, dt);
     }
 }
 

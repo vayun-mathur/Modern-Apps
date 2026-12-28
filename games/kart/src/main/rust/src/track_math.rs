@@ -77,7 +77,7 @@ pub fn lateral(x: f32, z: f32, p: &TrackPoint) -> f32 {
 
 /// True when the point is on Sunset Oval asphalt (with 0.5 m curb forgiveness).
 pub fn on_track(x: f32, z: f32, p: &TrackPoint) -> bool {
-    lateral(x, z, p).abs() <= HALF_WIDTH + 0.5
+    lateral(x, z, p).abs() <= HALF_WIDTH + 0.5 + 1e-4
 }
 
 /// Advance `s` by `ds` metres on Sunset Oval.

@@ -142,10 +142,9 @@ impl Race {
                     .then_with(|| self.seats[b].balloons.cmp(&self.seats[a].balloons))
             });
         } else {
-            let len = self.track.length;
             order.sort_by(|&a, &b| {
-                progress_key(len, &self.seats[b].kart)
-                    .partial_cmp(&progress_key(len, &self.seats[a].kart))
+                track_progress_key(&self.track, &self.seats[b].kart)
+                    .partial_cmp(&track_progress_key(&self.track, &self.seats[a].kart))
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
         }
@@ -177,6 +176,33 @@ pub(crate) fn lap_fraction(track_len: f32, k: &KartBody) -> f32 {
 
 pub(crate) fn progress_key(track_len: f32, k: &KartBody) -> f32 {
     k.lap as f32 + lap_fraction(track_len, k)
+}
+
+/// Per-lap `0..=1` progress fraction for HUD display, handling both Circuits and Point-to-Point runs.
+pub(crate) fn track_lap_fraction(track: &Track, k: &KartBody) -> f32 {
+    if track.is_point_to_point() {
+        if k.lap >= RACE_LAPS {
+            return 1.0;
+        }
+        let total_laps = (k.track_s / track.length.max(1e-4)) * RACE_LAPS as f32;
+        (total_laps - k.lap as f32).clamp(0.0, 1.0)
+    } else {
+        lap_fraction(track.length, k)
+    }
+}
+
+/// Strictly monotonic race ranking key across both 3-lap Circuits and 3-part Point-to-Point runs.
+pub(crate) fn track_progress_key(track: &Track, k: &KartBody) -> f32 {
+    if track.is_point_to_point() {
+        let base = (k.track_s / track.length.max(1e-4)) * RACE_LAPS as f32;
+        if k.lap >= RACE_LAPS {
+            RACE_LAPS as f32 + base
+        } else {
+            base
+        }
+    } else {
+        progress_key(track.length, k)
+    }
 }
 
 pub(crate) fn grid_lane(i: usize, _grid: usize) -> f32 {

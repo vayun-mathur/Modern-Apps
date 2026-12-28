@@ -307,7 +307,7 @@ impl Race {
         let leader_progress = self
             .seats
             .get(leader_seat)
-            .map(|s| progress_key(self.track.length, &s.kart))
+            .map(|s| track_progress_key(&self.track, &s.kart))
             .unwrap_or(0.0);
         let seat_count = self.seats.len();
 
@@ -319,7 +319,7 @@ impl Race {
                     let mut c = if self.track.is_arena {
                         ai.control_arena(&seat.kart, arena_target, self.speed_class, self.ticks)
                     } else {
-                        let deficit = leader_progress - progress_key(self.track.length, &seat.kart);
+                        let deficit = leader_progress - track_progress_key(&self.track, &seat.kart);
                         ai.control_on(
                             &self.track,
                             &seat.kart,
@@ -489,7 +489,9 @@ impl Race {
     }
 }
 
-pub(crate) use crate::race_setup::{grid_lane, lap_fraction, progress_key};
+#[cfg(test)]
+pub(crate) use crate::race_setup::progress_key;
+pub(crate) use crate::race_setup::{grid_lane, track_lap_fraction, track_progress_key};
 
 #[cfg(test)]
 mod race_tests;
