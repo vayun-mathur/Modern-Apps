@@ -111,64 +111,139 @@ class AssistantWebTools(
     /** Snapshot for tests / host code. */
     fun lastResults(): List<WebHit> = lastSearch.hits
 
-    suspend fun webSearch(query: String, count: Int = 5, kind: String = "text"): String {
+    suspend fun webSearch(
+        query: String,
+        count: Int = 5,
+        kind: String = "text",
+    ): String {
         val clamped = count.coerceIn(1, 10)
         val type = if (kind.equals("news", ignoreCase = true)) "news" else "text"
-        val url = Urls.appendQuery(
-            SEARCH_URL,
-            mapOf(
-                "q" to query,
-                "type" to type,
-                "safe_search" to "moderate",
-                "page" to "1",
-            ),
-        )
-        val body = try {
-            transport(url)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (expected: Exception) {
-            return "Error: search unavailable: ${expected.message ?: "network error"}"
-        }
-        val response = try {
-            json.decodeFromString<WebSearchResponse>(body)
-        } catch (expected: Exception) {
-            return "Error: search unavailable: could not parse search response"
-        }
-        if (!response.error.isNullOrBlank()) {
-            return "Error: search unavailable: ${response.error}"
-        }
-        val raw: List<Pair<String, Pair<String, String>>> = when (type) {
-            "news" -> response.news.orEmpty().map { it.title to (it.url to it.snippet) }
-            else -> response.text.orEmpty().map { it.title to (it.url to it.snippet) }
-        }
-        val hits = raw.take(clamped).mapIndexed { i, (title, urlSnippet) ->
-            val (hitUrl, snippet) = urlSnippet
-            WebHit(i + 1, title, hitUrl, snippet, domainOf(hitUrl))
-        }
+        val primary = fetchSearchHits(query, type)
+        val primaryHits =
+            when (primary) {
+                is SearchFetchResult.Error -> return primary.message
+                is SearchFetchResult.Ok -> primary.hits
+            }
+        val combined =
+            if (type == "text" && primaryHits.size < SPARSE_TEXT_THRESHOLD) {
+                val newsHits =
+                    when (val fallback = fetchSearchHits(query, "news")) {
+                        is SearchFetchResult.Ok -> fallback.hits
+                        is SearchFetchResult.Error -> emptyList()
+                    }
+                mergeDeduplicatedHits(primaryHits, newsHits)
+            } else {
+                primaryHits
+            }
+        val hits =
+            combined.take(clamped).mapIndexed { i, hit ->
+                WebHit(i + 1, hit.title, hit.url, hit.snippet, domainOf(hit.url))
+            }
         val snapshot = SearchSnapshot(hits, nowMillis(), query)
         lastSearch = snapshot
         sharedSearch = snapshot
         synchronized(this) {
-            pendingTemplate = A2uiTemplates.searchResults(
-                query,
-                hits.map { SearchResultItem(it.index, it.title, it.snippet, it.domain, it.url) },
-            )
+            pendingTemplate =
+                A2uiTemplates.searchResults(
+                    query,
+                    hits.map { SearchResultItem(it.index, it.title, it.snippet, it.domain, it.url) },
+                )
         }
         if (hits.isEmpty()) return "No results for \"$query\""
         return formatSearchResults(hits)
     }
+
+    private data class RawHit(
+        val title: String,
+        val url: String,
+        val snippet: String,
+    )
+
+    private sealed interface SearchFetchResult {
+        data class Ok(
+            val hits: List<RawHit>,
+        ) : SearchFetchResult
+
+        data class Error(
+            val message: String,
+        ) : SearchFetchResult
+    }
+
+    private suspend fun fetchSearchHits(
+        query: String,
+        type: String,
+    ): SearchFetchResult {
+        val url =
+            Urls.appendQuery(
+                SEARCH_URL,
+                mapOf(
+                    "q" to query,
+                    "type" to type,
+                    "safe_search" to "moderate",
+                    "page" to "1",
+                ),
+            )
+        val body =
+            try {
+                transport(url)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (expected: Exception) {
+                return SearchFetchResult.Error(
+                    "Error: search unavailable: ${expected.message ?: "network error"}",
+                )
+            }
+        val response =
+            try {
+                json.decodeFromString<WebSearchResponse>(body)
+            } catch (expected: Exception) {
+                return SearchFetchResult.Error("Error: search unavailable: could not parse search response")
+            }
+        if (!response.error.isNullOrBlank()) {
+            return SearchFetchResult.Error("Error: search unavailable: ${response.error}")
+        }
+        val hits =
+            when (type) {
+                "news" -> response.news.orEmpty().map { RawHit(it.title, it.url, it.snippet) }
+                else -> response.text.orEmpty().map { RawHit(it.title, it.url, it.snippet) }
+            }
+        return SearchFetchResult.Ok(hits)
+    }
+
+    private fun mergeDeduplicatedHits(
+        primary: List<RawHit>,
+        fallback: List<RawHit>,
+    ): List<RawHit> {
+        if (fallback.isEmpty()) return primary
+        val seen = HashSet<String>(primary.size + fallback.size)
+        val merged = ArrayList<RawHit>(primary.size + fallback.size)
+        for (hit in primary) {
+            val key = canonicalUrlKey(hit.url)
+            if (key.isEmpty() || seen.add(key)) merged.add(hit)
+        }
+        for (hit in fallback) {
+            val key = canonicalUrlKey(hit.url)
+            if (key.isNotEmpty() && seen.add(key)) merged.add(hit)
+        }
+        return merged
+    }
+
+    private fun canonicalUrlKey(url: String): String = url.trim().trimEnd('/').lowercase()
 
     /**
      * Reads [url] on device: validates it ([WebReadUrlPolicy]), fetches it
      * with size/timeout caps, then extracts and pages the readable text
      * locally. [offset] is a character offset into the extracted text.
      */
-    suspend fun webRead(url: String, offset: Int = 0): String {
-        val checked = when (val c = WebReadUrlPolicy.validate(url)) {
-            is UrlCheck.Ok -> c.url
-            is UrlCheck.Refused -> return "Error: could not read page: ${c.refusal.code}: ${c.refusal.message}"
-        }
+    suspend fun webRead(
+        url: String,
+        offset: Int = 0,
+    ): String {
+        val checked =
+            when (val c = WebReadUrlPolicy.validate(url)) {
+                is UrlCheck.Ok -> c.url
+                is UrlCheck.Refused -> return "Error: could not read page: ${c.refusal.code}: ${c.refusal.message}"
+            }
         val safeOffset = offset.coerceAtLeast(0)
         cachedPage(checked)?.let { entry ->
             val cachedLen = entry.page.text.length
@@ -181,15 +256,16 @@ class AssistantWebTools(
                 return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset)
             }
         }
-        val fetched = try {
-            pageTransport(checked)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: BlockedRedirectException) {
-            return "Error: could not read page: ${e.refusal.code}: ${e.refusal.message}"
-        } catch (expected: Exception) {
-            return "Error: could not read page: fetch_failed: ${expected.message ?: "network error"}"
-        }
+        val fetched =
+            try {
+                pageTransport(checked)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: BlockedRedirectException) {
+                return "Error: could not read page: ${e.refusal.code}: ${e.refusal.message}"
+            } catch (expected: Exception) {
+                return "Error: could not read page: fetch_failed: ${expected.message ?: "network error"}"
+            }
         if (fetched.status !in 200..299) {
             return "Error: could not read page: fetch_failed: HTTP ${fetched.status}"
         }
@@ -202,12 +278,14 @@ class AssistantWebTools(
             return "Error: could not read page: ${it.code}: ${it.message}"
         }
         val kind = contentKind(fetched.contentType, fetched.body)
-        val page = when (kind) {
-            ContentKind.Unsupported ->
-                return "Error: could not read page: unsupported_content_type: only HTML and plain-text pages can be read"
-            ContentKind.PlainText -> WebPageExtractor.extractPlainText(fetched.body)
-            ContentKind.Html -> WebPageExtractor.extract(fetched.body)
-        }
+        val page =
+            when (kind) {
+                ContentKind.Unsupported ->
+                    return "Error: could not read page: unsupported_content_type: " +
+                        "only HTML and plain-text pages can be read"
+                ContentKind.PlainText -> WebPageExtractor.extractPlainText(fetched.body)
+                ContentKind.Html -> WebPageExtractor.extract(fetched.body)
+            }
         storeCachedPage(checked, page, finalUrl)
         if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl)
         val (slice, truncated, nextOffset) = paginate(page.text, safeOffset)
@@ -216,7 +294,11 @@ class AssistantWebTools(
 
     private fun cachedPage(url: String): PageCache.Entry? = PageCache.get(url)
 
-    private fun storeCachedPage(url: String, page: WebPageExtractor.ExtractedPage, finalUrl: String) {
+    private fun storeCachedPage(
+        url: String,
+        page: WebPageExtractor.ExtractedPage,
+        finalUrl: String,
+    ) {
         // Only the extract the model can actually page through is kept:
         // four 6000-char pages. Longer extracts record their fullLength so
         // requests past CACHE_TEXT_CHARS re-fetch on demand instead of stopping early.
@@ -230,13 +312,17 @@ class AssistantWebTools(
         )
     }
 
-    suspend fun webReadResult(index: Int, offset: Int = 0): String {
+    suspend fun webReadResult(
+        index: Int,
+        offset: Int = 0,
+    ): String {
         val hits = resolveHits()
         if (hits == null) {
             return "Error: no recent search results - run web_search first"
         }
-        val hit = hits.firstOrNull { it.index == index }
-            ?: return "Error: no result at index $index in the last search"
+        val hit =
+            hits.firstOrNull { it.index == index }
+                ?: return "Error: no result at index $index in the last search"
         return webRead(hit.url, offset)
     }
 
@@ -261,17 +347,32 @@ class AssistantWebTools(
         const val EXPIRY_MILLIS: Long = 30 * 60_000L
         const val MAX_SEARCH_CHARS = 3000
         const val MAX_READ_CHARS = 6000
+
+        /** Minimum `type=text` hits before supplementing with a `type=news` query. */
+        const val SPARSE_TEXT_THRESHOLD = 3
+
+        /** Compact sliding-window-visible hint appended to formatted search results. */
+        const val SEARCH_RESULTS_HINT =
+            "Use web_read_result(index=N) to read full text if snippets are insufficient; " +
+                "cite sources as [n] with their URL."
+
         /** Hard cap on the fetched page body we will extract from (chars). */
         const val MAX_BODY_CHARS = 2 * 1024 * 1024
+
         /** Extracted text retained per cached page (four model pages). */
         const val CACHE_TEXT_CHARS = 4 * MAX_READ_CHARS
+
         /** Pages retained process-wide, shared by every conversation. */
         const val CACHE_MAX_PAGES = 4
         const val FETCH_TIMEOUT_MS = 10_000L
         const val MAX_REDIRECTS = 5
         private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
 
-        private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+        private val json =
+            Json {
+                ignoreUnknownKeys = true
+                isLenient = true
+            }
 
         private data class SearchSnapshot(
             val hits: List<WebHit>,
@@ -315,18 +416,21 @@ class AssistantWebTools(
          */
         suspend fun defaultPageTransport(url: String): FetchedPage =
             followValidatedRedirects(url) { hopUrl ->
-                val response = NetworkClient.execute(
-                    hopUrl,
-                    headers = mapOf(
-                        "User-Agent" to "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
-                        "Accept" to "text/html,application/xhtml+xml,text/plain",
-                        "Accept-Language" to "en-US,en;q=0.9",
-                    ),
-                    followRedirects = false,
-                    connectTimeoutMs = FETCH_TIMEOUT_MS,
-                    readTimeoutMs = FETCH_TIMEOUT_MS,
-                    useSystemTrust = true,
-                )
+                val response =
+                    NetworkClient.execute(
+                        hopUrl,
+                        headers =
+                            mapOf(
+                                "User-Agent" to
+                                    "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
+                                "Accept" to "text/html,application/xhtml+xml,text/plain",
+                                "Accept-Language" to "en-US,en;q=0.9",
+                            ),
+                        followRedirects = false,
+                        connectTimeoutMs = FETCH_TIMEOUT_MS,
+                        readTimeoutMs = FETCH_TIMEOUT_MS,
+                        useSystemTrust = true,
+                    )
                 HopResponse(
                     body = response.text,
                     contentType = response.header("Content-Type"),
@@ -357,11 +461,12 @@ class AssistantWebTools(
                 if (hop == maxHops) {
                     throw java.io.IOException("too many redirects")
                 }
-                val nextUrl = try {
-                    URI(currentUrl).resolve(location).toString()
-                } catch (expected: Exception) {
-                    throw java.io.IOException("invalid redirect target: ${expected.message}")
-                }
+                val nextUrl =
+                    try {
+                        URI(currentUrl).resolve(location).toString()
+                    } catch (expected: Exception) {
+                        throw java.io.IOException("invalid redirect target: ${expected.message}")
+                    }
                 when (val check = WebReadUrlPolicy.validate(nextUrl)) {
                     is UrlCheck.Ok -> currentUrl = check.url
                     is UrlCheck.Refused -> throw BlockedRedirectException(check.refusal)
@@ -374,49 +479,75 @@ class AssistantWebTools(
             runCatching { URI(url).host.orEmpty().removePrefix("www.") }.getOrNull().orEmpty()
 
         /** Coarse content classification from the response Content-Type (sniffing as fallback). */
-        fun contentKind(contentType: String?, body: String): ContentKind {
-            val ct = contentType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+        fun contentKind(
+            contentType: String?,
+            body: String,
+        ): ContentKind {
+            val ct =
+                contentType
+                    ?.substringBefore(';')
+                    ?.trim()
+                    ?.lowercase()
+                    .orEmpty()
             return when (ct) {
                 "text/html", "application/xhtml+xml" -> ContentKind.Html
                 "text/plain" -> ContentKind.PlainText
                 "" -> {
                     val head = body.trimStart().take(512).lowercase()
-                    if (head.startsWith("<!doctype html") || head.startsWith("<html")) ContentKind.Html
-                    else ContentKind.PlainText
+                    if (head.startsWith("<!doctype html") || head.startsWith("<html")) {
+                        ContentKind.Html
+                    } else {
+                        ContentKind.PlainText
+                    }
                 }
                 else -> ContentKind.Unsupported
             }
         }
 
         /** One page of [text] from char [offset]: (slice, truncated, next_offset). Page = one shown cap. */
-        fun paginate(text: String, offset: Int): Triple<String, Boolean, Int?> {
+        fun paginate(
+            text: String,
+            offset: Int,
+        ): Triple<String, Boolean, Int?> {
             val start = offset.coerceIn(0, text.length)
             val end = minOf(start + MAX_READ_CHARS, text.length)
             val truncated = end < text.length
             return Triple(text.substring(start, end), truncated, if (truncated) end else null)
         }
 
-        /** Numbered, host-capped rendering of [hits] for the model. */
+        /** Numbered, host-capped rendering of [hits] for the model, with a sliding-window hint footer. */
         fun formatSearchResults(hits: List<WebHit>): String {
+            if (hits.isEmpty()) return ""
+            val footer = "\n$SEARCH_RESULTS_HINT"
+            val bodyBudget = (MAX_SEARCH_CHARS - footer.length).coerceAtLeast(0)
             val out = StringBuilder()
             for (hit in hits) {
                 val line = "[${hit.index}] ${hit.title} — ${hit.domain}\n${hit.url}\n${hit.snippet}\n"
-                if (out.length + line.length > MAX_SEARCH_CHARS) break
+                if (out.length + line.length > bodyBudget) break
                 out.append(line)
             }
-            return out.toString().trimEnd()
+            val body = out.toString().trimEnd()
+            if (body.isEmpty()) return ""
+            return "$body$footer"
         }
 
         /** Host-capped page rendering; appends a truncation note when paging remains. */
-        fun formatReadResult(title: String, url: String, text: String, truncated: Boolean, nextOffset: Int?): String {
+        fun formatReadResult(
+            title: String,
+            url: String,
+            text: String,
+            truncated: Boolean,
+            nextOffset: Int?,
+        ): String {
             val capped = text.take(MAX_READ_CHARS)
             val header = listOf(title.takeIf { it.isNotBlank() }, url).mapNotNull { it }.joinToString("\n")
             val body = if (header.isBlank()) capped else "$header\n\n$capped"
-            val note = when {
-                truncated && nextOffset != null -> "\n\n[truncated - continue with offset $nextOffset]"
-                truncated || text.length > MAX_READ_CHARS -> "\n\n[truncated]"
-                else -> ""
-            }
+            val note =
+                when {
+                    truncated && nextOffset != null -> "\n\n[truncated - continue with offset $nextOffset]"
+                    truncated || text.length > MAX_READ_CHARS -> "\n\n[truncated]"
+                    else -> ""
+                }
             return body + note
         }
     }
@@ -447,13 +578,24 @@ class AssistantWebTools(
             val fullLength: Int,
             val finalUrl: String,
         )
-        private val entries = object : LinkedHashMap<String, Entry>(CACHE_MAX_PAGES, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean =
-                size > CACHE_MAX_PAGES
-        }
+
+        private val entries =
+            object : LinkedHashMap<String, Entry>(CACHE_MAX_PAGES, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean =
+                    size > CACHE_MAX_PAGES
+            }
+
         @Synchronized fun get(url: String): Entry? = entries[url]
-        @Synchronized fun put(url: String, entry: Entry) { entries[url] = entry }
+
+        @Synchronized fun put(
+            url: String,
+            entry: Entry,
+        ) {
+            entries[url] = entry
+        }
+
         @Synchronized fun clear() = entries.clear()
+
         @Synchronized fun size(): Int = entries.size
     }
 

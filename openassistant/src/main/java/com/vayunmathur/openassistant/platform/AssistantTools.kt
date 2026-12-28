@@ -1,15 +1,6 @@
 package com.vayunmathur.openassistant.platform
 
 import android.content.Context
-import com.vayunmathur.library.intents.calendar.EventData
-import com.vayunmathur.library.intents.clock.SetAlarmData
-import com.vayunmathur.library.intents.clock.SetTimerData
-import com.vayunmathur.library.intents.contacts.ContactData
-import com.vayunmathur.library.intents.music.PlayMusicData
-import com.vayunmathur.library.intents.notes.NoteData
-import com.vayunmathur.library.intents.todo.CompleteTodoData
-import com.vayunmathur.library.intents.todo.GetTodosQuery
-import com.vayunmathur.library.intents.todo.InsertTodoData
 import com.vayunmathur.library.ml.Gemma4Handle
 import com.vayunmathur.openassistant.data.MemoryDao
 import com.vayunmathur.openassistant.domain.ASSISTANT_TOOL_SPECS
@@ -19,28 +10,31 @@ import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.PendingToolCallStore
 import com.vayunmathur.openassistant.domain.ToolArgs
 import com.vayunmathur.openassistant.domain.ToolArgsResult
+import com.vayunmathur.openassistant.domain.ToolCallNormalizer
 import com.vayunmathur.openassistant.domain.ToolRisk
 import com.vayunmathur.openassistant.domain.ToolSpec
 import com.vayunmathur.openassistant.domain.buildA2uiEnvelope
 import com.vayunmathur.openassistant.domain.coerceToolArgs
 import com.vayunmathur.openassistant.domain.pendingToolSummary
+import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.openassistant.platform.AssistantDeviceTools
 import com.vayunmathur.openassistant.platform.AssistantToolIntents
-import com.vayunmathur.openassistant.network.AssistantWebTools
-import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import java.util.UUID
+import com.vayunmathur.library.intents.shop.CartData as ShopCartData
 
-fun ToolSpec.toDeclaration(): Gemma4Handle.ToolDeclaration = Gemma4Handle.ToolDeclaration(
-    name = name,
-    description = description,
-    parameters = params.map {
-        Gemma4Handle.ToolDeclaration.Parameter(it.name, it.description, it.type.gemmaName, it.required)
-    },
-)
+fun ToolSpec.toDeclaration(): Gemma4Handle.ToolDeclaration =
+    Gemma4Handle.ToolDeclaration(
+        name = name,
+        description = description,
+        parameters =
+            params.map {
+                Gemma4Handle.ToolDeclaration.Parameter(it.name, it.description, it.type.gemmaName, it.required)
+            },
+    )
 
 /** The assistant's tools: [ASSISTANT_TOOL_SPECS] bound to the intent and device back ends. */
 class AssistantTools(
@@ -56,6 +50,7 @@ class AssistantTools(
 
     /** Exposed for tests / host code that need the web tool's stored results. */
     fun webTools(): AssistantWebTools = webTools
+
     private val specs = ASSISTANT_TOOL_SPECS.associateBy { it.name }
 
     val declarations: List<Gemma4Handle.ToolDeclaration> = ASSISTANT_TOOL_SPECS.map { it.toDeclaration() }
@@ -73,36 +68,39 @@ class AssistantTools(
             renderUiStash.value = value
         }
 
-    private val handlers: Map<String, suspend (ToolArgs) -> String> = assistantToolHandlers(
-        intents = intents,
-        device = device,
-        webTools = webTools,
-        memoryDao = memoryDao,
-        renderUiStash = renderUiStash,
-        renderUi = ::renderUi,
-        renderShopCart = ::renderShopCart,
-        shopCartLineText = ::shopCartLineText,
-    )
+    private val handlers: Map<String, suspend (ToolArgs) -> String> =
+        assistantToolHandlers(
+            intents = intents,
+            device = device,
+            webTools = webTools,
+            memoryDao = memoryDao,
+            renderUiStash = renderUiStash,
+            renderUi = ::renderUi,
+            renderShopCart = ::renderShopCart,
+            shopCartLineText = ::shopCartLineText,
+        )
 
     init {
         check(handlers.keys == specs.keys) { "tool handlers and specs disagree" }
     }
 
-    fun specFor(name: String): ToolSpec? = specs[name]
+    fun specFor(name: String): ToolSpec? = specs[ToolCallNormalizer.normalizeToolName(name)]
 
     /** Creates a pending call for a WRITE_CONFIRM tool, or null if not gated/invalid. */
     fun createPending(call: ParsedToolCall): PendingToolCall? {
-        val spec = specs[call.name] ?: return null
+        val canonicalName = ToolCallNormalizer.normalizeToolName(call.name)
+        val spec = specs[canonicalName] ?: return null
         if (spec.risk != ToolRisk.WRITE_CONFIRM) return null
         if (coerceToolArgs(spec, call.arguments) is ToolArgsResult.Invalid) return null
         val now = nowMillis()
-        val pending = PendingToolCall(
-            id = idGenerator(),
-            name = call.name,
-            args = call.arguments,
-            summary = pendingToolSummary(call.name, call.arguments),
-            createdAtMillis = now,
-        )
+        val pending =
+            PendingToolCall(
+                id = idGenerator(),
+                name = spec.name,
+                args = call.arguments,
+                summary = pendingToolSummary(spec.name, call.arguments),
+                createdAtMillis = now,
+            )
         pendingStore.put(pending)
         return pending
     }
@@ -115,7 +113,8 @@ class AssistantTools(
 
     /** Runs [call]. Never throws: unknown tools and bad arguments come back as an error string. */
     suspend fun invoke(call: ParsedToolCall): String {
-        val spec = specs[call.name] ?: return "Error: unknown tool '${call.name}'"
+        val canonicalName = ToolCallNormalizer.normalizeToolName(call.name)
+        val spec = specs[canonicalName] ?: return "Error: unknown tool '${call.name}'"
         return when (val coerced = coerceToolArgs(spec, call.arguments)) {
             is ToolArgsResult.Invalid -> coerced.message
             is ToolArgsResult.Ok -> {
@@ -132,8 +131,9 @@ class AssistantTools(
      * return an error and never execute the handler.
      */
     suspend fun invokeConfirmed(pendingId: String): String {
-        val pending = pendingStore.get(pendingId)
-            ?: return "Error: pending tool call not found"
+        val pending =
+            pendingStore.get(pendingId)
+                ?: return "Error: pending tool call not found"
         val spec = specs[pending.name]
         val coerced = spec?.let { coerceToolArgs(it, pending.args) }
         return when {
@@ -159,10 +159,14 @@ class AssistantTools(
      * to attach to the current assistant message. Never throws; bad UI comes back as an
      * error string so the model can fix it.
      */
-    private fun renderUi(componentsJson: String, dataJson: String): String {
+    private fun renderUi(
+        componentsJson: String,
+        dataJson: String,
+    ): String {
         if (componentsJson.isBlank()) return "Error: render_ui needs components_json"
-        val combined = buildRenderUiJson(componentsJson, dataJson)
-            ?: return "Error: invalid A2UI: components_json/data_json is not valid JSON"
+        val combined =
+            buildRenderUiJson(componentsJson, dataJson)
+                ?: return "Error: invalid A2UI: components_json/data_json is not valid JSON"
         if (combined.length > MAX_RENDER_UI_CHARS) {
             return "Error: render_ui payload too large (${combined.length} chars, max $MAX_RENDER_UI_CHARS)"
         }
@@ -174,20 +178,25 @@ class AssistantTools(
     }
 
     /** Merges components_json (+ optional data_json object) into one {"components","data"} string. */
-    private fun buildRenderUiJson(componentsJson: String, dataJson: String): String? {
+    private fun buildRenderUiJson(
+        componentsJson: String,
+        dataJson: String,
+    ): String? {
         val componentsRoot = runCatching { Json.parseToJsonElement(componentsJson) }.getOrNull() ?: return null
-        val dataOverride = if (dataJson.isBlank()) {
-            null
-        } else {
-            runCatching { Json.parseToJsonElement(dataJson) }.getOrNull() as? JsonObject ?: return null
-        }
+        val dataOverride =
+            if (dataJson.isBlank()) {
+                null
+            } else {
+                runCatching { Json.parseToJsonElement(dataJson) }.getOrNull() as? JsonObject ?: return null
+            }
         return when (componentsRoot) {
-            is JsonArray -> JsonObject(
-                buildMap {
-                    put("components", componentsRoot)
-                    if (dataOverride != null) put("data", dataOverride)
-                },
-            ).toString()
+            is JsonArray ->
+                JsonObject(
+                    buildMap {
+                        put("components", componentsRoot)
+                        if (dataOverride != null) put("data", dataOverride)
+                    },
+                ).toString()
             is JsonObject -> {
                 if (componentsRoot["components"] !is JsonArray) return null
                 val merged = LinkedHashMap(componentsRoot)
@@ -199,20 +208,22 @@ class AssistantTools(
     }
 
     private fun renderShopCart(cart: ShopCartData) {
-        pendingRenderUi = A2uiTemplates.shopCart(
-            cart.stores.map { store ->
-                store.storeName to store.lines.map { line ->
-                    shopCartLineText(
-                        line.title,
-                        line.variantTitle,
-                        line.quantity,
-                        line.price,
-                        line.currency,
-                    )
-                }
-            },
-            cart.totalItems,
-        )
+        pendingRenderUi =
+            A2uiTemplates.shopCart(
+                cart.stores.map { store ->
+                    store.storeName to
+                        store.lines.map { line ->
+                            shopCartLineText(
+                                line.title,
+                                line.variantTitle,
+                                line.quantity,
+                                line.price,
+                                line.currency,
+                            )
+                        }
+                },
+                cart.totalItems,
+            )
     }
 
     private fun shopCartLineText(
@@ -225,13 +236,17 @@ class AssistantTools(
         "$title $variantTitle × $quantity — " +
             formatMoney(price * quantity, currency)
 
-    private suspend fun execute(name: String, args: ToolArgs): String = try {
-        handlers.getValue(name)(args)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (expected: Exception) {
-        "Error: ${expected.message}"
-    }
+    private suspend fun execute(
+        name: String,
+        args: ToolArgs,
+    ): String =
+        try {
+            handlers.getValue(name)(args)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (expected: Exception) {
+            "Error: ${expected.message}"
+        }
 
     private companion object {
         const val TEMP_SURFACE_ID = "temp"
