@@ -1,5 +1,65 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="close">Schließen</string>
+    <string name="show_deep_sky">Deep Sky (Messier)</string>
+    <string name="app_name">Astronomy</string>
+    <string name="night_mode">Nacht-Modus (rot)</string>
+    <string name="planet_saturn">Saturn</string>
+    <string name="planet_mars">Mars</string>
+    <string name="planet_neptune">Neptun\n</string>
+    <string name="use_current_location">Aktuellen Ort verwenden</string>
+    <string name="search_result_planet">Planet</string>
+    <string name="planet_mercury">Merkur</string>
+    <string name="planet_jupiter">Jupiter</string>
+    <string name="planets_sun_moon">Planeten, Sonne &amp; Mond</string>
+    <string name="planet_venus">Venus</string>
+    <string name="search_result_star_fallback">Stern <xliff:g id="star_id" example="123">%1$s</xliff:g></string>
+    <string name="planet_uranus">Uranus</string>
+    <string name="planet_sun">Sonne</string>
+    <string name="planet_moon">Mond</string>
+    <string name="constellations">Konstellationen</string>
+    <string name="rise_transit_set">Aufgehen / Transit / Untergehen</string>
+    <string name="save_location">Ort speichern</string>
+    <string name="search">Suchen</string>
+    <string name="object_type_star">Stern</string>
+    <string name="location_unavailable">Aktueller Ort konnte nicht ermittelt werden</string>
+    <string name="location">Ort</string>
+    <string name="object_not_found">Objekt nicht gefunden: <xliff:g id="object_name" example="Polaris">%1$s</xliff:g></string>
+    <string name="settings">Einstellungen</string>
+    <string name="transit_1">Transit: <xliff:g id="time" example="21:30">%1$s</xliff:g></string>
+    <string name="location_saved">Ort gespeichert</string>
+    <string name="rise_1">Aufgehen: <xliff:g id="time" example="18:45">%1$s</xliff:g></string>
+    <string name="display">Anzeige</string>
+    <string name="camera_unavailable">Kamera nicht verfügbar</string>
+    <string name="calculating">Berechne...</string>
+    <string name="never_rises_at_this_location">Geht hier nie auf</string>
+    <string name="off">Aus</string>
+    <string name="no_search_results">Keine passenden Objekte</string>
+    <string name="set_1">Untergehen: <xliff:g id="time" example="04:12">%1$s</xliff:g></string>
+    <string name="longitude_deg">Längengrad (°)</string>
+    <string name="latitude_deg">Längengrad (°)</string>
+    <string name="lines_only">Nur Linien</string>
+    <string name="lines_art">Linien + Kunst</string>
+    <string name="coordinate_grid_whole_sphere">Koordinatengitter</string>
+    <string name="search_result_constellation">Konstellation <xliff:g id="constellation" example="Orion">%1$s</xliff:g></string>
+    <string name="ra_h_h">RA h: <xliff:g id="hours" example="5.5">%1$s</xliff:g>h</string>
+    <string name="mag">Mag: <xliff:g id="magnitude" example="1.5">%1$s</xliff:g></string>
+    <string name="circumpolar_never_sets">Polnah — geht nie unter</string>
+    <string name="detail_distance_au">Entfernung <xliff:g id="distance" example="1.000">%1$s</xliff:g> AU</string>
+    <string name="trajectory_24h_15m_steps_yellow_line_on">24h-Pfad wird auf Karte in gelb angezeigt</string>
+    <string name="ra_dec">RA: <xliff:g id="ra" example="5.5">%1$s</xliff:g>° Dec: <xliff:g id="dec" example="-8.2">%2$s</xliff:g>°</string>
+    <string name="alt_az">Alt: <xliff:g id="altitude" example="45">%1$s</xliff:g>° Az: <xliff:g id="azimuth" example="180">%2$s</xliff:g>°</string>
+    <string name="detail_moon_info">Illum <xliff:g id="illumination" example="62">%1$s</xliff:g> %% · Alter <xliff:g id="age" example="9.4">%2$s</xliff:g>d</string>
+    <string name="invalid_longitude">Wert zwischen -180 und 180 eingeben</string>
+    <string name="detail_size_arcmin">Größe <xliff:g id="size" example="85">%1$s</xliff:g> arcmin</string>
+    <string name="detail_bv">BV <xliff:g id="bv" example="0.45">%1$s</xliff:g></string>
+    <string name="fov">FOV: <xliff:g id="degrees" example="60">%1$s</xliff:g>°</string>
+    <string name="magnitude_limit">Magnituden-Grenze: <xliff:g id="limit" example="4.5">%1$s</xliff:g></string>
+    <string name="invalid_latitude">Wert zwischen -90 und 90 eingeben</string>
+    <string name="search_result_star_mag">Star Mag <xliff:g id="magnitude" example="2.1">%1$s</xliff:g></string>
+    <string name="camera">Kamera-Überlagerung</string>
+    <string name="view_details">Details ansehen</string>
+    <string name="sky_map_description">Interaktive Nachthimmel-Karte, Sichtfeld <xliff:g id="fov" example="70">%1$d</xliff:g> Grad</string>
+    <string name="sky_map_selected_description">Interaktive Nachthimmel-Karte, <xliff:g id="object" example="Jupiter">%1$s</xliff:g> ausgewählt, Sichtfeld <xliff:g id="fov" example="70">%2$d</xliff:g> Grad</string>
 </resources>
