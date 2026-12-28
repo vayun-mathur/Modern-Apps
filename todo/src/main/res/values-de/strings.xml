@@ -280,4 +280,23 @@
     <string name="subtask_progress_description"><xliff:g id="done" example="2">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g> Subaufgaben erledigt</string>
     <string name="list_color_red">Rot</string>
     <string name="list_color_green">Grün</string>
+    <string name="habit_heatmap_title">Gewohnheiten: Aktivität</string>
+    <string name="habit_heatmap_more">Mehr</string>
+    <string name="habit_heatmap_less">Weniger</string>
+    <string name="habit_heatmap_done">Erledigt</string>
+    <string name="habit_heatmap_missed">Verpasst</string>
+    <string name="habit_stat_best_streak">Beste Serie</string>
+    <string name="habit_heatmap_habit_title">Gewohnheiten: Verlauf</string>
+    <string name="habit_stat_rate_label">28-Tage-Rate</string>
+    <string name="habit_stat_current_streak">Aktuelle Serie</string>
+    <plurals name="habit_heatmap_completions">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> erledigt</item>
+        <item quantity="other"><xliff:g id="count" example="12">%d</xliff:g> erledigt</item>
+    </plurals>
+    <string name="habit_heatmap_aggregate_description">Gewohnheitsaktivität über <xliff:g id="weeks" example="12">%1$d</xliff:g> Wochen: <xliff:g id="completions" example="24">%2$d</xliff:g> Erledigungen über <xliff:g id="days" example="18">%3$d</xliff:g> Tage, beste aktuelle Serie <xliff:g id="streak" example="7">%4$d</xliff:g></string>
+    <string name="habit_heatmap_habit_description">Gewohnheitsaktivität über <xliff:g id="weeks" example="12">%1$d</xliff:g> Wochen: <xliff:g id="completions" example="14">%2$d</xliff:g> Erledigungen, aktuelle Serie <xliff:g id="current" example="5">%3$d</xliff:g>, beste Serie <xliff:g id="best" example="9">%4$d</xliff:g>, 28-Tage-Rate <xliff:g id="rate" example="85%">%5$s</xliff:g></string>
+    <plurals name="groceries_added">
+        <item quantity="one"><xliff:g id="count" example="1">%d</xliff:g> Lebensmittel-Element hinzugefügt</item>
+        <item quantity="other"><xliff:g id="count" example="5">%d</xliff:g> Lebensmittel-Elemente hinzugefügt</item>
+    </plurals>
 </resources>
