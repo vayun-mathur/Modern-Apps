@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.car.app.model.Template
 import androidx.car.app.testing.TestCarContext
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.music.service.MusicLibraryTree
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,7 +20,6 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 class MusicCarScreensTest {
-
     @Before
     fun setUp() {
         FakeAndroidKeyStore.install()
@@ -33,8 +32,9 @@ class MusicCarScreensTest {
         // TestCarContext never establishes a host API level; set the field
         // the host binder would normally fill so screens can pick a template
         // (same pattern as the weather/maps car tests).
-        val field = androidx.car.app.CarContext::class.java
-            .getDeclaredField("mCarAppApiLevel")
+        val field =
+            androidx.car.app.CarContext::class.java
+                .getDeclaredField("mCarAppApiLevel")
         field.isAccessible = true
         field.setInt(carContext, apiLevel)
         return carContext
@@ -45,7 +45,10 @@ class MusicCarScreensTest {
         return MusicCarState(tree)
     }
 
-    private fun assertTemplate(template: Template, vararg allowed: String) {
+    private fun assertTemplate(
+        template: Template,
+        vararg allowed: String,
+    ) {
         val name = template.javaClass.simpleName
         assertTrue(
             allowed.isEmpty() || name in allowed,
@@ -62,15 +65,19 @@ class MusicCarScreensTest {
         // case the screen's own fallback to sectioned content is the contract.
         assertTemplate(
             MusicCarBrowseScreen(carContext(9), MusicLibraryTree.ROOT, carState).onGetTemplate(),
-            "TabTemplate", "SectionedItemTemplate",
+            "TabTemplate",
+            "SectionedItemTemplate",
         )
         assertTemplate(
             MusicCarBrowseScreen(carContext(7), MusicLibraryTree.ROOT, carState).onGetTemplate(),
-            "SectionedItemTemplate", "ListTemplate",
+            "TabTemplate",
+            "SectionedItemTemplate",
+            "ListTemplate",
         )
         assertTemplate(
             MusicCarBrowseScreen(carContext(1), MusicLibraryTree.ROOT, carState).onGetTemplate(),
-            "ListTemplate", "SectionedItemTemplate",
+            "ListTemplate",
+            "SectionedItemTemplate",
         )
     }
 
@@ -91,7 +98,9 @@ class MusicCarScreensTest {
             val screen = MusicCarBrowseScreen(carContext, node, carState)
             assertTemplate(
                 screen.onGetTemplate(),
-                "SectionedItemTemplate", "ListTemplate", "TabTemplate",
+                "SectionedItemTemplate",
+                "ListTemplate",
+                "TabTemplate",
             )
         }
     }

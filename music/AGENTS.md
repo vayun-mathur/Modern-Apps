@@ -82,8 +82,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/music/platform/Util.kt
 - com/vayunmathur/music/platform/FormFactor.kt — watch detection (`FEATURE_WATCH`)
 ### service/ — playback + Auto tree + cast queue
-- com/vayunmathur/music/service/PlaybackService.kt
-- com/vayunmathur/music/service/MusicLibraryTree.kt
+- com/vayunmathur/music/service/PlaybackService.kt — Media3 `MediaLibraryService` with custom Shuffle/Repeat/Favorite actions
+- com/vayunmathur/music/service/MusicLibraryTree.kt — Android Auto browse tree with `MediaConstants` content-style hints, group titles, download status, and artwork
+- com/vayunmathur/music/service/MusicLibraryMediaItems.kt — pure Media3 browse/playable `MediaItem` builders
+- com/vayunmathur/music/service/MusicCarArtwork.kt — LRU-cached artwork byte/thumbnail/collage loader and `MediaConstants` extras builder
+- com/vayunmathur/music/service/car/MusicCarAppService.kt, MusicCarSession.kt, MusicCarState.kt, MusicCarBrowseScreen.kt, MusicCarBrowseItems.kt, MusicCarPlaybackScreen.kt — Car App Library `TabTemplate` (`Library` / `Playlists` / `Albums` / `Now Playing`), cover-art `GridTemplate`/`GridSection`, and playback controls
 - com/vayunmathur/music/service/CastingPlayer.kt
 - com/vayunmathur/music/service/CastQueue.kt
 ### sync/ — wear companion sync (both sides, one APK)

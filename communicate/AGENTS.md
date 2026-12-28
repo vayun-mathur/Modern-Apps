@@ -101,7 +101,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/communicate/telephony/SmsDeliverReceiver.kt
 - (WhatsApp/Signal/RCS sync services live in `src/dev/telephony/`, declared in `:communicate-dev`'s manifest)
 ### service/car/ + intents/ + ui/
-- com/vayunmathur/communicate/service/car/CommunicateCarAppService.kt
+- com/vayunmathur/communicate/service/car/CommunicateCarAppService.kt, CommunicateCarSession.kt, CommunicateCarAvatars.kt, CommunicateCarThreadListScreen.kt, CommunicateCarConversationScreen.kt, CommunicateCarReplyScreen.kt, CommunicateCarCallScreen.kt — Android Auto `TabTemplate` (`Messages` & `Calls`), circular monogram avatars, `ConversationItem` mark-read/reply hooks, Read Aloud TTS, 1-tap quick replies, and color-accented live call controls + quick-dial favorites
 - com/vayunmathur/communicate/intents/SendMessageIntent.kt
 - com/vayunmathur/communicate/intents/GetMessagesIntent.kt
 - com/vayunmathur/communicate/ui/CommunicateLoadingScreen.kt — startup `Route.Loading` chrome inside `TabbedPagerScaffold` (`loadingRoute = Route.Loading`, Messages top bar + Accounts action + compose FAB, `isRefreshing = true`, no empty state)

@@ -19,7 +19,7 @@ _Install: ./install <device> podcasts (release by default)._
 - **Optional private RSS/Atom & OPML:** pure Kotlin XML parser (`domain/RssPodcastParser`) supporting RSS 2.0, Atom 1.0, iTunes tags, Podcasting 2.0 JSON Chapters (`domain/ChaptersParser`), and Podlove Simple Chapters (`psc:chapters`), plus OPML 1.0/2.0 import and OPML 2.0 export (`domain/OpmlParser`).
 - **Inbox, Up Next queue & Offline Downloads:** unified Latest inbox (All/Unplayed/Downloaded filters + search), Up Next queue with reordering and clear, and app-private audio downloads (`files/podcast_downloads/`, staged `.part` writes via `Networking.downloadAudioToFile`) with progress bars and optional auto-delete when played.
 - **Local Audiobooks:** SAF single-file and folder tree import (`platform/AudiobookImporter`), embedded metadata and artwork via `MediaMetadataRetriever`, embedded `.m4b` Nero `chpl` and QuickTime text chapter track parsing (`domain/Mp4ChapterParser`), exact resume position, per-book playback speed, and timestamped bookmarks with notes.
-- **Full Media3 Player:** `service/PodcastPlaybackService` (`MediaSessionService` + `ExoPlayer` with speech audio attributes and 15s-back / 30s-forward notification buttons) bound by `platform/PlaybackController`, docked `MiniPlayerBar`, full `NowPlayingScreen`, pitch-corrected speed (`0.5×`–`3.0×`), sleep timer (`5/15/30/45/60 min` / `End of episode`), chapters dialog, and bookmarks dialog.
+- **Full Media3 Player & Android Auto:** `service/PodcastPlaybackService` (`MediaLibraryService` + `ExoPlayer` with speech audio attributes, browsable `service/PodcastLibraryTree` exposing Latest Episodes / Shows / Downloads / Audiobooks / Queue with `MediaConstants` grid/list/download extras, and custom 15s-back / 30s-forward / playback-speed actions) bound by `platform/PlaybackController`, docked `MiniPlayerBar`, full `NowPlayingScreen`, pitch-corrected speed (`0.5×`–`3.0×`), sleep timer (`5/15/30/45/60 min` / `End of episode`), chapters dialog, and bookmarks dialog.
 
 ## First-Party Static Dataset Contract (`https://static.maproj.org/podcasts/v1/`)
 Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 strings or epoch seconds/millis; unknown keys are ignored).
@@ -156,8 +156,10 @@ Parsed by `domain/ServerCatalogParser.kt` (all timestamps accept ISO-8601 string
 - com/vayunmathur/podcasts/data/EpisodeDownloadStore.kt
 - com/vayunmathur/podcasts/data/PodcastsLibraryStore.kt
 - com/vayunmathur/podcasts/data/PodcastsRepository.kt
-### service/ + platform/ — Media3 playback, SAF importer, offline FTS5 index, ViewModel
+### service/ + platform/ — Media3 playback & Auto browse tree, SAF importer, offline FTS5 index, ViewModel
 - com/vayunmathur/podcasts/service/PodcastPlaybackService.kt
+- com/vayunmathur/podcasts/service/PodcastLibraryTree.kt
+- com/vayunmathur/podcasts/service/PodcastLibraryMediaItems.kt
 - com/vayunmathur/podcasts/platform/PlaybackController.kt
 - com/vayunmathur/podcasts/platform/AudiobookImporter.kt
 - com/vayunmathur/podcasts/platform/OfflineCatalogIndex.kt

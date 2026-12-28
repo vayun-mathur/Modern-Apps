@@ -160,3 +160,4 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ./gradlew :weather:checkMetadata
 ```
 - Wear Tile: `service/WeatherTileService` (a `MaTileService` in `:library:weartiles`) renders the primary location's current temperature/condition from `WearWeatherStore`; the store requests a tile update on every new snapshot, plus 15-minute freshness. Tap opens `WearMainActivity`.
+- Android Auto: `service/car/WeatherCarAppService.kt`, `WeatherCarSession.kt`, `WeatherCarState.kt`, `WeatherCarIcons.kt`, `WeatherCarLocationsScreen.kt`, and `WeatherCarDetailScreen.kt` render condition-coded circular `CarIcon` badges, saved locations with current temperature and High/Low, and glanceable forecast details (Today's summary, metrics, Next Hours strip, and 5-day outlook) from the Room cache.

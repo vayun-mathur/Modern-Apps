@@ -1,56 +1,67 @@
 package com.vayunmathur.communicate.service.car
 
+import androidx.annotation.DrawableRes
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.annotations.ExperimentalCarApi
 import androidx.car.app.model.Action
-import androidx.car.app.model.CarIcon
+import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.CarColor
 import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Row
+import androidx.car.app.model.RowSection
+import androidx.car.app.model.SectionedItemTemplate
 import androidx.car.app.model.Template
-import androidx.core.graphics.drawable.IconCompat
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.vayunmathur.communicate.R
 import com.vayunmathur.communicate.data.CommunicateCallLogEntry
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
+import com.vayunmathur.communicate.data.call.InAppCallState
 import com.vayunmathur.communicate.data.call.isLiveCall
-import com.vayunmathur.communicate.data.loadCallLogsMerged
-import com.vayunmathur.communicate.data.placeCallForLine
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Recent calls plus the live call card.
+ * Live call card and quick-dial favorites/recents screen for Android Auto.
  *
- * Rows redial through `placeCallForLine` (same path as the phone dialer);
- * the live card mirrors `InAppCallRegistry` phases with answer / reject /
- * hangup / mute / speaker actions. Carrier (SIM) calls surface through
- * Telecom like every other line — no new registration here.
+ * When a call is live, renders caller monogram avatar, resolved name + formatted
+ * number, clear call-state subtitle (`Incoming` / `Active` / `On Hold`), and
+ * driving-safe Mute, Speaker, Hold, Answer (green), and End Call (red) actions.
+ * When idle, offers Dialpad, frequent Favorites, and Recent calls with avatars.
  */
 class CommunicateCarCallScreen(
     carContext: CarContext,
     private val session: CommunicateCarSession,
 ) : Screen(carContext) {
-
     private var entries: List<CommunicateCallLogEntry> = emptyList()
     private var loading = true
     private var dialNumber: String = ""
+    private var liveCallJob: Job? = null
 
     init {
-        session.scope.launch(Dispatchers.IO) {
-            val loaded = runCatching {
-                session.repository.loadCallLogsMerged(session.carContext)
-            }.getOrDefault(emptyList())
-            session.scope.launch(Dispatchers.Main) {
-                entries = loaded.take(MAX_SHOWN)
-                loading = false
-                invalidate()
-            }
+        session.refreshCalls { loaded ->
+            entries = loaded.take(MAX_SHOWN)
+            loading = false
+            invalidate()
         }
+        liveCallJob =
+            session.scope.launch {
+                InAppCallRegistry.state.collect { invalidate() }
+            }
+        lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    liveCallJob?.cancel()
+                    liveCallJob = null
+                }
+            },
+        )
     }
 
     @ExperimentalCarApi
@@ -58,126 +69,247 @@ class CommunicateCarCallScreen(
     override fun onGetTemplate(): Template {
         val live = InAppCallRegistry.state.value
         if (live.phase.isLiveCall()) {
-            // Experimental dialer templates need an icon-only action and a
-            // resolvable drawable; fall back to the Pane card when unavailable.
-            runCatching { return inCallTemplate(live.peerName.ifBlank { live.peerId }, live) }
-            return callCard(live.peerName.ifBlank { live.peerId }, live)
+            runCatching { return inCallTemplate(live) }
+            return callCard(live)
         }
         return recentCallsTemplate()
     }
 
-    /** Car-native in-call view (experimental). Falls back on any failure. */
+    /** Car-native in-call view with monogram avatar, formatted number, and color-coded controls. */
     @ExperimentalCarApi
     @OptIn(ExperimentalCarApi::class)
-    private fun inCallTemplate(
-        title: String,
-        live: com.vayunmathur.communicate.data.call.InAppCallState,
-    ): Template {
-        val builder = androidx.car.app.dialer.InCallTemplate.Builder()
-            .setTitle(title.ifBlank { "Call" })
-            .setHeader(
-                Header.Builder()
-                    .setStartHeaderAction(Action.BACK)
-                    .setTitle(title.ifBlank { "Call" })
-                    .build(),
-            )
-        builder.addText(live.phase.name)
+    private fun inCallTemplate(live: InAppCallState): Template {
+        val callerName = CommunicateCarAvatars.resolvedCallerName(live)
+        val formattedNumber = CommunicateCarAvatars.formattedCallerNumber(live, callerName)
+        val statusText = CommunicateCarAvatars.callStateSubtitle(live)
+        val builder =
+            androidx.car.app.dialer.InCallTemplate
+                .Builder()
+                .setTitle(callerName)
+                .setIcon(CommunicateCarAvatars.avatarIcon(callerName))
+                .setHeader(
+                    Header
+                        .Builder()
+                        .setStartHeaderAction(Action.BACK)
+                        .setTitle(callerName)
+                        .build(),
+                ).addText(statusText)
+        formattedNumber?.let { builder.addText(it) }
+
         if (live.phase == InAppCallPhase.Incoming) {
-            builder.addAction(callAction { InAppCallRegistry.answer("car") })
-            builder.addAction(callAction { InAppCallRegistry.reject("car") })
-        } else {
             builder.addAction(
-                callAction { InAppCallRegistry.toggleMuted() },
+                iconAction(R.drawable.ic_car_call_answer, CarColor.GREEN) {
+                    InAppCallRegistry.answer("car")
+                },
             )
-            builder.addAction(callAction { InAppCallRegistry.toggleSpeaker() })
-            builder.addAction(callAction { InAppCallRegistry.hangup("car") })
+            builder.addAction(
+                iconAction(R.drawable.ic_car_call_end, CarColor.RED) {
+                    InAppCallRegistry.reject("car")
+                },
+            )
+        } else {
+            val muteIcon = if (live.muted) R.drawable.ic_car_unmute else R.drawable.ic_car_mute
+            val muteBg = if (live.muted) CarColor.PRIMARY else null
+            builder.addAction(iconAction(muteIcon, muteBg) { InAppCallRegistry.toggleMuted() })
+            val speakerBg = if (live.speaker) CarColor.PRIMARY else null
+            builder.addAction(iconAction(R.drawable.ic_car_speaker, speakerBg) { InAppCallRegistry.toggleSpeaker() })
+            val holdBg = if (live.held) CarColor.YELLOW else null
+            builder.addAction(iconAction(R.drawable.ic_car_hold, holdBg) { InAppCallRegistry.toggleHeld() })
+            builder.addAction(
+                iconAction(R.drawable.ic_car_call_end, CarColor.RED) {
+                    InAppCallRegistry.hangup("car")
+                },
+            )
         }
         return builder.build()
     }
 
-    /** Dialpad for placing a new call (experimental). */
+    /** Dialpad for placing a new call. */
     @ExperimentalCarApi
     @OptIn(ExperimentalCarApi::class)
     fun keypadTemplate(): Template {
-        val callIcon = runCatching {
-            CarIcon.Builder(
-                IconCompat.createWithResource(carContext, R.mipmap.ic_launcher),
-            ).build()
-        }.getOrNull() ?: return recentCallsTemplate()
-        return androidx.car.app.dialer.TelephoneKeypadTemplate.Builder(
-            Action.Builder()
-                .setIcon(callIcon)
-                .setOnClickListener { placeCall(dialNumber) }
-                .build(),
-            object : androidx.car.app.dialer.TelephoneKeypadTemplate.PhoneNumberChangeListener {
-                override fun onPhoneNumberChanged(number: String) {
-                    dialNumber = number
-                }
-            },
-        )
-            .setHeader(
-                Header.Builder()
+        val callIcon =
+            runCatching {
+                CommunicateCarAvatars.drawableIcon(carContext, R.drawable.ic_car_call_answer)
+            }.getOrNull() ?: return recentCallsTemplate()
+        return androidx.car.app.dialer.TelephoneKeypadTemplate
+            .Builder(
+                Action
+                    .Builder()
+                    .setIcon(callIcon)
+                    .setBackgroundColor(CarColor.GREEN)
+                    .setOnClickListener { session.placeCall(dialNumber) }
+                    .build(),
+                object : androidx.car.app.dialer.TelephoneKeypadTemplate.PhoneNumberChangeListener {
+                    override fun onPhoneNumberChanged(number: String) {
+                        dialNumber = number
+                    }
+                },
+            ).setHeader(
+                Header
+                    .Builder()
                     .setStartHeaderAction(Action.BACK)
                     .setTitle("Dial")
                     .build(),
-            )
-            .setPhoneNumber(dialNumber)
+            ).setPhoneNumber(dialNumber)
             .build()
-    }
-
-    private fun callAction(onClick: () -> Unit): Action {
-        // IN_CALL_CONTENT requires icons and allows zero custom titles, so
-        // actions are icon-only. The launcher icon stands in: music ships no
-        // playback drawables and titles are rejected here.
-        val icon = CarIcon.Builder(IconCompat.createWithResource(carContext, R.mipmap.ic_launcher)).build()
-        return Action.Builder()
-            .setIcon(icon)
-            .setOnClickListener(onClick)
-            .build()
-    }
-
-    private fun placeCall(number: String) {
-        if (number.isBlank()) return
-        session.scope.launch(Dispatchers.IO) {
-            runCatching {
-                session.repository.placeCallForLine(
-                    session.carContext,
-                    com.vayunmathur.communicate.data.CommunicateLine.Sim,
-                    number,
-                    number,
-                    video = false,
-                )
-            }
-        }
     }
 
     @ExperimentalCarApi
     @OptIn(ExperimentalCarApi::class)
     private fun recentCallsTemplate(): Template {
-        val list = ItemList.Builder()
-        list.addItem(
-            Row.Builder()
-                .setTitle("Dialpad")
-                .setBrowsable(true)
-                .setOnClickListener { screenManager.push(CommunicateCarKeypadScreen(carContext, this)) }
-                .build(),
-        )
-        for (entry in entries) {
-            val title = entry.displayName?.takeIf { it.isNotBlank() } ?: entry.phoneNumber
-            val row = Row.Builder()
-                .setTitle(title)
-            row.addText(entry.type.name)
-            row.setOnClickListener { redial(entry) }
-            list.addItem(row.build())
+        if (carContext.getCarAppApiLevel() >= CAR_API_SECTIONED && !loading && entries.isNotEmpty()) {
+            runCatching { return sectionedCallsTemplate() }
         }
-        return ListTemplate.Builder()
+        val list = ItemList.Builder()
+        list.addItem(dialpadRow())
+        for (entry in entries) {
+            list.addItem(callLogRow(entry))
+        }
+        return ListTemplate
+            .Builder()
             .setSingleList(list.build())
             .setTitle(if (loading) "Loading…" else "Recent calls")
             .setHeaderAction(Action.BACK)
             .build()
     }
 
-    /** Wrapper so the dialpad renders the keypad template directly. */
+    @ExperimentalCarApi
+    @OptIn(ExperimentalCarApi::class)
+    private fun sectionedCallsTemplate(): Template {
+        val builder =
+            SectionedItemTemplate
+                .Builder()
+                .setHeader(
+                    Header
+                        .Builder()
+                        .setStartHeaderAction(Action.BACK)
+                        .setTitle("Recent calls")
+                        .build(),
+                )
+        val favorites = CommunicateCarAvatars.frequentContacts(entries)
+        val quickDialRows =
+            buildList {
+                add(dialpadRow())
+                favorites.forEach { add(callLogRow(it)) }
+            }
+        builder.addSection(
+            RowSection
+                .Builder()
+                .setTitle("Quick Dial")
+                .setItems(quickDialRows)
+                .build(),
+        )
+        builder.addSection(
+            RowSection
+                .Builder()
+                .setTitle("Recent Calls")
+                .setItems(entries.map(::callLogRow))
+                .build(),
+        )
+        return builder.build()
+    }
+
+    @ExperimentalCarApi
+    @OptIn(ExperimentalCarApi::class)
+    private fun dialpadRow(): Row =
+        Row
+            .Builder()
+            .setTitle("Dialpad")
+            .addText("Enter a phone number")
+            .setImage(CommunicateCarAvatars.drawableIcon(carContext, R.drawable.ic_car_dialpad), Row.IMAGE_TYPE_ICON)
+            .setBrowsable(true)
+            .setOnClickListener { screenManager.push(CommunicateCarKeypadScreen(carContext, this)) }
+            .build()
+
+    private fun callLogRow(
+        entry: CommunicateCallLogEntry,
+        includeNumber: Boolean = true,
+    ): Row = CommunicateCarAvatars.callLogRow(entry, includeNumber) { session.placeCall(entry.phoneNumber, entry.line) }
+
+    /** PaneTemplate fallback for live calls (strictly <= 2 pane actions + ActionStrip icons). */
+    internal fun callCard(live: InAppCallState): PaneTemplate {
+        val callerName = CommunicateCarAvatars.resolvedCallerName(live)
+        val formattedNumber = CommunicateCarAvatars.formattedCallerNumber(live, callerName)
+        val statusText = CommunicateCarAvatars.callStateSubtitle(live)
+        val pane = Pane.Builder()
+        runCatching { pane.setImage(CommunicateCarAvatars.avatarIcon(callerName)) }
+        val infoRow =
+            Row
+                .Builder()
+                .setTitle(callerName)
+                .addText(statusText)
+                .apply { formattedNumber?.let { addText(it) } }
+                .build()
+        pane.addRow(infoRow)
+
+        var strip: ActionStrip? = null
+        if (live.phase == InAppCallPhase.Incoming) {
+            pane.addAction(
+                Action
+                    .Builder()
+                    .setTitle("Answer")
+                    .setIcon(CommunicateCarAvatars.drawableIcon(carContext, R.drawable.ic_car_call_answer))
+                    .setBackgroundColor(CarColor.GREEN)
+                    .setOnClickListener { InAppCallRegistry.answer("car") }
+                    .build(),
+            )
+            pane.addAction(
+                Action
+                    .Builder()
+                    .setTitle("Decline")
+                    .setIcon(CommunicateCarAvatars.drawableIcon(carContext, R.drawable.ic_car_call_end))
+                    .setBackgroundColor(CarColor.RED)
+                    .setOnClickListener { InAppCallRegistry.reject("car") }
+                    .build(),
+            )
+        } else {
+            val muteIcon = if (live.muted) R.drawable.ic_car_unmute else R.drawable.ic_car_mute
+            pane.addAction(
+                Action
+                    .Builder()
+                    .setTitle(if (live.muted) "Unmute" else "Mute")
+                    .setIcon(CommunicateCarAvatars.drawableIcon(carContext, muteIcon))
+                    .setOnClickListener { InAppCallRegistry.toggleMuted() }
+                    .build(),
+            )
+            pane.addAction(
+                Action
+                    .Builder()
+                    .setTitle("End Call")
+                    .setIcon(CommunicateCarAvatars.drawableIcon(carContext, R.drawable.ic_car_call_end))
+                    .setBackgroundColor(CarColor.RED)
+                    .setOnClickListener { InAppCallRegistry.hangup("car") }
+                    .build(),
+            )
+            strip =
+                ActionStrip
+                    .Builder()
+                    .addAction(iconAction(R.drawable.ic_car_speaker, null) { InAppCallRegistry.toggleSpeaker() })
+                    .addAction(iconAction(R.drawable.ic_car_hold, null) { InAppCallRegistry.toggleHeld() })
+                    .build()
+        }
+        val builder =
+            PaneTemplate
+                .Builder(pane.build())
+                .setTitle("Call")
+                .setHeaderAction(Action.BACK)
+        strip?.let { builder.setActionStrip(it) }
+        return builder.build()
+    }
+
+    private fun iconAction(
+        @DrawableRes iconRes: Int,
+        backgroundColor: CarColor?,
+        onClick: () -> Unit,
+    ): Action =
+        Action
+            .Builder()
+            .setIcon(CommunicateCarAvatars.drawableIcon(carContext, iconRes))
+            .apply { backgroundColor?.let { setBackgroundColor(it) } }
+            .setOnClickListener(onClick)
+            .build()
+
     @ExperimentalCarApi
     @OptIn(ExperimentalCarApi::class)
     private class CommunicateCarKeypadScreen(
@@ -187,61 +319,8 @@ class CommunicateCarCallScreen(
         override fun onGetTemplate(): Template = parent.keypadTemplate()
     }
 
-    private fun callCard(
-        title: String,
-        live: com.vayunmathur.communicate.data.call.InAppCallState,
-    ): Template {
-        val pane = Pane.Builder()
-        pane.addRow(Row.Builder().setTitle(title.ifBlank { "Call" }).build())
-        if (live.phase == InAppCallPhase.Incoming) {
-            pane.addAction(
-                Action.Builder().setTitle("Answer")
-                    .setOnClickListener { InAppCallRegistry.answer("car") }
-                    .build(),
-            )
-            pane.addAction(
-                Action.Builder().setTitle("Decline")
-                    .setOnClickListener { InAppCallRegistry.reject("car") }
-                    .build(),
-            )
-        } else {
-            pane.addAction(
-                Action.Builder().setTitle(if (live.muted) "Unmute" else "Mute")
-                    .setOnClickListener { InAppCallRegistry.toggleMuted() }
-                    .build(),
-            )
-            pane.addAction(
-                Action.Builder().setTitle("Speaker")
-                    .setOnClickListener { InAppCallRegistry.toggleSpeaker() }
-                    .build(),
-            )
-            pane.addAction(
-                Action.Builder().setTitle("End")
-                    .setOnClickListener { InAppCallRegistry.hangup("car") }
-                    .build(),
-            )
-        }
-        return PaneTemplate.Builder(pane.build())
-            .setTitle("Call")
-            .setHeaderAction(Action.BACK)
-            .build()
-    }
-
-    private fun redial(entry: CommunicateCallLogEntry) {
-        session.scope.launch(Dispatchers.IO) {
-            runCatching {
-                session.repository.placeCallForLine(
-                    session.carContext,
-                    entry.line,
-                    entry.phoneNumber,
-                    entry.phoneNumber,
-                    video = false,
-                )
-            }
-        }
-    }
-
-    private companion object {
+    internal companion object {
         const val MAX_SHOWN = 25
+        private const val CAR_API_SECTIONED = 8
     }
 }
