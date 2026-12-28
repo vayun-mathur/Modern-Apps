@@ -166,4 +166,44 @@
     <!-- Wear: content description for the watch button while an answer is spoken. "Stop" here means stop speaking the answer, not stop recording. -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="cd_wear_stop">Stop speaking</string>
+
+    <!-- Android Auto: minimal driving-safe voice states and actions (voice-only, never transcripts/answers) -->
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_tap_to_speak">Tap to speak</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_listening">Listening&#8230;</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_thinking">Thinking&#8230;</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_speaking">Speaking&#8230;</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_permission_needed">Microphone permission needed</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_model_not_ready">Model not downloaded</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_error">Couldn\'t complete request</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_action_speak">Speak</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_action_stop">Stop</string>
+    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
+    <string name="car_voice_action_allow_mic">Allow microphone</string>
+
+    <!-- Android Auto TTS spoken cues (voice-only output) -->
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_no_speech">I didn\'t hear anything. Tap Speak to try again.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_mic_unavailable">Speech recognition is unavailable right now.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_permission_needed">Please allow microphone access to use OpenAssistant.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_model_not_ready">OpenAssistant needs to finish downloading its model on your phone first.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_empty_reply">I couldn\'t come up with an answer. Please try again.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_timeout">That took too long. Please try again.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_failed">Sorry, something went wrong. Please try again.</string>
+    <!-- STRING CATEGORY: tts -->
+    <string name="car_voice_tts_confirm_on_phone">Please confirm that on your phone when it is safe to do so.</string>
 </resources>

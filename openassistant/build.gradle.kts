@@ -137,6 +137,10 @@ dependencies {
     implementation(libs.androidx.a2ui.engine)
     implementation(libs.kotlinx.serialization.json)
 
+    // Android Auto (voice-only assistant): AndroidX Car App Library. Only
+    // pulled into the car code path (service/car/) — phone/watch UI untouched.
+    implementation(libs.androidx.car.app)
+
     // Mock Context/PackageManager for cross-app intent tests.
     testImplementation(libs.mockito.core)
 }

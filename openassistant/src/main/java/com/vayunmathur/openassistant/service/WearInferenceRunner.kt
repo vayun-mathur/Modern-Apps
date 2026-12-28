@@ -2,6 +2,7 @@ package com.vayunmathur.openassistant.service
 
 import android.os.Bundle
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.openassistant.domain.CAR_VOICE_SYSTEM_HINT
 import com.vayunmathur.openassistant.domain.TurnGate
 import com.vayunmathur.openassistant.domain.splitA2ui
 import com.vayunmathur.openassistant.platform.AssistantTools
@@ -47,6 +48,7 @@ internal class WearInferenceRunner(
     private val timeoutError: () -> String,
     private val emptyReplyError: () -> String,
     private val engineFailedError: () -> String,
+    private val carConfirmError: () -> String = { "Please confirm that on your phone when it is safe to do so." },
 ) {
     /** Consumes [queue] until the owning scope is cancelled. */
     fun start(queue: ReceiveChannel<InferenceJob.Wear>) {
@@ -66,8 +68,9 @@ internal class WearInferenceRunner(
                         }
                     try {
                         val remaining = (job.enqueuedTime + budget - nowMillis()).coerceAtLeast(1L)
+                        val gateKey = if (job.isCarVoice) CAR_GATE_KEY else GATE_KEY
                         withTimeout(remaining) {
-                            turnGate.withTurn(GATE_KEY) { execute(job, budget) }
+                            turnGate.withTurn(gateKey) { execute(job, budget) }
                         }
                     } catch (e: TimeoutCancellationException) {
                         Log.error(TAG, "Wear job timed out", e)
@@ -93,17 +96,22 @@ internal class WearInferenceRunner(
         }
     }
 
-    private suspend fun execute(job: InferenceJob.Wear, budget: Long) {
+    private suspend fun execute(
+        job: InferenceJob.Wear,
+        budget: Long,
+    ) {
         try {
             withTimeout(budget) {
                 ensureEngineReady()
                 val currentJob = currentCoroutineContext()[Job]
+                val effectiveUserText =
+                    if (job.isCarVoice) "$CAR_VOICE_SYSTEM_HINT\n${job.userText}" else job.userText
                 val result =
                     engineOrThrow().chat(
                         ChatRequest(
                             system = systemPrompt(),
                             history = emptyList(),
-                            userText = job.userText,
+                            userText = effectiveUserText,
                             conversationId = ConversationTitleRouter.EPHEMERAL_CONVERSATION_ID,
                         ),
                         tools(),
@@ -135,7 +143,9 @@ internal class WearInferenceRunner(
                         job.trySendResult(
                             RESULT_ERROR_CODE,
                             Bundle().apply {
-                                putString("error", "Confirm on phone: ${result.summary}")
+                                val message =
+                                    if (job.isCarVoice) carConfirmError() else "Confirm on phone: ${result.summary}"
+                                putString("error", message)
                             },
                         )
                     ChatResult.TooLong ->
@@ -172,6 +182,7 @@ internal class WearInferenceRunner(
     private companion object {
         const val TAG = "WearInference"
         const val GATE_KEY = "wear"
+        const val CAR_GATE_KEY = "car"
         const val RESULT_ERROR_CODE = -1
         const val RESULT_OK_CODE = 0
     }

@@ -21,11 +21,12 @@ class AssistantContractsTest {
 
     @Test
     fun assistContractAcceptsInProcessIntentAndRejectsExternalIntent() {
-        val trusted = AssistantEntryContract.createAssistIntent(
-            context = context,
-            screenText = "  Groceries list on screen  ",
-            screenshotPath = "/tmp/assist.png",
-        )
+        val trusted =
+            AssistantEntryContract.createAssistIntent(
+                context = context,
+                screenText = "  Groceries list on screen  ",
+                screenshotPath = "/tmp/assist.png",
+            )
         assertEquals("Groceries list on screen", AssistantEntryContract.parseAssistScreenContext(trusted))
         assertEquals("/tmp/assist.png", trusted.getStringExtra(AssistantEntryContract.EXTRA_SCREENSHOT_PATH))
 
@@ -47,34 +48,57 @@ class AssistantContractsTest {
     fun inferenceContractParsesStandardAndWearRequests() {
         assertIs<InferenceRequestContract.ParseResult.Empty>(InferenceRequestContract.parse(null))
 
-        val standard = Intent().apply {
-            putExtra(InferenceRequestContract.EXTRA_CONVERSATION_ID, 7L)
-            putExtra(InferenceRequestContract.EXTRA_USER_MESSAGE_ID, 42L)
-            putExtra(InferenceRequestContract.EXTRA_USER_TEXT, "hello")
-            putExtra(InferenceRequestContract.EXTRA_IMAGE_PATHS, arrayOf("/a.jpg"))
-        }
-        val parsedStandard = assertIs<InferenceRequestContract.ParseResult.Valid>(
-            InferenceRequestContract.parse(standard),
-        )
+        val standard =
+            Intent().apply {
+                putExtra(InferenceRequestContract.EXTRA_CONVERSATION_ID, 7L)
+                putExtra(InferenceRequestContract.EXTRA_USER_MESSAGE_ID, 42L)
+                putExtra(InferenceRequestContract.EXTRA_USER_TEXT, "hello")
+                putExtra(InferenceRequestContract.EXTRA_IMAGE_PATHS, arrayOf("/a.jpg"))
+            }
+        val parsedStandard =
+            assertIs<InferenceRequestContract.ParseResult.Valid>(
+                InferenceRequestContract.parse(standard),
+            )
         assertEquals(7L, parsedStandard.conversationId)
         assertEquals(42L, parsedStandard.userMessageId)
         assertEquals("hello", parsedStandard.userText)
         assertEquals(listOf("/a.jpg"), parsedStandard.staticImagePaths)
         assertTrue(!parsedStandard.isWearQuery)
 
-        val receiver = object : ResultReceiver(Handler(Looper.getMainLooper())) {
-            override fun onReceiveResult(resultCode: Int, resultData: Bundle?) = Unit
-        }
-        val wear = Intent().apply {
-            putExtra(InferenceRequestContract.EXTRA_RECEIVER, receiver)
-            putExtra(InferenceRequestContract.EXTRA_USER_TEXT, "what time is it")
-            putExtra(InferenceRequestContract.EXTRA_WEAR_QUERY, true)
-        }
-        val parsedWear = assertIs<InferenceRequestContract.ParseResult.Valid>(
-            InferenceRequestContract.parse(wear),
-        )
+        val receiver =
+            object : ResultReceiver(Handler(Looper.getMainLooper())) {
+                override fun onReceiveResult(
+                    resultCode: Int,
+                    resultData: Bundle?,
+                ) = Unit
+            }
+        val wear =
+            Intent().apply {
+                putExtra(InferenceRequestContract.EXTRA_RECEIVER, receiver)
+                putExtra(InferenceRequestContract.EXTRA_USER_TEXT, "what time is it")
+                putExtra(InferenceRequestContract.EXTRA_WEAR_QUERY, true)
+            }
+        val parsedWear =
+            assertIs<InferenceRequestContract.ParseResult.Valid>(
+                InferenceRequestContract.parse(wear),
+            )
         assertTrue(parsedWear.isWearQuery)
+        assertTrue(!parsedWear.isCarVoiceQuery)
         assertEquals("what time is it", parsedWear.userText)
         assertEquals(receiver, parsedWear.receiver)
+
+        val carVoice =
+            Intent().apply {
+                putExtra(InferenceRequestContract.EXTRA_RECEIVER, receiver)
+                putExtra(InferenceRequestContract.EXTRA_USER_TEXT, "navigate home")
+                putExtra(InferenceRequestContract.EXTRA_CAR_VOICE_QUERY, true)
+            }
+        val parsedCarVoice =
+            assertIs<InferenceRequestContract.ParseResult.Valid>(
+                InferenceRequestContract.parse(carVoice),
+            )
+        assertTrue(parsedCarVoice.isCarVoiceQuery)
+        assertTrue(!parsedCarVoice.isWearQuery)
+        assertEquals("navigate home", parsedCarVoice.userText)
     }
 }

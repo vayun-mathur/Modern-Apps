@@ -6,7 +6,7 @@ _Install: ./install openassistant (dev by default)._
 - Gradle: :openassistant / dir: openassistant/
 - Package roots present: ui, data, domain, platform, network, intents, service, sync, util
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
-- Deps: :library:room, :library:image, :library:ml, :library:downloadservice, :library:wearlink, :library:log, :library:xr, Wear Compose material, androidx.a2ui (model + engine)
+- Deps: :library:room, :library:image, :library:ml, :library:downloadservice, :library:wearlink, :library:log, :library:xr, Wear Compose material, androidx.a2ui (model + engine), androidx.car.app
 - Metadata: metadata_data/openassistant.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -33,6 +33,12 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - Query: conduit message (`/openassistant/query`, watch -> phone) carrying the transcribed text with a correlation id
 - Answer: conduit message (`/openassistant/answer`, phone -> watch) carrying the finished answer text (or an error) for that id
 - **Transport: Watch conduit client** — phone side `sync/WearAssistantSync.kt` and watch side `sync/WearLinkBridge.kt` both use `WearLinkClientNode` (Messenger to the Watch app's `watch_conduit` service, appId `openassistant`); this app owns no RFCOMM link and holds no Bluetooth permission for this channel, so neither entry activity prompts for Bluetooth. With the Watch app absent the node reports `NotInstalled`/`Unavailable` and the sync stays idle. Phone side: `sync/WearAssistantSync` runs each query through `util/InferenceService`'s `wear_query` entry (additive boolean extra with a `ResultReceiver` and no schema), which queues an `InferenceJob.Wear` executed by `service/WearInferenceRunner` — the tool-enabled `MamlChatEngine.chat` loop with no history and nothing persisted; a `ChatResult.Pending` (WRITE_CONFIRM awaiting on-phone confirmation) is reported to the watch as needing phone confirmation, never executed from the watch. Watch side state is in-memory only in `data/WearAssistantStore` (no offline copy: nothing is answerable without the phone).
+
+## Android Auto (voice-only)
+- `service/car/OpenAssistantCarAppService` (`androidx.car.app.CarAppService`, category `androidx.car.app.category.POI`, `@xml/automotive_app_desc`) exposes a strictly voice-only Android Auto surface discoverable by both stock Android Auto and `:auto`.
+- `service/car/OpenAssistantCarSession` owns a lifecycle-bound `service/car/CarVoiceController` (with `service/car/CarVoiceAudio` for `USAGE_ASSISTANT` / `AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK` audio focus, `SpeechRecognizer` input, and `TextToSpeech` output, plus `service/car/CarVoiceInference` dispatching `car_voice_query` turns to `util/InferenceService` / `service/WearInferenceRunner` with `CAR_VOICE_SYSTEM_HINT` and safe `WRITE_CONFIRM` refusal while driving).
+- `service/car/OpenAssistantCarScreen` renders a minimal `MessageTemplate` showing ONLY driving-safe voice state (`Tap to speak`, `Listening…`, `Thinking…`, `Speaking…`, `Microphone permission needed`, `Model not downloaded`, `Couldn't complete request`) and a single primary `Speak` / `Stop` / `Allow microphone` action — zero transcripts, chat history, or answer text on the car display. Auto-starts listening once on screen open when `RECORD_AUDIO` is granted and Gemma 4 files are downloaded.
+- Pure state reducer (`reduceCarVoiceState`) and spoken-TTS formatter (`formatForCarTts`, stripping markdown, URLs, citations, code fences, thoughts, and A2UI blocks) live in `domain/CarVoiceState.kt`.
 
 ## Watch experience (in this module)
 - `ui/WearMainActivity` (a `WearShellActivity`, `exported=false`, entered only via `MainActivity`'s watch routing) gates on `RECORD_AUDIO` upfront via `WearPermissionsGate`, then routes `ui/WearRoute` over exactly one screen, `ui/WearAssistantScreen`: audio in, spoken answer out, no typing surface. The flow is the pure state machine in `domain/WearQueryState.kt` (Idle → Listening → Thinking → Speaking → Idle, every failure in `Failed` with an already-arrived answer kept readable). Mic input is the system speech recognizer via `platform/WearVoiceInput` (on-device recognizer preferred on API 31+; availability checked with `SpeechRecognizer.isRecognitionAvailable`, creation failure surfaces an honest unavailable state — when the repo `speech` app is the device recognition service its offline Whisper backs this surface). Answers are spoken by the system text-to-speech via `platform/WearVoiceOutput` (init/voice availability checked; an unready engine fails the speaking state honestly and the answer stays captioned on screen; tapping while speaking stops it). With no phone reachable the screen says so and send failures land in `Failed`, never queued as asked.
@@ -73,7 +79,7 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/data/OpenAssistantRepository.kt
 ### intents/ — validated exported IPC contracts
 - com/vayunmathur/openassistant/intents/AssistantEntryContract.kt — validated in-process Assist handoff contract for exported `MainActivity` (per-process token prevents external `assist_screen_text` injection; defensive extra parsing and length capping)
-- com/vayunmathur/openassistant/intents/InferenceRequestContract.kt — defensive extra parser for exported `InferenceService` (`RECEIVER`, conversation, wear query, and schema extras)
+- com/vayunmathur/openassistant/intents/InferenceRequestContract.kt — defensive extra parser for exported `InferenceService` (`RECEIVER`, conversation, wear query, car voice query, and schema extras)
 ### ui/ — loading, chat + settings
 - com/vayunmathur/openassistant/ui/OpenAssistantLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (adaptive drawer, top app bar with drawer button and settings action, disabled composer bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/openassistant/ui/LiteRTChatUi.kt
@@ -100,6 +106,7 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/domain/WebPageExtractor.kt — on-device readable-text extraction (title + block text, chrome stripped) and the web_read URL policy; a small tolerant duplicate of the readability idea (news's richer extractor is module-private to news)
 - com/vayunmathur/openassistant/domain/ReplyStream.kt — bounded chunk buffer between cumulative model callbacks and the DB writer (<=64 pending chunks, 32k live snapshot cap)
 - com/vayunmathur/openassistant/domain/TurnGate.kt — bounded concurrent turns (max 3 active, per-conversation serialisation)
+- com/vayunmathur/openassistant/domain/CarVoiceState.kt — pure Android Auto voice-only state machine, `CAR_VOICE_SYSTEM_HINT`, and `formatForCarTts` spoken-output sanitizer (unit-tested)
 ### platform/ — ViewModel, engine + tool registry
 - com/vayunmathur/openassistant/platform/AppBackupAgent.kt — platform backup agent: codec-exported `passwords-db` (via `SqlCipherDbCodec`) plus `datastore_default`; raw DB, `secure_prefs` and external model files are excluded in `res/xml/data_extraction_rules.xml`
 - com/vayunmathur/openassistant/platform/AssistantViewModel.kt
@@ -118,8 +125,15 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/util/MessageStore.kt — message/pending-call persistence for InferenceService
 - com/vayunmathur/openassistant/util/InferenceJobs.kt — queued job types (intent and wear jobs carry the one-terminal-reply guard), the default system-prompt text, and the extraction system prompt
 ### service/ — wear inference + foreground (plus the system assistant surfaces above)
-- com/vayunmathur/openassistant/service/WearInferenceRunner.kt — wear job discipline for InferenceService: gated tool-enabled chat, plain-text `text_result` reply, timeout/watchdog, Pending reported as needing phone confirmation
+- com/vayunmathur/openassistant/service/WearInferenceRunner.kt — ephemeral voice-query discipline for InferenceService (watch and Android Auto car turns): gated tool-enabled chat, plain-text `text_result` reply, timeout/watchdog, Pending reported as needing phone confirmation
 - com/vayunmathur/openassistant/service/InferenceForeground.kt — InferenceService's foreground notification promotion
+### service/car/ — Android Auto voice-only assistant
+- com/vayunmathur/openassistant/service/car/OpenAssistantCarAppService.kt — `CarAppService` entry point (`CATEGORY_POI_APP`)
+- com/vayunmathur/openassistant/service/car/OpenAssistantCarSession.kt — session lifecycle + `RECORD_AUDIO` permission request + `onNewIntent` hands-free re-trigger
+- com/vayunmathur/openassistant/service/car/OpenAssistantCarScreen.kt — minimal driving-safe `MessageTemplate` (state + Speak/Stop action only, zero transcripts/answers)
+- com/vayunmathur/openassistant/service/car/CarVoiceController.kt — hands-free voice turn orchestrator (auto-start, barge-in/stop, lifecycle teardown)
+- com/vayunmathur/openassistant/service/car/CarVoiceAudio.kt — `USAGE_ASSISTANT` transient-ducking audio focus, `SpeechRecognizer` input, and `TextToSpeech` output
+- com/vayunmathur/openassistant/service/car/CarVoiceInference.kt — Gemma 4 model readiness check + `InferenceService` `car_voice_query` IPC helper
 ### Watch experience (ui/ + data/ + domain/ + platform/ + sync/)
 - com/vayunmathur/openassistant/ui/WearMainActivity.kt — watch entry (WearShellActivity): upfront RECORD_AUDIO gate via WearPermissionsGate and voice orchestration
 - com/vayunmathur/openassistant/ui/WearRoute.kt, WearAssistantScreen.kt — the single voice-query screen (mic button, partial transcript, answer caption)

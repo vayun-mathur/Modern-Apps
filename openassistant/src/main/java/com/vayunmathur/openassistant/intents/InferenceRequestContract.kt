@@ -26,6 +26,7 @@ internal object InferenceRequestContract {
     const val EXTRA_IMAGE_URIS: String = "image_uris"
     const val EXTRA_IMAGE_PATHS: String = "image_paths"
     const val EXTRA_WEAR_QUERY: String = "wear_query"
+    const val EXTRA_CAR_VOICE_QUERY: String = "car_voice_query"
 
     /** Typed outcome of validating an incoming `InferenceService` start intent. */
     sealed interface ParseResult {
@@ -36,7 +37,9 @@ internal object InferenceRequestContract {
         data object UnreadableReceiver : ParseResult
 
         /** Another extra failed to unmarshal; answer [receiver] with an error if present. */
-        data class UnreadableExtras(val receiver: ResultReceiver?) : ParseResult
+        data class UnreadableExtras(
+            val receiver: ResultReceiver?,
+        ) : ParseResult
 
         /** Validated extras ready for dispatch. */
         data class Valid(
@@ -49,6 +52,7 @@ internal object InferenceRequestContract {
             val imageUris: List<Uri>,
             val staticImagePaths: List<String>,
             val isWearQuery: Boolean,
+            val isCarVoiceQuery: Boolean = false,
         ) : ParseResult
     }
 
@@ -57,12 +61,13 @@ internal object InferenceRequestContract {
         if (intent == null) return ParseResult.Empty
         intent.setExtrasClassLoader(SecureResultReceiver::class.java.classLoader)
 
-        val receiver = try {
-            IntentCompat.getParcelableExtra(intent, EXTRA_RECEIVER, ResultReceiver::class.java)
-        } catch (expected: RuntimeException) {
-            Log.error(TAG, "Unreadable RECEIVER extra; dropping request", expected)
-            return ParseResult.UnreadableReceiver
-        }
+        val receiver =
+            try {
+                IntentCompat.getParcelableExtra(intent, EXTRA_RECEIVER, ResultReceiver::class.java)
+            } catch (expected: RuntimeException) {
+                Log.error(TAG, "Unreadable RECEIVER extra; dropping request", expected)
+                return ParseResult.UnreadableReceiver
+            }
 
         return try {
             ParseResult.Valid(
@@ -72,11 +77,13 @@ internal object InferenceRequestContract {
                 userText = intent.getStringExtra(EXTRA_USER_TEXT) ?: "",
                 audioPath = intent.getStringExtra(EXTRA_AUDIO_PATH),
                 schema = intent.getStringExtra(EXTRA_SCHEMA),
-                imageUris = IntentCompat
-                    .getParcelableArrayListExtra(intent, EXTRA_IMAGE_URIS, Uri::class.java)
-                    .orEmpty(),
+                imageUris =
+                    IntentCompat
+                        .getParcelableArrayListExtra(intent, EXTRA_IMAGE_URIS, Uri::class.java)
+                        .orEmpty(),
                 staticImagePaths = intent.getStringArrayExtra(EXTRA_IMAGE_PATHS)?.toList().orEmpty(),
                 isWearQuery = intent.getBooleanExtra(EXTRA_WEAR_QUERY, false),
+                isCarVoiceQuery = intent.getBooleanExtra(EXTRA_CAR_VOICE_QUERY, false),
             )
         } catch (expected: RuntimeException) {
             Log.error(TAG, "Unreadable intent extras; dropping request", expected)

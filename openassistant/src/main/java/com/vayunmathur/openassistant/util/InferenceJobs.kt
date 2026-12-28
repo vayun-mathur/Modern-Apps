@@ -41,7 +41,10 @@ internal object ConversationTitleRouter {
     fun contextElement(conversationId: Long?) = activeConversationId.asContextElement(value = conversationId)
 
     /** Binds [conversationId] on the current thread while [block] runs synchronously. */
-    inline fun <T> withTarget(conversationId: Long?, block: () -> T): T {
+    inline fun <T> withTarget(
+        conversationId: Long?,
+        block: () -> T,
+    ): T {
         val previous = activeConversationId.get()
         activeConversationId.set(conversationId)
         return try {
@@ -116,6 +119,7 @@ internal sealed class InferenceJob {
         val userText: String,
         val receiver: ResultReceiver,
         val enqueuedTime: Long = System.currentTimeMillis(),
+        val isCarVoice: Boolean = false,
     ) : InferenceJob() {
         val replied = AtomicBoolean(false)
 
@@ -187,3 +191,11 @@ internal fun intentSystemPrompt(schema: String): String =
 
     Start extraction immediately.
     """.trimIndent()
+
+internal fun sendInferenceError(
+    receiver: ResultReceiver,
+    code: Int,
+    message: String,
+) {
+    runCatching { receiver.send(code, Bundle().apply { putString("error", message) }) }
+}

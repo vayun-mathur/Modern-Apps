@@ -263,6 +263,7 @@ class InferenceService : Service() {
             timeoutError = { getString(R.string.error_inference_timeout) },
             emptyReplyError = { getString(R.string.error_empty_reply) },
             engineFailedError = { getString(R.string.error_ai_engine_failed) },
+            carConfirmError = { getString(R.string.car_voice_tts_confirm_on_phone) },
         ).start(wearQueue)
     }
 
@@ -311,9 +312,10 @@ class InferenceService : Service() {
                         InferenceJob.Intent(request.userText, imagePaths, request.schema, receiver, nowMillis()),
                     )
                 }
-                receiver != null && request.isWearQuery -> {
-                    Log.status("InferenceService", "Queueing Wear Inference request")
-                    wearQueue.trySend(InferenceJob.Wear(request.userText, receiver, nowMillis()))
+                receiver != null && (request.isWearQuery || request.isCarVoiceQuery) -> {
+                    val car = request.isCarVoiceQuery
+                    Log.status("InferenceService", "Queueing ${if (car) "Car" else "Wear"} Inference request")
+                    wearQueue.trySend(InferenceJob.Wear(request.userText, receiver, nowMillis(), car))
                 }
                 request.conversationId != -1L -> {
                     Log.dev("InferenceService", "Queueing standard inference: ${request.conversationId}")
@@ -788,12 +790,3 @@ class InferenceService : Service() {
         super.onDestroy()
     }
 }
-
-private fun sendInferenceError(
-    receiver: android.os.ResultReceiver,
-    code: Int,
-    message: String,
-) {
-    runCatching { receiver.send(code, Bundle().apply { putString("error", message) }) }
-}
-
