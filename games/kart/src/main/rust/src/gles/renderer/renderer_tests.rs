@@ -13,7 +13,7 @@ fn flatten_and_normalize_edge_cases() {
     // Fixed lighting constants are sane.
     assert!(SKY.iter().all(|v| (0.0..=1.0).contains(v)));
     assert_eq!(TRACK_VERT_CAP, 196_608);
-    assert_eq!(DYNAMIC_VERT_CAP, 32_768);
+    assert_eq!(DYNAMIC_VERT_CAP, 65_536);
 }
 
 #[test]

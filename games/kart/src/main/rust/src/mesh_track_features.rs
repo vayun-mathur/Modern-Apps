@@ -28,19 +28,27 @@ pub fn build_ramps_mesh(out: &mut Vec<KartVertex>, track: &Track) {
         let d = [p1.x + p1.nx * l1, p1.y + ramp.height, p1.z + p1.nz * l1];
         let c_bot = [p1.x + p1.nx * l0, p1.y, p1.z + p1.nz * l0];
         let d_bot = [p1.x + p1.nx * l1, p1.y, p1.z + p1.nz * l1];
-        quad(out, a, b, c, d, top_col);
+        let ramp_tile = if ramp.is_glider {
+            crate::pbr_atlas::AtlasTile::BoostChevron
+        } else {
+            crate::pbr_atlas::AtlasTile::SteelGrating
+        };
+        let ramp_mat =
+            if ramp.is_glider { [0.18, 0.82, 0.85, 2.0] } else { [0.30, 0.65, 0.45, 1.0] };
+        crate::mesh::quad_pbr(out, a, b, c, d, top_col, ramp_tile, ramp_mat);
         quad(out, c_bot, d_bot, c, d, darken(top_col, 0.65));
         // Bright launch lip stripe.
         let s_lip = track.advance(s1, -1.6);
         let pl = track.point_at(s_lip);
         let y_lip = pl.y + ramp.height * 0.82;
-        quad(
+        crate::mesh::quad_mat(
             out,
             [pl.x + pl.nx * l0, y_lip + 0.05, pl.z + pl.nz * l0],
             [pl.x + pl.nx * l1, y_lip + 0.05, pl.z + pl.nz * l1],
             [c[0], c[1] + 0.05, c[2]],
             [d[0], d[1] + 0.05, d[2]],
             trim_col,
+            [0.20, 0.75, 0.90, 0.0],
         );
     }
 }
@@ -63,7 +71,7 @@ pub fn build_mag_zones_mesh(out: &mut Vec<KartVertex>, track: &Track) {
                     [p1.x + p1.nx * side * rail_lat, p1.y + 0.25, p1.z + p1.nz * side * rail_lat];
                 let t0 = [b0[0], p0.y + 0.85, b0[2]];
                 let t1 = [b1[0], p1.y + 0.85, b1[2]];
-                quad(out, b0, b1, t0, t1, glow);
+                crate::mesh::quad_mat(out, b0, b1, t0, t1, glow, [0.18, 0.80, 1.05, 0.0]);
             }
             s = s_next;
         }

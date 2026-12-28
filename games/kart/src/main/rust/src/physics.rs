@@ -68,6 +68,7 @@ pub const KART_BUMP_DIST: f32 = 1.95;
 pub use crate::physics_pack::{
     resolve_kart_collisions, tick_slipstream, DriveAssists, DriveInput, RocketStart, SpeedClass,
 };
+pub use crate::physics_transform::{KartTransform, KartTransformState};
 
 /// A kart body: 3D position, velocity, drift/boost/glider/mag/item states, and coins.
 #[derive(Debug, Clone)]
@@ -140,6 +141,8 @@ pub struct KartBody {
     pub steer_visual: f32,
     /// Physics stats derived from driver + chassis + tires + glider.
     pub stats: KartStats,
+    /// Vehicle transformation (Underwater, 90° Anti-Grav, Rail-Grind) & suspension animation state.
+    pub xform: KartTransformState,
 }
 
 impl KartBody {
@@ -189,6 +192,7 @@ impl KartBody {
             wrong_way: false,
             steer_visual: 0.0,
             stats: KartStats::default(),
+            xform: KartTransformState::default(),
         }
     }
 
@@ -339,6 +343,10 @@ impl KartBody {
                     self.pad_cooldown = 0.85;
                 }
             }
+            self.tick_transform_triggers(track, input, lat, dt);
+            if self.xform.underwater {
+                top *= 0.96;
+            }
 
             let accel_time = ACCEL_TIME / self.stats.accel_mult();
             let accel = base_top / accel_time * throttle * active_mult;
@@ -404,9 +412,9 @@ impl KartBody {
         self.x += fx * self.speed * dt;
         self.z += fz * self.speed * dt;
 
-        // Integrate jump / glider vertical physics.
-        if self.air_height > 0.0 || self.air_vy > 0.0 {
-            let gravity = if self.gliding { 7.0 } else { 26.0 };
+        // Integrate jump / glider / underwater vertical physics (suspended while locked to a rail).
+        if !self.xform.grinding_rail && (self.air_height > 0.0 || self.air_vy > 0.0) {
+            let gravity = self.effective_gravity();
             self.air_vy -= gravity * dt;
             self.air_height += self.air_vy * dt;
             if self.air_height <= 0.0 {
@@ -422,6 +430,7 @@ impl KartBody {
 
         // Arena containment vs circuit/point-to-point spline projection & split-branch clamping.
         self.project_and_contain(track, dt);
+        self.tick_transform_post(track, dt);
     }
 }
 

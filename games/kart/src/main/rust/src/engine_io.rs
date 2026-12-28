@@ -60,10 +60,35 @@ pub(crate) fn escape(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-/// Build the per-frame dynamic 3D vertex buffer (karts, ghost, items, coins, hazards, rings).
+/// Build the per-frame dynamic 3D vertex buffer (compatibility wrapper returning full slice).
+#[allow(dead_code)]
 pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
+    let frame = race.camera_frame_for(race.cam_seat);
+    build_dynamic_frame_ex(race, frame.pos, frame.up, frame.underwater).0
+}
+
+/// Build the per-frame dynamic 3D vertex buffer split into `(vertices, opaque_count)`:
+/// - `vertices[..opaque_count]`: Skybox dome, karts (`.glb` or procedural), items, coins, hazards, lap visuals
+/// - `vertices[opaque_count..]`: Alpha-blended grounded radial contact shadows + pooled GPU particle billboards
+pub(crate) fn build_dynamic_frame_ex(
+    race: &Race,
+    cam_pos: [f32; 3],
+    cam_up: [f32; 3],
+    underwater: f32,
+) -> (Vec<KartVertex>, usize) {
     let mut dynamic: Vec<KartVertex> = Vec::new();
-    for ks in race.kart_render_states() {
+    // 1. Per-biome Skybox Dome (opaque, unlit, bypasses fog).
+    crate::skybox::build_skybox_dome(
+        &mut dynamic,
+        cam_pos,
+        race.track.theme.sky,
+        underwater,
+        race.ticks,
+    );
+
+    // 2. Opaque dynamic world: karts, shells, bananas, bombs, blast rings, coins, hazards, boxes.
+    let kart_states = race.kart_render_states();
+    for ks in &kart_states {
         mesh::build_kart_mesh(
             &mut dynamic,
             mesh::KartMeshSpec {
@@ -81,6 +106,13 @@ pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
                 steer: ks.steer,
                 gliding: ks.gliding,
                 in_mag_zone: ks.in_mag_zone,
+                mag_bank: ks.mag_bank,
+                wheel_spin: ks.wheel_spin,
+                wheel_fold: ks.wheel_fold,
+                propeller_fold: ks.propeller_fold,
+                propeller_spin: ks.propeller_spin,
+                susp_pitch: ks.susp_pitch,
+                susp_roll: ks.susp_roll,
                 shrunk: ks.shrunk,
                 bullet: ks.bullet,
                 phantom: ks.phantom,
@@ -96,36 +128,96 @@ pub(crate) fn build_dynamic_frame(race: &Race) -> Vec<KartVertex> {
             },
         );
     }
-    for (x, y, z, kind) in race.shell_render_states() {
+    let shells = race.shell_render_states();
+    for &(x, y, z, kind) in &shells {
         mesh::build_shell_kind_mesh(&mut dynamic, x, y, z, kind, race.ticks);
     }
-    for (x, y, z) in race.banana_positions() {
+    let bananas = race.banana_positions();
+    for &(x, y, z) in &bananas {
         mesh::build_banana_mesh(&mut dynamic, x, y, z);
     }
-    for (x, y, z, fuse) in race.bomb_positions() {
+    let bombs = race.bomb_positions();
+    for &(x, y, z, fuse) in &bombs {
         mesh::build_bomb_mesh(&mut dynamic, x, y, z, fuse, race.ticks);
     }
     for ring in race.blast_rings() {
         mesh::build_blast_ring_mesh(&mut dynamic, ring);
     }
-    for (x, y, z) in race.coin_positions() {
+    let coins = race.coin_positions();
+    for &(x, y, z) in &coins {
         mesh::build_coin_mesh(&mut dynamic, x, y, z, race.ticks);
     }
     for (x, y, z, r) in race.moving_hazard_positions() {
         mesh::build_moving_hazard_mesh(&mut dynamic, x, y, z, r, race.ticks);
     }
-    for (x, y, z, is_double) in race.box_positions_3d() {
+    let boxes = race.box_positions_3d();
+    for &(x, y, z, is_double) in &boxes {
         mesh::build_item_box_mesh(&mut dynamic, x, y, z, is_double, race.ticks);
     }
     let cam_lap = race.seats.get(race.cam_seat).map_or(0, |s| s.kart.lap);
     crate::mesh_splits::build_dynamic_lap_visuals(&mut dynamic, &race.track, cam_lap, race.ticks);
-    dynamic
+
+    let opaque_count = dynamic.len();
+
+    // 3. Alpha-blended tail pass: grounded soft radial contact shadows + GPU particle billboards.
+    for ks in &kart_states {
+        if !ks.is_ghost {
+            crate::skybox::emit_kart_shadows(
+                &mut dynamic,
+                ks.x,
+                ks.surface_y,
+                ks.z,
+                ks.yaw,
+                ks.air_height,
+                ks.shrunk,
+            );
+        }
+    }
+    for &(x, y, z, _) in &shells {
+        crate::skybox::emit_contact_shadow(&mut dynamic, x, y, z, 0.0, 0.72, 0.72, 0.2);
+    }
+    for &(x, y, z) in &bananas {
+        crate::skybox::emit_contact_shadow(&mut dynamic, x, y, z, 0.0, 0.60, 0.60, 0.1);
+    }
+    for &(x, y, z, _) in &bombs {
+        crate::skybox::emit_contact_shadow(&mut dynamic, x, y, z, 0.0, 0.85, 0.85, 0.2);
+    }
+    for &(x, y, z) in &coins {
+        crate::skybox::emit_contact_shadow(&mut dynamic, x, y, z, 0.0, 0.55, 0.55, 0.4);
+    }
+    for &(x, y, z, _) in &boxes {
+        crate::skybox::emit_contact_shadow(&mut dynamic, x, y, z, 0.0, 1.05, 1.05, 0.6);
+    }
+    race.particles.emit_billboards(&mut dynamic, cam_pos, cam_up);
+
+    (dynamic, opaque_count)
 }
 
-/// View-projection for one chase camera viewport.
+/// View-projection for one chase camera viewport (default up = +Y, FOV = 60°).
 pub fn view_proj_for(
     cam_pos: [f32; 3],
     look: [f32; 3],
+    width: u32,
+    height: u32,
+    pre_rotation: (bool, f32),
+) -> [[f32; 4]; 4] {
+    view_proj_with_frame(
+        crate::race_render::CameraFrame {
+            pos: cam_pos,
+            look,
+            up: [0.0, 1.0, 0.0],
+            fov_deg: 60.0,
+            underwater: 0.0,
+        },
+        width,
+        height,
+        pre_rotation,
+    )
+}
+
+/// View-projection using dynamic [`crate::race_render::CameraFrame`] (boost FOV punch + bank roll).
+pub fn view_proj_with_frame(
+    frame: crate::race_render::CameraFrame,
     width: u32,
     height: u32,
     pre_rotation: (bool, f32),
@@ -137,8 +229,10 @@ pub fn view_proj_for(
     } else {
         (width.max(1) as f32, height.max(1) as f32)
     };
-    let view = Mat4::look_at_rh(Vec3::from(cam_pos), Vec3::from(look), Vec3::Y);
-    let proj = Mat4::perspective_rh(70.0_f32.to_radians(), w / h.max(1.0), 0.1, 1500.0);
+    let up = Vec3::from(frame.up).try_normalize().unwrap_or(Vec3::Y);
+    let fov = frame.fov_deg.clamp(40.0, 95.0).to_radians();
+    let view = Mat4::look_at_rh(Vec3::from(frame.pos), Vec3::from(frame.look), up);
+    let proj = Mat4::perspective_rh(fov, w / h.max(1.0), 0.1, 1500.0);
     let rot_m = Mat4::from_rotation_z(rot);
     (rot_m * proj * view).to_cols_array_2d()
 }

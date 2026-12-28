@@ -21,6 +21,14 @@ pub const U_SUN_DIR: &str = "uSunDir";
 pub const U_CAM_POS: &str = "uCamPos";
 /// Per-track sky/fog RGB (mirrors the Vulkan UBO's `skyColor`).
 pub const U_SKY_COLOR: &str = "uSkyColor";
+/// Elapsed race time in seconds (drives scrolling chevrons & caustics).
+pub const U_TIME: &str = "uTime";
+/// Underwater caustic & fog blend (`0.0..=1.0`).
+pub const U_UNDERWATER: &str = "uUnderwater";
+/// Atmospheric distance fog density coefficient.
+pub const U_FOG_DENSITY: &str = "uFogDensity";
+/// Procedural PBR texture atlas sampler (`TEXTURE0`).
+pub const U_ATLAS: &str = "uAtlas";
 #[cfg(test)]
 mod shaders_tests;
 
@@ -115,21 +123,30 @@ mod tests {
             assert!(src.trim_start().starts_with("#version 300 es"), "missing ES 3.0 preamble");
         }
         assert!(!VERT_SRC.contains("clip.y = -clip.y"), "Vulkan Y flip must not ship on GLES");
-        for uniform in [U_VIEW_PROJ, U_SUN_DIR, U_CAM_POS, U_SKY_COLOR] {
+        for uniform in [
+            U_VIEW_PROJ,
+            U_SUN_DIR,
+            U_CAM_POS,
+            U_SKY_COLOR,
+            U_TIME,
+            U_UNDERWATER,
+            U_FOG_DENSITY,
+            U_ATLAS,
+        ] {
             assert!(
                 VERT_SRC.contains(uniform) || FRAG_SRC.contains(uniform),
                 "neither stage declares {uniform}"
             );
         }
         // Each stage declares only what it uses (Mali linkers dislike dead
-        // cross-stage uniforms): uViewProj is vert-only, sun/cam/sky are frag-only.
+        // cross-stage uniforms): uViewProj is vert-only, lighting/atlas are frag-only.
         assert!(VERT_SRC.contains(U_VIEW_PROJ), "vert missing {U_VIEW_PROJ}");
-        assert!(!VERT_SRC.contains(U_SUN_DIR), "vert must not declare {U_SUN_DIR}");
-        assert!(!VERT_SRC.contains(U_CAM_POS), "vert must not declare {U_CAM_POS}");
-        assert!(!VERT_SRC.contains(U_SKY_COLOR), "vert must not declare {U_SKY_COLOR}");
-        assert!(!FRAG_SRC.contains(U_VIEW_PROJ), "frag must not declare {U_VIEW_PROJ}");
-        for uniform in [U_SUN_DIR, U_CAM_POS, U_SKY_COLOR] {
+        for uniform in
+            [U_SUN_DIR, U_CAM_POS, U_SKY_COLOR, U_TIME, U_UNDERWATER, U_FOG_DENSITY, U_ATLAS]
+        {
+            assert!(!VERT_SRC.contains(uniform), "vert must not declare {uniform}");
             assert!(FRAG_SRC.contains(uniform), "frag missing {uniform}");
         }
+        assert!(!FRAG_SRC.contains(U_VIEW_PROJ), "frag must not declare {U_VIEW_PROJ}");
     }
 }

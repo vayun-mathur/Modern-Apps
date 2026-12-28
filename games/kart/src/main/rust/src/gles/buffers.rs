@@ -32,14 +32,56 @@ impl MeshBuffer {
         let vao =
             unsafe { gl.create_vertex_array() }.map_err(|e| format!("glGenVertexArrays: {e}"))?;
         let vbo = unsafe { gl.create_buffer() }.map_err(|e| format!("glGenBuffers: {e}"))?;
+        let stride = std::mem::size_of::<KartVertex>() as i32;
         unsafe {
             gl.bind_vertex_array(Some(vao));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(vbo));
-            // pos@0 (3f, offset 0) + color@1 (3f, offset 12), stride 24.
+            // Stylized PBR layout (stride 60): pos@0, normal@1, color@2, uv@3, mat@4.
             gl.enable_vertex_attrib_array(0);
-            gl.vertex_attrib_pointer_f32(0, 3, glow::FLOAT, false, 24, 0);
+            gl.vertex_attrib_pointer_f32(
+                0,
+                3,
+                glow::FLOAT,
+                false,
+                stride,
+                std::mem::offset_of!(KartVertex, pos) as i32,
+            );
             gl.enable_vertex_attrib_array(1);
-            gl.vertex_attrib_pointer_f32(1, 3, glow::FLOAT, false, 24, 12);
+            gl.vertex_attrib_pointer_f32(
+                1,
+                3,
+                glow::FLOAT,
+                false,
+                stride,
+                std::mem::offset_of!(KartVertex, normal) as i32,
+            );
+            gl.enable_vertex_attrib_array(2);
+            gl.vertex_attrib_pointer_f32(
+                2,
+                3,
+                glow::FLOAT,
+                false,
+                stride,
+                std::mem::offset_of!(KartVertex, color) as i32,
+            );
+            gl.enable_vertex_attrib_array(3);
+            gl.vertex_attrib_pointer_f32(
+                3,
+                2,
+                glow::FLOAT,
+                false,
+                stride,
+                std::mem::offset_of!(KartVertex, uv) as i32,
+            );
+            gl.enable_vertex_attrib_array(4);
+            gl.vertex_attrib_pointer_f32(
+                4,
+                4,
+                glow::FLOAT,
+                false,
+                stride,
+                std::mem::offset_of!(KartVertex, mat) as i32,
+            );
             gl.bind_buffer(glow::ARRAY_BUFFER, None);
             gl.bind_vertex_array(None);
         }
@@ -64,12 +106,21 @@ impl MeshBuffer {
     /// # Safety
     /// EGL context must be current; the program must be in use.
     pub unsafe fn draw(&self, gl: &glow::Context) {
-        if self.count == 0 {
+        unsafe { self.draw_range(gl, 0, self.count) };
+    }
+
+    /// Draw a sub-range `[first..first+count]` of the last upload as `TRIANGLES`.
+    ///
+    /// # Safety
+    /// EGL context must be current; the program must be in use.
+    pub unsafe fn draw_range(&self, gl: &glow::Context, first: usize, count: usize) {
+        if count == 0 || first >= self.count {
             return;
         }
+        let n = count.min(self.count - first);
         unsafe {
             gl.bind_vertex_array(Some(self.vao));
-            gl.draw_arrays(glow::TRIANGLES, 0, self.count as i32);
+            gl.draw_arrays(glow::TRIANGLES, first as i32, n as i32);
             gl.bind_vertex_array(None);
         }
     }

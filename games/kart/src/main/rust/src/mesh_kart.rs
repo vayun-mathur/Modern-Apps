@@ -3,9 +3,12 @@
 //! drift sparks (Blue/Orange/Purple), balloons, orbiting triple shells, trailed
 //! shields, and Ghost/Missile/Star effects.
 
-use crate::build_parts::{ChassisKind, GliderKind, KartBuild, TireKind};
+use crate::build_parts::{ChassisKind, KartBuild};
 use crate::items::HeldItem;
-use crate::mesh::{box_at, darken, quad, KartVertex, AI_DARKEN, KART_COLORS};
+use crate::mesh::{box_at, darken, KartVertex, AI_DARKEN, KART_COLORS};
+use crate::mesh_kart_parts::{
+    emit_glider, emit_held_attachments, emit_spoiler, emit_underwater_propeller, emit_wheels,
+};
 use crate::mesh_scrap_drivers::build_scrap_driver_mesh;
 use crate::mesh_yuu_driver::{build_yuu_driver_mesh, YuuDriverTraits};
 
@@ -40,6 +43,20 @@ pub struct KartMeshSpec {
     pub gliding: bool,
     /// True while inside a banked Mag-Track section.
     pub in_mag_zone: bool,
+    /// Current Mag-Track / Anti-Gravity bank angle in radians.
+    pub mag_bank: f32,
+    /// Wheel spin angle in radians.
+    pub wheel_spin: f32,
+    /// Anti-Gravity wheel fold factor (`0.0 = road`, `1.0 = 90° horizontal hover-disc`).
+    pub wheel_fold: f32,
+    /// Underwater rear propeller unfold factor (`0.0 = stowed`, `1.0 = deployed`).
+    pub propeller_fold: f32,
+    /// Underwater rear propeller spin angle in radians.
+    pub propeller_spin: f32,
+    /// Suspension pitch angle in radians.
+    pub susp_pitch: f32,
+    /// Suspension roll angle in radians.
+    pub susp_roll: f32,
     /// True while shrunk by Storm Zap.
     pub shrunk: bool,
     /// True while transformed into Turbo Missile.
@@ -83,6 +100,13 @@ impl Default for KartMeshSpec {
             steer: 0.0,
             gliding: false,
             in_mag_zone: false,
+            mag_bank: 0.0,
+            wheel_spin: 0.0,
+            wheel_fold: 0.0,
+            propeller_fold: 0.0,
+            propeller_spin: 0.0,
+            susp_pitch: 0.0,
+            susp_roll: 0.0,
             shrunk: false,
             bullet: false,
             phantom: false,
@@ -106,11 +130,18 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         spec.yaw + spec.spin + if spec.trick_anim > 0.0 { spec.trick_anim * 10.5 } else { 0.0 };
     let (fx, fz) = (yaw.sin(), -yaw.cos());
     let (rx, rz) = (-fz, fx);
+    let total_roll = spec.mag_bank + spec.susp_roll;
+    let total_pitch = spec.susp_pitch;
+    let (cr, sr) = (total_roll.cos(), total_roll.sin());
+    let (cp, sp) = (total_pitch.cos(), total_pitch.sin());
     let put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+        // Apply suspension/bank roll around Z and pitch around X (identity when 0).
+        let (rx_l, ry_l) = (lx * cr - ly * sr, lx * sr + ly * cr);
+        let (ry_p, rz_p) = (ry_l * cp - lz * sp, ry_l * sp + lz * cp);
         [
-            spec.x + (rx * lx + fx * lz) * scale,
-            spec.y + ly * scale,
-            spec.z + (rz * lx + fz * lz) * scale,
+            spec.x + (rx * rx_l + fx * rz_p) * scale,
+            spec.y + ry_p * scale,
+            spec.z + (rz * rx_l + fz * rz_p) * scale,
         ]
     };
 
@@ -137,92 +168,152 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         color = darken(color, AI_DARKEN);
     }
     let stretch = if spec.boost || spec.star { 1.10 } else { 1.0 };
+    let chassis_key = match spec.build.chassis().kind {
+        ChassisKind::ClassicKart => "kart_classic",
+        ChassisKind::TurboBike => "kart_bike",
+        ChassisKind::DuneBuggy => "kart_buggy",
+        ChassisKind::AeroRacer => "kart_aero",
+    };
+    let root_xform = glam::Mat4::from_translation(glam::Vec3::new(spec.x, spec.y, spec.z))
+        * glam::Mat4::from_rotation_y(-yaw)
+        * glam::Mat4::from_rotation_z(total_roll)
+        * glam::Mat4::from_rotation_x(total_pitch)
+        * glam::Mat4::from_scale(glam::Vec3::new(scale, scale, scale * stretch));
+    let glb_anim = crate::glb_render::GlbAnimState {
+        wheel_spin: spec.wheel_spin,
+        steer: spec.steer,
+        wheel_fold: spec.wheel_fold.max(if spec.in_mag_zone { 1.0 } else { 0.0 }),
+        propeller_fold: spec.propeller_fold,
+        propeller_spin: spec.propeller_spin,
+        gliding: spec.gliding,
+        tint: color,
+        extra_emissive: if spec.star { 0.65 } else { 0.0 },
+    };
+    let used_glb_chassis = crate::glb_loader::with_registered_glb(chassis_key, |model| {
+        crate::glb_render::emit_glb_model(out, model, root_xform, glb_anim);
+    })
+    .is_some();
 
-    // Chassis body geometry by ChassisKind.
-    match spec.build.chassis().kind {
-        ChassisKind::ClassicKart => {
-            emit_box(out, &put, [0.0, 0.30, -0.05], [1.62, 0.50, 2.30 * stretch], color);
-            emit_box(
-                out,
-                &put,
-                [0.0, 0.28, 1.32 * stretch],
-                [1.10, 0.34, 0.65],
-                darken(color, 0.92),
-            );
-            emit_spoiler(out, &put, stretch, spec.star);
-        }
-        ChassisKind::TurboBike => {
-            emit_box(out, &put, [0.0, 0.34, 0.0], [0.88, 0.58, 2.55 * stretch], color);
-            emit_box(
-                out,
-                &put,
-                [0.0, 0.66, 1.10 * stretch],
-                [0.76, 0.42, 0.72],
-                darken(color, 0.85),
-            );
-            emit_box(
-                out,
-                &put,
-                [0.0, 0.92, 0.85 * stretch],
-                [1.28, 0.14, 0.18],
-                [0.85, 0.88, 0.92],
-            );
-        }
-        ChassisKind::DuneBuggy => {
-            emit_box(out, &put, [0.0, 0.38, -0.05], [1.74, 0.46, 2.25 * stretch], color);
-            // Roll-cage bars above cockpit.
-            let cage = [0.22, 0.24, 0.28];
-            emit_box(out, &put, [-0.62, 0.82, -0.35], [0.14, 0.92, 0.14], cage);
-            emit_box(out, &put, [0.62, 0.82, -0.35], [0.14, 0.92, 0.14], cage);
-            emit_box(out, &put, [0.0, 1.68, -0.35], [1.38, 0.14, 0.95], cage);
-        }
-        ChassisKind::AeroRacer => {
-            emit_box(out, &put, [0.0, 0.26, 0.05], [1.68, 0.38, 2.65 * stretch], color);
-            emit_box(
-                out,
-                &put,
-                [0.0, 0.24, 1.56 * stretch],
-                [1.85, 0.18, 0.42],
-                [0.95, 0.96, 0.98],
-            );
-            emit_spoiler(out, &put, stretch * 1.08, spec.star);
+    // Chassis body geometry by ChassisKind (procedural glossy clearcoat fallback when no `.glb` is bundled).
+    if !used_glb_chassis {
+        match spec.build.chassis().kind {
+            ChassisKind::ClassicKart => {
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.30, -0.05],
+                    [1.62, 0.50, 2.30 * stretch],
+                    color,
+                    [0.22, 0.80, 0.0, 0.0],
+                );
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.28, 1.32 * stretch],
+                    [1.10, 0.34, 0.65],
+                    darken(color, 0.92),
+                    [0.24, 0.78, 0.0, 0.0],
+                );
+                emit_spoiler(out, &put, stretch, spec.star);
+            }
+            ChassisKind::TurboBike => {
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.34, 0.0],
+                    [0.88, 0.58, 2.55 * stretch],
+                    color,
+                    [0.20, 0.82, 0.0, 0.0],
+                );
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.66, 1.10 * stretch],
+                    [0.76, 0.42, 0.72],
+                    darken(color, 0.85),
+                    [0.22, 0.78, 0.0, 0.0],
+                );
+                emit_box(
+                    out,
+                    &put,
+                    [0.0, 0.92, 0.85 * stretch],
+                    [1.28, 0.14, 0.18],
+                    [0.85, 0.88, 0.92],
+                );
+            }
+            ChassisKind::DuneBuggy => {
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.38, -0.05],
+                    [1.74, 0.46, 2.25 * stretch],
+                    color,
+                    [0.34, 0.55, 0.0, 0.0],
+                );
+                let cage = [0.22, 0.24, 0.28];
+                emit_box(out, &put, [-0.62, 0.82, -0.35], [0.14, 0.92, 0.14], cage);
+                emit_box(out, &put, [0.62, 0.82, -0.35], [0.14, 0.92, 0.14], cage);
+                emit_box(out, &put, [0.0, 1.68, -0.35], [1.38, 0.14, 0.95], cage);
+            }
+            ChassisKind::AeroRacer => {
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.26, 0.05],
+                    [1.68, 0.38, 2.65 * stretch],
+                    color,
+                    [0.18, 0.88, 0.0, 0.0],
+                );
+                emit_box_pbr(
+                    out,
+                    &put,
+                    [0.0, 0.24, 1.56 * stretch],
+                    [1.85, 0.18, 0.42],
+                    [0.95, 0.96, 0.98],
+                    [0.20, 0.85, 0.0, 0.0],
+                );
+                emit_spoiler(out, &put, stretch * 1.08, spec.star);
+            }
         }
     }
 
-    // Driver cockpit figure: custom sculpted 3D Yuu avatar or procedural Scraplanders species mesh.
-    if let Some(yuu_traits) =
-        spec.yuu
-            .or_else(|| if spec.build.is_yuu() { Some(YuuDriverTraits::default()) } else { None })
-    {
-        build_yuu_driver_mesh(out, &put, &yuu_traits, spec.is_ghost, spec.steer);
-    } else {
-        build_scrap_driver_mesh(out, &put, driver, spec.is_ghost, spec.steer);
+    // Driver cockpit figure: `.glb` asset when bundled, else custom 3D Yuu or Scraplanders species.
+    let used_glb_driver = !spec.build.is_yuu()
+        && crate::glb_loader::with_registered_glb(driver.name, |model| {
+            let drv_xform =
+                root_xform * glam::Mat4::from_translation(glam::Vec3::new(0.0, 0.72, -0.10));
+            crate::glb_render::emit_glb_model(
+                out,
+                model,
+                drv_xform,
+                crate::glb_render::GlbAnimState { tint: [1.0, 1.0, 1.0], ..glb_anim },
+            );
+        })
+        .is_some();
+    if !used_glb_driver {
+        if let Some(yuu_traits) = spec.yuu.or_else(|| {
+            if spec.build.is_yuu() {
+                Some(YuuDriverTraits::default())
+            } else {
+                None
+            }
+        }) {
+            build_yuu_driver_mesh(out, &put, &yuu_traits, spec.is_ghost, spec.steer);
+        } else {
+            build_scrap_driver_mesh(out, &put, driver, spec.is_ghost, spec.steer);
+        }
     }
 
-    // Tire geometry by TireKind (and glowing blue mag-wheels inside Mag-Track zones!).
-    let (w_scale_x, w_scale_y, wheel_col) = match spec.build.tires().kind {
-        TireKind::Standard => (1.0, 1.0, [0.10, 0.10, 0.12]),
-        TireKind::Monster => (1.35, 1.48, [0.14, 0.13, 0.12]),
-        TireKind::Slick => (1.32, 0.92, [0.08, 0.08, 0.10]),
-        TireKind::MiniRoller => (0.76, 0.72, [0.18, 0.46, 0.88]),
-    };
-    let final_wheel = if spec.in_mag_zone { [0.16, 0.86, 1.0] } else { wheel_col };
-    let steer_shift = spec.steer.clamp(-1.0, 1.0) * 0.10;
-    let is_bike = spec.build.chassis().kind == ChassisKind::TurboBike;
-    let wheels: &[(f32, f32, bool)] = if is_bike {
-        &[(0.0, -0.95, false), (0.0, 0.98, true)]
-    } else {
-        &[(-0.88, -0.82, false), (0.88, -0.82, false), (-0.84, 0.88, true), (0.84, 0.88, true)]
-    };
-    for &(wx, wz, is_front) in wheels {
-        let sx = (if is_front { 0.38 } else { 0.48 }) * w_scale_x * scale;
-        let sy = (if is_front { 0.48 } else { 0.56 }) * w_scale_y * scale;
-        let c = put(wx + if is_front { steer_shift } else { 0.0 }, 0.0, wz * stretch);
-        box_at(out, c, [sx, sy, 0.50 * w_scale_y * scale], final_wheel);
+    // Procedural wheels + Anti-Grav 90° hover-disc fold + Underwater spinning propeller.
+    if !used_glb_chassis {
+        emit_wheels(out, &put, &spec, stretch);
+        if spec.propeller_fold > 0.04 {
+            emit_underwater_propeller(out, &put, stretch, spec.propeller_fold, spec.propeller_spin);
+        }
     }
 
     // Deployed 3D Glider Wings overhead when airborne off a Glider Pad!
-    if spec.gliding {
+    if spec.gliding && !used_glb_chassis {
         emit_glider(
             out,
             &put,
@@ -232,16 +323,24 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         );
     }
 
-    // Boost exhaust flames.
+    // Boost exhaust flames (emissive).
     if spec.boost || spec.star {
         let flicker = 0.75 + 0.35 * ((spec.ticks as f32 * 0.9).sin().abs());
         let flame = if spec.star { [1.0, 0.95, 0.35] } else { [1.0, 0.54, 0.10] };
+        let flame_mat = [0.20, 0.30, 1.35, 0.0];
         for ex in [-0.36f32, 0.36] {
-            box_at(out, put(ex, 0.36, -1.45 * stretch), [0.28, 0.28, 0.65 * flicker], flame);
+            emit_box_pbr(
+                out,
+                &put,
+                [ex, 0.36, -1.45 * stretch],
+                [0.28, 0.28, 0.65 * flicker],
+                flame,
+                flame_mat,
+            );
         }
     }
 
-    // 3-Tier Drift Sparks: Tier 1 Blue -> Tier 2 Orange -> Tier 3 Purple Ultra!
+    // 3-Tier Drift Sparks: Tier 1 Blue -> Tier 2 Orange -> Tier 3 Purple Ultra (emissive)!
     if spec.drift_tier > 0 {
         let spark_col = match spec.drift_tier {
             1 => [0.16, 0.82, 1.0],
@@ -249,8 +348,16 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
             _ => [0.84, 0.22, 1.0],
         };
         let pulse = 0.24 + 0.16 * ((spec.ticks as f32 * 0.7).sin().abs());
+        let spark_mat = [0.18, 0.40, 1.45, 0.0];
         for sx in [-0.90f32, 0.90] {
-            box_at(out, put(sx, 0.12, -1.25 * stretch), [pulse, pulse, pulse * 1.4], spark_col);
+            emit_box_pbr(
+                out,
+                &put,
+                [sx, 0.12, -1.25 * stretch],
+                [pulse, pulse, pulse * 1.4],
+                spark_col,
+                spark_mat,
+            );
         }
     }
 
@@ -268,84 +375,23 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
     emit_held_attachments(out, &spec);
 }
 
-fn emit_spoiler<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    stretch: f32,
-    star: bool,
-) {
-    let wing_col = if star { [1.0, 0.96, 0.35] } else { [0.94, 0.94, 0.96] };
-    emit_box(out, put, [0.0, 1.08, -1.10 * stretch], [1.68, 0.14, 0.42], wing_col);
-    emit_box(out, put, [-0.55, 0.78, -1.05 * stretch], [0.16, 0.32, 0.24], [0.16, 0.16, 0.18]);
-    emit_box(out, put, [0.55, 0.78, -1.05 * stretch], [0.16, 0.32, 0.24], [0.16, 0.16, 0.18]);
-}
-
-fn emit_glider<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    kind: GliderKind,
-    color: [f32; 3],
-    accent: [f32; 3],
-) {
-    // Support struts from kart roof up to canopy.
-    emit_box(out, put, [-0.50, 1.55, -0.35], [0.10, 1.05, 0.10], [0.22, 0.22, 0.26]);
-    emit_box(out, put, [0.50, 1.55, -0.35], [0.10, 1.05, 0.10], [0.22, 0.22, 0.26]);
-    match kind {
-        GliderKind::AeroWing => {
-            emit_box(out, put, [0.0, 2.55, -0.25], [4.2, 0.16, 1.45], color);
-            emit_box(out, put, [0.0, 2.66, 0.20], [2.4, 0.12, 0.55], accent);
-        }
-        GliderKind::Parafoil => {
-            emit_box(out, put, [0.0, 2.65, -0.30], [3.6, 0.22, 1.55], color);
-            emit_box(out, put, [-1.9, 2.38, -0.30], [0.65, 0.28, 1.45], accent);
-            emit_box(out, put, [1.9, 2.38, -0.30], [0.65, 0.28, 1.45], accent);
-        }
-        GliderKind::StarKite => {
-            emit_box(out, put, [0.0, 2.60, -0.20], [3.8, 0.16, 1.10], color);
-            emit_box(out, put, [0.0, 2.62, -0.20], [1.4, 0.18, 2.40], accent);
-        }
-    }
-}
-
-fn emit_held_attachments(out: &mut Vec<KartVertex>, spec: &KartMeshSpec) {
-    if spec.primary_charges == 0 {
-        return;
-    }
-    if matches!(spec.primary_item, HeldItem::TripleGreen | HeldItem::TripleRed) {
-        let col = if spec.primary_item == HeldItem::TripleRed {
-            [0.94, 0.18, 0.18]
-        } else {
-            [0.22, 0.84, 0.30]
-        };
-        let n = spec.primary_charges.min(3);
-        for k in 0..n {
-            let a = spec.ticks as f32 * 0.08 + k as f32 * 2.094;
-            let ox = spec.x + a.cos() * 2.15;
-            let oz = spec.z + a.sin() * 2.15;
-            box_at(out, [ox, spec.y + 0.35, oz], [0.65, 0.45, 0.65], col);
-        }
-    } else if spec.trailing && spec.primary_item.can_trail() {
-        let (fx, fz) = (spec.yaw.sin(), -spec.yaw.cos());
-        let col = match spec.primary_item {
-            HeldItem::RedShell => [0.94, 0.18, 0.18],
-            HeldItem::Banana => [0.98, 0.88, 0.12],
-            _ => [0.22, 0.84, 0.30],
-        };
-        box_at(
-            out,
-            [spec.x - fx * 2.35, spec.y + 0.28, spec.z - fz * 2.35],
-            [0.75, 0.55, 0.75],
-            col,
-        );
-    }
-}
-
-fn emit_box<F: Fn(f32, f32, f32) -> [f32; 3]>(
+pub(crate) fn emit_box<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     center: [f32; 3],
     size: [f32; 3],
     color: [f32; 3],
+) {
+    emit_box_pbr(out, put, center, size, color, [0.46, 0.26, 0.0, 0.0]);
+}
+
+pub(crate) fn emit_box_pbr<F: Fn(f32, f32, f32) -> [f32; 3]>(
+    out: &mut Vec<KartVertex>,
+    put: &F,
+    center: [f32; 3],
+    size: [f32; 3],
+    color: [f32; 3],
+    mat: [f32; 4],
 ) {
     let (cx, cy, cz) = (center[0], center[1], center[2]);
     let (hx, sy, hz) = (size[0] * 0.5, size[1], size[2] * 0.5);
@@ -357,11 +403,11 @@ fn emit_box<F: Fn(f32, f32, f32) -> [f32; 3]>(
     let t1 = put(cx + hx, cy + sy, cz - hz);
     let t2 = put(cx - hx, cy + sy, cz + hz);
     let t3 = put(cx + hx, cy + sy, cz + hz);
-    quad(out, t0, t1, t2, t3, color);
-    quad(out, b2, b3, t2, t3, darken(color, 0.90));
-    quad(out, b1, b0, t1, t0, darken(color, 0.85));
-    quad(out, b0, b2, t0, t2, darken(color, 0.76));
-    quad(out, b3, b1, t3, t1, darken(color, 0.76));
+    crate::mesh::quad_mat(out, t0, t1, t2, t3, color, mat);
+    crate::mesh::quad_mat(out, b2, b3, t2, t3, darken(color, 0.90), mat);
+    crate::mesh::quad_mat(out, b1, b0, t1, t0, darken(color, 0.85), mat);
+    crate::mesh::quad_mat(out, b0, b2, t0, t2, darken(color, 0.76), mat);
+    crate::mesh::quad_mat(out, b3, b1, t3, t1, darken(color, 0.76), mat);
 }
 
 fn star_rainbow_color(ticks: u64) -> [f32; 3] {

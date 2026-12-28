@@ -7,6 +7,9 @@ mod driver_roster;
 pub mod engine;
 mod engine_io;
 pub mod ghost;
+mod glb_decode;
+pub mod glb_loader;
+pub mod glb_render;
 pub mod gles;
 pub mod items;
 pub mod items_ai;
@@ -15,6 +18,7 @@ pub mod mesh;
 mod mesh_driver_prims;
 pub mod mesh_items;
 pub mod mesh_kart;
+mod mesh_kart_parts;
 pub mod mesh_props;
 pub mod mesh_scrap_drivers;
 mod mesh_scrap_drivers_b;
@@ -22,14 +26,19 @@ mod mesh_scrap_drivers_c;
 pub mod mesh_splits;
 pub mod mesh_track_features;
 pub mod mesh_yuu_driver;
+pub mod mesh_zones;
+pub mod particles;
+pub mod pbr_atlas;
 pub mod physics;
 pub mod physics_pack;
+pub mod physics_transform;
 pub mod race;
 pub mod race_config;
 mod race_items;
 mod race_render;
 mod race_setup;
 pub mod renderer;
+pub mod skybox;
 pub mod split_screen;
 pub mod track;
 pub mod track_catalog;
@@ -41,11 +50,12 @@ mod track_catalog_star;
 mod track_math;
 pub mod track_sections;
 pub mod track_splits;
+pub mod track_zones;
 pub mod vulkan;
 pub mod yuu_traits;
 
 use build_parts::{AiDifficulty, GameMode, ItemRule, KartBuild, RaceConfig};
-use jni::objects::{JClass, JObject, JString};
+use jni::objects::{JByteArray, JClass, JObject, JString};
 use jni::sys::{jboolean, jfloat, jint, jstring};
 use jni::{Env, EnvUnowned};
 use jni_bridge::{jni_direct, jni_fn};
@@ -61,6 +71,8 @@ fn parse_player_ids(csv: &str) -> Vec<String> {
     csv.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()
 }
 
+#[cfg(test)]
+mod engine_pbr_tests;
 #[cfg(test)]
 mod lib_tests;
 #[cfg(test)]
@@ -217,6 +229,33 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSet
         })
         .resolve::<jni::errors::LogErrorAndDefault>();
     engine::set_seat_yuu(seat as usize, &data);
+}
+
+/// Register a bundled glTF 2.0 (`.glb`) asset by name (e.g. `"kado"`, `"kart_classic"`).
+/// Returns `true` when the `.glb` parsed cleanly and was stored in the runtime registry.
+#[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeRegisterGlbAsset<
+    'l,
+>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    asset_name: JString<'l>,
+    glb_bytes: JByteArray<'l>,
+) -> jboolean {
+    engine::ensure_engine();
+    let payload: Option<(String, Vec<u8>)> = env
+        .with_env(|env| -> jni::errors::Result<Option<(String, Vec<u8>)>> {
+            let Some(name) = get_string(env, &asset_name) else {
+                return Ok(None);
+            };
+            let bytes = env.convert_byte_array(glb_bytes)?;
+            Ok(Some((name, bytes)))
+        })
+        .resolve::<jni::errors::LogErrorAndDefault>();
+    match payload {
+        Some((name, bytes)) => glb_loader::register_glb_bytes(&name, &bytes).is_ok(),
+        None => false,
+    }
 }
 
 jni_direct! { /// Pause or resume the live race simulation.

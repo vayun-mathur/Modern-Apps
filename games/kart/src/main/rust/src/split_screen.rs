@@ -50,6 +50,10 @@ pub struct ViewportPass {
     pub view_proj: [[f32; 4]; 4],
     /// Camera world position (fog origin).
     pub cam_pos: [f32; 3],
+    /// Elapsed race time in seconds (drives scrolling boost chevrons & caustics).
+    pub time: f32,
+    /// Underwater caustic/fog factor for this camera (`0.0` dry .. `1.0` submerged).
+    pub underwater: f32,
 }
 
 /// Compute screen viewport rectangles for `human_count` (`1..=4`) players:

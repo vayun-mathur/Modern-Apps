@@ -6,6 +6,51 @@ use crate::items::{BlastRing, HeldItem, ShellKind};
 use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::race::{Race, CAM_DIST, CAM_HEIGHT, CAM_LOOK_AHEAD, RACE_LAPS};
 
+/// Per-seat dynamic chase-camera juice (smooth boost FOV punch, Anti-Grav roll, drift sway, shake).
+#[derive(Debug, Clone, Copy)]
+pub struct CameraJuice {
+    /// Smoothed vertical FOV in degrees (`60.0°` normal → `72.0°` boost punch).
+    pub fov_deg: f32,
+    /// Smoothed camera roll in radians (follows banked / 90° Anti-Gravity wall-rides + drift lean).
+    pub roll_rad: f32,
+    /// Smoothed lateral drift counter-sway in metres.
+    pub sway: f32,
+    /// Smoothed airborne ramp pitch lift in metres.
+    pub air_pitch: f32,
+    /// Decaying hit micro-shake amplitude (`0..1`).
+    pub shake: f32,
+    /// Smoothed underwater caustic/fog factor (`0..1`).
+    pub underwater_blend: f32,
+}
+
+impl Default for CameraJuice {
+    fn default() -> Self {
+        Self {
+            fov_deg: 60.0,
+            roll_rad: 0.0,
+            sway: 0.0,
+            air_pitch: 0.0,
+            shake: 0.0,
+            underwater_blend: 0.0,
+        }
+    }
+}
+
+/// Complete camera frame for one viewport pass (position, target, rolled up vector, FOV, underwater).
+#[derive(Debug, Clone, Copy)]
+pub struct CameraFrame {
+    /// Camera world eye position.
+    pub pos: [f32; 3],
+    /// Camera world look-at point.
+    pub look: [f32; 3],
+    /// Camera rolled up direction (unit vector).
+    pub up: [f32; 3],
+    /// Vertical field of view in degrees (`60°..72°`).
+    pub fov_deg: f32,
+    /// Underwater caustic/fog tint factor (`0.0..1.0`).
+    pub underwater: f32,
+}
+
 /// Per-frame visual state of one kart for `mesh_kart::build_kart_mesh`.
 #[derive(Debug, Clone, Copy)]
 #[allow(missing_docs)]
@@ -13,6 +58,8 @@ pub struct KartRenderState {
     pub x: f32,
     pub y: f32,
     pub z: f32,
+    pub surface_y: f32,
+    pub air_height: f32,
     pub yaw: f32,
     pub seat: usize,
     pub ai: bool,
@@ -25,6 +72,14 @@ pub struct KartRenderState {
     pub gliding: bool,
     pub in_mag_zone: bool,
     pub mag_bank: f32,
+    pub wheel_spin: f32,
+    pub wheel_fold: f32,
+    pub propeller_fold: f32,
+    pub propeller_spin: f32,
+    pub susp_pitch: f32,
+    pub susp_roll: f32,
+    pub underwater: bool,
+    pub grinding_rail: bool,
     pub shrunk: bool,
     pub bullet: bool,
     pub phantom: bool,
@@ -147,6 +202,57 @@ impl Race {
         self.standings().first().map(|(id, _, _)| id.clone())
     }
 
+    /// Step pooled GPU particles and dynamic per-seat chase-camera juice at 60 Hz.
+    pub(crate) fn tick_vfx_and_camera_juice(&mut self, dt: f32) {
+        self.particles.tick(dt);
+        let ticks = self.ticks;
+        for (si, s) in self.seats.iter().enumerate() {
+            let pos = [s.kart.x, s.kart.y, s.kart.z];
+            if s.kart.drift_tier > 0 && ticks % 2 == 0 {
+                self.particles.spawn_drift_sparks(pos, s.kart.yaw, s.kart.drift_tier);
+            }
+            if (s.kart.boost_left > 0.0 || s.kart.star_left > 0.0) && ticks % 2 == 0 {
+                self.particles.spawn_boost_flame(pos, s.kart.yaw, s.kart.star_left > 0.0);
+            }
+            if s.kart.xform.water_splash_event {
+                self.particles.spawn_water_splash(pos);
+            }
+            if s.kart.xform.underwater && ticks % 5 == 0 {
+                self.particles.spawn_underwater_bubble(pos, s.kart.yaw);
+            }
+            if s.kart.xform.wheel_fold > 0.45 && ticks % 3 == 0 {
+                self.particles.spawn_hover_arc(pos, s.kart.yaw);
+            }
+            if s.kart.xform.grinding_rail && ticks % 2 == 0 {
+                self.particles.spawn_grind_sparks(pos, s.kart.yaw);
+            }
+            if s.kart.xform.trick_event && (si < self.human_count || si == self.cam_seat) {
+                self.sfx_events |= crate::race::SFX_TRICK;
+            }
+
+            if let Some(cj) = self.cam_juice.get_mut(si) {
+                let boosting = s.kart.boost_left > 0.0
+                    || s.kart.star_left > 0.0
+                    || s.kart.bullet_left > 0.0
+                    || s.kart.xform.grinding_rail;
+                let target_fov = if boosting { 72.0 } else { 60.0 };
+                let target_roll = s.kart.mag_bank * 0.62
+                    + if s.kart.drift_tier > 0 { s.kart.steer_visual * 0.08 } else { 0.0 };
+                let target_sway =
+                    if s.kart.drift_tier > 0 { -s.kart.steer_visual * 1.15 } else { 0.0 };
+                let target_air = (s.kart.air_height * 0.22).clamp(0.0, 2.2);
+                let target_uw = if s.kart.xform.underwater { 1.0 } else { 0.0 };
+                let k = (8.0 * dt).min(1.0);
+                cj.fov_deg += (target_fov - cj.fov_deg) * k;
+                cj.roll_rad += (target_roll - cj.roll_rad) * (6.5 * dt).min(1.0);
+                cj.sway += (target_sway - cj.sway) * k;
+                cj.air_pitch += (target_air - cj.air_pitch) * k;
+                cj.underwater_blend += (target_uw - cj.underwater_blend) * (5.0 * dt).min(1.0);
+                cj.shake = (cj.shake - dt * 2.4).max(0.0);
+            }
+        }
+    }
+
     /// Elevation-aware chase camera with Rear-View / Look Back toggle for `cam_seat`.
     pub fn camera(&self) -> ([f32; 3], [f32; 3]) {
         self.camera_for(self.cam_seat)
@@ -154,11 +260,25 @@ impl Race {
 
     /// Elevation-aware chase camera for any human seat `seat_idx` (`0..4`) in split-screen.
     pub fn camera_for(&self, seat_idx: usize) -> ([f32; 3], [f32; 3]) {
+        let f = self.camera_frame_for(seat_idx);
+        (f.pos, f.look)
+    }
+
+    /// Full dynamic chase-camera frame (FOV punch, bank roll, drift sway, air pitch, hit shake).
+    pub fn camera_frame_for(&self, seat_idx: usize) -> CameraFrame {
         let seat = self.seats.get(seat_idx).or(self.seats.first());
         match seat {
-            None => ([0.0, 8.0, 20.0], [0.0, 0.0, 0.0]),
+            None => CameraFrame {
+                pos: [0.0, 8.0, 20.0],
+                look: [0.0, 0.0, 0.0],
+                up: [0.0, 1.0, 0.0],
+                fov_deg: 60.0,
+                underwater: 0.0,
+            },
             Some(s) => {
+                let cj = self.cam_juice.get(seat_idx).copied().unwrap_or_default();
                 let (fx, fz) = (s.kart.yaw.sin(), -s.kart.yaw.cos());
+                let (rx, rz) = (-fz, fx);
                 let boost_pull = if s.kart.boost_left > 0.0
                     || s.kart.star_left > 0.0
                     || s.kart.bullet_left > 0.0
@@ -169,17 +289,28 @@ impl Race {
                 };
                 let dist = CAM_DIST + boost_pull;
                 let dir = if s.input.look_back { -1.0 } else { 1.0 };
+                let shake_t = self.ticks as f32 * 1.9;
+                let sx = shake_t.sin() * cj.shake * 0.35;
+                let sy = (shake_t * 1.37).cos() * cj.shake * 0.28;
                 let pos = [
-                    s.kart.x - fx * dist * dir,
-                    s.kart.y + CAM_HEIGHT + if s.kart.gliding { 1.2 } else { 0.0 },
-                    s.kart.z - fz * dist * dir,
+                    s.kart.x - fx * dist * dir + rx * cj.sway + rx * sx,
+                    s.kart.y
+                        + CAM_HEIGHT
+                        + if s.kart.gliding { 1.2 } else { 0.0 }
+                        + cj.air_pitch * 0.45
+                        + sy,
+                    s.kart.z - fz * dist * dir + rz * cj.sway + rz * sx,
                 ];
                 let look = [
                     s.kart.x + fx * CAM_LOOK_AHEAD * dir,
-                    s.kart.y + 1.0,
+                    s.kart.y + 1.0 + cj.air_pitch * 0.25,
                     s.kart.z + fz * CAM_LOOK_AHEAD * dir,
                 ];
-                (pos, look)
+                // Roll up-vector smoothly around the view forward axis during banked/90° Anti-Grav.
+                let roll = cj.roll_rad * dir;
+                let (sr, cr) = roll.sin_cos();
+                let up = [rx * sr, cr, rz * sr];
+                CameraFrame { pos, look, up, fov_deg: cj.fov_deg, underwater: cj.underwater_blend }
             }
         }
     }
@@ -200,6 +331,8 @@ impl Race {
                 x: s.kart.x,
                 y: s.kart.y,
                 z: s.kart.z,
+                surface_y: (s.kart.y - s.kart.air_height - s.kart.xform.hop_height),
+                air_height: s.kart.air_height + s.kart.xform.hop_height,
                 yaw: s.kart.yaw,
                 seat,
                 ai: s.ai.is_some(),
@@ -212,6 +345,14 @@ impl Race {
                 gliding: s.kart.gliding,
                 in_mag_zone: s.kart.in_mag_zone,
                 mag_bank: s.kart.mag_bank,
+                wheel_spin: s.kart.xform.wheel_spin,
+                wheel_fold: s.kart.xform.wheel_fold,
+                propeller_fold: s.kart.xform.propeller_fold,
+                propeller_spin: s.kart.xform.propeller_spin,
+                susp_pitch: s.kart.xform.susp_pitch,
+                susp_roll: s.kart.xform.susp_roll,
+                underwater: s.kart.xform.underwater,
+                grinding_rail: s.kart.xform.grinding_rail,
                 shrunk: s.kart.shrunk_left > 0.0,
                 bullet: s.kart.bullet_left > 0.0,
                 phantom: s.kart.phantom_left > 0.0,
@@ -231,6 +372,8 @@ impl Race {
                     x,
                     y,
                     z,
+                    surface_y: y,
+                    air_height: 0.0,
                     yaw,
                     seat: 7,
                     ai: false,
@@ -243,6 +386,14 @@ impl Race {
                     gliding: false,
                     in_mag_zone: false,
                     mag_bank: 0.0,
+                    wheel_spin: 0.0,
+                    wheel_fold: 0.0,
+                    propeller_fold: 0.0,
+                    propeller_spin: 0.0,
+                    susp_pitch: 0.0,
+                    susp_roll: 0.0,
+                    underwater: false,
+                    grinding_rail: false,
                     shrunk: false,
                     bullet: false,
                     phantom: true,

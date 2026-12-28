@@ -206,8 +206,9 @@ fn emit_oct_tiers<F: Fn(f32, f32, f32) -> [f32; 3]>(
     }
     let top_col = color;
     for i in 1..7 {
+        let n = crate::mesh::tri_normal(prev[0], prev[i], prev[i + 1]);
         for p in [prev[0], prev[i], prev[i + 1]] {
-            out.push(KartVertex { pos: p, color: top_col });
+            out.push(KartVertex::flat(p, n, top_col));
         }
     }
 }
@@ -246,15 +247,17 @@ pub(crate) fn emit_hex_disc_z<F: Fn(f32, f32, f32) -> [f32; 3]>(
     }
     let fcol = darken(color, 0.96);
     for i in 1..5 {
+        let n = crate::mesh::tri_normal(f[0], f[i], f[i + 1]);
         for p in [f[0], f[i], f[i + 1]] {
-            out.push(KartVertex { pos: p, color: fcol });
+            out.push(KartVertex::flat(p, n, fcol));
         }
     }
     if with_back {
         let bcol = darken(color, 0.82);
         for i in 1..5 {
+            let n = crate::mesh::tri_normal(b[0], b[i + 1], b[i]);
             for p in [b[0], b[i + 1], b[i]] {
-                out.push(KartVertex { pos: p, color: bcol });
+                out.push(KartVertex::flat(p, n, bcol));
             }
         }
     }
@@ -293,16 +296,18 @@ pub(crate) fn emit_hex_disc_x<F: Fn(f32, f32, f32) -> [f32; 3]>(
     }
     let cap = darken(color, 0.88);
     for i in 1..5 {
+        let nr = crate::mesh::tri_normal(r[0], r[i], r[i + 1]);
         for p in [r[0], r[i], r[i + 1]] {
-            out.push(KartVertex { pos: p, color: cap });
+            out.push(KartVertex::flat(p, nr, cap));
         }
+        let nl = crate::mesh::tri_normal(l[0], l[i + 1], l[i]);
         for p in [l[0], l[i + 1], l[i]] {
-            out.push(KartVertex { pos: p, color: cap });
+            out.push(KartVertex::flat(p, nl, cap));
         }
     }
 }
 
-/// Horizontal 8-sided glowing collar or hover-ring around the neck (96 verts).
+/// Horizontal 8-sided glowing collar or hover-ring around the neck (96 verts, emissive!).
 pub(crate) fn emit_ring_y<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
@@ -331,10 +336,11 @@ pub(crate) fn emit_ring_y<F: Fn(f32, f32, f32) -> [f32; 3]>(
         top[i] = put(cx + OCT[i].0 * rx, cy + height, cz + OCT[i].1 * rz);
         inn[i] = put(cx + OCT[i].0 * rx * 0.78, cy + height, cz + OCT[i].1 * rz * 0.78);
     }
+    let glow_mat = [0.22, 0.75, 0.95, 0.0];
     for i in 0..8 {
         let j = (i + 1) % 8;
-        quad(out, bot[i], bot[j], top[i], top[j], darken(color, 0.92));
-        quad(out, top[i], top[j], inn[i], inn[j], color);
+        crate::mesh::quad_mat(out, bot[i], bot[j], top[i], top[j], darken(color, 0.92), glow_mat);
+        crate::mesh::quad_mat(out, top[i], top[j], inn[i], inn[j], color, glow_mat);
     }
 }
 

@@ -92,10 +92,15 @@ impl Renderer {
         sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
+        opaque_count: usize,
     ) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe { r.draw_views(passes, sky_color, track_count, dynamic) },
-            Self::Gles(r) => unsafe { r.draw_views(passes, sky_color, track_count, dynamic) },
+            Self::Vulkan(r) => unsafe {
+                r.draw_views(passes, sky_color, track_count, dynamic, opaque_count)
+            },
+            Self::Gles(r) => unsafe {
+                r.draw_views(passes, sky_color, track_count, dynamic, opaque_count)
+            },
         }
     }
 

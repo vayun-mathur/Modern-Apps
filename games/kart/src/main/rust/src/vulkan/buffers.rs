@@ -10,19 +10,25 @@ use std::mem;
 #[cfg(test)]
 mod buffers_tests;
 
-/// One vertex: world position + flat RGB. Layout must match `kart.vert`
-/// (`location 0 = pos`, `location 1 = color`).
+/// One stylized PBR vertex: mirrors [`crate::mesh::KartVertex`] (60 bytes, 4-byte aligned).
+/// Layout must match `kart.vert` (`0=pos, 1=normal, 2=color, 3=uv, 4=mat`).
 #[derive(Clone, Copy, Debug, Default)]
 #[repr(C)]
 pub struct KartVkVertex {
-    /// World position.
+    /// World position (`location 0`).
     pub pos: [f32; 3],
-    /// Flat RGB.
+    /// World-space surface normal (`location 1`).
+    pub normal: [f32; 3],
+    /// Base albedo RGB (`location 2`).
     pub color: [f32; 3],
+    /// PBR texture atlas UV (`location 3`).
+    pub uv: [f32; 2],
+    /// Material vector `[roughness, clearcoat_or_metal, emissive, tex_flag]` (`location 4`).
+    pub mat: [f32; 4],
 }
 
 impl KartVkVertex {
-    /// Single binding, stride = struct size, per-vertex rate.
+    /// Single binding, stride = struct size (`60` bytes), per-vertex rate.
     pub fn binding_description() -> vk::VertexInputBindingDescription {
         vk::VertexInputBindingDescription::default()
             .binding(0)
@@ -30,8 +36,8 @@ impl KartVkVertex {
             .input_rate(vk::VertexInputRate::VERTEX)
     }
 
-    /// Two attributes: `vec3 pos` at 0, `vec3 color` at 1.
-    pub fn attribute_descriptions() -> [vk::VertexInputAttributeDescription; 2] {
+    /// Five attributes: `pos@0`, `normal@1`, `color@2`, `uv@3`, `mat@4`.
+    pub fn attribute_descriptions() -> [vk::VertexInputAttributeDescription; 5] {
         [
             vk::VertexInputAttributeDescription::default()
                 .binding(0)
@@ -42,13 +48,28 @@ impl KartVkVertex {
                 .binding(0)
                 .location(1)
                 .format(vk::Format::R32G32B32_SFLOAT)
+                .offset(mem::offset_of!(KartVkVertex, normal) as u32),
+            vk::VertexInputAttributeDescription::default()
+                .binding(0)
+                .location(2)
+                .format(vk::Format::R32G32B32_SFLOAT)
                 .offset(mem::offset_of!(KartVkVertex, color) as u32),
+            vk::VertexInputAttributeDescription::default()
+                .binding(0)
+                .location(3)
+                .format(vk::Format::R32G32_SFLOAT)
+                .offset(mem::offset_of!(KartVkVertex, uv) as u32),
+            vk::VertexInputAttributeDescription::default()
+                .binding(0)
+                .location(4)
+                .format(vk::Format::R32G32B32A32_SFLOAT)
+                .offset(mem::offset_of!(KartVkVertex, mat) as u32),
         ]
     }
 }
 
-/// Uniforms for `kart.vert`/`kart.frag`: view-projection, sun, camera, sky.
-/// `#[repr(C)]` + explicit padding so the host layout matches std140.
+/// Uniforms for `kart.vert`/`kart.frag`: view-projection, sun+time, camera+underwater, sky+fog.
+/// `#[repr(C)]` std140 layout (`112` bytes).
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct KartUbo {
@@ -56,16 +77,16 @@ pub struct KartUbo {
     pub view_proj: [[f32; 4]; 4],
     /// Fixed sun direction (normalized on upload).
     pub sun_dir: [f32; 3],
-    /// std140 pad.
-    pub _pad0: f32,
-    /// Chase-cam world position (the fog origin).
+    /// Elapsed race time in seconds (drives scrolling chevrons & caustics).
+    pub time: f32,
+    /// Chase-cam world position (fog & Fresnel origin).
     pub cam_pos: [f32; 3],
-    /// std140 pad.
-    pub _pad1: f32,
+    /// Underwater caustic & fog blend (`0.0..=1.0`).
+    pub underwater: f32,
     /// Per-track sky/fog RGB.
     pub sky_color: [f32; 3],
-    /// std140 pad.
-    pub _pad2: f32,
+    /// Atmospheric distance fog density coefficient.
+    pub fog_density: f32,
 }
 
 impl Default for KartUbo {
@@ -73,11 +94,11 @@ impl Default for KartUbo {
         Self {
             view_proj: glam::Mat4::IDENTITY.to_cols_array_2d(),
             sun_dir: [0.35, -1.0, 0.45],
-            _pad0: 0.0,
+            time: 0.0,
             cam_pos: [0.0, 4.0, 20.0],
-            _pad1: 0.0,
+            underwater: 0.0,
             sky_color: [0.45, 0.68, 0.94],
-            _pad2: 0.0,
+            fog_density: 0.0036,
         }
     }
 }

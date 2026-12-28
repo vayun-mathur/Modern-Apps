@@ -404,21 +404,36 @@ pub fn tick_and_render() {
             }
         }
 
-        let dynamic = engine_io::build_dynamic_frame(race);
+        let primary_cam = race.camera_frame_for(race.cam_seat);
+        let (dynamic, opaque_count) = engine_io::build_dynamic_frame_ex(
+            race,
+            primary_cam.pos,
+            primary_cam.up,
+            primary_cam.underwater,
+        );
         let rects =
             split_screen::compute_viewports(race.human_count, renderer.width(), renderer.height());
         let pre_rot = renderer.pre_rotation();
+        let time = race.ticks as f32 * STEP;
         let passes: Vec<ViewportPass> = rects
             .into_iter()
             .map(|rect| {
-                let (cam_pos, look) = race.camera_for(rect.seat);
-                let view_proj = view_proj_for(cam_pos, look, rect.width, rect.height, pre_rot);
-                ViewportPass { rect, view_proj, cam_pos }
+                let frame = race.camera_frame_for(rect.seat);
+                let view_proj =
+                    engine_io::view_proj_with_frame(frame, rect.width, rect.height, pre_rot);
+                ViewportPass {
+                    rect,
+                    view_proj,
+                    cam_pos: frame.pos,
+                    time,
+                    underwater: frame.underwater,
+                }
             })
             .collect();
         let sky_color = race.track.theme.sky;
         let track_count = s.track_count;
-        let _ = unsafe { renderer.draw_views(&passes, sky_color, track_count, &dynamic) };
+        let _ =
+            unsafe { renderer.draw_views(&passes, sky_color, track_count, &dynamic, opaque_count) };
     });
 }
 

@@ -4,8 +4,8 @@
 use crate::build_parts::{GameMode, KartBuild, RaceConfig, YUU_DRIVER_ID};
 use crate::ghost::GhostTrack;
 use crate::items::{
-    deal_item_with_rule, tick_bananas_full, tick_bombs, tick_shells_full, AiDriver, Banana,
-    BlastBomb, BlastRing, ItemBox, ItemSlot, Shell, BOX_RADIUS, BOX_RESPAWN,
+    deal_item_with_rule, AiDriver, Banana, BlastBomb, BlastRing, ItemBox, ItemSlot, Shell,
+    BOX_RADIUS, BOX_RESPAWN,
 };
 use crate::items_ai::ai_should_fire;
 use crate::mesh_yuu_driver::YuuDriverTraits;
@@ -106,6 +106,10 @@ pub struct Race {
     pub(crate) bombs: Vec<BlastBomb>,
     pub(crate) blasts: Vec<BlastRing>,
     pub(crate) coins: Vec<LiveCoin>,
+    /// Pooled GPU particle system (`MAX_PARTICLES = 512`).
+    pub particles: crate::particles::ParticlePool,
+    /// Per-seat dynamic chase-camera juice state (FOV punch, bank roll, sway, shake).
+    pub(crate) cam_juice: [crate::race_render::CameraJuice; MAX_SEATS],
     /// Recorded ghost keyframes (Time Trials).
     pub recorded_ghost: GhostTrack,
     /// Loaded personal-best ghost for translucent 3D playback (Time Trials).
@@ -235,6 +239,8 @@ impl Race {
             bombs: Vec::new(),
             blasts: Vec::new(),
             coins,
+            particles: crate::particles::ParticlePool::new(),
+            cam_juice: [crate::race_render::CameraJuice::default(); MAX_SEATS],
             recorded_ghost: GhostTrack::default(),
             playback_ghost,
             battle_time_left: BATTLE_DURATION_SECS,
@@ -443,42 +449,8 @@ impl Race {
         self.tick_coins(dt);
         self.tick_moving_hazards();
         self.intercept_trailing_shields();
-
-        let karts: Vec<KartBody> = self.seats.iter().map(|s| s.kart.clone()).collect();
-        for hit in tick_shells_full(&mut self.shells, &karts, leader_seat, &self.track, dt) {
-            if let Some(center) = hit.blast_pos {
-                self.blasts.push(BlastRing {
-                    x: center[0],
-                    y: center[1] + 0.6,
-                    z: center[2],
-                    max_radius: 9.0,
-                    time_left: 0.55,
-                    duration: 0.55,
-                    color: [0.16, 0.56, 1.0],
-                });
-            }
-            self.record_combat_hit(hit.victim, hit.attacker);
-        }
-        for (victim, attacker) in tick_bananas_full(&mut self.bananas, &karts, dt) {
-            self.record_combat_hit(victim, attacker);
-        }
-        let (bomb_hits, bomb_blasts) = tick_bombs(&mut self.bombs, &karts, dt);
-        for center in bomb_blasts {
-            self.blasts.push(BlastRing {
-                x: center[0],
-                y: center[1] + 0.6,
-                z: center[2],
-                max_radius: 8.5,
-                time_left: 0.50,
-                duration: 0.50,
-                color: [1.0, 0.52, 0.10],
-            });
-        }
-        for (victim, attacker) in bomb_hits {
-            self.record_combat_hit(victim, attacker);
-        }
-
-        // Split-screen multiplayer finish + Time Trials ghost recording.
+        self.tick_combat_projectiles(leader_seat, dt);
+        self.tick_vfx_and_camera_juice(dt);
         self.check_split_finish();
         if self.config.mode == GameMode::TimeTrials {
             if let Some(s) = self.seats.first() {

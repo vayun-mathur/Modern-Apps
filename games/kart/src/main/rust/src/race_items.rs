@@ -307,6 +307,13 @@ impl Race {
         if victim == self.cam_seat || attacker == self.cam_seat {
             self.sfx_events |= SFX_SHELL_HIT;
         }
+        if let Some(cj) = self.cam_juice.get_mut(victim) {
+            cj.shake = 0.65;
+        }
+        if let Some(v) = self.seats.get(victim) {
+            self.particles
+                .spawn_explosion_shockwave([v.kart.x, v.kart.y, v.kart.z], [1.0, 0.42, 0.14]);
+        }
         match self.config.mode {
             GameMode::BalloonBattle => {
                 if attacker != victim {
@@ -347,12 +354,55 @@ impl Race {
                         seat.battle_score = seat.kart.coins as i32;
                     }
                     c.respawn_left = respawn_t;
+                    self.particles.spawn_coin_sparkles([c.x, c.y, c.z]);
                     if si == self.cam_seat {
                         self.sfx_events |= SFX_COIN;
                     }
                     break;
                 }
             }
+        }
+    }
+
+    /// Advance live shells, bananas, and blast bombs, emitting shockwave rings & GPU particles.
+    pub(crate) fn tick_combat_projectiles(&mut self, leader_seat: usize, dt: f32) {
+        let karts: Vec<crate::physics::KartBody> =
+            self.seats.iter().map(|s| s.kart.clone()).collect();
+        for hit in
+            crate::items::tick_shells_full(&mut self.shells, &karts, leader_seat, &self.track, dt)
+        {
+            if let Some(center) = hit.blast_pos {
+                self.blasts.push(BlastRing {
+                    x: center[0],
+                    y: center[1] + 0.6,
+                    z: center[2],
+                    max_radius: 9.0,
+                    time_left: 0.55,
+                    duration: 0.55,
+                    color: [0.16, 0.56, 1.0],
+                });
+                self.particles.spawn_explosion_shockwave(center, [0.16, 0.56, 1.0]);
+            }
+            self.record_combat_hit(hit.victim, hit.attacker);
+        }
+        for (victim, attacker) in crate::items::tick_bananas_full(&mut self.bananas, &karts, dt) {
+            self.record_combat_hit(victim, attacker);
+        }
+        let (bomb_hits, bomb_blasts) = crate::items::tick_bombs(&mut self.bombs, &karts, dt);
+        for center in bomb_blasts {
+            self.blasts.push(BlastRing {
+                x: center[0],
+                y: center[1] + 0.6,
+                z: center[2],
+                max_radius: 8.5,
+                time_left: 0.50,
+                duration: 0.50,
+                color: [1.0, 0.52, 0.10],
+            });
+            self.particles.spawn_explosion_shockwave(center, [1.0, 0.52, 0.10]);
+        }
+        for (victim, attacker) in bomb_hits {
+            self.record_combat_hit(victim, attacker);
         }
     }
 

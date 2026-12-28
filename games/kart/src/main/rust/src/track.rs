@@ -9,7 +9,8 @@
 use crate::track_catalog;
 
 pub use crate::track_sections::{
-    LapVariant, SectionBiome, TrackArchetype, TrackTopology, ESTIMATED_150CC_PACE_MPS,
+    AntiGravZone, BouncePad, LapVariant, RailGrind, SectionBiome, SpeedBumpStrip, TrackArchetype,
+    TrackTopology, TrackZoneSet, UnderwaterZone, ESTIMATED_150CC_PACE_MPS,
 };
 pub use crate::track_splits::{
     ai_branch_target_lane, branch_profile, sample_road_surface, BranchSample, RoadSurface,
@@ -225,6 +226,8 @@ pub struct Track {
     pub ramps: Vec<JumpRamp>,
     /// Banked anti-gravity / mag-track curve zones.
     pub mag_zones: Vec<MagZone>,
+    /// Transformation & trick zones (Underwater, 90° Anti-Grav, BouncePad, SpeedBump, RailGrind).
+    pub zones: TrackZoneSet,
     /// Collectible coin spawn locations.
     pub coin_spawns: Vec<TrackCoin>,
     /// Moving oscillating road hazards.
@@ -250,6 +253,7 @@ pub(crate) struct TrackExtras {
     pub lap_variant: LapVariant,
     pub ramps: Vec<JumpRamp>,
     pub mag_zones: Vec<MagZone>,
+    pub zones: TrackZoneSet,
     pub coin_spawns: Vec<TrackCoin>,
     pub hazard_specs: Vec<MovingHazardSpec>,
     pub mirrored: bool,
@@ -339,6 +343,7 @@ impl Track {
             boost_pads,
             ramps: extras.ramps,
             mag_zones: extras.mag_zones,
+            zones: extras.zones,
             coin_spawns: extras.coin_spawns,
             hazard_specs: extras.hazard_specs,
             box_rows,
@@ -464,17 +469,6 @@ impl Track {
         let ws = self.wrap_s(s);
         self.mag_zones.iter().find(|z| ws >= z.start_s && ws <= z.end_s).map(|z| z.bank_angle)
     }
-
-    /// Map world `(x, z)` into normalized `[0.02, 0.98]` minimap coordinates.
-    pub fn normalize_minimap(&self, x: f32, z: f32) -> (f32, f32) {
-        let [min_x, max_x, min_z, max_z] = self.bounds;
-        let span = (max_x - min_x).max(max_z - min_z).max(1.0);
-        let cx = (min_x + max_x) * 0.5;
-        let cz = (min_z + max_z) * 0.5;
-        let mx = 0.5 + (x - cx) / span * 0.84;
-        let mz = 0.5 + (z - cz) / span * 0.84;
-        (mx.clamp(0.02, 0.98), mz.clamp(0.02, 0.98))
-    }
 }
 
 /// Build the course for `track_id` (`0..TOTAL_COURSE_COUNT`).
@@ -482,7 +476,7 @@ pub fn track_by_id(track_id: usize) -> Track {
     track_catalog::build_track(track_id, false)
 }
 
-/// Build the course for `track_id`, optionally horizontally mirrored for Mirror 150cc.
+/// Build the course for `track_id` (`0..TOTAL_COURSE_COUNT`), optionally mirrored.
 pub fn track_by_id_mirrored(track_id: usize, mirrored: bool) -> Track {
     track_catalog::build_track(track_id, mirrored)
 }

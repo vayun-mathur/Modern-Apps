@@ -279,7 +279,9 @@ impl KartBody {
             self.z -= p_new.nz * excess;
             self.speed *= (1.0 - 0.8 * dt).max(0.5);
         }
-        if let Some(bank) = track.in_mag_zone(self.track_s) {
+        if let Some(bank) =
+            track.in_anti_grav_zone(self.track_s).or_else(|| track.in_mag_zone(self.track_s))
+        {
             self.in_mag_zone = true;
             self.mag_bank += (bank - self.mag_bank) * (8.0 * dt).min(1.0);
         } else {

@@ -20,14 +20,80 @@ pub use crate::mesh_items::{
 };
 pub use crate::mesh_kart::{build_kart_mesh, KartMeshSpec};
 
-/// One vertex: position + flat color. Matches `kart.vert` locations 0/1.
-#[derive(Clone, Copy, Debug, Default)]
+/// One stylized PBR vertex: world position, smooth normal, albedo RGB, atlas UV,
+/// and PBR material vector (`[roughness, clearcoat_or_metal, emissive, tex_flag]`).
+/// Matches `kart.vert` & `kart_gles.vert` locations `0..=4` (60 bytes, 4-byte aligned).
+#[derive(Clone, Copy, Debug)]
 #[repr(C)]
 pub struct KartVertex {
-    /// World position.
+    /// World position (`location 0`).
     pub pos: [f32; 3],
-    /// Flat RGB.
+    /// World-space surface normal (`location 1`).
+    pub normal: [f32; 3],
+    /// Base albedo / tint RGB (`location 2`).
     pub color: [f32; 3],
+    /// PBR texture atlas UV (`location 3`).
+    pub uv: [f32; 2],
+    /// Material parameters (`location 4`):
+    /// `[roughness, clearcoat_or_metal, emissive_strength, tex_flag]`.
+    pub mat: [f32; 4],
+}
+
+impl Default for KartVertex {
+    fn default() -> Self {
+        Self {
+            pos: [0.0; 3],
+            normal: [0.0, 1.0, 0.0],
+            color: [1.0; 3],
+            uv: [0.0, 0.0],
+            mat: [0.52, 0.16, 0.0, 0.0],
+        }
+    }
+}
+
+impl KartVertex {
+    /// Vertex-colored stylized PBR vertex (no atlas lookup).
+    pub const fn flat(pos: [f32; 3], normal: [f32; 3], color: [f32; 3]) -> Self {
+        Self { pos, normal, color, uv: [0.0, 0.0], mat: [0.48, 0.22, 0.0, 0.0] }
+    }
+
+    /// Full stylized PBR vertex with explicit UV and material parameters.
+    pub const fn pbr(
+        pos: [f32; 3],
+        normal: [f32; 3],
+        color: [f32; 3],
+        uv: [f32; 2],
+        mat: [f32; 4],
+    ) -> Self {
+        Self { pos, normal, color, uv, mat }
+    }
+
+    /// Unlit skybox dome vertex (bypasses fog via `mat.w = -1.0`).
+    pub const fn sky(pos: [f32; 3], color: [f32; 3]) -> Self {
+        Self { pos, normal: [0.0, 1.0, 0.0], color, uv: [0.0, 0.0], mat: [0.0, 0.0, 0.0, -1.0] }
+    }
+
+    /// Soft radial contact shadow decal vertex (`mat.w = -2.0`, `mat.x = opacity`).
+    pub const fn shadow(pos: [f32; 3], uv: [f32; 2], opacity: f32) -> Self {
+        Self {
+            pos,
+            normal: [0.0, 1.0, 0.0],
+            color: [0.03, 0.04, 0.08],
+            uv,
+            mat: [opacity, 0.0, 0.0, -2.0],
+        }
+    }
+
+    /// Emissive camera-facing GPU particle billboard vertex (`mat.w = -3.0`).
+    pub const fn particle(
+        pos: [f32; 3],
+        color: [f32; 3],
+        uv: [f32; 2],
+        alpha: f32,
+        emissive: f32,
+    ) -> Self {
+        Self { pos, normal: [0.0, 1.0, 0.0], color, uv, mat: [alpha, 0.0, emissive, -3.0] }
+    }
 }
 
 /// Asphalt gray (default).
@@ -78,7 +144,27 @@ pub const GRASS_EXTENT: f32 = 44.0;
 /// Outer wall height in metres.
 pub const WALL_HEIGHT: f32 = 1.25;
 
-/// Push a quad (two triangles) into `out`.
+/// Compute a unit geometric normal for triangle `(a, b, c)`, defaulting to `+Y`.
+pub(crate) fn tri_normal(a: [f32; 3], b: [f32; 3], c: [f32; 3]) -> [f32; 3] {
+    let ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    let ac = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    let nx = ab[1] * ac[2] - ab[2] * ac[1];
+    let ny = ab[2] * ac[0] - ab[0] * ac[2];
+    let nz = ab[0] * ac[1] - ab[1] * ac[0];
+    let len = (nx * nx + ny * ny + nz * nz).sqrt();
+    if len > 1e-6 {
+        let mut n = [nx / len, ny / len, nz / len];
+        // For near-horizontal ground/road quads, ensure normal faces skyward (+Y) regardless of winding.
+        if n[1] < -0.5 {
+            n = [-n[0], -n[1], -n[2]];
+        }
+        n
+    } else {
+        [0.0, 1.0, 0.0]
+    }
+}
+
+/// Push a quad (two triangles) into `out` with computed geometric PBR normal.
 pub(crate) fn quad(
     out: &mut Vec<KartVertex>,
     a: [f32; 3],
@@ -87,9 +173,50 @@ pub(crate) fn quad(
     d: [f32; 3],
     color: [f32; 3],
 ) {
+    let n = tri_normal(a, b, c);
     for p in [a, b, c, c, b, d] {
-        out.push(KartVertex { pos: p, color });
+        out.push(KartVertex::flat(p, n, color));
     }
+}
+
+/// Push a quad with explicit PBR material parameters (no atlas texture lookup).
+pub(crate) fn quad_mat(
+    out: &mut Vec<KartVertex>,
+    a: [f32; 3],
+    b: [f32; 3],
+    c: [f32; 3],
+    d: [f32; 3],
+    color: [f32; 3],
+    mat: [f32; 4],
+) {
+    let n = tri_normal(a, b, c);
+    for p in [a, b, c, c, b, d] {
+        out.push(KartVertex::pbr(p, n, color, [0.0, 0.0], mat));
+    }
+}
+
+/// Push a textured PBR quad mapped onto one [`crate::pbr_atlas::AtlasTile`].
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn quad_pbr(
+    out: &mut Vec<KartVertex>,
+    a: [f32; 3],
+    b: [f32; 3],
+    c: [f32; 3],
+    d: [f32; 3],
+    color: [f32; 3],
+    tile: crate::pbr_atlas::AtlasTile,
+    mat: [f32; 4],
+) {
+    let n = tri_normal(a, b, c);
+    let scroll = (mat[3] - 2.0).abs() < 0.25 || (mat[3] - 3.0).abs() < 0.25;
+    let uv = |u: f32, v: f32| if scroll { tile.uv_raw(u, v) } else { tile.uv(u, v) };
+    let (ua, ub, uc, ud) = (uv(0.0, 0.0), uv(1.0, 0.0), uv(0.0, 1.0), uv(1.0, 1.0));
+    out.push(KartVertex::pbr(a, n, color, ua, mat));
+    out.push(KartVertex::pbr(b, n, color, ub, mat));
+    out.push(KartVertex::pbr(c, n, color, uc, mat));
+    out.push(KartVertex::pbr(c, n, color, uc, mat));
+    out.push(KartVertex::pbr(b, n, color, ub, mat));
+    out.push(KartVertex::pbr(d, n, color, ud, mat));
 }
 
 /// Push an axis-aligned box into `out`: `center` is bottom-centre `[x, y, z]`.
@@ -162,23 +289,40 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             } else {
                 biome.asphalt_alt
             };
-            quad(
+            let road_tile = if biome.rainbow_road || biome.prop_kind == track::PropKind::NeonPylon {
+                crate::pbr_atlas::AtlasTile::NeonGrid
+            } else if biome.prop_kind == track::PropKind::Tower {
+                crate::pbr_atlas::AtlasTile::SteelGrating
+            } else {
+                crate::pbr_atlas::AtlasTile::Asphalt
+            };
+            let road_mat =
+                if biome.rainbow_road { [0.24, 0.72, 0.25, 1.0] } else { [0.72, 0.14, 0.0, 1.0] };
+            quad_pbr(
                 &mut out,
                 [p0.x - p0.nx * hw, p0.y, p0.z - p0.nz * hw],
                 [p0.x + p0.nx * hw, p0.y, p0.z + p0.nz * hw],
                 [p1.x - p1.nx * hw, p1.y, p1.z - p1.nz * hw],
                 [p1.x + p1.nx * hw, p1.y, p1.z + p1.nz * hw],
                 road_col,
+                road_tile,
+                road_mat,
             );
             if i % 3 == 0 {
                 let sw = 0.28;
-                quad(
+                quad_mat(
                     &mut out,
                     [p0.x - p0.nx * sw, p0.y + 0.02, p0.z - p0.nz * sw],
                     [p0.x + p0.nx * sw, p0.y + 0.02, p0.z + p0.nz * sw],
                     [p1.x - p1.nx * sw, p1.y + 0.02, p1.z - p1.nz * sw],
                     [p1.x + p1.nx * sw, p1.y + 0.02, p1.z + p1.nz * sw],
                     biome.stripe,
+                    [
+                        0.35,
+                        0.30,
+                        if biome.prop_kind == track::PropKind::NeonPylon { 0.65 } else { 0.08 },
+                        0.0,
+                    ],
                 );
             }
         }
@@ -187,13 +331,15 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
         for side in [-1.0f32, 1.0] {
             let c0 = hw;
             let c1 = hw + curb_w;
-            quad(
+            quad_pbr(
                 &mut out,
                 [p0.x + p0.nx * side * c0, p0.y + 0.02, p0.z + p0.nz * side * c0],
                 [p0.x + p0.nx * side * c1, p0.y + 0.02, p0.z + p0.nz * side * c1],
                 [p1.x + p1.nx * side * c0, p1.y + 0.02, p1.z + p1.nz * side * c0],
                 [p1.x + p1.nx * side * c1, p1.y + 0.02, p1.z + p1.nz * side * c1],
                 curb_col,
+                crate::pbr_atlas::AtlasTile::Kerb,
+                [0.52, 0.20, 0.0, 1.0],
             );
         }
 
@@ -211,9 +357,27 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
                     biome.ground_b
                 };
                 if side > 0.0 {
-                    quad(&mut out, c0, d0, c1, d1, g);
+                    quad_pbr(
+                        &mut out,
+                        c0,
+                        d0,
+                        c1,
+                        d1,
+                        g,
+                        crate::pbr_atlas::AtlasTile::TerrainNoise,
+                        [0.85, 0.05, 0.0, 1.0],
+                    );
                 } else {
-                    quad(&mut out, d0, c0, d1, c1, g);
+                    quad_pbr(
+                        &mut out,
+                        d0,
+                        c0,
+                        d1,
+                        c1,
+                        g,
+                        crate::pbr_atlas::AtlasTile::TerrainNoise,
+                        [0.85, 0.05, 0.0, 1.0],
+                    );
                 }
             }
         }
@@ -255,13 +419,15 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
             let pb = track.point_at(sb);
             let col = if k % 2 == 0 { BOOST_PAD_A } else { BOOST_PAD_B };
             let (l0, l1) = (pad.lane - hw_pad, pad.lane + hw_pad);
-            quad(
+            quad_pbr(
                 &mut out,
                 [pa.x + pa.nx * l0, pa.y + 0.04, pa.z + pa.nz * l0],
                 [pa.x + pa.nx * l1, pa.y + 0.04, pa.z + pa.nz * l1],
                 [pb.x + pb.nx * l0, pb.y + 0.04, pb.z + pb.nz * l0],
                 [pb.x + pb.nx * l1, pb.y + 0.04, pb.z + pb.nz * l1],
                 col,
+                crate::pbr_atlas::AtlasTile::BoostChevron,
+                [0.18, 0.80, 0.95, 2.0],
             );
         }
     }
@@ -270,6 +436,7 @@ pub fn build_track_mesh_for(track: &Track) -> Vec<KartVertex> {
     build_point_to_point_gates(&mut out, track);
     build_ramps_mesh(&mut out, track);
     build_mag_zones_mesh(&mut out, track);
+    crate::mesh_zones::build_zones_mesh(&mut out, track);
     mesh_props::build_start_gantry(&mut out, track);
     mesh_props::build_scenery_props(&mut out, track);
     out

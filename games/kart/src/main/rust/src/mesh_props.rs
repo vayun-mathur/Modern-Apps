@@ -23,8 +23,9 @@ fn pyramid_at(out: &mut Vec<KartVertex>, base: [f32; 3], w: f32, h: f32, color: 
         ([c3, c0, apex], darken(color, 0.90)),
     ];
     for (tri, col) in faces {
+        let n = crate::mesh::tri_normal(tri[0], tri[1], tri[2]);
         for pos in tri {
-            out.push(KartVertex { pos, color: col });
+            out.push(KartVertex::flat(pos, n, col));
         }
     }
 }

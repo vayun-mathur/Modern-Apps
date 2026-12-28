@@ -117,6 +117,7 @@ pub(crate) fn build_arena(arena_idx: usize) -> Track {
             lap_variant: LapVariant::default(),
             ramps,
             mag_zones: Vec::new(),
+            zones: crate::track::TrackZoneSet::default(),
             coin_spawns: coins,
             hazard_specs: Vec::new(),
             mirrored: false,

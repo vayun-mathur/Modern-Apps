@@ -81,6 +81,78 @@ pub struct LapVariant {
     pub lap3_hazard_surge: bool,
 }
 
+/// Submerged underwater section triggering buoyant gravity, propeller, and caustic tint.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct UnderwaterZone {
+    /// Start arc distance along the track.
+    pub start_s: f32,
+    /// End arc distance along the track.
+    pub end_s: f32,
+}
+
+/// Steep 45°–90° banked Anti-Gravity section folding all 4 wheels into glowing cyan hover-discs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AntiGravZone {
+    /// Start arc distance along the track.
+    pub start_s: f32,
+    /// End arc distance along the track.
+    pub end_s: f32,
+    /// Bank angle in radians (up to `±FRAC_PI_2` for full 90° wall-rides).
+    pub bank_rad: f32,
+}
+
+/// Glowing spring bounce pad that launches karts vertically with an automatic trick boost.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BouncePad {
+    /// Center arc distance along the track.
+    pub s: f32,
+    /// Lateral offset from centerline in metres.
+    pub lateral: f32,
+    /// Trigger radius in metres.
+    pub radius: f32,
+    /// Upward vertical launch speed in m/s.
+    pub launch_vy: f32,
+}
+
+/// Strip of undulating road humps that players can chain-trick off.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpeedBumpStrip {
+    /// Start arc distance along the track.
+    pub start_s: f32,
+    /// End arc distance along the track.
+    pub end_s: f32,
+    /// Number of sinusoidal bump crests across the strip.
+    pub count: u32,
+}
+
+/// Elevated glowing energy rail players can hop onto for a high-speed spark-shower grind.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RailGrind {
+    /// Start arc distance along the track.
+    pub start_s: f32,
+    /// End arc distance along the track.
+    pub end_s: f32,
+    /// Lateral offset from centerline in metres.
+    pub lateral: f32,
+    /// Rail elevation above road surface in metres.
+    pub height: f32,
+}
+
+/// Collection of transformation & trick zones attached to a [`Track`].
+#[derive(Debug, Clone, Default)]
+pub struct TrackZoneSet {
+    /// Submerged underwater zones.
+    pub underwater_zones: Vec<UnderwaterZone>,
+    /// Steep 45°–90° Anti-Gravity zones.
+    pub anti_grav_zones: Vec<AntiGravZone>,
+    /// Vertical trick Bounce Pads.
+    pub bounce_pads: Vec<BouncePad>,
+    /// Undulating Speed-Bump strips.
+    pub speed_bumps: Vec<SpeedBumpStrip>,
+    /// Elevated glowing Rail-Grind beams.
+    pub rail_grinds: Vec<RailGrind>,
+}
+
 /// High-level course archetype badge for showcases and diagnostics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrackArchetype {
@@ -164,6 +236,70 @@ impl Track {
                 (false, false) => TrackArchetype::ClassicCircuit,
             },
         }
+    }
+
+    /// True when arc station `s` lies inside any [`UnderwaterZone`].
+    pub fn in_underwater_zone(&self, s: f32) -> bool {
+        let ws = self.wrap_s(s);
+        self.zones.underwater_zones.iter().any(|z| ws >= z.start_s && ws <= z.end_s)
+    }
+
+    /// Bank angle in radians when `s` lies inside any steep [`AntiGravZone`].
+    pub fn in_anti_grav_zone(&self, s: f32) -> Option<f32> {
+        let ws = self.wrap_s(s);
+        self.zones
+            .anti_grav_zones
+            .iter()
+            .find(|z| ws >= z.start_s && ws <= z.end_s)
+            .map(|z| z.bank_rad)
+    }
+
+    /// Return the [`BouncePad`] under `(s, lat)` if any.
+    pub fn on_bounce_pad(&self, s: f32, lat: f32) -> Option<BouncePad> {
+        self.zones
+            .bounce_pads
+            .iter()
+            .find(|p| {
+                let ds = self.signed_delta_s(p.s, s);
+                let dl = lat - p.lateral;
+                ds.hypot(dl) <= p.radius
+            })
+            .copied()
+    }
+
+    /// Undulating vertical bump offset in metres at `s` (`0.0` outside any [`SpeedBumpStrip`]).
+    pub fn speed_bump_elevation(&self, s: f32) -> f32 {
+        let ws = self.wrap_s(s);
+        for strip in &self.zones.speed_bumps {
+            if ws >= strip.start_s && ws <= strip.end_s && strip.count > 0 {
+                let span = (strip.end_s - strip.start_s).max(1e-3);
+                let u = ((ws - strip.start_s) / span).clamp(0.0, 1.0);
+                let phase = u * strip.count as f32 * std::f32::consts::PI;
+                return phase.sin().abs() * 0.36;
+            }
+        }
+        0.0
+    }
+
+    /// Return the elevated [`RailGrind`] reachable from `(s, lat)` if any.
+    pub fn rail_grind_at(&self, s: f32, lat: f32) -> Option<RailGrind> {
+        let ws = self.wrap_s(s);
+        self.zones
+            .rail_grinds
+            .iter()
+            .find(|r| ws >= r.start_s && ws <= r.end_s && (lat - r.lateral).abs() <= 2.6)
+            .copied()
+    }
+
+    /// Map world `(x, z)` into normalized `[0.02, 0.98]` minimap coordinates.
+    pub fn normalize_minimap(&self, x: f32, z: f32) -> (f32, f32) {
+        let [min_x, max_x, min_z, max_z] = self.bounds;
+        let span = (max_x - min_x).max(max_z - min_z).max(1.0);
+        let cx = (min_x + max_x) * 0.5;
+        let cz = (min_z + max_z) * 0.5;
+        let mx = 0.5 + (x - cx) / span * 0.84;
+        let mz = 0.5 + (z - cz) / span * 0.84;
+        (mx.clamp(0.02, 0.98), mz.clamp(0.02, 0.98))
     }
 }
 

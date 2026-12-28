@@ -13,6 +13,10 @@ android {
     defaultConfig {
         applicationId = "com.vayunmathur.games.kart"
     }
+    // Keep bundled glTF 2.0 `.glb` models uncompressed for fast zero-decompression loading.
+    androidResources {
+        noCompress += ".glb"
+    }
 }
 
 androidComponents {

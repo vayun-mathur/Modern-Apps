@@ -114,8 +114,8 @@ class KartViewModel
         init {
             kartAchievementsManager.checkExistingAchievements()
             viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
-                pqcIdentity =
-                    KartIdentityLoader.loadPqcIdentity(pairingStore)
+                KartAssets.loadBundledModels(application.assets)
+                pqcIdentity = KartIdentityLoader.loadPqcIdentity(pairingStore)
             }
             viewModelScope.launch(Dispatchers.IO + exceptionHandler) {
                 val yuu = KartIdentityLoader.loadActiveYuu(application)

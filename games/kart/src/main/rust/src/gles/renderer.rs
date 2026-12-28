@@ -13,17 +13,21 @@
 
 use crate::gles::buffers::{self, MeshBuffer};
 use crate::gles::egl::Egl;
-use crate::gles::shaders::{self, U_CAM_POS, U_SKY_COLOR, U_SUN_DIR, U_VIEW_PROJ};
+use crate::gles::shaders::{
+    self, U_ATLAS, U_CAM_POS, U_FOG_DENSITY, U_SKY_COLOR, U_SUN_DIR, U_TIME, U_UNDERWATER,
+    U_VIEW_PROJ,
+};
 use crate::mesh::KartVertex;
+use crate::pbr_atlas::{self, ATLAS_SIZE};
 use crate::split_screen::{ViewportPass, ViewportRect, SPLIT_BG_COLOR};
 use glow::HasContext as _;
 
-/// Static track mesh budget: circuits with ramps/mag rails/props stay comfortably under 192k verts.
+/// Static track mesh budget: circuits with ramps/mag rails/zones/props stay comfortably under 192k verts.
 pub const TRACK_VERT_CAP: usize = 196_608;
 #[cfg(test)]
 mod renderer_tests;
-/// Dynamic mesh budget per frame: 8 detailed karts + gliders + coins + boxes + shells + bombs + rings.
-pub const DYNAMIC_VERT_CAP: usize = 32_768;
+/// Dynamic mesh budget per frame: skybox + 8 glTF/procedural karts + shadows + 512 particles + items.
+pub const DYNAMIC_VERT_CAP: usize = 65_536;
 
 /// Sky clear color, shared with the Vulkan clear value and `kart_gles.frag`.
 pub const SKY: [f32; 3] = [0.45, 0.68, 0.94];
@@ -47,9 +51,19 @@ pub struct GlesRenderer {
     u_cam_pos: glow::UniformLocation,
     /// `uSkyColor` uniform location.
     u_sky_color: glow::UniformLocation,
+    /// `uTime` uniform location.
+    u_time: glow::UniformLocation,
+    /// `uUnderwater` uniform location.
+    u_underwater: glow::UniformLocation,
+    /// `uFogDensity` uniform location.
+    u_fog_density: glow::UniformLocation,
+    /// `uAtlas` sampler uniform location (unit 0).
+    u_atlas: glow::UniformLocation,
+    /// Procedural 512×512 RGBA8 PBR texture atlas.
+    atlas_tex: glow::Texture,
     /// Static track VAO/VBO (re-uploaded per race).
     track: MeshBuffer,
-    /// Per-frame dynamic VAO/VBO (karts, shells, boxes).
+    /// Per-frame dynamic VAO/VBO (skybox, karts, items, shadows, particles).
     dynamic: MeshBuffer,
     /// Current surface width.
     pub width: u32,
@@ -92,6 +106,13 @@ impl GlesRenderer {
             "glDisable",
             "glClearColor",
             "glClear",
+            "glGenTextures",
+            "glBindTexture",
+            "glTexImage2D",
+            "glTexParameteri",
+            "glActiveTexture",
+            "glBlendFunc",
+            "glDepthMask",
         ] {
             egl.require_proc(name)?;
         }
@@ -100,22 +121,53 @@ impl GlesRenderer {
         };
         let program = unsafe { shaders::compile_program(&gl)? };
         crate::gles::egl::step_log("program compiled+linked");
-        let (u_view_proj, u_sun_dir, u_cam_pos, u_sky_color) = unsafe {
-            let view = gl
-                .get_uniform_location(program, U_VIEW_PROJ)
-                .ok_or_else(|| format!("missing uniform {U_VIEW_PROJ}"))?;
-            let sun = gl
-                .get_uniform_location(program, U_SUN_DIR)
-                .ok_or_else(|| format!("missing uniform {U_SUN_DIR}"))?;
-            let cam = gl
-                .get_uniform_location(program, U_CAM_POS)
-                .ok_or_else(|| format!("missing uniform {U_CAM_POS}"))?;
-            let sky = gl
-                .get_uniform_location(program, U_SKY_COLOR)
-                .ok_or_else(|| format!("missing uniform {U_SKY_COLOR}"))?;
-            (view, sun, cam, sky)
+        let locate = |name: &str| -> Result<glow::UniformLocation, String> {
+            unsafe { gl.get_uniform_location(program, name) }
+                .ok_or_else(|| format!("missing uniform {name}"))
         };
+        let u_view_proj = locate(U_VIEW_PROJ)?;
+        let u_sun_dir = locate(U_SUN_DIR)?;
+        let u_cam_pos = locate(U_CAM_POS)?;
+        let u_sky_color = locate(U_SKY_COLOR)?;
+        let u_time = locate(U_TIME)?;
+        let u_underwater = locate(U_UNDERWATER)?;
+        let u_fog_density = locate(U_FOG_DENSITY)?;
+        let u_atlas = locate(U_ATLAS)?;
         crate::gles::egl::step_log("uniforms located");
+
+        let atlas_tex = unsafe {
+            let tex = gl.create_texture().map_err(|e| format!("glGenTextures atlas: {e}"))?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(tex));
+            gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
+            gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MAG_FILTER, glow::LINEAR as i32);
+            gl.tex_parameter_i32(
+                glow::TEXTURE_2D,
+                glow::TEXTURE_WRAP_S,
+                glow::CLAMP_TO_EDGE as i32,
+            );
+            gl.tex_parameter_i32(
+                glow::TEXTURE_2D,
+                glow::TEXTURE_WRAP_T,
+                glow::CLAMP_TO_EDGE as i32,
+            );
+            gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
+            let pixels = pbr_atlas::generate_pbr_atlas();
+            let sz = ATLAS_SIZE as i32;
+            gl.tex_image_2d(
+                glow::TEXTURE_2D,
+                0,
+                glow::RGBA8 as i32,
+                sz,
+                sz,
+                0,
+                glow::RGBA,
+                glow::UNSIGNED_BYTE,
+                Some(&pixels),
+            );
+            gl.bind_texture(glow::TEXTURE_2D, None);
+            tex
+        };
+        crate::gles::egl::step_log("pbr atlas texture uploaded");
         let track = unsafe { MeshBuffer::new(&gl)? };
         crate::gles::egl::step_log("track MeshBuffer created");
         let dynamic = unsafe { MeshBuffer::new(&gl)? };
@@ -128,6 +180,11 @@ impl GlesRenderer {
             u_sun_dir,
             u_cam_pos,
             u_sky_color,
+            u_time,
+            u_underwater,
+            u_fog_density,
+            u_atlas,
+            atlas_tex,
             track,
             dynamic,
             width: width.max(1),
@@ -167,11 +224,13 @@ impl GlesRenderer {
             },
             view_proj,
             cam_pos,
+            time: 0.0,
+            underwater: 0.0,
         };
-        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic) }
+        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic, dynamic.len()) }
     }
 
-    /// Draw 1–4 split-screen viewports using `glViewport` + `glScissor` and swap buffers.
+    /// Draw 1–4 split-screen viewports (opaque PBR + alpha-blended shadows/particles) and swap.
     ///
     /// # Safety
     /// Must be called on the render thread with the EGL context current.
@@ -181,12 +240,15 @@ impl GlesRenderer {
         sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
+        opaque_count: usize,
     ) -> Result<(), String> {
         let _ = track_count;
         if passes.is_empty() {
             return Ok(());
         }
         unsafe { buffers::upload_dynamic_mesh(&self.gl, &mut self.dynamic, dynamic) };
+        let opq = opaque_count.min(self.dynamic.count);
+        let alpha_n = self.dynamic.count.saturating_sub(opq);
         let sun = normalize(SUN_DIR);
         let multi = passes.len() > 1;
         unsafe {
@@ -198,6 +260,9 @@ impl GlesRenderer {
                 self.gl.enable(glow::SCISSOR_TEST);
             }
             self.gl.use_program(Some(self.program));
+            self.gl.active_texture(glow::TEXTURE0);
+            self.gl.bind_texture(glow::TEXTURE_2D, Some(self.atlas_tex));
+            self.gl.uniform_1_i32(Some(&self.u_atlas), 0);
             self.gl.uniform_3_f32(Some(&self.u_sun_dir), sun[0], sun[1], sun[2]);
             self.gl.uniform_3_f32(
                 Some(&self.u_sky_color),
@@ -205,6 +270,7 @@ impl GlesRenderer {
                 sky_color[1],
                 sky_color[2],
             );
+            self.gl.uniform_1_f32(Some(&self.u_fog_density), 0.0036);
             for pass in passes {
                 let r = pass.rect;
                 let gl_y = r.to_gl_y(self.height) as i32;
@@ -227,9 +293,22 @@ impl GlesRenderer {
                     pass.cam_pos[1],
                     pass.cam_pos[2],
                 );
+                self.gl.uniform_1_f32(Some(&self.u_time), pass.time);
+                self.gl.uniform_1_f32(Some(&self.u_underwater), pass.underwater);
+                self.gl.disable(glow::BLEND);
+                self.gl.depth_mask(true);
                 self.track.draw(&self.gl);
-                self.dynamic.draw(&self.gl);
+                self.dynamic.draw_range(&self.gl, 0, opq);
+                if alpha_n > 0 {
+                    self.gl.enable(glow::BLEND);
+                    self.gl.blend_func(glow::SRC_ALPHA, glow::ONE_MINUS_SRC_ALPHA);
+                    self.gl.depth_mask(false);
+                    self.dynamic.draw_range(&self.gl, opq, alpha_n);
+                    self.gl.depth_mask(true);
+                    self.gl.disable(glow::BLEND);
+                }
             }
+            self.gl.bind_texture(glow::TEXTURE_2D, None);
             self.gl.use_program(None);
             if multi {
                 self.gl.disable(glow::SCISSOR_TEST);
@@ -272,6 +351,8 @@ impl GlesRenderer {
     pub unsafe fn destroy(&mut self) {
         unsafe {
             self.gl.use_program(None);
+            self.gl.bind_texture(glow::TEXTURE_2D, None);
+            self.gl.delete_texture(self.atlas_tex);
             self.dynamic.destroy(&self.gl);
             self.track.destroy(&self.gl);
             self.gl.delete_program(self.program);

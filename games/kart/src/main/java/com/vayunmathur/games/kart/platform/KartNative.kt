@@ -155,6 +155,15 @@ object KartNative {
         nativeSetSeatYuu(seat, configJson)
     }
 
+    /** Register a bundled glTF 2.0 (`.glb`) vehicle or driver asset in `kart_engine`. */
+    fun registerGlbAsset(
+        name: String,
+        bytes: ByteArray,
+    ): Boolean {
+        if (!isAvailable || name.isBlank() || bytes.isEmpty()) return false
+        return nativeRegisterGlbAsset(name, bytes)
+    }
+
     /** Pause or resume the live native 60 Hz race simulation. */
     fun setPaused(paused: Boolean) {
         if (!isAvailable) return
@@ -246,6 +255,11 @@ object KartNative {
         seat: Int,
         configJson: String,
     )
+
+    private external fun nativeRegisterGlbAsset(
+        name: String,
+        bytes: ByteArray,
+    ): Boolean
 
     private external fun nativeSetPaused(paused: Boolean)
 

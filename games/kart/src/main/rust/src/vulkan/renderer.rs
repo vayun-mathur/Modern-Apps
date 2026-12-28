@@ -6,18 +6,20 @@
 //! frame from [`crate::race`] transforms. View-projection comes from the
 //! chase camera with the surface pre-rotation prepended.
 use crate::mesh::KartVertex;
+use crate::pbr_atlas;
 use crate::split_screen::{ViewportPass, ViewportRect, MAX_SPLIT_PLAYERS, SPLIT_BG_COLOR};
 use crate::vulkan::buffers::{AllocatedBuffer, KartUbo, KartVkVertex};
 use crate::vulkan::context::VulkanContext;
 use crate::vulkan::pipeline::Pipelines;
 use crate::vulkan::swapchain::Swapchain;
+use crate::vulkan::texture::AtlasTexture;
 use ash::vk;
 use std::mem;
 
-/// Static track mesh budget: circuits with ramps/mag rails/props stay comfortably under 192k verts.
+/// Static track mesh budget: circuits with ramps/mag rails/zones/props stay comfortably under 192k verts.
 const TRACK_VERT_CAP: usize = 196_608;
-/// Dynamic mesh budget per frame: 8 detailed karts + gliders + coins + boxes + shells + bombs + rings.
-const DYNAMIC_VERT_CAP: usize = 32_768;
+/// Dynamic mesh budget per frame: skybox + 8 glTF/procedural karts + shadows + 512 particles + items.
+const DYNAMIC_VERT_CAP: usize = 65_536;
 
 /// Everything needed to draw one frame.
 pub struct KartRenderer {
@@ -25,7 +27,9 @@ pub struct KartRenderer {
     pub ctx: VulkanContext,
     /// Swapchain + depth + render pass + framebuffers.
     pub swap: Swapchain,
-    /// Graphics pipeline + UBO descriptor set.
+    /// Procedural 512×512 PBR texture atlas (`binding 1`).
+    pub atlas: AtlasTexture,
+    /// Graphics pipelines (opaque + alpha) & UBO/sampler descriptor sets.
     pub pipes: Pipelines,
     /// Static track vertex buffer (re-uploaded per race).
     pub track_buf: AllocatedBuffer,
@@ -69,7 +73,16 @@ impl KartRenderer {
             )?);
         }
         let ubo_handles: Vec<vk::Buffer> = ubo_bufs.iter().map(|b| b.buffer).collect();
-        let pipes = Pipelines::new(&ctx.device, swap.render_pass, &ubo_handles, ubo_size)?;
+        let atlas_pixels = pbr_atlas::generate_pbr_atlas();
+        let atlas = AtlasTexture::new(&ctx, &atlas_pixels)?;
+        let pipes = Pipelines::new(
+            &ctx.device,
+            swap.render_pass,
+            &ubo_handles,
+            ubo_size,
+            atlas.sampler,
+            atlas.view,
+        )?;
         let vert_size = (mem::size_of::<KartVkVertex>() * TRACK_VERT_CAP) as u64;
         let track_buf = AllocatedBuffer::new(
             &ctx.instance,
@@ -117,6 +130,7 @@ impl KartRenderer {
         Ok(Self {
             ctx,
             swap,
+            atlas,
             pipes,
             track_buf,
             dyn_buf,
@@ -172,11 +186,13 @@ impl KartRenderer {
             },
             view_proj,
             cam_pos,
+            time: 0.0,
+            underwater: 0.0,
         };
-        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic) }
+        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic, dynamic.len()) }
     }
 
-    /// Draw 1–4 split-screen viewports inside one render pass with crisp divider borders.
+    /// Draw 1–4 split-screen viewports inside one render pass (opaque + alpha shadows/particles).
     ///
     /// # Safety
     /// Must be called on the render thread while this renderer's device and swapchain are live.
@@ -186,6 +202,7 @@ impl KartRenderer {
         sky_color: [f32; 3],
         track_count: usize,
         dynamic: &[KartVertex],
+        opaque_count: usize,
     ) -> Result<(), String> {
         if passes.is_empty() {
             return Ok(());
@@ -204,11 +221,11 @@ impl KartRenderer {
             let ubo = KartUbo {
                 view_proj: pass.view_proj,
                 sun_dir,
-                _pad0: 0.0,
+                time: pass.time,
                 cam_pos: pass.cam_pos,
-                _pad1: 0.0,
+                underwater: pass.underwater,
                 sky_color,
-                _pad2: 0.0,
+                fog_density: 0.0036,
             };
             let ubo_bytes = unsafe {
                 std::slice::from_raw_parts(
@@ -219,6 +236,8 @@ impl KartRenderer {
             self.ubo_bufs[i].upload(device, ubo_bytes);
         }
         let n = dynamic.len().min(DYNAMIC_VERT_CAP);
+        let opq = opaque_count.min(n);
+        let alpha_n = n.saturating_sub(opq);
         let dyn_bytes = unsafe {
             std::slice::from_raw_parts(
                 dynamic.as_ptr() as *const u8,
@@ -309,6 +328,11 @@ impl KartRenderer {
                 std::slice::from_ref(&self.pipes.descriptor_sets[i]),
                 &[],
             );
+            device.cmd_bind_pipeline(
+                self.cmd,
+                vk::PipelineBindPoint::GRAPHICS,
+                self.pipes.pipeline,
+            );
             if track_count > 0 {
                 device.cmd_bind_vertex_buffers(
                     self.cmd,
@@ -318,14 +342,28 @@ impl KartRenderer {
                 );
                 device.cmd_draw(self.cmd, track_count.min(TRACK_VERT_CAP) as u32, 1, 0, 0);
             }
-            if n > 0 {
+            if opq > 0 {
                 device.cmd_bind_vertex_buffers(
                     self.cmd,
                     0,
                     std::slice::from_ref(&self.dyn_buf.buffer),
                     &[0],
                 );
-                device.cmd_draw(self.cmd, n as u32, 1, 0, 0);
+                device.cmd_draw(self.cmd, opq as u32, 1, 0, 0);
+            }
+            if alpha_n > 0 {
+                device.cmd_bind_pipeline(
+                    self.cmd,
+                    vk::PipelineBindPoint::GRAPHICS,
+                    self.pipes.alpha_pipeline,
+                );
+                device.cmd_bind_vertex_buffers(
+                    self.cmd,
+                    0,
+                    std::slice::from_ref(&self.dyn_buf.buffer),
+                    &[0],
+                );
+                device.cmd_draw(self.cmd, alpha_n as u32, 1, opq as u32, 0);
             }
         }
         device.cmd_end_render_pass(self.cmd);
@@ -371,6 +409,7 @@ impl KartRenderer {
         self.dyn_buf.destroy(device);
         self.track_buf.destroy(device);
         self.pipes.destroy(device);
+        self.atlas.destroy(device);
         self.swap.cleanup(device);
     }
 }

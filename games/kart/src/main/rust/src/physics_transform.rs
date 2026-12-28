@@ -1,0 +1,261 @@
+//! Vehicle transformation physics: Underwater buoyancy + propeller, 90° Anti-Gravity
+//! wheel folding + steep banking, Bounce-Pad trick launches, Speed-Bump chain tricks,
+//! Elevated Rail-Grinds, plus wheel spin, drift-entry hop, and suspension pitch/roll.
+
+use crate::physics::{DriveInput, KartBody};
+use crate::track::Track;
+
+/// Active vehicle transformation state driven by track zones and airborne flight.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KartTransform {
+    /// Standard 4-wheel road kart.
+    #[default]
+    Standard,
+    /// Submerged inside an [`crate::track::UnderwaterZone`]: buoyant gravity + rear propeller.
+    Underwater,
+    /// Inside a banked / 90° [`crate::track::AntiGravZone`]: wheels folded 90° into cyan hover-discs.
+    AntiGrav,
+    /// Airborne off a Glider Pad with overhead canopy deployed.
+    Glider,
+    /// Grinding along an elevated glowing [`crate::track::RailGrind`] beam.
+    RailGrind,
+}
+
+/// Live transformation, rail-grind, and suspension/wheel animation state on [`KartBody`].
+#[derive(Debug, Clone, Copy, Default)]
+pub struct KartTransformState {
+    /// Active high-level transformation mode.
+    pub mode: KartTransform,
+    /// True while submerged inside an `UnderwaterZone`.
+    pub underwater: bool,
+    /// True while locked onto an elevated `RailGrind`.
+    pub grinding_rail: bool,
+    /// Active rail lateral offset while grinding.
+    pub rail_lateral: f32,
+    /// Active rail height above road while grinding.
+    pub rail_height: f32,
+    /// Cooldown preventing instant re-snap after leaping off a rail.
+    pub rail_cooldown: f32,
+    /// Accumulated wheel spin angle in radians.
+    pub wheel_spin: f32,
+    /// Smooth Anti-Gravity wheel fold factor (`0.0 = vertical road`, `1.0 = 90° hover-disc`).
+    pub wheel_fold: f32,
+    /// Smooth Underwater rear propeller unfold factor (`0.0 = stowed`, `1.0 = deployed`).
+    pub propeller_fold: f32,
+    /// Accumulated Underwater rear propeller spin angle in radians.
+    pub propeller_spin: f32,
+    /// Drift-entry hop animation timer (`0..=0.22s`).
+    pub hop_timer: f32,
+    /// Current vertical hop displacement in metres.
+    pub hop_height: f32,
+    /// Suspension pitch tilt in radians (nose up on accel/boost, nose down on brake).
+    pub susp_pitch: f32,
+    /// Suspension body roll tilt in radians (leans into corners & drifts).
+    pub susp_roll: f32,
+    /// Speed-bump chain-trick cooldown in seconds.
+    pub bump_trick_cd: f32,
+    /// Previous tick's drift button state (for rising-edge hop detection).
+    pub prev_drift: bool,
+    /// Previous tick's forward speed (for acceleration pitch calculation).
+    pub prev_speed: f32,
+    /// One-tick event flag: kart crossed into or out of an `UnderwaterZone`.
+    pub water_splash_event: bool,
+    /// One-tick event flag: kart launched off a `BouncePad` or leaped off a `RailGrind`.
+    pub trick_event: bool,
+}
+
+impl KartBody {
+    /// Active vehicle transformation (`Standard`, `Underwater`, `AntiGrav`, `Glider`, `RailGrind`).
+    pub fn transform_mode(&self) -> KartTransform {
+        self.xform.mode
+    }
+
+    /// True while submerged inside an [`crate::track::UnderwaterZone`].
+    pub fn is_underwater(&self) -> bool {
+        self.xform.underwater
+    }
+
+    /// True while grinding an elevated [`crate::track::RailGrind`].
+    pub fn is_grinding_rail(&self) -> bool {
+        self.xform.grinding_rail
+    }
+
+    /// Effective vertical gravity in m/s² (glider = 7.0, buoyant underwater = 10.5, standard = 26.0).
+    pub fn effective_gravity(&self) -> f32 {
+        if self.gliding {
+            7.0
+        } else if self.xform.underwater {
+            10.5
+        } else {
+            26.0
+        }
+    }
+
+    /// Pre-motion transformation triggers: drift-entry hop, BouncePad launch,
+    /// SpeedBumpStrip chain-trick, and RailGrind snap/leap.
+    pub(crate) fn tick_transform_triggers(
+        &mut self,
+        track: &Track,
+        input: &DriveInput,
+        lat: f32,
+        dt: f32,
+    ) {
+        self.xform.water_splash_event = false;
+        self.xform.trick_event = false;
+        self.xform.rail_cooldown = (self.xform.rail_cooldown - dt).max(0.0);
+        self.xform.bump_trick_cd = (self.xform.bump_trick_cd - dt).max(0.0);
+
+        // Drift-entry vertical hop on rising edge of drift shoulder while grounded.
+        let drift_rising = input.drift && !self.xform.prev_drift;
+        self.xform.prev_drift = input.drift;
+        if drift_rising && self.air_height <= 0.08 && !self.xform.grinding_rail && self.speed > 6.0
+        {
+            self.xform.hop_timer = 0.22;
+        }
+        if self.xform.hop_timer > 0.0 {
+            self.xform.hop_timer = (self.xform.hop_timer - dt).max(0.0);
+            let u = 1.0 - self.xform.hop_timer / 0.22;
+            self.xform.hop_height = (u * std::f32::consts::PI).sin() * 0.42;
+        } else {
+            self.xform.hop_height = 0.0;
+        }
+
+        if track.is_arena {
+            return;
+        }
+
+        // BouncePad: launches kart vertically with automatic trick spin + boost!
+        if self.pad_cooldown <= 0.0 && self.air_height < 1.4 {
+            if let Some(pad) = track.on_bounce_pad(self.track_s, lat) {
+                self.air_vy = pad.launch_vy;
+                self.air_height = self.air_height.max(0.20);
+                self.gliding = false;
+                self.trick_done = true;
+                self.trick_anim = 0.60;
+                self.pad_cooldown = 0.70;
+                self.apply_boost(1.10, 1.34);
+                self.xform.trick_event = true;
+            }
+        }
+
+        // SpeedBumpStrip: undulating crests allow chained mini-tricks!
+        let bump_h = track.speed_bump_elevation(self.track_s);
+        if bump_h > 0.22
+            && self.air_height <= 0.12
+            && self.xform.bump_trick_cd <= 0.0
+            && (input.drift || input.trick)
+        {
+            self.air_vy = 6.2;
+            self.air_height = 0.14;
+            self.trick_done = true;
+            self.trick_anim = 0.45;
+            self.xform.bump_trick_cd = 0.55;
+            self.apply_boost(0.75, 1.24);
+            self.xform.trick_event = true;
+        }
+
+        // RailGrind: hop onto elevated rail, lock high-speed grind, or leap off with trick boost!
+        if self.xform.grinding_rail {
+            let still_on = track.rail_grind_at(self.track_s, self.xform.rail_lateral);
+            let want_leap = (input.trick || drift_rising) && self.xform.rail_cooldown <= 0.0;
+            if still_on.is_none() || want_leap {
+                self.xform.grinding_rail = false;
+                self.xform.rail_cooldown = 0.45;
+                self.air_height = self.xform.rail_height;
+                self.air_vy = 10.5;
+                self.trick_done = true;
+                self.trick_anim = 0.55;
+                self.apply_boost(1.05, 1.32);
+                self.xform.trick_event = true;
+            } else if let Some(rail) = still_on {
+                self.xform.rail_lateral = rail.lateral;
+                self.xform.rail_height = rail.height;
+                self.air_height = rail.height;
+                self.air_vy = 0.0;
+                // Rail-grind maintains thrilling high speed!
+                self.speed = self.speed.max(36.0);
+                let p = track.point_at(self.track_s);
+                let target_x = p.x + p.nx * rail.lateral;
+                let target_z = p.z + p.nz * rail.lateral;
+                let pull = (14.0 * dt).min(1.0);
+                self.x += (target_x - self.x) * pull;
+                self.z += (target_z - self.z) * pull;
+            }
+        } else if self.xform.rail_cooldown <= 0.0 {
+            let hopping = self.air_height > 0.12 || self.xform.hop_height > 0.05 || input.trick;
+            if hopping {
+                if let Some(rail) = track.rail_grind_at(self.track_s, lat) {
+                    self.xform.grinding_rail = true;
+                    self.xform.rail_lateral = rail.lateral;
+                    self.xform.rail_height = rail.height;
+                    self.xform.rail_cooldown = 0.25;
+                    self.air_height = rail.height;
+                    self.air_vy = 0.0;
+                    self.gliding = false;
+                    self.apply_boost(0.85, 1.26);
+                }
+            }
+        }
+    }
+
+    /// Post-projection update: Underwater/Anti-Grav zone detection, smooth wheel-fold,
+    /// propeller unfold+spin, wheel spin, suspension pitch/roll, and bump elevation.
+    pub(crate) fn tick_transform_post(&mut self, track: &Track, dt: f32) {
+        let now_underwater = !track.is_arena && track.in_underwater_zone(self.track_s);
+        if now_underwater != self.xform.underwater {
+            self.xform.water_splash_event = true;
+            self.xform.underwater = now_underwater;
+        }
+
+        if self.xform.grinding_rail {
+            self.speed = self.speed.max(36.0);
+        }
+
+        // Smooth wheel fold (0 -> 1 in Anti-Gravity) and rear propeller unfold (0 -> 1 underwater).
+        let fold_target = if self.in_mag_zone { 1.0 } else { 0.0 };
+        self.xform.wheel_fold += (fold_target - self.xform.wheel_fold) * (8.0 * dt).min(1.0);
+        let prop_target = if self.xform.underwater { 1.0 } else { 0.0 };
+        self.xform.propeller_fold +=
+            (prop_target - self.xform.propeller_fold) * (7.0 * dt).min(1.0);
+
+        if self.xform.propeller_fold > 0.01 {
+            self.xform.propeller_spin = (self.xform.propeller_spin
+                + (14.0 + self.speed * 0.45) * dt)
+                % std::f32::consts::TAU;
+        }
+
+        // Wheel rotation & suspension pitch/roll juice.
+        self.xform.wheel_spin =
+            (self.xform.wheel_spin + self.speed * dt / 0.36) % std::f32::consts::TAU;
+        let dv = if dt > 1e-4 { (self.speed - self.xform.prev_speed) / dt } else { 0.0 };
+        self.xform.prev_speed = self.speed;
+        let target_pitch =
+            (dv * 0.0045 + if self.boost_left > 0.0 { 0.05 } else { 0.0 }).clamp(-0.14, 0.14);
+        let target_roll =
+            (-self.steer_visual * (self.speed / 45.0).clamp(0.0, 1.0) * 0.14).clamp(-0.18, 0.18);
+        let damp = (10.0 * dt).min(1.0);
+        self.xform.susp_pitch += (target_pitch - self.xform.susp_pitch) * damp;
+        self.xform.susp_roll += (target_roll - self.xform.susp_roll) * damp;
+
+        // Add subtle SpeedBumpStrip road undulation & drift hop height to world Y.
+        let bump_y = if !track.is_arena && self.air_height <= 0.05 && !self.xform.grinding_rail {
+            track.speed_bump_elevation(self.track_s)
+        } else {
+            0.0
+        };
+        self.y += self.xform.hop_height + bump_y;
+
+        // Resolve canonical KartTransform state.
+        self.xform.mode = if self.xform.grinding_rail {
+            KartTransform::RailGrind
+        } else if self.gliding {
+            KartTransform::Glider
+        } else if self.in_mag_zone {
+            KartTransform::AntiGrav
+        } else if self.xform.underwater {
+            KartTransform::Underwater
+        } else {
+            KartTransform::Standard
+        };
+    }
+}

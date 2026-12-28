@@ -3,7 +3,16 @@ use super::*;
 
 #[test]
 fn uniform_name_constants_appear_in_shader_sources() {
-    for name in [U_VIEW_PROJ, U_SUN_DIR, U_CAM_POS, U_SKY_COLOR] {
+    for name in [
+        U_VIEW_PROJ,
+        U_SUN_DIR,
+        U_CAM_POS,
+        U_SKY_COLOR,
+        U_TIME,
+        U_UNDERWATER,
+        U_FOG_DENSITY,
+        U_ATLAS,
+    ] {
         assert!(
             VERT_SRC.contains(name) || FRAG_SRC.contains(name),
             "uniform {name} must be declared in a shader"

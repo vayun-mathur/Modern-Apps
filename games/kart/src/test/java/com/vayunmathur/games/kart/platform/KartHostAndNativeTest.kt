@@ -59,6 +59,10 @@ class KartHostAndNativeTest {
         KartNative.setDrift(0, true)
         KartNative.useItem(0)
         KartNative.surfaceChanged(320, 240)
+        // Bundled GLB asset loader & invalid-byte registration stay completely safe.
+        KartAssets.resetForTest()
+        assertEquals(0, KartAssets.loadBundledModels(ctx.assets))
+        assertEquals(false, KartNative.registerGlbAsset("bad.glb", byteArrayOf(1, 2, 3)))
         val standings = KartNative.getStandingsJson()
         assertTrue(standings.startsWith("[") && standings.endsWith("]"), standings)
         KartNative.surfaceDestroyed()
