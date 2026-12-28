@@ -1,146 +1,371 @@
-//! Procedural 3D Scraplanders species meshes (slots `8..15`: Bulldog through Armadillo).
+//! Procedural 3D Scraplanders species cockpit driver meshes (slots `5..10`:
+//! Madrin, Rudo, Tavi, Gorda, and Tiku).
 
 use crate::mesh::KartVertex;
-use crate::mesh_scrap_drivers::{emit_box, emit_eyes, emit_wedge, DriverCtx};
+use crate::mesh_driver_prims::{
+    emit_box, emit_dome, emit_eye_pair, emit_front_quad, emit_hex_disc_z, emit_prism, emit_ring_y,
+    emit_vinyl_head, emit_z_wedge, DriverCtx,
+};
 
-pub(crate) fn emit_bulldog<F: Fn(f32, f32, f32) -> [f32; 3]>(
+/// Slot 5 — Madrin (Persian Cat, Individual, Grid/Spire palette): plush pure-white broad feline
+/// head, flat cute pink nose, tufted white cat ears, sleek narrowed eyes, and glowing electric-blue
+/// high-tech collar ring.
+pub(crate) fn emit_persian_cat<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     c: &DriverCtx,
 ) {
     let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (tan, dark) = (c.col([0.66, 0.48, 0.34]), c.col([0.20, 0.16, 0.14]));
+    let (white, pink, glow, chrome, dark) = (
+        c.col([0.97, 0.98, 1.00]),
+        c.col([0.96, 0.62, 0.74]),
+        c.col([0.14, 0.88, 1.00]),
+        c.col([0.24, 0.28, 0.36]),
+        c.col([0.07, 0.09, 0.14]),
+    );
+    // Glowing electric-blue high-tech collar ring on slate-chrome base.
+    emit_box(out, put, [x, y - 0.10, z - 0.02], [0.66, 0.08, 0.60], chrome);
+    emit_ring_y(out, put, [x, y - 0.04, z - 0.02], 0.38, 0.35, 0.09, glow);
+    emit_box(out, put, [x, y - 0.06, z + 0.34], [0.14, 0.12, 0.07], glow);
+    // Plush pure-white broad feline head + fluffy cheek ruffs.
+    emit_vinyl_head(out, put, [x, y + 0.02, z], [0.64, 0.48, 0.56], white);
     for s in [-1.0f32, 1.0] {
-        emit_box(out, put, [x * 0.5 + s * 0.48, 1.08, -0.14], [0.24, 0.26, 0.56], c.accent);
-    }
-    emit_box(out, put, [x, y - 0.08, z], [0.74, 0.14, 0.66], c.secondary);
-    emit_box(out, put, [x, y + 0.02, z], [0.72, 0.48, 0.58], tan);
-    for s in [-1.0f32, 1.0] {
-        emit_box(out, put, [x + s * 0.36, y - 0.04, z + 0.12], [0.18, 0.24, 0.36], tan);
-        emit_box(out, put, [x + s * 0.34, y + 0.44, z - 0.04], [0.16, 0.12, 0.14], dark);
-    }
-    emit_box(out, put, [x, y + 0.06, z + 0.32], [0.38, 0.22, 0.16], dark);
-    emit_eyes(out, put, x, y + 0.30, z + 0.29, 0.17, c.col([0.96, 0.96, 0.98]));
-}
-
-pub(crate) fn emit_squirrel<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    c: &DriverCtx,
-) {
-    let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (fur, cream, copper) = (c.col([0.68, 0.44, 0.24]), c.col([0.94, 0.88, 0.76]), c.secondary);
-    emit_box(out, put, [x, y, z], [0.50, 0.44, 0.50], fur);
-    emit_box(out, put, [x, y + 0.04, z + 0.26], [0.24, 0.16, 0.14], cream);
-    for s in [-1.0f32, 1.0] {
-        emit_wedge(out, put, [x + s * 0.19, y + 0.42, z - 0.02], [0.15, 0.26, 0.12], 0.25, fur);
-        emit_box(out, put, [x + s * 0.19, y + 0.64, z - 0.02], [0.10, 0.10, 0.08], c.accent);
-        emit_box(out, put, [x + s * 0.14, y + 0.24, z + 0.26], [0.16, 0.16, 0.10], copper);
-        emit_box(out, put, [x + s * 0.14, y + 0.27, z + 0.29], [0.10, 0.10, 0.06], c.accent);
-    }
-    emit_box(out, put, [x * 0.5, 0.84, -0.58], [0.32, 0.56, 0.28], fur);
-    emit_box(out, put, [x * 0.5, 1.32, -0.50], [0.34, 0.26, 0.34], cream);
-}
-
-pub(crate) fn emit_barn_owl<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    c: &DriverCtx,
-) {
-    let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (feather, disc, dark) =
-        (c.col([0.76, 0.56, 0.26]), c.col([0.96, 0.94, 0.88]), c.col([0.16, 0.16, 0.20]));
-    emit_box(out, put, [x * 0.5, 0.82, -0.44], [c.torso_w + 0.08, 0.48, 0.16], c.secondary);
-    emit_box(out, put, [x, y, z], [0.58, 0.50, 0.54], feather);
-    for s in [-1.0f32, 1.0] {
-        emit_box(out, put, [x + s * 0.13, y + 0.16, z + 0.25], [0.24, 0.24, 0.08], disc);
-        emit_wedge(
+        emit_prism(
             out,
             put,
-            [x + s * 0.24, y + 0.46, z - 0.04],
-            [0.16, 0.24, 0.14],
-            0.20,
-            c.accent,
+            [x + s * 0.31, y + 0.06, z + 0.04],
+            [0.14, 0.30],
+            [s * 0.06, 0.20, 0.02],
+            [0.08, 0.22],
+            white,
         );
     }
-    emit_wedge(out, put, [x, y + 0.04, z + 0.25], [0.32, 0.16, 0.08], 0.30, disc);
-    emit_eyes(out, put, x, y + 0.24, z + 0.29, 0.14, dark);
-    emit_wedge(out, put, [x, y + 0.12, z + 0.33], [0.12, 0.12, 0.14], 0.20, dark);
-}
-
-pub(crate) fn emit_tuxedo_cat<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    c: &DriverCtx,
-) {
-    let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (onyx, white) = (c.col([0.11, 0.11, 0.14]), c.col([0.96, 0.96, 0.98]));
-    emit_box(out, put, [x, y, z], [0.54, 0.46, 0.54], onyx);
-    emit_box(out, put, [x, y + 0.02, z + 0.16], [0.46, 0.18, 0.26], white);
-    emit_box(out, put, [x, y + 0.22, z + 0.26], [0.56, 0.14, 0.12], c.accent);
+    // Flat plush muzzle + cute flat pink Persian nose.
+    emit_box(out, put, [x, y + 0.10, z + 0.28], [0.24, 0.13, 0.10], white);
+    emit_box(out, put, [x, y + 0.15, z + 0.33], [0.11, 0.07, 0.06], pink);
+    // Sleek narrowed glowing ice-blue cat eyes with vertical dark slit pupils & lashes.
     for s in [-1.0f32, 1.0] {
-        emit_wedge(out, put, [x + s * 0.20, y + 0.44, z - 0.02], [0.16, 0.26, 0.12], 0.18, onyx);
-        emit_wedge(
+        let ex = x + s * 0.15;
+        emit_box(out, put, [ex, y + 0.25, z + 0.28], [0.14, 0.075, 0.045], glow);
+        emit_box(out, put, [ex, y + 0.32, z + 0.29], [0.16, 0.032, 0.045], dark);
+        emit_front_quad(out, put, [ex, y + 0.285, z + 0.308], 0.036, 0.072, dark);
+        emit_front_quad(out, put, [ex - 0.035, y + 0.30, z + 0.314], 0.03, 0.03, white);
+    }
+    // Tufted white cat ears with pink inner triangles & fluffy ear tufts.
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
             out,
             put,
-            [x + s * 0.20, y + 0.46, z + 0.03],
-            [0.09, 0.16, 0.05],
-            0.20,
-            c.accent,
+            [x + s * 0.22, y + 0.44, z - 0.02],
+            [0.19, 0.14],
+            [s * 0.05, 0.24, 0.0],
+            [0.04, 0.04],
+            white,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.22, y + 0.46, z + 0.04],
+            [0.11, 0.05],
+            [s * 0.03, 0.15, 0.0],
+            [0.02, 0.02],
+            pink,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.27, y + 0.65, z - 0.02],
+            [0.06, 0.06],
+            [s * 0.04, 0.09, 0.0],
+            [0.02, 0.02],
+            white,
         );
     }
-    emit_box(out, put, [x * 0.5, 0.84, -0.46], [0.46, 0.14, 0.08], c.accent);
 }
 
-pub(crate) fn emit_ferret<F: Fn(f32, f32, f32) -> [f32; 3]>(
+/// Slot 6 — Rudo (Badger, Individual): bold black-and-white vertical facial stripes down a sturdy
+/// wide snout, rounded ears, and heavy iron mechanic goggles.
+pub(crate) fn emit_badger<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     c: &DriverCtx,
 ) {
     let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (cream, sable, fiber) =
-        (c.col([0.92, 0.88, 0.80]), c.col([0.34, 0.24, 0.18]), c.col([0.18, 0.96, 0.44]));
-    emit_box(out, put, [x, y - 0.08, z - 0.02], [0.58, 0.14, 0.56], fiber);
-    emit_box(out, put, [x - 0.12, y - 0.16, z - 0.44], [0.18, 0.12, 0.46], fiber);
-    emit_box(out, put, [x, y + 0.02, z], [0.48, 0.42, 0.56], cream);
-    emit_box(out, put, [x, y + 0.20, z + 0.24], [0.50, 0.13, 0.12], sable);
-    emit_wedge(out, put, [x, y + 0.08, z + 0.42], [0.22, 0.16, 0.34], 0.30, cream);
-    emit_eyes(out, put, x, y + 0.23, z + 0.30, 0.12, c.col([0.96, 0.96, 0.98]));
+    let (white, dark, iron, lens) = (
+        c.col([0.94, 0.93, 0.89]),
+        c.col([0.11, 0.11, 0.14]),
+        c.col([0.42, 0.46, 0.52]),
+        c.col([0.96, 0.68, 0.16]),
+    );
+    // Sturdy wide white badger head.
+    emit_vinyl_head(out, put, [x, y, z], [0.68, 0.50, 0.58], white);
+    // Bold vertical black facial stripes flanking a crisp white central blaze!
     for s in [-1.0f32, 1.0] {
-        emit_box(out, put, [x + s * 0.22, y + 0.40, z - 0.04], [0.14, 0.14, 0.10], sable);
+        emit_box(out, put, [x + s * 0.19, y + 0.04, z + 0.02], [0.16, 0.46, 0.58], dark);
+    }
+    emit_box(out, put, [x, y + 0.06, z + 0.26], [0.14, 0.44, 0.09], white);
+    // Sturdy wide tapered badger snout + chunky charcoal nose pad.
+    emit_z_wedge(out, put, [x, y + 0.05, z + 0.24], [0.36, 0.20, 0.26], [0.54, 0.58], 0.0, white);
+    emit_box(out, put, [x, y + 0.13, z + 0.50], [0.15, 0.10, 0.08], dark);
+    // Low-set rounded badger ears (dark center with white rim).
+    for s in [-1.0f32, 1.0] {
+        emit_hex_disc_z(
+            out,
+            put,
+            [x + s * 0.29, y + 0.47, z - 0.04],
+            [0.12, 0.11],
+            0.09,
+            true,
+            white,
+        );
+        emit_hex_disc_z(
+            out,
+            put,
+            [x + s * 0.29, y + 0.47, z + 0.01],
+            [0.08, 0.075],
+            0.04,
+            false,
+            dark,
+        );
+    }
+    // Heavy riveted iron mechanic goggles across brow/eyes + warm amber lenses.
+    emit_box(out, put, [x, y + 0.30, z + 0.02], [0.72, 0.10, 0.60], iron);
+    for s in [-1.0f32, 1.0] {
+        let gx = x + s * 0.18;
+        emit_hex_disc_z(out, put, [gx, y + 0.33, z + 0.31], [0.12, 0.115], 0.10, false, iron);
+        emit_hex_disc_z(out, put, [gx, y + 0.33, z + 0.35], [0.08, 0.075], 0.04, false, lens);
+        emit_front_quad(
+            out,
+            put,
+            [gx - 0.025, y + 0.355, z + 0.376],
+            0.036,
+            0.036,
+            c.col([1.0, 0.98, 0.90]),
+        );
+    }
+    // Heavy iron wrench strapped behind shoulders.
+    emit_box(out, put, [x * 0.5, 0.92, -0.49], [0.16, 0.56, 0.09], iron);
+    emit_box(out, put, [x * 0.5, 1.44, -0.49], [0.30, 0.14, 0.09], iron);
+}
+
+/// Slot 7 — Tavi (Red Fox, Individual): vivid orange-crimson fox head with white cheek fluff,
+/// pointed dark-tipped snout, tall triangular black-tipped fox ears, and fluttering amber scarf.
+pub(crate) fn emit_red_fox<F: Fn(f32, f32, f32) -> [f32; 3]>(
+    out: &mut Vec<KartVertex>,
+    put: &F,
+    c: &DriverCtx,
+) {
+    let (x, y, z) = (c.lean, c.head_y, c.head_z);
+    let (fox_red, cream, dark, amber) = (
+        c.col([0.92, 0.34, 0.12]),
+        c.col([0.97, 0.94, 0.86]),
+        c.col([0.12, 0.11, 0.14]),
+        c.col([0.98, 0.72, 0.16]),
+    );
+    // Fluttering golden-amber racer scarf around neck + dynamic streaming tail!
+    emit_ring_y(out, put, [x, y - 0.08, z - 0.02], 0.33, 0.31, 0.11, amber);
+    emit_prism(
+        out,
+        put,
+        [x + 0.18, y - 0.08, z - 0.28],
+        [0.18, 0.10],
+        [0.12, -0.06, -0.26],
+        [0.16, 0.07],
+        amber,
+    );
+    emit_prism(
+        out,
+        put,
+        [x + 0.30, y - 0.14, z - 0.52],
+        [0.15, 0.07],
+        [0.10, -0.04, -0.22],
+        [0.09, 0.05],
+        c.accent,
+    );
+    // Vivid orange-crimson vinyl fox head + flaring white cheek fluff!
+    emit_vinyl_head(out, put, [x, y + 0.02, z], [0.56, 0.46, 0.54], fox_red);
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.25, y + 0.04, z + 0.08],
+            [0.14, 0.28],
+            [s * 0.11, 0.14, 0.04],
+            [0.04, 0.18],
+            cream,
+        );
+    }
+    // Sharp pointed fox snout (vivid orange upper + cream jaw) + dark tip nose.
+    emit_z_wedge(
+        out,
+        put,
+        [x, y + 0.10, z + 0.22],
+        [0.24, 0.13, 0.34],
+        [0.28, 0.34],
+        0.01,
+        fox_red,
+    );
+    emit_z_wedge(out, put, [x, y + 0.04, z + 0.22], [0.22, 0.07, 0.30], [0.30, 0.38], 0.01, cream);
+    emit_box(out, put, [x, y + 0.14, z + 0.56], [0.09, 0.08, 0.07], dark);
+    // Expressive fox eyes with golden-amber glint & crisp white specular dots.
+    emit_eye_pair(out, put, [x, y + 0.25, z + 0.27], 0.14, 0.10, dark, c.col([0.99, 0.99, 1.0]));
+    for s in [-1.0f32, 1.0] {
+        emit_front_quad(out, put, [x + s * 0.14, y + 0.27, z + 0.295], 0.05, 0.035, amber);
+    }
+    // TALL unmistakable triangular black-tipped fox ears!
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.19, y + 0.44, z - 0.02],
+            [0.20, 0.14],
+            [s * 0.07, 0.28, 0.0],
+            [0.09, 0.08],
+            fox_red,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.19, y + 0.46, z + 0.04],
+            [0.11, 0.05],
+            [s * 0.05, 0.22, 0.0],
+            [0.03, 0.02],
+            cream,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.26, y + 0.72, z - 0.02],
+            [0.10, 0.09],
+            [s * 0.03, 0.15, 0.0],
+            [0.02, 0.02],
+            dark,
+        );
     }
 }
 
-pub(crate) fn emit_scrap_mech<F: Fn(f32, f32, f32) -> [f32; 3]>(
+/// Slot 8 — Gorda (Grid Patrol Hound, Act II armored hound species, Grid/Spire palette): broad
+/// muscular cobalt-armored robo-hound head, metallic jaw/snout, chrome ears, glowing blue visor.
+pub(crate) fn emit_grid_patrol_hound<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     c: &DriverCtx,
 ) {
     let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (copper, steel, glow) = (c.col([0.82, 0.36, 0.16]), c.secondary, c.col([1.00, 0.62, 0.12]));
+    let (cobalt, chrome, dark_metal, visor_blue, glint) = (
+        c.col([0.14, 0.48, 0.88]),
+        c.col([0.82, 0.86, 0.91]),
+        c.col([0.14, 0.17, 0.23]),
+        c.col([0.14, 0.90, 1.00]),
+        c.col([0.82, 0.98, 1.00]),
+    );
+    // Broad muscular cobalt & chrome patrol shoulder pauldrons.
     for s in [-1.0f32, 1.0] {
-        emit_box(out, put, [x * 0.5 + s * 0.48, 1.08, -0.32], [0.16, 0.48, 0.16], steel);
+        emit_box(out, put, [x * 0.5 + s * 0.48, 1.06, -0.14], [0.24, 0.26, 0.56], cobalt);
+        emit_box(out, put, [x * 0.5 + s * 0.50, 1.28, -0.14], [0.22, 0.07, 0.50], chrome);
     }
-    emit_box(out, put, [x, y, z], [0.68, 0.54, 0.62], copper);
-    emit_box(out, put, [x, y + 0.54, z - 0.02], [0.56, 0.12, 0.48], steel);
-    emit_box(out, put, [x, y + 0.22, z + 0.30], [0.54, 0.14, 0.08], c.col([0.12, 0.12, 0.14]));
-    emit_box(out, put, [x, y + 0.25, z + 0.33], [0.42, 0.08, 0.06], glow);
-    emit_box(out, put, [x, y + 0.18, z - 0.34], [0.44, 0.22, 0.08], steel);
+    // Polished chrome patrol collar ring.
+    emit_ring_y(out, put, [x, y - 0.08, z - 0.02], 0.39, 0.36, 0.10, chrome);
+    // Broad muscular cobalt-armored robo-hound head + chrome cheek plates.
+    emit_vinyl_head(out, put, [x, y + 0.02, z], [0.70, 0.50, 0.60], cobalt);
+    for s in [-1.0f32, 1.0] {
+        emit_box(out, put, [x + s * 0.34, y + 0.04, z + 0.08], [0.10, 0.24, 0.34], chrome);
+    }
+    // Heavy angular metallic hound snout + recessed dark nose grill + lower chrome jaw.
+    emit_z_wedge(out, put, [x, y + 0.10, z + 0.24], [0.40, 0.17, 0.30], [0.64, 0.72], 0.0, chrome);
+    emit_box(out, put, [x, y + 0.03, z + 0.36], [0.32, 0.09, 0.24], dark_metal);
+    emit_box(out, put, [x, y + 0.16, z + 0.54], [0.16, 0.09, 0.06], dark_metal);
+    // Glowing blue patrol visor stripe across brow.
+    emit_box(out, put, [x, y + 0.27, z + 0.28], [0.64, 0.14, 0.10], dark_metal);
+    emit_box(out, put, [x, y + 0.30, z + 0.32], [0.56, 0.075, 0.05], visor_blue);
+    emit_front_quad(out, put, [x - 0.12, y + 0.34, z + 0.35], 0.14, 0.035, glint);
+    // Swept-back angular chrome robo-hound ears with glowing cyan inner accents.
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.26, y + 0.46, z - 0.02],
+            [0.18, 0.16],
+            [s * 0.10, 0.24, -0.10],
+            [0.06, 0.06],
+            chrome,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.26, y + 0.48, z + 0.05],
+            [0.09, 0.05],
+            [s * 0.06, 0.15, -0.05],
+            [0.03, 0.02],
+            visor_blue,
+        );
+    }
 }
 
-pub(crate) fn emit_armadillo<F: Fn(f32, f32, f32) -> [f32; 3]>(
+/// Slot 9 — Tiku (Scraplands Copper Critter, Act I bug/mite species): rounded bronze-copper
+/// segmented carapace dome, twin curved glowing-tip antennae, big bright lime compound eyes, and
+/// cute pincer mandibles.
+pub(crate) fn emit_scraplands_critter<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     c: &DriverCtx,
 ) {
     let (x, y, z) = (c.lean, c.head_y, c.head_z);
-    let (plate, skin, neon) = (c.col([0.22, 0.24, 0.28]), c.col([0.52, 0.48, 0.44]), c.accent);
-    emit_box(out, put, [x, y, z], [0.62, 0.46, 0.58], skin);
-    emit_wedge(out, put, [x, y + 0.06, z + 0.40], [0.28, 0.18, 0.30], 0.32, skin);
-    emit_eyes(out, put, x, y + 0.24, z + 0.29, 0.15, neon);
-    emit_box(out, put, [x, y + 0.42, z + 0.02], [0.66, 0.18, 0.62], plate);
-    emit_box(out, put, [x, y + 0.58, z - 0.06], [0.50, 0.14, 0.54], plate);
-    emit_box(out, put, [x, y + 0.54, z - 0.02], [0.58, 0.06, 0.60], neon);
-    emit_box(out, put, [x * 0.5, 0.88, -0.50], [0.64, 0.44, 0.16], plate);
-    emit_box(out, put, [x * 0.5, 1.06, -0.58], [0.56, 0.07, 0.06], neon);
+    let (copper, dark_bronze, brass, lime, bright_lime, ivory) = (
+        c.col([0.78, 0.43, 0.19]),
+        c.col([0.44, 0.22, 0.10]),
+        c.col([0.88, 0.68, 0.26]),
+        c.col([0.50, 0.94, 0.20]),
+        c.col([0.86, 1.00, 0.68]),
+        c.col([0.92, 0.86, 0.72]),
+    );
+    // Rounded bronze-copper segmented carapace dome + smoothly curved octagonal segment rings!
+    emit_dome(out, put, [x, y, z], [0.64, 0.48, 0.60], copper);
+    emit_ring_y(out, put, [x, y + 0.16, z - 0.02], 0.335, 0.31, 0.045, dark_bronze);
+    emit_ring_y(out, put, [x, y + 0.30, z - 0.03], 0.285, 0.265, 0.045, brass);
+    // Big bright lime compound eyes framed in dark bronze rims with crisp specular glints!
+    for s in [-1.0f32, 1.0] {
+        let ex = x + s * 0.17;
+        emit_hex_disc_z(out, put, [ex, y + 0.22, z + 0.27], [0.15, 0.15], 0.08, false, dark_bronze);
+        emit_hex_disc_z(out, put, [ex, y + 0.22, z + 0.305], [0.115, 0.115], 0.05, false, lime);
+        emit_front_quad(out, put, [ex - 0.035, y + 0.26, z + 0.338], 0.048, 0.048, bright_lime);
+        emit_front_quad(out, put, [ex + 0.035, y + 0.18, z + 0.338], 0.026, 0.026, bright_lime);
+    }
+    // Cute inward-curving pincer mandibles beneath the face.
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.15, y + 0.02, z + 0.28],
+            [0.08, 0.09],
+            [-s * 0.07, 0.04, 0.18],
+            [0.03, 0.04],
+            ivory,
+        );
+    }
+    // Twin 2-segment curved antennae tipped with bright glowing lime orbs!
+    for s in [-1.0f32, 1.0] {
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.16, y + 0.42, z + 0.08],
+            [0.06, 0.06],
+            [s * 0.10, 0.20, 0.08],
+            [0.05, 0.05],
+            dark_bronze,
+        );
+        emit_prism(
+            out,
+            put,
+            [x + s * 0.26, y + 0.62, z + 0.16],
+            [0.05, 0.05],
+            [s * 0.10, 0.12, 0.14],
+            [0.04, 0.04],
+            dark_bronze,
+        );
+        emit_box(out, put, [x + s * 0.36, y + 0.70, z + 0.30], [0.12, 0.12, 0.12], lime);
+    }
+    // Segmented copper back carapace shell pack.
+    emit_box(out, put, [x * 0.5, 0.86, -0.50], [0.54, 0.44, 0.18], copper);
+    emit_box(out, put, [x * 0.5, 1.04, -0.54], [0.48, 0.08, 0.16], brass);
 }

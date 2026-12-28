@@ -51,12 +51,12 @@
     {"shot": "translate/25.png", "preview": "99-racing-coin-runners", "box": [329, 1648, 249, 63], "img_size": [1079, 2339]}
   ],
   "builder_chassis": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1789, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1831, 107, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1831, 107, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 678, 62, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1734, 107, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1789, 107, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 798, 62, 24], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 702, 62, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1776, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1831, 107, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 822, 62, 24], "img_size": [1440, 1080]}
   ],
   "builder_driver": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1055, 82, 42], "img_size": [1079, 2339]},
@@ -68,7 +68,7 @@
   ],
   "builder_driver_meta": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [159, 1676, 237, 42], "img_size": [1079, 2339]},
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [159, 1676, 302, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [159, 1676, 450, 42], "img_size": [1079, 2339]},
     {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [865, 612, 127, 24], "img_size": [1440, 1080]},
     {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [159, 1621, 237, 42], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [159, 1676, 237, 42], "img_size": [1079, 2339]},
@@ -77,18 +77,18 @@
   "builder_driver_tile_desc": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1108, 235, 127], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1108, 235, 127], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 290, 143, 72], "img_size": [1440, 1080]},
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [865, 641, 527, 48], "img_size": [1440, 1080]},
     {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1053, 235, 127], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1108, 235, 127], "img_size": [1079, 2339]},
     {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 410, 143, 72], "img_size": [1440, 1080]}
   ],
   "builder_glider": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2031, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2073, 82, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 2073, 82, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 818, 48, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1976, 82, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2031, 82, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 938, 48, 24], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 842, 48, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2018, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2073, 82, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 962, 48, 24], "img_size": [1440, 1080]}
   ],
   "builder_my_yuu": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [858, 1596, 101, 42], "img_size": [1079, 2339]},
@@ -101,12 +101,12 @@
     {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [1272, 686, 109, 24], "img_size": [1440, 1080]}
   ],
   "builder_tires": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1910, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 1952, 69, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 1952, 69, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 748, 41, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1855, 69, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1910, 69, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 868, 41, 24], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 772, 41, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 1897, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 1952, 69, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 892, 41, 24], "img_size": [1440, 1080]}
   ],
   "builder_title": [
     {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 994, 194, 53], "img_size": [1079, 2339]},
@@ -640,38 +640,35 @@
     {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [1053, 276, 99, 30], "img_size": [1440, 1080]}
   ],
   "stat_accel": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2204, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2246, 147, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 2246, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 918, 84, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2149, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2204, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 1038, 84, 24], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 942, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2191, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2246, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 1062, 84, 18], "img_size": [1440, 1080]}
   ],
   "stat_handling": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2298, 147, 41], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 972, 84, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2243, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2298, 147, 41], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 996, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2285, 147, 42], "img_size": [1079, 2339]}
   ],
   "stat_speed": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2157, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2199, 147, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 2199, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 891, 84, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2102, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2157, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 1011, 84, 24], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 915, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2144, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2199, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 1035, 84, 24], "img_size": [1440, 1080]}
   ],
   "stat_traction": [
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 999, 84, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2290, 147, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 1023, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2332, 147, 7], "img_size": [1079, 2339]}
   ],
   "stat_weight": [
-    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2251, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "1-garage", "box": [53, 2293, 147, 42], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-late-cup", "box": [53, 2293, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 945, 84, 24], "img_size": [1440, 1080]},
-    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2196, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2251, 147, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [805, 1065, 84, 15], "img_size": [1440, 1080]}
+    {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [805, 969, 84, 24], "img_size": [1440, 1080]},
+    {"shot": "translate/19.png", "preview": "93-battle-lobby", "box": [53, 2238, 147, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/20.png", "preview": "94-time-trial-lobby", "box": [53, 2293, 147, 42], "img_size": [1079, 2339]}
   ],
   "touch_brake": [
     {"shot": "phone/2.png", "preview": "2-racing", "box": [784, 2229, 95, 53], "img_size": [1079, 2339]},
@@ -1053,7 +1050,7 @@
     {"shot": "translate/26.png", "preview": "99a-tv-lobby-yuu-slots", "box": [921, 421, 15, 24], "img_size": [1440, 1080]}
   ],
   "weight_heavy": [
-    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [485, 1676, 84, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-late-cup", "box": [633, 1676, 84, 42], "img_size": [1079, 2339]}
   ],
   "weight_light": [
     {"shot": "translate/18.png", "preview": "92-vs-builder-tablet", "box": [1006, 612, 40, 24], "img_size": [1440, 1080]}

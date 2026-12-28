@@ -1,14 +1,8 @@
 //! Procedural 3D Yuu cockpit driver mesh builder for `kart_engine`.
 
-use crate::mesh::{darken, quad, KartVertex};
+use crate::mesh::{darken, KartVertex};
+use crate::mesh_driver_prims::{emit_box, emit_front_quad, emit_vinyl_head, ghost_tint};
 pub use crate::yuu_traits::YuuDriverTraits;
-
-fn ghost_tint(col: [f32; 3], is_ghost: bool) -> [f32; 3] {
-    if !is_ghost {
-        return col;
-    }
-    [col[0] * 0.35 + 0.48, col[1] * 0.35 + 0.62, col[2] * 0.35 + 0.65]
-}
 
 /// Build the sculpted 3D Yuu avatar seated inside the kart cockpit.
 pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
@@ -47,7 +41,7 @@ pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     let hd = 0.54 * hs[2];
     let head_y = neck_y + 0.08;
     let head_z = -0.10;
-    emit_box(out, put, [lean, head_y, head_z], [hw, hh, hd], skin);
+    emit_vinyl_head(out, put, [lean, head_y, head_z], [hw, hh, hd], skin);
 
     // Sculpted 3D ears.
     let ear_s = 0.09 + traits.ear_size.clamp(0.0, 1.0) * 0.06;
@@ -76,6 +70,14 @@ pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
         let ex = lean + side * hw * 0.22;
         emit_box(out, put, [ex, eye_y, face_z], [0.11, 0.09, 0.04], [0.96, 0.96, 0.98]);
         emit_box(out, put, [ex, eye_y + 0.01, face_z + 0.015], [0.06, 0.07, 0.03], eye_col);
+        emit_front_quad(
+            out,
+            put,
+            [ex - 0.015, eye_y + 0.06, face_z + 0.034],
+            0.028,
+            0.028,
+            [1.0; 3],
+        );
         emit_box(out, put, [ex, eye_y + 0.11, face_z], [0.12, 0.03, 0.03], brow_col);
     }
     emit_box(
@@ -403,30 +405,6 @@ fn emit_hat<F: Fn(f32, f32, f32) -> [f32; 3]>(
             emit_box(out, put, [cx, crown_y - 0.08, head_z], [hw * 1.14, 0.09, hd * 1.14], hat_col);
         }
     }
-}
-
-fn emit_box<F: Fn(f32, f32, f32) -> [f32; 3]>(
-    out: &mut Vec<KartVertex>,
-    put: &F,
-    center: [f32; 3],
-    size: [f32; 3],
-    color: [f32; 3],
-) {
-    let (cx, cy, cz) = (center[0], center[1], center[2]);
-    let (hx, sy, hz) = (size[0] * 0.5, size[1], size[2] * 0.5);
-    let b0 = put(cx - hx, cy, cz - hz);
-    let b1 = put(cx + hx, cy, cz - hz);
-    let b2 = put(cx - hx, cy, cz + hz);
-    let b3 = put(cx + hx, cy, cz + hz);
-    let t0 = put(cx - hx, cy + sy, cz - hz);
-    let t1 = put(cx + hx, cy + sy, cz - hz);
-    let t2 = put(cx - hx, cy + sy, cz + hz);
-    let t3 = put(cx + hx, cy + sy, cz + hz);
-    quad(out, t0, t1, t2, t3, color);
-    quad(out, b2, b3, t2, t3, darken(color, 0.90));
-    quad(out, b1, b0, t1, t0, darken(color, 0.85));
-    quad(out, b0, b2, t0, t2, darken(color, 0.76));
-    quad(out, b3, b1, t3, t1, darken(color, 0.76));
 }
 
 #[cfg(test)]

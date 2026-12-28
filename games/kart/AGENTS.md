@@ -87,7 +87,7 @@ _Install: ./install games/kart (release by default)._
 - src/main/rust/src/items.rs, items_sim.rs, items_ai.rs — 18 clean-room items, distance-weighted table, projectiles, Battle & circuit AI
 - src/main/rust/src/race.rs, race_setup.rs, race_items.rs, race_render.rs — 8-racer loop, Double Item Slots, trailing shields, Sonic Horn counter, Time Trials, Battle Mode, Look-Back camera
 - src/main/rust/src/ghost.rs — 10 Hz Time Trials ghost recorder, 60 Hz interpolator, compact text codec
-- src/main/rust/src/mesh.rs, mesh_kart.rs, mesh_scrap_drivers.rs, mesh_scrap_drivers_b.rs, mesh_yuu_driver.rs, yuu_traits.rs, mesh_items.rs, mesh_track_features.rs, mesh_props.rs — procedural 3D meshes for karts/parts/gliders, 15 distinct Scraplanders species & sculpted 3D Yuu cockpit drivers, items, coins, ramps, Mag-Track rails, arenas, and trackside props
+- src/main/rust/src/mesh.rs, mesh_kart.rs, mesh_driver_prims.rs, mesh_scrap_drivers.rs, mesh_scrap_drivers_b.rs, mesh_scrap_drivers_c.rs, mesh_yuu_driver.rs, yuu_traits.rs, mesh_items.rs, mesh_track_features.rs, mesh_props.rs — procedural 3D meshes for karts/parts/gliders, 15 distinct Scraplanders species & sculpted 3D Yuu cockpit drivers, items, coins, ramps, Mag-Track rails, arenas, and trackside props
 - src/main/rust/src/split_screen.rs, renderer.rs, vulkan/mod.rs, gles/mod.rs — 1–4P split-screen viewport layout and multi-viewport Vulkan & GLES 3.0 renderers
 
 ## Verify (this module only)
