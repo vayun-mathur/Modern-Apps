@@ -8,6 +8,7 @@ import com.vayunmathur.games.kart.data.CUPS
 import com.vayunmathur.games.kart.data.CupRecord
 import com.vayunmathur.games.kart.data.CupTrophy
 import com.vayunmathur.games.kart.data.GameMode
+import com.vayunmathur.games.kart.data.KartBuild
 import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.data.TimeTrialRecord
@@ -52,6 +53,7 @@ class TranslatePreviews {
                         currentCup = 1,
                         gameMode = GameMode.VS_RACE,
                         audioMuted = true,
+                        build = KartBuild(driverId = 1),
                         cupRecords = mapOf("1:1" to CupRecord(CupTrophy.SILVER, 0)),
                     ),
                 selectedTrack = CUPS[1].tracks[0],

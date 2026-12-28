@@ -1,5 +1,6 @@
 package com.vayunmathur.games.kart.domain
 
+import com.vayunmathur.games.kart.data.ALL_DRIVERS
 import com.vayunmathur.games.kart.data.ARENAS
 import com.vayunmathur.games.kart.data.CHASSIS
 import com.vayunmathur.games.kart.data.CUPS
@@ -13,6 +14,7 @@ import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.data.SpeedClass
 import com.vayunmathur.games.kart.data.TIRES
 import com.vayunmathur.games.kart.data.TRACKS
+import com.vayunmathur.games.kart.data.YUU_DRIVER_ID
 import com.vayunmathur.games.kart.platform.KartAudio
 import com.vayunmathur.games.kart.platform.parseNativeStandings
 import kotlin.test.Test
@@ -55,13 +57,38 @@ class KartMk8dFeaturesTest {
         assertEquals(4, CUPS.size)
         assertEquals(16, TRACKS.size)
         assertEquals(2, ARENAS.size)
-        assertEquals(8, DRIVERS.size)
+        assertEquals(15, DRIVERS.size)
+        assertEquals(16, ALL_DRIVERS.size)
+        assertEquals(15, YUU_DRIVER_ID)
+        assertEquals(
+            listOf(
+                "Kado",
+                "Mida",
+                "Korva",
+                "Pando",
+                "Vadi",
+                "Madrin",
+                "Rudo",
+                "Tavi",
+                "Gorda",
+                "Tiku",
+                "Odan",
+                "Zavi",
+                "Niru",
+                "Dagan",
+                "Zadro",
+                "My Yuu",
+            ),
+            ALL_DRIVERS.map { it.name },
+        )
+        assertEquals(16, ALL_DRIVERS.map { it.name }.toSet().size)
+        assertTrue(ALL_DRIVERS.all { it.species.isNotBlank() && it.bio.isNotBlank() && it.monogram.isNotBlank() })
         assertEquals(4, CHASSIS.size)
         assertEquals(4, TIRES.size)
         assertEquals(3, GLIDERS.size)
 
-        val light = KartBuild(driverId = 0, chassisId = 1, tireId = 3, gliderId = 1).stats()
-        val heavy = KartBuild(driverId = 7, chassisId = 3, tireId = 2, gliderId = 0).stats()
+        val light = KartBuild(driverId = 1, chassisId = 1, tireId = 3, gliderId = 1).stats()
+        val heavy = KartBuild(driverId = 13, chassisId = 3, tireId = 2, gliderId = 0).stats()
         assertTrue(heavy.speed > light.speed, "heavy aero slick build is faster")
         assertTrue(light.acceleration > heavy.acceleration, "light mini roller accelerates faster")
         assertTrue(light.handling > heavy.handling, "light bike handles sharper")

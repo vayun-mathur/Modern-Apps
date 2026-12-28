@@ -84,6 +84,7 @@ class KartDataStore(
         safeEdit("kart build") { prefs ->
             prefs[DRIVER_KEY] =
                 if (build.driverId == YUU_DRIVER_ID) YUU_DRIVER_ID else build.driverId.mod(DRIVERS.size)
+            prefs[DRIVER_SCHEMA_KEY] = CURRENT_DRIVER_SCHEMA
             prefs[CHASSIS_KEY] = build.chassisId.mod(CHASSIS.size)
             prefs[TIRE_KEY] = build.tireId.mod(TIRES.size)
             prefs[GLIDER_KEY] = build.gliderId.mod(GLIDERS.size)
@@ -184,8 +185,15 @@ class KartDataStore(
         )
 
     private fun decodeBuild(prefs: Preferences): KartBuild {
-        val rawDriver = prefs[DRIVER_KEY] ?: DEFAULT_DRIVER
-        val driverId = if (rawDriver == YUU_DRIVER_ID) YUU_DRIVER_ID else rawDriver.mod(DRIVERS.size)
+        val rawDriver = prefs[DRIVER_KEY]
+        val schema = prefs[DRIVER_SCHEMA_KEY] ?: LEGACY_DRIVER_SCHEMA
+        val driverId =
+            when {
+                rawDriver == null -> DEFAULT_DRIVER
+                schema < CURRENT_DRIVER_SCHEMA && rawDriver == LEGACY_YUU_DRIVER_ID -> YUU_DRIVER_ID
+                rawDriver == YUU_DRIVER_ID -> YUU_DRIVER_ID
+                else -> rawDriver.mod(DRIVERS.size)
+            }
         return KartBuild(
             driverId = driverId,
             chassisId = (prefs[CHASSIS_KEY] ?: 0).mod(CHASSIS.size),
@@ -212,7 +220,10 @@ class KartDataStore(
         const val MAX_TRACK_INDEX = 3
         const val DEFAULT_RACES_WON = 0
         const val DEFAULT_BEST_LAP_MS = 0L
-        const val DEFAULT_DRIVER = 2
+        const val DEFAULT_DRIVER = 0
+        const val LEGACY_DRIVER_SCHEMA = 1
+        const val CURRENT_DRIVER_SCHEMA = 2
+        const val LEGACY_YUU_DRIVER_ID = 8
         const val DEFAULT_VS_RACES = 4
         const val MAX_VS_RACES = 4
         const val MAX_STARS = 3
@@ -228,6 +239,7 @@ class KartDataStore(
         val ITEM_RULE_KEY = intPreferencesKey("item_rule")
         val VS_RACE_COUNT_KEY = intPreferencesKey("vs_race_count")
         val DRIVER_KEY = intPreferencesKey("build_driver")
+        val DRIVER_SCHEMA_KEY = intPreferencesKey("build_driver_schema")
         val CHASSIS_KEY = intPreferencesKey("build_chassis")
         val TIRE_KEY = intPreferencesKey("build_tire")
         val GLIDER_KEY = intPreferencesKey("build_glider")

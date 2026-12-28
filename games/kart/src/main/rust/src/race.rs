@@ -172,13 +172,26 @@ impl Race {
             if config.mode == GameMode::TimeTrials { 0 } else { AI_COUNT.min(MAX_SEATS - humans) };
         let mut seats = Vec::with_capacity(humans + ai);
         let grid = (humans + ai).max(1);
+        let mut used_drivers: Vec<u8> = Vec::with_capacity(MAX_SEATS);
         for (i, id) in human_ids.iter().take(humans).enumerate() {
-            let mut build = if i == 0 { config.player_build } else { KartBuild::for_ai(i) };
+            let mut build = if i == 0 {
+                config.player_build
+            } else {
+                let d_id =
+                    crate::race_setup::pick_ai_driver_ids(&used_drivers, 1, config.track_id + i)
+                        .into_iter()
+                        .next()
+                        .unwrap_or((i % crate::build_parts::DRIVERS.len()) as u8);
+                KartBuild::for_ai_with_driver(d_id, i)
+            };
             let mut yuu = seat_yuus.get(i).copied().flatten();
             if i == 0 && build.is_yuu() && yuu.is_none() {
                 yuu = Some(YuuDriverTraits::default());
             } else if i > 0 && yuu.is_some() {
                 build.driver_id = YUU_DRIVER_ID;
+            }
+            if !build.is_yuu() {
+                used_drivers.push(build.driver_id);
             }
             seats.push(Self::spawn_seat(
                 id.clone(),
@@ -191,9 +204,11 @@ impl Race {
                 config.mode,
             ));
         }
+        let ai_drivers = crate::race_setup::pick_ai_driver_ids(&used_drivers, ai, config.track_id);
         for n in 0..ai {
             let i = humans + n;
-            let build = KartBuild::for_ai(n);
+            let driver_id = ai_drivers.get(n).copied().unwrap_or(n as u8);
+            let build = KartBuild::for_ai_with_driver(driver_id, n);
             let driver = AiDriver::with_difficulty(n, ai.max(1), config.ai_difficulty);
             seats.push(Self::spawn_seat(
                 format!("ai-{n}"),

@@ -1,8 +1,10 @@
 //! Driver & vehicle builder parts and real physics stat aggregation.
 //!
-//! 100% original clean-room roster: 8 drivers across Lightweight, Middleweight,
-//! and Heavyweight classes, 4 chassis bodies, 4 tire sets, and 3 gliders.
+//! 16-driver Scraplanders roster: 15 original Scraplanders-universe characters across
+//! Light, Medium, and Heavy classes plus "My Yuu" (`YUU_DRIVER_ID = 15`), 4 chassis
+//! bodies, 4 tire sets, and 3 gliders.
 
+pub use crate::driver_roster::{DriverSpecies, DRIVERS, YUU_DRIVER, YUU_DRIVER_ID};
 pub use crate::race_config::{AiDifficulty, GameMode, ItemRule, RaceConfig};
 
 /// Driver weight tier influencing speed, acceleration, and bump momentum.
@@ -16,20 +18,22 @@ pub enum WeightClass {
     Heavy,
 }
 
-/// One selectable driver archetype (8 total).
+/// One selectable driver archetype (15 Scraplanders characters + My Yuu = 16 total).
 #[derive(Debug, Clone, Copy)]
 pub struct DriverSpec {
-    /// Stable integer id `0..8`.
+    /// Stable integer id `0..=15` (`0..15` Scraplanders, `15` = My Yuu).
     pub id: u8,
-    /// Clean-room driver display name.
+    /// Original character display name.
     pub name: &'static str,
+    /// Species silhouette built by `mesh_scrap_drivers` (or `mesh_yuu_driver`).
+    pub species: DriverSpecies,
     /// Weight tier.
     pub weight_class: WeightClass,
-    /// Helmet RGB color.
-    pub helmet: [f32; 3],
-    /// Racing suit RGB color.
-    pub suit: [f32; 3],
-    /// Base speed/accel/weight/handling/traction points (1..=5).
+    /// Primary accent RGB color.
+    pub accent: [f32; 3],
+    /// Secondary trim RGB color.
+    pub secondary: [f32; 3],
+    /// Base speed/accel/weight/handling/traction points (`1..=5`).
     pub stats: [u8; 5],
 }
 
@@ -55,7 +59,7 @@ pub struct ChassisSpec {
     pub name: &'static str,
     /// Geometry kind for 3D mesh builder.
     pub kind: ChassisKind,
-    /// Speed/accel/weight/handling/traction bonus (0..=4).
+    /// Speed/accel/weight/handling/traction bonus (`0..=4`).
     pub stats: [u8; 5],
 }
 
@@ -81,7 +85,7 @@ pub struct TireSpec {
     pub name: &'static str,
     /// Tire geometry kind.
     pub kind: TireKind,
-    /// Speed/accel/weight/handling/traction bonus (0..=3).
+    /// Speed/accel/weight/handling/traction bonus (`0..=3`).
     pub stats: [u8; 5],
 }
 
@@ -109,90 +113,9 @@ pub struct GliderSpec {
     pub color: [f32; 3],
     /// Canopy trim RGB.
     pub accent: [f32; 3],
-    /// Speed/accel/weight/handling/traction bonus (0..=2).
+    /// Speed/accel/weight/handling/traction bonus (`0..=2`).
     pub stats: [u8; 5],
 }
-
-/// All 8 original drivers (2 Light, 4 Medium, 2 Heavy).
-pub const DRIVERS: [DriverSpec; 8] = [
-    DriverSpec {
-        id: 0,
-        name: "Pip",
-        weight_class: WeightClass::Light,
-        helmet: [0.22, 0.88, 0.96],
-        suit: [0.16, 0.56, 0.78],
-        stats: [2, 5, 1, 5, 4],
-    },
-    DriverSpec {
-        id: 1,
-        name: "Zara",
-        weight_class: WeightClass::Light,
-        helmet: [0.98, 0.44, 0.46],
-        suit: [0.88, 0.68, 0.16],
-        stats: [2, 4, 2, 4, 5],
-    },
-    DriverSpec {
-        id: 2,
-        name: "Kai",
-        weight_class: WeightClass::Medium,
-        helmet: [0.94, 0.22, 0.22],
-        suit: [0.20, 0.34, 0.78],
-        stats: [3, 3, 3, 3, 3],
-    },
-    DriverSpec {
-        id: 3,
-        name: "Nova",
-        weight_class: WeightClass::Medium,
-        helmet: [0.24, 0.52, 0.96],
-        suit: [0.82, 0.86, 0.94],
-        stats: [4, 3, 3, 3, 2],
-    },
-    DriverSpec {
-        id: 4,
-        name: "Sora",
-        weight_class: WeightClass::Medium,
-        helmet: [0.18, 0.80, 0.40],
-        suit: [0.96, 0.84, 0.20],
-        stats: [3, 4, 2, 4, 3],
-    },
-    DriverSpec {
-        id: 5,
-        name: "Riku",
-        weight_class: WeightClass::Medium,
-        helmet: [0.74, 0.32, 0.92],
-        suit: [0.22, 0.82, 0.72],
-        stats: [3, 3, 3, 4, 3],
-    },
-    DriverSpec {
-        id: 6,
-        name: "Titan",
-        weight_class: WeightClass::Heavy,
-        helmet: [0.96, 0.52, 0.14],
-        suit: [0.24, 0.24, 0.28],
-        stats: [5, 2, 5, 2, 2],
-    },
-    DriverSpec {
-        id: 7,
-        name: "Atlas",
-        weight_class: WeightClass::Heavy,
-        helmet: [0.86, 0.88, 0.92],
-        suit: [0.86, 0.62, 0.14],
-        stats: [5, 1, 5, 2, 3],
-    },
-];
-
-/// Reserved driver id for a player's custom 3D Yuu avatar.
-pub const YUU_DRIVER_ID: u8 = 8;
-
-/// Balanced middleweight stats for custom Yuu avatar drivers.
-pub const YUU_DRIVER: DriverSpec = DriverSpec {
-    id: YUU_DRIVER_ID,
-    name: "My Yuu",
-    weight_class: WeightClass::Medium,
-    helmet: [0.22, 0.48, 0.84],
-    suit: [0.22, 0.48, 0.84],
-    stats: [3, 4, 3, 4, 3],
-};
 
 /// All 4 chassis bodies.
 pub const CHASSIS: [ChassisSpec; 4] = [
@@ -244,9 +167,9 @@ pub const GLIDERS: [GliderSpec; 3] = [
 ];
 
 /// Selected driver + vehicle parts for one racer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct KartBuild {
-    /// Index into [`DRIVERS`].
+    /// Index into [`DRIVERS`] (`0..15`) or [`YUU_DRIVER_ID`] (`15`).
     pub driver_id: u8,
     /// Index into [`CHASSIS`].
     pub chassis_id: u8,
@@ -254,12 +177,6 @@ pub struct KartBuild {
     pub tire_id: u8,
     /// Index into [`GLIDERS`].
     pub glider_id: u8,
-}
-
-impl Default for KartBuild {
-    fn default() -> Self {
-        Self { driver_id: 2, chassis_id: 0, tire_id: 0, glider_id: 0 }
-    }
 }
 
 impl KartBuild {
@@ -292,7 +209,7 @@ impl KartBuild {
         &GLIDERS[self.glider_id as usize % GLIDERS.len()]
     }
 
-    /// Compute normalized 0.0..=1.0 physics stats from driver + parts.
+    /// Compute normalized `0.0..=1.0` physics stats from driver + parts.
     pub fn stats(self) -> KartStats {
         let d = self.driver().stats;
         let c = self.chassis().stats;
@@ -313,8 +230,13 @@ impl KartBuild {
 
     /// Deterministic varied build for AI seat `ai_idx`.
     pub fn for_ai(ai_idx: usize) -> Self {
+        Self::for_ai_with_driver(((ai_idx + 1) % DRIVERS.len()) as u8, ai_idx)
+    }
+
+    /// Deterministic varied vehicle parts paired with an explicit Scraplanders `driver_id`.
+    pub fn for_ai_with_driver(driver_id: u8, ai_idx: usize) -> Self {
         Self {
-            driver_id: ((ai_idx + 3) % DRIVERS.len()) as u8,
+            driver_id: driver_id % (DRIVERS.len() as u8),
             chassis_id: (ai_idx % CHASSIS.len()) as u8,
             tire_id: ((ai_idx / 2) % TIRES.len()) as u8,
             glider_id: (ai_idx % GLIDERS.len()) as u8,
@@ -345,27 +267,27 @@ impl Default for KartStats {
 }
 
 impl KartStats {
-    /// Top speed multiplier (0.93 .. 1.07).
+    /// Top speed multiplier (`0.93..1.07`).
     pub fn top_speed_mult(self) -> f32 {
         0.93 + 0.14 * self.speed
     }
 
-    /// Acceleration multiplier (0.88 .. 1.18).
+    /// Acceleration multiplier (`0.88..1.18`).
     pub fn accel_mult(self) -> f32 {
         0.88 + 0.30 * self.accel
     }
 
-    /// Steering turn-rate multiplier (0.90 .. 1.14).
+    /// Steering turn-rate multiplier (`0.90..1.14`).
     pub fn handling_mult(self) -> f32 {
         0.90 + 0.24 * self.handling
     }
 
-    /// Extra off-road speed retention (0.0 .. +0.16).
+    /// Extra off-road speed retention (`0.0..+0.16`).
     pub fn offroad_bonus(self) -> f32 {
         0.16 * self.traction
     }
 
-    /// Collision push mass (0.75 .. 1.35).
+    /// Collision push mass (`0.75..1.35`).
     pub fn bump_mass(self) -> f32 {
         0.75 + 0.60 * self.weight
     }

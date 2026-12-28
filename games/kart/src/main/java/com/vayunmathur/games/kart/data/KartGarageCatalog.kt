@@ -11,12 +11,16 @@ enum class WeightClass {
     HEAVY,
 }
 
-/** One clean-room original driver (8 total across Light/Medium/Heavy). */
+/** One selectable driver (15 Scraplanders characters + My Yuu = 16 total in the 4x4 grid). */
 data class KartDriver(
     val id: Int,
     val name: String,
+    val species: String,
+    val monogram: String,
+    val bio: String,
     val weightClass: WeightClass,
     val accentArgb: Long,
+    val secondaryArgb: Long,
     val speed: Int,
     val accel: Int,
     val weight: Int,
@@ -35,26 +39,9 @@ data class KartPart(
     val traction: Int,
 )
 
-/** Reserved driver id for a player's custom 3D Yuu avatar from Games Hub. */
-const val YUU_DRIVER_ID = 8
-
-/** Balanced middleweight stats for custom 3D Yuu avatar drivers (matches Rust `build_parts::YUU_DRIVER`). */
-val YUU_DRIVER =
-    KartDriver(
-        id = YUU_DRIVER_ID,
-        name = "My Yuu",
-        weightClass = WeightClass.MEDIUM,
-        accentArgb = 0xFF387AD6L,
-        speed = 3,
-        accel = 4,
-        weight = 3,
-        handling = 4,
-        traction = 3,
-    )
-
 /** Selected driver + chassis + tires + glider persisted in `KartDataStore`. */
 data class KartBuild(
-    val driverId: Int = 2,
+    val driverId: Int = 0,
     val chassisId: Int = 0,
     val tireId: Int = 0,
     val gliderId: Int = 0,
@@ -93,99 +80,6 @@ data class KartBuildStats(
     val handling: Float,
     val traction: Float,
 )
-
-/** All 8 original drivers matching Rust `build_parts::DRIVERS` 1:1. */
-val DRIVERS: List<KartDriver> =
-    listOf(
-        KartDriver(
-            0,
-            "Pip",
-            WeightClass.LIGHT,
-            0xFF26C6DAL,
-            speed = 2,
-            accel = 5,
-            weight = 1,
-            handling = 5,
-            traction = 4,
-        ),
-        KartDriver(
-            1,
-            "Zara",
-            WeightClass.LIGHT,
-            0xFFFF7043L,
-            speed = 2,
-            accel = 4,
-            weight = 2,
-            handling = 4,
-            traction = 5,
-        ),
-        KartDriver(
-            2,
-            "Kai",
-            WeightClass.MEDIUM,
-            0xFFE53935L,
-            speed = 3,
-            accel = 3,
-            weight = 3,
-            handling = 3,
-            traction = 3,
-        ),
-        KartDriver(
-            3,
-            "Nova",
-            WeightClass.MEDIUM,
-            0xFF2979FFL,
-            speed = 4,
-            accel = 3,
-            weight = 3,
-            handling = 3,
-            traction = 2,
-        ),
-        KartDriver(
-            4,
-            "Sora",
-            WeightClass.MEDIUM,
-            0xFF43A047L,
-            speed = 3,
-            accel = 4,
-            weight = 2,
-            handling = 4,
-            traction = 3,
-        ),
-        KartDriver(
-            5,
-            "Riku",
-            WeightClass.MEDIUM,
-            0xFFAB47BCL,
-            speed = 3,
-            accel = 3,
-            weight = 3,
-            handling = 4,
-            traction = 3,
-        ),
-        KartDriver(
-            6,
-            "Titan",
-            WeightClass.HEAVY,
-            0xFFFB8C00L,
-            speed = 5,
-            accel = 2,
-            weight = 5,
-            handling = 2,
-            traction = 2,
-        ),
-        KartDriver(
-            7,
-            "Atlas",
-            WeightClass.HEAVY,
-            0xFF90A4AEL,
-            speed = 5,
-            accel = 1,
-            weight = 5,
-            handling = 2,
-            traction = 3,
-        ),
-    )
 
 /** All 4 chassis bodies matching Rust `build_parts::CHASSIS` 1:1. */
 val CHASSIS: List<KartPart> =

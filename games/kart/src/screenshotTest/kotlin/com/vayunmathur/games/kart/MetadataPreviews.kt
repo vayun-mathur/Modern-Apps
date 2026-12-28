@@ -6,6 +6,7 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.games.kart.data.CUPS
 import com.vayunmathur.games.kart.data.CupRecord
 import com.vayunmathur.games.kart.data.CupTrophy
+import com.vayunmathur.games.kart.data.KartBuild
 import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.data.KartProgress
 import com.vayunmathur.games.kart.data.SpeedClass
@@ -86,6 +87,7 @@ class MetadataPreviews {
                         racesWon = 18,
                         selectedTrack = 3,
                         speedClass = SpeedClass.CC_200,
+                        build = KartBuild(driverId = 13),
                     ),
                 selectedTrack = CUPS[3].tracks[3],
                 speedClass = SpeedClass.CC_200,

@@ -1,10 +1,12 @@
-//! Procedural 3D kart mesh builder reflecting all 8 drivers, 4 chassis bodies,
-//! 4 tire sets, 3 deployed gliders, 3-tier drift sparks (Blue/Orange/Purple),
-//! balloons, orbiting triple shells, trailed shields, and Ghost/Missile/Star effects.
+//! Procedural 3D kart mesh builder reflecting all 16 drivers (15 Scraplanders
+//! species + My Yuu), 4 chassis bodies, 4 tire sets, 3 deployed gliders, 3-tier
+//! drift sparks (Blue/Orange/Purple), balloons, orbiting triple shells, trailed
+//! shields, and Ghost/Missile/Star effects.
 
 use crate::build_parts::{ChassisKind, GliderKind, KartBuild, TireKind};
 use crate::items::HeldItem;
 use crate::mesh::{box_at, darken, quad, KartVertex, AI_DARKEN, KART_COLORS};
+use crate::mesh_scrap_drivers::build_scrap_driver_mesh;
 use crate::mesh_yuu_driver::{build_yuu_driver_mesh, YuuDriverTraits};
 
 /// Placement, build, and live animation state for one kart.
@@ -187,18 +189,14 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         }
     }
 
-    // Driver cockpit figure: custom sculpted 3D Yuu avatar or standard helmeted driver.
+    // Driver cockpit figure: custom sculpted 3D Yuu avatar or procedural Scraplanders species mesh.
     if let Some(yuu_traits) =
         spec.yuu
             .or_else(|| if spec.build.is_yuu() { Some(YuuDriverTraits::default()) } else { None })
     {
         build_yuu_driver_mesh(out, &put, &yuu_traits, spec.is_ghost, spec.steer);
     } else {
-        let suit = if spec.is_ghost { [0.50, 0.80, 0.96] } else { driver.suit };
-        let helmet = if spec.is_ghost { [0.82, 0.96, 1.0] } else { driver.helmet };
-        emit_box(out, &put, [0.0, 0.80, -0.15], [0.76, 0.52, 0.68], suit);
-        emit_box(out, &put, [0.0, 1.30, -0.10], [0.58, 0.48, 0.58], helmet);
-        emit_box(out, &put, [0.0, 1.44, 0.18], [0.46, 0.18, 0.10], [0.10, 0.16, 0.28]);
+        build_scrap_driver_mesh(out, &put, driver, spec.is_ghost, spec.steer);
     }
 
     // Tire geometry by TireKind (and glowing blue mag-wheels inside Mag-Track zones!).

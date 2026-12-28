@@ -1,11 +1,31 @@
 //! Seat spawning, arena AI target selection, moving-hazard checks, and ranking for [`Race`].
 
-use crate::build_parts::{GameMode, ItemRule, KartBuild, RaceConfig};
+use crate::build_parts::{GameMode, ItemRule, KartBuild, RaceConfig, DRIVERS};
 use crate::items::{AiDriver, HeldItem, ItemBox, ItemSlot};
 use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::physics::{DriveInput, KartBody};
 use crate::race::{Race, Seat, RACE_LAPS};
 use crate::track::Track;
+
+/// Iconic Scraplanders roster order used when filling AI grid slots.
+const ICONIC_ROSTER_ORDER: [u8; DRIVERS.len()] = [0, 5, 4, 3, 1, 2, 13, 7, 6, 8, 11, 9, 10, 12, 14];
+
+/// Select `count` distinct Scraplanders driver ids (`0..15`), excluding every id in `excluded`.
+pub(crate) fn pick_ai_driver_ids(excluded: &[u8], count: usize, seed: usize) -> Vec<u8> {
+    let mut picked = Vec::with_capacity(count);
+    let len = ICONIC_ROSTER_ORDER.len();
+    let offset = seed % len;
+    for step in 0..len {
+        if picked.len() >= count {
+            break;
+        }
+        let id = ICONIC_ROSTER_ORDER[(offset + step) % len];
+        if !excluded.contains(&id) && !picked.contains(&id) {
+            picked.push(id);
+        }
+    }
+    picked
+}
 
 impl Race {
     pub(crate) fn spawn_item_boxes(track: &Track, config: RaceConfig) -> Vec<ItemBox> {

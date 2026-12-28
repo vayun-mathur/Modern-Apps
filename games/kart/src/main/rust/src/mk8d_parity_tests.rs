@@ -328,8 +328,8 @@ fn time_trials_ghost_and_battle_modes_and_kart_builder_work() {
     assert_eq!(cr.battle_time_left, 0.0);
     let _ = BATTLE_DURATION_SECS;
 
-    // Kart Builder: all 8 drivers, 4 chassis, 4 tires, 3 gliders build valid 3D meshes!
-    assert_eq!(DRIVERS.len(), 8);
+    // Kart Builder: all 15 Scraplanders drivers + My Yuu, 4 chassis, 4 tires, 3 gliders build valid 3D meshes!
+    assert_eq!(DRIVERS.len(), 15);
     assert_eq!(CHASSIS.len(), 4);
     assert_eq!(TIRES.len(), 4);
     assert_eq!(GLIDERS.len(), 3);
@@ -341,7 +341,7 @@ fn time_trials_ghost_and_battle_modes_and_kart_builder_work() {
                     &mut verts,
                     KartMeshSpec {
                         build: KartBuild {
-                            driver_id: (c + t) % 8,
+                            driver_id: ((c as usize * 4 + t as usize + g as usize) % 16) as u8,
                             chassis_id: c,
                             tire_id: t,
                             glider_id: g,
@@ -355,6 +355,87 @@ fn time_trials_ghost_and_battle_modes_and_kart_builder_work() {
                 );
                 assert!(verts.len() > 200 && verts.len() % 3 == 0);
             }
+        }
+    }
+}
+
+#[test]
+fn scraplanders_roster_has_16_total_unique_drivers_valid_stats_and_distinct_3d_species_meshes() {
+    use crate::build_parts::{YUU_DRIVER, YUU_DRIVER_ID};
+    use crate::mesh_scrap_drivers::build_scrap_driver_mesh;
+    use std::collections::HashSet;
+
+    assert_eq!(DRIVERS.len(), 15);
+    assert_eq!(YUU_DRIVER_ID, 15);
+    assert_eq!(YUU_DRIVER.id, 15);
+    assert_eq!(YUU_DRIVER.name, "My Yuu");
+
+    let expected_names = [
+        "Kado", "Mida", "Korva", "Pando", "Vadi", "Madrin", "Rudo", "Tavi", "Gorda", "Tiku",
+        "Odan", "Zavi", "Niru", "Dagan", "Zadro",
+    ];
+    let mut names = HashSet::new();
+    let mut species = HashSet::new();
+    let mut meshes: Vec<Vec<crate::mesh::KartVertex>> = Vec::with_capacity(DRIVERS.len());
+    let id_put = |x: f32, y: f32, z: f32| [x, y, z];
+
+    for (idx, d) in DRIVERS.iter().enumerate() {
+        assert_eq!(d.id as usize, idx);
+        assert_eq!(d.name, expected_names[idx]);
+        assert!(names.insert(d.name), "duplicate driver name: {}", d.name);
+        assert!(species.insert(d.species as u8), "duplicate species for {}", d.name);
+        assert!(d.stats.iter().all(|&s| (1..=5).contains(&s)), "invalid stats for {}", d.name);
+
+        let mut v = Vec::new();
+        build_scrap_driver_mesh(&mut v, &id_put, d, false, 0.2);
+        assert!(!v.is_empty(), "{} mesh must be non-empty", d.name);
+        assert_eq!(v.len() % 3, 0, "{} mesh must be triangle-aligned", d.name);
+        assert!(v.len() < 1200, "{} mesh fits vertex budget: {}", d.name, v.len());
+        assert!(v.iter().all(|vx| vx.pos.iter().all(|p| p.is_finite())));
+        meshes.push(v);
+    }
+    assert!(names.insert(YUU_DRIVER.name));
+    assert_eq!(names.len(), 16);
+
+    // Every pair of Scraplanders species must produce a distinct 3D mesh.
+    for i in 0..meshes.len() {
+        for j in (i + 1)..meshes.len() {
+            let same = meshes[i].len() == meshes[j].len()
+                && meshes[i]
+                    .iter()
+                    .zip(&meshes[j])
+                    .all(|(a, b)| a.pos == b.pos && a.color == b.color);
+            assert!(
+                !same,
+                "species {} and {} must have distinct 3D meshes",
+                DRIVERS[i].name, DRIVERS[j].name
+            );
+        }
+    }
+
+    // 8-racer AI roster picks 7 distinct Scraplanders rivals and excludes the player's driver.
+    for player_id in 0..=YUU_DRIVER_ID {
+        let race = Race::new_with_config(
+            &["p1".to_string()],
+            RaceConfig {
+                track_id: player_id as usize % 16,
+                player_build: KartBuild { driver_id: player_id, ..Default::default() },
+                ..Default::default()
+            },
+            GhostTrack::default(),
+        );
+        assert_eq!(race.seat_count(), MAX_SEATS);
+        let ai_ids: Vec<u8> =
+            race.seats.iter().filter(|s| s.ai.is_some()).map(|s| s.build.driver_id).collect();
+        assert_eq!(ai_ids.len(), 7);
+        let unique: HashSet<u8> = ai_ids.iter().copied().collect();
+        assert_eq!(unique.len(), 7, "all 7 AI rivals must be distinct");
+        assert!(ai_ids.iter().all(|&id| id < YUU_DRIVER_ID), "AI rivals use Scraplanders roster");
+        if player_id < YUU_DRIVER_ID {
+            assert!(
+                !unique.contains(&player_id),
+                "AI roster must exclude player driver {player_id}"
+            );
         }
     }
 }

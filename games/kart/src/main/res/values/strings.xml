@@ -294,6 +294,23 @@
     <string name="builder_my_yuu">My Yuu</string>
     <!-- KartBuilderPanel custom Yuu avatar driver pill label with the active Yuu name. {name} = Yuu avatar name -->
     <string name="builder_my_yuu_named">My Yuu · <xliff:g id="name" example="Alex">%1$s</xliff:g></string>
+    <!-- KartDriverGrid selected driver header line: {name} = driver name, {species} = character species -->
+    <string name="builder_driver_meta"><xliff:g id="name" example="Kado">%1$s</xliff:g> · <xliff:g id="species" example="Raccoon">%2$s</xliff:g></string>
+    <!-- KartDriverGrid weight class label for lightweight drivers (high acceleration & handling). Adjective. -->
+    <string name="weight_light">Light</string>
+    <!-- KartDriverGrid weight class label for middleweight drivers (balanced stats). Adjective. -->
+    <string name="weight_medium">Medium</string>
+    <!-- KartDriverGrid weight class label for heavyweight drivers (high top speed & mass). Adjective. -->
+    <string name="weight_heavy">Heavy</string>
+    <!-- KartDriverGrid compact 1-letter weight badge for Light drivers inside the 4x4 grid. -->
+    <string name="weight_badge_light" translatable="false">L</string>
+    <!-- KartDriverGrid compact 1-letter weight badge for Medium drivers inside the 4x4 grid. -->
+    <string name="weight_badge_medium" translatable="false">M</string>
+    <!-- KartDriverGrid compact 1-letter weight badge for Heavy drivers inside the 4x4 grid. -->
+    <string name="weight_badge_heavy" translatable="false">H</string>
+    <!-- KartDriverGrid TalkBack description for one driver tile: {name} = driver name, {species} = species, {weight} = weight class -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="builder_driver_tile_desc"><xliff:g id="name" example="Kado">%1$s</xliff:g>, <xliff:g id="species" example="Raccoon">%2$s</xliff:g>, <xliff:g id="weight" example="Medium">%3$s</xliff:g></string>
     <!-- KartTvLobbySlots and KartSplitScreenOverlay player slot badge: P1..P4. Universal slot code. -->
     <string name="tv_slot_label" translatable="false">P<xliff:g id="slot" example="1">%1$d</xliff:g></string>
     <!-- KartTvLobbySlots status badge for a phone connected via Games Hub. {name} = player name -->

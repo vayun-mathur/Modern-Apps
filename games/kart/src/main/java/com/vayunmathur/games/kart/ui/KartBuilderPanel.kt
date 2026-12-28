@@ -13,9 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,12 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.data.CHASSIS
-import com.vayunmathur.games.kart.data.DRIVERS
 import com.vayunmathur.games.kart.data.GLIDERS
 import com.vayunmathur.games.kart.data.KartBuild
 import com.vayunmathur.games.kart.data.KartBuildStats
 import com.vayunmathur.games.kart.data.TIRES
-import com.vayunmathur.games.kart.data.YUU_DRIVER_ID
 import com.vayunmathur.games.kart.platform.KartGameActions
 import com.vayunmathur.library.ui.LinearProgressIndicator
 import com.vayunmathur.library.ui.MaterialTheme
@@ -41,8 +44,9 @@ private val BUILDER_PILL_HEIGHT = 24.dp
 private val STAT_LABEL_WIDTH = 56.dp
 
 /**
- * Driver & Vehicle Builder panel: 8 original drivers, 4 chassis bodies, 4 tire sets,
- * 3 gliders, and 5 live physics stat bars (Speed, Acceleration, Weight, Handling, Traction).
+ * Driver & Vehicle Builder panel: 4x4 grid of 16 drivers (15 original Scraplanders characters
+ * + My Yuu), 4 chassis bodies, 4 tire sets, 3 gliders, and 5 live physics stat bars
+ * (Speed, Acceleration, Weight, Handling, Traction).
  */
 @Composable
 fun KartBuilderPanel(
@@ -52,12 +56,6 @@ fun KartBuilderPanel(
     activeYuuName: String? = null,
 ) {
     val stats = build.stats()
-    val yuuLabel =
-        if (!activeYuuName.isNullOrBlank()) {
-            stringResource(R.string.builder_my_yuu_named, activeYuuName)
-        } else {
-            stringResource(R.string.builder_my_yuu)
-        }
     Column(
         modifier =
             modifier
@@ -75,18 +73,10 @@ fun KartBuilderPanel(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        BuilderPartGrid(
-            label = stringResource(R.string.builder_driver),
-            items = DRIVERS.map { it.id to it.name },
-            selectedId = build.driver.id,
-            columns = 4,
-            onSelect = actions::selectDriver,
-        )
-        BuilderPill(
-            label = yuuLabel,
-            isSelected = build.isYuu,
-            onClick = { actions.selectDriver(YUU_DRIVER_ID) },
-            modifier = Modifier.fillMaxWidth(),
+        KartDriverGrid(
+            selectedDriverId = build.driver.id,
+            onSelectDriver = actions::selectDriver,
+            activeYuuName = activeYuuName,
         )
         BuilderPartRow(
             label = stringResource(R.string.builder_chassis),
@@ -107,35 +97,6 @@ fun KartBuilderPanel(
             onSelect = actions::selectGlider,
         )
         StatBarsBlock(stats = stats)
-    }
-}
-
-@Composable
-private fun BuilderPartGrid(
-    label: String,
-    items: List<Pair<Int, String>>,
-    selectedId: Int,
-    columns: Int,
-    onSelect: (Int) -> Unit,
-) {
-    Text(
-        label,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-    items.chunked(columns).forEach { row ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-            row.forEach { (id, name) ->
-                BuilderPill(
-                    label = name,
-                    isSelected = id == selectedId,
-                    onClick = { onSelect(id) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
     }
 }
 
@@ -208,6 +169,7 @@ private fun BuilderPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var isFocused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Spacing.xs)
     val bg =
         if (isSelected) {
@@ -222,14 +184,20 @@ private fun BuilderPill(
             MaterialTheme.colorScheme.onSurfaceVariant
         }
     val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        when {
+            isFocused -> MaterialTheme.colorScheme.onSurface
+            isSelected -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.outlineVariant
+        }
+    val borderWidth = if (isFocused) 2.dp else 1.dp
     Box(
         modifier =
             modifier
                 .heightIn(min = BUILDER_PILL_HEIGHT)
                 .clip(shape)
                 .background(bg, shape)
-                .border(1.dp, borderColor, shape)
+                .border(borderWidth, borderColor, shape)
+                .onFocusChanged { isFocused = it.isFocused }
                 .semantics { selected = isSelected }
                 .clickable(role = Role.Tab, onClick = onClick)
                 .padding(horizontal = 4.dp, vertical = 2.dp),

@@ -69,6 +69,23 @@ class KartStoresTest {
             store.saveSpeedClass(SpeedClass.CC_50)
             assertEquals(SpeedClass.CC_50, store.speedClass.first())
             store.saveSpeedClass(SpeedClass.CC_100)
+
+            // 16-driver roster round-trips (including slot 8 Gorda, slot 14 Zadro, and slot 15 My Yuu).
+            store.saveBuild(KartBuild(driverId = 8, chassisId = 1, tireId = 2, gliderId = 1))
+            val gordaBuild = store.progress.first().build
+            assertEquals(8, gordaBuild.driverId)
+            assertEquals("Gorda", gordaBuild.driver.name)
+            store.saveBuild(KartBuild(driverId = 14, chassisId = 2, tireId = 1, gliderId = 2))
+            val zadroBuild = store.progress.first().build
+            assertEquals(14, zadroBuild.driverId)
+            assertEquals("Zadro", zadroBuild.driver.name)
+            store.saveBuild(KartBuild(driverId = YUU_DRIVER_ID, chassisId = 0, tireId = 0, gliderId = 0))
+            val yuuBuild = store.progress.first().build
+            assertEquals(YUU_DRIVER_ID, yuuBuild.driverId)
+            assertTrue(yuuBuild.isYuu)
+            store.saveBuild(KartBuild(driverId = 0))
+            val kadoBuild = store.progress.first().build
+            assertEquals("Kado", kadoBuild.driver.name)
         }
 
     @Test
@@ -122,7 +139,9 @@ class KartStoresTest {
         assertEquals(KartItem.BLUE_SHELL, KartItem.fromWire("blue_shell"))
         assertEquals(KartItem.STAR, KartItem.fromWire("star"))
         assertEquals(KartItem.NONE, KartItem.fromWire("unknown"))
-        assertEquals(8, DRIVERS.size)
+        assertEquals(15, DRIVERS.size)
+        assertEquals(16, ALL_DRIVERS.size)
+        assertEquals(15, YUU_DRIVER_ID)
         assertEquals(4, CHASSIS.size)
         assertEquals(4, TIRES.size)
         assertEquals(3, GLIDERS.size)

@@ -3,6 +3,7 @@
 //! 18 items, Time Trials ghost, Vulkan + GLES renderers.
 
 pub mod build_parts;
+mod driver_roster;
 pub mod engine;
 mod engine_io;
 pub mod ghost;
@@ -14,6 +15,8 @@ pub mod mesh;
 pub mod mesh_items;
 pub mod mesh_kart;
 pub mod mesh_props;
+pub mod mesh_scrap_drivers;
+mod mesh_scrap_drivers_b;
 pub mod mesh_track_features;
 pub mod mesh_yuu_driver;
 pub mod physics;
