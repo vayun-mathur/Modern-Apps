@@ -1,14 +1,12 @@
 package com.vayunmathur.calendar.util
-import com.vayunmathur.calendar.platform.CalendarViewModel
-
 import android.app.Application
 import android.content.ContentValues
 import android.net.Uri
 import android.os.Looper
 import android.provider.CalendarContract
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.calendar.CalendarTestData as D
 import com.vayunmathur.calendar.data.Event
+import com.vayunmathur.calendar.platform.CalendarViewModel
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
@@ -20,12 +18,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
+import com.vayunmathur.calendar.CalendarTestData as D
 
 @RunWith(RobolectricTestRunner::class)
 class CalendarViewModelTest {
-
-    private fun vm(): CalendarViewModel =
-        CalendarViewModel(ApplicationProvider.getApplicationContext<Application>())
+    private fun vm(): CalendarViewModel = CalendarViewModel(ApplicationProvider.getApplicationContext<Application>())
 
     private fun idle() {
         shadowOf(Looper.getMainLooper()).idle()
@@ -58,6 +55,8 @@ class CalendarViewModelTest {
         val viewModel = vm()
         viewModel.setLayout(CalendarViewModel.CalendarLayout.Month)
         assertEquals(CalendarViewModel.CalendarLayout.Month, viewModel.currentLayout.value)
+        viewModel.setLayout(CalendarViewModel.CalendarLayout.Year)
+        assertEquals(CalendarViewModel.CalendarLayout.Year, viewModel.currentLayout.value)
         viewModel.setLayout(CalendarViewModel.CalendarLayout.Agenda)
         assertEquals(CalendarViewModel.CalendarLayout.Agenda, viewModel.currentLayout.value)
         viewModel.setThemeMode(CalendarViewModel.ThemeMode.Dark)
@@ -104,26 +103,36 @@ class CalendarViewModelTest {
     }
 
     @Test
-    fun `visibleInstances filters to loaded events and returns empty without provider`() = runBlocking {
-        val viewModel = vm()
-        idle()
-        val result = viewModel.visibleInstances(
-            Instant.fromEpochMilliseconds(D.at(D.TODAY, 0)),
-            Instant.fromEpochMilliseconds(D.at(D.TODAY.plus(kotlinx.datetime.DatePeriod(days = 7)), 0)),
-        )
-        assertEquals(emptyList(), result)
-    }
+    fun `visibleInstances filters to loaded events and returns empty without provider`() =
+        runBlocking {
+            val viewModel = vm()
+            idle()
+            val result =
+                viewModel.visibleInstances(
+                    Instant.fromEpochMilliseconds(D.at(D.TODAY, 0)),
+                    Instant.fromEpochMilliseconds(D.at(D.TODAY.plus(kotlinx.datetime.DatePeriod(days = 7)), 0)),
+                )
+            assertEquals(emptyList(), result)
+        }
 
     @Test
     fun `upsert delete and calendar mutations against missing provider do not crash`() {
         val viewModel = vm()
         idle()
-        viewModel.upsertEvent(null, ContentValues().apply {
-            put(CalendarContract.Events.TITLE, "Nope")
-        }, reminders = listOf(10))
-        viewModel.upsertEvent(123, ContentValues().apply {
-            put(CalendarContract.Events.TITLE, "Nope2")
-        }, reminders = emptyList())
+        viewModel.upsertEvent(
+            null,
+            ContentValues().apply {
+                put(CalendarContract.Events.TITLE, "Nope")
+            },
+            reminders = listOf(10),
+        )
+        viewModel.upsertEvent(
+            123,
+            ContentValues().apply {
+                put(CalendarContract.Events.TITLE, "Nope2")
+            },
+            reminders = emptyList(),
+        )
         viewModel.upsertEvent(124, ContentValues(), reminders = null)
         viewModel.deleteEventSeries(123)
         // deleteEventInstance with no loaded event is a no-op (early return).
@@ -145,10 +154,15 @@ class CalendarViewModelTest {
         var completed: Long? = null
         var called = false
         viewModel.createLocalCalendar(
-            accountName = "Offline Calendar", displayName = "NewCal",
-            colorInt = 0xFF2196F3.toInt(), visible = true,
+            accountName = "Offline Calendar",
+            displayName = "NewCal",
+            colorInt = 0xFF2196F3.toInt(),
+            visible = true,
             accessLevel = CalendarContract.Calendars.CAL_ACCESS_EDITOR,
-            onComplete = { called = true; completed = it },
+            onComplete = {
+                called = true
+                completed = it
+            },
         )
         viewModel.exportIcs(Uri.parse("content://nonexistent.calendar/out.ics"))
         viewModel.exportIcs(Uri.parse("content://nonexistent.calendar/out.ics"), calendarId = 1)
@@ -158,14 +172,20 @@ class CalendarViewModelTest {
 
     @Test
     fun `enum entries carry distinct resource ids`() {
-        assertEquals(10, CalendarViewModel.CalendarLayout.entries.size)
+        assertEquals(11, CalendarViewModel.CalendarLayout.entries.size)
         assertEquals(
-            CalendarViewModel.CalendarLayout.entries.map { it.shortNameRes }.distinct().size,
+            CalendarViewModel.CalendarLayout.entries
+                .map { it.shortNameRes }
+                .distinct()
+                .size,
             CalendarViewModel.CalendarLayout.entries.size,
         )
         assertEquals(3, CalendarViewModel.ThemeMode.entries.size)
         assertEquals(
-            CalendarViewModel.ThemeMode.entries.map { it.prettyNameRes }.distinct().size,
+            CalendarViewModel.ThemeMode.entries
+                .map { it.prettyNameRes }
+                .distinct()
+                .size,
             CalendarViewModel.ThemeMode.entries.size,
         )
     }

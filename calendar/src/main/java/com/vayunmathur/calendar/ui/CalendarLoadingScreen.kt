@@ -60,9 +60,14 @@ fun CalendarLoadingScreen(
         isRefreshing = true,
         refreshEnabled = false,
         title = {
-            val mon = localizedMonthNames(DateNameStyle.SHORT)[dateViewing.month.number - 1]
-            val monthYear = stringResource(R.string.month_year_format, mon, dateViewing.year)
-            val goToDateDesc = stringResource(R.string.a11y_go_to_date_format, monthYear)
+            val headerTitle =
+                if (layout == CalendarViewModel.CalendarLayout.Year) {
+                    dateViewing.year.toString()
+                } else {
+                    val mon = localizedMonthNames(DateNameStyle.SHORT)[dateViewing.month.number - 1]
+                    stringResource(R.string.month_year_format, mon, dateViewing.year)
+                }
+            val goToDateDesc = stringResource(R.string.a11y_go_to_date_format, headerTitle)
             Row(
                 Modifier
                     .heightIn(min = 48.dp)
@@ -71,7 +76,7 @@ fun CalendarLoadingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    monthYear,
+                    headerTitle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -81,10 +86,11 @@ fun CalendarLoadingScreen(
         },
         actions = {
             var showLayoutMenu by remember { mutableStateOf(false) }
-            val layoutDesc = stringResource(
-                R.string.a11y_calendar_view_format,
-                stringResource(layout.prettyNameRes),
-            )
+            val layoutDesc =
+                stringResource(
+                    R.string.a11y_calendar_view_format,
+                    stringResource(layout.prettyNameRes),
+                )
             Box {
                 TextButton(
                     onClick = { showLayoutMenu = true },

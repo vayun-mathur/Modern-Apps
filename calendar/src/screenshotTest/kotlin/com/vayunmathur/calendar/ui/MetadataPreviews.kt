@@ -37,36 +37,41 @@ private val ZONE = TimeZone.currentSystemDefault()
  * the *rendered* time ("9:00 AM") is the same everywhere even though the millis are not —
  * the screens convert back through the same zone.
  */
-private fun at(date: LocalDate, hour: Int): Long =
-    LocalDateTime(date, LocalTime(hour, 0)).toInstant(ZONE).toEpochMilliseconds()
+private fun at(
+    date: LocalDate,
+    hour: Int,
+): Long = LocalDateTime(date, LocalTime(hour, 0)).toInstant(ZONE).toEpochMilliseconds()
 
-private val PERSONAL = Calendar(
-    id = 1,
-    accountName = "Personal",
-    displayName = "Personal",
-    color = 0xFF4285F4.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
-    visible = true,
-)
+private val PERSONAL =
+    Calendar(
+        id = 1,
+        accountName = "Personal",
+        displayName = "Personal",
+        color = 0xFF4285F4.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
+        visible = true,
+    )
 
-private val WORK = Calendar(
-    id = 2,
-    accountName = "Personal",
-    displayName = "Work",
-    color = 0xFFEA4335.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
-    visible = true,
-)
+private val WORK =
+    Calendar(
+        id = 2,
+        accountName = "Personal",
+        displayName = "Work",
+        color = 0xFFEA4335.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
+        visible = true,
+    )
 
 /** A subscribed calendar: read-only, so settings offers no rename/recolour for it. */
-private val HOLIDAYS = Calendar(
-    id = 3,
-    accountName = "Holidays",
-    displayName = "United States holidays",
-    color = 0xFF0B8043.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ,
-    visible = true,
-)
+private val HOLIDAYS =
+    Calendar(
+        id = 3,
+        accountName = "Holidays",
+        displayName = "United States holidays",
+        color = 0xFF0B8043.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ,
+        visible = true,
+    )
 
 private fun event(
     id: Long,
@@ -92,31 +97,44 @@ private fun event(
 )
 
 /** The single occurrence of a non-recurring [event]. */
-private fun instance(event: Event) = Instance(
-    id = 100 + event.id!!,
-    eventID = event.id!!,
-    begin = event.start,
-    end = event.end,
-    timezone = event.timezone,
-    allDay = false,
-    eventTitle = event.title,
-    color = 0,
-    rrule = null,
-)
+private fun instance(event: Event): Instance {
+    val eventId = requireNotNull(event.id)
+    return Instance(
+        id = 100 + eventId,
+        eventID = eventId,
+        begin = event.start,
+        end = event.end,
+        timezone = event.timezone,
+        allDay = event.allDay,
+        eventTitle = event.title,
+        color = 0,
+        rrule = null,
+        calendarID = event.calendarID,
+    )
+}
 
-private val TEAM_STANDUP = event(
-    1, WORK, "Team standup", TODAY, 9, 10,
-    location = "Meeting Room B",
-    description = "Sprint sync, then a demo of the new import flow.",
-)
-private val SAMPLE_EVENTS = listOf(
-    TEAM_STANDUP,
-    event(2, PERSONAL, "Lunch with Alex", TODAY, 12, 13, location = "Cafe Rio"),
-    event(3, PERSONAL, "Dentist appointment", LocalDate(2026, 3, 10), 15, 16, location = "Downtown Dental"),
-    event(4, PERSONAL, "Yoga class", LocalDate(2026, 3, 11), 18, 19, location = "Studio 5"),
-    event(5, WORK, "Project deadline", LocalDate(2026, 3, 12), 17, 18),
-    event(6, PERSONAL, "Weekend hike", LocalDate(2026, 3, 14), 8, 12, location = "Trailhead"),
-)
+private val TEAM_STANDUP =
+    event(
+        1,
+        WORK,
+        "Team standup",
+        TODAY,
+        9,
+        10,
+        location = "Meeting Room B",
+        description = "Sprint sync, then a demo of the new import flow.",
+    )
+private val SAMPLE_EVENTS =
+    listOf(
+        TEAM_STANDUP,
+        event(2, PERSONAL, "Lunch with Alex", TODAY, 12, 13, location = "Cafe Rio"),
+        event(3, PERSONAL, "Dentist appointment", LocalDate(2026, 3, 10), 15, 16, location = "Downtown Dental"),
+        event(4, PERSONAL, "Yoga class", LocalDate(2026, 3, 11), 18, 19, location = "Studio 5"),
+        event(5, WORK, "Project deadline", LocalDate(2026, 3, 12), 17, 18),
+        event(6, PERSONAL, "Weekend hike", LocalDate(2026, 3, 14), 8, 12, location = "Trailhead"),
+    )
+
+private val YEAR_EVENTS = buildYearPreviewEvents(SAMPLE_EVENTS, PERSONAL, WORK, HOLIDAYS)
 
 /**
  * Store listing images for `:calendar`, rendered from Compose previews instead of from an
@@ -155,22 +173,22 @@ private val SAMPLE_EVENTS = listOf(
  * ViewModel/back-stack-coupled with no stateless slice.
  */
 class MetadataPreviews {
-
     @PreviewTest
     @Preview(name = "1-calendar", device = PHONE, group = "phone", showSystemUi = true)
     @Composable
     fun Preview1Month() {
         DynamicTheme(darkTheme = true) {
             CalendarScreen(
-                state = CalendarUiState(
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    dateViewing = TODAY,
-                    today = TODAY,
-                    events = SAMPLE_EVENTS,
-                    calendars = mapOf(PERSONAL.id to PERSONAL, WORK.id to WORK),
-                    calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true),
-                    previewInstances = SAMPLE_EVENTS.map { instance(it) },
-                ),
+                state =
+                    CalendarUiState(
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        dateViewing = TODAY,
+                        today = TODAY,
+                        events = SAMPLE_EVENTS,
+                        calendars = mapOf(PERSONAL.id to PERSONAL, WORK.id to WORK),
+                        calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true),
+                        previewInstances = SAMPLE_EVENTS.map { instance(it) },
+                    ),
                 actions = CalendarActions.Noop,
             )
         }
@@ -182,11 +200,12 @@ class MetadataPreviews {
     fun Preview2Event() {
         DynamicTheme(darkTheme = true) {
             EventScreen(
-                state = EventUiState(
-                    event = TEAM_STANDUP,
-                    calendar = WORK,
-                    instance = instance(TEAM_STANDUP),
-                ),
+                state =
+                    EventUiState(
+                        event = TEAM_STANDUP,
+                        calendar = WORK,
+                        instance = instance(TEAM_STANDUP),
+                    ),
                 actions = EventActions.Noop,
             )
         }
@@ -198,12 +217,13 @@ class MetadataPreviews {
     fun Preview3Settings() {
         DynamicTheme(darkTheme = true) {
             SettingsScreen(
-                state = SettingsUiState(
-                    calendars = listOf(PERSONAL, WORK, HOLIDAYS),
-                    calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true, HOLIDAYS.id to false),
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    themeMode = CalendarViewModel.ThemeMode.Dark,
-                ),
+                state =
+                    SettingsUiState(
+                        calendars = listOf(PERSONAL, WORK, HOLIDAYS),
+                        calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true, HOLIDAYS.id to false),
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        themeMode = CalendarViewModel.ThemeMode.Dark,
+                    ),
                 actions = SettingsActions.Noop,
             )
         }
@@ -215,15 +235,16 @@ class MetadataPreviews {
     fun Preview5MonthExpanded() {
         DynamicTheme(darkTheme = true) {
             CalendarScreen(
-                state = CalendarUiState(
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    dateViewing = TODAY,
-                    today = TODAY,
-                    events = SAMPLE_EVENTS,
-                    calendars = mapOf(PERSONAL.id to PERSONAL, WORK.id to WORK),
-                    calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true),
-                    previewInstances = SAMPLE_EVENTS.map { instance(it) },
-                ),
+                state =
+                    CalendarUiState(
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        dateViewing = TODAY,
+                        today = TODAY,
+                        events = SAMPLE_EVENTS,
+                        calendars = mapOf(PERSONAL.id to PERSONAL, WORK.id to WORK),
+                        calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true),
+                        previewInstances = SAMPLE_EVENTS.map { instance(it) },
+                    ),
                 actions = CalendarActions.Noop,
             )
         }
@@ -236,11 +257,12 @@ class MetadataPreviews {
         // The detail pane at desktop width: the event the month grid selection opens.
         DynamicTheme(darkTheme = true) {
             EventScreen(
-                state = EventUiState(
-                    event = TEAM_STANDUP,
-                    calendar = WORK,
-                    instance = instance(TEAM_STANDUP),
-                ),
+                state =
+                    EventUiState(
+                        event = TEAM_STANDUP,
+                        calendar = WORK,
+                        instance = instance(TEAM_STANDUP),
+                    ),
                 actions = EventActions.Noop,
             )
         }
@@ -251,7 +273,8 @@ class MetadataPreviews {
     @Composable
     fun Preview6CustomReminderDialog() {
         DynamicTheme(darkTheme = true) {
-            com.vayunmathur.calendar.ui.dialogs.CustomReminderDialogContent(onDismiss = {}, onConfirm = {})
+            com.vayunmathur.calendar.ui.dialogs
+                .CustomReminderDialogContent(onDismiss = {}, onConfirm = {})
         }
     }
 
@@ -263,6 +286,27 @@ class MetadataPreviews {
             CalendarLoadingScreen(
                 dateViewing = TODAY,
                 layout = CalendarViewModel.CalendarLayout.Month,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "8-year", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview8Year() {
+        DynamicTheme(darkTheme = true) {
+            CalendarScreen(
+                state =
+                    CalendarUiState(
+                        layout = CalendarViewModel.CalendarLayout.Year,
+                        dateViewing = TODAY,
+                        today = TODAY,
+                        events = YEAR_EVENTS,
+                        calendars = mapOf(PERSONAL.id to PERSONAL, WORK.id to WORK, HOLIDAYS.id to HOLIDAYS),
+                        calendarVisibility = mapOf(PERSONAL.id to true, WORK.id to true, HOLIDAYS.id to true),
+                        previewInstances = YEAR_EVENTS.map { instance(it) },
+                    ),
+                actions = CalendarActions.Noop,
             )
         }
     }

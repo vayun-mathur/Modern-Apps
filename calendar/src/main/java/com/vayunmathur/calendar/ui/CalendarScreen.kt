@@ -65,7 +65,10 @@ private val SIDEBAR_WIDTH = 228.dp
 
 /** Binds [CalendarViewModel] to the stateless [CalendarScreen]. */
 @Composable
-fun CalendarScreen(viewModel: CalendarViewModel, backStack: NavBackStack<Route>) {
+fun CalendarScreen(
+    viewModel: CalendarViewModel,
+    backStack: NavBackStack<Route>,
+) {
     val events by viewModel.events.collectAsStateWithLifecycle()
     val calendarsList by viewModel.calendars.collectAsStateWithLifecycle()
     val calendars = remember(calendarsList) { calendarsList.associateBy { it.id } }
@@ -79,53 +82,59 @@ fun CalendarScreen(viewModel: CalendarViewModel, backStack: NavBackStack<Route>)
     }
 
     CalendarScreen(
-        state = CalendarUiState(
-            layout = currentLayout,
-            dateViewing = dateViewing,
-            today = today,
-            events = events,
-            calendars = calendars,
-            calendarVisibility = calendarVisibility,
-        ),
-        actions = object : CalendarActions by viewModel {
-            override fun openDatePicker(date: LocalDate) {
-                backStack.add(Route.Calendar.GotoDialog(date))
-            }
-
-            override fun openSettings() {
-                backStack.add(Route.Settings)
-            }
-
-            override fun openEvent(instance: Instance) {
-                viewModel.setLastViewedDate(dateViewing)
-                if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
-                    backStack.setLast(Route.Event(instance))
-                } else {
-                    backStack.add(Route.Event(instance))
+        state =
+            CalendarUiState(
+                layout = currentLayout,
+                dateViewing = dateViewing,
+                today = today,
+                events = events,
+                calendars = calendars,
+                calendarVisibility = calendarVisibility,
+            ),
+        actions =
+            object : CalendarActions by viewModel {
+                override fun openDatePicker(date: LocalDate) {
+                    backStack.add(Route.Calendar.GotoDialog(date))
                 }
-            }
 
-            override fun createEvent() {
-                viewModel.setLastViewedDate(dateViewing)
-                if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
-                    backStack.setLast(Route.EditEvent(null))
-                } else {
-                    backStack.add(Route.EditEvent(null))
+                override fun openSettings() {
+                    backStack.add(Route.Settings)
                 }
-            }
 
-            override fun createEventOn(date: LocalDate) {
-                viewModel.setLastViewedDate(dateViewing)
-                val tz = TimeZone.currentSystemDefault()
-                val nowTime = Clock.System.now().toLocalDateTime(tz).time
-                val begin = date.atTime(nowTime.hour, 0).toInstant(tz).toEpochMilliseconds()
-                if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
-                    backStack.setLast(Route.EditEvent(null, beginTime = begin))
-                } else {
-                    backStack.add(Route.EditEvent(null, beginTime = begin))
+                override fun openEvent(instance: Instance) {
+                    viewModel.setLastViewedDate(dateViewing)
+                    if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
+                        backStack.setLast(Route.Event(instance))
+                    } else {
+                        backStack.add(Route.Event(instance))
+                    }
                 }
-            }
-        },
+
+                override fun createEvent() {
+                    viewModel.setLastViewedDate(dateViewing)
+                    if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
+                        backStack.setLast(Route.EditEvent(null))
+                    } else {
+                        backStack.add(Route.EditEvent(null))
+                    }
+                }
+
+                override fun createEventOn(date: LocalDate) {
+                    viewModel.setLastViewedDate(dateViewing)
+                    val tz = TimeZone.currentSystemDefault()
+                    val nowTime =
+                        Clock.System
+                            .now()
+                            .toLocalDateTime(tz)
+                            .time
+                    val begin = date.atTime(nowTime.hour, 0).toInstant(tz).toEpochMilliseconds()
+                    if (backStack.last() is Route.Event || backStack.last() is Route.EditEvent) {
+                        backStack.setLast(Route.EditEvent(null, beginTime = begin))
+                    } else {
+                        backStack.add(Route.EditEvent(null, beginTime = begin))
+                    }
+                }
+            },
     )
 }
 
@@ -135,15 +144,23 @@ fun CalendarScreen(viewModel: CalendarViewModel, backStack: NavBackStack<Route>)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
+fun CalendarScreen(
+    state: CalendarUiState,
+    actions: CalendarActions,
+) {
     val context = LocalContext.current
     val expandedWindow = isExpandedWidth()
 
     AppScaffold(
         title = {
-            val mon = localizedMonthNames(DateNameStyle.SHORT)[state.dateViewing.month.number - 1]
-            val monthYear = stringResource(R.string.month_year_format, mon, state.dateViewing.year)
-            val goToDateDesc = stringResource(R.string.a11y_go_to_date_format, monthYear)
+            val headerTitle =
+                if (state.layout == CalendarViewModel.CalendarLayout.Year) {
+                    state.dateViewing.year.toString()
+                } else {
+                    val mon = localizedMonthNames(DateNameStyle.SHORT)[state.dateViewing.month.number - 1]
+                    stringResource(R.string.month_year_format, mon, state.dateViewing.year)
+                }
+            val goToDateDesc = stringResource(R.string.a11y_go_to_date_format, headerTitle)
             Row(
                 Modifier
                     .heightIn(min = 48.dp)
@@ -152,7 +169,7 @@ fun CalendarScreen(state: CalendarUiState, actions: CalendarActions) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    monthYear,
+                    headerTitle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -231,45 +248,64 @@ private fun CalendarBodyContent(
     actions: CalendarActions,
 ) {
     when (state.layout) {
-        CalendarViewModel.CalendarLayout.Agenda -> AgendaView(
-            context,
-            state.events,
-            state.calendars,
-            state.calendarVisibility,
-            state.today,
-            state.dateViewing,
-            actions::visibleInstances,
-            onEventClick = { actions.openEvent(it) },
-            onDateViewingChanged = { actions.setSelectedDate(it) },
-        )
-        CalendarViewModel.CalendarLayout.Month -> MonthCalendarView(
-            context,
-            state.events,
-            state.calendars,
-            state.calendarVisibility,
-            state.today,
-            state.dateViewing,
-            actions::visibleInstances,
-            onEventClick = { actions.openEvent(it) },
-            onDayClick = { actions.setSelectedDate(it) },
-            onDayLongClick = { actions.createEventOn(it) },
-            onDateViewingChanged = { actions.setSelectedDate(it) },
-            previewInstances = state.previewInstances,
-        )
-        CalendarViewModel.CalendarLayout.MonthAgenda -> MonthAgendaView(
-            context,
-            state.events,
-            state.calendars,
-            state.calendarVisibility,
-            state.today,
-            state.dateViewing,
-            actions::visibleInstances,
-            onEventClick = { actions.openEvent(it) },
-            onDayClick = { actions.setSelectedDate(it) },
-            onDayLongClick = { actions.createEventOn(it) },
-            onDateViewingChanged = { actions.setSelectedDate(it) },
-            previewInstances = state.previewInstances,
-        )
+        CalendarViewModel.CalendarLayout.Agenda ->
+            AgendaView(
+                context,
+                state.events,
+                state.calendars,
+                state.calendarVisibility,
+                state.today,
+                state.dateViewing,
+                actions::visibleInstances,
+                onEventClick = { actions.openEvent(it) },
+                onDateViewingChanged = { actions.setSelectedDate(it) },
+            )
+        CalendarViewModel.CalendarLayout.Month ->
+            MonthCalendarView(
+                context,
+                state.events,
+                state.calendars,
+                state.calendarVisibility,
+                state.today,
+                state.dateViewing,
+                actions::visibleInstances,
+                onEventClick = { actions.openEvent(it) },
+                onDayClick = { actions.setSelectedDate(it) },
+                onDayLongClick = { actions.createEventOn(it) },
+                onDateViewingChanged = { actions.setSelectedDate(it) },
+                previewInstances = state.previewInstances,
+            )
+        CalendarViewModel.CalendarLayout.MonthAgenda ->
+            MonthAgendaView(
+                context,
+                state.events,
+                state.calendars,
+                state.calendarVisibility,
+                state.today,
+                state.dateViewing,
+                actions::visibleInstances,
+                onEventClick = { actions.openEvent(it) },
+                onDayClick = { actions.setSelectedDate(it) },
+                onDayLongClick = { actions.createEventOn(it) },
+                onDateViewingChanged = { actions.setSelectedDate(it) },
+                previewInstances = state.previewInstances,
+            )
+        CalendarViewModel.CalendarLayout.Year ->
+            CalendarYearView(
+                context = context,
+                events = state.events,
+                calendars = state.calendars,
+                calendarVisibility = state.calendarVisibility,
+                today = state.today,
+                dateViewing = state.dateViewing,
+                loadInstances = actions::visibleInstances,
+                onMonthClick = { targetDate ->
+                    actions.setSelectedDate(targetDate)
+                    actions.setLayout(CalendarViewModel.CalendarLayout.Month)
+                },
+                onDateViewingChanged = { actions.setSelectedDate(it) },
+                previewInstances = state.previewInstances,
+            )
         else -> {
             CalendarPagerView(
                 context,

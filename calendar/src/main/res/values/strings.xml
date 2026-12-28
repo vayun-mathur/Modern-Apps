@@ -15,6 +15,8 @@
     <string name="layout_month">Month</string>
     <!-- Main calendar: Month grid with agenda list below -->
     <string name="layout_month_agenda">Month + Agenda</string>
+    <!-- Main calendar: Year view showing 12 mini-month grids -->
+    <string name="layout_year">Year</string>
     <!-- Main calendar: Summary of work week events -->
     <string name="layout_work_week_summary">Work Week Summary</string>
     <!-- Main calendar: Summary of full week events -->
@@ -35,6 +37,8 @@
     <string name="layout_short_month">M</string>
     <!-- Layout picker: short abbreviation for Month + Agenda -->
     <string name="layout_short_month_agenda">MA</string>
+    <!-- Layout picker: short single-letter abbreviation for Year (keep very short) -->
+    <string name="layout_short_year">Y</string>
     <!-- Layout picker: short abbreviation for Work Week Summary (5-day summary) -->
     <string name="layout_short_work_week_summary">W5S</string>
     <!-- Layout picker: short abbreviation for Full Week Summary (7-day summary) -->

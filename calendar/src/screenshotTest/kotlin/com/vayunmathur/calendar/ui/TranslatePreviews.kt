@@ -102,44 +102,50 @@ private val NEXT_DAY = LocalDate(2026, 3, 10)
 private val UNTIL_DATE = LocalDate(2026, 6, 30)
 private val ZONE = TimeZone.currentSystemDefault()
 
-private fun at(date: LocalDate, hour: Int): Long =
-    LocalDateTime(date, LocalTime(hour, 0)).toInstant(ZONE).toEpochMilliseconds()
+private fun at(
+    date: LocalDate,
+    hour: Int,
+): Long = LocalDateTime(date, LocalTime(hour, 0)).toInstant(ZONE).toEpochMilliseconds()
 
-private val PERSONAL_CAL = Calendar(
-    id = 1,
-    accountName = "Personal",
-    displayName = "Personal",
-    color = 0xFF4285F4.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
-    visible = true,
-)
+private val PERSONAL_CAL =
+    Calendar(
+        id = 1,
+        accountName = "Personal",
+        displayName = "Personal",
+        color = 0xFF4285F4.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
+        visible = true,
+    )
 
-private val WORK_CAL = Calendar(
-    id = 2,
-    accountName = "Personal",
-    displayName = "Work",
-    color = 0xFFEA4335.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
-    visible = true,
-)
+private val WORK_CAL =
+    Calendar(
+        id = 2,
+        accountName = "Personal",
+        displayName = "Work",
+        color = 0xFFEA4335.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
+        visible = true,
+    )
 
-private val LOCAL_UNACCOUNTED_CAL = Calendar(
-    id = 3,
-    accountName = "",
-    displayName = "Offline Calendar",
-    color = 0xFF0B8043.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
-    visible = true,
-)
+private val LOCAL_UNACCOUNTED_CAL =
+    Calendar(
+        id = 3,
+        accountName = "",
+        displayName = "Offline Calendar",
+        color = 0xFF0B8043.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_OWNER,
+        visible = true,
+    )
 
-private val READONLY_CAL = Calendar(
-    id = 4,
-    accountName = "Holidays",
-    displayName = "United States holidays",
-    color = 0xFF0B8043.toInt(),
-    accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ,
-    visible = true,
-)
+private val READONLY_CAL =
+    Calendar(
+        id = 4,
+        accountName = "Holidays",
+        displayName = "United States holidays",
+        color = 0xFF0B8043.toInt(),
+        accessLevel = CalendarContract.Calendars.CAL_ACCESS_READ,
+        visible = true,
+    )
 
 private fun fixtureEvent(
     id: Long,
@@ -169,24 +175,26 @@ private fun fixtureEvent(
     reminders = reminders,
 )
 
-private fun fixtureInstance(event: Event) = Instance(
-    id = 200 + (event.id ?: 1L),
-    eventID = event.id ?: 1L,
-    begin = event.start,
-    end = event.end,
-    timezone = event.timezone,
-    allDay = event.allDay,
-    eventTitle = event.title,
-    color = WORK_CAL.color,
-    rrule = event.rrule,
-)
+private fun fixtureInstance(event: Event) =
+    Instance(
+        id = 200 + (event.id ?: 1L),
+        eventID = event.id ?: 1L,
+        begin = event.start,
+        end = event.end,
+        timezone = event.timezone,
+        allDay = event.allDay,
+        eventTitle = event.title,
+        color = WORK_CAL.color,
+        rrule = event.rrule,
+    )
 
-private val SAMPLE_ZONES = listOf(
-    "America/Los_Angeles" to "UTC-08:00",
-    "America/New_York" to "UTC-05:00",
-    "Europe/London" to "UTC+00:00",
-    "Asia/Tokyo" to "UTC+09:00",
-)
+private val SAMPLE_ZONES =
+    listOf(
+        "America/Los_Angeles" to "UTC-08:00",
+        "America/New_York" to "UTC-05:00",
+        "Europe/London" to "UTC+00:00",
+        "Asia/Tokyo" to "UTC+09:00",
+    )
 
 @Composable
 private fun PreviewNavHost(content: @Composable (NavBackStack<Route>) -> Unit) {
@@ -255,7 +263,6 @@ private fun SnackbarOverlayStack(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 class TranslatePreviews {
-
     @PreviewTest
     @Preview(name = "90-layout-agenda", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
@@ -343,12 +350,13 @@ class TranslatePreviews {
     fun Preview99SettingsLightNoAccount() {
         DynamicTheme(darkTheme = true) {
             SettingsScreen(
-                state = SettingsUiState(
-                    calendars = listOf(LOCAL_UNACCOUNTED_CAL),
-                    calendarVisibility = mapOf(LOCAL_UNACCOUNTED_CAL.id to true),
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    themeMode = CalendarViewModel.ThemeMode.Light,
-                ),
+                state =
+                    SettingsUiState(
+                        calendars = listOf(LOCAL_UNACCOUNTED_CAL),
+                        calendarVisibility = mapOf(LOCAL_UNACCOUNTED_CAL.id to true),
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        themeMode = CalendarViewModel.ThemeMode.Light,
+                    ),
                 actions = SettingsActions.Noop,
             )
         }
@@ -360,11 +368,12 @@ class TranslatePreviews {
     fun Preview100SettingsEmpty() {
         DynamicTheme(darkTheme = true) {
             SettingsScreen(
-                state = SettingsUiState(
-                    calendars = emptyList(),
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    themeMode = CalendarViewModel.ThemeMode.System,
-                ),
+                state =
+                    SettingsUiState(
+                        calendars = emptyList(),
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        themeMode = CalendarViewModel.ThemeMode.System,
+                    ),
                 actions = SettingsActions.Noop,
             )
         }
@@ -376,12 +385,13 @@ class TranslatePreviews {
     fun Preview101SettingsSystemTheme() {
         DynamicTheme(darkTheme = true) {
             SettingsScreen(
-                state = SettingsUiState(
-                    calendars = listOf(PERSONAL_CAL),
-                    calendarVisibility = mapOf(PERSONAL_CAL.id to true),
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    themeMode = CalendarViewModel.ThemeMode.System,
-                ),
+                state =
+                    SettingsUiState(
+                        calendars = listOf(PERSONAL_CAL),
+                        calendarVisibility = mapOf(PERSONAL_CAL.id to true),
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        themeMode = CalendarViewModel.ThemeMode.System,
+                    ),
                 actions = SettingsActions.Noop,
             )
         }
@@ -391,32 +401,35 @@ class TranslatePreviews {
     @Preview(name = "102-event-multiday-reminders", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview102EventMultidayReminders() {
-        val multiDayEvent = fixtureEvent(
-            id = 10,
-            title = "",
-            startDate = TODAY,
-            endDate = NEXT_DAY,
-            startHour = 9,
-            endHour = 17,
-            rdate = listOf(LocalDate(2026, 3, 12), LocalDate(2026, 3, 19)),
-            reminders = listOf(1440),
-            location = "Meeting Room B",
-        )
-        DynamicTheme(darkTheme = true) {
-            val missingCalendar = Calendar(
-                id = 99,
-                accountName = "",
-                displayName = stringResource(R.string.calendar_not_found),
-                color = 0xFF808080.toInt(),
-                accessLevel = 0,
-                visible = false,
+        val multiDayEvent =
+            fixtureEvent(
+                id = 10,
+                title = "",
+                startDate = TODAY,
+                endDate = NEXT_DAY,
+                startHour = 9,
+                endHour = 17,
+                rdate = listOf(LocalDate(2026, 3, 12), LocalDate(2026, 3, 19)),
+                reminders = listOf(1440),
+                location = "Meeting Room B",
             )
+        DynamicTheme(darkTheme = true) {
+            val missingCalendar =
+                Calendar(
+                    id = 99,
+                    accountName = "",
+                    displayName = stringResource(R.string.calendar_not_found),
+                    color = 0xFF808080.toInt(),
+                    accessLevel = 0,
+                    visible = false,
+                )
             EventScreen(
-                state = EventUiState(
-                    event = multiDayEvent,
-                    calendar = missingCalendar,
-                    instance = fixtureInstance(multiDayEvent),
-                ),
+                state =
+                    EventUiState(
+                        event = multiDayEvent,
+                        calendar = missingCalendar,
+                        instance = fixtureInstance(multiDayEvent),
+                    ),
                 actions = EventActions.Noop,
             )
         }
@@ -443,27 +456,30 @@ class TranslatePreviews {
     @Preview(name = "104-event-delete-menu", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview104EventDeleteMenu() {
-        val recurringEvent = fixtureEvent(
-            id = 11,
-            title = "Weekly planning",
-            rrule = RRule.EveryXWeeks(1, listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), RRule.EndCondition.Never),
-            location = "Conference Room A",
-        )
+        val recurringEvent =
+            fixtureEvent(
+                id = 11,
+                title = "Weekly planning",
+                rrule = RRule.EveryXWeeks(1, listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), RRule.EndCondition.Never),
+                location = "Conference Room A",
+            )
         DynamicTheme(darkTheme = true) {
             Box(Modifier.fillMaxSize()) {
                 EventScreen(
-                    state = EventUiState(
-                        event = recurringEvent,
-                        calendar = WORK_CAL,
-                        instance = fixtureInstance(recurringEvent),
-                    ),
+                    state =
+                        EventUiState(
+                            event = recurringEvent,
+                            calendar = WORK_CAL,
+                            instance = fixtureInstance(recurringEvent),
+                        ),
                     actions = EventActions.Noop,
                 )
                 InlineMenuSurface(
-                    items = listOf(
-                        stringResource(R.string.delete_this_event),
-                        stringResource(R.string.delete_all_events),
-                    ),
+                    items =
+                        listOf(
+                            stringResource(R.string.delete_this_event),
+                            stringResource(R.string.delete_all_events),
+                        ),
                     modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 12.dp),
                 )
                 SnackbarOverlayStack(
@@ -614,11 +630,12 @@ class TranslatePreviews {
                         )
                     }
                     InlineMenuSurface(
-                        items = listOf(
-                            stringResource(R.string.save_this_event),
-                            stringResource(R.string.save_this_and_following_events),
-                            stringResource(R.string.save_all_events),
-                        ),
+                        items =
+                            listOf(
+                                stringResource(R.string.save_this_event),
+                                stringResource(R.string.save_this_and_following_events),
+                                stringResource(R.string.save_all_events),
+                            ),
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 12.dp),
                     )
                     InlineMenuSurface(
@@ -640,12 +657,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "weeks",
-                        interval = 2,
-                        daysOfWeek = listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
-                        endCondition = RRule.EndCondition.Until(UNTIL_DATE),
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "weeks",
+                            interval = 2,
+                            daysOfWeek = listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                            endCondition = RRule.EndCondition.Until(UNTIL_DATE),
+                        ),
                 )
             }
         }
@@ -661,12 +679,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "months",
-                        interval = 1,
-                        monthlyType = 0,
-                        endCondition = RRule.EndCondition.Count(5),
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "months",
+                            interval = 1,
+                            monthlyType = 0,
+                            endCondition = RRule.EndCondition.Count(5),
+                        ),
                 )
             }
         }
@@ -682,12 +701,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "months",
-                        interval = 1,
-                        monthlyType = 1,
-                        endCondition = RRule.EndCondition.Never,
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "months",
+                            interval = 1,
+                            monthlyType = 1,
+                            endCondition = RRule.EndCondition.Never,
+                        ),
                 )
             }
         }
@@ -703,12 +723,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "months",
-                        interval = 1,
-                        monthlyType = 2,
-                        endCondition = RRule.EndCondition.Never,
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "months",
+                            interval = 1,
+                            monthlyType = 2,
+                            endCondition = RRule.EndCondition.Never,
+                        ),
                 )
             }
         }
@@ -724,11 +745,12 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "years",
-                        interval = 1,
-                        endCondition = RRule.EndCondition.Never,
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "years",
+                            interval = 1,
+                            endCondition = RRule.EndCondition.Never,
+                        ),
                 )
             }
         }
@@ -744,12 +766,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "years",
-                        interval = 1,
-                        byWeekNo = listOf(11),
-                        endCondition = RRule.EndCondition.Never,
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "years",
+                            interval = 1,
+                            byWeekNo = listOf(11),
+                            endCondition = RRule.EndCondition.Never,
+                        ),
                 )
             }
         }
@@ -765,12 +788,13 @@ class TranslatePreviews {
                     backStack = backStack,
                     resultKey = "recurrence",
                     startDate = TODAY,
-                    initial = RecurrenceParams(
-                        freq = "years",
-                        interval = 1,
-                        byYearDay = listOf(68),
-                        endCondition = RRule.EndCondition.Never,
-                    ),
+                    initial =
+                        RecurrenceParams(
+                            freq = "years",
+                            interval = 1,
+                            byYearDay = listOf(68),
+                            endCondition = RRule.EndCondition.Never,
+                        ),
                 )
             }
         }
@@ -823,12 +847,13 @@ class TranslatePreviews {
     @Preview(name = "118-import-ics-existing", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview118ImportIcsExisting() {
-        val sampleEvents = listOf(
-            fixtureEvent(20, "Morning standup", rrule = RRule.EveryXDays(1, RRule.EndCondition.Never)),
-            fixtureEvent(21, "Water plants", rrule = RRule.EveryXDays(3, RRule.EndCondition.Never)),
-            fixtureEvent(22, "Weekly sync", rrule = RRule.EveryXWeeks(1, emptyList(), RRule.EndCondition.Never)),
-            fixtureEvent(23, "Biweekly retro", rrule = RRule.EveryXWeeks(2, emptyList(), RRule.EndCondition.Never)),
-        )
+        val sampleEvents =
+            listOf(
+                fixtureEvent(20, "Morning standup", rrule = RRule.EveryXDays(1, RRule.EndCondition.Never)),
+                fixtureEvent(21, "Water plants", rrule = RRule.EveryXDays(3, RRule.EndCondition.Never)),
+                fixtureEvent(22, "Weekly sync", rrule = RRule.EveryXWeeks(1, emptyList(), RRule.EndCondition.Never)),
+                fixtureEvent(23, "Biweekly retro", rrule = RRule.EveryXWeeks(2, emptyList(), RRule.EndCondition.Never)),
+            )
         DynamicTheme(darkTheme = true) {
             Box(Modifier.fillMaxSize()) {
                 AppScaffold(
@@ -883,10 +908,11 @@ class TranslatePreviews {
                     }
                 }
                 InlineMenuSurface(
-                    items = listOf(
-                        stringResource(R.string.local_account),
-                        stringResource(R.string.create_new_calendar),
-                    ),
+                    items =
+                        listOf(
+                            stringResource(R.string.local_account),
+                            stringResource(R.string.create_new_calendar),
+                        ),
                     modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp),
                 )
             }
@@ -897,17 +923,23 @@ class TranslatePreviews {
     @Preview(name = "119-import-ics-rrule-variants", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
     fun Preview119ImportIcsRruleVariants() {
-        val sampleEvents = listOf(
-            fixtureEvent(30, "Rent due", rrule = RRule.EveryXMonths(1, 0, RRule.EndCondition.Never)),
-            fixtureEvent(31, "Dental checkup", rrule = RRule.EveryXMonths(6, 0, RRule.EndCondition.Never)),
-            fixtureEvent(32, "Anniversary", rrule = RRule.EveryXYears(1, RRule.EndCondition.Never)),
-            fixtureEvent(33, "Biennial summit", rrule = RRule.EveryXYears(2, RRule.EndCondition.Never)),
-            fixtureEvent(
-                34,
-                "Gym session",
-                rrule = RRule.EveryXWeeks(1, listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY), RRule.EndCondition.Never),
-            ),
-        )
+        val sampleEvents =
+            listOf(
+                fixtureEvent(30, "Rent due", rrule = RRule.EveryXMonths(1, 0, RRule.EndCondition.Never)),
+                fixtureEvent(31, "Dental checkup", rrule = RRule.EveryXMonths(6, 0, RRule.EndCondition.Never)),
+                fixtureEvent(32, "Anniversary", rrule = RRule.EveryXYears(1, RRule.EndCondition.Never)),
+                fixtureEvent(33, "Biennial summit", rrule = RRule.EveryXYears(2, RRule.EndCondition.Never)),
+                fixtureEvent(
+                    34,
+                    "Gym session",
+                    rrule =
+                        RRule.EveryXWeeks(
+                            1,
+                            listOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY),
+                            RRule.EndCondition.Never,
+                        ),
+                ),
+            )
         DynamicTheme(darkTheme = true) {
             val context = LocalContext.current
             AppScaffold(
@@ -931,7 +963,9 @@ class TranslatePreviews {
                                 }
                                 Row {
                                     Text(RRule.EveryXWeeks(1, emptyList(), RRule.EndCondition.Never).describe(context))
-                                    Text(stringResource(R.string.rrule_until_suffix, DateString.dateWeekday(UNTIL_DATE)))
+                                    Text(
+                                        stringResource(R.string.rrule_until_suffix, DateString.dateWeekday(UNTIL_DATE)),
+                                    )
                                 }
                             }
                         }
@@ -968,24 +1002,31 @@ class TranslatePreviews {
                             Spacer(Modifier.height(8.dp))
                             LazyRow {
                                 itemsIndexed(COLOR_SWATCHES) { idx, c ->
-                                    val desc = stringResource(
-                                        R.string.a11y_color_option_format,
-                                        idx + 1,
-                                        COLOR_SWATCHES.size,
-                                    )
+                                    val desc =
+                                        stringResource(
+                                            R.string.a11y_color_option_format,
+                                            idx + 1,
+                                            COLOR_SWATCHES.size,
+                                        )
                                     Box(
-                                        modifier = Modifier
-                                            .size(48.dp)
-                                            .clip(CircleShape)
-                                            .semantics { contentDescription = desc },
+                                        modifier =
+                                            Modifier
+                                                .size(48.dp)
+                                                .clip(CircleShape)
+                                                .semantics { contentDescription = desc },
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Box(
-                                            modifier = Modifier
-                                                .size(40.dp)
-                                                .clip(CircleShape)
-                                                .background(Color(c))
-                                                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                                            modifier =
+                                                Modifier
+                                                    .size(40.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(c))
+                                                    .border(
+                                                        1.dp,
+                                                        MaterialTheme.colorScheme.outlineVariant,
+                                                        CircleShape,
+                                                    ),
                                         )
                                     }
                                 }
@@ -1167,11 +1208,12 @@ class TranslatePreviews {
             AppScaffold(
                 title = stringResource(R.string.holiday_calendars),
                 onNavigateBack = {},
-                search = ScaffoldSearch(
-                    query = "",
-                    onQueryChange = {},
-                    placeholder = stringResource(R.string.search),
-                ),
+                search =
+                    ScaffoldSearch(
+                        query = "",
+                        onQueryChange = {},
+                        placeholder = stringResource(R.string.search),
+                    ),
             ) { paddingValues ->
                 Column(Modifier.fillMaxSize().padding(paddingValues)) {
                     ListItem(
@@ -1225,22 +1267,24 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             Box(Modifier.fillMaxSize()) {
                 CalendarScreen(
-                    state = CalendarUiState(
-                        layout = CalendarViewModel.CalendarLayout.Month,
-                        dateViewing = TODAY,
-                        today = TODAY,
-                        calendars = mapOf(PERSONAL_CAL.id to PERSONAL_CAL, WORK_CAL.id to WORK_CAL),
-                        calendarVisibility = mapOf(PERSONAL_CAL.id to true, WORK_CAL.id to true),
-                    ),
+                    state =
+                        CalendarUiState(
+                            layout = CalendarViewModel.CalendarLayout.Month,
+                            dateViewing = TODAY,
+                            today = TODAY,
+                            calendars = mapOf(PERSONAL_CAL.id to PERSONAL_CAL, WORK_CAL.id to WORK_CAL),
+                            calendarVisibility = mapOf(PERSONAL_CAL.id to true, WORK_CAL.id to true),
+                        ),
                     actions = CalendarActions.Noop,
                 )
                 SnackbarOverlayStack(
-                    messages = listOf(
-                        stringResource(R.string.event_save_failed),
-                        stringResource(R.string.event_delete_failed),
-                        stringResource(R.string.edit_occurrence_not_found),
-                        stringResource(R.string.permission_exact_alarms_rationale),
-                    ),
+                    messages =
+                        listOf(
+                            stringResource(R.string.event_save_failed),
+                            stringResource(R.string.event_delete_failed),
+                            stringResource(R.string.edit_occurrence_not_found),
+                            stringResource(R.string.permission_exact_alarms_rationale),
+                        ),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -1254,22 +1298,24 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             Box(Modifier.fillMaxSize()) {
                 SettingsScreen(
-                    state = SettingsUiState(
-                        calendars = listOf(PERSONAL_CAL, WORK_CAL),
-                        calendarVisibility = mapOf(PERSONAL_CAL.id to true, WORK_CAL.id to true),
-                        layout = CalendarViewModel.CalendarLayout.Month,
-                        themeMode = CalendarViewModel.ThemeMode.Dark,
-                    ),
+                    state =
+                        SettingsUiState(
+                            calendars = listOf(PERSONAL_CAL, WORK_CAL),
+                            calendarVisibility = mapOf(PERSONAL_CAL.id to true, WORK_CAL.id to true),
+                            layout = CalendarViewModel.CalendarLayout.Month,
+                            themeMode = CalendarViewModel.ThemeMode.Dark,
+                        ),
                     actions = SettingsActions.Noop,
                 )
                 SnackbarOverlayStack(
-                    messages = listOf(
-                        stringResource(R.string.export_ics_success),
-                        stringResource(R.string.export_ics_failed_format, "permission denied"),
-                        stringResource(R.string.import_ics_failed),
-                        stringResource(R.string.calendar_update_failed),
-                        stringResource(R.string.calendar_create_failed),
-                    ),
+                    messages =
+                        listOf(
+                            stringResource(R.string.export_ics_success),
+                            stringResource(R.string.export_ics_failed_format, "permission denied"),
+                            stringResource(R.string.import_ics_failed),
+                            stringResource(R.string.calendar_update_failed),
+                            stringResource(R.string.calendar_create_failed),
+                        ),
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }
@@ -1283,12 +1329,40 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             val defaultCalendar = PERSONAL_CAL.copy(displayName = stringResource(R.string.default_calendar_name))
             SettingsScreen(
-                state = SettingsUiState(
-                    calendars = listOf(defaultCalendar),
-                    calendarVisibility = mapOf(defaultCalendar.id to true),
-                    layout = CalendarViewModel.CalendarLayout.Month,
-                    themeMode = CalendarViewModel.ThemeMode.Dark,
-                ),
+                state =
+                    SettingsUiState(
+                        calendars = listOf(defaultCalendar),
+                        calendarVisibility = mapOf(defaultCalendar.id to true),
+                        layout = CalendarViewModel.CalendarLayout.Month,
+                        themeMode = CalendarViewModel.ThemeMode.Dark,
+                    ),
+                actions = SettingsActions.Noop,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "138-layout-year", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview138LayoutYear() {
+        DynamicTheme(darkTheme = true) {
+            CalendarLoadingScreen(dateViewing = TODAY, layout = CalendarViewModel.CalendarLayout.Year)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "139-settings-layout-year", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview139SettingsLayoutYear() {
+        DynamicTheme(darkTheme = true) {
+            SettingsScreen(
+                state =
+                    SettingsUiState(
+                        calendars = listOf(PERSONAL_CAL, WORK_CAL),
+                        calendarVisibility = mapOf(PERSONAL_CAL.id to true, WORK_CAL.id to true),
+                        layout = CalendarViewModel.CalendarLayout.Year,
+                        themeMode = CalendarViewModel.ThemeMode.Dark,
+                    ),
                 actions = SettingsActions.Noop,
             )
         }

@@ -13,9 +13,9 @@ _Install: ./install calendar (dev by default)._
 ## Overview
 **Purpose:** Fully offline Material You calendar — works with on-device calendars, no account; acts as the system calendar so dates/events from other apps open here.
 **Key features:**
-- Month/pager/agenda/month-agenda views (with continuous multi-day spanning bars across Month, Month+Agenda, Week/WorkWeek/Day all-day rows, and Summary grids), event CRUD with recurrence (`RRule`), timezones, per-calendar colors
+- Month/year/pager/agenda/month-agenda views (with continuous multi-day spanning bars across Month, Month+Agenda, Week/WorkWeek/Day all-day rows, and Summary grids, plus a responsive 12-month Year view with per-calendar colored day dots and buffered full-year instance queries), event CRUD with recurrence (`RRule`), timezones, per-calendar colors
 - A visible local default calendar (`Calendar.ensureWritableCalendars`, named from `R.string.default_calendar_name`) is created on load when no writable calendar exists, so first-launch event saves always have a real calendar to land in
-- Adaptive tablet & wide-screen layouts: `ListPage` detail placeholder (`ui/CalendarDetailPlaceholder`) on two-pane medium/expanded windows, permanent side calendar/view sidebar on wide panes (`>= 720dp`), side-by-side Month + Agenda on wide panes (`>= 600dp`), and `DesktopMaxWidthContainer` on Settings, Holiday Calendars, Import ICS, Agenda, and `DetailScaffold` event detail/editor screens
+- Adaptive tablet & wide-screen layouts: `ListPage` detail placeholder (`ui/CalendarDetailPlaceholder`) on two-pane medium/expanded windows, permanent side calendar/view sidebar on wide panes (`>= 720dp`), side-by-side Month + Agenda and 4x3 Year view grids on wide panes (`>= 600dp`, 3x4 on phones), and `DesktopMaxWidthContainer` on Settings, Holiday Calendars, Import ICS, Agenda, and `DetailScaffold` event detail/editor screens
 - `.ics` import (files shared from anywhere) + export; holiday calendars via generated data (`scripts/calendar`) — the holiday screen loads bundled assets asynchronously on `Dispatchers.IO` and toggles each country: single-language countries enable/disable directly, multi-language countries open the language picker when toggled on and simply disable when toggled off
 - Exact-alarm reminders rescheduled after reboot (`ReminderScheduler` + `BootReceiver`)
 - Self-refreshing Glance widgets (agenda + month); validated exported IPC (`intents/CalendarIntentContract`) and assistant read/add (`intents/GetIntent`, `intents/InsertIntent`)
@@ -69,11 +69,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/data/HolidayData.kt — bundled holiday assets; `languagesByCountry` resolves every country's languages in one pass
 - com/vayunmathur/calendar/data/Instance.kt
 - com/vayunmathur/calendar/data/ReminderMirror.kt
-### domain/ — pure recurrence, date formatting, ICS export
+### domain/ — pure recurrence, date formatting, ICS export, year grid math
 - com/vayunmathur/calendar/domain/RRule.kt — recurrence expansion
 - com/vayunmathur/calendar/domain/RecurrenceParams.kt
 - com/vayunmathur/calendar/domain/IcsExport.kt
 - com/vayunmathur/calendar/domain/DateFormats.kt
+- com/vayunmathur/calendar/domain/YearCalendarMath.kt — pure 12-month 6x7 mini-month grid computation, multi-day per-calendar day color aggregation, and buffered full-year query day bounds
 ### platform/ — ViewModel, reminders, routing, holiday management
 - com/vayunmathur/calendar/platform/CalendarViewModel.kt
 - com/vayunmathur/calendar/platform/CalendarProviderOps.kt
@@ -90,6 +91,8 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/calendar/ui/CalendarStateSavers.kt — `Saver` instances for `rememberSaveable` across dates, times, rules, and reminder lists
 - com/vayunmathur/calendar/ui/CalendarScreen.kt
 - com/vayunmathur/calendar/ui/CalendarMonthView.kt
+- com/vayunmathur/calendar/ui/CalendarYearView.kt — responsive horizontal-paging Year view (3x4 on phones, 4x3 on wide panes) with full-year buffered instance queries
+- com/vayunmathur/calendar/ui/YearMiniMonthCard.kt — Material 3 mini-month card with Today/selected highlights and up to 3 per-calendar event dots per day
 - com/vayunmathur/calendar/ui/MonthWeekRow.kt — single week row in the month grid with continuous multi-day/all-day spanning bars
 - com/vayunmathur/calendar/ui/CalendarPagerView.kt
 - com/vayunmathur/calendar/ui/AgendaView.kt

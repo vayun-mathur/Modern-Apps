@@ -183,6 +183,7 @@ class CalendarViewsTest {
                 "Full Week" to "W7",
                 "Month" to "M",
                 "Month + Agenda" to "MA",
+                "Year" to "Y",
                 "Work Week Summary" to "W5S",
                 "Full Week Summary" to "W7S",
                 "Work Week Compact" to "W5C",

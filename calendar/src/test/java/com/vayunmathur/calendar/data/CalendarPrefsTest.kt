@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.calendar.platform.CalendarViewModel
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,4 +40,19 @@ class CalendarPrefsTest {
         val restored = CalendarViewModel(app, handle)
         assertEquals(savedDate, restored.selectedDate.value)
     }
+
+    @Test
+    fun `CalendarPrefs persists Year layout and falls back cleanly on corrupt layout name`() =
+        runBlocking {
+            CalendarPrefs.setLayoutName(app, CalendarViewModel.CalendarLayout.Year.name)
+            assertEquals(CalendarViewModel.CalendarLayout.Year.name, CalendarPrefs.getLayoutName(app))
+            val restoredYear = CalendarViewModel(app)
+            assertEquals(CalendarViewModel.CalendarLayout.Year, restoredYear.currentLayout.value)
+
+            CalendarPrefs.setLayoutName(app, "NON_EXISTENT_LAYOUT")
+            val fallback = CalendarViewModel(app)
+            assertEquals(CalendarViewModel.CalendarLayout.FullWeek, fallback.currentLayout.value)
+
+            CalendarPrefs.setLayoutName(app, CalendarViewModel.CalendarLayout.FullWeek.name)
+        }
 }

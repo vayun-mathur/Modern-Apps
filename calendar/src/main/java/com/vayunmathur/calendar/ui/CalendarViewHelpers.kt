@@ -4,9 +4,9 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.calendar.data.Calendar
 import com.vayunmathur.calendar.data.Event
 import com.vayunmathur.calendar.data.Instance
+import com.vayunmathur.calendar.domain.yearQueryDayBounds
 import com.vayunmathur.calendar.platform.CalendarViewModel
 import com.vayunmathur.library.util.localeFirstDayOfWeek
-import java.util.Locale
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -14,9 +14,13 @@ import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import java.util.Locale
 import kotlin.time.Instant
 
-internal fun firstDayOfWeekOffset(date: LocalDate, locale: Locale): Int {
+internal fun firstDayOfWeekOffset(
+    date: LocalDate,
+    locale: Locale,
+): Int {
     val firstDayOfWeek = localeFirstDayOfWeek(locale)
     return (date.dayOfWeek.isoDayNumber - firstDayOfWeek + 7) % 7
 }
@@ -30,12 +34,13 @@ internal fun firstDayOfWeekOffset(date: LocalDate, locale: Locale): Int {
  * because an event spanning days is drawn once per day it covers - and the week and month pagers keep
  * the neighbouring pages composed, so those copies are live too. One key, one origin.
  */
-internal fun eventTitleMorphKey(instance: Instance, date: LocalDate): String? =
-    if (date == instance.startDateTime.date) "calendar-event-title-${instance.id}" else null
+internal fun eventTitleMorphKey(
+    instance: Instance,
+    date: LocalDate,
+): String? = if (date == instance.startDateTime.date) "calendar-event-title-${instance.id}" else null
 
-internal fun LocalDate.atEndOfDayIn(currentSystemDefault: TimeZone): Instant {
-    return this.plus(DatePeriod(days = 1)).atStartOfDayIn(currentSystemDefault)
-}
+internal fun LocalDate.atEndOfDayIn(currentSystemDefault: TimeZone): Instant =
+    this.plus(DatePeriod(days = 1)).atStartOfDayIn(currentSystemDefault)
 
 /**
  * Provider query bounds covering [startDay]..[endDay] inclusive for both local-zone timed events
@@ -52,6 +57,18 @@ internal fun instanceQueryRange(
     return start to end
 }
 
+/**
+ * Provider query bounds covering all of [year] (`Jan 1`..`Dec 31`) with a +/-1-month buffer
+ * (`Dec 1` of `year - 1` through `Jan 31` of `year + 1`) for smooth Year view paging.
+ */
+internal fun yearInstanceQueryRange(
+    year: Int,
+    zone: TimeZone = TimeZone.currentSystemDefault(),
+): Pair<Instant, Instant> {
+    val (startDay, endDay) = yearQueryDayBounds(year)
+    return instanceQueryRange(startDay, endDay, zone)
+}
+
 /** Width of the hour-label gutter down the left of the day/week grid. */
 internal val HourGutterWidth = 56.dp
 
@@ -61,13 +78,17 @@ internal val HourGutterWidth = 56.dp
  * shows the coming Monday–Friday instead of the previous week (and a Saturday-first
  * locale starts on Monday too). Monday–Friday is consecutive in every locale week.
  */
-internal fun workWeekStart(date: LocalDate, locale: Locale): LocalDate {
+internal fun workWeekStart(
+    date: LocalDate,
+    locale: Locale,
+): LocalDate {
     val weekStart = date.minus(DatePeriod(days = firstDayOfWeekOffset(date, locale)))
-    val shift = when (weekStart.dayOfWeek.isoDayNumber) {
-        6 -> 2 // Saturday -> Monday
-        7 -> 1 // Sunday -> Monday
-        else -> 0
-    }
+    val shift =
+        when (weekStart.dayOfWeek.isoDayNumber) {
+            6 -> 2 // Saturday -> Monday
+            7 -> 1 // Sunday -> Monday
+            else -> 0
+        }
     return weekStart.plus(DatePeriod(days = shift))
 }
 
@@ -80,20 +101,24 @@ internal fun weekStartForLayout(
     pageStartDate: LocalDate,
     layout: CalendarViewModel.CalendarLayout,
     locale: Locale,
-): LocalDate = when (layout) {
-    CalendarViewModel.CalendarLayout.Day -> pageStartDate
-    CalendarViewModel.CalendarLayout.WorkWeek,
-    CalendarViewModel.CalendarLayout.WorkWeekSummary,
-    CalendarViewModel.CalendarLayout.WorkWeekCompact -> workWeekStart(pageStartDate, locale)
-    else -> pageStartDate.minus(DatePeriod(days = firstDayOfWeekOffset(pageStartDate, locale)))
-}
+): LocalDate =
+    when (layout) {
+        CalendarViewModel.CalendarLayout.Day -> pageStartDate
+        CalendarViewModel.CalendarLayout.WorkWeek,
+        CalendarViewModel.CalendarLayout.WorkWeekSummary,
+        CalendarViewModel.CalendarLayout.WorkWeekCompact,
+        -> workWeekStart(pageStartDate, locale)
+        else -> pageStartDate.minus(DatePeriod(days = firstDayOfWeekOffset(pageStartDate, locale)))
+    }
 
 /**
  * Display title for [instance], preferring the full [event] once loaded and falling back to
  * the provider instance title while the background full event scan is still running.
  */
-internal fun resolveInstanceTitle(instance: Instance, event: Event?): String =
-    event?.title ?: instance.eventTitle
+internal fun resolveInstanceTitle(
+    instance: Instance,
+    event: Event?,
+): String = event?.title ?: instance.eventTitle
 
 /**
  * Display color ARGB for [instance]: prefers the full [event]'s color/calendar color when loaded
@@ -104,10 +129,11 @@ internal fun resolveInstanceColor(
     instance: Instance,
     event: Event?,
     calendars: Map<Long, Calendar>,
-): Int = when {
-    event != null -> event.color ?: calendars[event.calendarID]?.color ?: FALLBACK_EVENT_COLOR
-    instance.color != 0 -> instance.color
-    else -> instance.calendarID?.let { calendars[it]?.color } ?: FALLBACK_EVENT_COLOR
-}
+): Int =
+    when {
+        event != null -> event.color ?: calendars[event.calendarID]?.color ?: FALLBACK_EVENT_COLOR
+        instance.color != 0 -> instance.color
+        else -> instance.calendarID?.let { calendars[it]?.color } ?: FALLBACK_EVENT_COLOR
+    }
 
 private const val FALLBACK_EVENT_COLOR = 0xFF808080.toInt()
