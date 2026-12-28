@@ -17,10 +17,46 @@ class ToolCallNormalizerTest {
         assertEquals("web_search", ToolCallNormalizer.normalizeToolName("web_search_headlines"))
 
         assertEquals("web_read_result", ToolCallNormalizer.normalizeToolName("read_search_result"))
+        assertEquals("food_get_cart", ToolCallNormalizer.normalizeToolName("get_food_cart"))
+        assertEquals("food_get_cart", ToolCallNormalizer.normalizeToolName("get_food_get_cart"))
+        assertEquals("travel_get_trips", ToolCallNormalizer.normalizeToolName("travel_get_trip_summaries"))
+        assertEquals("create_calendar_event", ToolCallNormalizer.normalizeToolName("create_calen_event"))
 
         assertEquals("web_read", ToolCallNormalizer.normalizeToolName("web_read"))
+        assertEquals("food_get_cart", ToolCallNormalizer.normalizeToolName("food_get_cart"))
+        assertEquals("food_set_cart", ToolCallNormalizer.normalizeToolName("food_set_cart"))
         assertEquals("get_weather_by_name", ToolCallNormalizer.normalizeToolName("get_weather_by_name"))
         assertEquals("unknown_tool", ToolCallNormalizer.normalizeToolName("unknown_tool"))
+    }
+
+    @Test
+    fun recoversUniqueLevenshteinOneAndTwoTypos() {
+        assertEquals(1, ToolCallNormalizer.boundedLevenshtein("get_calen_dar_events", "get_calendar_events", 2))
+        assertEquals(1, ToolCallNormalizer.boundedLevenshtein("calculator_evaluaute", "calculator_evaluate", 2))
+        assertEquals(3, ToolCallNormalizer.boundedLevenshtein("create_calen_event", "create_calendar_event", 2))
+
+        assertEquals("get_calendar_events", ToolCallNormalizer.normalizeToolName("get_calen_dar_events"))
+        assertEquals("calculator_evaluate", ToolCallNormalizer.normalizeToolName("calculator_evaluaute"))
+        assertEquals("get_calendar_events", ToolCallNormalizer.normalizeToolName("get_calen_dar_event"))
+        assertEquals("get_weather_by_name", ToolCallNormalizer.normalizeToolName("get_weathr_by_nam"))
+    }
+
+    @Test
+    fun rejectsFuzzyTiesShortNamesAndDistantHallucinations() {
+        // Ties at distance 1 between food_get_cart and food_set_cart must not guess.
+        assertEquals("food_xet_cart", ToolCallNormalizer.normalizeToolName("food_xet_cart"))
+
+        // Ties at distance 2 in a custom tool set must also be rejected.
+        val customTools = setOf("alpha_one", "alpha_two")
+        assertEquals("alpha_xyz", ToolCallNormalizer.normalizeToolName("alpha_xyz", customTools))
+
+        // Names shorter than 6 chars never fuzzy-match, even at distance 1.
+        assertEquals("abcde", ToolCallNormalizer.normalizeToolName("abcde", setOf("abcdef")))
+        assertEquals("get_a", ToolCallNormalizer.normalizeToolName("get_a", setOf("get_ab")))
+
+        // Distance >= 3 without an explicit alias is rejected.
+        assertEquals("get_cal_events", ToolCallNormalizer.normalizeToolName("get_cal_events"))
+        assertEquals("completely_unrelated_tool", ToolCallNormalizer.normalizeToolName("completely_unrelated_tool"))
     }
 
     @Test

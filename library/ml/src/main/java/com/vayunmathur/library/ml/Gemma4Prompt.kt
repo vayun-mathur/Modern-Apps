@@ -100,10 +100,14 @@ fun declareGemma4Tools(tools: List<Gemma4Handle.ToolDeclaration>): String =
 fun parseGemma4ToolCall(reply: String): Gemma4Handle.ToolCall? {
     val body = toolCallBody(reply) ?: return null
     val brace = body.indexOf('{')
-    if (brace < 0) return null
-    val name = body.substring(0, brace).trim()
+    val paren = body.indexOf('(')
+    val useParens = paren >= 0 && (brace < 0 || paren < brace)
+    val openIdx = if (useParens) paren else brace
+    if (openIdx < 0) return null
+    val name = body.substring(0, openIdx).trim()
     if (name.isEmpty()) return null
-    return Gemma4Handle.ToolCall(name, parseToolArguments(body, brace + 1))
+    val closeChar = if (useParens) ')' else '}'
+    return Gemma4Handle.ToolCall(name, parseToolArguments(body, openIdx + 1, closeChar, useParens))
 }
 
 /** The raw call body between the open/close markers, or null when incomplete. */
@@ -116,38 +120,62 @@ private fun toolCallBody(reply: String): String? {
 }
 
 /**
- * Parses `key:value,...` pairs from [body] starting at [at].
+ * Parses `key:value,...` (or `key=value,...` for parenthesized calls) pairs from [body] starting
+ * at [at].
  *
- * Strings arrive as `<|"|>value<|"|>` or ASCII `"value"`, while numbers and booleans arrive
- * bare (`seconds:120`), so an unquoted value runs to the next `,` or `}`.
+ * Strings arrive as `<|"|>value<|"|>`, ASCII `"value"`, or ASCII `'value'`, while numbers and
+ * booleans arrive bare (`seconds:120`), so an unquoted value runs to the next `,` or [closeChar].
  */
 private fun parseToolArguments(
     body: String,
     at: Int,
+    closeChar: Char = '}',
+    allowEquals: Boolean = false,
 ): Map<String, String> {
     val arguments = LinkedHashMap<String, String>()
     var cursor = at
     var done = false
     while (!done && cursor < body.length) {
         cursor = skipArgumentSeparators(body, cursor)
-        val colon = body.indexOf(':', cursor)
-        val parsed = if (colon < 0) null else parseToolValue(body, colon + 1)
+        val sep = findKeyValueSeparator(body, cursor, closeChar, allowEquals)
+        val parsed = if (sep < 0) null else parseToolValue(body, sep + 1, closeChar)
         if (parsed == null) {
             done = true
         } else {
             val key =
                 body
-                    .substring(cursor, colon)
+                    .substring(cursor, sep)
                     .trim()
-                    .trim(',', '{', '}')
+                    .trim(',', '{', '}', '(', ')')
                     .trim()
-                    .removeSurrounding("\"")
+                    .trim('"', '\'')
+                    .trim()
             if (key.isNotEmpty()) arguments[key] = parsed.first
             cursor = parsed.second
-            while (cursor < body.length && (body[cursor] == '}' || body[cursor].isWhitespace())) cursor++
+            while (cursor < body.length && (body[cursor] == closeChar || body[cursor].isWhitespace())) cursor++
         }
     }
     return arguments
+}
+
+private fun findKeyValueSeparator(
+    body: String,
+    from: Int,
+    closeChar: Char,
+    allowEquals: Boolean,
+): Int {
+    val colon = body.indexOf(':', from)
+    if (!allowEquals) return colon
+    val eq = body.indexOf('=', from)
+    val sep =
+        when {
+            colon < 0 -> eq
+            eq < 0 -> colon
+            else -> minOf(colon, eq)
+        }
+    if (sep < 0) return -1
+    val closeAt = body.indexOf(closeChar, from)
+    return if (closeAt in 0 until sep) -1 else sep
 }
 
 /** Skips the `,` and whitespace separators between argument pairs. */
@@ -162,21 +190,23 @@ private fun skipArgumentSeparators(
 
 /**
  * One argument value starting at or after [from]: quoted with [GEMMA4_QUOTE], quoted with
- * ASCII `"..."` (supporting `\"` and `\\` escapes), or bare up to the next `,`/`}`.
+ * ASCII `"..."` or `'...'` (supporting escaped quotes and `\\`), or bare up to the next `,`/[closeChar].
  * Returns the unquoted value and the cursor just past it, or null for an unterminated quote.
  */
 private fun parseToolValue(
     body: String,
     from: Int,
+    closeChar: Char = '}',
 ): Pair<String, Int>? {
     var valueStart = from
     while (valueStart < body.length && body[valueStart].isWhitespace()) valueStart++
     return when {
         body.startsWith(GEMMA4_QUOTE, valueStart) -> parseGemma4QuotedValue(body, valueStart)
-        valueStart < body.length && body[valueStart] == '"' -> parseAsciiQuotedValue(body, valueStart)
+        valueStart < body.length && (body[valueStart] == '"' || body[valueStart] == '\'') ->
+            parseAsciiQuotedValue(body, valueStart, body[valueStart])
         else -> {
             var valueEnd = valueStart
-            while (valueEnd < body.length && body[valueEnd] != ',' && body[valueEnd] != '}') valueEnd++
+            while (valueEnd < body.length && body[valueEnd] != ',' && body[valueEnd] != closeChar) valueEnd++
             body.substring(valueStart, valueEnd).trim() to valueEnd
         }
     }
@@ -194,6 +224,7 @@ private fun parseGemma4QuotedValue(
 private fun parseAsciiQuotedValue(
     body: String,
     openQuote: Int,
+    quoteChar: Char,
 ): Pair<String, Int>? {
     val out = StringBuilder()
     var i = openQuote + 1
@@ -202,7 +233,7 @@ private fun parseAsciiQuotedValue(
         if (ch == '\\' && i + 1 < body.length) {
             val next = body[i + 1]
             when (next) {
-                '"' -> out.append('"')
+                quoteChar -> out.append(quoteChar)
                 '\\' -> out.append('\\')
                 'n' -> out.append('\n')
                 'r' -> out.append('\r')
@@ -213,7 +244,7 @@ private fun parseAsciiQuotedValue(
                 }
             }
             i += 2
-        } else if (ch == '"') {
+        } else if (ch == quoteChar) {
             return out.toString() to (i + 1)
         } else {
             out.append(ch)

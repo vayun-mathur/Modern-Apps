@@ -19,7 +19,8 @@ object RuntimeContext {
     /** Renders the one-line runtime context prefix for [date] (ISO `yyyy-MM-dd`). */
     fun formatPrefix(date: LocalDate): String =
         "[Date: ${date.format(DateTimeFormatter.ISO_LOCAL_DATE)}. " +
-            "For live prices, recent events, or post-2024 facts, call web_search instead of refusing.]\n"
+            "For live prices, recent events, or post-2024 facts, always call web_search instead of refusing. " +
+            "For timeless knowledge, coding, writing, or advice, reply in plain text.]\n"
 
     /** Prepends the runtime context for [date] to [userText] unless already present. */
     fun prependToUserTurn(

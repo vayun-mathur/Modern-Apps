@@ -87,8 +87,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/domain/ToolPromptFormatter.kt — `ToolPromptFormat` (`LEGACY_GEMMA4` matching baked `gemma4_prefix.kv`, `COMPACT` with untruncated descriptions and stripped parameter boilerplate, `COMPACT_ROUTED` using `ToolRouter`), selectable via `ChatRequest.toolPromptFormat`
 - com/vayunmathur/openassistant/domain/ToolRouter.kt — pure zero-dependency on-device keyword/phrase/pack router (`ToolRouterData.kt`) over all 78 tools selecting top-K (default 12) + 4 core tools with multi-domain balancing and broad fallback
 - com/vayunmathur/openassistant/domain/ToolCalls.kt — call parsing, markup stripping, arg coercion
-- com/vayunmathur/openassistant/domain/ToolCallNormalizer.kt — small-model blended web-tool name aliasing (`web_read_article` etc.) and verbatim prompt-URL host recovery for `web_read`
-- com/vayunmathur/openassistant/domain/RuntimeContext.kt — one-line current-date and live-search context prefix injected once on the first user turn when `web_search` is active, keeping baked `gemma4_prefix.kv` unchanged
+- com/vayunmathur/openassistant/domain/ToolCallNormalizer.kt — small-model tool-name aliasing (`web_read_article`, `get_food_cart`, `travel_get_trip_summaries`, `create_calen_event`, etc.), conservative unique Levenshtein <= 2 typo recovery, and verbatim prompt-URL host recovery for `web_read`
+- com/vayunmathur/openassistant/domain/RuntimeContext.kt — one-line current-date, live-search, and timeless direct-reply context prefix injected once on the first user turn when `web_search` is active, keeping baked `gemma4_prefix.kv` unchanged
 - com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop
 - com/vayunmathur/openassistant/domain/WavDecoder.kt
 - com/vayunmathur/openassistant/domain/JsonSchemaValidator.kt

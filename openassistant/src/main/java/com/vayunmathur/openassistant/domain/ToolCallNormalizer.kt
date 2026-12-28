@@ -2,11 +2,14 @@ package com.vayunmathur.openassistant.domain
 
 /**
  * Normalizes small-model tool-call quirks strictly before dispatch:
- * - Maps common blended web tool names onto canonical tool names in [ASSISTANT_TOOL_SPECS].
+ * - Maps common blended/swapped tool names onto canonical names in [ASSISTANT_TOOL_SPECS].
+ * - Applies a conservative unique Levenshtein <= 2 typo recovery against known tool names.
  * - Recovers verbatim user-supplied URLs when int4 decoding slightly garbles the host
  *   (e.g. `en.wiki.wiki` for `en.wikipedia.org`) while keeping the exact path intact.
  */
 object ToolCallNormalizer {
+    private val DEFAULT_KNOWN_TOOL_NAMES: Set<String> = ASSISTANT_TOOL_SPECS.map { it.name }.toSet()
+
     private val TOOL_NAME_ALIASES: Map<String, String> =
         mapOf(
             "web_read_article" to "web_read",
@@ -18,15 +21,32 @@ object ToolCallNormalizer {
             "google_search" to "web_search",
             "web_search_headlines" to "web_search",
             "read_search_result" to "web_read_result",
+            "get_food_cart" to "food_get_cart",
+            "get_food_get_cart" to "food_get_cart",
+            "travel_get_trip_summaries" to "travel_get_trips",
+            "create_calen_event" to "create_calendar_event",
         )
 
+    private const val MIN_FUZZY_LENGTH = 6
+    private const val MAX_FUZZY_DISTANCE = 2
     private const val WEB_READ_TOOL = "web_read"
     private const val URL_ARG = "url"
     private const val HTTP_SCHEME = "http://"
     private const val HTTPS_SCHEME = "https://"
 
-    /** Maps known small-model blended tool names to their canonical name. */
-    fun normalizeToolName(name: String): String = TOOL_NAME_ALIASES[name] ?: name
+    /**
+     * Maps known small-model aliases to canonical names, falling back to a conservative
+     * unique Levenshtein <= 2 match within [knownToolNames] for names of length >= 6.
+     */
+    fun normalizeToolName(
+        name: String,
+        knownToolNames: Set<String> = DEFAULT_KNOWN_TOOL_NAMES,
+    ): String {
+        if (name in knownToolNames) return name
+        TOOL_NAME_ALIASES[name]?.let { return it }
+        if (name.length < MIN_FUZZY_LENGTH || knownToolNames.isEmpty()) return name
+        return findUniqueFuzzyMatch(name, knownToolNames) ?: name
+    }
 
     /**
      * Normalizes [call]'s tool name and, for `web_read`, recovers a verbatim prompt URL
@@ -35,8 +55,9 @@ object ToolCallNormalizer {
     fun normalizeToolCall(
         call: ParsedToolCall,
         userMessages: List<String> = emptyList(),
+        knownToolNames: Set<String> = DEFAULT_KNOWN_TOOL_NAMES,
     ): ParsedToolCall {
-        val canonicalName = normalizeToolName(call.name)
+        val canonicalName = normalizeToolName(call.name, knownToolNames)
         val normalizedArgs =
             if (canonicalName == WEB_READ_TOOL && userMessages.isNotEmpty()) {
                 val rawUrl = call.arguments[URL_ARG]
@@ -150,5 +171,51 @@ object ToolCallNormalizer {
             end--
         }
         return url.substring(0, end)
+    }
+
+    private fun findUniqueFuzzyMatch(
+        raw: String,
+        knownToolNames: Set<String>,
+    ): String? {
+        var bestDistance = MAX_FUZZY_DISTANCE + 1
+        var bestMatch: String? = null
+        var tied = false
+        for (candidate in knownToolNames) {
+            val distance = boundedLevenshtein(raw, candidate, MAX_FUZZY_DISTANCE)
+            if (distance < bestDistance) {
+                bestDistance = distance
+                bestMatch = candidate
+                tied = false
+            } else if (distance == bestDistance && distance <= MAX_FUZZY_DISTANCE) {
+                tied = true
+            }
+        }
+        return if (!tied && bestDistance <= MAX_FUZZY_DISTANCE) bestMatch else null
+    }
+
+    internal fun boundedLevenshtein(
+        a: String,
+        b: String,
+        maxDistance: Int,
+    ): Int {
+        val lenA = a.length
+        val lenB = b.length
+        if (kotlin.math.abs(lenA - lenB) > maxDistance) return maxDistance + 1
+        val prev = IntArray(lenB + 1) { it }
+        val curr = IntArray(lenB + 1)
+        for (i in 1..lenA) {
+            curr[0] = i
+            var rowMin = curr[0]
+            val ca = a[i - 1]
+            for (j in 1..lenB) {
+                val cost = if (ca == b[j - 1]) 0 else 1
+                val best = minOf(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost)
+                curr[j] = best
+                if (best < rowMin) rowMin = best
+            }
+            if (rowMin > maxDistance) return maxDistance + 1
+            curr.copyInto(prev)
+        }
+        return prev[lenB]
     }
 }

@@ -7,7 +7,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class ToolCallsTest {
-
     private val q = "<|\"|>"
 
     @Test
@@ -52,6 +51,40 @@ class ToolCallsTest {
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "NaN")))
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "Infinity")))
         assertIs<ToolArgsResult.Invalid>(coerceToolArgs(spec, mapOf("seconds" to "-Infinity")))
+    }
+
+    @Test
+    fun omitsBareNullForOptionalParamsOnly() {
+        val youpipe = ASSISTANT_TOOL_SPECS.first { it.name == "youpipe_get_subscriptions_latest" }
+        val youpipeOk =
+            assertIs<ToolArgsResult.Ok>(
+                coerceToolArgs(youpipe, mapOf("category" to "null", "query" to " NULL ", "limit" to "10")),
+            )
+        assertEquals("", youpipeOk.args.string("category"))
+        assertEquals("", youpipeOk.args.string("query"))
+        assertEquals(10.0, youpipeOk.args.number("limit"))
+
+        val travel = ASSISTANT_TOOL_SPECS.first { it.name == "travel_get_trips" }
+        val travelOk =
+            assertIs<ToolArgsResult.Ok>(
+                coerceToolArgs(travel, mapOf("when" to "Null", "limit" to "null")),
+            )
+        assertEquals("", travelOk.args.string("when"))
+        assertEquals(null, travelOk.args.numberOrNull("limit"))
+
+        val nonNullOptional =
+            assertIs<ToolArgsResult.Ok>(
+                coerceToolArgs(travel, mapOf("when" to "nullable")),
+            )
+        assertEquals("nullable", nonNullOptional.args.string("when"))
+
+        // Required string keeps literal "null"; required number rejects "null".
+        val webSearch = ASSISTANT_TOOL_SPECS.first { it.name == "web_search" }
+        val requiredStr = assertIs<ToolArgsResult.Ok>(coerceToolArgs(webSearch, mapOf("query" to "null")))
+        assertEquals("null", requiredStr.args.string("query"))
+
+        val timer = ASSISTANT_TOOL_SPECS.first { it.name == "set_timer" }
+        assertIs<ToolArgsResult.Invalid>(coerceToolArgs(timer, mapOf("seconds" to "null")))
     }
 
     @Test
