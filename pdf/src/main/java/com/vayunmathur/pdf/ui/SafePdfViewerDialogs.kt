@@ -197,4 +197,9 @@ internal fun SafePdfPendingDialogs(
             dismissButton = { TextButton({ state.showEncrypt = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+
+    SafePdfContentEditDialogs(
+        state = state,
+        document = document,
+    )
 }

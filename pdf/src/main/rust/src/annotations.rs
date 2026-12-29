@@ -203,12 +203,9 @@ fn render_annotation_opts(
         None => return,
     };
 
-    let flags = dict
-        .get(b"F")
-        .ok()
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(num)
-        .unwrap_or(0.0) as i64;
+    let flags =
+        dict.get(b"F").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(num).unwrap_or(0.0)
+            as i64;
     let subtype = dict
         .get(b"Subtype")
         .ok()
@@ -235,7 +232,9 @@ fn render_annotation_opts(
     let ap = match dict.get(b"AP").ok().and_then(|o| deref(doc, o)) {
         Some(Object::Dictionary(d)) => d,
         _ => {
-            synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
+            synthesize_annotation_appearance_on_page(
+                doc, dict, rect, base, page_rot, text_only, prims,
+            );
             return;
         }
     };
@@ -273,13 +272,17 @@ fn render_annotation_opts(
             match picked.and_then(|o| deref(doc, o)) {
                 Some(Object::Stream(s)) => s,
                 _ => {
-                    synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
+                    synthesize_annotation_appearance_on_page(
+                        doc, dict, rect, base, page_rot, text_only, prims,
+                    );
                     return;
                 }
             }
         }
         _ => {
-            synthesize_annotation_appearance_on_page(doc, dict, rect, base, page_rot, text_only, prims);
+            synthesize_annotation_appearance_on_page(
+                doc, dict, rect, base, page_rot, text_only, prims,
+            );
             return;
         }
     };
@@ -289,12 +292,8 @@ fn render_annotation_opts(
     let bbox_raw = normal.dict.get(b"BBox").ok().and_then(|o| read_rect(doc, o));
     let bbox = bbox_raw.unwrap_or([0.0, 0.0, (nr[2] - nr[0]).max(1.0), (nr[3] - nr[1]).max(1.0)]);
     // Item 14: dereference indirect /Matrix references.
-    let matrix = normal
-        .dict
-        .get(b"Matrix")
-        .ok()
-        .and_then(|o| read_matrix_deref(doc, o))
-        .unwrap_or(IDENTITY);
+    let matrix =
+        normal.dict.get(b"Matrix").ok().and_then(|o| read_matrix_deref(doc, o)).unwrap_or(IDENTITY);
 
     // Item 13: implicit NoRotate on /Text annotations whose /AP has identity /Matrix.
     let text_no_rotate_base;

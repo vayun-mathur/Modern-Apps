@@ -250,10 +250,10 @@ pub fn serialize(page: &PageData) -> Vec<u8> {
                 buf.extend_from_slice(&miter_val.to_le_bytes());
                 write_points(&mut buf, pts);
                 buf.push(*blend as u8); // v5
-                // v13 strokeFlags: bit 0 = closed subpath (call path.close() for join),
-                // bit 1 = hairline (0 w -> 1 device pixel regardless of zoom).
-                let stroke_flags = (if closed { 1u8 } else { 0u8 })
-                    | (if *width == 0.0 { 2u8 } else { 0u8 });
+                                        // v13 strokeFlags: bit 0 = closed subpath (call path.close() for join),
+                                        // bit 1 = hairline (0 w -> 1 device pixel regardless of zoom).
+                let stroke_flags =
+                    (if closed { 1u8 } else { 0u8 }) | (if *width == 0.0 { 2u8 } else { 0u8 });
                 buf.push(stroke_flags);
             }
             Prim::FillPath { ops, argb, even_odd, blend_mode } => {

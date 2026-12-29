@@ -49,6 +49,8 @@ import com.vayunmathur.library.ui.rememberDrawerState
 import com.vayunmathur.pdf.R
 import com.vayunmathur.pdf.data.CapturedImage
 import com.vayunmathur.pdf.data.Quadrilateral
+import com.vayunmathur.pdf.platform.EditablePageObject
+import com.vayunmathur.pdf.platform.PageObjectKind
 import com.vayunmathur.pdf.platform.PdfPrimitive
 import com.vayunmathur.pdf.platform.SafeFormField
 import com.vayunmathur.pdf.platform.SafeLink
@@ -785,6 +787,185 @@ class TranslatePreviews {
     fun Preview99lCutGlueAppendImageError() {
         DynamicTheme(darkTheme = true) {
             PreviewCutGlueSnackbar(R.string.append_image_error)
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99m-content-edit-bars", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99mContentEditBars() {
+        DynamicTheme(darkTheme = true) {
+            val scope = rememberCoroutineScope()
+            val state =
+                remember {
+                    SafePdfViewerState(scope).apply {
+                        editMode = true
+                        tool = EditTool.CONTENT
+                    }
+                }
+            val bundle =
+                remember {
+                    SafePdfDocumentBundle(LoadState.Loading, null, TranslateOutline, false, null)
+                }
+            val sampleTextObj =
+                EditablePageObject(
+                    id = 0,
+                    kind = PageObjectKind.Text,
+                    x0 = 64f,
+                    y0 = 700f,
+                    x1 = 260f,
+                    y1 = 730f,
+                    text = "Annual Field Report",
+                    fontSize = 21f,
+                )
+            val sampleImageObj =
+                EditablePageObject(
+                    id = 1,
+                    kind = PageObjectKind.Image,
+                    x0 = 64f,
+                    y0 = 500f,
+                    x1 = 220f,
+                    y1 = 620f,
+                    resourceName = "Im0",
+                    imageWidth = 100,
+                    imageHeight = 80,
+                )
+            val samplePathObj =
+                EditablePageObject(
+                    id = 2,
+                    kind = PageObjectKind.Path,
+                    x0 = 64f,
+                    y0 = 400f,
+                    x1 = 220f,
+                    y1 = 460f,
+                    fillArgb = 0xFF1976D2.toInt(),
+                    strokeArgb = 0xFF000000.toInt(),
+                    lineWidth = 2f,
+                )
+            Box(Modifier.fillMaxSize()) {
+                PreviewViewerShell(state = state, bundle = bundle) { mod ->
+                    Box(mod.background(MaterialTheme.colorScheme.surface)) {
+                        SafePdfPageCanvas(page = SamplePage)
+                        Column(
+                            modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            ContentObjectActionBar(
+                                obj = sampleTextObj,
+                                onEditText = {},
+                                onReplaceImage = {},
+                                onRotate90 = {},
+                                onRecolorPath = {},
+                                onDelete = {},
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                            ContentObjectActionBar(
+                                obj = sampleImageObj,
+                                onEditText = {},
+                                onReplaceImage = {},
+                                onRotate90 = {},
+                                onRecolorPath = {},
+                                onDelete = {},
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                            ContentObjectActionBar(
+                                obj = samplePathObj,
+                                onEditText = {},
+                                onReplaceImage = {},
+                                onRotate90 = {},
+                                onRecolorPath = {},
+                                onDelete = {},
+                            )
+                        }
+                    }
+                }
+                PreviewSnackbar(
+                    message = stringResource(R.string.content_edit_error),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp),
+                )
+            }
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99n-content-edit-text-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99nContentEditTextDialog() {
+        DynamicTheme(darkTheme = true) {
+            val scope = rememberCoroutineScope()
+            val state =
+                remember {
+                    SafePdfViewerState(scope).apply {
+                        editMode = true
+                        tool = EditTool.CONTENT
+                    }
+                }
+            val bundle =
+                remember {
+                    SafePdfDocumentBundle(LoadState.Loading, null, TranslateOutline, false, null)
+                }
+            PreviewViewerShell(state = state, bundle = bundle) { mod ->
+                Box(mod.background(MaterialTheme.colorScheme.surface)) {
+                    SafePdfPageCanvas(page = SamplePage)
+                }
+            }
+            ContentEditTextDialog(
+                obj =
+                    EditablePageObject(
+                        id = 0,
+                        kind = PageObjectKind.Text,
+                        x0 = 64f,
+                        y0 = 700f,
+                        x1 = 260f,
+                        y1 = 730f,
+                        text = "",
+                        fontSize = 14f,
+                        fillArgb = 0xFF000000.toInt(),
+                    ),
+                onConfirm = { _, _, _ -> },
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99o-content-recolor-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99oContentRecolorDialog() {
+        DynamicTheme(darkTheme = true) {
+            val scope = rememberCoroutineScope()
+            val state =
+                remember {
+                    SafePdfViewerState(scope).apply {
+                        editMode = true
+                        tool = EditTool.CONTENT
+                    }
+                }
+            val bundle =
+                remember {
+                    SafePdfDocumentBundle(LoadState.Loading, null, TranslateOutline, false, null)
+                }
+            PreviewViewerShell(state = state, bundle = bundle) { mod ->
+                Box(mod.background(MaterialTheme.colorScheme.surface)) {
+                    SafePdfPageCanvas(page = SamplePage)
+                }
+            }
+            ContentRecolorPathDialog(
+                obj =
+                    EditablePageObject(
+                        id = 2,
+                        kind = PageObjectKind.Path,
+                        x0 = 64f,
+                        y0 = 400f,
+                        x1 = 220f,
+                        y1 = 460f,
+                        fillArgb = 0xFF1976D2.toInt(),
+                        strokeArgb = 0xFF000000.toInt(),
+                        lineWidth = 2f,
+                    ),
+                onConfirm = { _, _, _ -> },
+                onDismiss = {},
+            )
         }
     }
 }

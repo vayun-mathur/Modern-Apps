@@ -256,6 +256,78 @@ object PdfNative {
     /** Prebuild the search text index (call off the main thread). */
     external fun buildSearchIndex(handle: Long)
 
+    // --- Direct in-place editing of baked-in /Contents objects -------------
+
+    /** Serialized list of baked-in painted objects (text, images, paths, forms) on [page]. */
+    external fun listPageObjects(
+        handle: Long,
+        page: Int,
+    ): ByteArray?
+
+    /** Edit baked text object [objIdx] on [page] in-place (empty [newText] deletes it). */
+    external fun editPageText(
+        handle: Long,
+        page: Int,
+        objIdx: Int,
+        newText: String,
+        fontSize: Float,
+        argb: Int,
+        dx: Float,
+        dy: Float,
+    ): Boolean
+
+    /** Move, scale, and/or rotate baked object [objIdx] on [page] in display coordinates. */
+    external fun transformPageObject(
+        handle: Long,
+        page: Int,
+        objIdx: Int,
+        dx: Float,
+        dy: Float,
+        scaleX: Float,
+        scaleY: Float,
+        rotateDeg: Float,
+    ): Boolean
+
+    /** Replace baked XObject or inline image [objIdx] on [page] with a new JPEG stream. */
+    external fun replacePageImage(
+        handle: Long,
+        page: Int,
+        objIdx: Int,
+        imgW: Int,
+        imgH: Int,
+        jpeg: ByteArray,
+    ): Boolean
+
+    /** Recolor and/or restyle stroke width of baked vector path [objIdx] on [page]. */
+    external fun recolorPagePath(
+        handle: Long,
+        page: Int,
+        objIdx: Int,
+        fillArgb: Int,
+        strokeArgb: Int,
+        lineWidth: Float,
+    ): Boolean
+
+    /** Delete baked object [objIdx] on [page] without disturbing surrounding state. */
+    external fun deletePageObject(
+        handle: Long,
+        page: Int,
+        objIdx: Int,
+    ): Boolean
+
+    /** Capture [page]'s `/Contents` bytes + `/Resources` dictionary for undo/redo. */
+    external fun snapshotPageContent(
+        handle: Long,
+        page: Int,
+    ): ByteArray?
+
+    /** Restore [page]'s `/Contents` + `/Resources` from a prior [snapshotPageContent] buffer. */
+    external fun restorePageContent(
+        handle: Long,
+        page: Int,
+        snapshot: ByteArray,
+    ): Boolean
+
     /**
      * Validate native lib size <2MB guard per security plan (Phase 0). Checks .so file size
      * indicator via dummy render? Rust-side size guard is via build task; here we just

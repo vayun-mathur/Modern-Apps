@@ -403,3 +403,4 @@ include!("jni_bindings_part1.rs");
 include!("jni_bindings_part2.rs");
 include!("jni_bindings_part3.rs");
 include!("jni_bindings_part4.rs");
+include!("jni_bindings_part5.rs");

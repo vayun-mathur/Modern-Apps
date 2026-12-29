@@ -52,8 +52,10 @@ impl SavedEncryptMeta {
             .and_then(|a| a.first())
             .and_then(|o| o.as_str().ok())
             .unwrap_or(&self.key);
-        let str_apply = self.str_method.map(|m| object_encrypt_cipher(m, &self.key, id, self.n, seed));
-        let stm_apply = stream_method.map(|m| object_encrypt_cipher(m, &self.key, id, self.n, seed));
+        let str_apply =
+            self.str_method.map(|m| object_encrypt_cipher(m, &self.key, id, self.n, seed));
+        let stm_apply =
+            stream_method.map(|m| object_encrypt_cipher(m, &self.key, id, self.n, seed));
         crypt_object_split(
             obj,
             str_apply.as_ref().map(|f| f.as_ref() as &dyn Fn(&[u8]) -> Vec<u8>),
@@ -157,9 +159,7 @@ pub(crate) fn trailer_id0(doc: &Document) -> Vec<u8> {
     if let Some(Object::Array(a)) =
         doc.trailer.get(b"ID").ok().and_then(|o| deref(doc, o).or(Some(o)))
     {
-        if let Some(Object::String(s, _)) =
-            a.first().and_then(|o| deref(doc, o).or(Some(o)))
-        {
+        if let Some(Object::String(s, _)) = a.first().and_then(|o| deref(doc, o).or(Some(o))) {
             return s.clone();
         }
     }
@@ -245,31 +245,27 @@ fn stream_crypt_override(
         Object::Name(n) if n == b"Crypt" => (0usize, false),
         Object::Array(arr) => {
             let pos = arr.iter().position(|el| {
-                deref(doc, el)
-                    .or(Some(el))
-                    .and_then(|o| o.as_name().ok())
+                deref(doc, el).or(Some(el)).and_then(|o| o.as_name().ok())
                     == Some(b"Crypt".as_ref())
             })?;
             (pos, true)
         }
         _ => return None,
     };
-    let parms_dict = st
-        .dict
-        .get(b"DecodeParms")
-        .ok()
-        .and_then(|o| deref(doc, o).or(Some(o)))
-        .and_then(|p| match p {
-            Object::Dictionary(d) => Some(d),
-            Object::Array(arr) if is_array => arr
-                .get(crypt_idx)
-                .and_then(|el| deref(doc, el).or(Some(el)))
-                .and_then(|o| o.as_dict().ok()),
-            Object::Array(arr) => arr
-                .first()
-                .and_then(|el| deref(doc, el).or(Some(el)))
-                .and_then(|o| o.as_dict().ok()),
-            _ => None,
+    let parms_dict =
+        st.dict.get(b"DecodeParms").ok().and_then(|o| deref(doc, o).or(Some(o))).and_then(|p| {
+            match p {
+                Object::Dictionary(d) => Some(d),
+                Object::Array(arr) if is_array => arr
+                    .get(crypt_idx)
+                    .and_then(|el| deref(doc, el).or(Some(el)))
+                    .and_then(|o| o.as_dict().ok()),
+                Object::Array(arr) => arr
+                    .first()
+                    .and_then(|el| deref(doc, el).or(Some(el)))
+                    .and_then(|o| o.as_dict().ok()),
+                _ => None,
+            }
         });
     // §7.4.10 Table 14: /Crypt without /Name defaults to /Identity.
     let name = parms_dict

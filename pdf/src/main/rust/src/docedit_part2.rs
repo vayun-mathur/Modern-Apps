@@ -42,7 +42,7 @@ fn prepare_flat_kids_for_edit(doc: &mut Document, pages_id: ObjectId) -> Option<
 ///
 /// References are collected, not followed, so this cannot loop on a cyclic graph.
 /// Used to decide whether an object that has just been detached is now unreachable.
-fn referenced_object_ids(doc: &Document) -> std::collections::HashSet<ObjectId> {
+pub(crate) fn referenced_object_ids(doc: &Document) -> std::collections::HashSet<ObjectId> {
     fn walk(obj: &Object, out: &mut std::collections::HashSet<ObjectId>) {
         match obj {
             Object::Reference(id) => {

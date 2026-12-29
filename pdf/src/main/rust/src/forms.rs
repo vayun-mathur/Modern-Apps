@@ -99,7 +99,9 @@ pub(crate) fn effective_dr_resources(doc: &Document, widget: &Dictionary) -> Opt
         .and_then(|o| o.as_dict().ok())
         .cloned();
     match (af_dr, field_dr) {
-        (Some(base), Some(over)) => Some(crate::registry::merge_resources_dicts(doc, &base, &over).0),
+        (Some(base), Some(over)) => {
+            Some(crate::registry::merge_resources_dicts(doc, &base, &over).0)
+        }
         (Some(base), None) => Some(base),
         (None, Some(over)) => Some(over),
         (None, None) => None,

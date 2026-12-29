@@ -216,7 +216,8 @@ mod tests {
     fn index_with(text: &str) -> Vec<PageIndex> {
         let orig = text.to_string();
         let lower = text.to_lowercase();
-        let spans = vec![(0usize, orig.len(), 0usize, lower.len(), 10.0f32, 20.0f32, 12.0f32, 30.0f32)];
+        let spans =
+            vec![(0usize, orig.len(), 0usize, lower.len(), 10.0f32, 20.0f32, 12.0f32, 30.0f32)];
         vec![PageIndex { text: lower, text_orig: orig, spans }]
     }
 

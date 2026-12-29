@@ -18,19 +18,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.vayunmathur.library.ocr.OcrEngine
+import com.vayunmathur.pdf.platform.EditablePageObject
 import com.vayunmathur.pdf.platform.SafeAnnotation
 import com.vayunmathur.pdf.platform.SafeFormField
 import com.vayunmathur.pdf.platform.SafeLink
 import com.vayunmathur.pdf.platform.SafePdfDocument
+import com.vayunmathur.pdf.platform.listPageObjects
 import kotlinx.coroutines.CoroutineScope
 
 /** Map a PDF page-space search match rect (Y-up) into canvas coordinates (Y-down, non-negative size). */
@@ -84,15 +84,41 @@ internal fun SafePdfPageItem(
     polyDraft: PolyDraft?,
     onAddPolyPoint: (Offset) -> Unit,
     onLinkPage: (Int) -> Unit,
+    selectedContentId: Int? = null,
+    contentCallbacks: ContentEditCallbacks? = null,
 ) {
     val pageLoad by produceState<SafePdfDocument.PageLoad?>(null, document, index, version) {
         value = document.renderPageResult(index)
     }
-    val annotations by produceState(emptyList<SafeAnnotation>(), document, index, version, editMode) {
-        value = if (editMode) document.annotations(index) else emptyList()
+    val contentEditActive = editMode && tool == EditTool.CONTENT
+    val pageObjects by produceState(
+        emptyList<EditablePageObject>(),
+        document,
+        index,
+        version,
+        contentEditActive,
+    ) {
+        value = if (contentEditActive) document.listPageObjects(index) else emptyList()
     }
-    val formFields by produceState(emptyList<SafeFormField>(), document, index, version, editMode) {
-        value = if (editMode) document.formFields(index) else emptyList()
+    val annotations by produceState(
+        emptyList<SafeAnnotation>(),
+        document,
+        index,
+        version,
+        editMode,
+        contentEditActive,
+    ) {
+        value = if (editMode && !contentEditActive) document.annotations(index) else emptyList()
+    }
+    val formFields by produceState(
+        emptyList<SafeFormField>(),
+        document,
+        index,
+        version,
+        editMode,
+        contentEditActive,
+    ) {
+        value = if (editMode && !contentEditActive) document.formFields(index) else emptyList()
     }
     val links by produceState(emptyList<SafeLink>(), document, index, version, editMode) {
         value = if (!editMode) document.links(index) else emptyList()
@@ -142,7 +168,22 @@ internal fun SafePdfPageItem(
             )
         }
 
-        if (editMode) {
+        if (contentEditActive && contentCallbacks != null) {
+            SafePdfContentEditOverlay(
+                objects = pageObjects,
+                selectedId = selectedContentId,
+                cw = cw,
+                ch = ch,
+                scale = scale,
+                pageIndex = index,
+                onSelect = contentCallbacks.onSelect,
+                onTransform = contentCallbacks.onTransform,
+                onEditText = contentCallbacks.onEditText,
+                onReplaceImage = contentCallbacks.onReplaceImage,
+                onRecolorPath = contentCallbacks.onRecolorPath,
+                onDelete = contentCallbacks.onDelete,
+            )
+        } else if (editMode) {
             EditOverlay(
                 annotations = annotations,
                 selected = selected,

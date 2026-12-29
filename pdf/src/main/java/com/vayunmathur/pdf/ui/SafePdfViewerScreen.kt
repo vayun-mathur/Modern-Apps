@@ -107,7 +107,11 @@ fun SafePdfViewerScreen(uri: Uri, onBack: () -> Unit) {
         when {
             drawerState.isOpen -> outlineState.closeDrawer()
             state.searching -> { state.searching = false; state.query = "" }
-            state.editMode -> { state.editMode = false; state.selected = null }
+            state.editMode -> {
+                state.editMode = false
+                state.selected = null
+                state.selectedContentObject = null
+            }
             else -> onBack()
         }
     }

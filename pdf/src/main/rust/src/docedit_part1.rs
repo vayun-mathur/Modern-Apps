@@ -392,7 +392,7 @@ pub(crate) fn redact_operations(
 /// with no `ID` and the `BI` keyword landing AFTER the data. That is not a content
 /// stream: the image is destroyed and every operator after it desynchronizes. So `BI`
 /// is re-emitted in inline syntax here and the rest is handed to `Content::encode`.
-fn encode_operations(ops: Vec<lopdf::content::Operation>) -> Option<Vec<u8>> {
+pub(crate) fn encode_operations(ops: Vec<lopdf::content::Operation>) -> Option<Vec<u8>> {
     fn flush(run: &mut Vec<lopdf::content::Operation>, out: &mut Vec<u8>) -> Option<()> {
         if run.is_empty() {
             return Some(());

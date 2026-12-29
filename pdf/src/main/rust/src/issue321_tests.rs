@@ -483,11 +483,15 @@ mod issue321 {
             reports.iter().filter(|r| !r.opened).map(|r| r.name.as_str()).collect();
         if !unopened.is_empty() {
             println!("WARNING: these fixtures did not open: {unopened:?}");
-            assert!(std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_none(), "unopened: {unopened:?}");
+            assert!(
+                std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_none(),
+                "unopened: {unopened:?}"
+            );
         }
         if std::env::var_os("ISSUE321_REQUIRE_FIXTURES").is_some() {
             for crash_name in ["crashexample", "crasheshalfway"] {
-                let r = reports.iter().find(|r| r.name == crash_name).expect("crash fixture present");
+                let r =
+                    reports.iter().find(|r| r.name == crash_name).expect("crash fixture present");
                 assert!(r.opened && r.panics.is_empty(), "{crash_name} panics={:?}", r.panics);
             }
         }

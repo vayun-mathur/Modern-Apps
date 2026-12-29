@@ -46,7 +46,22 @@ internal sealed interface LoadState {
 }
 
 /** Editing tools. */
-internal enum class EditTool { SELECT, TEXT, HIGHLIGHT, MARKUP, DRAW, SHAPE, LINE, POLYLINE, BEZIER, NOTE, CALLOUT, REDACT, IMAGE }
+internal enum class EditTool {
+    SELECT,
+    CONTENT,
+    TEXT,
+    HIGHLIGHT,
+    MARKUP,
+    DRAW,
+    SHAPE,
+    LINE,
+    POLYLINE,
+    BEZIER,
+    NOTE,
+    CALLOUT,
+    REDACT,
+    IMAGE,
+}
 
 /** Text-markup variants for the [EditTool.MARKUP] tool. */
 internal enum class MarkupKind { HIGHLIGHT, UNDERLINE, STRIKEOUT, SQUIGGLY }
@@ -217,11 +232,12 @@ internal fun ShapeKind.label(): String {
 internal data class PolyDraft(val page: Int, val points: List<Offset>, val bezier: Boolean)
 
 /**
- * A reversible edit. ADDED (undo detaches), REMOVED (undo re-attaches), or MOVED
- * (undo restores [oldRect], redo restores [newRect]). Rects are page-space
- * [x0,y0,x1,y1].
+ * A reversible edit. ADDED (undo detaches), REMOVED (undo re-attaches), MOVED
+ * (undo restores [oldRect], redo restores [newRect]), or CONTENT_SNAPSHOT
+ * (undo restores [beforeSnapshot], redo restores [afterSnapshot]). Rects are
+ * page-space [x0,y0,x1,y1].
  */
-internal enum class EditKind { ADDED, REMOVED, MOVED }
+internal enum class EditKind { ADDED, REMOVED, MOVED, CONTENT_SNAPSHOT }
 
 internal data class EditAction(
     val page: Int,
@@ -229,6 +245,8 @@ internal data class EditAction(
     val kind: EditKind,
     val oldRect: List<Float>? = null,
     val newRect: List<Float>? = null,
+    val beforeSnapshot: ContentSnapshot? = null,
+    val afterSnapshot: ContentSnapshot? = null,
 )
 
 /**

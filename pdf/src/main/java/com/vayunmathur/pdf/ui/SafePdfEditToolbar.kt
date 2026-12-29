@@ -43,6 +43,7 @@ import com.vayunmathur.library.ui.IconRedact
 import com.vayunmathur.library.ui.IconSelect
 import com.vayunmathur.library.ui.IconStyle
 import com.vayunmathur.library.ui.IconTextTool
+import com.vayunmathur.library.ui.IconTune
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
@@ -64,12 +65,14 @@ internal fun SafePdfEditToolbarPane(
             if (it != EditTool.POLYLINE && it != EditTool.BEZIER) state.commitPoly(document)
             state.tool = it
             state.selected = null
+            state.selectedContentObject = null
         },
         shape = state.shape,
         onShape = {
             state.shape = it
             state.tool = EditTool.SHAPE
             state.selected = null
+            state.selectedContentObject = null
             state.commitPoly(document)
         },
         markup = state.markup,
@@ -77,6 +80,7 @@ internal fun SafePdfEditToolbarPane(
             state.markup = it
             state.tool = EditTool.MARKUP
             state.selected = null
+            state.selectedContentObject = null
             state.commitPoly(document)
         },
         color = state.color,
@@ -117,9 +121,16 @@ internal fun EditToolbar(
             Color.Black to R.string.color_black,
         )
 
+    val editContentDesc = stringResource(R.string.tool_edit_content)
+
     @Composable
     fun ToolButtons() {
         ToolButton({ IconSelect(tint = it) }, tool == EditTool.SELECT) { onTool(EditTool.SELECT) }
+        ToolButton(
+            icon = { IconTune(tint = it) },
+            selected = tool == EditTool.CONTENT,
+            contentDesc = editContentDesc,
+        ) { onTool(EditTool.CONTENT) }
         ToolButton({ IconTextTool(tint = it) }, tool == EditTool.TEXT) { onTool(EditTool.TEXT) }
         MarkupMenuButton(markup = markup, active = tool == EditTool.MARKUP, onMarkup = onMarkup)
         ToolButton({ IconDraw(tint = it) }, tool == EditTool.DRAW) { onTool(EditTool.DRAW) }

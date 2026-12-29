@@ -391,7 +391,9 @@ pub(crate) fn render_page(handle: i64, index: i32) -> Option<Vec<u8>> {
     // policy documented in registry.rs.
     let reg = registry().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let doc = reg.get(&handle)?;
-    if let Some(page) = usize::try_from(index).ok().and_then(|i| crate::xfa::render_xfa_page(doc, i)) {
+    if let Some(page) =
+        usize::try_from(index).ok().and_then(|i| crate::xfa::render_xfa_page(doc, i))
+    {
         return Some(wire::serialize(&page));
     }
     let pages = doc.get_pages();

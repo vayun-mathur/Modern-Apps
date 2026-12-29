@@ -55,6 +55,7 @@ pub(crate) use decrypt::*;
 mod docedit;
 pub(crate) use docedit::*;
 mod geometry;
+mod page_content_edit;
 pub(crate) use geometry::*;
 mod model;
 pub(crate) use model::*;
@@ -115,6 +116,8 @@ mod issue321_tests;
 #[cfg(test)]
 mod issue942_tests;
 mod jni_bindings;
+#[cfg(test)]
+mod page_content_edit_tests;
 #[cfg(test)]
 mod perf_tests;
 #[cfg(test)]

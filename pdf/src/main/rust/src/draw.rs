@@ -98,7 +98,9 @@ pub(crate) fn emit_stroke_ex(
             {
                 const DOT_SEGMENTS: usize = 16;
                 let circle: Vec<(f32, f32)> = if is_aniso {
-                    if let Some((ux, uy)) = subpaths_user.and_then(|u| u.get(idx)).and_then(|v| v.first()).copied() {
+                    if let Some((ux, uy)) =
+                        subpaths_user.and_then(|u| u.get(idx)).and_then(|v| v.first()).copied()
+                    {
                         let r = lw * 0.5;
                         (0..DOT_SEGMENTS)
                             .map(|i| {
@@ -111,7 +113,10 @@ pub(crate) fn emit_stroke_ex(
                         (0..DOT_SEGMENTS)
                             .map(|i| {
                                 let a = i as f64 / DOT_SEGMENTS as f64 * std::f64::consts::TAU;
-                                ((fx + dot_radius * a.cos()) as f32, (fy + dot_radius * a.sin()) as f32)
+                                (
+                                    (fx + dot_radius * a.cos()) as f32,
+                                    (fy + dot_radius * a.sin()) as f32,
+                                )
                             })
                             .collect()
                     }
@@ -157,11 +162,7 @@ pub(crate) fn emit_stroke_ex(
                     }
                 }
             }
-            let width = if is_hairline {
-                0.0
-            } else {
-                ((lw * scale) as f32).max(1e-4)
-            };
+            let width = if is_hairline { 0.0 } else { ((lw * scale) as f32).max(1e-4) };
             let encoded_miter = encode_stroke_miter(miter_clamped as f32, closed);
             let pts: Vec<(f32, f32)> = sp.iter().map(|&(x, y)| (x as f32, y as f32)).collect();
             // Avoid u16::MAX wire truncation on huge single-subpath vector polylines

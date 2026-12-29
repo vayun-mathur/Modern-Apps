@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -211,11 +212,16 @@ internal fun LineToolsMenuItems(
 internal fun ToolButton(
     icon: @Composable (tint: Color) -> Unit,
     selected: Boolean,
+    contentDesc: String? = null,
     onClick: () -> Unit,
 ) {
     IconButton(
         onClick = onClick,
-        modifier = Modifier.semantics { this.selected = selected },
+        modifier =
+            Modifier.semantics {
+                this.selected = selected
+                if (contentDesc != null) contentDescription = contentDesc
+            },
     ) {
         icon(
             if (selected) {

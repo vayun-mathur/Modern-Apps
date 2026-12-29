@@ -212,11 +212,9 @@ pub(crate) mod jp2 {
                     let v = to_u8(raw.comps[base]);
                     (v, v, v)
                 }
-                Interp::Rgb | Interp::Ycc if raw.ncolour >= 3 => (
-                    to_u8(raw.comps[base]),
-                    to_u8(raw.comps[base + 1]),
-                    to_u8(raw.comps[base + 2]),
-                ),
+                Interp::Rgb | Interp::Ycc if raw.ncolour >= 3 => {
+                    (to_u8(raw.comps[base]), to_u8(raw.comps[base + 1]), to_u8(raw.comps[base + 2]))
+                }
                 Interp::Cmyk if raw.ncolour >= 4 => crate::cmyk_to_rgb_u8(
                     raw.comps[base] as f64 / mv,
                     raw.comps[base + 1] as f64 / mv,
@@ -276,7 +274,9 @@ pub(crate) mod jp2 {
                 // Compute DWT resolution reduction factor for oversized JPX images
                 // before decoding so >50 MP JP2 scans don't OOM inside OpenJPEG.
                 if let Some(hdr) = image.as_ref() {
-                    if let (Some(hw), Some(hh)) = (hdr.x1.checked_sub(hdr.x0), hdr.y1.checked_sub(hdr.y0)) {
+                    if let (Some(hw), Some(hh)) =
+                        (hdr.x1.checked_sub(hdr.x0), hdr.y1.checked_sub(hdr.y0))
+                    {
                         let mut reduce = 0u32;
                         while reduce < 6
                             && ((hw as usize >> reduce).saturating_mul(hh as usize >> reduce))
@@ -289,9 +289,7 @@ pub(crate) mod jp2 {
                         }
                     }
                 }
-                if opj_decode(codec, stream, image) != 0
-                    && opj_end_decompress(codec, stream) != 0
-                {
+                if opj_decode(codec, stream, image) != 0 && opj_end_decompress(codec, stream) != 0 {
                     if let Some(img) = image.as_ref() {
                         out = image_to_raw(img, opts);
                     }
@@ -375,12 +373,12 @@ pub(crate) mod jp2 {
         let interp = resolve_interp(codestream_interp, opts.cs_hint, n);
         let cdef_alpha = comps.iter().position(|c| c.alpha != 0);
         let ncolour = interp.ncolour().min(n);
-        let (alpha_comp, unpremultiply) =
-            resolve_alpha(opts.smask_in_data, n, ncolour, cdef_alpha);
+        let (alpha_comp, unpremultiply) = resolve_alpha(opts.smask_in_data, n, ncolour, cdef_alpha);
 
         // Determine output bit precision (up to 16 bits, 8 for YCC->RGB).
         let raw_prec = (comps[0].prec as u32).clamp(1, 16);
-        let all_same_prec = comps[..ncolour].iter().all(|c| (c.prec as u32).clamp(1, 31) == raw_prec);
+        let all_same_prec =
+            comps[..ncolour].iter().all(|c| (c.prec as u32).clamp(1, 31) == raw_prec);
         let (out_bpc, out_max): (u32, u32) = if interp == Interp::Ycc {
             (8, 255)
         } else if all_same_prec {

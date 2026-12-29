@@ -13,7 +13,7 @@ _Install: ./install pdf (dev by default)._
 ## Overview
 **Purpose:** A simple open-source PDF viewer with capture and cut-and-glue assembly. No network permission at all — 100% offline.
 **Key features:**
-- Full viewer: text search, text selection, form fields, outlines (modal drawer on compact/medium, permanent side pane on expanded windows), per-page scaled zoom state, annotations (bottom bar on compact/medium, side panel on expanded windows), print/share via system chooser; external `ACTION_VIEW` intents reuse the single host task (`launchMode="singleTop"` + `onNewIntent`)
+- Full viewer: text search, text selection, form fields, outlines (modal drawer on compact/medium, permanent side pane on expanded windows), per-page scaled zoom state, annotations and direct in-place editing of baked-in `/Contents` text, images, vector paths, and Form XObjects with page-snapshot undo/redo (bottom bar on compact/medium, side panel on expanded windows), print/share via system chooser; external `ACTION_VIEW` intents reuse the single host task (`launchMode="singleTop"` + `onNewIntent`)
 - Capture mode: photograph pages with auto-framing, crop, and compose them into a PDF; cut-and-glue screen for assembling pages
 - Native Rust PDF engine (`PdfNative`) for parsing, rendering, and export
 **Architecture / data-flow:** `MainActivity` validates incoming `ACTION_VIEW` intents through `intents/LaunchIntentContract` (rejecting unsupported schemes, app-owned authorities, and app-private `file://` paths) and hosts `Navigation.kt` (`Route.Loading/Home/Viewer/Capture/CapturePage/Crop/CutGlue`) over a single `platform/PdfViewModel` (which exposes `hasLoaded: StateFlow<Boolean>` after off-main `PdfStateStore` + `PdfNative` startup hydration and persists captured scan pages via `SavedStateHandle`) + `platform/PdfStateStore` (with corruption recovery and bounded entries), with `SafePdf*` platform wrappers around the Rust engine for document access, page rendering, and edits; capture flows through `data/CapturedImage` → `AutoFrameDetector` → `ComposePdfDocument` → `PdfExporter`. `onCreateBeforeContent` validates the launch intent URI; `Content()` starts on `Route.Loading` (with validated external VIEW intents stacked on top so they open immediately) and resolves to `Route.Home`.
@@ -79,6 +79,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### ui/ — edit overlays + tooling
 - com/vayunmathur/pdf/ui/SafePdfEditOverlay.kt
 - com/vayunmathur/pdf/ui/SafePdfEditPreview.kt
+- com/vayunmathur/pdf/ui/SafePdfContentEditOverlay.kt — direct in-place `/Contents` editing overlay (dashed outlines, drag-to-move, corner resize handles)
+- com/vayunmathur/pdf/ui/SafePdfContentActionBar.kt — contextual action bar for selected baked text, image, path, or form objects
+- com/vayunmathur/pdf/ui/SafePdfContentEditDialogs.kt — dialogs for editing baked text (content/size/color) and recoloring baked vector paths
+- com/vayunmathur/pdf/ui/SafePdfContentEditActions.kt — snapshot-wrapped undo/redo mutation helpers for direct content edits
 - com/vayunmathur/pdf/ui/SafePdfEditToolbar.kt
 - com/vayunmathur/pdf/ui/SafePdfNonEditOverlay.kt
 - com/vayunmathur/pdf/ui/SafePdfToolMenus.kt
@@ -99,6 +103,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/pdf/platform/PdfSubstituteFonts.kt — lazy thread-safe cache for bundled Liberation Standard-14 substitute TTFs in `assets/fonts/`
 - com/vayunmathur/pdf/platform/SafePdfDocument.kt
 - com/vayunmathur/pdf/platform/SafePdfDocumentEdits.kt
+- com/vayunmathur/pdf/platform/SafePdfContentEdits.kt — `EditablePageObject` / `PageObjectKind` wire decoder and suspend wrappers for direct `/Contents` editing and page snapshots
 - com/vayunmathur/pdf/platform/SafePdfParser.kt
 - com/vayunmathur/pdf/platform/SafePdfModels.kt
 - com/vayunmathur/pdf/platform/SafePdfPrimitives.kt

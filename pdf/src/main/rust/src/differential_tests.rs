@@ -173,7 +173,16 @@ fn fp_prim(p: &Prim) -> String {
             blend_mode
         ),
         Prim::StrokePath {
-            ops, argb, width, line_cap, line_join, miter_limit, dash_array, dash_phase, blend_mode, hairline,
+            ops,
+            argb,
+            width,
+            line_cap,
+            line_join,
+            miter_limit,
+            dash_array,
+            dash_phase,
+            blend_mode,
+            hairline,
         } => format!(
             "StrokePath|{:08x}|{}|{}|{}|{}|{}|{}|{}|{}|{}",
             argb,

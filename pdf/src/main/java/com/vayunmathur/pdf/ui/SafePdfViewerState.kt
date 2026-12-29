@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import com.vayunmathur.pdf.platform.EditablePageObject
 import com.vayunmathur.pdf.platform.SafePdfDocument
 import com.vayunmathur.pdf.platform.addCallout
 import com.vayunmathur.pdf.platform.addNote
@@ -23,6 +24,7 @@ import com.vayunmathur.pdf.platform.detachAnnotation
 import com.vayunmathur.pdf.platform.duplicateAnnotation
 import com.vayunmathur.pdf.platform.moveAnnotation
 import com.vayunmathur.pdf.platform.reattachAnnotation
+import com.vayunmathur.pdf.platform.restorePageContent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -57,6 +59,10 @@ internal class SafePdfViewerState(
     var pageMgrVersion by mutableIntStateOf(0)
     val pageVersions = mutableStateMapOf<Int, Int>()
     var selected by mutableStateOf<Pair<Int, Long>?>(null)
+    var selectedContentObject by mutableStateOf<Pair<Int, Int>?>(null)
+    var editingTextObject by mutableStateOf<Pair<Int, EditablePageObject>?>(null)
+    var recoloringPathObject by mutableStateOf<Pair<Int, EditablePageObject>?>(null)
+    var replaceImageTarget by mutableStateOf<Pair<Int, Int>?>(null)
     val drawColor get() = color.copy(alpha = opacity)
 
     var searching by mutableStateOf(false)
@@ -100,9 +106,12 @@ internal class SafePdfViewerState(
                         a.oldRect?.let {
                             doc.moveAnnotation(a.page, a.annotId, it[0], it[1], it[2], it[3])
                         }
+                    EditKind.CONTENT_SNAPSHOT ->
+                        a.beforeSnapshot?.let { doc.restorePageContent(a.page, it.bytes) }
                 }
                 redoStack.add(a)
                 selected = null
+                selectedContentObject = null
                 markEdited(a.page)
             }
         }
@@ -120,12 +129,32 @@ internal class SafePdfViewerState(
                         a.newRect?.let {
                             doc.moveAnnotation(a.page, a.annotId, it[0], it[1], it[2], it[3])
                         }
+                    EditKind.CONTENT_SNAPSHOT ->
+                        a.afterSnapshot?.let { doc.restorePageContent(a.page, it.bytes) }
                 }
                 undoStack.add(a)
                 selected = null
+                selectedContentObject = null
                 markEdited(a.page)
             }
         }
+    }
+
+    fun registerContentSnapshot(
+        page: Int,
+        before: ByteArray,
+        after: ByteArray,
+    ) {
+        undoStack.add(
+            EditAction(
+                page = page,
+                annotId = 0L,
+                kind = EditKind.CONTENT_SNAPSHOT,
+                beforeSnapshot = ContentSnapshot(before),
+                afterSnapshot = ContentSnapshot(after),
+            ),
+        )
+        redoStack.clear()
     }
 
     fun registerMoved(
@@ -177,6 +206,10 @@ internal class SafePdfViewerState(
         commitPoly(document)
         editMode = !editMode
         selected = null
+        selectedContentObject = null
+        editingTextObject = null
+        recoloringPathObject = null
+        replaceImageTarget = null
     }
 
     fun deleteSelected(document: SafePdfDocument?) {
@@ -256,7 +289,13 @@ internal class SafePdfViewerState(
         document: SafePdfDocument?,
         context: Context,
         imageUri: Uri?,
-    ) = addViewerImageStamp(this, document, context, imageUri)
+    ) {
+        if (replaceImageTarget != null) {
+            replaceViewerContentImage(this, document, context, imageUri)
+        } else {
+            addViewerImageStamp(this, document, context, imageUri)
+        }
+    }
 }
 
 @Composable

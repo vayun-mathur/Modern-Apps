@@ -30,6 +30,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -66,6 +67,7 @@ internal fun SafePdfPageViewer(
     scroll: SafePdfScrollState,
     launchers: SafePdfLauncherSet,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val document = bundle.document
     val ocr: OcrEngine? = bundle.ocrEngine
@@ -121,7 +123,9 @@ internal fun SafePdfPageViewer(
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onDoubleTap = { tapOffset ->
-                            if (latestEditMode && latestTool != EditTool.SELECT) return@detectTapGestures
+                            if (latestEditMode && latestTool != EditTool.SELECT && latestTool != EditTool.CONTENT) {
+                                return@detectTapGestures
+                            }
                             val vp = latestViewport
                             if (vp == IntSize.Zero) return@detectTapGestures
                             val z0 = latestZoom.coerceAtLeast(0.001f)
@@ -159,7 +163,7 @@ internal fun SafePdfPageViewer(
                 .transformable(
                     state = transform,
                     canPan = { zoom.multiTouch },
-                    enabled = !state.editMode || state.tool == EditTool.SELECT,
+                    enabled = !state.editMode || state.tool == EditTool.SELECT || state.tool == EditTool.CONTENT,
                 )
                 .scrollable(
                     orientation = Orientation.Horizontal,
@@ -302,6 +306,18 @@ internal fun SafePdfPageViewer(
                                             onRequestCallout = { a, b -> state.pendingCallout = Triple(index, a, b) },
                                             polyDraft = state.polyDraft?.takeIf { it.page == index },
                                             onAddPolyPoint = { pt -> state.addPolyPoint(index, pt) },
+                                            selectedContentId =
+                                                state.selectedContentObject
+                                                    ?.takeIf { it.first == index }
+                                                    ?.second,
+                                            contentCallbacks =
+                                                contentEditCallbacksForPage(
+                                                    state,
+                                                    loadState.document,
+                                                    context,
+                                                    launchers,
+                                                    index,
+                                                ),
                                         )
                                     }
                                 }

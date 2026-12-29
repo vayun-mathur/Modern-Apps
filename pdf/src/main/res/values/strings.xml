@@ -197,4 +197,29 @@
     <string name="none">None</string>
     <!-- Viewer search field placeholder: "Search" here means find text inside this PDF, not search the web. -->
     <string name="search">Search</string>
+    <!-- Viewer edit toolbar: "Edit content" switches to direct in-place editing of baked PDF text, images, and vector shapes. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="tool_edit_content">Edit content</string>
+    <!-- Direct content-edit action and dialog title: edit a baked-in text run directly inside the PDF page stream. -->
+    <string name="edit_baked_text">Edit text</string>
+    <!-- Edit text dialog: placeholder in the text field for the baked PDF text content. -->
+    <string name="content_text_hint">Text content</string>
+    <!-- Edit text dialog slider: {size} is the font size in PDF points, e.g. 14. -->
+    <string name="font_size">Font size <xliff:g id="size" example="14">%1$d</xliff:g> pt</string>
+    <!-- Direct content-edit action: swap a baked-in PDF image with another image from storage. -->
+    <string name="replace_image">Replace</string>
+    <!-- Direct content-edit action: rotate the selected baked PDF image or form 90 degrees. -->
+    <string name="rotate_90">Rotate 90°</string>
+    <!-- Direct content-edit action and dialog title: change fill/stroke colors and width of a baked vector shape. -->
+    <string name="recolor_shape">Recolor</string>
+    <!-- Recolor shape dialog: section header for the shape interior fill color. -->
+    <string name="fill_color">Fill color</string>
+    <!-- Recolor shape dialog: section header for the shape outline stroke color. -->
+    <string name="stroke_color">Stroke color</string>
+    <!-- Direct content-edit action: remove the selected baked object from the PDF page. -->
+    <string name="delete_object">Delete</string>
+    <!-- Direct content-edit dialog confirm button: apply the edited text or shape style to the PDF. -->
+    <string name="apply">Apply</string>
+    <!-- Snackbar shown when an in-place PDF content edit fails to apply. -->
+    <string name="content_edit_error">Couldn\'t apply edit</string>
 </resources>

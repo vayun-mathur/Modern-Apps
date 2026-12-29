@@ -106,7 +106,8 @@ pub(crate) fn render_xfa_page(doc: &Document, page_index: usize) -> Option<PageD
 #[allow(dead_code)]
 pub(crate) fn xfa_search_text(doc: &Document, page_index: usize) -> Option<Vec<Prim>> {
     let pd = render_xfa_page(doc, page_index)?;
-    let texts: Vec<Prim> = pd.prims.into_iter().filter(|p| matches!(p, Prim::Text { .. })).collect();
+    let texts: Vec<Prim> =
+        pd.prims.into_iter().filter(|p| matches!(p, Prim::Text { .. })).collect();
     Some(texts)
 }
 

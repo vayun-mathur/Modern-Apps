@@ -83,12 +83,9 @@ pub fn rasterize_shading_mesh(
     cs_resources: &HashMap<Vec<u8>, ObjectId>,
     size: u32,
 ) -> Option<(Mat, u32, u32, Vec<u8>)> {
-    let shading_type = dict
-        .get(b"ShadingType")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(num)
-        .unwrap_or(0.0) as i64;
+    let shading_type =
+        dict.get(b"ShadingType").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(0.0)
+            as i64;
     if ![4, 5, 6, 7].contains(&shading_type) {
         return None;
     }
@@ -118,18 +115,12 @@ pub fn rasterize_shading_mesh(
         .and_then(|o| deref(doc, o))
         .and_then(num)
         .unwrap_or(16.0) as u32;
-    let bps_comp = dict
-        .get(b"BitsPerComponent")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(num)
-        .unwrap_or(8.0) as u32;
-    let bps_flag = dict
-        .get(b"BitsPerFlag")
-        .ok()
-        .and_then(|o| deref(doc, o))
-        .and_then(num)
-        .unwrap_or(8.0) as u32;
+    let bps_comp =
+        dict.get(b"BitsPerComponent").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(8.0)
+            as u32;
+    let bps_flag =
+        dict.get(b"BitsPerFlag").ok().and_then(|o| deref(doc, o)).and_then(num).unwrap_or(8.0)
+            as u32;
     if bps_coord == 0 || bps_coord > 32 || bps_comp == 0 || bps_comp > 16 || bps_flag > 8 {
         return None;
     }
