@@ -3,6 +3,7 @@
 //! 18 items, Time Trials ghost, Vulkan + GLES renderers.
 
 pub mod build_parts;
+pub mod camera;
 pub mod driver_anim;
 mod driver_roster;
 pub mod engine;

@@ -168,21 +168,22 @@ fn drift_charge_needs_speed_steering_and_hold() {
 }
 
 #[test]
-fn drift_charge_resets_on_release_or_straightening() {
+fn drift_charge_resets_on_release_and_stays_alive_while_counter_steering() {
     let mut k = KartBody::spawn(10.0, 0.0);
     k.speed = TOP_SPEED;
     for _ in 0..20 {
         k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
     }
     assert!(k.drift_charge > 0.0);
-    k.tick(&inp(1.0, 0.8, 0.0, false), 1.0 / 60.0);
-    assert_eq!(k.drift_charge, 0.0);
-    // Recharge then straighten the wheel.
-    for _ in 0..20 {
-        k.tick(&inp(1.0, 0.8, 0.0, true), 1.0 / 60.0);
-    }
-    assert!(k.drift_charge > 0.0);
+    let before_counter = k.drift_charge;
+    // Holding drift while straightening or counter-steering keeps drift alive & charging!
     k.tick(&inp(1.0, 0.0, 0.0, true), 1.0 / 60.0);
+    assert!(k.drift_charge > before_counter, "neutral drift keeps charge alive");
+    let before_out = k.drift_charge;
+    k.tick(&inp(1.0, -0.9, 0.0, true), 1.0 / 60.0);
+    assert!(k.drift_charge > before_out, "counter-steer drift keeps charge alive");
+    // Releasing drift resets drift_charge cleanly!
+    k.tick(&inp(1.0, 0.8, 0.0, false), 1.0 / 60.0);
     assert_eq!(k.drift_charge, 0.0);
 }
 

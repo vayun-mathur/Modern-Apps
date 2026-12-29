@@ -191,8 +191,8 @@ class TranslatePreviews {
                 telemetry =
                     KartHudTelemetry(
                         speedKmh = 134,
-                        heldItem = KartItem.BULLET,
-                        secondaryItem = KartItem.PHANTOM,
+                        heldItem = KartItem.ROCKET_POD,
+                        secondaryItem = KartItem.SOOT_CLOUD,
                         isBulletActive = true,
                         coins = 14,
                         battleTimeLeftMs = 45_000L,
@@ -249,7 +249,7 @@ class TranslatePreviews {
                             lap = 3,
                             totalLaps = 3,
                             coins = 10,
-                            heldItem = KartItem.STAR,
+                            heldItem = KartItem.SOLAR_PRISM,
                             finished = true,
                         ),
                         PlayerQuadTelemetry(
@@ -260,8 +260,8 @@ class TranslatePreviews {
                             lap = 2,
                             totalLaps = 3,
                             coins = 6,
-                            heldItem = KartItem.RED_SHELL,
-                            secondaryItem = KartItem.MUSHROOM,
+                            heldItem = KartItem.SEEKER_DRONE,
+                            secondaryItem = KartItem.TURBO_CELL,
                             driftTier = 3,
                         ),
                         PlayerQuadTelemetry(
@@ -272,7 +272,7 @@ class TranslatePreviews {
                             lap = 1,
                             totalLaps = 3,
                             coins = 3,
-                            heldItem = KartItem.BANANA,
+                            heldItem = KartItem.SLIME_POD,
                             wrongWay = true,
                         ),
                     ),

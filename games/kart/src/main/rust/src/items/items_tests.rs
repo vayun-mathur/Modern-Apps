@@ -20,7 +20,7 @@ fn green_shell(owner: usize, x: f32, z: f32, yaw: f32, life: f32, grace: f32) ->
         yaw,
         track_s: 0.0,
         homing: false,
-        kind: ShellKind::Green,
+        kind: ShellKind::BumperDisc,
         bounces_left: 2,
         life,
         grace,
@@ -29,50 +29,50 @@ fn green_shell(owner: usize, x: f32, z: f32, yaw: f32, life: f32, grace: f32) ->
 
 #[test]
 fn deal_item_table_by_field_size() {
-    assert_eq!(deal_item(0, 1), HeldItem::Mushroom);
-    assert_eq!(deal_item(0, 0), HeldItem::Mushroom);
-    assert_eq!(deal_item(0, 2), HeldItem::Mushroom);
-    assert_eq!(deal_item(1, 2), HeldItem::RedShell);
+    assert_eq!(deal_item(0, 1), HeldItem::TurboCell);
+    assert_eq!(deal_item(0, 0), HeldItem::TurboCell);
+    assert_eq!(deal_item(0, 2), HeldItem::TurboCell);
+    assert_eq!(deal_item(1, 2), HeldItem::SeekerDrone);
     for (pos, want) in [
-        (0, HeldItem::Mushroom),
-        (1, HeldItem::Mushroom),
-        (2, HeldItem::RedShell),
-        (3, HeldItem::RedShell),
+        (0, HeldItem::TurboCell),
+        (1, HeldItem::TurboCell),
+        (2, HeldItem::SeekerDrone),
+        (3, HeldItem::SeekerDrone),
     ] {
         assert_eq!(deal_item(pos, 4), want, "pos {pos}/4");
     }
-    assert_eq!(deal_item(1, 3), HeldItem::Mushroom);
-    assert_eq!(deal_item(2, 3), HeldItem::RedShell);
-    assert_eq!(deal_item(3, 8), HeldItem::Mushroom);
-    assert_eq!(deal_item(4, 8), HeldItem::RedShell);
+    assert_eq!(deal_item(1, 3), HeldItem::TurboCell);
+    assert_eq!(deal_item(2, 3), HeldItem::SeekerDrone);
+    assert_eq!(deal_item(3, 8), HeldItem::TurboCell);
+    assert_eq!(deal_item(4, 8), HeldItem::SeekerDrone);
 }
 
 #[test]
 fn deal_item_weighted_covers_mk8d_table_and_rules() {
     let leader_items: Vec<HeldItem> = (0..100).map(|r| deal_item_weighted(0, 8, r)).collect();
-    assert!(leader_items.contains(&HeldItem::Banana));
-    assert!(leader_items.contains(&HeldItem::CoinPack));
-    assert!(leader_items.contains(&HeldItem::SonicHorn));
-    assert!(leader_items.contains(&HeldItem::GreenShell));
-    assert!(!leader_items.contains(&HeldItem::Bullet), "leader must not roll bullet");
+    assert!(leader_items.contains(&HeldItem::SlimePod));
+    assert!(leader_items.contains(&HeldItem::KadoToken));
+    assert!(leader_items.contains(&HeldItem::ShockRing));
+    assert!(leader_items.contains(&HeldItem::BumperDisc));
+    assert!(!leader_items.contains(&HeldItem::RocketPod), "leader must not roll Rocket Pod");
 
     let back_items: Vec<HeldItem> = (0..100).map(|r| deal_item_weighted(7, 8, r)).collect();
-    assert!(back_items.contains(&HeldItem::Bullet));
-    assert!(back_items.contains(&HeldItem::Star));
-    assert!(back_items.contains(&HeldItem::Lightning));
-    assert!(back_items.contains(&HeldItem::GoldenMushroom));
+    assert!(back_items.contains(&HeldItem::RocketPod));
+    assert!(back_items.contains(&HeldItem::SolarPrism));
+    assert!(back_items.contains(&HeldItem::EmpPulse));
+    assert!(back_items.contains(&HeldItem::OverdriveCore));
 
-    // Item rules: NoItems deals None; ShellsOnly deals shells only.
+    // Item rules: NoItems deals None; ShellsOnly deals discs/drones/strikers only.
     assert_eq!(deal_item_with_rule(4, 8, 12, ItemRule::NoItems), HeldItem::None);
     for r in 0..50 {
         let s = deal_item_with_rule(5, 8, r, ItemRule::ShellsOnly);
         assert!(matches!(
             s,
-            HeldItem::GreenShell
-                | HeldItem::TripleGreen
-                | HeldItem::RedShell
-                | HeldItem::TripleRed
-                | HeldItem::BlueShell
+            HeldItem::BumperDisc
+                | HeldItem::TripleDiscs
+                | HeldItem::SeekerDrone
+                | HeldItem::TripleSeekers
+                | HeldItem::SkyStriker
         ));
     }
 }
@@ -119,7 +119,7 @@ fn shell_moves_expires_and_hits() {
         yaw: track::tangent_yaw(&p),
         track_s: 50.0,
         homing: false,
-        kind: ShellKind::Green,
+        kind: ShellKind::BumperDisc,
         bounces_left: 2,
         life: 5.0,
         grace: 0.0,
@@ -147,7 +147,7 @@ fn shell_grace_spares_owner_then_hits() {
         yaw: owner.yaw,
         track_s: 50.0,
         homing: false,
-        kind: ShellKind::Green,
+        kind: ShellKind::BumperDisc,
         bounces_left: 2,
         life: SHELL_LIFE,
         grace: 0.5,

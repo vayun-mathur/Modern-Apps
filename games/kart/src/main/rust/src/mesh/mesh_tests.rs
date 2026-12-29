@@ -95,20 +95,20 @@ fn item_markers_have_expected_geometry_and_colors() {
     assert_eq!(box_v.len(), 60, "outer cube + inner gold core");
     assert!(box_v.iter().any(|v| v.color == BOX_COLOR));
 
-    let mut green = Vec::new();
-    build_shell_mesh_3d(&mut green, 1.0, 2.0, 1.0, false, 0);
-    assert_eq!(green.len(), 60);
-    assert!(green.iter().any(|v| v.color == SHELL_COLOR));
+    let mut disc = Vec::new();
+    build_shell_mesh_3d(&mut disc, 1.0, 2.0, 1.0, false, 0);
+    assert_eq!(disc.len(), 90, "emerald Bumper Disc puck + white kinetic ring + center cap");
+    assert!(disc.iter().any(|v| v.color == SHELL_COLOR));
 
-    let mut red = Vec::new();
-    build_shell_mesh_3d(&mut red, 1.0, 2.0, 1.0, true, 0);
-    assert_eq!(red.len(), 60);
-    assert!(red.iter().any(|v| v.color == RED_SHELL_COLOR));
+    let mut drone = Vec::new();
+    build_shell_mesh_3d(&mut drone, 1.0, 2.0, 1.0, true, 0);
+    assert_eq!(drone.len(), 120, "crimson Seeker Drone body + swept wings + amber target lens");
+    assert!(drone.iter().any(|v| v.color == RED_SHELL_COLOR));
 
-    let mut banana = Vec::new();
-    build_banana_mesh(&mut banana, 2.0, 1.0, -3.0);
-    assert_eq!(banana.len(), 90);
-    assert!(banana.iter().any(|v| v.color == BANANA_COLOR));
+    let mut slime = Vec::new();
+    build_banana_mesh(&mut slime, 2.0, 1.0, -3.0);
+    assert_eq!(slime.len(), 150, "sunny golden Slime Pod tiers + cute shiny eyes");
+    assert!(slime.iter().any(|v| v.color == BANANA_COLOR));
 }
 
 #[test]

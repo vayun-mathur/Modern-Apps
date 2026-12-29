@@ -48,32 +48,36 @@ pub(crate) fn emit_held_attachments(out: &mut Vec<KartVertex>, spec: &KartMeshSp
     if spec.primary_charges == 0 {
         return;
     }
-    if matches!(spec.primary_item, HeldItem::TripleGreen | HeldItem::TripleRed) {
-        let col = if spec.primary_item == HeldItem::TripleRed {
-            [0.94, 0.18, 0.18]
-        } else {
-            [0.22, 0.84, 0.30]
-        };
+    if matches!(spec.primary_item, HeldItem::TripleDiscs | HeldItem::TripleSeekers) {
+        let is_seeker = spec.primary_item == HeldItem::TripleSeekers;
+        let col = if is_seeker { [0.94, 0.18, 0.18] } else { [0.16, 0.84, 0.34] };
+        let rim = if is_seeker { [1.0, 0.76, 0.12] } else { [0.96, 0.98, 0.96] };
         let n = spec.primary_charges.min(3);
         for k in 0..n {
             let a = spec.ticks as f32 * 0.08 + k as f32 * 2.094;
             let ox = spec.x + a.cos() * 2.15;
             let oz = spec.z + a.sin() * 2.15;
-            box_at(out, [ox, spec.y + 0.35, oz], [0.65, 0.45, 0.65], col);
+            box_at(out, [ox, spec.y + 0.24, oz], [0.76, 0.16, 0.76], rim);
+            box_at(out, [ox, spec.y + 0.40, oz], [0.58, 0.28, 0.58], col);
         }
     } else if spec.trailing && spec.primary_item.can_trail() {
         let (fx, fz) = (spec.yaw.sin(), -spec.yaw.cos());
-        let col = match spec.primary_item {
-            HeldItem::RedShell => [0.94, 0.18, 0.18],
-            HeldItem::Banana => [0.98, 0.88, 0.12],
-            _ => [0.22, 0.84, 0.30],
-        };
-        box_at(
-            out,
-            [spec.x - fx * 2.35, spec.y + 0.28, spec.z - fz * 2.35],
-            [0.75, 0.55, 0.75],
-            col,
-        );
+        let tx = spec.x - fx * 2.35;
+        let tz = spec.z - fz * 2.35;
+        match spec.primary_item {
+            HeldItem::SeekerDrone => {
+                box_at(out, [tx, spec.y + 0.28, tz], [0.78, 0.30, 0.86], [0.94, 0.18, 0.18]);
+                box_at(out, [tx, spec.y + 0.56, tz], [0.30, 0.18, 0.30], [1.0, 0.76, 0.12]);
+            }
+            HeldItem::SlimePod => {
+                box_at(out, [tx, spec.y + 0.16, tz], [0.84, 0.22, 0.84], [0.98, 0.88, 0.12]);
+                box_at(out, [tx, spec.y + 0.38, tz], [0.56, 0.42, 0.56], [0.98, 0.88, 0.12]);
+            }
+            _ => {
+                box_at(out, [tx, spec.y + 0.22, tz], [0.88, 0.18, 0.88], [0.96, 0.98, 0.96]);
+                box_at(out, [tx, spec.y + 0.40, tz], [0.68, 0.26, 0.68], [0.16, 0.84, 0.34]);
+            }
+        }
     }
 }
 

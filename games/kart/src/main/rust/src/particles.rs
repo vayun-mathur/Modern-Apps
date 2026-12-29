@@ -145,76 +145,76 @@ impl ParticlePool {
         let needles_per_tire = 2 + (tier.min(3) as usize);
         for side in [-0.88f32, 0.88] {
             for k in 0..needles_per_tire {
-                let sx = pos[0] + rx * side - fx * 1.12;
-                let sy = pos[1] + 0.09;
-                let sz = pos[2] + rz * side - fz * 1.12;
-                let spread = self.signed_rand() * 3.2;
-                let back_spd = 7.5 + self.next_f32() * 4.5;
-                let up = 1.6 + self.next_f32() * 2.6;
-                let max_age = 0.20 + self.next_f32() * 0.12;
+                let sx = pos[0] + rx * side - fx * 1.06;
+                let sy = pos[1] + 0.06;
+                let sz = pos[2] + rz * side - fz * 1.06;
+                let spread = self.signed_rand() * 2.6;
+                let back_spd = 6.2 + self.next_f32() * 3.8;
+                let up = 1.2 + self.next_f32() * 2.0;
+                let max_age = 0.16 + self.next_f32() * 0.10;
                 let is_core = k == 0;
                 self.push(Particle {
                     pos: [sx, sy, sz],
                     vel: [
-                        -fx * back_spd + rx * (side * 2.2 + spread),
+                        -fx * back_spd + rx * (side * 1.9 + spread),
                         up,
-                        -fz * back_spd + rz * (side * 2.2 + spread),
+                        -fz * back_spd + rz * (side * 1.9 + spread),
                     ],
-                    color: if is_core { [0.95, 0.98, 1.0] } else { color },
-                    size: 0.14 + 0.03 * tier as f32,
+                    color: if is_core { [0.96, 0.99, 1.0] } else { color },
+                    size: 0.10 + 0.025 * tier as f32,
                     age: 0.0,
                     max_age,
-                    gravity: 13.5,
-                    emissive: if is_core { 2.1 } else { 1.65 },
+                    gravity: 14.5,
+                    emissive: if is_core { 2.2 } else { 1.75 },
                     kind: ParticleKind::DriftSpark,
                 });
             }
         }
     }
 
-    /// Spawn layered translucent plasma exhaust jets (white-cyan inner core + orange-gold outer plume).
+    /// Spawn compact tight blue/orange/gold plasma flame pulses right at the twin exhaust nozzles.
     pub fn spawn_boost_flame(&mut self, pos: [f32; 3], yaw: f32, is_star: bool) {
         let (fx, fz) = (yaw.sin(), -yaw.cos());
         let (rx, rz) = (-fz, fx);
-        let outer_col = if is_star { [1.0, 0.94, 0.28] } else { [1.0, 0.46, 0.06] };
-        let inner_col = if is_star { [1.0, 1.0, 0.88] } else { [0.82, 0.98, 1.0] };
+        let outer_col = if is_star { [1.0, 0.94, 0.28] } else { [1.0, 0.48, 0.06] };
+        let inner_col = if is_star { [1.0, 1.0, 0.88] } else { [0.58, 0.94, 1.0] };
         for side in [-0.39f32, 0.39] {
-            let jx = self.signed_rand() * 0.07;
-            let vy = 1.4 + self.next_f32() * 0.9;
-            let outer_sz = 0.24 + self.next_f32() * 0.10;
-            let outer_age = 0.18 + self.next_f32() * 0.08;
-            let inner_sz = 0.14 + self.next_f32() * 0.05;
-            let inner_age = 0.12 + self.next_f32() * 0.05;
-            // Outer alpha-feathered orange-gold plasma sheath
+            let jx = self.signed_rand() * 0.05;
+            let vy = 1.1 + self.next_f32() * 0.7;
+            let outer_sz = 0.18 + self.next_f32() * 0.07;
+            let outer_age = 0.14 + self.next_f32() * 0.06;
+            let inner_sz = 0.11 + self.next_f32() * 0.04;
+            let inner_age = 0.10 + self.next_f32() * 0.04;
+            // Compact outer orange-gold plasma sheath right behind nozzle
             self.push(Particle {
                 pos: [
-                    pos[0] + rx * (side + jx) - fx * 1.42,
+                    pos[0] + rx * (side + jx) - fx * 1.36,
                     pos[1] + 0.62,
-                    pos[2] + rz * (side + jx) - fz * 1.42,
+                    pos[2] + rz * (side + jx) - fz * 1.36,
                 ],
-                vel: [-fx * 10.5 + rx * jx * 2.5, vy, -fz * 10.5 + rz * jx * 2.5],
+                vel: [-fx * 8.5 + rx * jx * 2.0, vy, -fz * 8.5 + rz * jx * 2.0],
                 color: outer_col,
                 size: outer_sz,
                 age: 0.0,
                 max_age: outer_age,
-                gravity: -0.8,
-                emissive: 1.55,
+                gravity: -0.6,
+                emissive: 1.65,
                 kind: ParticleKind::BoostFlame,
             });
-            // Bright white-cyan nested core jet
+            // Tight bright cyan-white inner nozzle flame core
             self.push(Particle {
                 pos: [
-                    pos[0] + rx * side - fx * 1.32,
+                    pos[0] + rx * side - fx * 1.28,
                     pos[1] + 0.60,
-                    pos[2] + rz * side - fz * 1.32,
+                    pos[2] + rz * side - fz * 1.28,
                 ],
-                vel: [-fx * 9.0, vy * 0.85, -fz * 9.0],
+                vel: [-fx * 7.2, vy * 0.8, -fz * 7.2],
                 color: inner_col,
                 size: inner_sz,
                 age: 0.0,
                 max_age: inner_age,
-                gravity: -0.4,
-                emissive: 2.2,
+                gravity: -0.3,
+                emissive: 2.3,
                 kind: ParticleKind::BoostFlame,
             });
         }

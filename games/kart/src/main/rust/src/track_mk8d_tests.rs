@@ -297,7 +297,7 @@ fn ai_pack_splits_across_forks_and_blue_shell_homes_on_point_to_point() {
         yaw: track::tangent_yaw(&p_shell),
         track_s: 385.0,
         homing: true,
-        kind: ShellKind::BlueLeader,
+        kind: ShellKind::SkyStriker,
         bounces_left: 0,
         life: 8.0,
         grace: 0.0,

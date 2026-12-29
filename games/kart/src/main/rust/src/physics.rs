@@ -292,7 +292,7 @@ impl KartBody {
         self.steer_visual += (steering - self.steer_visual) * (12.0 * dt).min(1.0);
 
         if bullet_active {
-            // Autopilot high-speed Turbo Missile surge along centerline.
+            // Autopilot high-speed Rocket Pod surge along centerline.
             let ahead = track.point_at(track.advance(self.track_s, 14.0));
             let desired = (ahead.x - self.x).atan2(-(ahead.z - self.z));
             let err = track::wrap_angle(desired - self.yaw);
@@ -300,12 +300,14 @@ impl KartBody {
             self.speed = (self.speed + base_top * 2.5 * dt).min(base_top * BULLET_MULT);
             self.drift_charge = 0.0;
             self.drift_tier = 0;
+            self.xform.drift_lock_dir = 0;
         } else if self.spin_left > 0.0 {
             self.spin_left = (self.spin_left - dt).max(0.0);
             self.speed = (self.speed - base_top * 1.5 * dt).max(0.0);
             self.yaw += 7.0 * dt;
             self.drift_charge = 0.0;
             self.drift_tier = 0;
+            self.xform.drift_lock_dir = 0;
         } else {
             let grip_loss =
                 steering.abs() * if input.drift { 1.0 - DRIFT_KEEP } else { GRIP_SCRUB };
@@ -370,17 +372,45 @@ impl KartBody {
             self.speed -= self.speed * dt / accel_time;
             self.speed = self.speed.clamp(0.0, top.max(0.0));
 
+            // Real MK8D drift lock: once committed to a turn side, holding Drift keeps the drift
+            // alive across steer-in (tight apex carve), neutral, and counter-steer (wide straighten)!
+            let drift_speed_ok = self.speed > base_top * 0.35;
+            if self.air_height <= 0.1 {
+                if input.drift && drift_speed_ok {
+                    if self.xform.drift_lock_dir == 0 && steering.abs() > 0.35 {
+                        self.xform.drift_lock_dir = if steering > 0.0 { 1 } else { -1 };
+                    }
+                } else {
+                    self.xform.drift_lock_dir = 0;
+                }
+            }
+
             let authority = (self.speed / base_top.max(1.0)).clamp(0.15, 1.0);
-            let drift_turn = if brake_drifting {
-                1.65
-            } else if input.drift {
-                1.35
-            } else {
-                1.0
-            };
             let glide_turn = if self.gliding { 0.85 } else { 1.0 };
-            let rate = TURN_RATE * self.stats.handling_mult() * authority * drift_turn * glide_turn;
-            self.yaw += steering * rate * dt;
+            let base_rate = TURN_RATE * self.stats.handling_mult() * authority * glide_turn;
+            if self.xform.drift_lock_dir != 0 && self.air_height <= 0.1 {
+                let d_sign = self.xform.drift_lock_dir as f32;
+                let align = (steering * d_sign).clamp(-1.0, 1.0);
+                // Dramatic MK8D steer-in vs counter-steer authority contrast:
+                // steer IN (+1) -> 1.35x (1.65x brake-drift); neutral (0) -> 0.78x;
+                // counter-steer OUT (-1) -> 0.16x (straightens travel path while holding drift!).
+                let max_in = if brake_drifting { 1.65 } else { 1.35 };
+                let turn_factor = if align >= 0.0 {
+                    0.78 + (max_in - 0.78) * align
+                } else {
+                    0.78 + (0.78 - 0.16) * align
+                };
+                self.yaw += d_sign * turn_factor * base_rate * dt;
+            } else {
+                let drift_turn = if brake_drifting {
+                    1.65
+                } else if input.drift {
+                    1.35
+                } else {
+                    1.0
+                };
+                self.yaw += steering * base_rate * drift_turn * dt;
+            }
 
             // Mid-air jump trick detection!
             if self.air_height > 0.15 && !self.trick_done && (input.drift || input.trick) {
@@ -388,13 +418,15 @@ impl KartBody {
                 self.trick_anim = 0.60;
             }
 
-            // 3-Tier drift charging (Blue -> Orange -> Purple Ultra Mini-Turbo).
-            let can_drift = self.air_height <= 0.1
+            // 3-Tier drift charging (Cyan -> Orange -> Purple Ultra Mini-Turbo), alive during counter-steer!
+            let active_drift = self.air_height <= 0.1
                 && input.drift
-                && steering.abs() > 0.35
-                && self.speed > base_top * 0.35;
-            if can_drift {
-                self.drift_charge += dt;
+                && drift_speed_ok
+                && self.xform.drift_lock_dir != 0;
+            if active_drift {
+                let align = (steering * self.xform.drift_lock_dir as f32).clamp(-1.0, 1.0);
+                let charge_rate = (0.65 + 0.45 * ((align + 1.0) * 0.5)).min(1.05);
+                self.drift_charge += dt * charge_rate;
                 self.drift_tier = if self.drift_charge >= DRIFT_TIER3_TIME {
                     3
                 } else if self.drift_charge >= DRIFT_TIER2_TIME {
@@ -413,6 +445,7 @@ impl KartBody {
                 }
                 self.drift_charge = 0.0;
                 self.drift_tier = 0;
+                self.xform.drift_lock_dir = 0;
             }
         }
 

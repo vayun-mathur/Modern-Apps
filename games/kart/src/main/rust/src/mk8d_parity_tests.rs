@@ -215,52 +215,52 @@ fn sonic_horn_destroys_incoming_blue_shell_and_all_new_items_function() {
         yaw: kyaw,
         track_s: race.seats[0].kart.track_s,
         homing: true,
-        kind: ShellKind::BlueLeader,
+        kind: ShellKind::SkyStriker,
         bounces_left: 0,
         life: 10.0,
         grace: 0.0,
     });
-    race.seats[0].primary = ItemSlot::new(HeldItem::SonicHorn);
+    race.seats[0].primary = ItemSlot::new(HeldItem::ShockRing);
     race.fire_item(0);
-    assert!(race.shells.is_empty(), "Sonic Horn MUST destroy incoming Blue Leader Shell!");
+    assert!(race.shells.is_empty(), "Shock Ring MUST destroy incoming Sky Striker!");
 
     // Triple Turbo consumes 3 charges before shifting secondary slot into primary!
-    race.seats[0].primary = ItemSlot::new(HeldItem::TripleMushroom);
-    race.seats[0].secondary = ItemSlot::new(HeldItem::CoinPack);
+    race.seats[0].primary = ItemSlot::new(HeldItem::TripleTurbo);
+    race.seats[0].secondary = ItemSlot::new(HeldItem::KadoToken);
     for _ in 0..3 {
         race.fire_item(0);
     }
-    assert_eq!(race.seats[0].primary.item, HeldItem::CoinPack, "secondary shifts to primary");
+    assert_eq!(race.seats[0].primary.item, HeldItem::KadoToken, "secondary shifts to primary");
     race.fire_item(0);
-    assert_eq!(race.seats[0].kart.coins, 2, "CoinPack grants +2 coins");
+    assert_eq!(race.seats[0].kart.coins, 2, "KadoToken grants +2 tokens");
 
-    // Golden Turbo, Blast Bomb, Storm Zap, Turbo Missile, Phantom Cloak!
-    race.seats[0].primary = ItemSlot::new(HeldItem::GoldenMushroom);
+    // Overdrive Core, Spark Mine, EMP Pulse, Rocket Pod, Soot Cloud!
+    race.seats[0].primary = ItemSlot::new(HeldItem::OverdriveCore);
     race.fire_item(0);
     assert!(race.seats[0].kart.golden_boost_left > 5.0);
     race.seats[0].kart.golden_boost_left = 0.0;
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Bomb);
+    race.seats[0].primary = ItemSlot::new(HeldItem::SparkMine);
     race.fire_item(0);
     assert_eq!(race.bombs.len(), 1);
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Lightning);
+    race.seats[0].primary = ItemSlot::new(HeldItem::EmpPulse);
     race.fire_item(0);
-    assert!(race.seats[1].kart.shrunk_left > 4.0, "Storm Zap shrinks rivals");
-    assert_eq!(race.seats[0].kart.shrunk_left, 0.0, "Storm Zap spares caster");
+    assert!(race.seats[1].kart.shrunk_left > 4.0, "EMP Pulse shrinks rivals");
+    assert_eq!(race.seats[0].kart.shrunk_left, 0.0, "EMP Pulse spares caster");
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Bullet);
+    race.seats[0].primary = ItemSlot::new(HeldItem::RocketPod);
     race.fire_item(0);
-    assert!(race.seats[0].kart.bullet_left > 4.0, "Turbo Missile activates autopilot");
+    assert!(race.seats[0].kart.bullet_left > 4.0, "Rocket Pod activates autopilot");
 
-    race.seats[1].primary = ItemSlot::new(HeldItem::RedShell);
-    race.seats[0].primary = ItemSlot::new(HeldItem::Phantom);
+    race.seats[1].primary = ItemSlot::new(HeldItem::SeekerDrone);
+    race.seats[0].primary = ItemSlot::new(HeldItem::SootCloud);
     race.fire_item(0);
     assert!(race.seats[0].kart.phantom_left > 4.0);
-    assert_eq!(race.seats[0].primary.item, HeldItem::RedShell, "Phantom Cloak steals rival item");
+    assert_eq!(race.seats[0].primary.item, HeldItem::SeekerDrone, "Soot Cloud steals rival item");
 
-    // Trailing shield blocks incoming shell!
-    race.seats[0].primary = ItemSlot::new(HeldItem::GreenShell);
+    // Trailing shield blocks incoming projectile!
+    race.seats[0].primary = ItemSlot::new(HeldItem::BumperDisc);
     race.seats[0].trailing = true;
     let (fx, fz) = (race.seats[0].kart.yaw.sin(), -race.seats[0].kart.yaw.cos());
     race.shells.push(Shell {
@@ -271,19 +271,19 @@ fn sonic_horn_destroys_incoming_blue_shell_and_all_new_items_function() {
         yaw: 0.0,
         track_s: 0.0,
         homing: false,
-        kind: ShellKind::Red,
+        kind: ShellKind::SeekerDrone,
         bounces_left: 0,
         life: 5.0,
         grace: 0.0,
     });
     race.intercept_trailing_shields();
-    assert!(race.shells.is_empty(), "trailed shell intercepts incoming attack");
+    assert!(race.shells.is_empty(), "trailed Bumper Disc intercepts incoming attack");
     assert!(race.seats[0].primary.is_empty());
 }
 
 #[test]
 fn time_trials_ghost_and_battle_modes_and_kart_builder_work() {
-    // Time Trials: solo, 3 Turbo Mushrooms, records ghost, plays back ghost kart!
+    // Time Trials: solo, 3 Turbo Cells (Triple Turbo), records ghost, plays back ghost kart!
     let mut prior = GhostTrack::default();
     prior.record_tick(0, 10.0, 0.0, 10.0, 0.0);
     prior.record_tick(6, 12.0, 0.0, 8.0, 0.1);
@@ -293,7 +293,7 @@ fn time_trials_ghost_and_battle_modes_and_kart_builder_work() {
         prior,
     );
     assert_eq!(tt.seat_count(), 1);
-    assert_eq!(tt.seats[0].primary.item, HeldItem::TripleMushroom);
+    assert_eq!(tt.seats[0].primary.item, HeldItem::TripleTurbo);
     assert_eq!(tt.seats[0].primary.charges, 3);
     for _ in 0..18 {
         tt.set_input(0, DriveInput { throttle: 1.0, ..Default::default() });

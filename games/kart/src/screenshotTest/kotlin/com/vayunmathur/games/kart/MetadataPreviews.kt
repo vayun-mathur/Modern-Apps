@@ -58,8 +58,8 @@ class MetadataPreviews {
                 telemetry =
                     KartHudTelemetry(
                         speedKmh = 168,
-                        heldItem = KartItem.MUSHROOM,
-                        secondaryItem = KartItem.RED_SHELL,
+                        heldItem = KartItem.TURBO_CELL,
+                        secondaryItem = KartItem.SEEKER_DRONE,
                         coins = 8,
                         driftCharge = 0.92f,
                         driftTier = 3,

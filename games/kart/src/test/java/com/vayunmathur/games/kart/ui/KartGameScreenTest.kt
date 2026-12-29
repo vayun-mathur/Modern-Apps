@@ -295,7 +295,7 @@ class KartGameScreenTest {
                 telemetry =
                     com.vayunmathur.games.kart.platform.KartHudTelemetry(
                         speedKmh = 162,
-                        heldItem = com.vayunmathur.games.kart.data.KartItem.RED_SHELL,
+                        heldItem = com.vayunmathur.games.kart.data.KartItem.SEEKER_DRONE,
                         isBoosting = true,
                         wrongWay = true,
                         elapsedRaceMs = 35_400L,

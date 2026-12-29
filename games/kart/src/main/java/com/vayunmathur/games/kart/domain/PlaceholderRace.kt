@@ -89,7 +89,7 @@ class PlaceholderRace(
                 Kart(
                     id = id,
                     ai = false,
-                    heldItem = if (gameMode == GameMode.TIME_TRIALS) KartItem.TRIPLE_MUSHROOM else KartItem.NONE,
+                    heldItem = if (gameMode == GameMode.TIME_TRIALS) KartItem.TRIPLE_TURBO else KartItem.NONE,
                     itemCharges = if (gameMode == GameMode.TIME_TRIALS) 3 else 0,
                 )
             } +
@@ -200,12 +200,12 @@ class PlaceholderRace(
         playerId: String,
     ) {
         when (kart.heldItem) {
-            KartItem.MUSHROOM, KartItem.TRIPLE_MUSHROOM, KartItem.GOLDEN_MUSHROOM ->
+            KartItem.TURBO_CELL, KartItem.TRIPLE_TURBO, KartItem.OVERDRIVE_CORE ->
                 kart.boostLeft = maxOf(kart.boostLeft, 1.6f)
-            KartItem.STAR -> kart.starLeft = maxOf(kart.starLeft, 6.5f)
-            KartItem.BULLET -> kart.bulletLeft = maxOf(kart.bulletLeft, 4.5f)
-            KartItem.PHANTOM -> kart.phantomLeft = maxOf(kart.phantomLeft, 5.0f)
-            KartItem.COIN_PACK -> applyCoinPack(kart)
+            KartItem.SOLAR_PRISM -> kart.starLeft = maxOf(kart.starLeft, 6.5f)
+            KartItem.ROCKET_POD -> kart.bulletLeft = maxOf(kart.bulletLeft, 4.5f)
+            KartItem.SOOT_CLOUD -> kart.phantomLeft = maxOf(kart.phantomLeft, 5.0f)
+            KartItem.KADO_TOKEN -> applyCoinPack(kart)
             KartItem.NONE -> Unit
             else -> applyOffensiveItem(kart, playerId)
         }
@@ -340,19 +340,19 @@ class PlaceholderRace(
             val pool =
                 when (itemRule) {
                     ItemRule.SHELLS_ONLY ->
-                        listOf(KartItem.GREEN_SHELL, KartItem.RED_SHELL, KartItem.TRIPLE_GREEN, KartItem.BLUE_SHELL)
+                        listOf(KartItem.BUMPER_DISC, KartItem.SEEKER_DRONE, KartItem.TRIPLE_DISCS, KartItem.SKY_STRIKER)
                     else ->
                         listOf(
-                            KartItem.MUSHROOM,
-                            KartItem.TRIPLE_MUSHROOM,
-                            KartItem.GREEN_SHELL,
-                            KartItem.RED_SHELL,
-                            KartItem.BLUE_SHELL,
-                            KartItem.BANANA,
-                            KartItem.BOMB,
-                            KartItem.SONIC_HORN,
-                            KartItem.STAR,
-                            KartItem.COIN_PACK,
+                            KartItem.TURBO_CELL,
+                            KartItem.TRIPLE_TURBO,
+                            KartItem.BUMPER_DISC,
+                            KartItem.SEEKER_DRONE,
+                            KartItem.SKY_STRIKER,
+                            KartItem.SLIME_POD,
+                            KartItem.SPARK_MINE,
+                            KartItem.SHOCK_RING,
+                            KartItem.SOLAR_PRISM,
+                            KartItem.KADO_TOKEN,
                         )
                 }
             val item = pool[bucket % pool.size]
@@ -368,7 +368,7 @@ class PlaceholderRace(
     private fun initialCharges(item: KartItem): Int =
         when (item) {
             KartItem.NONE -> 0
-            KartItem.TRIPLE_MUSHROOM, KartItem.TRIPLE_GREEN, KartItem.TRIPLE_RED, KartItem.TRIPLE_BANANA -> 3
+            KartItem.TRIPLE_TURBO, KartItem.TRIPLE_DISCS, KartItem.TRIPLE_SEEKERS, KartItem.TRIPLE_SLIME -> 3
             else -> 1
         }
 

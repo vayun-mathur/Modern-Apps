@@ -134,11 +134,17 @@ class KartStoresTest {
         assertEquals(SpeedClass.MIRROR_150, SpeedClass.fromId(3))
         assertEquals(SpeedClass.CC_200, SpeedClass.fromId(4))
         assertEquals(SpeedClass.CC_100, SpeedClass.fromId(99))
-        assertEquals(KartItem.RED_SHELL, KartItem.fromWire("red_shell"))
-        assertEquals(KartItem.SONIC_HORN, KartItem.fromWire("sonic_horn"))
-        assertEquals(KartItem.BLUE_SHELL, KartItem.fromWire("blue_shell"))
-        assertEquals(KartItem.STAR, KartItem.fromWire("star"))
+        assertEquals(KartItem.SEEKER_DRONE, KartItem.fromWire("seeker_drone"))
+        assertEquals(KartItem.SHOCK_RING, KartItem.fromWire("shock_ring"))
+        assertEquals(KartItem.SKY_STRIKER, KartItem.fromWire("sky_striker"))
+        assertEquals(KartItem.SOLAR_PRISM, KartItem.fromWire("solar_prism"))
         assertEquals(KartItem.NONE, KartItem.fromWire("unknown"))
+        val banned = listOf("mushroom", "shell", "banana", "bob_omb", "blooper", "bullet", "star", "coin")
+        for (item in KartItem.entries) {
+            for (bad in banned) {
+                assertTrue(!item.wireName.contains(bad), "wireName ${item.wireName} must be original Kado IP")
+            }
+        }
         assertEquals(15, DRIVERS.size)
         assertEquals(16, ALL_DRIVERS.size)
         assertEquals(15, YUU_DRIVER_ID)

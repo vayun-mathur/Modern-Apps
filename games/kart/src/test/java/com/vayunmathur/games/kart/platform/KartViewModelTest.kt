@@ -288,11 +288,11 @@ class KartViewModelTest {
 
         val full =
             parseNativeStandings(
-                """[{"player":"p1","lap":2,"progress":0.7500,"place":1,"speed":178,"item":"star","drift_charge":0.850,"drift_tier":2,"boost":true,"star":true,"wrong_way":false,"mx":0.4200,"mz":0.6100}]""",
+                """[{"player":"p1","lap":2,"progress":0.7500,"place":1,"speed":178,"item":"solar_prism","drift_charge":0.850,"drift_tier":2,"boost":true,"star":true,"wrong_way":false,"mx":0.4200,"mz":0.6100}]""",
             )
         assertEquals(1, full.size)
         assertEquals(178, full[0].speedKmh)
-        assertEquals(com.vayunmathur.games.kart.data.KartItem.STAR, full[0].item)
+        assertEquals(com.vayunmathur.games.kart.data.KartItem.SOLAR_PRISM, full[0].item)
         assertEquals(2, full[0].driftTier)
         assertTrue(full[0].boost && full[0].star)
         assertEquals(0.42f, full[0].mx)

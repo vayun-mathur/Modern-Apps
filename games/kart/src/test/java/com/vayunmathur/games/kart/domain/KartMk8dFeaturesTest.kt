@@ -113,10 +113,10 @@ class KartMk8dFeaturesTest {
             }
         }
 
-        // Time Trials starts with Triple Mushroom and 0 AI.
+        // Time Trials starts with Triple Turbo and 0 AI.
         val tt = PlaceholderRace(playerIds = listOf("you"), aiCount = 7, gameMode = GameMode.TIME_TRIALS)
         assertEquals(listOf("you"), tt.leaderboard())
-        assertEquals(KartItem.TRIPLE_MUSHROOM, tt.heldItem("you"))
+        assertEquals(KartItem.TRIPLE_TURBO, tt.heldItem("you"))
         assertEquals(3, tt.itemCharges("you"))
 
         // Balloon Battle starts with 3 balloons & 8 racers; Coin Runners finishes on timer.
@@ -145,12 +145,12 @@ class KartMk8dFeaturesTest {
 
         val parsed =
             parseNativeStandings(
-                """[{"player":"you","lap":2,"progress":0.75,"place":1,"speed":205,"item":"sonic_horn","secondary_item":"blue_shell","charges":1,"drift_charge":0.99,"drift_tier":3,"boost":true,"star":false,"wrong_way":false,"coins":9,"balloons":3,"battle_score":5,"battle_ms":42000,"gliding":true,"mag":true,"draft":true,"bullet":false,"phantom":true,"shrunk":false,"mirrored":true,"look_back":true,"sfx":7,"mx":0.42,"mz":0.61}]""",
+                """[{"player":"you","lap":2,"progress":0.75,"place":1,"speed":205,"item":"shock_ring","secondary_item":"sky_striker","charges":1,"drift_charge":0.99,"drift_tier":3,"boost":true,"star":false,"wrong_way":false,"coins":9,"balloons":3,"battle_score":5,"battle_ms":42000,"gliding":true,"mag":true,"draft":true,"bullet":false,"phantom":true,"shrunk":false,"mirrored":true,"look_back":true,"sfx":7,"mx":0.42,"mz":0.61}]""",
             )
         assertEquals(1, parsed.size)
         val row = parsed[0]
-        assertEquals(KartItem.SONIC_HORN, row.item)
-        assertEquals(KartItem.BLUE_SHELL, row.secondaryItem)
+        assertEquals(KartItem.SHOCK_RING, row.item)
+        assertEquals(KartItem.SKY_STRIKER, row.secondaryItem)
         assertEquals(3, row.driftTier)
         assertEquals(9, row.coins)
         assertEquals(7, row.sfxEvents)

@@ -180,7 +180,7 @@ impl AiDriver {
     }
 }
 
-/// Smart AI item usage decision (supports all 18 items + Blue Shell Sonic Horn counter!).
+/// Smart AI item usage decision (supports all 18 Kado items + Shock Ring Sky Striker counter!).
 pub fn ai_should_fire(
     track: &Track,
     kart: &KartBody,
@@ -192,20 +192,20 @@ pub fn ai_should_fire(
 ) -> bool {
     match held {
         HeldItem::None => false,
-        HeldItem::Star
-        | HeldItem::Bullet
-        | HeldItem::Lightning
-        | HeldItem::CoinPack
-        | HeldItem::Phantom
-        | HeldItem::GoldenMushroom => true,
-        HeldItem::SonicHorn => {
-            // Fire immediately when a Blue Leader Shell or any rival shell is close!
+        HeldItem::SolarPrism
+        | HeldItem::RocketPod
+        | HeldItem::EmpPulse
+        | HeldItem::KadoToken
+        | HeldItem::SootCloud
+        | HeldItem::OverdriveCore => true,
+        HeldItem::ShockRing => {
+            // Fire immediately when a Sky Striker or any rival projectile is close!
             let blue_near = shells.iter().any(|s| {
-                s.kind == ShellKind::BlueLeader && (s.x - kart.x).hypot(s.z - kart.z) < 12.0
+                s.kind == ShellKind::SkyStriker && (s.x - kart.x).hypot(s.z - kart.z) < 12.0
             });
             blue_near || ticks % 110 == 0
         }
-        HeldItem::Mushroom | HeldItem::TripleMushroom => {
+        HeldItem::TurboCell | HeldItem::TripleTurbo => {
             if track.is_arena {
                 ticks % 50 == 0
             } else {
@@ -213,10 +213,11 @@ pub fn ai_should_fire(
                 track::heading_error(kart.yaw, &p).abs() < 0.16
             }
         }
-        HeldItem::BlueShell => pos > 0 && ticks % 40 == 0,
-        HeldItem::RedShell | HeldItem::TripleRed | HeldItem::GreenShell | HeldItem::TripleGreen => {
-            (pos > 0 || mode.is_battle()) && ticks % 45 == 0
-        }
-        HeldItem::Banana | HeldItem::TripleBanana | HeldItem::Bomb => ticks % 85 == 0,
+        HeldItem::SkyStriker => pos > 0 && ticks % 40 == 0,
+        HeldItem::SeekerDrone
+        | HeldItem::TripleSeekers
+        | HeldItem::BumperDisc
+        | HeldItem::TripleDiscs => (pos > 0 || mode.is_battle()) && ticks % 45 == 0,
+        HeldItem::SlimePod | HeldItem::TripleSlime | HeldItem::SparkMine => ticks % 85 == 0,
     }
 }

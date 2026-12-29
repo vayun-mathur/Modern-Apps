@@ -19,42 +19,42 @@ class TranslateItemPreviews {
     @PreviewTest
     @Preview(name = "72-item-golden", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview72Golden() = Hud(listOf("you", "ai-0"), KartItem.GOLDEN_MUSHROOM, KartItem.NONE)
+    fun Preview72Golden() = Hud(listOf("you", "ai-0"), KartItem.OVERDRIVE_CORE, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "73-item-triple-green", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview73TripleGreen() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_GREEN, KartItem.NONE)
+    fun Preview73TripleGreen() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_DISCS, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "74-item-red-shell", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview74RedShell() = Hud(listOf("you", "ai-0"), KartItem.RED_SHELL, KartItem.NONE)
+    fun Preview74RedShell() = Hud(listOf("you", "ai-0"), KartItem.SEEKER_DRONE, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "75-item-triple-red", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview75TripleRed() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_RED, KartItem.NONE)
+    fun Preview75TripleRed() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_SEEKERS, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "76-item-triple-banana", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview76TripleBanana() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_BANANA, KartItem.NONE)
+    fun Preview76TripleBanana() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_SLIME, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "77-item-sonic-horn", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview77SonicHorn() = Hud(listOf("you", "ai-0"), KartItem.SONIC_HORN, KartItem.NONE)
+    fun Preview77SonicHorn() = Hud(listOf("you", "ai-0"), KartItem.SHOCK_RING, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "78-item-lightning", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview78Lightning() = Hud(listOf("you", "ai-0"), KartItem.LIGHTNING, KartItem.NONE)
+    fun Preview78Lightning() = Hud(listOf("you", "ai-0"), KartItem.EMP_PULSE, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "79-item-phantom", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview79Phantom() = Hud(listOf("you", "ai-0"), KartItem.PHANTOM, KartItem.NONE)
+    fun Preview79Phantom() = Hud(listOf("you", "ai-0"), KartItem.SOOT_CLOUD, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "80-item-boost-warn", device = PHONE, group = "translate", showSystemUi = true)
@@ -62,8 +62,8 @@ class TranslateItemPreviews {
     fun Preview80BoostWarn() =
         Hud(
             order = listOf("ai-0", "you", "ai-1", "ai-2"),
-            primary = KartItem.GREEN_SHELL,
-            secondary = KartItem.TRIPLE_GREEN,
+            primary = KartItem.BUMPER_DISC,
+            secondary = KartItem.TRIPLE_DISCS,
             isBoosting = true,
             wrongWay = true,
         )
@@ -74,8 +74,8 @@ class TranslateItemPreviews {
     fun Preview81Star() =
         Hud(
             order = listOf("ai-0", "ai-1", "you", "ai-2"),
-            primary = KartItem.STAR,
-            secondary = KartItem.TRIPLE_RED,
+            primary = KartItem.SOLAR_PRISM,
+            secondary = KartItem.TRIPLE_SEEKERS,
             isStarActive = true,
         )
 
@@ -85,29 +85,29 @@ class TranslateItemPreviews {
     fun Preview82Blue() =
         Hud(
             order = listOf("ai-0", "ai-1", "ai-2", "you"),
-            primary = KartItem.BLUE_SHELL,
-            secondary = KartItem.SONIC_HORN,
+            primary = KartItem.SKY_STRIKER,
+            secondary = KartItem.SHOCK_RING,
         )
 
     @PreviewTest
     @Preview(name = "83-item-banana", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview83Banana() = Hud(listOf("you", "ai-0"), KartItem.BANANA, KartItem.NONE)
+    fun Preview83Banana() = Hud(listOf("you", "ai-0"), KartItem.SLIME_POD, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "84-item-bomb", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview84Bomb() = Hud(listOf("you", "ai-0"), KartItem.BOMB, KartItem.NONE)
+    fun Preview84Bomb() = Hud(listOf("you", "ai-0"), KartItem.SPARK_MINE, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "85-item-triple-turbo", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview85TripleTurbo() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_MUSHROOM, KartItem.NONE)
+    fun Preview85TripleTurbo() = Hud(listOf("you", "ai-0"), KartItem.TRIPLE_TURBO, KartItem.NONE)
 
     @PreviewTest
     @Preview(name = "86-item-coin-pack", device = PHONE, group = "translate", showSystemUi = true)
     @Composable
-    fun Preview86CoinPack() = Hud(listOf("you", "ai-0"), KartItem.COIN_PACK, KartItem.NONE)
+    fun Preview86CoinPack() = Hud(listOf("you", "ai-0"), KartItem.KADO_TOKEN, KartItem.NONE)
 
     @Composable
     private fun Hud(

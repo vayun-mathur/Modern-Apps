@@ -81,28 +81,28 @@ enum class ItemRule(
     }
 }
 
-/** All 18 clean-room held race items mirroring Rust `items::HeldItem`. */
+/** All 18 original Kado-universe held race items mirroring Rust `items::HeldItem`. */
 enum class KartItem(
     val wireName: String,
 ) {
     NONE("none"),
-    MUSHROOM("mushroom"),
-    TRIPLE_MUSHROOM("triple_mushroom"),
-    GOLDEN_MUSHROOM("golden_mushroom"),
-    GREEN_SHELL("green_shell"),
-    TRIPLE_GREEN("triple_green"),
-    RED_SHELL("red_shell"),
-    TRIPLE_RED("triple_red"),
-    BLUE_SHELL("blue_shell"),
-    BANANA("banana"),
-    TRIPLE_BANANA("triple_banana"),
-    BOMB("bomb"),
-    SONIC_HORN("sonic_horn"),
-    LIGHTNING("lightning"),
-    BULLET("bullet"),
-    STAR("star"),
-    COIN_PACK("coin_pack"),
-    PHANTOM("phantom"),
+    TURBO_CELL("turbo_cell"),
+    TRIPLE_TURBO("triple_turbo"),
+    OVERDRIVE_CORE("overdrive_core"),
+    BUMPER_DISC("bumper_disc"),
+    TRIPLE_DISCS("triple_discs"),
+    SEEKER_DRONE("seeker_drone"),
+    TRIPLE_SEEKERS("triple_seekers"),
+    SKY_STRIKER("sky_striker"),
+    SLIME_POD("slime_pod"),
+    TRIPLE_SLIME("triple_slime"),
+    SPARK_MINE("spark_mine"),
+    SHOCK_RING("shock_ring"),
+    EMP_PULSE("emp_pulse"),
+    ROCKET_POD("rocket_pod"),
+    SOLAR_PRISM("solar_prism"),
+    KADO_TOKEN("kado_token"),
+    SOOT_CLOUD("soot_cloud"),
     ;
 
     /** Shared helpers for KartItem. */

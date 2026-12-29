@@ -461,13 +461,13 @@ pub fn build_shell_mesh_3d(
     homing: bool,
     ticks: u64,
 ) {
-    let kind = if homing { ShellKind::Red } else { ShellKind::Green };
+    let kind = if homing { ShellKind::SeekerDrone } else { ShellKind::BumperDisc };
     build_shell_kind_mesh(out, x, y, z, kind, ticks);
 }
 
-/// Compatibility wrapper for `build_shell_mesh_3d` (green shell at `y = 0`).
+/// Compatibility wrapper for `build_shell_mesh_3d` (Bumper Disc at `y = 0`).
 pub fn build_shell_mesh(out: &mut Vec<KartVertex>, x: f32, z: f32, ticks: u64) {
-    build_shell_kind_mesh(out, x, 0.0, z, ShellKind::Green, ticks);
+    build_shell_kind_mesh(out, x, 0.0, z, ShellKind::BumperDisc, ticks);
 }
 
 #[cfg(test)]

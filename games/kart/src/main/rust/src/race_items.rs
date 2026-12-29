@@ -56,11 +56,11 @@ impl Race {
         let elapsed_s = self.ticks as f32 / 60.0;
         let roll =
             self.ticks.wrapping_mul(37).wrapping_add(si as u64 * 23).wrapping_add(pos as u64 * 11);
-        let has_coin = self.seats[si].primary.item == HeldItem::CoinPack;
+        let has_coin = self.seats[si].primary.item == HeldItem::KadoToken;
         if is_double {
             let (first, second) =
                 deal_double_item_pair(rank_1based, dist_m, elapsed_s, roll, self.config.item_rule);
-            let first_eff = if has_coin && first == HeldItem::CoinPack {
+            let first_eff = if has_coin && first == HeldItem::KadoToken {
                 deal_item_for_distance(
                     rank_1based,
                     dist_m,
@@ -155,14 +155,14 @@ impl Race {
 
         match item {
             HeldItem::None => {}
-            HeldItem::Mushroom | HeldItem::TripleMushroom => {
+            HeldItem::TurboCell | HeldItem::TripleTurbo => {
                 self.seats[si].kart.boost_now();
                 if si == self.cam_seat {
                     self.sfx_events |= SFX_BOOST;
                 }
                 self.consume_primary(si);
             }
-            HeldItem::GoldenMushroom => {
+            HeldItem::OverdriveCore => {
                 self.seats[si].kart.golden_boost_left = GOLDEN_BOOST_WINDOW;
                 self.seats[si].kart.boost_now();
                 if si == self.cam_seat {
@@ -170,7 +170,7 @@ impl Race {
                 }
                 self.consume_primary(si);
             }
-            HeldItem::GreenShell | HeldItem::TripleGreen => {
+            HeldItem::BumperDisc | HeldItem::TripleDiscs => {
                 self.shells.push(Shell {
                     owner: si,
                     x: x + fx * 3.0,
@@ -179,15 +179,15 @@ impl Race {
                     yaw: fire_yaw,
                     track_s: s,
                     homing: false,
-                    kind: ShellKind::Green,
+                    kind: ShellKind::BumperDisc,
                     bounces_left: 3,
                     life: SHELL_LIFE,
                     grace: 0.45,
                 });
                 self.consume_primary(si);
             }
-            HeldItem::RedShell | HeldItem::TripleRed => {
-                let kind = if backward { ShellKind::Green } else { ShellKind::Red };
+            HeldItem::SeekerDrone | HeldItem::TripleSeekers => {
+                let kind = if backward { ShellKind::BumperDisc } else { ShellKind::SeekerDrone };
                 self.shells.push(Shell {
                     owner: si,
                     x: x + fx * 3.0,
@@ -203,7 +203,7 @@ impl Race {
                 });
                 self.consume_primary(si);
             }
-            HeldItem::BlueShell => {
+            HeldItem::SkyStriker => {
                 self.shells.push(Shell {
                     owner: si,
                     x: x + bfx * 3.5,
@@ -212,14 +212,14 @@ impl Race {
                     yaw,
                     track_s: s,
                     homing: true,
-                    kind: ShellKind::BlueLeader,
+                    kind: ShellKind::SkyStriker,
                     bounces_left: 0,
                     life: BLUE_SHELL_LIFE,
                     grace: 0.6,
                 });
                 self.consume_primary(si);
             }
-            HeldItem::Banana | HeldItem::TripleBanana => {
+            HeldItem::SlimePod | HeldItem::TripleSlime => {
                 self.bananas.push(Banana {
                     owner: si,
                     x: x - bfx * 3.2,
@@ -230,7 +230,7 @@ impl Race {
                 });
                 self.consume_primary(si);
             }
-            HeldItem::Bomb => {
+            HeldItem::SparkMine => {
                 let throw_speed = if backward { -8.0 } else { 32.0 };
                 self.bombs.push(BlastBomb {
                     owner: si,
@@ -245,11 +245,11 @@ impl Race {
                 });
                 self.consume_primary(si);
             }
-            HeldItem::SonicHorn => {
+            HeldItem::ShockRing => {
                 self.trigger_sonic_horn(si, x, y, z);
                 self.consume_primary(si);
             }
-            HeldItem::Lightning => {
+            HeldItem::EmpPulse => {
                 for (i, other) in self.seats.iter_mut().enumerate() {
                     if i != si && other.kart.zap_shrink() && self.config.mode.is_battle() {
                         other.balloons = other.balloons.saturating_sub(1);
@@ -261,21 +261,21 @@ impl Race {
                 self.sfx_events |= SFX_LIGHTNING;
                 self.consume_primary(si);
             }
-            HeldItem::Bullet => {
+            HeldItem::RocketPod => {
                 self.seats[si].kart.activate_bullet();
                 if si == self.cam_seat {
                     self.sfx_events |= SFX_BOOST;
                 }
                 self.consume_primary(si);
             }
-            HeldItem::Star => {
+            HeldItem::SolarPrism => {
                 self.seats[si].kart.activate_star();
                 if si == self.cam_seat {
                     self.sfx_events |= SFX_BOOST;
                 }
                 self.consume_primary(si);
             }
-            HeldItem::CoinPack => {
+            HeldItem::KadoToken => {
                 let cap =
                     if self.config.mode == GameMode::CoinRunners { 99 } else { MAX_RACE_COINS };
                 self.seats[si].kart.add_coins(2, cap);
@@ -287,7 +287,7 @@ impl Race {
                 }
                 self.consume_primary(si);
             }
-            HeldItem::Phantom => {
+            HeldItem::SootCloud => {
                 self.seats[si].kart.activate_phantom();
                 self.consume_primary(si);
                 // Steal a held item from the first rival carrying one.

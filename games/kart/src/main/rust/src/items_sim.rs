@@ -35,7 +35,7 @@ pub fn tick_shells_full(
         s.grace = (s.grace - dt).max(0.0);
 
         match s.kind {
-            ShellKind::BlueLeader => {
+            ShellKind::SkyStriker => {
                 let (tx, tz) = if let Some(leader) = karts.get(leader_seat) {
                     let dist = (leader.x - s.x).hypot(leader.z - s.z);
                     if dist < 40.0 || track.is_arena {
@@ -51,7 +51,7 @@ pub fn tick_shells_full(
                 let desired = (tx - s.x).atan2(-(tz - s.z));
                 s.yaw += track::wrap_angle(desired - s.yaw).clamp(-7.5 * dt, 7.5 * dt);
             }
-            ShellKind::Red => {
+            ShellKind::SeekerDrone => {
                 let mut best: Option<(f32, f32, f32)> = None;
                 for (i, k) in karts.iter().enumerate() {
                     if i == s.owner && s.grace > 0.0 {
@@ -79,13 +79,13 @@ pub fn tick_shells_full(
                 let desired = (tx - s.x).atan2(-(tz - s.z));
                 s.yaw += track::wrap_angle(desired - s.yaw).clamp(-5.2 * dt, 5.2 * dt);
             }
-            ShellKind::Green => {}
+            ShellKind::BumperDisc => {}
         }
 
         let speed = match s.kind {
-            ShellKind::BlueLeader => BLUE_SHELL_SPEED,
-            ShellKind::Red => RED_SHELL_SPEED,
-            ShellKind::Green => SHELL_SPEED,
+            ShellKind::SkyStriker => BLUE_SHELL_SPEED,
+            ShellKind::SeekerDrone => RED_SHELL_SPEED,
+            ShellKind::BumperDisc => SHELL_SPEED,
         };
         s.x += s.yaw.sin() * speed * dt;
         s.z += -s.yaw.cos() * speed * dt;
@@ -94,7 +94,7 @@ pub fn tick_shells_full(
             let r = s.x.hypot(s.z);
             let wall = track.arena_radius - 2.0;
             if r > wall && r > 1e-4 {
-                if s.kind == ShellKind::Green && s.bounces_left > 0 {
+                if s.kind == ShellKind::BumperDisc && s.bounces_left > 0 {
                     s.bounces_left -= 1;
                     let (nx, nz) = (s.x / r, s.z / r);
                     s.x = nx * wall;
@@ -117,10 +117,10 @@ pub fn tick_shells_full(
             let p_now = track.point_at(s.track_s);
             let lat = track::lateral(s.x, s.z, &p_now);
             let surf = track::sample_road_surface(track, s.track_s, lat, 2);
-            s.y = surf.surface_y + if s.kind == ShellKind::BlueLeader { 0.8 } else { 0.0 };
+            s.y = surf.surface_y + if s.kind == ShellKind::SkyStriker { 0.8 } else { 0.0 };
             let wall_min = surf.min_lat + 2.0;
             let wall_max = surf.max_lat - 2.0;
-            if s.kind == ShellKind::Green && (lat < wall_min || lat > wall_max) {
+            if s.kind == ShellKind::BumperDisc && (lat < wall_min || lat > wall_max) {
                 if s.bounces_left == 0 {
                     return false;
                 }
@@ -134,7 +134,7 @@ pub fn tick_shells_full(
             }
         }
 
-        if s.kind == ShellKind::BlueLeader {
+        if s.kind == ShellKind::SkyStriker {
             if let Some(leader) = karts.get(leader_seat) {
                 if (leader.x - s.x).hypot(leader.z - s.z) < HIT_RADIUS * 1.4 {
                     let center = [leader.x, leader.y, leader.z];

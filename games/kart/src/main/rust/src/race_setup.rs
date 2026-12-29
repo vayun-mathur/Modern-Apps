@@ -90,7 +90,7 @@ impl Race {
         };
         kart.stats = build.stats();
         let primary = if mode == GameMode::TimeTrials {
-            ItemSlot::new(HeldItem::TripleMushroom)
+            ItemSlot::new(HeldItem::TripleTurbo)
         } else {
             ItemSlot::default()
         };

@@ -40,14 +40,14 @@ import kotlin.math.sin
 
 private val ROLL_POOL =
     listOf(
-        KartItem.GREEN_SHELL,
-        KartItem.BANANA,
-        KartItem.STAR,
-        KartItem.RED_SHELL,
-        KartItem.BOMB,
-        KartItem.BLUE_SHELL,
-        KartItem.TRIPLE_MUSHROOM,
-        KartItem.MUSHROOM,
+        KartItem.BUMPER_DISC,
+        KartItem.SLIME_POD,
+        KartItem.SOLAR_PRISM,
+        KartItem.SEEKER_DRONE,
+        KartItem.SPARK_MINE,
+        KartItem.SKY_STRIKER,
+        KartItem.TRIPLE_TURBO,
+        KartItem.TURBO_CELL,
     )
 
 private val COLOR_FROST = Color(0xBA101624)

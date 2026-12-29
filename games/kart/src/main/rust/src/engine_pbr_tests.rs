@@ -362,7 +362,7 @@ fn race_ticks_live_driver_anim_pose_for_drift_lookback_throw_and_finish() {
     assert!(drift_pose.steering_wheel_roll > 0.4);
 
     // Fire an item -> triggers item_throw_timer & throwing arm swing!
-    race.seats[0].primary = crate::items::ItemSlot::new(crate::items::HeldItem::GreenShell);
+    race.seats[0].primary = crate::items::ItemSlot::new(crate::items::HeldItem::BumperDisc);
     race.fire_item_dir(0, false);
     assert!(race.seats[0].kart.xform.item_throw_timer > 0.35);
     for _ in 0..8 {

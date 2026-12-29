@@ -66,6 +66,8 @@ pub struct KartTransformState {
     pub trick_event: bool,
     /// Active drift lean direction (`-1.0` left, `+1.0` right, `0.0` straight).
     pub drift_dir: f32,
+    /// Committed MK8D drift lock direction (`-1` left, `+1` right, `0` unlocked); stays locked during counter-steer.
+    pub drift_lock_dir: i8,
     /// Remaining item-throw arm swing timer in seconds (`0..=0.42`).
     pub item_throw_timer: f32,
     /// True when the active item throw was fired backward.
@@ -115,8 +117,12 @@ impl KartBody {
         self.xform.rail_cooldown = (self.xform.rail_cooldown - dt).max(0.0);
         self.xform.bump_trick_cd = (self.xform.bump_trick_cd - dt).max(0.0);
         self.xform.item_throw_timer = (self.xform.item_throw_timer - dt).max(0.0);
-        if input.drift && input.steering.abs() > 0.25 && self.air_height <= 0.12 {
-            let target_dir = input.steering.signum();
+        let locked_dir = self.xform.drift_lock_dir as f32;
+        if input.drift
+            && self.air_height <= 0.12
+            && (locked_dir != 0.0 || input.steering.abs() > 0.25)
+        {
+            let target_dir = if locked_dir != 0.0 { locked_dir } else { input.steering.signum() };
             self.xform.drift_dir += (target_dir - self.xform.drift_dir) * (12.0 * dt).min(1.0);
         } else {
             self.xform.drift_dir *= (1.0 - 10.0 * dt).max(0.0);
@@ -125,32 +131,35 @@ impl KartBody {
             }
         }
 
-        // Drift-entry vertical hop (0.14s, +0.30m peak) on rising edge of drift shoulder.
+        // Snappy MK8D pre-drift vertical hop (0.12s, +0.29m peak) on rising edge of drift shoulder.
         let drift_rising = input.drift && !self.xform.prev_drift;
         self.xform.prev_drift = input.drift;
         if drift_rising && self.air_height <= 0.08 && !self.xform.grinding_rail && self.speed > 6.0
         {
-            self.xform.hop_timer = 0.14;
+            self.xform.hop_timer = 0.12;
         }
         if self.xform.hop_timer > 0.0 {
             self.xform.hop_timer = (self.xform.hop_timer - dt).max(0.0);
-            let u = 1.0 - self.xform.hop_timer / 0.14;
-            self.xform.hop_height = (u * std::f32::consts::PI).sin() * 0.30;
+            let u = 1.0 - self.xform.hop_timer / 0.12;
+            self.xform.hop_height = (u * std::f32::consts::PI).sin() * 0.29;
         } else {
             self.xform.hop_height = 0.0;
         }
         self.hop_z = self.xform.hop_height;
 
-        // Genuine MK8D inward chassis slip angle (separate from velocity heading `yaw`).
+        // Genuine MK8D inward chassis slip angle (~16°-24° relative to velocity heading `yaw`),
+        // staying alive across steer-in and counter-steer while drift is locked!
         let drift_committed =
             input.drift && self.air_height <= 0.12 && self.speed > 6.0 && self.spin_left <= 0.0;
-        let slip_target = if drift_committed && self.xform.drift_dir.abs() > 0.08 {
-            let sign = self.xform.drift_dir.signum();
+        let slip_target = if drift_committed
+            && (locked_dir != 0.0 || self.xform.drift_dir.abs() > 0.08)
+        {
+            let sign = if locked_dir != 0.0 { locked_dir } else { self.xform.drift_dir.signum() };
             if self.hop_z > 0.02 {
-                sign * 0.26 // ~15 deg pre-drift hop snap into turn
+                sign * 0.26 // ~15 deg pre-drift hop kick-out into turn
             } else {
-                let steer_mod = (input.steering * sign).clamp(-0.6, 1.0) * 0.055;
-                sign * (0.39 + steer_mod) // ~20-26 deg committed inward slip angle
+                let steer_mod = (input.steering * sign).clamp(-1.0, 1.0) * 0.070;
+                sign * (0.355 + steer_mod) // ~16 deg counter-steer -> ~20 deg neutral -> ~24 deg steer-in
             }
         } else {
             0.0

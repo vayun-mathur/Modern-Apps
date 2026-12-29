@@ -107,30 +107,30 @@ fn fire_core_item_variants() {
     race.fire_item(0);
     assert!(race.shells.is_empty() && race.bananas.is_empty());
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Mushroom);
+    race.seats[0].primary = ItemSlot::new(HeldItem::TurboCell);
     race.fire_item(0);
     assert_eq!(race.seats[0].kart.boost_left, BOOST_TIME);
     assert!(race.seats[0].primary.is_empty());
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::GreenShell);
+    race.seats[0].primary = ItemSlot::new(HeldItem::BumperDisc);
     race.seats[0].kart.x = 10.0;
     race.seats[0].kart.z = 10.0;
     race.seats[0].kart.yaw = 0.0;
     race.fire_item(0);
     assert_eq!(race.shells.len(), 1);
-    assert_eq!(race.shells[0].kind, ShellKind::Green);
+    assert_eq!(race.shells[0].kind, ShellKind::BumperDisc);
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::RedShell);
+    race.seats[0].primary = ItemSlot::new(HeldItem::SeekerDrone);
     race.fire_item(0);
     assert_eq!(race.shells.len(), 2);
-    assert_eq!(race.shells[1].kind, ShellKind::Red);
+    assert_eq!(race.shells[1].kind, ShellKind::SeekerDrone);
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Banana);
+    race.seats[0].primary = ItemSlot::new(HeldItem::SlimePod);
     race.fire_item(0);
     assert_eq!(race.bananas.len(), 1);
     assert!(race.bananas[0].z > 12.0);
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Star);
+    race.seats[0].primary = ItemSlot::new(HeldItem::SolarPrism);
     race.fire_item(0);
     assert!(race.seats[0].kart.star_left > 5.0);
     assert!(race.seats[0].primary.is_empty());
@@ -140,16 +140,16 @@ fn fire_core_item_variants() {
 #[test]
 fn item_button_is_rising_edge_only() {
     let mut race = Race::new(&["a".to_string()]);
-    race.seats[0].primary = ItemSlot::new(HeldItem::Mushroom);
+    race.seats[0].primary = ItemSlot::new(HeldItem::TurboCell);
     race.set_input(0, drive(true));
     race.tick(1.0 / 60.0);
     assert!(race.seats[0].primary.is_empty());
     assert!(race.seats[0].kart.boost_left > 0.0);
 
-    race.seats[0].primary = ItemSlot::new(HeldItem::Mushroom);
+    race.seats[0].primary = ItemSlot::new(HeldItem::TurboCell);
     race.seats[0].kart.boost_left = 0.0;
     race.tick(1.0 / 60.0);
-    assert_eq!(race.seats[0].primary.item, HeldItem::Mushroom, "held button must not refire");
+    assert_eq!(race.seats[0].primary.item, HeldItem::TurboCell, "held button must not refire");
 
     race.set_input(0, drive(false));
     race.tick(1.0 / 60.0);
@@ -193,7 +193,7 @@ fn transforms_and_positions_reflect_state() {
         yaw: 0.0,
         track_s: 0.0,
         homing: false,
-        kind: ShellKind::Green,
+        kind: ShellKind::BumperDisc,
         bounces_left: 2,
         life: 3.0,
         grace: 0.0,

@@ -138,8 +138,8 @@
     <string name="mode_time_trials">Time Trials</string>
     <!-- KartSetupSelectors Balloon Battle mode pill label. Short label. -->
     <string name="mode_balloon_battle">Balloon</string>
-    <!-- KartSetupSelectors Coin Runners mode pill label. Short label. -->
-    <string name="mode_coin_runners">Coins</string>
+    <!-- KartSetupSelectors Token Rush battle mode pill label. Short label. -->
+    <string name="mode_coin_runners">Tokens</string>
     <!-- KartLobbyBody section label for choosing a grand-prix cup (tournament series). Short label. -->
     <string name="lobby_cup_label">Cup</string>
     <!-- KartLobbyBody section label for choosing a race circuit inside the active cup. Short label. -->
@@ -166,8 +166,8 @@
     <string name="items_normal">Normal</string>
     <!-- KartSetupSelectors Frantic item rules pill label. Adjective. -->
     <string name="items_frantic">Frantic</string>
-    <!-- KartSetupSelectors Shells Only item rules pill label. Short phrase. -->
-    <string name="items_shells">Shells</string>
+    <!-- KartSetupSelectors Bumper Discs Only item rules pill label. Short phrase. -->
+    <string name="items_shells">Discs</string>
     <!-- KartSetupSelectors No Items rule pill label. Short phrase. -->
     <string name="items_none">No Items</string>
     <!-- KartSetupSelectors VS Race race-count row label. Short label. -->
@@ -225,12 +225,12 @@
     <string name="race_speed_kmh"><xliff:g id="speed" example="144">%1$d</xliff:g> km/h</string>
     <!-- KartRaceHud live elapsed race timer. {time} = formatted timer, e.g. 0:42.5 -->
     <string name="race_timer">Time <xliff:g id="time" example="0:42.5">%1$s</xliff:g></string>
-    <!-- KartRaceHud collectible coin counter in races. {count} = coins held (0-10) -->
-    <string name="hud_coins">Coins <xliff:g id="count" example="7">%1$d</xliff:g>/10</string>
+    <!-- KartRaceHud collectible Kado Token counter in races. {count} = tokens held (0-10) -->
+    <string name="hud_coins">Tokens <xliff:g id="count" example="7">%1$d</xliff:g>/10</string>
     <!-- KartRaceHud Balloon Battle status badge. {balloons} = remaining balloons, {score} = hits scored -->
     <string name="hud_balloons">Balloons <xliff:g id="balloons" example="3">%1$d</xliff:g> · <xliff:g id="score" example="4">%2$d</xliff:g></string>
-    <!-- KartRaceHud Coin Runners score badge. {coins} = coins collected -->
-    <string name="hud_coin_runners">Coins <xliff:g id="coins" example="12">%1$d</xliff:g></string>
+    <!-- KartRaceHud Token Rush score badge. {coins} = tokens collected -->
+    <string name="hud_coin_runners">Tokens <xliff:g id="coins" example="12">%1$d</xliff:g></string>
     <!-- KartRaceHud warning banner when the player drives backwards on the circuit. Urgent short warning. -->
     <string name="race_wrong_way">WRONG WAY</string>
     <!-- KartRaceHud drift mini-turbo charge bar label while building drift charge. Short label. -->
@@ -239,54 +239,54 @@
     <string name="hud_ultra_drift">ULTRA!</string>
     <!-- KartRaceHud speed gauge status badge while a speed boost is burning. Exclamation badge. -->
     <string name="hud_boost_active">BOOST!</string>
-    <!-- KartRaceHud speed gauge status badge while an Invincibility Star is active. Exclamation badge. -->
-    <string name="hud_star_active">STAR!</string>
+    <!-- KartRaceHud speed gauge status badge while a Solar Prism is active. Exclamation badge. -->
+    <string name="hud_star_active">PRISM!</string>
     <!-- KartRaceHud status badge while gliding off a Glider Pad. Short badge. -->
     <string name="hud_gliding">GLIDE</string>
     <!-- KartRaceHud status badge while inside a Mag-Track anti-gravity curve. Short badge. -->
     <string name="hud_mag_track">MAG-TRACK</string>
     <!-- KartRaceHud status badge while drafting in a rival's slipstream. Short badge. -->
     <string name="hud_drafting">DRAFT</string>
-    <!-- KartRaceHud status badge while Turbo Missile autopilot is active. Short badge. -->
-    <string name="hud_bullet_active">MISSILE!</string>
+    <!-- KartRaceHud status badge while Rocket Pod autopilot is active. Short badge. -->
+    <string name="hud_bullet_active">ROCKET!</string>
     <!-- KartRaceHud secondary item slot indicator prefix. {item} = next held item name -->
-    <string name="hud_next_item">Next: <xliff:g id="item" example="Red Shell">%1$s</xliff:g></string>
+    <string name="hud_next_item">Next: <xliff:g id="item" example="Seeker Drone">%1$s</xliff:g></string>
     <!-- KartRaceHud held item badge when the player holds no race power-up. Short label. -->
     <string name="item_none">No Item</string>
-    <!-- KartRaceHud held item badge for Turbo Mushroom. Noun. -->
-    <string name="item_mushroom">Mushroom</string>
+    <!-- KartRaceHud held item badge for Turbo Cell. Noun phrase. -->
+    <string name="item_mushroom">Turbo Cell</string>
     <!-- KartRaceHud held item badge for Triple Turbo. Noun phrase. -->
     <string name="item_triple_mushroom">Triple Turbo</string>
-    <!-- KartRaceHud held item badge for Golden Turbo. Noun phrase. -->
-    <string name="item_golden_mushroom">Golden Turbo</string>
-    <!-- KartRaceHud held item badge for Green Shell. Noun phrase. -->
-    <string name="item_green_shell">Green Shell</string>
-    <!-- KartRaceHud held item badge for Triple Green Shells. Noun phrase. -->
-    <string name="item_triple_green">Triple Green</string>
-    <!-- KartRaceHud held item badge for Red Homing Shell. Noun phrase. -->
-    <string name="item_red_shell">Red Shell</string>
-    <!-- KartRaceHud held item badge for Triple Red Shells. Noun phrase. -->
-    <string name="item_triple_red">Triple Red</string>
-    <!-- KartRaceHud held item badge for Leader Striker (Blue Shell). Noun phrase. -->
-    <string name="item_blue_shell">Leader Striker</string>
-    <!-- KartRaceHud held item badge for Slip Peel (Banana). Noun. -->
-    <string name="item_banana">Banana</string>
-    <!-- KartRaceHud held item badge for Triple Slip Peels. Noun phrase. -->
-    <string name="item_triple_banana">Triple Peels</string>
-    <!-- KartRaceHud held item badge for Blast Bomb. Noun phrase. -->
-    <string name="item_bomb">Blast Bomb</string>
-    <!-- KartRaceHud held item badge for Sonic Horn. Noun phrase. -->
-    <string name="item_sonic_horn">Sonic Horn</string>
-    <!-- KartRaceHud held item badge for Storm Zap (Lightning). Noun phrase. -->
-    <string name="item_lightning">Storm Zap</string>
-    <!-- KartRaceHud held item badge for Turbo Missile (Bullet). Noun phrase. -->
-    <string name="item_bullet">Turbo Missile</string>
-    <!-- KartRaceHud held item badge for Invincibility Star. Noun. -->
-    <string name="item_star">Star</string>
-    <!-- KartRaceHud held item badge for Coin Pack. Noun phrase. -->
-    <string name="item_coin_pack">Coin Pack</string>
-    <!-- KartRaceHud held item badge for Phantom Cloak. Noun phrase. -->
-    <string name="item_phantom">Phantom Cloak</string>
+    <!-- KartRaceHud held item badge for Overdrive Core. Noun phrase. -->
+    <string name="item_golden_mushroom">Overdrive Core</string>
+    <!-- KartRaceHud held item badge for Bumper Disc. Noun phrase. -->
+    <string name="item_green_shell">Bumper Disc</string>
+    <!-- KartRaceHud held item badge for Triple Discs. Noun phrase. -->
+    <string name="item_triple_green">Triple Discs</string>
+    <!-- KartRaceHud held item badge for Seeker Drone. Noun phrase. -->
+    <string name="item_red_shell">Seeker Drone</string>
+    <!-- KartRaceHud held item badge for Triple Seekers. Noun phrase. -->
+    <string name="item_triple_red">Triple Seekers</string>
+    <!-- KartRaceHud held item badge for Sky Striker. Noun phrase. -->
+    <string name="item_blue_shell">Sky Striker</string>
+    <!-- KartRaceHud held item badge for Slime Pod. Noun phrase. -->
+    <string name="item_banana">Slime Pod</string>
+    <!-- KartRaceHud held item badge for Triple Slime. Noun phrase. -->
+    <string name="item_triple_banana">Triple Slime</string>
+    <!-- KartRaceHud held item badge for Spark Mine. Noun phrase. -->
+    <string name="item_bomb">Spark Mine</string>
+    <!-- KartRaceHud held item badge for Shock Ring. Noun phrase. -->
+    <string name="item_sonic_horn">Shock Ring</string>
+    <!-- KartRaceHud held item badge for EMP Pulse. Noun phrase. -->
+    <string name="item_lightning">EMP Pulse</string>
+    <!-- KartRaceHud held item badge for Rocket Pod. Noun phrase. -->
+    <string name="item_bullet">Rocket Pod</string>
+    <!-- KartRaceHud held item badge for Solar Prism. Noun phrase. -->
+    <string name="item_star">Solar Prism</string>
+    <!-- KartRaceHud held item badge for Kado Token. Noun phrase. -->
+    <string name="item_coin_pack">Kado Token</string>
+    <!-- KartRaceHud held item badge for Soot Cloud. Noun phrase. -->
+    <string name="item_phantom">Soot Cloud</string>
     <!-- KartMinimap TalkBack description for the 2D circuit minimap canvas. {track} = circuit name, e.g. Sunset Oval -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="minimap_desc">Track minimap for <xliff:g id="track" example="Sunset Oval">%1$s</xliff:g></string>
