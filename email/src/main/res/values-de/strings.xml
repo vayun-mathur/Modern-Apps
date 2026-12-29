@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <plurals name="selected_count">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
+        <item quantity="one"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> ausgewählt</item>
     </plurals>
-    <string name="app_name">Email</string>
+    <string name="app_name">E-Mail</string>
     <string name="all_accounts">Alle Konten</string>
     <string name="add_account">Konto hinzufügen</string>
-    <string name="logout_current_account">Aktuelles Konto abmelden</string>
+    <string name="logout_current_account">Abmelden</string>
     <string name="reply">Antworten</string>
     <string name="forward">Weiterleiten</string>
     <string name="compose">Verfassen</string>
@@ -16,16 +16,16 @@
     <string name="to_label">An</string>
     <string name="body_label">Inhalt</string>
     <string name="send_now">Jetzt senden</string>
-    <string name="email_address">Email Adresse</string>
-    <string name="testing_connection">Prüfe Verbindung…</string>
-    <string name="test_connection_and_save">Verbindung prüfen &amp; Speichern</string>
-    <string name="open_app_password_help">Öffne %1$s App-Passwort Hilfe</string>
+    <string name="email_address">E-Mail-Adresse</string>
+    <string name="testing_connection">Verbindung wird geprüft…</string>
+    <string name="test_connection_and_save">Verbindung prüfen &amp; speichern</string>
+    <string name="open_app_password_help">Öffne <xliff:g id="provider" example="Google">%1$s</xliff:g> App-Passwort Hilfe</string>
     <string name="host_label">Host</string>
     <string name="port_label">Port</string>
     <string name="ssl_tls">SSL/TLS</string>
     <string name="starttls">STARTTLS</string>
-    <string name="listening_for_new_mail">Suche nach neuen Mails</string>
-    <string name="email_widget_description">Neueste Nachrichten aus allen Posteingängen - tippe um Email zu öffnen</string>
+    <string name="listening_for_new_mail">Warte auf neue E-Mails</string>
+    <string name="email_widget_description">Letzte Nachrichten aus gemeinsamem Posteingang</string>
     <string name="drafts">Entwürfe</string>
     <string name="open">Öffnen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
@@ -33,4 +33,153 @@
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
     <string name="undo">Rückgängig</string>
+    <string name="outbox_with_count">Postausgang (<xliff:g id="count" example="2">%1$d</xliff:g>)</string>
+    <string name="account_added">Konto hinzugefügt</string>
+    <string name="outbox">Postausgang</string>
+    <string name="select_sender">Absender auswählen</string>
+    <string name="subject_label">Betreff</string>
+    <string name="added">Hinzugefügt <xliff:g id="email" example="user@example.com">%1$s</xliff:g></string>
+    <string name="use_app_password_instead">Stattdessen App-Passwort verwenden</string>
+    <string name="username">Benutzername</string>
+    <string name="username_is_not_my_email">Benutzername ist nicht meine E-Mail</string>
+    <string name="email_address_optional">E-Mail-Adresse (optional)</string>
+    <string name="save_as_eml">Als .eml speichern</string>
+    <string name="unread">Ungelesen</string>
+    <string name="none">Keine</string>
+    <string name="later_today_6_pm">Später heute (18 Uhr)</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="no_recent_emails">Keine letzten E-Mails</string>
+    <string name="in_1_hour">In 1 Stunde</string>
+    <string name="security">Sicherheit: </string>
+    <string name="unblock">Nicht mehr blockieren</string>
+    <string name="tomorrow_8_am">Morgen (8 Uhr</string>
+    <string name="couldn_t_open_this_eml_file">.eml-Datei konnte nicht geöffnet werden</string>
+    <string name="sender_blocked">Absender blockiert</string>
+    <string name="couldn_t_open_unsubscribe_page">Abmelden-Seite konnte nicht geöffnet werden</string>
+    <string name="signature_saved">Signatur gespeichert</string>
+    <string name="accounts">Konten</string>
+    <string name="cc_1">Cc: <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <string name="cc_bcc">Cc/Bcc</string>
+    <string name="reading">Lesen</string>
+    <string name="remote_images_blocked">Online-Bilder blockiert</string>
+    <string name="no_app_can_open_this_file">Keine App kann diese Datei öffnen</string>
+    <string name="unsubscribe">Abbestellen</string>
+    <string name="snooze">Schlummern</string>
+    <string name="unsubscribing">Wird abbestellt...</string>
+    <string name="in_1_week">In 1 Woche</string>
+    <string name="later">Später</string>
+    <string name="this_evening_6_pm">Heute Abend (18 Uhr)</string>
+    <string name="load_remote_images">Online-Bilder laden</string>
+    <string name="to">An: <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <string name="signatures">Signaturen</string>
+    <string name="folders">Ordner</string>
+    <string name="cc">Cc</string>
+    <string name="scheduled">Geplant</string>
+    <string name="blocked_senders">Blockierte Absender</string>
+    <string name="load_images">Bilder laden</string>
+    <string name="download_failed">Download fehlgeschlagen: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
+    <string name="message_sent">Nachricht gesendet</string>
+    <string name="all">Alle</string>
+    <string name="attachments">Anlagen</string>
+    <string name="your_signature">Ihre Signatur</string>
+    <string name="snoozed">Schlummern</string>
+    <string name="ai_summary">KI-Zusammenfassung</string>
+    <string name="no_drafts">Keine Entwürfe</string>
+    <string name="choose_your_email_provider">Wählen Sie Ihren E-Mail-Provider</string>
+    <string name="saved_to_downloads">Unter Downloads gespeichert</string>
+    <string name="password">Passwort</string>
+    <string name="attachments_1">Anlagen (<xliff:g id="size" example="2.3 MB">%1$s</xliff:g>)</string>
+    <string name="generating_summary">Zusammenfassung wird generiert...</string>
+    <string name="unknown_error">Unbekannter Fehler</string>
+    <string name="attachments_2">Anlagen:</string>
+    <string name="app_password">App-Passwort</string>
+    <string name="e_mail_file">E-Mail-Datei</string>
+    <string name="hide">Verbergen</string>
+    <string name="saved_to_outbox">In Postausgang gespeichert: <xliff:g id="reason" example="No network">%1$s</xliff:g></string>
+    <string name="show">Anzeigen</string>
+    <string name="bcc">Bcc</string>
+    <string name="no_messages">Keine Nachrichten</string>
+    <string name="block_sender">Absender blockieren</string>
+    <string name="sign_in_with">Anmelden bei <xliff:g id="provider" example="Microsoft">%1$s</xliff:g></string>
+    <string name="failed">Fehlgeschlagen: <xliff:g id="error" example="Auth error">%1$s</xliff:g></string>
+    <string name="to_1">An <xliff:g id="recipient" example="bob@example.com">%1$s</xliff:g></string>
+    <string name="no_matching_messages">Keine passenden Nachrichten</string>
+    <string name="imap_incoming">IMAP (eingehend)</string>
+    <string name="deleted_from_outbox">Aus Postausgang gelöscht</string>
+    <string name="hide_quoted_text">Zitierten Text verbergen</string>
+    <string name="from">Von <xliff:g id="account" example="me@example.com">%1$s</xliff:g></string>
+    <string name="action_delete">Löschen</string>
+    <string name="no_content">(Kein Inhalt)</string>
+    <string name="smtp_outgoing">SMTP (ausgehend)</string>
+    <string name="conversation">Konversation</string>
+    <string name="no_subject">(kein Betreff)</string>
+    <string name="to_me">an mich</string>
+    <string name="pull_down_to_refresh">Herunterziehen zum Aktualisieren</string>
+    <string name="show_quoted_text">Zitierten Text anzeigen</string>
+    <string name="outbox_is_empty">Postausgang ist leer</string>
+    <string name="font_default">Standard</string>
+    <string name="center">Zentriert</string>
+    <string name="right">Rechtsbündig</string>
+    <string name="sans">Sans</string>
+    <string name="left">Linksbündig</string>
+    <string name="highlight">Hervorheben</string>
+    <string name="extra_large">Extra-groß</string>
+    <string name="small">Kleiner</string>
+    <string name="justify">Blocksatz</string>
+    <string name="serif">Serif</string>
+    <string name="normal">Normal</string>
+    <string name="text_color">Textfarbe</string>
+    <string name="large">Größer</string>
+    <string name="me_label">mich</string>
+    <string name="new_mail_channel_desc">Neue E-Mail an <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
+    <string name="oauth_sign_in_failed">Microsoft-Anmeldung fehlgeschlagen</string>
+    <string name="save_failed">Speichern fehlgeschlagen: <xliff:g id="error" example="Disk full">%1$s</xliff:g></string>
+    <string name="unified_inbox_label">Gemeinsamer Posteingang</string>
+    <string name="saved_as_eml">Gespeichert als .eml</string>
+    <string name="unsubscribed">Abbestellt</string>
+    <string name="search">Suchen</string>
+    <string name="save_password">Passwort speichern</string>
+    <string name="unsubscribe_failed">Abbestellen fehlgeschlagen</string>
+    <string name="message_deleted">Nachricht gelöscht</string>
+    <string name="password_saved">Passwort gespeichert</string>
+    <plurals name="new_messages_count">
+        <item quantity="one">1 neue Nachricht</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> neue Nachrichten</item>
+    </plurals>
+    <string name="load_remote_images_summary">Online-Bilder automatisch laden (Absender könnte Öffnen nachverfolgen)</string>
+    <string name="oauth_sign_in">OAuth-Anmeldung</string>
+    <string name="inline_images">Inline-Bilder (<xliff:g id="count" example="2">%1$s</xliff:g> - <xliff:g id="size" example="1.2 MB">%2$s</xliff:g>)</string>
+    <plurals name="retrying_pending_messages">
+        <item quantity="one">Erneuter Versuch für <xliff:g id="count" example="3">%1$s</xliff:g> wartende Nachricht...</item>
+        <item quantity="other">Erneuter Versuch für <xliff:g id="count" example="3">%1$s</xliff:g> wartende Nachrichten...</item>
+    </plurals>
+    <string name="enter_imap_smtp_server_details_manually">Manuelle IMAP/SMTP-Konfiguration</string>
+    <string name="total_attachment_size_exceeds_25_mb_many">Über 25 MB — Provider könnte es zurückweisen.</string>
+    <plurals name="attempts">
+        <item quantity="one"><xliff:g id="count" example="2">%1$s</xliff:g> Versuch</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$s</xliff:g> Versuche</item>
+    </plurals>
+    <string name="password_needed_after_restore">Wiederhergestelltes Konto — zur Wiederverbindung Passwort eingeben.</string>
+    <string name="allow_insecure_certificates">Unsichere Zertifikate zulassen</string>
+    <string name="email_sync_channel_name">E-Mail-Synchronisierung im Hintergrund</string>
+    <string name="allow_insecure_certificates_summary">Ungültigen oder selbst-signierten Zertifikaten vertrauen (unsicher).</string>
+    <string name="accounts_restored_need_password">Konten wiederhergestellt — zur Wiederverbindung in Einstellungen Passwörter eingeben.</string>
+    <string name="unsubscribe_confirm_web">Abbestellen-Seite im Browser öffnen?</string>
+    <string name="monospace">Monospace</string>
+    <string name="unsubscribe_confirm_post">Absender eine Abbestellen-Anfrage senden?</string>
+    <string name="email_sync_channel_desc">Hält IMAP offen für sofortige neue E-Mail.</string>
+    <string name="unsubscribe_confirm_mail">Eine Abbestellen-E-Mail an <xliff:g id="address" example="unsub@example.com">%1$s</xliff:g> verfassen?</string>
+    <string name="heading_1">Überschrift 1</string>
+    <string name="heading_3">Überschrift 3</string>
+    <string name="heading_2">Überschrift 2</string>
+    <string name="blockquote">Zitierter Textblock</string>
+    <string name="inline_code">Inline-Code</string>
+    <string name="horizontal_rule">Horizontale Linie einfügen</string>
+    <string name="font_size">Schriftgröße</string>
+    <string name="font_family">Schriftart-Familie</string>
+    <string name="clear_formatting">Formatierungen aufheben</string>
+    <string name="action_mark_as_unread">Als ungelesen markieren</string>
+    <string name="cd_insert_image">Bild einfügen</string>
+    <string name="alignment">Textausrichtung</string>
+    <string name="action_mark_as_read">Als gelesen markieren</string>
 </resources>
