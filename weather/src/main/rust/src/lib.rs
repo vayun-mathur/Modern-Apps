@@ -30,6 +30,10 @@ mod http_range_tests;
 #[cfg(test)]
 mod lib_tests;
 #[cfg(test)]
+mod om_golden_data;
+#[cfg(test)]
+mod om_golden_tests;
+#[cfg(test)]
 mod om_tests;
 
 use crate::om::{OmBackend, OmReader};
@@ -269,6 +273,7 @@ fn wind_speed_components(variable: &str) -> Option<(&'static str, &'static str)>
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn decode_region_url_inner(
     url: &str,
     variable: &str,
@@ -304,6 +309,7 @@ fn decode_region_url_inner(
     Ok(resample(data, sub_nx, sub_ny, &win, grid, west, south, east, north, out_w, out_h))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn resample(
     data: Vec<f32>,
     sub_nx: usize,

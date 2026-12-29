@@ -43,7 +43,6 @@ members = [
   "third_party/betocore/np_adv/fuzz",
   "third_party/betocore/ukey2_connections/fuzz",
   "third_party/betocore/xts_aes/fuzz",
-  "third_party/om-file-format-sys",
   "third_party/betocore/array_view",
   "third_party/betocore/array_ref",
   "third_party/betocore/sink",
@@ -217,12 +216,11 @@ smallvec = "1.14.0"
 
 # No HTTP client crate anywhere: Rust reaches the network through library:network via
 # the flat-framed JNI bridge in library/jni-http, so no .so links its own TLS.
-# omfiles / memmap2 / ndarray removed – weather uses its own sync src/om.rs on top of
-# the vendored om-file-format-sys C lib (see weather/src/main/rust/Cargo.toml).
+# weather uses a pure-Rust sync `.om` decoder in weather/src/main/rust/src/om/ (no C/FFI).
 
 # Build. `cc = "1"` (not 1.8): tree-sitter-javascript's build-dep requires
 # `cc ~1.0.90` (<1.1.0), so the single workspace lockfile resolves cc to the
-# newest 1.0.x for everyone including om-file-format-sys.
+# newest 1.0.x for crates that still need it.
 cc = { version = "1" }
 
 # Minimal platform

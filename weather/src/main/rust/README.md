@@ -20,9 +20,9 @@ rustup target add aarch64-linux-android
   Intel-host emulators, add `x86_64-linux-android` and re-enable it in
   `rustAbis` (see the comment in `weather/build.gradle.kts`).
 
-The Android NDK is required (pinned via `ndkVersion` in the build convention).
-Building the FFI dependency (`om-file-format-sys`) uses the NDK clang + sysroot,
-wired via `CC`/`AR`/`SYSROOT`/`BINDGEN_EXTRA_CLANG_ARGS` in the Gradle task.
+The Android NDK is required (pinned via `ndkVersion` in the build convention)
+for linking the Android `.so` target; the `.om` decoder itself is 100% pure Rust
+(`src/om/`, `#![forbid(unsafe_code)]`) with no C/FFI dependencies.
 
 `./gradlew :weather:assembleDebug` (or `installDev`) runs `cargoNdkBuild`
 automatically (wired into `preBuild`) and packages the `.so` from

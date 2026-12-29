@@ -814,15 +814,7 @@ fun Project.rustNativeLib(
                 .withPropertyName("rustToolchain")
             // Only rust third_party crates – avoid pulling third_party:nanojson java outputs (was implicit dep failure).
             // jni is a crates.io dependency now, so Cargo.lock above covers it.
-            inputs.dir(rootProject.file("third_party/om-file-format-sys/src"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("omFfiSrc")
-            inputs.file(rootProject.file("third_party/om-file-format-sys/Cargo.toml"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("omFfiManifest")
-            inputs.file(rootProject.file("third_party/om-file-format-sys/build.rs"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("omFfiBuildRs")
-            inputs.dir(rootProject.file("third_party/om-file-format-sys/c"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("omFfiC")
-            // BetoCore vendored crates (Apache-2.0) — incremental builds track these like om-file-format-sys.
+            // BetoCore vendored crates (Apache-2.0).
             inputs.dir(rootProject.file("third_party/betocore"))
                 .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("betocore")
             // Toolchain facts that shape the .so bytes but live in env/workingDir
@@ -866,9 +858,7 @@ fun Project.rustNativeLib(
             environment(rustflagsVar, targetRustflags)
             // Force the system clang for host-side C on Unix; on Windows let cc locate MinGW gcc.
             if (!isWindows) environment("HOST_CC", "/usr/bin/clang")
-            // Pre-generated bindings (armv8-only): weather's om-file-format-sys no longer uses bindgen
-            // (bindings_android.rs/host checked in), so BINDGEN_EXTRA_CLANG_ARGS is no longer needed for build.
-            // Kept as comment for documentation if future C sys crates added.
+            // Keep as reference if future C sys crates need bindgen args.
             // environment("BINDGEN_EXTRA_CLANG_ARGS", "--target=$triple$androidApiLevel --sysroot=$ndkSysroot")
             // Reproducible builds: remap $HOME-specific paths (cargo registry + repo
             // root) to fixed constants so different machines produce identical .so bytes
@@ -1023,15 +1013,7 @@ fun Project.rustNativeLib(
                 .withPropertyName("hostRustToolchain")
             // Only rust third_party crates – avoid pulling third_party:nanojson java outputs (was implicit dep failure).
             // jni is a crates.io dependency now, so Cargo.lock above covers it.
-            inputs.dir(rootProject.file("third_party/om-file-format-sys/src"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hostOmFfiSrc")
-            inputs.file(rootProject.file("third_party/om-file-format-sys/Cargo.toml"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hostOmFfiManifest")
-            inputs.file(rootProject.file("third_party/om-file-format-sys/build.rs"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hostOmFfiBuildRs")
-            inputs.dir(rootProject.file("third_party/om-file-format-sys/c"))
-                .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hostOmFfiC")
-            // BetoCore vendored crates (Apache-2.0) — incremental builds track these like om-file-format-sys.
+            // BetoCore vendored crates (Apache-2.0).
             inputs.dir(rootProject.file("third_party/betocore"))
                 .withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName("hostBetocore")
             // Host-toolchain facts that shape the lib bytes but live in env/workingDir
