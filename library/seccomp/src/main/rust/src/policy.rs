@@ -197,6 +197,17 @@ impl SeccompArch {
         }
     }
 
+    /// Cold-path probe/fallback syscalls in the `App` profile that return
+    /// `SECCOMP_RET_ERRNO(ENOSYS)` without executing the kernel handler or raising `SIGSYS`.
+    #[must_use]
+    pub const fn app_soft_deny_enosys_syscalls(self) -> &'static [u32] {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::APP_SOFT_DENY_ENOSYS,
+            Self::Arm => syscalls_arm::APP_SOFT_DENY_ENOSYS,
+            Self::X86_64 => syscalls_x86_64::APP_SOFT_DENY_ENOSYS,
+        }
+    }
+
     /// Unconditional `IsolatedWorker` allowlist (excludes `ioctl`, `mmap`/`mmap2`,
     /// and `mprotect`, which are argument-filtered separately).
     #[must_use]

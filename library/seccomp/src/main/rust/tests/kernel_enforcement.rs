@@ -145,6 +145,76 @@ fn kernel_allows_permitted_syscalls_under_offline_and_network_profiles() -> Resu
     Ok(())
 }
 
+fn assert_enosys(rc: libc::c_long, code: i32) {
+    if rc != -1 || std::io::Error::last_os_error().raw_os_error() != Some(libc::ENOSYS) {
+        // SAFETY: Child failure exit with distinct code per probe.
+        unsafe { libc::_exit(code) };
+    }
+}
+
+#[test]
+fn kernel_soft_denies_cold_path_probes_with_enosys() -> Result<(), String> {
+    let profiles = [
+        SeccompProfile::App(PolicyFlags::OFFLINE),
+        SeccompProfile::App(PolicyFlags::from_bits_truncate(
+            PolicyFlags::ALLOW_NET | PolicyFlags::ALLOW_BLUETOOTH | PolicyFlags::KILL_ON_VIOLATION,
+        )),
+    ];
+
+    for profile in profiles {
+        let outcome = run_in_fork(|| {
+            install_in_child(profile);
+            // SAFETY: Intentionally invoking soft-denied cold-path probe syscalls with
+            // invalid arguments (which would return EBADF/EFAULT if kernel ran them).
+            // Receiving ENOSYS proves seccomp intercepted them before kernel execution.
+            unsafe {
+                let empty = b"\0";
+                assert_enosys(libc::syscall(libc::SYS_fchown, -1, 0, 0), 30);
+                assert_enosys(libc::syscall(libc::SYS_process_vm_readv, 0, 0, 0, 0, 0, 0), 31);
+                assert_enosys(libc::syscall(libc::SYS_mincore, 0, 0, 0), 32);
+                assert_enosys(libc::syscall(libc::SYS_capset, 0, 0), 33);
+                assert_enosys(libc::syscall(libc::SYS_splice, -1, 0, -1, 0, 0, 0), 34);
+                assert_enosys(
+                    libc::syscall(libc::SYS_getxattr, empty.as_ptr(), empty.as_ptr(), 0, 0),
+                    35,
+                );
+                assert_enosys(
+                    libc::syscall(libc::SYS_lgetxattr, empty.as_ptr(), empty.as_ptr(), 0, 0),
+                    36,
+                );
+                assert_enosys(libc::syscall(libc::SYS_fgetxattr, -1, empty.as_ptr(), 0, 0), 37);
+                assert_enosys(
+                    libc::syscall(libc::SYS_setxattr, empty.as_ptr(), empty.as_ptr(), 0, 0, 0),
+                    38,
+                );
+                assert_enosys(
+                    libc::syscall(libc::SYS_lsetxattr, empty.as_ptr(), empty.as_ptr(), 0, 0, 0),
+                    39,
+                );
+                assert_enosys(libc::syscall(libc::SYS_fsetxattr, -1, empty.as_ptr(), 0, 0, 0), 40);
+                assert_enosys(libc::syscall(libc::SYS_listxattr, empty.as_ptr(), 0, 0), 41);
+                assert_enosys(libc::syscall(libc::SYS_llistxattr, empty.as_ptr(), 0, 0), 42);
+                assert_enosys(libc::syscall(libc::SYS_flistxattr, -1, 0, 0), 43);
+                assert_enosys(
+                    libc::syscall(libc::SYS_removexattr, empty.as_ptr(), empty.as_ptr()),
+                    44,
+                );
+                assert_enosys(
+                    libc::syscall(libc::SYS_lremovexattr, empty.as_ptr(), empty.as_ptr()),
+                    45,
+                );
+                assert_enosys(libc::syscall(libc::SYS_fremovexattr, -1, empty.as_ptr()), 46);
+            }
+        })?;
+        assert_eq!(
+            outcome,
+            ChildExit::Exited(0),
+            "all soft-denied cold-path probes must return -1/ENOSYS without SIGSYS under {profile:?}"
+        );
+    }
+    Ok(())
+}
+
 #[test]
 fn kernel_kills_disallowed_high_risk_syscalls_with_sigsys() -> Result<(), String> {
     let cases: &[(&str, fn())] = &[
@@ -375,6 +445,31 @@ fn kernel_enforces_isolated_worker_restrictions() -> Result<(), String> {
             // SAFETY: Intentionally invoking non-Binder ioctl under IsolatedWorker.
             unsafe {
                 let _ = libc::syscall(libc::SYS_ioctl, 0, TIOCSTI, 0);
+            }
+        }),
+        ("fchown", || {
+            // SAFETY: IsolatedWorker must hard-deny fchown with SIGSYS (no ENOSYS soft-deny).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_fchown, -1, 0, 0);
+            }
+        }),
+        ("process_vm_readv", || {
+            // SAFETY: IsolatedWorker must hard-deny process_vm_readv with SIGSYS.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_process_vm_readv, 0, 0, 0, 0, 0, 0);
+            }
+        }),
+        ("splice", || {
+            // SAFETY: IsolatedWorker must hard-deny splice with SIGSYS.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_splice, -1, 0, -1, 0, 0, 0);
+            }
+        }),
+        ("getxattr", || {
+            // SAFETY: IsolatedWorker must hard-deny getxattr with SIGSYS.
+            unsafe {
+                let empty = b"\0";
+                let _ = libc::syscall(libc::SYS_getxattr, empty.as_ptr(), empty.as_ptr(), 0, 0);
             }
         }),
     ];

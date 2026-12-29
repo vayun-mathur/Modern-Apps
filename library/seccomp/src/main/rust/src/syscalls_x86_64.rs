@@ -208,6 +208,31 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     462, // mseal
 ];
 
+/// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
+/// in the `App` profile on `x86_64` (strictly sorted).
+///
+/// The Linux kernel never executes any of these syscall handlers; every caller
+/// handles `ENOSYS` via its built-in fallback without `SIGSYS`.
+pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
+    27,  // mincore
+    93,  // fchown
+    126, // capset
+    188, // setxattr
+    189, // lsetxattr
+    190, // fsetxattr
+    191, // getxattr
+    192, // lgetxattr
+    193, // fgetxattr
+    194, // listxattr
+    195, // llistxattr
+    196, // flistxattr
+    197, // removexattr
+    198, // lremovexattr
+    199, // fremovexattr
+    275, // splice
+    310, // process_vm_readv
+];
+
 /// Unconditional allowed syscalls for `IsolatedWorker` on `x86_64` (strictly sorted).
 ///
 /// No `socket`, no `openat`, no `execve`, no `clone`. Conditional syscalls

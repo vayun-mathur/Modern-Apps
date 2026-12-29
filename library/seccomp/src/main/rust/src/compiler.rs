@@ -13,7 +13,7 @@
 use crate::bpf::{
     offset_arg_hi, offset_arg_lo, validate_program, FilterError, SockFilter, BPF_JEQ, BPF_JGE,
     BPF_JGT, BPF_JMP, BPF_JSET, BPF_K, OFFSET_ARCH, OFFSET_NR, SECCOMP_RET_ALLOW,
-    SECCOMP_RET_KILL_PROCESS,
+    SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_KILL_PROCESS,
 };
 use crate::policy::{
     PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, CLONE_NAMESPACE_MASK,
@@ -333,6 +333,30 @@ pub fn compile_filter(
     b.finish()
 }
 
+fn range_contains(ranges: &[(u32, u32)], nr: u32) -> bool {
+    ranges.iter().any(|&(lo, hi)| nr >= lo && nr <= hi)
+}
+
+fn check_disjoint_ranges(
+    allow: &[(u32, u32)],
+    soft_deny: &[(u32, u32)],
+    conditional: &[u32],
+) -> Result<(), FilterError> {
+    for &nr in conditional {
+        if range_contains(allow, nr) || range_contains(soft_deny, nr) {
+            return Err(FilterError::DuplicateSyscall(nr));
+        }
+    }
+    for &(lo, hi) in soft_deny {
+        for nr in lo..=hi {
+            if range_contains(allow, nr) {
+                return Err(FilterError::DuplicateSyscall(nr));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn emit_app_policy(
     b: &mut Builder,
     arch: SeccompArch,
@@ -348,9 +372,25 @@ fn emit_app_policy(
     // Rule 4: clone() rejects any CLONE_NEW* namespace creation bit.
     emit_clone_namespace_check(b, arch, allow, deny);
 
-    // Rule 2: Explicit unconditional syscall allowlist via balanced range BST.
-    let ranges = coalesce_ranges(arch.app_unconditional_syscalls())?;
-    emit_range_bst(b, &ranges, allow, deny);
+    // Rule 2: Explicit unconditional allowlist + ENOSYS soft-deny tier via balanced range BSTs.
+    let allow_ranges = coalesce_ranges(arch.app_unconditional_syscalls())?;
+    let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
+    check_disjoint_ranges(
+        &allow_ranges,
+        &soft_ranges,
+        &[arch.socket_nr(), arch.socketpair_nr(), arch.clone_nr()],
+    )?;
+
+    let soft_deny_check = b.new_label();
+    let soft_deny_ret = b.new_label();
+    emit_range_bst(b, &allow_ranges, allow, soft_deny_check);
+
+    // Soft-deny tier: verified cold-path probes return ENOSYS without running kernel handlers.
+    b.bind(soft_deny_check);
+    emit_range_bst(b, &soft_ranges, soft_deny_ret, deny);
+
+    b.bind(soft_deny_ret);
+    b.ret_k(SECCOMP_RET_ERRNO_ENOSYS);
     Ok(())
 }
 

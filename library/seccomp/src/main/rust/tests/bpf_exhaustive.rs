@@ -5,7 +5,7 @@
 
 use ma_seccomp::bpf::{
     validate_program, AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, BPF_MAXINSNS,
-    SECCOMP_RET_ALLOW, SECCOMP_RET_KILL_PROCESS, SECCOMP_RET_TRAP,
+    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_KILL_PROCESS, SECCOMP_RET_TRAP,
 };
 use ma_seccomp::policy::{
     AF_BLUETOOTH, AF_INET, AF_INET6, AF_NETLINK, AF_UNIX, CLONE_NEWCGROUP, CLONE_NEWIPC,
@@ -47,9 +47,15 @@ fn exhaustive_app_syscall_allowlist_all_arches_and_profiles() -> Result<(), Stri
     for arch in SeccompArch::ALL {
         let unconditional: BTreeSet<u32> =
             arch.app_unconditional_syscalls().iter().copied().collect();
+        let soft_deny: BTreeSet<u32> =
+            arch.app_soft_deny_enosys_syscalls().iter().copied().collect();
         assert!(!unconditional.contains(&arch.socket_nr()));
         assert!(!unconditional.contains(&arch.socketpair_nr()));
         assert!(!unconditional.contains(&arch.clone_nr()));
+        assert!(!soft_deny.contains(&arch.socket_nr()));
+        assert!(!soft_deny.contains(&arch.socketpair_nr()));
+        assert!(!soft_deny.contains(&arch.clone_nr()));
+        assert!(unconditional.is_disjoint(&soft_deny), "allow and soft-deny overlap on {arch:?}");
         for flags in flag_sets {
             let profile = SeccompProfile::App(flags);
             let prog = compile_ok(arch, profile)?;
@@ -69,10 +75,16 @@ fn exhaustive_app_syscall_allowlist_all_arches_and_profiles() -> Result<(), Stri
                     || nr == arch.socket_nr()
                     || nr == arch.socketpair_nr()
                     || nr == arch.clone_nr();
-                let expected = if is_allowed { SECCOMP_RET_ALLOW } else { expected_deny };
+                let expected = if is_allowed {
+                    SECCOMP_RET_ALLOW
+                } else if soft_deny.contains(&nr) {
+                    SECCOMP_RET_ERRNO_ENOSYS
+                } else {
+                    expected_deny
+                };
                 assert_eq!(ret, expected, "arch={arch:?} flags={flags:?} nr={nr}");
             }
-            assert!(max_steps <= 25, "arch={arch:?} max_steps={max_steps}");
+            assert!(max_steps <= 30, "arch={arch:?} max_steps={max_steps}");
             for nr in 0x000F_0000u32..=0x000F_0010u32 {
                 let (ret, _) = run_ok(&prog, SeccompData::new(arch.audit_arch(), nr))?;
                 let expected =
@@ -266,16 +278,14 @@ fn exhaustive_clone_namespace_block() -> Result<(), String> {
 fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
     let denied_aarch64: &[u32] = &[
         0, 1, 2, 3, 4, // io_setup..io_getevents
-        5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, // *xattr
         30, 31, // ioprio_set/get
         33, // mknodat
         39, 40, // umount2, mount
         41, // pivot_root
-        54, 55, // fchownat, fchown
+        54, // fchownat
         60, // quotactl
-        75, 76, 77, // vmsplice, splice, tee
+        75, 77, // vmsplice, tee
         89, // acct
-        91, // capset
         92, // personality
         97, // unshare
         104, 105, 106, // kexec_load, init_module, delete_module
@@ -283,10 +293,10 @@ fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
         142, // reboot
         217, 218, 219, // add_key, request_key, keyctl
         224, 225, // swapon, swapoff
-        230, 231, 232, // mlockall, munlockall, mincore
+        230, 231, // mlockall, munlockall
         241, // perf_event_open
         268, // setns
-        270, 271, // process_vm_readv/writev
+        271, // process_vm_writev
         273, // finit_module
         280, // bpf
         281, // execveat
@@ -298,9 +308,7 @@ fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
     ];
 
     let denied_x86_64: &[u32] = &[
-        27,  // mincore
         101, // ptrace
-        126, // capset
         133, // mknod
         135, // personality
         151, 152, // mlockall, munlockall
@@ -311,17 +319,16 @@ fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
         169, // reboot
         175, 176, // init_module, delete_module
         179, // quotactl
-        188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, // *xattr
         206, 207, 208, 209, 210, // io_setup..io_cancel
         246, // kexec_load
         248, 249, 250, // add_key, request_key, keyctl
         251, 252, // ioprio_set/get
         259, 260, // mknodat, fchownat
         272, // unshare
-        275, 276, 278, // splice, tee, vmsplice
+        276, 278, // tee, vmsplice
         298, // perf_event_open
         308, // setns
-        310, 311, // process_vm_readv/writev
+        311, // process_vm_writev
         313, // finit_module
         321, // bpf
         322, // execveat
@@ -336,20 +343,17 @@ fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
         21, 26, 51, 52, 87, 88, // mount, ptrace, acct, umount2, swapon, swapoff
         115, 128, 129, 131, 136, // reboot, init_module, delete_module, quotactl, personality
         152, 153, // mlockall, munlockall
-        185, // capset
-        207, // fchown32
-        218, 219, // pivot_root, mincore
-        226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, // *xattr
+        218, // pivot_root
         243, 244, 245, 246, 247, // io_setup..io_cancel
         309, 310, 311, // add_key, request_key, keyctl
         314, 315, // ioprio_set/get
         324, 325, // mknodat, fchownat
         337, // unshare
-        340, 342, 343, // splice, tee, vmsplice
+        342, 343, // tee, vmsplice
         347, // kexec_load
         364, // perf_event_open
         375, // setns
-        376, 377, // process_vm_readv/writev
+        377, // process_vm_writev
         379, // finit_module
         386, // bpf
         387, // execveat
@@ -372,8 +376,42 @@ fn exhaustive_high_risk_syscalls_denied() -> Result<(), String> {
             let (ret, _) = run_ok(&prog, SeccompData::new(arch.audit_arch(), nr))?;
             assert_eq!(
                 ret, SECCOMP_RET_TRAP,
-                "high-risk syscall nr={nr} MUST be denied on {arch:?}"
+                "high-risk syscall nr={nr} MUST be hard-denied on {arch:?}"
             );
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn exhaustive_soft_deny_enosys_probes_app_only() -> Result<(), String> {
+    let probes_aarch64: &[u32] = &[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 55, 76, 91, 232, 270];
+    let probes_x86_64: &[u32] =
+        &[27, 93, 126, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 275, 310];
+    let probes_arm: &[u32] =
+        &[95, 185, 207, 219, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 340, 376];
+
+    for (arch, probes) in [
+        (SeccompArch::Aarch64, probes_aarch64),
+        (SeccompArch::X86_64, probes_x86_64),
+        (SeccompArch::Arm, probes_arm),
+    ] {
+        assert_eq!(arch.app_soft_deny_enosys_syscalls(), probes);
+        let app_trap = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
+        let app_kill = compile_ok(
+            arch,
+            SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)),
+        )?;
+        let worker_trap = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
+        let worker_kill =
+            compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::KillProcess))?;
+
+        for &nr in probes {
+            let data = SeccompData::new(arch.audit_arch(), nr);
+            assert_eq!(run_ok(&app_trap, data)?.0, SECCOMP_RET_ERRNO_ENOSYS);
+            assert_eq!(run_ok(&app_kill, data)?.0, SECCOMP_RET_ERRNO_ENOSYS);
+            assert_eq!(run_ok(&worker_trap, data)?.0, SECCOMP_RET_TRAP);
+            assert_eq!(run_ok(&worker_kill, data)?.0, SECCOMP_RET_KILL_PROCESS);
         }
     }
     Ok(())

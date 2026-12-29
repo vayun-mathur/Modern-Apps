@@ -23,13 +23,14 @@ pub const NR_MPROTECT: u32 = 226;
 /// Conditional syscalls (`socket` = 198, `socketpair` = 199, `clone` = 220) are
 /// intentionally omitted here and enforced with argument filters by the compiler.
 /// High-risk syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`,
-/// `quotactl`, `personality`, `capset`, `ptrace`, `process_vm_readv/writev`,
-/// `pidfd_getfd`, `io_*`, `io_uring_*`, `splice`, `vmsplice`, `tee`, `mknodat`,
-/// `fchown*`, `*xattr*`, `mlock2`, `mlockall`, `munlockall`, `mincore`, `ioprio_*`, `execveat`,
-/// `clone3`, `keyctl`, `add_key`, `request_key`, `mount`, `umount2`, `swapon`,
-/// `swapoff`, `reboot`, `*module`, `kexec_load`, `acct`, `set*uid*`, `set*gid*`,
-/// `setgroups`, `chroot`, `syslog`, `settimeofday`, `clock_settime`, `adjtimex`,
-/// `clock_adjtime`, `sethostname`, `setdomainname`) are excluded.
+/// `quotactl`, `personality`, `ptrace`, `process_vm_writev`, `pidfd_getfd`, `io_*`,
+/// `io_uring_*`, `vmsplice`, `tee`, `mknodat`, `fchownat`, `*xattrat`, `mlock2`,
+/// `mlockall`, `munlockall`, `ioprio_*`, `execveat`, `clone3`, `keyctl`, `add_key`,
+/// `request_key`, `mount`, `umount2`, `swapon`, `swapoff`, `reboot`, `*module`,
+/// `kexec_load`, `acct`, `set*uid*`, `set*gid*`, `setgroups`, `chroot`, `syslog`,
+/// `settimeofday`, `clock_settime`, `adjtimex`, `clock_adjtime`, `sethostname`,
+/// `setdomainname`) are hard-denied. Verified cold-path probes (`APP_SOFT_DENY_ENOSYS`)
+/// return `ENOSYS` without executing kernel handlers.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     17,  // getcwd
     19,  // eventfd2
@@ -207,6 +208,33 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     446, // landlock_restrict_self
     452, // fchmodat2
     462, // mseal
+];
+
+/// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
+/// in the `App` profile on `aarch64` (strictly sorted).
+///
+/// The Linux kernel never executes any of these syscall handlers; every caller
+/// (`SQLCipher` `robust_fchown`, Conscrypt libunwind `process_vm_readv`, Android
+/// `ContextImpl`/`StorageManager` xattrs, `FileUtils.copyInternalSplice`, ART GC
+/// `mincore`, `debuggerd` `capset`) handles `ENOSYS` cleanly without `SIGSYS`.
+pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
+    5,   // setxattr
+    6,   // lsetxattr
+    7,   // fsetxattr
+    8,   // getxattr
+    9,   // lgetxattr
+    10,  // fgetxattr
+    11,  // listxattr
+    12,  // llistxattr
+    13,  // flistxattr
+    14,  // removexattr
+    15,  // lremovexattr
+    16,  // fremovexattr
+    55,  // fchown
+    76,  // splice
+    91,  // capset
+    232, // mincore
+    270, // process_vm_readv
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on `aarch64` (strictly sorted).
