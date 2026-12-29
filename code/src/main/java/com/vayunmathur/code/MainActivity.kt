@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.code.data.EditorPrefs
 import com.vayunmathur.code.intents.OpenFileIntentContract
+import com.vayunmathur.code.network.Networking
 import com.vayunmathur.code.platform.EditorViewModel
 import com.vayunmathur.code.platform.checkExternalChanges
 import com.vayunmathur.code.platform.openExternal
@@ -22,28 +23,31 @@ class MainActivity : MaActivity() {
     private val viewModel: EditorViewModel by viewModels()
 
     override fun onCreateBeforeContent() {
+        Networking.init(this)
         handleIntent(intent)
     }
 
     @Composable
     override fun AppTheme(content: @Composable () -> Unit) {
-        val darkTheme = when (viewModel.themeMode) {
-            EditorPrefs.THEME_LIGHT -> false
-            EditorPrefs.THEME_DARK -> true
-            else -> null
-        }
+        val darkTheme =
+            when (viewModel.themeMode) {
+                EditorPrefs.THEME_LIGHT -> false
+                EditorPrefs.THEME_DARK -> true
+                else -> null
+            }
         DynamicTheme(darkTheme = darkTheme, content = content)
     }
 
     @Composable
     override fun Content() {
         AppPermissionsGate(
-            spec = AppPermissionsSpec(
-                title = stringResource(R.string.storage_permission_title),
-                subtitle = stringResource(R.string.storage_permission_rationale),
-                icon = { IconFolderOpen() },
-                requirements = listOf(PermissionRequirement.AllFiles)
-            )
+            spec =
+                AppPermissionsSpec(
+                    title = stringResource(R.string.storage_permission_title),
+                    subtitle = stringResource(R.string.storage_permission_rationale),
+                    icon = { IconFolderOpen() },
+                    requirements = listOf(PermissionRequirement.AllFiles),
+                ),
         ) {
             // XR: spatial panel on headsets, direct render everywhere else.
             SpatialAppHost {

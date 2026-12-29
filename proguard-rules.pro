@@ -66,10 +66,9 @@
 }
 
 # App-specific keeps live beside the app (auto-included by
-# common-conventions-app when <app>/proguard-rules.pro exists): gRPC/OkHttp
-# keeps are in appstore/proguard-rules.pro and JGit dontwarns in
-# code/proguard-rules.pro. They were previously in this shared file, where
-# every app carried rules for libraries it does not ship.
+# common-conventions-app when <app>/proguard-rules.pro exists), e.g. gRPC/OkHttp
+# keeps in appstore/proguard-rules.pro. They were previously in this shared file,
+# where every app carried rules for libraries it does not ship.
 
 # --- Room migrations — keep reflective Companion access (see SqlCipher.kt:93, FFDatabase.kt:160) ---
 -keep class * extends androidx.room3.RoomDatabase { *; }

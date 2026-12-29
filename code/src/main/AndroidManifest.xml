@@ -15,7 +15,7 @@
 
     <!-- All-files access is this app's core function: a code editor that browses
          arbitrary directories (FolderBrowser), edits real files in place and runs
-         git (jgit) over java.io.File trees, gated at runtime by
+         git over java.io.File trees, gated at runtime by
          PermissionRequirement.AllFiles. There is no scoped-storage equivalent for
          arbitrary-path editing; same treatment as the files app. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"

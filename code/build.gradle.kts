@@ -26,19 +26,21 @@ androidComponents {
     }
 }
 rustNativeLib("code_ts", "code")
+rustNativeLib("code_git", "code_git", srcDir = "src/main/rust-git")
 
 // Only the classes below actually load a native library: they execute a
 // path that touches TreeSitterNative (libcode_ts via NativeLoader) —
 // directly, through treeSitterColorSpans, or through CodeEditor /
 // CodeEditorView's rememberTreeSitterSpans when a tabbed EditorScreen /
-// EditorBody / SplitEditors composition runs — or they drive GitRepo
-// (JGit) against real on-disk repositories. TreeSitterNativeTest and
-// EditorChromeLogicTest are plain JVM tests, so mixing them in one JVM
-// with the Robolectric sandbox loaders binds libcode_ts to two
-// classloaders. Quarantine the loaders and the shared-JVM polluters
-// below into testDevUnitTestNative (forkEvery = 1); the remaining
-// classes batch 20-per-JVM in testDevUnitTest, which depends on the
-// quarantine task so the usual invocation still runs everything.
+// EditorBody / SplitEditors composition runs — or they drive GitRepo /
+// GitNative (libcode_git via NativeLoader) against real on-disk
+// repositories. TreeSitterNativeTest and EditorChromeLogicTest are plain
+// JVM tests, so mixing them in one JVM with the Robolectric sandbox
+// loaders binds a native library to two classloaders. Quarantine the
+// loaders and the shared-JVM polluters below into testDevUnitTestNative
+// (forkEvery = 1); the remaining classes batch 20-per-JVM in
+// testDevUnitTest, which depends on the quarantine task so the usual
+// invocation still runs everything.
 rustNativeTests {
     nativeClasses.addAll(
         listOf(
@@ -99,8 +101,8 @@ rustNativeTests {
 
 dependencies {
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.jgit)
     implementation(libs.androidx.webkit)
+    implementation(project(":library:network"))
     // Android XR: same APK runs flat on phones and as a spatial panel
     // on headsets; SpatialAppHost decides at runtime.
     implementation(project(":library:xr"))

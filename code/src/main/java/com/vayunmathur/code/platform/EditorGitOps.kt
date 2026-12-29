@@ -9,8 +9,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.eclipse.jgit.api.errors.GitAPIException
-import org.eclipse.jgit.api.errors.JGitInternalException
 import java.io.File
 import java.io.IOException
 
@@ -26,14 +24,6 @@ private inline fun <T> runGitChecked(
         block()
     } catch (e: CancellationException) {
         throw e
-    } catch (e: GitAPIException) {
-        Log.error(GIT_OPS_TAG, "Git $action failed", e)
-        onFailure(e)
-        null
-    } catch (e: JGitInternalException) {
-        Log.error(GIT_OPS_TAG, "JGit internal error during $action", e)
-        onFailure(e)
-        null
     } catch (e: IOException) {
         Log.error(GIT_OPS_TAG, "IO error during git $action", e)
         onFailure(e)

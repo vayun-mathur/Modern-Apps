@@ -1,0 +1,26 @@
+# Pure-Rust Git engine for the `code` app (`libcode_git.so`, arm64-v8a, zero C deps).
+#
+# Member of the repo-root workspace (single root Cargo.lock). Exposes JNI entry points
+# under `com.vayunmathur.code.platform.GitNative` and routes HTTPS Smart Protocol v1
+# remotes through `library/jni-http` (`NativeHttpBridge` / `NetworkClient`).
+[package]
+name = "code_git"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "code_git"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64.workspace = true
+flate2.workspace = true
+jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
+jni_http = { path = "../../../../library/jni-http/src/main/rust" }
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

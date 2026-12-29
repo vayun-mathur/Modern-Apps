@@ -4,19 +4,20 @@
 
 _Install: ./install code (dev by default)._
 - Gradle: :code / dir: code/
-- Package roots present: ui, data, domain, platform, intents
+- Package roots present: ui, data, domain, platform, network, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:xr (pure-Rust native syntax highlighter via Rust JNI, filesystem + external `content://` access)
+- Deps: :library:network, :library:xr (pure-Rust native syntax highlighter and pure-Rust Git engine via Rust JNI, filesystem + external `content://` access)
 - Metadata: metadata_data/code.md (present)
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline code editor — native pure-Rust syntax highlighting, project browsing over real `File` paths (`MANAGE_EXTERNAL_STORAGE`), git (stage/commit/branch/diff/clone/pull/push), cross-file search, tabs, command palette, terminal, and sandboxed Markdown/HTML/JS preview. Handles validated VIEW/EDIT intents.
+**Purpose:** Offline code editor — native pure-Rust syntax highlighting, pure-Rust Git engine, project browsing over real `File` paths (`MANAGE_EXTERNAL_STORAGE`), git (stage/commit/branch/diff/clone/pull/push), cross-file search, tabs, command palette, terminal, and sandboxed Markdown/HTML/JS preview. Handles validated VIEW/EDIT intents.
 **Key features:**
 - Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI, and split panes
 - Pure-Rust native syntax highlighting (`code/src/main/rust`, `libcode_ts.so`, zero C dependencies) via Rust JNI (`TreeSitterNative`) for 10 languages (`kotlin`, `java`, `javascript`, `typescript`, `python`, `rust`, `go`, `json`, `c`, `cpp`) with regex fallback (`SyntaxHighlighting`) for other languages; formatting, fuzzy match, text encodings
-- Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, sandboxed WebView preview + markdown pages, snippets, settings, off-main terminal sessions (plus docked bottom terminal on expanded windows)
-**Architecture / data-flow:** `MainActivity` validates `ACTION_VIEW`/`ACTION_EDIT` intents through `intents/CodeEntryIntents` (`OpenFileIntentContract`, rejecting app-private `file://` URIs and app-owned `content://` authorities). `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after a single-pass `EditorPrefs.readInitialSnapshot()` preferences read and active session tab restore complete (inactive session tabs restore in saved order and the saved folder scans asynchronously in the background), then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files; wide screens use `CodeWideLayout` for persistent tree + editor + docked terminal and `DesktopMaxWidthContainer` on Search, Settings, Snippets, Git, and FolderBrowser) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`/`Editor*Actions`) → `data/` (`FileFiles`, `EditorPrefs` with DataStore `ReplaceFileCorruptionHandler` + Keystore-sealed git token, `GitRepo`) and `domain/` (`EditorDocument`, `SyntaxHighlighting`, `Markdown`, …). Project search is declared through the scaffold's `search` slot on `SearchPage`.
+- Pure-Rust Git engine (`code/src/main/rust-git`, `libcode_git.so`, `#![forbid(unsafe_code)]`, zero C dependencies) via guarded JNI wrapper (`platform/GitNative`) and `data/GitRepo`, with Smart HTTP v1 remotes routed through `network/Networking` (`NetworkClient` + `TrustBundle.SYSTEM` + `NativeHttpBridge`) and full local/`file://` remote support
+- Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitNative`, `GitIgnore`), file tree + folder browser, sandboxed WebView preview + markdown pages, snippets, settings, off-main terminal sessions (plus docked bottom terminal on expanded windows)
+**Architecture / data-flow:** `MainActivity` initializes `network/Networking` (`NetworkClient` with `TrustBundle.SYSTEM` and `NativeHttpBridge`) and validates `ACTION_VIEW`/`ACTION_EDIT` intents through `intents/CodeEntryIntents` (`OpenFileIntentContract`, rejecting app-private `file://` URIs and app-owned `content://` authorities). `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after a single-pass `EditorPrefs.readInitialSnapshot()` preferences read and active session tab restore complete (inactive session tabs restore in saved order and the saved folder scans asynchronously in the background), then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files; wide screens use `CodeWideLayout` for persistent tree + editor + docked terminal and `DesktopMaxWidthContainer` on Search, Settings, Snippets, Git, and FolderBrowser) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`/`Editor*Actions`, `GitNative`) → `data/` (`FileFiles`, `EditorPrefs` with DataStore `ReplaceFileCorruptionHandler` + Keystore-sealed git token, `GitRepo`) + `network/` (`Networking`) and `domain/` (`EditorDocument`, `SyntaxHighlighting`, `Markdown`, …). Project search is declared through the scaffold's `search` slot on `SearchPage`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost` inside the `AppPermissionsGate`: on headsets with spatial UI the code UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -76,13 +77,16 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/code/data/EditorPrefs.kt / EditorInitialSnapshot.kt / EditorPrefsCodecs.kt — sole DataStore owner (`code_editor`) with single-pass startup snapshot, corruption recovery, and value bounds validation
 - com/vayunmathur/code/data/TokenSealer.kt — AES-GCM AndroidKeyStore sealing for `git_token`
 - com/vayunmathur/code/data/FileFiles.kt — `java.io.File` atomic writes, traversal guards, external URI reads
-- com/vayunmathur/code/data/GitRepo.kt — JGit wrapper
+- com/vayunmathur/code/data/GitRepo.kt — pure-Rust Git facade over `GitNative` and `Networking`
+### network/ — single networking entry point
+- com/vayunmathur/code/network/Networking.kt — owns `NetworkClient` (`TrustBundle.SYSTEM`) and `NativeHttpBridge` initialization for Smart HTTP v1 Git remotes
 ### domain/ — pure editor/syntax/git/diff/markdown logic
 - com/vayunmathur/code/domain/syntax/SyntaxHighlighting.kt
 - com/vayunmathur/code/domain/EditorDocument.kt
 - com/vayunmathur/code/domain/Completion.kt / Diagnostics.kt / Outline.kt / FoldRegions.kt / Formatting.kt / FuzzyMatch.kt
 - com/vayunmathur/code/domain/DiffModel.kt / GitIgnore.kt / MergeConflicts.kt / Markdown.kt / TextEncoding.kt
-### platform/ — ViewModel, UI contract, ops, action delegates, terminal
+### platform/ — ViewModel, UI contract, ops, action delegates, terminal, native bridges
+- com/vayunmathur/code/platform/GitNative.kt — guarded JNI wrapper (`NativeLoader`) for `libcode_git.so`
 - com/vayunmathur/code/platform/EditorViewModel.kt / CodeUiContract.kt / CodeActionsFacade.kt
 - com/vayunmathur/code/platform/EditorTabActions.kt / EditorTreeActions.kt / EditorEditActions.kt / EditorSearchActions.kt / EditorSettingsActions.kt
 - com/vayunmathur/code/platform/EditorTabs.kt / EditorInput.kt / EditorStartupOps.kt / EditorSaveOps.kt / EditorSearchOps.kt / EditorFileTreeOps.kt / EditorGitOps.kt / EditorTerminalOps.kt / TerminalSession.kt

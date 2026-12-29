@@ -1,16 +1,15 @@
 package com.vayunmathur.code.util
 
+import com.vayunmathur.code.data.GitRepo
+import com.vayunmathur.code.domain.DiffRowType
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import com.vayunmathur.code.data.GitRepo
-import com.vayunmathur.code.domain.DiffRowType
 
-/** Unit tests for [GitRepo] against temp-dir repositories (JGit, no network). */
+/** Unit tests for [GitRepo] against temp-dir repositories (pure-Rust Git engine, no network). */
 class GitRepoTest {
-
     private fun tempDir(): File =
         File(System.getProperty("java.io.tmpdir"), "gitrepo-${System.nanoTime()}").also { it.mkdirs() }
 

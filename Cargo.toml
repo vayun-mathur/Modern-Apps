@@ -30,6 +30,7 @@ members = [
   "games/kart/src/main/rust",
   "library/avatar/src/main/rust",
   "code/src/main/rust",
+  "code/src/main/rust-git",
   "library/tilecodec/src/main/rust",
   "scripts/maps/dem_ingest",
   "scripts/maps/gtfs_ingest",
