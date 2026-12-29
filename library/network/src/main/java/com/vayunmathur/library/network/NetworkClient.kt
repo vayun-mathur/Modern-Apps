@@ -40,8 +40,9 @@ private fun withConditionalHeaders(
 }
 
 /**
- * Android HTTP client backed by [PooledHttpEngine] (shared OkHttp HTTP/2 + connection pooling)
- * with [HttpUrlEngine] (`HttpURLConnection`) fallback for streaming/custom-factory calls.
+ * Android HTTP client backed by [PooledHttpEngine] (pure-Kotlin HTTP/2 multiplexing + ALPN
+ * connection pooling) with [HttpUrlEngine] (`HttpURLConnection`) fallback for cleartext,
+ * HTTP/1.1, streaming, and custom-factory calls.
  *
  * Hardened with reduced CA bundles via [TrustBundle] + [BundledTrust]. Call [init] early
  * (`Application.onCreate` or `MainActivity.onCreateBeforeContent`); [init] records the bundle
@@ -277,6 +278,7 @@ object NetworkClient {
             }
             initialized = true
         }
+        PooledHttpEngine.resetForTrustChange()
     }
 
     private fun isAlreadyConfigured(
@@ -328,6 +330,21 @@ object NetworkClient {
                 }
             initialized = true
         }
+        PooledHttpEngine.resetForTrustChange()
+    }
+
+    /** Test seam: installs a resolved `(SSLSocketFactory, X509TrustManager)` pair for pooled TLS tests. */
+    internal fun initForTestWithTrust(
+        factory: SSLSocketFactory,
+        manager: X509TrustManager,
+        bundle: TrustBundle = TrustBundle.FIRST_PARTY,
+    ) {
+        synchronized(trustLock) {
+            currentBundle = bundle
+            trustState = TrustState.Resolved(bundle, factory, manager)
+            initialized = true
+        }
+        PooledHttpEngine.resetForTrustChange()
     }
 
     private fun resolveFactory(
@@ -783,7 +800,7 @@ object NetworkClient {
     // ------------------------------------------------------------------
 
     /**
-     * Streaming JSON request. Decodes straight off the OkHttp `ResponseBody.byteStream()` (or
+     * Streaming JSON request. Decodes straight off the pooled HTTP/2 body stream (or
      * [HttpUrlEngine] fallback stream), so no whole-body `ByteArray` or `String` is materialized.
      */
     @OptIn(ExperimentalSerializationApi::class)

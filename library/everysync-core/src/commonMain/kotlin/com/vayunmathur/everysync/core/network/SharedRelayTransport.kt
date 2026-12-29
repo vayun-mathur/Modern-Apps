@@ -12,11 +12,11 @@ import kotlin.io.encoding.Base64
 private val ktorJson = Json { ignoreUnknownKeys = true }
 
 /**
- * `RelayTransport` over OkHttp: POST JSON to `/register|/getkey|/append|/pull`
- * plus a WebSocket fan-in for [subscribe]. Platform actuals supply the
- * pinned `RelayHttpClient` ([OkHttpRelayClient.pinned] on Android/JVM,
- * Darwin/sec-trust on iOS in Phase 3); envelope codec, channel names, and the
- * null-on-failure invariant live here in common.
+ * `RelayTransport` over pinned stdlib HTTP + WebSocket: POST JSON to
+ * `/register|/getkey|/append|/pull` plus a WebSocket fan-in for [subscribe].
+ * Platform actuals supply the pinned `RelayHttpClient` ([StdlibRelayClient.pinned]
+ * on Android/JVM, Darwin/sec-trust on iOS in Phase 3); envelope codec, channel
+ * names, and the null-on-failure invariant live here in common.
  *
  * Loss-prevention invariant: [pullRaw] returns null on ANY transport failure
  * (exception, non-200, unparseable body) — never an empty list.
@@ -26,7 +26,7 @@ abstract class SharedRelayTransport(
     private val crypto: PqcCrypto,
 ) : RelayTransport {
 
-    /** Pinned HTTP client, supplied per target (OkHttp on Android/JVM, Darwin on Apple). */
+    /** Pinned HTTP client, supplied per target (stdlib TLS/sockets on Android/JVM, Darwin on Apple). */
     protected abstract fun client(): RelayHttpClient
 
     /** This transport's stable device id, loaded or created in [init]. */
@@ -106,7 +106,7 @@ abstract class SharedRelayTransport(
     @Serializable private data class PullResp(val actions: List<String> = emptyList(), val seq: Int = 0)
 }
 
-/** Minimal HTTP surface the OkHttp/Darwin actuals implement (keeps engines out of common). */
+/** Minimal HTTP surface the platform actuals implement (keeps engines out of common). */
 interface RelayHttpClient {
     suspend fun post(url: String, jsonBody: String): RelayHttpResponse
     fun subscribe(wsUrl: String, channel: String): Flow<String>

@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** E8: redirect credential policy + deterministic header collapse + OkHttp 4.12 shared interceptor. */
+/** E8: redirect credential policy + deterministic header collapse + shared redirect policy. */
 class RedirectHeaderPolicyTest {
     private val headers =
         mapOf<String, Any>(
@@ -112,10 +112,8 @@ class RedirectHeaderPolicyTest {
         val c1 = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = true)
         val c2 = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = true)
         assertSame(c1, c2)
-        assertEquals(1, c1.networkInterceptors.size)
         val nr = PooledHttpEngine.clientFor(useSystemTrust = false, followRedirects = false)
-        assertEquals(1, nr.networkInterceptors.size)
-        assertSame(c1.networkInterceptors.first(), nr.networkInterceptors.first())
+        assertSame(c1.redirectPolicy, nr.redirectPolicy)
     }
 
     @Test

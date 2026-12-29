@@ -5,13 +5,11 @@ plugins {
 }
 
 dependencies {
-    // OkHttp lives only in platform actuals: pinned TLS + WS on Android/JVM
-    // (Phase 1C), Darwin/sec-trust on iOS (Phase 3). commonMain stays
-    // engine-free behind the RelayHttpClient interface so no HTTP API leaks
-    // into the shared merge/vault policy.
-    add("androidMainImplementation", libs.okhttp)
+    // Platform actuals use pure-stdlib HttpsURLConnection + SSLSocket RFC 6455 WebSocket on
+    // Android/JVM (with FIRST_PARTY DER pinning) and Darwin/sec-trust on iOS. commonMain stays
+    // engine-free behind the RelayHttpClient interface so no HTTP API leaks into the shared
+    // merge/vault policy.
     add("androidMainImplementation", project(":library:e2ee-p2p"))
-    add("jvmMainImplementation", libs.okhttp)
     add("jvmMainImplementation", libs.jna)
 }
 

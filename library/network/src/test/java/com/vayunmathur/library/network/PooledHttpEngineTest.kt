@@ -12,10 +12,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Covers [PooledHttpEngine], the pooled OkHttp transport behind [NetworkClient.execute]
+ * Covers [PooledHttpEngine], the pure-Kotlin pooled HTTP/2 transport behind [NetworkClient.execute]
  * (issue 815). A JDK in-process server keeps this hermetic — no network, no extra test
- * dependency. Only routing, mapping and redirect semantics are asserted here; connection
- * reuse itself is verified on device through the per-range timing logs.
+ * dependency. Only routing, mapping and redirect semantics are asserted here; HTTP/2 multiplexing
+ * over TLS ALPN is covered in [Http2MultiplexingTest].
  */
 class PooledHttpEngineTest {
     private lateinit var server: HttpServer
@@ -117,7 +117,7 @@ class PooledHttpEngineTest {
     fun pooled_body_read_is_capped_and_names_the_url() {
         val body =
             ByteArray(10_000) { (it % 251).toByte() }
-                .toResponseBodyForTest()
+                .inputStream()
         val e =
             kotlin.test.assertFailsWith<java.io.IOException> {
                 PooledHttpEngine.readPooledBody(body, "http://127.0.0.1/big", maxBytes = 1024)
@@ -130,13 +130,8 @@ class PooledHttpEngineTest {
         val data = "tiles".toByteArray()
         kotlin.test.assertContentEquals(
             data,
-            PooledHttpEngine.readPooledBody(data.toResponseBodyForTest(), "http://x/", maxBytes = 1024),
+            PooledHttpEngine.readPooledBody(data.inputStream(), "http://x/", maxBytes = 1024),
         )
         assertEquals(0, PooledHttpEngine.readPooledBody(null, "http://x/").size)
     }
 }
-
-private fun ByteArray.toResponseBodyForTest(): okhttp3.ResponseBody =
-    with(okhttp3.ResponseBody.Companion) {
-        this@toResponseBodyForTest.toResponseBody(null)
-    }

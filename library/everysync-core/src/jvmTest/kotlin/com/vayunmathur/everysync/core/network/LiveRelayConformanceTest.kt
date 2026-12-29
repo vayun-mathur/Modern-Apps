@@ -203,9 +203,9 @@ class LiveRelayConformanceTest {
         phaseTombstoneRelay(a, b, vault, epochKey)
     }
 
-    /** Exact relay error evidence through the real pinned OkHttp client. */
+    /** Exact relay error evidence through the real pinned stdlib client. */
     private suspend fun probeRelay(): String = runCatching {
-        val resp = OkHttpRelayClient.pinned().post(
+        val resp = StdlibRelayClient.pinned().post(
             "$RELAY_BASE_URL/register",
             """{"id":"conformance-probe","key":"cHJvYmU="}""",
         )

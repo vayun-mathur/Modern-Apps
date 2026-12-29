@@ -33,6 +33,12 @@ import javax.net.ssl.SSLSocketFactory
 internal object HttpUrlEngine {
     private const val TAG = "HttpUrlEngine"
 
+    init {
+        if (System.getProperty("http.maxConnections") == null) {
+            System.setProperty("http.maxConnections", PooledHttpEngine.MAX_REQUESTS_PER_HOST.toString())
+        }
+    }
+
     const val CONNECT_TIMEOUT = 30_000
     const val READ_TIMEOUT = 60_000
     const val MAX_REDIRECTS = 5

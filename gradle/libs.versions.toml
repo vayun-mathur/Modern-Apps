@@ -149,11 +149,6 @@ jsr305 = "3.0.2"
 zxing = "3.5.4"
 libphonenumber = "9.0.46"
 brotli = "0.1.2"
-# Pooled HTTP for :library:network's range-fetch path (issue 815): connection
-# reuse + HTTP/2 multiplexing at MapLibre's 20/host concurrency, which per-request
-# HttpURLConnection cannot give. 4.x for minSdk 21+ without the 5.x Kotlin-stdlib
-# jump; grpc-okhttp pulls its own tree, so this is pinned independently.
-okhttp = "4.12.0"
 # TLS for ADB wireless pairing (public library API for RFC 5705 key export).
 conscrypt = "2.8.0"
 # Standalone library from the AGP toolchain (com.android.tools.build), not the plugin —
@@ -396,7 +391,6 @@ google-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }
 brotli-dec = { module = "org.brotli:dec", version.ref = "brotli" }
-okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 
 # =============================================================================
@@ -412,7 +406,6 @@ jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 
 # Ktor client (KMP RelayTransport actuals, Phase 1C)
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
 ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }

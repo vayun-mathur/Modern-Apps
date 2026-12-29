@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Transport surface for the E2EE relay: one function per endpoint/operation.
- * Platform actuals: Ktor-OkHttp on Android/JVM, Ktor-Darwin on Apple.
+ * Platform actuals: stdlib TLS/sockets on Android/JVM, Darwin on Apple.
  *
  * Loss-prevention invariant: a failed pull returns null — NEVER an empty
  * list. The merge driver aborts the cycle on null; folding a failure as

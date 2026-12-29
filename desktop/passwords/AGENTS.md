@@ -5,7 +5,7 @@
 - Gradle: :desktop:passwords / dir: desktop/passwords/
 - Package roots present: com.vayunmathur.desktop.passwords (plain Kotlin, no Compose)
 - Entry files: Main.kt, PasswordSync.kt, PasswordVault.kt, KdbxCompat.kt
-- Deps: :library:everysync-core, kotlinx-coroutines-core, kotlinx-serialization-json, okhttp, jna (all via catalog)
+- Deps: :library:everysync-core, kotlinx-coroutines-core, kotlinx-serialization-json, jna (all via catalog)
 - Metadata: none (CLI shell, no app metadata)
 - Rust: no (consumes e2ee_pqc host lib via core's JvmPqcCrypto) / screenshotTest: no
 
