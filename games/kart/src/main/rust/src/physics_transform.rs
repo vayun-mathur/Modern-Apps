@@ -44,10 +44,12 @@ pub struct KartTransformState {
     pub propeller_fold: f32,
     /// Accumulated Underwater rear propeller spin angle in radians.
     pub propeller_spin: f32,
-    /// Drift-entry hop animation timer (`0..=0.22s`).
+    /// Drift-entry hop animation timer (`0..=0.14s`).
     pub hop_timer: f32,
     /// Current vertical hop displacement in metres.
     pub hop_height: f32,
+    /// Damped spring angular velocity for nose-up boost wheelie pitch (rad/s).
+    pub boost_pitch_vel: f32,
     /// Suspension pitch tilt in radians (nose up on accel/boost, nose down on brake).
     pub susp_pitch: f32,
     /// Suspension body roll tilt in radians (leans into corners & drifts).
@@ -123,19 +125,40 @@ impl KartBody {
             }
         }
 
-        // Drift-entry vertical hop on rising edge of drift shoulder while grounded.
+        // Drift-entry vertical hop (0.14s, +0.30m peak) on rising edge of drift shoulder.
         let drift_rising = input.drift && !self.xform.prev_drift;
         self.xform.prev_drift = input.drift;
         if drift_rising && self.air_height <= 0.08 && !self.xform.grinding_rail && self.speed > 6.0
         {
-            self.xform.hop_timer = 0.22;
+            self.xform.hop_timer = 0.14;
         }
         if self.xform.hop_timer > 0.0 {
             self.xform.hop_timer = (self.xform.hop_timer - dt).max(0.0);
-            let u = 1.0 - self.xform.hop_timer / 0.22;
-            self.xform.hop_height = (u * std::f32::consts::PI).sin() * 0.42;
+            let u = 1.0 - self.xform.hop_timer / 0.14;
+            self.xform.hop_height = (u * std::f32::consts::PI).sin() * 0.30;
         } else {
             self.xform.hop_height = 0.0;
+        }
+        self.hop_z = self.xform.hop_height;
+
+        // Genuine MK8D inward chassis slip angle (separate from velocity heading `yaw`).
+        let drift_committed =
+            input.drift && self.air_height <= 0.12 && self.speed > 6.0 && self.spin_left <= 0.0;
+        let slip_target = if drift_committed && self.xform.drift_dir.abs() > 0.08 {
+            let sign = self.xform.drift_dir.signum();
+            if self.hop_z > 0.02 {
+                sign * 0.26 // ~15 deg pre-drift hop snap into turn
+            } else {
+                let steer_mod = (input.steering * sign).clamp(-0.6, 1.0) * 0.055;
+                sign * (0.39 + steer_mod) // ~20-26 deg committed inward slip angle
+            }
+        } else {
+            0.0
+        };
+        let slip_rate = if slip_target.abs() > 0.01 { 12.0 } else { 16.0 };
+        self.drift_slip_angle += (slip_target - self.drift_slip_angle) * (slip_rate * dt).min(1.0);
+        if self.drift_slip_angle.abs() < 1e-4 && slip_target == 0.0 {
+            self.drift_slip_angle = 0.0;
         }
 
         if track.is_arena {
@@ -242,15 +265,32 @@ impl KartBody {
                 % std::f32::consts::TAU;
         }
 
+        // Damped spring nose-up wheelie pitch (+4.5 deg ≈ 0.0785 rad) on boost launches.
+        let boost_target = if self.boost_left > 0.0 {
+            0.0785 * (self.boost_left / 0.55).clamp(0.35, 1.0)
+        } else {
+            0.0
+        };
+        let pitch_acc =
+            115.0 * (boost_target - self.boost_pitch) - 11.5 * self.xform.boost_pitch_vel;
+        self.xform.boost_pitch_vel += pitch_acc * dt;
+        self.boost_pitch = (self.boost_pitch + self.xform.boost_pitch_vel * dt).clamp(-0.04, 0.12);
+        if self.boost_left <= 0.0
+            && self.boost_pitch.abs() < 1e-4
+            && self.xform.boost_pitch_vel.abs() < 1e-3
+        {
+            self.boost_pitch = 0.0;
+            self.xform.boost_pitch_vel = 0.0;
+        }
+
         // Wheel rotation & suspension pitch/roll juice.
         self.xform.wheel_spin =
             (self.xform.wheel_spin + self.speed * dt / 0.36) % std::f32::consts::TAU;
         let dv = if dt > 1e-4 { (self.speed - self.xform.prev_speed) / dt } else { 0.0 };
         self.xform.prev_speed = self.speed;
-        let target_pitch =
-            (dv * 0.0045 + if self.boost_left > 0.0 { 0.05 } else { 0.0 }).clamp(-0.14, 0.14);
+        let target_pitch = (dv * 0.0045 + self.boost_pitch).clamp(-0.14, 0.16);
         let target_roll =
-            (-self.steer_visual * (self.speed / 45.0).clamp(0.0, 1.0) * 0.14).clamp(-0.18, 0.18);
+            (-self.steer_visual * (self.speed / 45.0).clamp(0.0, 1.0) * 0.08).clamp(-0.10, 0.10);
         let damp = (10.0 * dt).min(1.0);
         self.xform.susp_pitch += (target_pitch - self.xform.susp_pitch) * damp;
         self.xform.susp_roll += (target_roll - self.xform.susp_roll) * damp;

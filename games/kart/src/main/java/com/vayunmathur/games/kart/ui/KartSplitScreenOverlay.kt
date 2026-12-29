@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.kart.R
-import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.domain.KartMinimapMath
 import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.LanSanitizer
@@ -154,25 +153,12 @@ private fun QuadHudPane(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                val baseItem = stringResource(itemStringRes(player.heldItem))
-                val itemLabel = if (player.itemCharges > 1) "$baseItem ×${player.itemCharges}" else baseItem
-                Text(
-                    itemLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                KartItemRoulette(
+                    primary = player.heldItem,
+                    charges = player.itemCharges,
+                    secondary = player.secondaryItem,
+                    compact = true,
                 )
-                if (player.secondaryItem != KartItem.NONE) {
-                    Text(
-                        stringResource(R.string.hud_next_item, stringResource(itemStringRes(player.secondaryItem))),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.78f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 Text(
                     stringResource(R.string.hud_coins, player.coins.coerceIn(0, 10)),
                     style = MaterialTheme.typography.labelSmall,

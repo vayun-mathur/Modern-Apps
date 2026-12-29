@@ -118,11 +118,15 @@ impl KartBody {
 
     /// Trigger a boost with custom duration and speed multiplier.
     pub fn apply_boost(&mut self, duration: f32, mult: f32) {
+        let fresh = self.boost_left <= 0.15 || mult > self.boost_mult + 0.02;
         if duration > self.boost_left {
             self.boost_left = duration;
         }
         if mult > self.boost_mult || self.boost_left <= duration {
             self.boost_mult = mult;
+        }
+        if fresh {
+            self.xform.boost_pitch_vel = self.xform.boost_pitch_vel.max(1.35);
         }
     }
 
@@ -130,6 +134,7 @@ impl KartBody {
     pub fn boost_now(&mut self) {
         self.boost_left = BOOST_TIME;
         self.boost_mult = BOOST_MULT;
+        self.xform.boost_pitch_vel = self.xform.boost_pitch_vel.max(1.45);
     }
 
     /// Activate an Invincibility Star.

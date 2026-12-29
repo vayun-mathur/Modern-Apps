@@ -338,38 +338,38 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         );
     }
 
-    // Boost exhaust flames (emissive).
+    // Sleek exhaust nozzle core ember (layered translucent plasma plumes rendered by `particles.rs`).
     if spec.boost || spec.star {
-        let flicker = 0.75 + 0.35 * ((spec.ticks as f32 * 0.9).sin().abs());
-        let flame = if spec.star { [1.0, 0.95, 0.35] } else { [1.0, 0.54, 0.10] };
-        let flame_mat = [0.20, 0.30, 1.35, 0.0];
+        let flicker = 0.80 + 0.28 * ((spec.ticks as f32 * 0.9).sin().abs());
+        let core_col = if spec.star { [1.0, 0.98, 0.55] } else { [0.85, 0.98, 1.0] };
+        let ember_mat = [0.12, 0.25, 1.85, 0.0];
         for ex in [-0.36f32, 0.36] {
             emit_box_pbr(
                 out,
                 &put,
-                [ex, 0.36, -1.45 * stretch],
-                [0.28, 0.28, 0.65 * flicker],
-                flame,
-                flame_mat,
+                [ex, 0.42, -1.36 * stretch],
+                [0.10, 0.10, 0.22 * flicker],
+                core_col,
+                ember_mat,
             );
         }
     }
 
-    // 3-Tier Drift Sparks: Tier 1 Blue -> Tier 2 Orange -> Tier 3 Purple Ultra (emissive)!
+    // Tight glowing rear-tire horseshoe contact glow (curved spark needles rendered by `particles.rs`).
     if spec.drift_tier > 0 {
         let spark_col = match spec.drift_tier {
-            1 => [0.16, 0.82, 1.0],
-            2 => [1.0, 0.56, 0.08],
-            _ => [0.84, 0.22, 1.0],
+            1 => [0.16, 0.85, 1.0],
+            2 => [1.0, 0.57, 0.08],
+            _ => [0.84, 0.23, 1.0],
         };
-        let pulse = 0.24 + 0.16 * ((spec.ticks as f32 * 0.7).sin().abs());
-        let spark_mat = [0.18, 0.40, 1.45, 0.0];
+        let pulse = 0.10 + 0.04 * ((spec.ticks as f32 * 0.7).sin().abs());
+        let spark_mat = [0.14, 0.35, 1.75, 0.0];
         for sx in [-0.90f32, 0.90] {
             emit_box_pbr(
                 out,
                 &put,
-                [sx, 0.12, -1.25 * stretch],
-                [pulse, pulse, pulse * 1.4],
+                [sx, 0.06, -1.16 * stretch],
+                [pulse, 0.06, 0.34],
                 spark_col,
                 spark_mat,
             );

@@ -3,10 +3,7 @@
 
 use crate::build_parts::{GameMode, KartBuild, RaceConfig, YUU_DRIVER_ID};
 use crate::ghost::GhostTrack;
-use crate::items::{
-    deal_item_with_rule, AiDriver, Banana, BlastBomb, BlastRing, ItemBox, ItemSlot, Shell,
-    BOX_RADIUS, BOX_RESPAWN,
-};
+use crate::items::{AiDriver, Banana, BlastBomb, BlastRing, ItemBox, ItemSlot, Shell};
 use crate::items_ai::ai_should_fire;
 use crate::mesh_yuu_driver::YuuDriverTraits;
 use crate::physics::{
@@ -315,7 +312,6 @@ impl Race {
             .get(leader_seat)
             .map(|s| track_progress_key(&self.track, &s.kart))
             .unwrap_or(0.0);
-        let seat_count = self.seats.len();
 
         for (pos, &si) in order.iter().enumerate() {
             let arena_target = if self.track.is_arena { self.arena_ai_target(si) } else { None };
@@ -400,38 +396,8 @@ impl Race {
                 self.fire_item_dir(si, false);
             }
 
-            // Item box pickup (Double Item Box fills both slots!).
-            let needs_item =
-                self.seats[si].primary.is_empty() || self.seats[si].secondary.is_empty();
-            if needs_item {
-                let mut picked: Option<bool> = None;
-                for b in &mut self.boxes {
-                    if b.respawn_left > 0.0 {
-                        continue;
-                    }
-                    let p = self.track.point_at(b.track_s);
-                    let bx = p.x + p.nx * b.lane;
-                    let bz = p.z + p.nz * b.lane;
-                    if (kx - bx).hypot(kz - bz) < BOX_RADIUS {
-                        picked = Some(b.is_double);
-                        b.respawn_left = BOX_RESPAWN;
-                        break;
-                    }
-                }
-                if let Some(is_double) = picked {
-                    let count = if is_double { 2 } else { 1 };
-                    for k in 0..count {
-                        let roll = self
-                            .ticks
-                            .wrapping_mul(37)
-                            .wrapping_add(si as u64 * 23)
-                            .wrapping_add(k * 59);
-                        let item =
-                            deal_item_with_rule(pos, seat_count, roll, self.config.item_rule);
-                        self.grant_item(si, item);
-                    }
-                }
-            }
+            // Item box pickup (Double Item Box fills both slots with distance-weighted MK8D table).
+            self.try_pickup_item_box(si, pos, leader_seat, kx, kz);
         }
 
         // Pack collisions (with Mag-Track Spin Boosts!) & Slipstream drafting.

@@ -306,66 +306,176 @@ pub fn deal_item_with_rule(
     }
     let b = (roll % 100) as usize;
     if position == 0 {
-        if b < 30 {
-            HeldItem::Banana
-        } else if b < 55 {
-            HeldItem::CoinPack
-        } else if b < 78 {
-            HeldItem::GreenShell
-        } else if b < 90 {
-            HeldItem::SonicHorn
-        } else {
-            HeldItem::Mushroom
-        }
+        pick_weighted(
+            b,
+            &[
+                (30, HeldItem::Banana),
+                (55, HeldItem::CoinPack),
+                (78, HeldItem::GreenShell),
+                (90, HeldItem::SonicHorn),
+            ],
+            HeldItem::Mushroom,
+        )
     } else if position * 3 < kart_count {
-        if b < 20 {
-            HeldItem::RedShell
-        } else if b < 36 {
-            HeldItem::GreenShell
-        } else if b < 50 {
-            HeldItem::Mushroom
-        } else if b < 62 {
-            HeldItem::TripleBanana
-        } else if b < 74 {
-            HeldItem::Bomb
-        } else if b < 84 {
-            HeldItem::TripleGreen
-        } else if b < 92 {
-            HeldItem::SonicHorn
-        } else {
-            HeldItem::CoinPack
-        }
+        pick_weighted(
+            b,
+            &[
+                (20, HeldItem::RedShell),
+                (36, HeldItem::GreenShell),
+                (50, HeldItem::Mushroom),
+                (62, HeldItem::TripleBanana),
+                (74, HeldItem::Bomb),
+                (84, HeldItem::TripleGreen),
+                (92, HeldItem::SonicHorn),
+            ],
+            HeldItem::CoinPack,
+        )
     } else if position * 3 < kart_count * 2 {
-        if b < 18 {
-            HeldItem::TripleMushroom
-        } else if b < 34 {
-            HeldItem::RedShell
-        } else if b < 48 {
-            HeldItem::TripleRed
-        } else if b < 60 {
-            HeldItem::BlueShell
-        } else if b < 72 {
-            HeldItem::Phantom
-        } else if b < 84 {
-            HeldItem::Bomb
-        } else if b < 92 {
-            HeldItem::Star
-        } else {
-            HeldItem::GoldenMushroom
-        }
-    } else if b < 22 {
-        HeldItem::Bullet
-    } else if b < 42 {
-        HeldItem::Star
-    } else if b < 60 {
-        HeldItem::GoldenMushroom
-    } else if b < 76 {
-        HeldItem::Lightning
-    } else if b < 90 {
-        HeldItem::TripleMushroom
+        pick_weighted(
+            b,
+            &[
+                (18, HeldItem::TripleMushroom),
+                (34, HeldItem::RedShell),
+                (48, HeldItem::TripleRed),
+                (60, HeldItem::BlueShell),
+                (72, HeldItem::Phantom),
+                (84, HeldItem::Bomb),
+                (92, HeldItem::Star),
+            ],
+            HeldItem::GoldenMushroom,
+        )
     } else {
-        HeldItem::BlueShell
+        pick_weighted(
+            b,
+            &[
+                (22, HeldItem::Bullet),
+                (42, HeldItem::Star),
+                (60, HeldItem::GoldenMushroom),
+                (76, HeldItem::Lightning),
+                (90, HeldItem::TripleMushroom),
+            ],
+            HeldItem::BlueShell,
+        )
     }
+}
+
+/// Minimum race elapsed seconds before Storm Zap (Lightning) can be dealt to far-behind racers.
+pub const LIGHTNING_MIN_ELAPSED_SECS: f32 = 25.0;
+
+fn pick_weighted(b: usize, table: &[(usize, HeldItem)], fallback: HeldItem) -> HeldItem {
+    table.iter().find(|&&(t, _)| b < t).map_or(fallback, |&(_, item)| item)
+}
+
+/// MK8D-style placement + distance-behind-1st item distribution (`rank_1based` in `1..=8`,
+/// `distance_behind_first_m >= 0.0`, `race_elapsed_s >= 0.0`).
+///
+/// 1st place stays defensive only; close/mid/far-behind pools scale by metres behind 1st
+/// (Lightning gated to `race_elapsed_s >= 25.0`), and `avoid_coin` enforces no-double-Coin.
+pub fn deal_item_for_distance(
+    rank_1based: usize,
+    distance_behind_first_m: f32,
+    race_elapsed_s: f32,
+    roll: u64,
+    rule: ItemRule,
+    avoid_coin: bool,
+) -> HeldItem {
+    let rank = rank_1based.max(1);
+    if rule != ItemRule::Normal {
+        let item = deal_item_with_rule(rank - 1, 8, roll, rule);
+        return if avoid_coin && item == HeldItem::CoinPack { HeldItem::GreenShell } else { item };
+    }
+    let dist =
+        if distance_behind_first_m.is_finite() { distance_behind_first_m.max(0.0) } else { 0.0 };
+    let elapsed = if race_elapsed_s.is_finite() { race_elapsed_s.max(0.0) } else { 0.0 };
+    let b = (roll % 100) as usize;
+    let item = if rank == 1 {
+        pick_weighted(
+            b,
+            &[(34, HeldItem::Banana), (66, HeldItem::GreenShell), (88, HeldItem::CoinPack)],
+            HeldItem::SonicHorn,
+        )
+    } else if dist <= 120.0 && rank <= 4 {
+        pick_weighted(
+            b,
+            &[
+                (24, HeldItem::RedShell),
+                (42, HeldItem::GreenShell),
+                (56, HeldItem::Banana),
+                (72, HeldItem::Mushroom),
+                (82, HeldItem::CoinPack),
+                (92, HeldItem::Bomb),
+            ],
+            HeldItem::Phantom,
+        )
+    } else if dist <= 280.0 {
+        pick_weighted(
+            b,
+            &[
+                (20, HeldItem::Mushroom),
+                (38, HeldItem::TripleMushroom),
+                (56, HeldItem::RedShell),
+                (70, HeldItem::Bomb),
+                (80, HeldItem::Phantom),
+                (92, HeldItem::Star),
+            ],
+            HeldItem::BlueShell,
+        )
+    } else {
+        let zap = if elapsed >= LIGHTNING_MIN_ELAPSED_SECS {
+            HeldItem::Lightning
+        } else {
+            HeldItem::Star
+        };
+        pick_weighted(
+            b,
+            &[
+                (24, HeldItem::TripleMushroom),
+                (46, HeldItem::Star),
+                (62, zap),
+                (76, HeldItem::BlueShell),
+                (88, HeldItem::Bomb),
+                (95, HeldItem::GoldenMushroom),
+            ],
+            HeldItem::Bullet,
+        )
+    };
+    if avoid_coin && item == HeldItem::CoinPack {
+        if rank == 1 {
+            HeldItem::GreenShell
+        } else {
+            HeldItem::Mushroom
+        }
+    } else {
+        item
+    }
+}
+
+/// Deal two items for a Double Item Box while enforcing MK8D's no-double-Coin rule.
+pub fn deal_double_item_pair(
+    rank_1based: usize,
+    distance_behind_first_m: f32,
+    race_elapsed_s: f32,
+    roll: u64,
+    rule: ItemRule,
+) -> (HeldItem, HeldItem) {
+    let first = deal_item_for_distance(
+        rank_1based,
+        distance_behind_first_m,
+        race_elapsed_s,
+        roll,
+        rule,
+        false,
+    );
+    let second_roll = roll.wrapping_mul(6364136223846793005).wrapping_add(59);
+    let second = deal_item_for_distance(
+        rank_1based,
+        distance_behind_first_m,
+        race_elapsed_s,
+        second_roll,
+        rule,
+        first == HeldItem::CoinPack,
+    );
+    (first, second)
 }
 
 /// Default Normal-rule weighted item deal (compatibility wrapper).

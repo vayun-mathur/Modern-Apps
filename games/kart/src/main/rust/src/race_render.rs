@@ -211,11 +211,12 @@ impl Race {
         let ticks = self.ticks;
         for (si, s) in self.seats.iter().enumerate() {
             let pos = [s.kart.x, s.kart.y, s.kart.z];
+            let visual_yaw = s.kart.yaw + s.kart.drift_slip_angle;
             if s.kart.drift_tier > 0 && ticks % 2 == 0 {
-                self.particles.spawn_drift_sparks(pos, s.kart.yaw, s.kart.drift_tier);
+                self.particles.spawn_drift_sparks(pos, visual_yaw, s.kart.drift_tier);
             }
             if (s.kart.boost_left > 0.0 || s.kart.star_left > 0.0) && ticks % 2 == 0 {
-                self.particles.spawn_boost_flame(pos, s.kart.yaw, s.kart.star_left > 0.0);
+                self.particles.spawn_boost_flame(pos, visual_yaw, s.kart.star_left > 0.0);
             }
             if s.kart.xform.water_splash_event {
                 self.particles.spawn_water_splash(pos);
@@ -335,9 +336,9 @@ impl Race {
                 x: s.kart.x,
                 y: s.kart.y,
                 z: s.kart.z,
-                surface_y: (s.kart.y - s.kart.air_height - s.kart.xform.hop_height),
-                air_height: s.kart.air_height + s.kart.xform.hop_height,
-                yaw: s.kart.yaw,
+                surface_y: (s.kart.y - s.kart.air_height - s.kart.hop_z),
+                air_height: s.kart.air_height + s.kart.hop_z,
+                yaw: s.kart.yaw + s.kart.drift_slip_angle,
                 seat,
                 ai: s.ai.is_some(),
                 build: s.build,

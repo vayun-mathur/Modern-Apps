@@ -3,8 +3,9 @@
 
 use crate::build_parts::GameMode;
 use crate::items::{
-    Banana, BlastBomb, BlastRing, HeldItem, ItemSlot, Shell, ShellKind, BANANA_LIFE,
-    BLUE_SHELL_LIFE, BOMB_FUSE, SHELL_LIFE, SONIC_HORN_RADIUS,
+    deal_double_item_pair, deal_item_for_distance, Banana, BlastBomb, BlastRing, HeldItem,
+    ItemSlot, Shell, ShellKind, BANANA_LIFE, BLUE_SHELL_LIFE, BOMB_FUSE, BOX_RADIUS, BOX_RESPAWN,
+    SHELL_LIFE, SONIC_HORN_RADIUS,
 };
 use crate::physics::{GOLDEN_BOOST_WINDOW, MAX_RACE_COINS};
 use crate::race::{
@@ -12,6 +13,80 @@ use crate::race::{
 };
 
 impl Race {
+    /// Check item-box collision for seat `si` and deal placement + distance-weighted single/double items.
+    pub(crate) fn try_pickup_item_box(
+        &mut self,
+        si: usize,
+        pos: usize,
+        leader_seat: usize,
+        kx: f32,
+        kz: f32,
+    ) {
+        let needs_item = self.seats[si].primary.is_empty() || self.seats[si].secondary.is_empty();
+        if !needs_item {
+            return;
+        }
+        let mut picked: Option<bool> = None;
+        for b in &mut self.boxes {
+            if b.respawn_left > 0.0 {
+                continue;
+            }
+            let p = self.track.point_at(b.track_s);
+            let bx = p.x + p.nx * b.lane;
+            let bz = p.z + p.nz * b.lane;
+            if (kx - bx).hypot(kz - bz) < BOX_RADIUS {
+                picked = Some(b.is_double);
+                b.respawn_left = BOX_RESPAWN;
+                break;
+            }
+        }
+        let Some(is_double) = picked else {
+            return;
+        };
+        let rank_1based = pos + 1;
+        let dist_m = if si == leader_seat {
+            0.0
+        } else {
+            crate::race_setup::distance_behind_first_m(
+                &self.track,
+                &self.seats[leader_seat].kart,
+                &self.seats[si].kart,
+            )
+        };
+        let elapsed_s = self.ticks as f32 / 60.0;
+        let roll =
+            self.ticks.wrapping_mul(37).wrapping_add(si as u64 * 23).wrapping_add(pos as u64 * 11);
+        let has_coin = self.seats[si].primary.item == HeldItem::CoinPack;
+        if is_double {
+            let (first, second) =
+                deal_double_item_pair(rank_1based, dist_m, elapsed_s, roll, self.config.item_rule);
+            let first_eff = if has_coin && first == HeldItem::CoinPack {
+                deal_item_for_distance(
+                    rank_1based,
+                    dist_m,
+                    elapsed_s,
+                    roll.wrapping_add(7),
+                    self.config.item_rule,
+                    true,
+                )
+            } else {
+                first
+            };
+            self.grant_item(si, first_eff);
+            self.grant_item(si, second);
+        } else {
+            let item = deal_item_for_distance(
+                rank_1based,
+                dist_m,
+                elapsed_s,
+                roll,
+                self.config.item_rule,
+                has_coin,
+            );
+            self.grant_item(si, item);
+        }
+    }
+
     /// Deal an item into seat `si`'s double-slot inventory (primary first, then secondary).
     pub(crate) fn grant_item(&mut self, si: usize, item: HeldItem) {
         if item == HeldItem::None {

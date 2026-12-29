@@ -139,6 +139,12 @@ pub struct KartBody {
     pub wrong_way: bool,
     /// Visual smoothed steering angle `-1..1`.
     pub steer_visual: f32,
+    /// Pre-drift vertical hop height above road surface in metres (`0..~0.30 m`).
+    pub hop_z: f32,
+    /// Inward visual chassis slip angle in radians relative to velocity heading `yaw` during drifts.
+    pub drift_slip_angle: f32,
+    /// Damped nose-up wheelie pitch in radians on Mini-Turbo / Mushroom / Boost Pad launches.
+    pub boost_pitch: f32,
     /// Physics stats derived from driver + chassis + tires + glider.
     pub stats: KartStats,
     /// Vehicle transformation (Underwater, 90° Anti-Grav, Rail-Grind) & suspension animation state.
@@ -191,6 +197,9 @@ impl KartBody {
             coins: 0,
             wrong_way: false,
             steer_visual: 0.0,
+            hop_z: 0.0,
+            drift_slip_angle: 0.0,
+            boost_pitch: 0.0,
             stats: KartStats::default(),
             xform: KartTransformState::default(),
         }

@@ -36,9 +36,29 @@ impl Race {
         let lane_span =
             if track.is_arena { 12.0 } else { (track.half_width * 0.48).clamp(3.2, 4.6) };
         for (row_idx, &row_s) in track.box_rows.iter().enumerate() {
+            // Strategic Double Item Boxes: outside high-risk/high-value line or center alternating by row.
+            let double_col = match row_idx % 3 {
+                0 => 1, // center lane
+                1 => 2, // outer-right high-value line
+                _ => 0, // outer-left high-value line
+            };
             for (col_idx, lane) in [-lane_span, 0.0, lane_span].into_iter().enumerate() {
-                let is_double = col_idx == 1 && row_idx % 2 == 0;
+                let is_double = col_idx == double_col;
                 boxes.push(ItemBox { track_s: row_s, lane, is_double, respawn_left: 0.0 });
+            }
+        }
+        // Bonus strategic Double Item Boxes rewarding split-path branches!
+        if !track.is_arena {
+            for branch in &track.splits {
+                let mid_s = track.wrap_s(0.5 * (branch.start_s + branch.end_s));
+                if let Some(lat) = branch.lateral_at(mid_s) {
+                    boxes.push(ItemBox {
+                        track_s: mid_s,
+                        lane: lat,
+                        is_double: true,
+                        respawn_left: 0.0,
+                    });
+                }
             }
         }
         boxes
@@ -199,9 +219,11 @@ impl Race {
             let input = crate::driver_anim::DriverAnimInput {
                 steer: s.kart.steer_visual,
                 drift_dir: s.kart.xform.drift_dir,
+                drift_slip: s.kart.drift_slip_angle,
                 drift_tier: s.kart.drift_tier,
                 speed: s.kart.speed,
                 boost_timer: s.kart.boost_left.max(s.kart.star_left).max(s.kart.bullet_left),
+                boost_pitch: s.kart.boost_pitch,
                 airborne: s.kart.air_height > 0.12 || s.kart.gliding,
                 trick_timer: s.kart.trick_anim,
                 hit_timer: s.kart.spin_left,
@@ -255,6 +277,20 @@ pub(crate) fn track_progress_key(track: &Track, k: &KartBody) -> f32 {
     } else {
         progress_key(track.length, k)
     }
+}
+
+/// Real-world arc distance in metres that `racer` trails behind `leader` (clamped `>= 0.0`).
+pub(crate) fn distance_behind_first_m(track: &Track, leader: &KartBody, racer: &KartBody) -> f32 {
+    if track.is_arena {
+        return (leader.x - racer.x).hypot(leader.z - racer.z).max(0.0);
+    }
+    let lap_len = if track.is_point_to_point() {
+        track.length / (RACE_LAPS.max(1) as f32)
+    } else {
+        track.length
+    };
+    let delta_laps = track_progress_key(track, leader) - track_progress_key(track, racer);
+    (delta_laps * lap_len).max(0.0)
 }
 
 pub(crate) fn grid_lane(i: usize, _grid: usize) -> f32 {

@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.games.kart.R
 import com.vayunmathur.games.kart.data.GameMode
-import com.vayunmathur.games.kart.data.KartItem
 import com.vayunmathur.games.kart.domain.KartMinimapMath
 import com.vayunmathur.games.kart.domain.KartRules
 import com.vayunmathur.games.kart.domain.KartTimeFormat
@@ -146,7 +145,11 @@ private fun HudTopHeaderRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        DoubleItemBadge(telemetry.heldItem, telemetry.itemCharges, telemetry.secondaryItem)
+        KartItemRoulette(
+            primary = telemetry.heldItem,
+            charges = telemetry.itemCharges,
+            secondary = telemetry.secondaryItem,
+        )
     }
 }
 
@@ -233,58 +236,6 @@ private fun StatusTag(text: String) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-private fun DoubleItemBadge(
-    primary: KartItem,
-    charges: Int,
-    secondary: KartItem,
-) {
-    val bg =
-        if (primary ==
-            KartItem.NONE
-        ) {
-            MaterialTheme.colorScheme.surfaceVariant
-        } else {
-            MaterialTheme.colorScheme.tertiaryContainer
-        }
-    val fg =
-        if (primary ==
-            KartItem.NONE
-        ) {
-            MaterialTheme.colorScheme.onSurfaceVariant
-        } else {
-            MaterialTheme.colorScheme.onTertiaryContainer
-        }
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Box(
-            Modifier
-                .background(
-                    bg,
-                    RoundedCornerShape(Spacing.sm),
-                ).padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-        ) {
-            val base = stringResource(itemStringRes(primary))
-            val label = if (charges > 1) "$base ×$charges" else base
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (secondary != KartItem.NONE) {
-            Text(
-                stringResource(R.string.hud_next_item, stringResource(itemStringRes(secondary))),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
     }
 }
 

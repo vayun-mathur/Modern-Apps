@@ -76,6 +76,8 @@ fn parse_player_ids(csv: &str) -> Vec<String> {
 }
 
 #[cfg(test)]
+mod drift_item_tests;
+#[cfg(test)]
 mod engine_pbr_tests;
 #[cfg(test)]
 mod lib_tests;

@@ -57,7 +57,7 @@ fn new_race_builds_full_eight_racer_grid_and_caps_at_max() {
 #[test]
 fn item_boxes_spawn_with_double_boxes() {
     let race = Race::new(&["a".to_string()]);
-    assert_eq!(race.boxes.len(), race.track.box_rows.len() * 3);
+    assert_eq!(race.boxes.len(), race.track.box_rows.len() * 3 + race.track.splits.len());
     assert!(race.boxes.iter().any(|b| b.is_double), "tracks include Double Item Boxes");
     assert_eq!(race.box_positions().len(), race.boxes.len());
 }

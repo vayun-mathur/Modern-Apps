@@ -130,66 +130,91 @@ impl ParticlePool {
         });
     }
 
-    /// Spawn rear-tire drift sparks colored by mini-turbo tier (`1 = Blue`, `2 = Orange`, `3 = Purple`).
+    /// Spawn slender incandescent rear-tire drift spark needles by tier (`1 = Cyan`, `2 = Tangerine`, `3 = Violet`).
     pub fn spawn_drift_sparks(&mut self, pos: [f32; 3], yaw: f32, tier: u8) {
         if tier == 0 {
             return;
         }
         let color = match tier {
-            1 => [0.18, 0.84, 1.00],
-            2 => [1.00, 0.56, 0.10],
-            _ => [0.88, 0.24, 1.00],
+            1 => [0.16, 0.85, 1.00], // Electric Cyan-Blue #28D8FF
+            2 => [1.00, 0.57, 0.08], // Vivid Tangerine-Gold #FF9214
+            _ => [0.84, 0.23, 1.00], // Electric Violet-Magenta #D63BFF
         };
         let (fx, fz) = (yaw.sin(), -yaw.cos());
         let (rx, rz) = (-fz, fx);
-        for side in [-0.90f32, 0.90] {
-            let sx = pos[0] + rx * side - fx * 1.15;
-            let sy = pos[1] + 0.18;
-            let sz = pos[2] + rz * side - fz * 1.15;
-            let spread = self.signed_rand() * 2.4;
-            let up = 2.0 + self.next_f32() * 2.8;
-            let max_age = 0.28 + self.next_f32() * 0.14;
-            self.push(Particle {
-                pos: [sx, sy, sz],
-                vel: [
-                    -fx * 5.5 + rx * (side * 1.8 + spread),
-                    up,
-                    -fz * 5.5 + rz * (side * 1.8 + spread),
-                ],
-                color,
-                size: 0.22 + 0.08 * tier as f32,
-                age: 0.0,
-                max_age,
-                gravity: 12.0,
-                emissive: 1.4,
-                kind: ParticleKind::DriftSpark,
-            });
+        let needles_per_tire = 2 + (tier.min(3) as usize);
+        for side in [-0.88f32, 0.88] {
+            for k in 0..needles_per_tire {
+                let sx = pos[0] + rx * side - fx * 1.12;
+                let sy = pos[1] + 0.09;
+                let sz = pos[2] + rz * side - fz * 1.12;
+                let spread = self.signed_rand() * 3.2;
+                let back_spd = 7.5 + self.next_f32() * 4.5;
+                let up = 1.6 + self.next_f32() * 2.6;
+                let max_age = 0.20 + self.next_f32() * 0.12;
+                let is_core = k == 0;
+                self.push(Particle {
+                    pos: [sx, sy, sz],
+                    vel: [
+                        -fx * back_spd + rx * (side * 2.2 + spread),
+                        up,
+                        -fz * back_spd + rz * (side * 2.2 + spread),
+                    ],
+                    color: if is_core { [0.95, 0.98, 1.0] } else { color },
+                    size: 0.14 + 0.03 * tier as f32,
+                    age: 0.0,
+                    max_age,
+                    gravity: 13.5,
+                    emissive: if is_core { 2.1 } else { 1.65 },
+                    kind: ParticleKind::DriftSpark,
+                });
+            }
         }
     }
 
-    /// Spawn bright exhaust flames behind a boosting kart.
+    /// Spawn layered translucent plasma exhaust jets (white-cyan inner core + orange-gold outer plume).
     pub fn spawn_boost_flame(&mut self, pos: [f32; 3], yaw: f32, is_star: bool) {
         let (fx, fz) = (yaw.sin(), -yaw.cos());
         let (rx, rz) = (-fz, fx);
-        let color = if is_star { [1.0, 0.96, 0.35] } else { [1.0, 0.48, 0.08] };
-        for side in [-0.36f32, 0.36] {
-            let jx = self.signed_rand() * 0.12;
-            let vy = 0.8 + self.next_f32() * 1.1;
-            let size = 0.36 + self.next_f32() * 0.18;
-            let max_age = 0.22 + self.next_f32() * 0.10;
+        let outer_col = if is_star { [1.0, 0.94, 0.28] } else { [1.0, 0.46, 0.06] };
+        let inner_col = if is_star { [1.0, 1.0, 0.88] } else { [0.82, 0.98, 1.0] };
+        for side in [-0.39f32, 0.39] {
+            let jx = self.signed_rand() * 0.07;
+            let vy = 1.4 + self.next_f32() * 0.9;
+            let outer_sz = 0.24 + self.next_f32() * 0.10;
+            let outer_age = 0.18 + self.next_f32() * 0.08;
+            let inner_sz = 0.14 + self.next_f32() * 0.05;
+            let inner_age = 0.12 + self.next_f32() * 0.05;
+            // Outer alpha-feathered orange-gold plasma sheath
             self.push(Particle {
                 pos: [
-                    pos[0] + rx * (side + jx) - fx * 1.55,
-                    pos[1] + 0.46,
-                    pos[2] + rz * (side + jx) - fz * 1.55,
+                    pos[0] + rx * (side + jx) - fx * 1.42,
+                    pos[1] + 0.62,
+                    pos[2] + rz * (side + jx) - fz * 1.42,
                 ],
-                vel: [-fx * 8.0 + rx * jx * 3.0, vy, -fz * 8.0 + rz * jx * 3.0],
-                color,
-                size,
+                vel: [-fx * 10.5 + rx * jx * 2.5, vy, -fz * 10.5 + rz * jx * 2.5],
+                color: outer_col,
+                size: outer_sz,
                 age: 0.0,
-                max_age,
-                gravity: -1.5,
-                emissive: 1.6,
+                max_age: outer_age,
+                gravity: -0.8,
+                emissive: 1.55,
+                kind: ParticleKind::BoostFlame,
+            });
+            // Bright white-cyan nested core jet
+            self.push(Particle {
+                pos: [
+                    pos[0] + rx * side - fx * 1.32,
+                    pos[1] + 0.60,
+                    pos[2] + rz * side - fz * 1.32,
+                ],
+                vel: [-fx * 9.0, vy * 0.85, -fz * 9.0],
+                color: inner_col,
+                size: inner_sz,
+                age: 0.0,
+                max_age: inner_age,
+                gravity: -0.4,
+                emissive: 2.2,
                 kind: ParticleKind::BoostFlame,
             });
         }
@@ -343,13 +368,33 @@ impl ParticlePool {
             let alpha = match p.kind {
                 ParticleKind::Bubble => life * 0.55,
                 ParticleKind::WaterSplash => life * 0.78,
+                ParticleKind::BoostFlame => (life * life) * 0.82,
+                ParticleKind::DriftSpark => (life.powf(0.85)) * 0.94,
                 _ => life * 0.92,
             };
-            let r = p.size * (0.45 + 0.55 * life);
+            let r = p.size * (0.40 + 0.60 * life);
             let center = Vec3::from_array(p.pos);
             let to_cam = (eye - center).try_normalize().unwrap_or(Vec3::Z);
-            let right = up_hint.cross(to_cam).try_normalize().unwrap_or(Vec3::X) * r;
-            let up = to_cam.cross(right.normalize_or_zero()).normalize_or_zero() * r;
+            // Velocity-aligned razor-thin needles for DriftSpark/GrindSpark & sleek plasma plumes for BoostFlame!
+            let (right, up) = match p.kind {
+                ParticleKind::DriftSpark | ParticleKind::GrindSpark => {
+                    let v = Vec3::from_array(p.vel);
+                    let dir = (v - to_cam * v.dot(to_cam)).try_normalize().unwrap_or(up_hint);
+                    let perp = dir.cross(to_cam).try_normalize().unwrap_or(Vec3::X);
+                    (perp * (r * 0.24), dir * (r * 3.6))
+                }
+                ParticleKind::BoostFlame => {
+                    let v = Vec3::from_array(p.vel);
+                    let dir = (v - to_cam * v.dot(to_cam)).try_normalize().unwrap_or(up_hint);
+                    let perp = dir.cross(to_cam).try_normalize().unwrap_or(Vec3::X);
+                    (perp * (r * 0.68), dir * (r * 2.4))
+                }
+                _ => {
+                    let r_vec = up_hint.cross(to_cam).try_normalize().unwrap_or(Vec3::X) * r;
+                    let u_vec = to_cam.cross(r_vec.normalize_or_zero()).normalize_or_zero() * r;
+                    (r_vec, u_vec)
+                }
+            };
 
             let p00 = (center - right - up).to_array();
             let p10 = (center + right - up).to_array();

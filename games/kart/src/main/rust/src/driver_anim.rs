@@ -14,12 +14,16 @@ pub struct DriverAnimInput {
     pub steer: f32,
     /// Active drift direction (`-1.0` left, `+1.0` right, `0.0` straight).
     pub drift_dir: f32,
+    /// Inward drift chassis slip angle in radians (enhances counter-steer lean).
+    pub drift_slip: f32,
     /// Drift mini-turbo tier (`0 = none`, `1 = Blue`, `2 = Orange`, `3 = Purple Ultra`).
     pub drift_tier: u8,
     /// Forward speed in m/s (`0..~70`).
     pub speed: f32,
     /// Remaining speed-boost timer in seconds (`> 0` on Mushroom/Mini-Turbo/Pad/Spin-Boost/Star).
     pub boost_timer: f32,
+    /// Damped nose-up boost wheelie pitch in radians.
+    pub boost_pitch: f32,
     /// True while airborne off a ramp, bounce pad, glider pad, or speed bump.
     pub airborne: bool,
     /// Remaining jump-trick flourish timer in seconds (`0..=0.6`).
@@ -157,9 +161,16 @@ pub fn compute_driver_pose(input: DriverAnimInput) -> DriverAnimPose {
 
     // 3. Base Steering & Drift Lean + subtle engine/drift vibration + trailing tail/scarf sway.
     let tier = input.drift_tier.min(3) as f32;
-    let drifting = drift_dir.abs() > 0.1 || tier > 0.0;
-    let drift_sign = if drift_dir.abs() > 0.1 { drift_dir.signum() } else { steer.signum() };
-    let drift_lean = if drifting { drift_sign * (0.14 + 0.09 * tier) } else { 0.0 };
+    let slip = sanitize(input.drift_slip).clamp(-0.65, 0.65);
+    let drifting = drift_dir.abs() > 0.1 || slip.abs() > 0.08 || tier > 0.0;
+    let drift_sign = if drift_dir.abs() > 0.1 {
+        drift_dir.signum()
+    } else if slip.abs() > 0.08 {
+        slip.signum()
+    } else {
+        steer.signum()
+    };
+    let drift_lean = if drifting { drift_sign * (0.14 + 0.09 * tier) + slip * 0.22 } else { 0.0 };
 
     let engine_vib = (t * 24.0).sin() * 0.006 * speed_n.min(1.0);
     let drift_vib =
@@ -194,10 +205,11 @@ pub fn compute_driver_pose(input: DriverAnimInput) -> DriverAnimPose {
             + (t * 13.5).sin() * 0.07 * speed_n,
     };
 
-    // 4. Boost Kickback: torso leans back + braced forward arms on speed surge.
+    // 4. Boost Kickback: torso leans back + braced forward arms on speed surge & wheelie pitch.
     let boost_t = sanitize(input.boost_timer).max(0.0);
-    if boost_t > 0.0 {
-        let b = (boost_t / 0.30).clamp(0.25, 1.0);
+    let b_pitch = sanitize(input.boost_pitch).max(0.0);
+    if boost_t > 0.0 || b_pitch > 0.01 {
+        let b = (boost_t / 0.30).clamp(0.0, 1.0).max((b_pitch / 0.08).clamp(0.0, 1.0));
         pose.torso_pitch -= 0.26 * b;
         pose.head_pitch -= 0.12 * b;
         pose.arm_l_pitch -= 0.14 * b;
