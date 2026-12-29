@@ -8,8 +8,8 @@ use crate::mesh::{darken, KartVertex};
 use crate::mesh_driver_prims::ghost_tint;
 use crate::mesh_yuu_accessories::{emit_yuu_beard, emit_yuu_glasses, emit_yuu_hat};
 use crate::mesh_yuu_param::{
-    emit_yuu_ellipsoid, emit_yuu_grid, emit_yuu_loft, emit_yuu_tube, yuu_head_point, MAT_FABRIC,
-    MAT_GLOSS, MAT_SKIN,
+    emit_yuu_ellipsoid, emit_yuu_grid, emit_yuu_loft, emit_yuu_tube, yuu_head_point,
+    yuu_head_point_with_nose, MAT_FABRIC, MAT_GLOSS, MAT_SKIN,
 };
 use crate::mesh_yuu_styles::emit_yuu_hair;
 pub use crate::yuu_traits::YuuDriverTraits;
@@ -86,25 +86,28 @@ pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     ];
     emit_yuu_loft(out, put, &neck_rings, 8, false, false, darken(skin, 0.94), MAT_SKIN);
 
-    // 4. Continuous parametric `(theta, phi)` organic sculpted head!
+    // 4. Continuous parametric `(theta, phi)` organic sculpted head with built-in 3D nose!
     let hs = traits.head_scale();
     let head_r = Vec3::new(0.285 * hs[0], 0.295 * hs[1], 0.275 * hs[2]);
     let head_c = Vec3::new(lean, neck_y + 0.07 + head_r.y, -0.10);
+    let pi = std::f32::consts::PI;
     let tau = std::f32::consts::TAU;
-    let (nu, nv) = (12usize, 8usize);
+    let (nu, nv) = (16usize, 10usize);
     let mut head_grid = Vec::with_capacity(nv + 1);
     for iv in 0..=nv {
-        let phi = std::f32::consts::PI * (1.0 - iv as f32 / nv as f32);
+        let q = 1.0 - iv as f32 / nv as f32;
+        let phi = pi * (q + 0.055 * (tau * q).sin()).clamp(0.0, 1.0);
         let mut row = Vec::with_capacity(nu + 1);
         for iu in 0..=nu {
-            let th = (iu as f32 / nu as f32) * tau;
-            row.push(yuu_head_point(th, phi, traits.face_shape, head_c, head_r, 0.0));
+            let s = 2.0 * (iu as f32 / nu as f32) - 1.0;
+            let th = pi * (0.60 * s + 0.40 * s * s * s);
+            row.push(yuu_head_point_with_nose(th, phi, traits.face_shape, head_c, head_r, 0.0));
         }
         head_grid.push(row);
     }
     emit_yuu_grid(out, put, &head_grid, skin, MAT_SKIN, true, true, true);
 
-    // 5. Smooth sculpted organic ears scaled by `ear_size`.
+    // 5. Smooth sculpted organic ears scaled by `ear_size` (exact skin match!).
     let ear_s = 0.72 + traits.ear_size.clamp(0.0, 1.0) * 0.56;
     for side in [-1.0f32, 1.0] {
         let anchor = yuu_head_point(
@@ -122,13 +125,13 @@ pub fn build_yuu_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
             Vec3::new(0.038 * ear_s, 0.072 * ear_s, 0.048 * ear_s),
             6,
             4,
-            darken(skin, 0.94),
+            skin,
             MAT_SKIN,
         );
     }
 
-    // 6. Sculpted expressive glossy eyes, curved brows, smooth nose & curved smile.
-    emit_yuu_face_features(out, put, traits, is_ghost, head_c, head_r, skin);
+    // 6. Sculpted expressive glossy eyes, curved brows & curved smile (nose is sculpted on head!).
+    emit_yuu_face_features(out, put, traits, is_ghost, head_c, head_r);
 
     // 7. Parametric hair, facial hair, glasses, headwear.
     emit_yuu_hair(
@@ -172,23 +175,22 @@ fn emit_yuu_face_features<F: Fn(f32, f32, f32) -> [f32; 3]>(
     is_ghost: bool,
     head_c: Vec3,
     head_r: Vec3,
-    skin: [f32; 3],
 ) {
     let eye_col = ghost_tint(traits.eye_rgb(), is_ghost);
     let brow_col = ghost_tint(traits.brow_rgb(), is_ghost);
     let mouth_col = ghost_tint(traits.mouth_rgb(), is_ghost);
-    let eye_y = head_c.y + head_r.y * 0.14;
+    let eye_y = head_c.y + head_r.y * 0.09;
     let face_z = head_c.z + head_r.z;
 
     for side in [-1.0f32, 1.0] {
-        let ex = head_c.x + side * head_r.x * 0.39;
-        let ez = face_z - 0.018;
+        let ex = head_c.x + side * head_r.x * 0.36;
+        let ez = face_z - 0.020;
         // Glossy curved sclera oval + colored iris dome + bright specular catchlight!
         emit_yuu_ellipsoid(
             out,
             put,
             Vec3::new(ex, eye_y, ez),
-            Vec3::new(0.056, 0.058, 0.024),
+            Vec3::new(0.052, 0.054, 0.022),
             6,
             4,
             [0.98, 0.98, 1.0],
@@ -197,8 +199,8 @@ fn emit_yuu_face_features<F: Fn(f32, f32, f32) -> [f32; 3]>(
         emit_yuu_ellipsoid(
             out,
             put,
-            Vec3::new(ex, eye_y - 0.002, ez + 0.014),
-            Vec3::new(0.036, 0.042, 0.018),
+            Vec3::new(ex, eye_y - 0.002, ez + 0.013),
+            Vec3::new(0.034, 0.040, 0.017),
             6,
             3,
             eye_col,
@@ -207,8 +209,8 @@ fn emit_yuu_face_features<F: Fn(f32, f32, f32) -> [f32; 3]>(
         emit_yuu_ellipsoid(
             out,
             put,
-            Vec3::new(ex - 0.014, eye_y + 0.020, ez + 0.026),
-            Vec3::new(0.015, 0.015, 0.010),
+            Vec3::new(ex - 0.013, eye_y + 0.018, ez + 0.024),
+            Vec3::new(0.014, 0.014, 0.009),
             4,
             3,
             [1.0, 1.0, 1.0],
@@ -216,31 +218,20 @@ fn emit_yuu_face_features<F: Fn(f32, f32, f32) -> [f32; 3]>(
         );
         // Arched curved eyebrow tube.
         let brow = [
-            Vec3::new(ex - side * 0.055, eye_y + 0.088, ez - 0.005),
-            Vec3::new(ex, eye_y + 0.102, ez + 0.006),
-            Vec3::new(ex + side * 0.058, eye_y + 0.082, ez - 0.018),
+            Vec3::new(ex - side * 0.052, eye_y + 0.082, ez - 0.005),
+            Vec3::new(ex, eye_y + 0.096, ez + 0.006),
+            Vec3::new(ex + side * 0.054, eye_y + 0.076, ez - 0.018),
         ];
-        emit_yuu_tube(out, put, &brow, 0.014, 0.013, 4, false, brow_col, MAT_FABRIC);
+        emit_yuu_tube(out, put, &brow, 0.013, 0.012, 4, false, brow_col, MAT_FABRIC);
     }
-    // Smooth sculpted 3D button nose.
-    emit_yuu_ellipsoid(
-        out,
-        put,
-        Vec3::new(head_c.x, head_c.y - head_r.y * 0.08, face_z + 0.012),
-        Vec3::new(0.036, 0.036, 0.034),
-        6,
-        4,
-        darken(skin, 0.92),
-        MAT_SKIN,
-    );
-    // Warm curved smile arc hugging the lower face curve.
+    // Warm curved smile arc hugging the lower face curve (3D nose is sculpted directly on head).
     let smile = [
-        Vec3::new(head_c.x - 0.082, head_c.y - head_r.y * 0.34, face_z - 0.036),
-        Vec3::new(head_c.x - 0.032, head_c.y - head_r.y * 0.40, face_z - 0.014),
-        Vec3::new(head_c.x + 0.032, head_c.y - head_r.y * 0.40, face_z - 0.014),
-        Vec3::new(head_c.x + 0.082, head_c.y - head_r.y * 0.34, face_z - 0.036),
+        Vec3::new(head_c.x - 0.080, head_c.y - head_r.y * 0.36, face_z - 0.042),
+        Vec3::new(head_c.x - 0.030, head_c.y - head_r.y * 0.42, face_z - 0.020),
+        Vec3::new(head_c.x + 0.030, head_c.y - head_r.y * 0.42, face_z - 0.020),
+        Vec3::new(head_c.x + 0.080, head_c.y - head_r.y * 0.36, face_z - 0.042),
     ];
-    emit_yuu_tube(out, put, &smile, 0.014, 0.014, 4, false, mouth_col, MAT_GLOSS);
+    emit_yuu_tube(out, put, &smile, 0.013, 0.013, 4, false, mouth_col, MAT_GLOSS);
 }
 
 #[allow(clippy::too_many_arguments)]

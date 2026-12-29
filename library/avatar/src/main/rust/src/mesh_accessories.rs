@@ -86,8 +86,10 @@ fn push_glasses_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     let head = SkinBind::rigid(j("head"));
     let frame = MaterialSlot::GlassesFrame;
     let lens = MaterialSlot::GlassesLens;
-    let y = 1.268 + (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.055;
-    let z = FACE_Z + 0.018;
+    let eye_phi = 1.50 - (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.22;
+    let bridge_pt = head_point_with_nose(0.0, eye_phi, traits);
+    let y = bridge_pt.y;
+    let z = bridge_pt.z + 0.022;
 
     // Curved nose bridge arch.
     let bridge = [
@@ -197,18 +199,21 @@ fn push_beard_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     }
     let head = SkinBind::rigid(j("head"));
     let beard = MaterialSlot::Beard;
-    let mouth_y = 1.148 + (traits.mouth_height.clamp(0.0, 1.0) - 0.5) * 0.045;
+    let mouth_phi = 2.12 - (traits.mouth_height.clamp(0.0, 1.0) - 0.5) * 0.18;
     let fs = traits.face_shape;
+    let lip_pt = head_surface_point(0.0, (mouth_phi - 0.14).max(1.80), fs, 0.008);
+    let lip_y = lip_pt.y;
+    let lip_z = lip_pt.z;
 
     let push_mustache = |out: &mut Vec<YuuVertex>, span: f32| {
         for s in [-1.0f32, 1.0] {
             let pts = [
-                Vec3::new(0.0, mouth_y + 0.036, FACE_Z + 0.004),
-                Vec3::new(s * span * 0.45, mouth_y + 0.038, FACE_Z + 0.008),
-                Vec3::new(s * span * 0.85, mouth_y + 0.025, FACE_Z - 0.006),
-                Vec3::new(s * span, mouth_y + 0.014, FACE_Z - 0.026),
+                Vec3::new(0.0, lip_y, lip_z),
+                Vec3::new(s * span * 0.45, lip_y + 0.002, lip_z + 0.003),
+                Vec3::new(s * span * 0.85, lip_y - 0.010, lip_z - 0.012),
+                Vec3::new(s * span, lip_y - 0.020, lip_z - 0.032),
             ];
-            emit_swept_bezier_lock(out, pts, 0.018, 0.013, HEAD_CENTER, 4, 4, beard, head, head);
+            emit_swept_bezier_lock(out, pts, 0.017, 0.012, HEAD_CENTER, 4, 4, beard, head, head);
         }
     };
 
@@ -244,7 +249,7 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     match style {
         1 => {
             // Baseball Cap: fitted parametric crown dome + bold arched visor brim + crown button.
-            push_hair_crown_shell(out, fs, 1.00, 1.15, 1.26, 0.044, 0.028, 12, 4, hat);
+            push_hair_crown_shell(out, fs, 1.00, 1.15, 1.26, 0.044, 0.028, 12, 3, hat);
             let (nu, nv) = (8usize, 3usize);
             let mut brim = Vec::with_capacity(nv + 1);
             for iv in 0..=nv {
@@ -326,7 +331,7 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                 grid.push(row);
             }
             emit_smooth_grid(out, &grid, accent, true, false, false);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.454, 0.148), Vec3::new(0.022, 0.020, 0.013), Quat::IDENTITY, 8, 5, hat, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.454, 0.148), Vec3::new(0.022, 0.020, 0.013), Quat::IDENTITY, 6, 4, hat, head);
         }
         4 => {
             // Swept Over-Ear Headphones: arched padded headband + contoured cushioned ear cups.
@@ -339,8 +344,8 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
             emit_swept_tube(out, &band, 0.020, 0.026, 5, false, hat, head);
             for s in [-1.0f32, 1.0] {
                 let rot = Quat::from_rotation_z((s * -6.0f32).to_radians());
-                emit_ellipsoid(out, Vec3::new(s * 0.222, 1.230, -0.010), Vec3::new(0.036, 0.068, 0.062), rot, 8, 5, hat, head);
-                emit_ellipsoid(out, Vec3::new(s * 0.248, 1.230, -0.010), Vec3::new(0.018, 0.046, 0.042), rot, 6, 4, accent, head);
+                emit_ellipsoid(out, Vec3::new(s * 0.222, 1.230, -0.010), Vec3::new(0.036, 0.068, 0.062), rot, 7, 4, hat, head);
+                emit_ellipsoid(out, Vec3::new(s * 0.248, 1.230, -0.010), Vec3::new(0.018, 0.046, 0.042), rot, 5, 3, accent, head);
             }
         }
         _ => {

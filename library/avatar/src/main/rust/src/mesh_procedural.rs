@@ -1,5 +1,5 @@
-// Continuous parametric organic head, sculpted curved ears, lofted neck,
-// face decals, and top-level avatar assembly.
+// Continuous parametric organic head with sculpted 3D nose and seamless baked
+// spherical face UVs, sculpted curved ears, lofted neck, and top-level assembly.
 //
 // Included by `mesh.rs` (same module scope) so every file stays < 500 lines.
 
@@ -10,10 +10,6 @@ fn j(name: &str) -> f32 {
 /// Center of the sculpted stylized parametric head in model space (aligned over
 /// the `head` joint at y = 1.19 for natural Nintendo/Yuu proportions).
 const HEAD_CENTER: Vec3 = Vec3::new(0.0, 1.245, 0.0);
-
-/// Face decal plane: just proud of the smooth front face mask (z <= 0.1655)
-/// so decals sit flush without z-fighting, floating edges, or clipping.
-const FACE_Z: f32 = 0.169;
 
 /// Per-face-shape anatomical contour parameters:
 /// `(jaw_width, cheek_fullness, chin_drop, jaw_squareness, brow_width)`.
@@ -47,9 +43,9 @@ fn head_surface_point(theta: f32, phi: f32, face_shape: i32, radial_offset: f32)
     let front = cz.max(0.0);
     let back = (-cz).max(0.0);
 
-    // Smooth anatomical width curve from cranium → cheeks → jaw → chin.
+    // Smooth anatomical width curve from cranium -> cheeks -> jaw -> chin.
     let jaw_taper = 1.0 - (1.0 - jaw_w) * lower.powf(1.22);
-    let cheek_swell = cheek_band * ((cheek_w - 1.0) * 0.65 + front * 0.038);
+    let cheek_swell = cheek_band * ((cheek_w - 1.0) * 0.65 + front * 0.042);
     let jaw_corner = jaw_sq * lower * (1.0 - lower) * 4.0 * (sx * cz).abs();
     let brow_mod = brow_band * (brow_w - 1.0) * 0.45;
     let rx = (0.178 * (jaw_taper + cheek_swell + jaw_corner + brow_mod) + radial_offset).max(0.02);
@@ -61,58 +57,78 @@ fn head_surface_point(theta: f32, phi: f32, face_shape: i32, radial_offset: f32)
         0.198 + chin_drop + radial_offset
     };
 
-    // Depth profile: gentle brow & occipital fullness, smooth nape & chin tuck.
-    let mut rz = 0.165 + radial_offset;
-    rz += 0.009 * back * (1.0 - lower);
+    // True smooth rounded 3D face depth (no flat decal plane): gentle brow & cheek fullness,
+    // soft occipital curve behind, and graceful chin tuck below.
+    let mut rz = 0.168 + radial_offset;
+    rz += 0.010 * back * (1.0 - lower);
     rz -= 0.020 * back * lower.powf(1.3);
-    rz += 0.003 * brow_band * front;
+    rz += 0.004 * brow_band * front;
+    rz += 0.005 * cheek_band * front;
     rz -= 0.014 * lower * lower * front;
 
-    // Smoothly flatten the central facial-mask plane across the decal region
-    // so the head's own surface normal aligns closely with `[0, 0, 1]` right
-    // behind `FACE_Z = 0.169`, blending decals invisibly into the skin!
-    let mut z_unit = sin_p * cz;
-    if radial_offset.abs() < 1e-4 && front > 0.25 {
-        let f_u = ((front - 0.30) / 0.42).clamp(0.0, 1.0);
-        let f_u = f_u * f_u * (3.0 - 2.0 * f_u);
-        let f_v = (1.0 - ((cos_p - 0.02) / 0.72).powi(2)).clamp(0.0, 1.0);
-        let face_mask = f_u * f_v;
-        let soft_z = z_unit.max(0.0).powf(0.22);
-        z_unit = z_unit + (soft_z - z_unit) * face_mask * 0.94;
-    }
-
-    let x = HEAD_CENTER.x + sin_p * sx * rx;
-    let y = HEAD_CENTER.y + cos_p * ry;
-    let mut z = HEAD_CENTER.z + z_unit * rz;
-    if radial_offset.abs() < 1e-4 && z > 0.1665 {
-        z = 0.1665;
-    }
-    Vec3::new(x, y, z)
+    Vec3::new(
+        HEAD_CENTER.x + sin_p * sx * rx,
+        HEAD_CENTER.y + cos_p * ry,
+        HEAD_CENTER.z + sin_p * cz * rz,
+    )
 }
 
-/// Emit the continuous `(theta, phi)` organic head surface.
+/// Evaluate a point on the bare head surface including the smooth sculpted 3D nose
+/// (Switch Mii / Animal Crossing style Gaussian bridge + rounded tip directly on the
+/// continuous parametric head surface so it shares seamless skin lighting).
+fn head_point_with_nose(theta: f32, phi: f32, traits: &YuuTraits) -> Vec3 {
+    let mut p = head_surface_point(theta, phi, traits.face_shape, 0.0);
+    if theta.abs() < 1.0 {
+        let nose_phi = 1.80 - (traits.nose_height.clamp(0.0, 1.0) - 0.5) * 0.18;
+        let (tip_out, tip_w, tip_h, bridge_out, bridge_w) =
+            match traits.nose_style.rem_euclid(5) {
+                1 => (0.031f32, 0.135f32, 0.110f32, 0.016f32, 0.085f32), // Classic sculpted bridge
+                2 => (0.033, 0.175, 0.125, 0.009, 0.105),                // Soft rounded button
+                3 => (0.026, 0.125, 0.095, 0.012, 0.078),                // Delicate petite
+                4 => (0.032, 0.195, 0.120, 0.010, 0.110),                // Broad cheerful
+                _ => (0.029, 0.150, 0.110, 0.010, 0.092),                // Cute button nose
+            };
+        let tip = (-(theta / tip_w).powi(2) - ((phi - nose_phi) / tip_h).powi(2)).exp();
+        let bridge =
+            (-(theta / bridge_w).powi(2) - ((phi - (nose_phi - 0.135)) / 0.155).powi(2)).exp();
+        p.z += tip_out * tip + bridge_out * bridge;
+        p.y -= 0.003 * tip;
+    }
+    p
+}
+
+/// Emit the continuous `(theta, phi)` organic head surface mapped directly onto
+/// `MaterialSlot::HeadFace` (`u = 0.5 + theta / TAU`, `v = phi / PI`), with denser
+/// vertex clustering across the front face so the 3D sculpted nose shades silky-smooth.
 fn push_parametric_head(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     let head = j("head");
     let neck = j("neck");
-    let face_shape = traits.face_shape;
+    let pi = std::f32::consts::PI;
+    let tau = std::f32::consts::TAU;
+    let (nu, nv) = (20usize, 12usize);
 
-    emit_parametric_surface(
-        out,
-        18,
-        11,
-        std::f32::consts::PI,
-        0.0,
-        MaterialSlot::Skin,
-        true,
-        true,
-        |theta, phi, _dir| head_surface_point(theta, phi, face_shape, 0.0),
-        |pos, _v| {
-            // Keep the face & cranium 100% rigid on `head` so face decals and
-            // glasses stay locked during nods/tilts; blend only under-chin.
+    let mut grid = Vec::with_capacity(nv + 1);
+    for iv in 0..=nv {
+        let v_lin = iv as f32 / nv as f32; // 0 = chin (phi = PI), 1 = crown (phi = 0)
+        let q = 1.0 - v_lin;
+        // Gently concentrate latitude rows over the eyes/nose/mouth band (q ≈ 0.5).
+        let phi = pi * (q + 0.058 * (tau * q).sin()).clamp(0.0, 1.0);
+        let mut row = Vec::with_capacity(nu + 1);
+        for iu in 0..=nu {
+            let t = iu as f32 / nu as f32; // 0..1 -> theta = -PI..+PI (front center at 0.5)
+            let s = 2.0 * t - 1.0;
+            // Concentrate longitude columns over the front face (s ≈ 0) for crisp 3D nose form.
+            let theta = pi * (0.60 * s + 0.40 * s * s * s);
+            let pos = head_point_with_nose(theta, phi, traits);
             let neck_w = ((1.095 - pos.y) / 0.06).clamp(0.0, 1.0) * 0.20;
-            SkinBind::blend2(head, neck, neck_w)
-        },
-    );
+            let skin = SkinBind::blend2(head, neck, neck_w);
+            let u_tex = (0.5 + theta / tau).clamp(0.0, 1.0);
+            let v_tex = (phi / pi).clamp(0.0, 1.0);
+            row.push(GridPt { pos, uv: [u_tex, v_tex], skin });
+        }
+        grid.push(row);
+    }
+    emit_smooth_grid(out, &grid, MaterialSlot::HeadFace, true, true, true);
 }
 
 /// Emit sculpted organic left & right ears (curved outer helix + recessed inner concha).
@@ -178,61 +194,6 @@ fn push_lofted_neck(out: &mut Vec<YuuVertex>) {
     emit_lofted_rings(out, &rings, 10, MaterialSlot::Skin, false, false);
 }
 
-fn push_decal_quad(out: &mut Vec<YuuVertex>, cx: f32, cy: f32, hw: f32, hh: f32, uv: [f32; 4]) {
-    let head = j("head");
-    // Atlas Y runs top-down (`uv[1]` = top, `uv[3]` = bottom), while world Y runs bottom-up.
-    let corners = [
-        ([cx - hw, cy - hh], [uv[0], uv[3]]),
-        ([cx + hw, cy - hh], [uv[2], uv[3]]),
-        ([cx + hw, cy + hh], [uv[2], uv[1]]),
-        ([cx - hw, cy + hh], [uv[0], uv[1]]),
-    ];
-    for k in [0, 1, 2, 0, 2, 3] {
-        let (xy, t) = corners[k];
-        out.push(YuuVertex {
-            pos: [xy[0], xy[1], FACE_Z],
-            normal: [0.0, 0.0, 1.0],
-            uv: t,
-            joints: [head, 0.0, 0.0, 0.0],
-            weights: [1.0, 0.0, 0.0, 0.0],
-        });
-    }
-}
-
-fn push_face_decals(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
-    let eye_off = 0.032 + traits.eye_spacing.clamp(0.0, 1.0) * 0.030;
-    let eye_hw = eye_off + 0.042 + traits.eye_size.clamp(0.0, 1.0) * 0.026;
-    let eye_cy = 1.268 + (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.055;
-    let eye_hh = 0.026 + traits.eye_size.clamp(0.0, 1.0) * 0.020;
-    push_decal_quad(out, 0.0, eye_cy, eye_hw, eye_hh, face_cell_uv(0, traits.eye_style));
-
-    let brow_cy = 1.335 + (traits.brow_height.clamp(0.0, 1.0) - 0.5) * 0.05;
-    push_decal_quad(out, 0.0, brow_cy, 0.098, 0.017, face_cell_uv(1, traits.brow_style));
-
-    let nose_cy = 1.210 + (traits.nose_height.clamp(0.0, 1.0) - 0.5) * 0.045;
-    push_decal_quad(out, 0.0, nose_cy, 0.026, 0.024, face_cell_uv(2, traits.nose_style));
-
-    let mouth_cy = 1.148 + (traits.mouth_height.clamp(0.0, 1.0) - 0.5) * 0.045;
-    let mouth_hw = 0.036 + traits.mouth_size.clamp(0.0, 1.0) * 0.040;
-    push_decal_quad(out, 0.0, mouth_cy, mouth_hw, 0.024, face_cell_uv(3, traits.mouth_style));
-
-    if traits.mole_style > 0 {
-        let idx = traits.mole_style.max(0) as usize;
-        let side = if idx % 2 == 0 { -1.0 } else { 1.0 };
-        let mx = side * (0.062 + 0.01 * (idx % 4) as f32);
-        let my = 1.20 - 0.008 * (idx % 3) as f32;
-        push_decal_quad(out, mx, my, 0.012, 0.012, overlay_cell_uv(traits.mole_style));
-    }
-    if traits.wrinkle_style != 0 {
-        push_decal_quad(out, 0.0, 1.365, 0.065, 0.009, overlay_cell_uv(traits.wrinkle_style));
-    }
-    if traits.blush_style > 0 {
-        let uv = overlay_cell_uv(traits.blush_style);
-        push_decal_quad(out, -0.074, 1.202, 0.022, 0.015, uv);
-        push_decal_quad(out, 0.074, 1.202, 0.022, 0.015, uv);
-    }
-}
-
 /// Build the complete stylized 3D parametric upper-body Yuu avatar mesh.
 pub fn build_avatar_mesh(traits: &YuuTraits) -> Vec<YuuVertex> {
     let mut out = Vec::with_capacity(6144);
@@ -244,7 +205,6 @@ pub fn build_avatar_mesh(traits: &YuuTraits) -> Vec<YuuVertex> {
     push_glasses_mesh(&mut out, traits);
     push_beard_mesh(&mut out, traits);
     push_hat_mesh(&mut out, traits);
-    push_face_decals(&mut out, traits);
     out
 }
 
@@ -261,20 +221,22 @@ mod procedural_tests {
     }
 
     #[test]
-    fn face_shape_profiles_produce_distinct_parametric_head_geometry() {
+    fn face_shape_profiles_and_3d_nose_sculpt_head_geometry() {
         let oval = head_surface_point(0.8, 2.3, 0, 0.0);
         let round = head_surface_point(0.8, 2.3, 2, 0.0);
         let heart = head_surface_point(0.8, 2.3, 5, 0.0);
         assert!(round.x > oval.x, "round jaw should be wider than oval");
         assert!(heart.x < oval.x, "heart jaw should taper narrower than oval");
-        for shape in 0..8 {
-            let nose_pt = head_surface_point(0.0, std::f32::consts::FRAC_PI_2, shape, 0.0);
-            assert!(
-                nose_pt.z < FACE_Z,
-                "head front z {} must stay behind FACE_Z {FACE_Z} for shape {shape}",
-                nose_pt.z
-            );
-        }
+
+        let traits = YuuTraits::default();
+        let bare = head_surface_point(0.0, 1.80, traits.face_shape, 0.0);
+        let with_nose = head_point_with_nose(0.0, 1.80, &traits);
+        assert!(
+            with_nose.z > bare.z + 0.018,
+            "sculpted 3D nose must protrude smoothly past bare head: {} vs {}",
+            with_nose.z,
+            bare.z
+        );
     }
 
     #[test]
@@ -294,18 +256,17 @@ mod procedural_tests {
     }
 
     #[test]
-    fn trait_sliders_move_decals_without_changing_body_count() {
+    fn nose_slider_sculpts_3d_nose_without_changing_vertex_count() {
         let base = build_avatar_mesh(&YuuTraits::default());
-        let moved = build_avatar_mesh(&YuuTraits {
-            eye_height: 1.0,
-            eye_size: 1.0,
-            mouth_size: 1.0,
+        let shifted = build_avatar_mesh(&YuuTraits {
+            nose_height: 1.0,
+            nose_style: 2,
             ..Default::default()
         });
-        assert_eq!(base.len(), moved.len());
+        assert_eq!(base.len(), shifted.len());
         assert_ne!(
             base.iter().map(|v| v.pos).collect::<Vec<_>>(),
-            moved.iter().map(|v| v.pos).collect::<Vec<_>>()
+            shifted.iter().map(|v| v.pos).collect::<Vec<_>>()
         );
         let neg = build_avatar_mesh(&YuuTraits { mole_style: -1, ..Default::default() });
         assert_eq!(neg.len(), base.len());

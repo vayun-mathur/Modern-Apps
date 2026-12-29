@@ -3,7 +3,7 @@
 > Scoped supplement. Shared 3D Yuu avatar engine: stylized procedural upper-body character mesh (plus glTF pack loader), skeletal skinning, 8 preset poses with smooth interpolation, idle breathing + periodic blinking, and Vulkan-first + GLES fallback toon-rim rendering.
 
 ## Overview
-**Purpose:** Real-time 3D Yuu avatars for hero surfaces (Yuu Studio creator, Yuu Plaza, profile/dashboard headers, and future 3D games). Traits arrive as `YuuFaceConfig` JSON and poses as preset ids; the engine maps both onto bone matrices, procedural 3D meshes, and a 256×256 RGBA atlas.
+**Purpose:** Real-time 3D Yuu avatars for hero surfaces (Yuu Studio creator, Yuu Plaza, profile/dashboard headers, and future 3D games). Traits arrive as `YuuFaceConfig` JSON and poses as preset ids; the engine maps both onto bone matrices, procedural 3D meshes (with sculpted 3D nose and seamless head-UV mapping), and a 512×512 RGBA atlas.
 **Key features:** 13-joint upper-body rig, 8 preset poses (`idle`, `wave`, `cheer`, `peace`, `think`, `shrug`, `laugh`, `hero`) with smooth slerp transitions, idle breathing, periodic eye blinking, 12 3D hairstyles, 6 glasses styles, 5 facial hair styles, 5 headwear styles, 4 outfit styles, smooth toon-rim shaders, and interactive turntable rotation (`set_yaw` / `drag_yaw`).
 **Architecture:** `avatar.rs` + `traits.rs` + `pose.rs` → `atlas.rs` + `atlas_features.rs` + `mesh.rs` (`mesh_param.rs`, `mesh_procedural.rs`, `mesh_hair.rs`, `mesh_accessories.rs`, `mesh_outfit.rs`, `mesh_gltf.rs`, `mesh_attachments.rs`) → `engine.rs` (`engine_config.rs`, `engine_frame.rs`, `engine_lifecycle.rs`) → `renderer.rs` → `vulkan/` + `gles/` backends; `lib.rs` (JNI).
 **Entry points:** `lib.rs` JNI fns → `engine::set_config` / `set_yaw` / `drag_yaw` / `tick_surface`.
@@ -13,7 +13,7 @@
 `MAX_BONES = 32` in the shader UBO; joints beyond index 12 remain identity.
 
 ## Trait mapping
-All `YuuFaceConfig` camelCase fields parse with serde defaults: `skinTone`/`hairColor`/`eyeColor`/`browColor`/`mouthColor`/`glassesColor`/`hatColor`/`shirtColor`/`accentColor` paint the 256×256 material/face atlas; `bodyHeight`/`bodyWeight` scale torso/arms; `faceShape` scales head; `earSize` scales 3D ears; `hairStyle`/`glassesStyle`/`beardStyle`/`hatStyle`/`outfitStyle` select 3D procedural geometry; face sliders shift decal bands; `moleStyle`/`wrinkleStyle`/`blushStyle` append overlay decals.
+All `YuuFaceConfig` camelCase fields parse with serde defaults: `skinTone`/`hairColor`/`eyeColor`/`browColor`/`mouthColor`/`glassesColor`/`hatColor`/`shirtColor`/`accentColor` paint the 512×512 material & seamless spherical head/face atlas; `bodyHeight`/`bodyWeight` scale torso/arms; `faceShape` shapes the head; `earSize` scales 3D ears; `noseStyle`/`noseHeight` sculpt the continuous 3D nose on the head surface; `hairStyle`/`glassesStyle`/`beardStyle`/`hatStyle`/`outfitStyle` select 3D procedural geometry; eye/brow/mouth sliders and `moleStyle`/`wrinkleStyle`/`blushStyle` paint directly onto the continuous baked head-skin UV block.
 
 ## Gotchas
 - `gltf` parses primitives with JOINTS_0/WEIGHTS_0; node names must match `joint_name()` or they remap to root.

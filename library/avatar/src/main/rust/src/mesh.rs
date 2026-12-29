@@ -2,13 +2,13 @@
 //! and glTF loading.
 //!
 //! [`build_avatar_mesh`] builds a complete stylized 3D upper-body character
-//! (continuous parametric head, sculpted ears, lofted neck/torso/outfit,
-//! lofted arms/hands, curved 3D hairstyles, torus/swept-tube glasses, sculpted
-//! headwear, contoured facial hair, and face decals) bound to the 13-joint
-//! [`crate::avatar`] skeleton. [`load_gltf_mesh`] parses a rigged
-//! `base_upperbody.glb` when bundled.
+//! (continuous parametric head with sculpted 3D nose and seamless baked face UVs,
+//! sculpted ears, lofted neck/torso/outfit, lofted arms/hands, fitted stylized 3D
+//! hairstyles, torus/swept-tube glasses, sculpted headwear, and contoured facial
+//! hair) bound to the 13-joint [`crate::avatar`] skeleton. [`load_gltf_mesh`]
+//! parses a rigged `base_upperbody.glb` when bundled.
 
-use crate::atlas::{face_cell_uv, material_uv_rect, overlay_cell_uv, MaterialSlot};
+use crate::atlas::{material_uv_rect, MaterialSlot};
 use crate::avatar::{joint_by_name, ALL_JOINTS, JOINT_COUNT};
 use crate::traits::YuuTraits;
 
@@ -88,9 +88,9 @@ mod tests {
     fn hair_hat_glasses_beard_and_outfit_styles_produce_distinct_geometry() {
         let bald = build_avatar_mesh(&YuuTraits { hair_style: 7, ..Default::default() });
         let spiky = build_avatar_mesh(&YuuTraits { hair_style: 1, ..Default::default() });
-        let afro = build_avatar_mesh(&YuuTraits { hair_style: 5, ..Default::default() });
+        let curly = build_avatar_mesh(&YuuTraits { hair_style: 5, ..Default::default() });
         assert!(spiky.len() > bald.len(), "spiky hair must add 3D geometry over bald");
-        assert!(afro.len() > bald.len(), "afro hair must add 3D geometry over bald");
+        assert!(curly.len() > bald.len(), "curly hair must add 3D geometry over bald");
 
         let bare = build_avatar_mesh(&YuuTraits::default());
         let with_hat = build_avatar_mesh(&YuuTraits { hat_style: 3, ..Default::default() });
@@ -144,74 +144,29 @@ mod tests {
     }
 
     #[test]
-    fn face_quad_verts_use_face_block_uvs() {
-        use crate::atlas::face_cell_uv;
-        let traits = YuuTraits::default();
+    fn head_mesh_maps_directly_to_head_face_atlas_with_zero_floating_decals() {
+        let traits = YuuTraits {
+            hair_style: 7, // Bald
+            mole_style: 1,
+            wrinkle_style: 2,
+            blush_style: 3,
+            ..Default::default()
+        };
         let mesh = build_avatar_mesh(&traits);
-        assert!(mesh.len() <= 8_192, "mesh {} verts exceeds budget", mesh.len());
-        let head = j("head");
-        let rows = [
-            face_cell_uv(0, traits.eye_style),
-            face_cell_uv(1, traits.brow_style),
-            face_cell_uv(2, traits.nose_style),
-            face_cell_uv(3, traits.mouth_style),
-        ];
-        let mut face_count = 0;
-        for v in &mesh {
-            if v.normal != [0.0, 0.0, 1.0] || (v.pos[2] - FACE_Z).abs() >= 1e-6 {
-                continue;
-            }
-            assert_eq!(v.joints, [head, 0.0, 0.0, 0.0]);
-            assert_eq!(v.weights, [1.0, 0.0, 0.0, 0.0]);
-            assert!(v.uv[0] >= 0.0 && v.uv[0] <= 1.0);
-            assert!(v.uv[1] >= 0.5 && v.uv[1] <= 1.0);
-            assert!(
-                rows.iter().any(|r| {
-                    v.uv[0] >= r[0] - 1e-6
-                        && v.uv[0] <= r[2] + 1e-6
-                        && v.uv[1] >= r[1] - 1e-6
-                        && v.uv[1] <= r[3] + 1e-6
-                }),
-                "face vert uv {:?} outside the four band cells",
-                v.uv
-            );
-            face_count += 1;
-        }
-        assert_eq!(face_count, 24, "expected 4 bands x 6 verts, got {face_count}");
-    }
-
-    #[test]
-    fn overlay_styles_append_extra_quads() {
-        use crate::atlas::{face_cell_uv, overlay_cell_uv};
-        fn is_decal(v: &&YuuVertex) -> bool {
-            v.normal == [0.0, 0.0, 1.0] && (v.pos[2] - FACE_Z).abs() < 1e-6
-        }
-        let traits =
-            YuuTraits { mole_style: 1, wrinkle_style: 2, blush_style: 3, ..Default::default() };
-        let mesh = build_avatar_mesh(&traits);
-        let face_count = mesh.iter().filter(is_decal).count();
-        assert_eq!(face_count, 48, "overlay quads missing, got {face_count}");
-        let cells = [
-            face_cell_uv(0, traits.eye_style),
-            face_cell_uv(1, traits.brow_style),
-            face_cell_uv(2, traits.nose_style),
-            face_cell_uv(3, traits.mouth_style),
-            overlay_cell_uv(traits.mole_style),
-            overlay_cell_uv(traits.wrinkle_style),
-            overlay_cell_uv(traits.blush_style),
-        ];
-        for v in mesh.iter().filter(is_decal) {
-            assert!(
-                cells.iter().any(|r| {
-                    v.uv[0] >= r[0] - 1e-6
-                        && v.uv[0] <= r[2] + 1e-6
-                        && v.uv[1] >= r[1] - 1e-6
-                        && v.uv[1] <= r[3] + 1e-6
-                }),
-                "overlay vert uv {:?} outside band/overlay cells",
-                v.uv
-            );
-        }
-        assert!(mesh.len() <= 8_192);
+        let uv_rect = material_uv_rect(MaterialSlot::HeadFace);
+        let head_face_verts: Vec<&YuuVertex> = mesh
+            .iter()
+            .filter(|v| v.uv[1] >= uv_rect[1] - 1e-6 && v.uv[1] <= uv_rect[3] + 1e-6)
+            .collect();
+        assert!(head_face_verts.len() > 1_000, "head mesh must map onto HeadFace block");
+        // Zero flat floating `[0, 0, 1]` decal quads exist anywhere on the face.
+        let flat_front_quads = head_face_verts
+            .iter()
+            .filter(|v| (v.normal[2] - 1.0).abs() < 1e-5 && v.normal[0].abs() < 1e-5)
+            .count();
+        assert!(flat_front_quads < 12, "unexpected flat face decal verts: {flat_front_quads}");
+        // Overlays bake into the atlas without adding floating decal geometry.
+        let plain = build_avatar_mesh(&YuuTraits { hair_style: 7, ..Default::default() });
+        assert_eq!(mesh.len(), plain.len());
     }
 }

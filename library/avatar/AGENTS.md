@@ -13,7 +13,7 @@ _Install: dev by default (library, no launcher)._
 ## Overview
 **Purpose:** Shared 3D Yuu avatar engine: continuous parametric sculpted upper-body character mesh (with glTF base mesh handoff), tactile procedural atlas, skeletal skinning, smooth pose blending, idle breathing, periodic blinking, toon-rim shading, and Vulkan-first + GLES fallback rendering. First consumer: `:games:hub` Yuu Studio, Plaza, Profile, and Dashboard surfaces; future 3D games reuse the same bridge.
 **Key features:** 13-joint upper-body rig, 8 expressive preset poses (`idle`, `wave`, `cheer`, `peace`, `think`, `shrug`, `laugh`, `hero`) with smooth cubic slerp transitions, idle breathing + periodic eye blinking, continuous parametric `(theta, phi)` organic head (8 face shapes) & lofted torso/limbs, 12 curved 3D hairstyles, 6 swept-tube/torus glasses styles + frame colors, 5 contoured facial hair styles, 5 sculpted headwear styles + accent colors, 4 lofted outfit styles + shirt/accent colors, smooth toon-rim lighting in Vulkan & GLES shaders, per-surface multi-renderer engine, and interactive 360-degree touch-drag turntable rotation (`setYaw` / `dragYaw`).
-**Architecture:** Rust crate (`src/main/rust/`: `avatar.rs` skeleton/FK/blending, `traits.rs` JSON trait mapping, `pose.rs` 8 presets + blink schedule, `atlas.rs` + `atlas_features.rs` 256×256 tactile material/face atlas, `mesh.rs` + `mesh_param.rs` + `mesh_procedural.rs` + `mesh_hair.rs` + `mesh_accessories.rs` + `mesh_outfit.rs` + `mesh_gltf.rs` + `mesh_attachments.rs` → `engine.rs` per-surface lifecycle → `renderer.rs` dispatch → `vulkan/` + `gles/`) ↔ JNI (`YuuAvatarNative`, `internal object`) ↔ Compose (`YuuAvatar3D` + `YuuAvatarSurfaceView`).
+**Architecture:** Rust crate (`src/main/rust/`: `avatar.rs` skeleton/FK/blending, `traits.rs` JSON trait mapping, `pose.rs` 8 presets + blink schedule, `atlas.rs` + `atlas_features.rs` 512×512 tactile material & seamless baked head/face atlas, `mesh.rs` + `mesh_param.rs` + `mesh_procedural.rs` + `mesh_hair.rs` + `mesh_accessories.rs` + `mesh_outfit.rs` + `mesh_gltf.rs` + `mesh_attachments.rs` → `engine.rs` per-surface lifecycle → `renderer.rs` dispatch → `vulkan/` + `gles/`) ↔ JNI (`YuuAvatarNative`, `internal object`) ↔ Compose (`YuuAvatar3D` + `YuuAvatarSurfaceView`).
 **Entry points:** `YuuAvatar3D(configJson, poseId, surfaceId, modifier, fallback, enableDragRotate, yawRadians, onDragYaw)` → `YuuAvatarNative` → Rust `lib.rs`.
 
 ## Gotchas
@@ -37,7 +37,7 @@ _Install: dev by default (library, no launcher)._
 - src/main/rust/src/avatar.rs — joints, FK, pose blending, idle breathing (tests in `avatar_tests.rs` / `avatar_tests_extra.rs`)
 - src/main/rust/src/traits.rs — full `YuuFaceConfig` JSON trait mapping + color/scale helpers
 - src/main/rust/src/pose.rs — 8 preset poses, legacy alias normalization, `smoothstep`, `is_blinking_at`
-- src/main/rust/src/atlas.rs + src/main/rust/src/atlas_features.rs — 256×256 material swatch + face feature atlas
+- src/main/rust/src/atlas.rs + src/main/rust/src/atlas_features.rs — 512×512 material swatch + seamless spherical baked head/face atlas
 - src/main/rust/src/mesh.rs + `mesh_param.rs` / `mesh_procedural.rs` / `mesh_hair.rs` / `mesh_accessories.rs` / `mesh_outfit.rs` / `mesh_gltf.rs` / `mesh_attachments.rs`
 - src/main/rust/src/engine.rs + `engine_config.rs` / `engine_frame.rs` / `engine_lifecycle.rs` — per-surface lifecycle, turntable yaw/pitch, pose transitions, blink ticks
 - src/main/rust/src/lib.rs — JNI entry points

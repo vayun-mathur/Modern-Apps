@@ -1,55 +1,58 @@
-//! Procedural avatar texture atlas: tactile material swatches + expressive face features.
+//! Procedural avatar texture atlas: tactile material swatches + seamless baked head/face map.
 //!
-//! Generates a 256×256 RGBA8 atlas at runtime from [`YuuTraits`] — no external
+//! Generates a 512×512 RGBA8 atlas at runtime from [`YuuTraits`] — no external
 //! texture files needed.
 //! Layout:
-//! - `[0..64, 0..64]` (`u 0..0.25, v 0..0.25`): skin tone with soft natural
-//!   gradient & subtle cheek warmth (`px[0..4]` = exact base skin).
-//! - `[128..256, 0..128]` (`u 0.5..1.0, v 0..0.5`): shirt / outfit primary with
+//! - `[0..128, 0..128]` (`u 0..0.25, v 0..0.25`): base skin tone (`px[0..4]` = exact base skin)
+//!   used by ears, neck, hands, and exposed forearms — matched identically to the head map.
+//! - `[256..512, 0..256]` (`u 0.5..1.0, v 0..0.5`): shirt / outfit primary with
 //!   subtle woven twill/knit fabric micro-grain.
-//! - Spare top-half 32×32 tactile material swatches: combed-strand hair, bristle
+//! - Spare top-half 64×64 tactile material swatches: combed-strand hair, bristle
 //!   beard, glossy glasses frame/lens, knit/twill hat primary/accent, satin outfit
 //!   accent, and warm shaded skin.
-//! - Bottom half `[0..256, 128..256]` (`v 0.5..1.0`): 12×4 face feature grid
-//!   (row 0 glossy eyes, row 1 brows + cols 8..11 overlays, row 2 nose, row 3 mouth).
+//! - Bottom half `[0..512, 256..512]` (`v 0.5..1.0`): continuous spherical `(theta, phi)`
+//!   head & face skin texture (`u = 0.5` = front center `theta = 0`, `v` = crown→chin)
+//!   with eyes, eyebrows, blush, mouth, and overlays painted directly onto the head skin.
 
 use crate::traits::YuuTraits;
 
 /// Atlas edge in pixels.
-pub const ATLAS_SIZE: usize = 256;
+pub const ATLAS_SIZE: usize = 512;
 
-/// Face block origin (bottom half of the atlas).
+/// Continuous head/face block origin (bottom half of the atlas).
 pub const FACE_X: usize = 0;
-pub const FACE_Y: usize = 128;
-pub const FACE_W: usize = 256;
-pub const FACE_H: usize = 128;
+pub const FACE_Y: usize = 256;
+pub const FACE_W: usize = 512;
+pub const FACE_H: usize = 256;
 
-/// Cell grid inside the face block: 12 columns × 4 rows.
-pub const FACE_COLS: usize = 12;
-pub const FACE_ROWS: usize = 4;
+/// Vertical guard-band inset (in pixels) inside the head/face block so bilinear
+/// filtering at the crown and chin poles never bleeds into the top half.
+const FACE_INSET_Y: f32 = 2.0;
 
-/// Named material regions packed into the top half of the 256×256 atlas.
+/// Named material regions packed into the 512×512 atlas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MaterialSlot {
-    /// Base skin tone `[0..64, 0..64]`.
+    /// Base skin tone `[0..128, 0..128]` (neck, ears, hands, forearms).
     Skin,
-    /// Warm shaded skin `[96..128, 64..96]` (ear interior, nose underside).
+    /// Continuous seamless spherical head + baked face features `[0..512, 256..512]`.
+    HeadFace,
+    /// Warm shaded skin `[192..256, 128..192]` (ear interior).
     SkinShade,
-    /// Primary outfit / shirt `[128..256, 0..128]`.
+    /// Primary outfit / shirt `[256..512, 0..256]`.
     Shirt,
-    /// Secondary outfit accent / collar / stripes `[64..96, 64..96]`.
+    /// Secondary outfit accent / collar / stripes `[128..192, 128..192]`.
     OutfitAccent,
-    /// Hair color `[64..96, 0..32]`.
+    /// Hair color `[128..192, 0..64]`.
     Hair,
-    /// Facial hair / brow tint `[96..128, 0..32]`.
+    /// Facial hair / brow tint `[192..256, 0..64]`.
     Beard,
-    /// Glasses frame `[64..96, 32..64]`.
+    /// Glasses frame `[128..192, 64..128]`.
     GlassesFrame,
-    /// Glasses lens `[96..128, 32..64]`.
+    /// Glasses lens `[192..256, 64..128]`.
     GlassesLens,
-    /// Hat / headwear primary `[0..32, 64..96]`.
+    /// Hat / headwear primary `[0..64, 128..192]`.
     Hat,
-    /// Hat / headwear accent / gold `[32..64, 64..96]`.
+    /// Hat / headwear accent / gold `[64..128, 128..192]`.
     HatAccent,
 }
 
@@ -57,42 +60,38 @@ pub enum MaterialSlot {
 /// never bleeds into neighbouring blocks.
 pub fn material_uv_rect(slot: MaterialSlot) -> [f32; 4] {
     let s = ATLAS_SIZE as f32;
-    let (x0, y0, x1, y1) = match slot {
-        MaterialSlot::Skin => (2, 2, 62, 62),
-        MaterialSlot::Shirt => (130, 2, 254, 126),
-        MaterialSlot::Hair => (66, 2, 94, 30),
-        MaterialSlot::Beard => (98, 2, 126, 30),
-        MaterialSlot::GlassesFrame => (66, 34, 94, 62),
-        MaterialSlot::GlassesLens => (98, 34, 126, 62),
-        MaterialSlot::Hat => (2, 66, 30, 94),
-        MaterialSlot::HatAccent => (34, 66, 62, 94),
-        MaterialSlot::OutfitAccent => (66, 66, 94, 94),
-        MaterialSlot::SkinShade => (98, 66, 126, 94),
+    let (x0, y0, x1, y1): (f32, f32, f32, f32) = match slot {
+        MaterialSlot::Skin => (4.0, 4.0, 124.0, 124.0),
+        MaterialSlot::HeadFace => (
+            0.0,
+            FACE_Y as f32 + FACE_INSET_Y,
+            ATLAS_SIZE as f32,
+            (FACE_Y + FACE_H) as f32 - FACE_INSET_Y,
+        ),
+        MaterialSlot::Shirt => (260.0, 4.0, 508.0, 252.0),
+        MaterialSlot::Hair => (132.0, 4.0, 188.0, 60.0),
+        MaterialSlot::Beard => (196.0, 4.0, 252.0, 60.0),
+        MaterialSlot::GlassesFrame => (132.0, 68.0, 188.0, 124.0),
+        MaterialSlot::GlassesLens => (196.0, 68.0, 252.0, 124.0),
+        MaterialSlot::Hat => (4.0, 132.0, 60.0, 188.0),
+        MaterialSlot::HatAccent => (68.0, 132.0, 124.0, 188.0),
+        MaterialSlot::OutfitAccent => (132.0, 132.0, 188.0, 188.0),
+        MaterialSlot::SkinShade => (196.0, 132.0, 252.0, 188.0),
     };
-    [x0 as f32 / s, y0 as f32 / s, x1 as f32 / s, y1 as f32 / s]
+    [x0 / s, y0 / s, x1 / s, y1 / s]
 }
 
-/// Pixel width/height of one face cell.
-pub fn face_cell() -> (usize, usize) {
-    (FACE_W / FACE_COLS, FACE_H / FACE_ROWS)
+/// Convert spherical head angle `theta` (`-PI..+PI`, `0` = front center `+Z`)
+/// to atlas pixel X coordinate inside the continuous `HeadFace` block.
+pub(crate) fn theta_to_px(theta: f32) -> f32 {
+    (0.5 + theta / std::f32::consts::TAU) * FACE_W as f32 - 0.5
 }
 
-/// UV rect `(u0, v0, u1, v1)` for a face cell (row 0 eyes, 1 brows, 2 nose, 3 mouth).
-pub fn face_cell_uv(row: usize, style: i32) -> [f32; 4] {
-    cell_uv_by_col(row.min(FACE_ROWS - 1), (style.max(0) as usize) % FACE_COLS)
-}
-
-/// UV rect for a mole/wrinkle/blush overlay cell (row 1, spare cols 8..11).
-pub fn overlay_cell_uv(style: i32) -> [f32; 4] {
-    cell_uv_by_col(1, 8 + (style.max(0) as usize % 4))
-}
-
-fn cell_uv_by_col(row: usize, col: usize) -> [f32; 4] {
-    let (cw, ch) = face_cell();
-    let x0 = FACE_X + col * cw;
-    let y0 = FACE_Y + row * ch;
-    let s = ATLAS_SIZE as f32;
-    [x0 as f32 / s, y0 as f32 / s, (x0 + cw) as f32 / s, (y0 + ch) as f32 / s]
+/// Convert spherical head polar angle `phi` (`0` = crown, `PI` = chin)
+/// to atlas pixel Y coordinate inside the continuous `HeadFace` block.
+pub(crate) fn phi_to_px(phi: f32) -> f32 {
+    let span = FACE_H as f32 - 2.0 * FACE_INSET_Y;
+    FACE_Y as f32 + FACE_INSET_Y + (phi / std::f32::consts::PI) * span - 0.5
 }
 
 fn rgb_to_rgba(rgb: [f32; 3]) -> [u8; 4] {
@@ -145,6 +144,9 @@ fn blend_px(px: &mut [u8], x: usize, y: usize, color: [u8; 3], a: f32) {
         return;
     }
     let a = a.clamp(0.0, 1.0);
+    if a <= 0.0 {
+        return;
+    }
     let o = (y * ATLAS_SIZE + x) * 4;
     for k in 0..3 {
         let dst = px[o + k] as f32;
@@ -153,28 +155,12 @@ fn blend_px(px: &mut [u8], x: usize, y: usize, color: [u8; 3], a: f32) {
     px[o + 3] = 0xFF;
 }
 
-/// Fill a clipped ellipse in the atlas buffer.
-fn fill_ellipse(px: &mut [u8], cx: usize, cy: usize, rx: usize, ry: usize, color: [u8; 4]) {
-    let rx = rx.max(1);
-    let ry = ry.max(1);
-    for j in cy.saturating_sub(ry)..(cy + ry).min(ATLAS_SIZE) {
-        for i in cx.saturating_sub(rx)..(cx + rx).min(ATLAS_SIZE) {
-            let dx = (i as f32 - cx as f32) / rx as f32;
-            let dy = (j as f32 - cy as f32) / ry as f32;
-            if dx * dx + dy * dy <= 1.0 {
-                let o = (j * ATLAS_SIZE + i) * 4;
-                px[o..o + 4].copy_from_slice(&color);
-            }
-        }
-    }
-}
-
-/// Generate the 256×256 RGBA face & material atlas with open eyes.
+/// Generate the 512×512 RGBA face & material atlas with open eyes.
 pub fn generate_atlas(traits: &YuuTraits) -> Vec<u8> {
     generate_atlas_with_blink(traits, false)
 }
 
-/// Generate the 256×256 RGBA face & material atlas, optionally painting closed
+/// Generate the 512×512 RGBA face & material atlas, optionally painting closed
 /// eyelids for periodic blinking.
 pub fn generate_atlas_with_blink(traits: &YuuTraits, blinking: bool) -> Vec<u8> {
     let skin = rgb_to_rgba(traits.skin_rgb());
@@ -184,8 +170,39 @@ pub fn generate_atlas_with_blink(traits: &YuuTraits, blinking: bool) -> Vec<u8> 
     }
 
     paint_material_swatches(&mut px, traits, skin);
+    paint_head_skin_base(&mut px, skin);
     paint_face_features(&mut px, traits, skin, blinking);
     px
+}
+
+/// Paint continuous, seamless skin across the entire `HeadFace` block `[0..512, 256..512]`
+/// starting from the exact same `skin` color used by `MaterialSlot::Skin` (ears/neck/hands)
+/// with only an ultra-gentle, smooth natural cheek warmth and soft under-chin softness —
+/// zero rectangular regions or boundary edges anywhere.
+fn paint_head_skin_base(px: &mut [u8], skin: [u8; 4]) {
+    let tau = std::f32::consts::TAU;
+    for ly in 0..FACE_H {
+        let v = ((ly as f32 + 0.5 - FACE_INSET_Y) / (FACE_H as f32 - 2.0 * FACE_INSET_Y))
+            .clamp(0.0, 1.0);
+        let phi = v * std::f32::consts::PI;
+        let chin_soft = ((phi - 2.35) / 0.78).clamp(0.0, 1.0);
+        let chin_shade = 1.0 - 0.035 * chin_soft * chin_soft;
+        let cheek_v = (-((phi - 1.72) / 0.28).powi(2)).exp();
+        for lx in 0..FACE_W {
+            let u = (lx as f32 + 0.5) / FACE_W as f32;
+            let theta = (u - 0.5) * tau;
+            let cheek_l = (-((theta + 0.54) / 0.30).powi(2)).exp();
+            let cheek_r = (-((theta - 0.54) / 0.30).powi(2)).exp();
+            let cheek = (cheek_l + cheek_r) * cheek_v * 0.022;
+            let c = tint_rgba(
+                skin,
+                chin_shade + cheek * 1.1,
+                chin_shade - cheek * 0.35,
+                chin_shade - cheek * 0.45,
+            );
+            set_px(px, FACE_X + lx, FACE_Y + ly, c);
+        }
+    }
 }
 
 fn paint_material_swatches(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4]) {
@@ -198,140 +215,111 @@ fn paint_material_swatches(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4]) {
         if traits.glasses_style == 3 { [0x1C, 0x24, 0x32, 0xFF] } else { [0xCA, 0xE5, 0xF8, 0xFF] };
     let hat = rgb_to_rgba(traits.hat_rgb());
     let hat_accent = if traits.hat_style == 3 { [0xF8, 0xCA, 0x42, 0xFF] } else { accent };
-    let skin_shade = tint_rgba(skin, 0.87, 0.78, 0.76);
+    let skin_shade = tint_rgba(skin, 0.88, 0.80, 0.78);
 
-    // 1. Skin swatch [0..64, 0..64]: keep (0, 0) exact base skin and keep the
-    // front face-mask band (u near 0/1, v in 0.25..0.75) matched closely to base
-    // skin so face decals blend invisibly, while adding gentle cheek warmth &
-    // subtle crown-to-jaw tone modulation around the sides/cheeks/under-chin.
-    for y in 0..64 {
-        let v = y as f32 / 63.0; // 0 = crown, 1 = chin
-        for x in 0..64 {
-            if x == 0 && y == 0 {
-                continue;
-            }
-            let u = x as f32 / 63.0;
-            let th = u * std::f32::consts::TAU;
-            // Keep the entire front face mask matched byte-for-byte to base skin so decals are seamless.
-            let c_u = ((th.cos() - 0.35) / 0.40).clamp(0.0, 1.0);
-            let c_v = (1.0 - ((v - 0.50).abs() / 0.40).clamp(0.0, 1.0)).powf(0.5);
-            let side_mask = 1.0 - (c_u * c_v).clamp(0.0, 1.0);
-            let vert = 1.0 + (0.025 - 0.055 * v) * side_mask;
-            let cheek_u = th.sin().abs().powf(2.0) * th.cos().max(0.0);
-            let cheek_v = (1.0 - ((v - 0.56) / 0.22).powi(2)).clamp(0.0, 1.0);
-            let cheek = cheek_u * cheek_v * side_mask;
-            let c =
-                tint_rgba(skin, vert + cheek * 0.050, vert - cheek * 0.015, vert - cheek * 0.022);
-            set_px(px, x, y, c);
-        }
-    }
+    // 1. Skin swatch [0..128, 0..128] is already exact `skin` from buffer init,
+    // guaranteeing 100% seamless match across head, ears, neck, forearms, and hands.
 
-    // 2. Shirt block [128..256, 0..128]: tactile woven fabric twill / knit micro-grain
+    // 2. Shirt block [256..512, 0..256]: tactile woven fabric twill / knit micro-grain
     // + soft vertical chest-to-waist tonal gradient.
     let style = traits.outfit_style.rem_euclid(4);
-    for row in 0..128 {
-        let v = row as f32 / 127.0;
+    for row in 0..256 {
+        let v = row as f32 / 255.0;
         let grad = 1.03 - 0.08 * v;
-        for col in 0..128 {
+        for col in 0..256 {
             let weave = match style {
                 1 => {
-                    // Cozy French-terry fleece / rib knit micro-texture.
-                    let rib = if col % 3 == 0 { 0.022 } else { -0.010 };
-                    let knit = if (col + row * 2) % 4 == 0 { 0.014 } else { -0.008 };
+                    let rib = if (col / 2) % 3 == 0 { 0.020 } else { -0.010 };
+                    let knit = if (col + row * 2) % 6 == 0 { 0.014 } else { -0.006 };
                     rib + knit
                 }
-                2 => {
-                    // Crisp diagonal jacket twill weave.
-                    if (col + row) % 4 == 0 {
-                        0.028
-                    } else if (col + row) % 4 == 2 {
-                        -0.018
-                    } else {
-                        0.0
-                    }
-                }
+                2 => match (col / 2 + row / 2) % 4 {
+                    0 => 0.026,
+                    2 => -0.016,
+                    _ => 0.0,
+                },
                 3 => {
-                    // Breathable athletic jersey mesh dot pattern.
-                    if col % 3 == 0 && row % 3 == 0 {
-                        -0.032
+                    if col % 4 == 0 && row % 4 == 0 {
+                        -0.030
                     } else {
-                        0.010
+                        0.008
                     }
                 }
                 _ => {
-                    // Fine combed cotton knit for Tee.
-                    let cross = if (col % 2 == 0) ^ (row % 2 == 0) { 0.015 } else { -0.015 };
-                    cross + if row % 4 == 0 { 0.008 } else { 0.0 }
+                    let cross =
+                        if ((col / 2) % 2 == 0) ^ ((row / 2) % 2 == 0) { 0.014 } else { -0.014 };
+                    cross + if row % 6 == 0 { 0.007 } else { 0.0 }
                 }
             };
-            set_px(px, 128 + col, row, scale_rgba(shirt, grad + weave));
+            set_px(px, 256 + col, row, scale_rgba(shirt, grad + weave));
         }
     }
 
-    // 3. Hair swatch [64..96, 0..32]: combed hair-strand grain lines + glossy sheen band
-    // (exact `hair` preserved at local (16, 16) -> global (80, 16)).
-    for ly in 0..32 {
-        let v = ly as f32 / 31.0;
-        let sheen = 0.09 * (-((v - 0.34) / 0.16).powi(2)).exp();
-        let root_shade = -0.04 * (1.0 - v).powi(2);
-        for lx in 0..32 {
-            if lx == 16 && ly == 16 {
-                set_px(px, 64 + lx, ly, hair);
+    // 3. Hair swatch [128..192, 0..64]: lustrous combed hair-strand grain lines + soft sheen band
+    // (exact `hair` preserved at local (32, 32) -> global (160, 32)).
+    for ly in 0..64 {
+        let v = ly as f32 / 63.0;
+        let sheen = 0.11 * (-((v - 0.34) / 0.14).powi(2)).exp();
+        let root_shade = -0.05 * (1.0 - v).powi(2);
+        for lx in 0..64 {
+            if lx == 32 && ly == 32 {
+                set_px(px, 128 + lx, ly, hair);
                 continue;
             }
-            let strand = 0.048 * ((lx as f32 - 16.0) * 1.45).sin()
-                + 0.024 * ((lx as f32 - 16.0) * 2.9 + ly as f32 * 0.12).cos();
-            let k = 1.0 + strand + sheen + root_shade;
-            set_px(px, 64 + lx, ly, scale_rgba(hair, k));
+            let x = lx as f32 - 32.0;
+            let strand = 0.065 * (x * 0.95).sin()
+                + 0.034 * (x * 1.9 + ly as f32 * 0.08).cos()
+                + 0.018 * (x * 3.4 - ly as f32 * 0.05).sin();
+            set_px(px, 128 + lx, ly, scale_rgba(hair, 1.0 + strand + sheen + root_shade));
         }
     }
 
-    // 4. Beard swatch [96..128, 0..32]: fine directional bristle grain.
-    for ly in 0..32 {
-        for lx in 0..32 {
-            let bristle = 0.045 * ((lx as f32) * 1.85 + (ly as f32) * 0.25).sin();
-            set_px(px, 96 + lx, ly, scale_rgba(beard, 1.0 + bristle));
+    // 4. Beard swatch [192..256, 0..64]: fine directional bristle grain.
+    for ly in 0..64 {
+        for lx in 0..64 {
+            let bristle = 0.050 * (lx as f32 * 1.15 + ly as f32 * 0.18).sin();
+            set_px(px, 192 + lx, ly, scale_rgba(beard, 1.0 + bristle));
         }
     }
 
-    // 5. Glasses frame [64..96, 32..64]: sleek polished acetate sheen.
-    for ly in 0..32 {
-        let sheen = 1.0 + 0.12 * (-((ly as f32 / 31.0 - 0.28) / 0.18).powi(2)).exp();
-        fill_rect(px, 64, 32 + ly, 32, 1, scale_rgba(frame, sheen));
+    // 5. Glasses frame [128..192, 64..128]: sleek polished acetate sheen.
+    for ly in 0..64 {
+        let sheen = 1.0 + 0.12 * (-((ly as f32 / 63.0 - 0.28) / 0.18).powi(2)).exp();
+        fill_rect(px, 128, 64 + ly, 64, 1, scale_rgba(frame, sheen));
     }
 
-    // 6. Glasses lens [96..128, 32..64]: glossy glass diagonal reflection band.
-    for ly in 0..32 {
-        for lx in 0..32 {
-            let diag = (lx as f32 + ly as f32) / 62.0;
+    // 6. Glasses lens [192..256, 64..128]: glossy glass diagonal reflection band.
+    for ly in 0..64 {
+        for lx in 0..64 {
+            let diag = (lx as f32 + ly as f32) / 126.0;
             let glint = 0.24 * (-((diag - 0.36) / 0.09).powi(2)).exp()
                 + 0.10 * (-((diag - 0.56) / 0.05).powi(2)).exp();
-            set_px(px, 96 + lx, 32 + ly, scale_rgba(lens, 1.0 + glint));
+            set_px(px, 192 + lx, 64 + ly, scale_rgba(lens, 1.0 + glint));
         }
     }
 
-    // 7. Hat swatch [0..32, 64..96]: tactile knit rib / cap twill weave
-    // (exact `hat` preserved at local (16, 16) -> global (16, 80)).
-    for ly in 0..32 {
-        for lx in 0..32 {
-            if lx == 16 && ly == 16 {
-                set_px(px, lx, 64 + ly, hat);
+    // 7. Hat swatch [0..64, 128..192]: tactile knit rib / cap twill weave
+    // (exact `hat` preserved at local (32, 32) -> global (32, 160)).
+    for ly in 0..64 {
+        for lx in 0..64 {
+            if lx == 32 && ly == 32 {
+                set_px(px, lx, 128 + ly, hat);
                 continue;
             }
-            let grain = 0.032 * ((lx as f32 - 16.0) * 1.57).sin()
-                + if (lx + ly) % 3 == 0 { 0.014 } else { -0.008 };
-            set_px(px, lx, 64 + ly, scale_rgba(hat, 1.0 + grain));
+            let grain = 0.032 * ((lx as f32 - 32.0) * 0.80).sin()
+                + if ((lx / 2) + (ly / 2)) % 3 == 0 { 0.014 } else { -0.008 };
+            set_px(px, lx, 128 + ly, scale_rgba(hat, 1.0 + grain));
         }
     }
 
-    // 8. Hat accent [32..64, 64..96], outfit accent [64..96, 64..96], skin shade [96..128, 64..96].
-    for ly in 0..32 {
-        let satin = 1.03 - 0.06 * (ly as f32 / 31.0);
-        for lx in 0..32 {
-            let weave = if (lx + ly) % 2 == 0 { 0.012 } else { -0.012 };
-            set_px(px, 32 + lx, 64 + ly, scale_rgba(hat_accent, satin + weave));
-            set_px(px, 64 + lx, 64 + ly, scale_rgba(accent, satin + weave));
-            set_px(px, 96 + lx, 64 + ly, scale_rgba(skin_shade, satin));
+    // 8. Hat accent [64..128, 128..192], outfit accent [128..192, 128..192], skin shade [192..256, 128..192].
+    for ly in 0..64 {
+        let satin = 1.03 - 0.06 * (ly as f32 / 63.0);
+        for lx in 0..64 {
+            let weave = if ((lx / 2) + (ly / 2)) % 2 == 0 { 0.012 } else { -0.012 };
+            set_px(px, 64 + lx, 128 + ly, scale_rgba(hat_accent, satin + weave));
+            set_px(px, 128 + lx, 128 + ly, scale_rgba(accent, satin + weave));
+            set_px(px, 192 + lx, 128 + ly, scale_rgba(skin_shade, satin));
         }
     }
 }
@@ -352,22 +340,60 @@ mod tests {
     }
 
     #[test]
-    fn face_cell_uvs_in_face_block() {
-        let uv = face_cell_uv(0, 3);
-        assert!(uv[0] >= 0.0 && uv[2] <= 1.0);
-        assert!(uv[1] >= 0.5 && uv[1] <= 0.625);
-        assert!(uv[3] >= 0.5 && uv[3] <= 0.625);
-        assert!(uv[2] > uv[0] && uv[3] > uv[1]);
+    fn head_face_uv_rect_lives_in_bottom_half_with_guard_band() {
+        let uv = material_uv_rect(MaterialSlot::HeadFace);
+        assert_eq!(uv[0], 0.0);
+        assert_eq!(uv[2], 1.0);
+        assert!(uv[1] > 0.5 && uv[1] < 0.51);
+        assert!(uv[3] < 1.0 && uv[3] > 0.99);
     }
 
     #[test]
-    fn styles_and_blink_change_pixels() {
-        let a = generate_atlas(&YuuTraits::default());
-        let varied = YuuTraits { eye_style: 5, mouth_style: 3, ..Default::default() };
-        let b = generate_atlas(&varied);
+    fn styles_sliders_overlays_and_blink_change_head_face_pixels() {
+        let base = generate_atlas(&YuuTraits::default());
+        let varied =
+            generate_atlas(&YuuTraits { eye_style: 5, mouth_style: 3, ..Default::default() });
         let blinked = generate_atlas_with_blink(&YuuTraits::default(), true);
-        assert_ne!(a, b, "style indices must change atlas pixels");
-        assert_ne!(a, blinked, "blinking must change eye cell pixels");
+        let moved = generate_atlas(&YuuTraits {
+            eye_height: 0.9,
+            eye_size: 0.9,
+            mouth_size: 0.9,
+            ..Default::default()
+        });
+        let overlays = generate_atlas(&YuuTraits {
+            mole_style: 2,
+            wrinkle_style: 1,
+            blush_style: 2,
+            ..Default::default()
+        });
+        assert_ne!(base, varied, "style indices must change baked face pixels");
+        assert_ne!(base, blinked, "blinking must change baked eye pixels");
+        assert_ne!(base, moved, "face sliders must shift baked face pixels");
+        assert_ne!(base, overlays, "mole/wrinkle/blush must paint onto baked head skin");
+    }
+
+    #[test]
+    fn forehead_and_back_skin_match_base_skin_seamlessly() {
+        let t = YuuTraits::default();
+        let px = generate_atlas(&t);
+        let at = |x: usize, y: usize| -> [u8; 4] {
+            let o = (y * ATLAS_SIZE + x) * 4;
+            [px[o], px[o + 1], px[o + 2], px[o + 3]]
+        };
+        let base_skin = at(0, 0);
+        // Upper forehead center (theta = 0, phi = 0.80) and back of head (theta = PI, phi = 1.4).
+        let fh = at(theta_to_px(0.0).round() as usize, phi_to_px(0.80).round() as usize);
+        let bk = at(1, phi_to_px(1.40).round() as usize);
+        for k in 0..3 {
+            assert!(
+                (fh[k] as i32 - base_skin[k] as i32).abs() <= 2,
+                "forehead channel {k}: {fh:?} vs {base_skin:?}"
+            );
+            assert!(
+                (bk[k] as i32 - base_skin[k] as i32).abs() <= 2,
+                "back-head channel {k}: {bk:?} vs {base_skin:?}"
+            );
+        }
     }
 
     #[test]
@@ -383,22 +409,8 @@ mod tests {
             let o = (y * ATLAS_SIZE + x) * 4;
             [px[o], px[o + 1], px[o + 2], px[o + 3]]
         };
-        assert_eq!(at(80, 16), [0x40, 0x20, 0x80, 0xFF], "hair swatch");
-        assert_eq!(at(16, 80), [0xE0, 0x20, 0x20, 0xFF], "hat swatch");
-        assert_ne!(at(160, 40), at(8, 8), "shirt block differs from skin");
-    }
-
-    #[test]
-    fn face_cell_geometry_and_overlay_cells_stay_valid() {
-        assert_eq!(face_cell(), (21, 32));
-        assert_eq!(face_cell_uv(0, 12), face_cell_uv(0, 0));
-        assert_eq!(face_cell_uv(0, -5), face_cell_uv(0, 0));
-        for style in 0..4 {
-            assert_eq!(overlay_cell_uv(style), face_cell_uv(1, 8 + style));
-        }
-        let px = generate_atlas(&YuuTraits { mole_style: 2, ..Default::default() });
-        let (cw, ch) = face_cell();
-        let o = ((FACE_Y + ch + ch / 2) * ATLAS_SIZE + FACE_X + 10 * cw + cw / 2) * 4;
-        assert_eq!(&px[o..o + 4], &[0x22, 0x1A, 0x14, 0xFF]);
+        assert_eq!(at(160, 32), [0x40, 0x20, 0x80, 0xFF], "hair swatch");
+        assert_eq!(at(32, 160), [0xE0, 0x20, 0x20, 0xFF], "hat swatch");
+        assert_ne!(at(320, 80), at(16, 16), "shirt block differs from skin");
     }
 }

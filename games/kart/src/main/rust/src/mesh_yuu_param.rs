@@ -69,6 +69,28 @@ pub(crate) fn yuu_head_point(
     Vec3::new(center.x + sin_p * sx * rx, center.y + cos_p * ry, center.z + sin_p * cz * rz)
 }
 
+/// Evaluate one point on the bare cockpit head including the smooth sculpted 3D nose
+/// (Gaussian bridge + cute rounded tip directly on the continuous head surface so it
+/// shares seamless skin color and lighting — zero pasted-on nose primitive).
+pub(crate) fn yuu_head_point_with_nose(
+    theta: f32,
+    phi: f32,
+    face_shape: i32,
+    center: Vec3,
+    radii: Vec3,
+    offset: f32,
+) -> Vec3 {
+    let mut p = yuu_head_point(theta, phi, face_shape, center, radii, offset);
+    if theta.abs() < 1.0 {
+        let nose_phi = 1.80f32;
+        let tip = (-(theta / 0.16).powi(2) - ((phi - nose_phi) / 0.115).powi(2)).exp();
+        let bridge = (-(theta / 0.095).powi(2) - ((phi - (nose_phi - 0.14)) / 0.155).powi(2)).exp();
+        p.z += radii.z * (0.165 * tip + 0.060 * bridge);
+        p.y -= radii.y * 0.015 * tip;
+    }
+    p
+}
+
 /// Emit a smooth parametric surface grid transformed through `put`, computing
 /// exact area-weighted world-space vertex normals (seamless across seams/poles).
 #[allow(clippy::too_many_arguments)]

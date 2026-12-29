@@ -74,8 +74,8 @@ pub(crate) fn emit_yuu_glasses<F: Fn(f32, f32, f32) -> [f32; 3]>(
     head_r: Vec3,
     frame: [f32; 3],
 ) {
-    let eye_y = head_c.y + head_r.y * 0.14;
-    let z = head_c.z + head_r.z + 0.055;
+    let eye_y = head_c.y + head_r.y * 0.09;
+    let z = head_c.z + head_r.z + 0.062;
     let lens_col = if style == 3 || style >= 5 { [0.10, 0.14, 0.22] } else { [0.78, 0.90, 0.98] };
 
     // Bridge arch + curved temples back to ears.
