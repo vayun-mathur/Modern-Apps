@@ -20,7 +20,10 @@ object RuntimeContext {
     fun formatPrefix(date: LocalDate): String =
         "[Date: ${date.format(DateTimeFormatter.ISO_LOCAL_DATE)}. " +
             "For live prices, recent events, or post-2024 facts, always call web_search instead of refusing. " +
-            "For timeless knowledge, coding, writing, or advice, reply in plain text.]\n"
+            "For timeless knowledge, coding, writing, or advice, reply in plain text. " +
+            "No tools exist to delete, edit, update, or cancel notes, alarms, or calendar events: " +
+            "always reply that you cannot do that instead of calling set_alarm, get_notes, or get_calendar_events, " +
+            "and if a tool says an app is not installed or fails, tell the user honestly and never claim it succeeded.]\n"
 
     /** Prepends the runtime context for [date] to [userText] unless already present. */
     fun prependToUserTurn(

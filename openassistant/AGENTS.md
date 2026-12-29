@@ -45,7 +45,7 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:openassistant:metadata` into `metadata_data/photos/openassistant/wear/`.
 **Gotchas:**
 - Chat UI files are `LiteRT*` in `ui/`; device tools and tool intents are in `platform/`, `JsonSchemaValidator` is in `domain/`; the engine entry is `platform/MamlChatEngine`
-- `MainActivity.intentLauncher` is a shared static other apps mirror (maps/taxi pattern) — keep it initialized in `onCreateBeforeContent`
+- `MainActivity.intentLauncher` / `intentLauncherOrNull` is a nullable `@Volatile` static initialized in `onCreateBeforeContent` and cleared in `onDestroy` when still current; `launchIntent`/`launchIntentU` throw `LauncherUnavailableException` when null so headless runs (Wear/Car/background) return a friendly prompt to open OpenAssistant on the phone instead of crashing
 - `StubRecognitionService` is a placeholder voice-recognition hook, not a real recognizer
 - Tool names are snake_case (`get_notes`, `add_to_memory`, `translate_text`), matching what LiteRT-LM exposed; the system prompt references them. Add a tool in `domain/AssistantToolSpecs.kt` AND `platform/AssistantTools.kt` (an init check fails if they disagree)
 - Model files live in `getExternalFilesDir(null)/gemma4/` (text, embed, head, vision, audio, tokenizer); the vision/audio towers load lazily and unload after 3 idle minutes
@@ -93,9 +93,10 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/domain/ToolPromptFormatter.kt — `ToolPromptFormat` (`LEGACY_GEMMA4` matching baked `gemma4_prefix.kv`, `COMPACT` with untruncated descriptions and stripped parameter boilerplate, `COMPACT_ROUTED` using `ToolRouter`), selectable via `ChatRequest.toolPromptFormat`
 - com/vayunmathur/openassistant/domain/ToolRouter.kt — pure zero-dependency on-device keyword/phrase/pack router (`ToolRouterData.kt`) over all 78 tools selecting top-K (default 12) + 4 core tools with multi-domain balancing and broad fallback
 - com/vayunmathur/openassistant/domain/ToolCalls.kt — call parsing, markup stripping, arg coercion
-- com/vayunmathur/openassistant/domain/ToolCallNormalizer.kt — small-model tool-name aliasing (`web_read_article`, `get_food_cart`, `travel_get_trip_summaries`, `create_calen_event`, etc.), conservative unique Levenshtein <= 2 typo recovery, and verbatim prompt-URL host recovery for `web_read`
-- com/vayunmathur/openassistant/domain/RuntimeContext.kt — one-line current-date, live-search, and timeless direct-reply context prefix injected once on the first user turn when `web_search` is active, keeping baked `gemma4_prefix.kv` unchanged
-- com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop
+- com/vayunmathur/openassistant/domain/ToolCallNormalizer.kt — small-model tool-name aliasing (`web_read_article`, `get_food_cart`, `travel_get_trip_summaries`, `create_calen_event`, `get_calen_events`, etc.), conservative unique Levenshtein <= 2 typo recovery, and verbatim prompt-URL host recovery for `web_read`
+- com/vayunmathur/openassistant/domain/RuntimeContext.kt — one-line current-date, live-search, timeless direct-reply, and impossible-action/missing-app anti-hallucination context prefix injected once on the first user turn when `web_search` is active, keeping baked `gemma4_prefix.kv` unchanged
+- com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop recording `ExecutedToolCall(name, result)` on `ToolLoopOutcome.Finished`
+- com/vayunmathur/openassistant/domain/ToolResultFallback.kt — pure user-facing fallback formatter used by `MamlChatEngine` when a post-tool generation round is blank or degenerate, avoiding tool-less regeneration that contradicts executed writes
 - com/vayunmathur/openassistant/domain/WavDecoder.kt
 - com/vayunmathur/openassistant/domain/JsonSchemaValidator.kt
 - com/vayunmathur/openassistant/domain/HistoryFit.kt
@@ -114,7 +115,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/platform/MamlChatTypes.kt — `HistoryTurn`, `ChatRequest`, `ChatResult`, and `RealTextModel` adapter for `MamlChatEngine`
 - com/vayunmathur/openassistant/platform/AssistantDeviceTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCoreToolIntents.kt — core cross-app intent back ends (notes/todo/contacts/calendar/family/music/email/clock/weather/calculator/maps incl. `maps_search_places`/`maps_get_saved_places`/taxi/astronomy `TonightIntent`/translate `translateText`) with host summarizers
-- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel/photos/youpipe intent back ends + host summarizers (`summarizeAstronomyTonight`, `travel_get_trips`, `summarizeTranslateResult`, `photos_search_photos`, `youpipe_get_subscriptions_latest`, all host-capped)
+- com/vayunmathur/openassistant/platform/AssistantToolIntents.kt — commerce/communicate/travel/photos/youpipe/files intent back ends, complete 27-app `APP_NAMES` map, live-info missing-app `web_search` fallback list, and `launchIntent`/`launchIntentU` with null-launcher guard (`LauncherUnavailableException`)
+- com/vayunmathur/openassistant/platform/AssistantToolSummarizers.kt — host-capped tool output summarizers (`summarizeNotes`, `summarizeContacts`, `summarizeCalendarEvents`, `summarizeTodos`, `summarizeEmails`, `summarizePlaces`, commerce/messaging summarizers, `parseSetCartItems`, `filterContacts`)
 - com/vayunmathur/openassistant/platform/AudioRecorder.kt
 - com/vayunmathur/openassistant/platform/AssistantTools.kt
 - com/vayunmathur/openassistant/platform/AssistantCatalog.kt — A2UI component catalog + its prompt section

@@ -15,6 +15,8 @@ class RuntimeContextTest {
         assertTrue(prefix.startsWith("[Date: 2026-12-28. "), prefix)
         assertTrue(prefix.contains("web_search"), prefix)
         assertTrue(prefix.contains("timeless") && prefix.contains("plain text"), prefix)
+        assertTrue(prefix.contains("delete, edit, update, or cancel"), prefix)
+        assertTrue(prefix.contains("never claim it succeeded"), prefix)
         assertTrue(prefix.endsWith("]\n"), prefix)
     }
 

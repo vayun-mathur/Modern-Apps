@@ -21,6 +21,7 @@ class ToolCallNormalizerTest {
         assertEquals("food_get_cart", ToolCallNormalizer.normalizeToolName("get_food_get_cart"))
         assertEquals("travel_get_trips", ToolCallNormalizer.normalizeToolName("travel_get_trip_summaries"))
         assertEquals("create_calendar_event", ToolCallNormalizer.normalizeToolName("create_calen_event"))
+        assertEquals("get_calendar_events", ToolCallNormalizer.normalizeToolName("get_calen_events"))
 
         assertEquals("web_read", ToolCallNormalizer.normalizeToolName("web_read"))
         assertEquals("food_get_cart", ToolCallNormalizer.normalizeToolName("food_get_cart"))

@@ -27,8 +27,8 @@ import com.vayunmathur.openassistant.data.OpenAssistantPrefs
 import com.vayunmathur.openassistant.data.OpenAssistantRepository
 import com.vayunmathur.openassistant.intents.AssistantEntryContract
 import com.vayunmathur.openassistant.platform.AssistantViewModel
-import com.vayunmathur.openassistant.service.WakeWordController
 import com.vayunmathur.openassistant.platform.FormFactor
+import com.vayunmathur.openassistant.service.WakeWordController
 import com.vayunmathur.openassistant.sync.WearAssistantSync
 import com.vayunmathur.openassistant.ui.WearMainActivity
 
@@ -44,11 +44,27 @@ class MainActivity : MaActivity() {
     /** Shared constants and helpers for MainActivity. */
     companion object {
         private const val TAG = "MainActivity"
-        lateinit var intentLauncher: IntentLauncher
+
+        @Volatile
+        private var _intentLauncher: IntentLauncher? = null
+
+        /** Returns the active [IntentLauncher], or null when [MainActivity] is not open. */
+        val intentLauncherOrNull: IntentLauncher?
+            get() = _intentLauncher
+
+        /** Nullable [IntentLauncher] kept for callers/tests mirroring the legacy static property. */
+        var intentLauncher: IntentLauncher?
+            get() = _intentLauncher
+            set(value) {
+                _intentLauncher = value
+            }
     }
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
+
+    /** Launcher registered by this activity instance, cleared in [onDestroy] if still current. */
+    private var ownIntentLauncher: IntentLauncher? = null
 
     /** Set when launched by a wake-word detection; consumed once by [Content]. */
     private var wakeListenRequested by mutableStateOf(false)
@@ -78,7 +94,9 @@ class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         NetworkClient.init(this, TrustBundle.FIRST_PARTY)
-        intentLauncher = IntentLauncher(this)
+        val launcher = IntentLauncher(this)
+        ownIntentLauncher = launcher
+        intentLauncher = launcher
         readAssistScreenContext(intent)
         readWakeListen(intent)
         // Wear OS companion (voice queries answered by this phone's
@@ -89,6 +107,14 @@ class MainActivity : MaActivity() {
         deferAfterFirstFrame {
             WearAssistantSync.get(this).start()
         }
+    }
+
+    override fun onDestroy() {
+        if (ownIntentLauncher != null && _intentLauncher === ownIntentLauncher) {
+            _intentLauncher = null
+        }
+        ownIntentLauncher = null
+        super.onDestroy()
     }
 
     @Composable

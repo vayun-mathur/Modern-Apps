@@ -3,19 +3,38 @@ package com.vayunmathur.openassistant.domain
 /** One model round: generate after [continuation] inside the open model turn. */
 fun interface ChatGenerator {
     /** [onText] gets the cumulative raw reply; returning false stops. Null means the model failed. */
-    suspend fun generate(continuation: String, onText: (String) -> Boolean): String?
+    suspend fun generate(
+        continuation: String,
+        onText: (String) -> Boolean,
+    ): String?
 }
+
+/** Record of one tool call executed during a turn, pairing its name and raw result. */
+data class ExecutedToolCall(
+    val name: String,
+    val result: String,
+)
 
 /** Contract for tool loop outcome. */
 sealed interface ToolLoopOutcome {
     val text: String
 
-    /** Immutable value describing finished; carries text. */
-    data class Finished(override val text: String) : ToolLoopOutcome
+    /** Immutable value describing finished; carries text and any executed tool results. */
+    data class Finished(
+        override val text: String,
+        val executedTools: List<ExecutedToolCall> = emptyList(),
+    ) : ToolLoopOutcome
+
     /** Immutable value describing halted; carries text. */
-    data class Halted(override val text: String) : ToolLoopOutcome
+    data class Halted(
+        override val text: String,
+    ) : ToolLoopOutcome
+
     /** Immutable value describing failed; carries text. */
-    data class Failed(override val text: String) : ToolLoopOutcome
+    data class Failed(
+        override val text: String,
+    ) : ToolLoopOutcome
+
     /** A WRITE_CONFIRM call is pending host confirmation; it was not executed. */
     data class PendingConfirmation(
         override val text: String,
@@ -44,16 +63,18 @@ suspend fun runToolLoop(
 ): ToolLoopOutcome {
     var continuation = ""
     var visible = ""
+    val executedTools = mutableListOf<ExecutedToolCall>()
     for (round in 0 until maxRounds) {
         var halted = false
-        val reply = generator.generate(continuation) { partial ->
-            if (!onVisible(joinVisible(visible, stripToolMarkup(partial)))) {
-                halted = true
-                false
-            } else {
-                !hasCompleteToolCall(partial)
-            }
-        } ?: return ToolLoopOutcome.Failed(visible)
+        val reply =
+            generator.generate(continuation) { partial ->
+                if (!onVisible(joinVisible(visible, stripToolMarkup(partial)))) {
+                    halted = true
+                    false
+                } else {
+                    !hasCompleteToolCall(partial)
+                }
+            } ?: return ToolLoopOutcome.Failed(visible)
         visible = joinVisible(visible, stripToolMarkup(reply, streaming = false))
         if (halted) return ToolLoopOutcome.Halted(visible)
         if (!hasCompleteToolCall(reply) || round == maxRounds - 1) break
@@ -63,20 +84,25 @@ suspend fun runToolLoop(
                 return ToolLoopOutcome.PendingConfirmation(visible, call.name, pending.id)
             }
         }
-        val (name, result) = if (call == null) {
-            toolCallNameGuess(reply) to "Error: malformed tool call; use name{arg:value}"
-        } else {
-            call.name to executeTool(call)
-        }
+        val (name, result) =
+            if (call == null) {
+                toolCallNameGuess(reply) to "Error: malformed tool call; use name{arg:value}"
+            } else {
+                call.name to executeTool(call).also { executedTools += ExecutedToolCall(call.name, it) }
+            }
         continuation += reply.substringBefore(TOOL_CALL_CLOSE) + TOOL_CALL_CLOSE +
             renderToolResponse(name, result)
     }
-    return ToolLoopOutcome.Finished(visible)
+    return ToolLoopOutcome.Finished(visible, executedTools.toList())
 }
 
 /** Prose from successive rounds, separated by a blank line. */
-fun joinVisible(before: String, after: String): String = when {
-    before.isBlank() -> after.trimStart()
-    after.isBlank() -> before
-    else -> before.trimEnd() + "\n\n" + after.trimStart()
-}
+fun joinVisible(
+    before: String,
+    after: String,
+): String =
+    when {
+        before.isBlank() -> after.trimStart()
+        after.isBlank() -> before
+        else -> before.trimEnd() + "\n\n" + after.trimStart()
+    }

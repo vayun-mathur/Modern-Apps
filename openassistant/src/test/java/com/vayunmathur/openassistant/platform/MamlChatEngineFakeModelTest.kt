@@ -963,4 +963,88 @@ class MamlChatEngineFakeModelTest {
             assertEquals(listOf("https://en.wikipedia.org/wiki/2026_FIFA_World_Cup"), fetchedUrls)
             e.close()
         }
+
+    @Test fun blankRoundOneAfterExecutedToolFormatsToolResultAndSkipsToollessFallback() =
+        runBlocking {
+            val observedToolCounts = mutableListOf<Int>()
+            val streamed = mutableListOf<String>()
+            val fake = FakeTextModel()
+            var call = 0
+            val recording =
+                object : MamlChatEngine.TextModel by fake {
+                    override fun generate(
+                        conversation: List<Gemma4Handle.Turn>,
+                        system: String?,
+                        tools: List<Gemma4Handle.ToolDeclaration>,
+                        limit: Int,
+                        continuation: String,
+                        sampling: Sampling,
+                        onToken: (String) -> Boolean,
+                    ): String? {
+                        observedToolCounts += tools.size
+                        call++
+                        return if (call == 1) {
+                            "<|tool_call>call:add_to_memory{content:<|\"|>Groceries: milk<|\"|>}<tool_call|>"
+                        } else {
+                            // Model immediately ends Round 1 with blank text after tool succeeded.
+                            ""
+                        }
+                    }
+                }
+            val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+            e.textModelOpener = { recording to null }
+            val result =
+                e.chat(ChatRequest("sys", emptyList(), "Remember groceries: milk"), tools()) { text ->
+                    streamed += text
+                    true
+                }
+            assertEquals(ChatResult.Reply("Added memory.", halted = false), result)
+            assertEquals(2, observedToolCounts.size, "must not invoke tool-less recoverBlankReply()")
+            assertTrue(observedToolCounts.all { it > 0 }, "no tool-less regeneration should run: $observedToolCounts")
+            assertEquals("Added memory.", streamed.last())
+            e.close()
+        }
+
+    @Test fun blankRoundOneAfterMissingLauncherReturnsGracefulMessageWithoutToollessFallback() =
+        runBlocking {
+            val savedLauncher = com.vayunmathur.openassistant.MainActivity.intentLauncherOrNull
+            com.vayunmathur.openassistant.MainActivity.intentLauncher = null
+            try {
+                val observedToolCounts = mutableListOf<Int>()
+                val fake = FakeTextModel()
+                var call = 0
+                val recording =
+                    object : MamlChatEngine.TextModel by fake {
+                        override fun generate(
+                            conversation: List<Gemma4Handle.Turn>,
+                            system: String?,
+                            tools: List<Gemma4Handle.ToolDeclaration>,
+                            limit: Int,
+                            continuation: String,
+                            sampling: Sampling,
+                            onToken: (String) -> Boolean,
+                        ): String? {
+                            observedToolCounts += tools.size
+                            call++
+                            return if (call == 1) {
+                                "<|tool_call>call:get_notes{}<tool_call|>"
+                            } else {
+                                ""
+                            }
+                        }
+                    }
+                val e = MamlChatEngine(File(ctx.cacheDir, "fake-model"))
+                e.textModelOpener = { recording to null }
+                val result = e.chat(ChatRequest("sys", emptyList(), "Show my notes"), tools()) { true }
+                assertEquals(
+                    ChatResult.Reply("Please open OpenAssistant on your phone to access Notes.", halted = false),
+                    result,
+                )
+                assertEquals(2, observedToolCounts.size)
+                assertTrue(observedToolCounts.all { it > 0 })
+                e.close()
+            } finally {
+                com.vayunmathur.openassistant.MainActivity.intentLauncher = savedLauncher
+            }
+        }
 }

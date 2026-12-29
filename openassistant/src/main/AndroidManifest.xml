@@ -80,6 +80,11 @@
     <uses-permission android:name="com.vayunmathur.photos.permissions.ACCESS_PHOTOS" />
     <uses-permission android:name="com.vayunmathur.youpipe.permissions.ACCESS_YOUPIPE" />
     <uses-permission android:name="com.vayunmathur.games.hub.permission.READ_GAME_DATA" />
+    <uses-permission android:name="com.vayunmathur.weather.permissions.ACCESS_WEATHER" />
+    <uses-permission android:name="com.vayunmathur.communicate.permissions.ACCESS_COMMUNICATE" />
+    <uses-permission android:name="com.vayunmathur.shop.permissions.ACCESS_SHOP" />
+    <uses-permission android:name="com.vayunmathur.screentime.permissions.ACCESS_SCREENTIME" />
+    <uses-permission android:name="com.vayunmathur.files.permissions.ACCESS_FILES" />
 
     <permission
         android:name="com.vayunmathur.openassistant.permission.ACCESS_INFERENCE"
@@ -97,21 +102,33 @@
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
-    </queries>
-
-    <queries>
-        <package android:name="com.vayunmathur.notes" />
-        <package android:name="com.vayunmathur.contacts" />
+        <package android:name="com.vayunmathur.appstore" />
+        <package android:name="com.vayunmathur.astronomy" />
+        <package android:name="com.vayunmathur.calculator" />
         <package android:name="com.vayunmathur.calendar" />
-        <package android:name="com.vayunmathur.findfamily" />
-        <package android:name="com.vayunmathur.music" />
-        <package android:name="com.vayunmathur.email" />
         <package android:name="com.vayunmathur.clock" />
-        <package android:name="com.vayunmathur.todo" />
-        <package android:name="com.vayunmathur.maps" />
-        <package android:name="com.vayunmathur.taxi" />
+        <package android:name="com.vayunmathur.communicate" />
+        <package android:name="com.vayunmathur.contacts" />
+        <package android:name="com.vayunmathur.education" />
+        <package android:name="com.vayunmathur.email" />
+        <package android:name="com.vayunmathur.files" />
+        <package android:name="com.vayunmathur.findfamily" />
         <package android:name="com.vayunmathur.fooddelivery" />
+        <package android:name="com.vayunmathur.games.hub" />
         <package android:name="com.vayunmathur.health" />
+        <package android:name="com.vayunmathur.maps" />
+        <package android:name="com.vayunmathur.music" />
+        <package android:name="com.vayunmathur.news" />
+        <package android:name="com.vayunmathur.notes" />
+        <package android:name="com.vayunmathur.photos" />
+        <package android:name="com.vayunmathur.screentime" />
+        <package android:name="com.vayunmathur.shop" />
+        <package android:name="com.vayunmathur.taxi" />
+        <package android:name="com.vayunmathur.todo" />
+        <package android:name="com.vayunmathur.translate" />
+        <package android:name="com.vayunmathur.travel" />
+        <package android:name="com.vayunmathur.weather" />
+        <package android:name="com.vayunmathur.youpipe" />
     </queries>
 
     <application

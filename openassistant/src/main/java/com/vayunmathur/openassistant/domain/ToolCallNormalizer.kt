@@ -25,6 +25,7 @@ object ToolCallNormalizer {
             "get_food_get_cart" to "food_get_cart",
             "travel_get_trip_summaries" to "travel_get_trips",
             "create_calen_event" to "create_calendar_event",
+            "get_calen_events" to "get_calendar_events",
         )
 
     private const val MIN_FUZZY_LENGTH = 6

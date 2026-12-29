@@ -17,6 +17,7 @@ import com.vayunmathur.openassistant.domain.ToolCallNormalizer
 import com.vayunmathur.openassistant.domain.ToolLoopOutcome
 import com.vayunmathur.openassistant.domain.ToolPromptFormat
 import com.vayunmathur.openassistant.domain.ToolPromptFormatter
+import com.vayunmathur.openassistant.domain.ToolResultFallback
 import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.containsDegenerateUnusedTokens
 import com.vayunmathur.openassistant.domain.decodeWavMono16k
@@ -368,16 +369,25 @@ open class MamlChatEngine(
                 if (text.isNotBlank() && !degenerate) {
                     ChatResult.Reply(text, halted = false)
                 } else {
-                    if (degenerate) {
-                        Log.status(TAG, "degenerate <unused> output detected; retrying cleanly")
+                    val toolFallback = ToolResultFallback.format(outcome.executedTools)
+                    if (toolFallback != null) {
+                        Log.status(TAG, "post-tool reply blank/degenerate; formatting executed tool result directly")
+                        val fallbackText =
+                            if (pendingUi != null) withA2uiBlock(toolFallback, pendingUi) else toolFallback
+                        onText(toolFallback)
+                        ChatResult.Reply(fallbackText, halted = false)
+                    } else {
+                        if (degenerate) {
+                            Log.status(TAG, "degenerate <unused> output detected; retrying cleanly")
+                        }
+                        recoverBlankReply(
+                            model,
+                            conversation,
+                            request.system,
+                            onText,
+                            forceDisableAccelerators = degenerate,
+                        )
                     }
-                    recoverBlankReply(
-                        model,
-                        conversation,
-                        request.system,
-                        onText,
-                        forceDisableAccelerators = degenerate,
-                    )
                 }
             }
             is ToolLoopOutcome.Halted -> {
