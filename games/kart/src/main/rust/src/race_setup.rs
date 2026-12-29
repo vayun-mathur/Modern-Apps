@@ -163,6 +163,58 @@ impl Race {
             self.finished = true;
         }
     }
+
+    /// True when seat `si` is currently inside an active final-stretch [`crate::track::HiddenPlacementZone`].
+    /// Always `false` in Battle Arenas, Time Trials, or once the racer has crossed the finish line.
+    pub(crate) fn is_placement_hidden(&self, si: usize) -> bool {
+        if self.track.is_arena
+            || self.config.mode.is_battle()
+            || self.config.mode == GameMode::TimeTrials
+        {
+            return false;
+        }
+        let Some(s) = self.seats.get(si) else {
+            return false;
+        };
+        if s.kart.lap >= RACE_LAPS {
+            return false;
+        }
+        self.track.in_hidden_placement_zone(s.kart.track_s, s.kart.lap, RACE_LAPS)
+    }
+
+    /// Step physics-driven articulated [`crate::driver_anim::DriverAnimPose`] for every racer.
+    pub(crate) fn tick_driver_anims(&mut self, dt: f32) {
+        let order = self.ranked_indices();
+        let mut ranks = [1u8; crate::race::MAX_SEATS];
+        for (pos, &si) in order.iter().enumerate() {
+            if let Some(slot) = ranks.get_mut(si) {
+                *slot = (pos + 1).min(8) as u8;
+            }
+        }
+        let race_time = self.ticks as f32 / 60.0;
+        let battle_done = self.config.mode.is_battle() && self.finished;
+        for (si, s) in self.seats.iter_mut().enumerate() {
+            let finished =
+                battle_done || (!self.config.mode.is_battle() && s.kart.lap >= RACE_LAPS);
+            let input = crate::driver_anim::DriverAnimInput {
+                steer: s.kart.steer_visual,
+                drift_dir: s.kart.xform.drift_dir,
+                drift_tier: s.kart.drift_tier,
+                speed: s.kart.speed,
+                boost_timer: s.kart.boost_left.max(s.kart.star_left).max(s.kart.bullet_left),
+                airborne: s.kart.air_height > 0.12 || s.kart.gliding,
+                trick_timer: s.kart.trick_anim,
+                hit_timer: s.kart.spin_left,
+                item_throw_timer: s.kart.xform.item_throw_timer,
+                item_throw_back: s.kart.xform.item_throw_back,
+                look_back: s.input.look_back,
+                finished,
+                rank: ranks.get(si).copied().unwrap_or(1),
+                race_time,
+            };
+            let _ = s.kart.xform.driver_anim.update(input, dt);
+        }
+    }
 }
 
 pub(crate) fn lap_fraction(track_len: f32, k: &KartBody) -> f32 {

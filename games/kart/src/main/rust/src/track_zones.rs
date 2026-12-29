@@ -1,20 +1,22 @@
-//! Representative Underwater, 90° Anti-Gravity, Bounce-Pad, Speed-Bump, and
-//! Rail-Grind zone layouts for the 16 circuits & Point-to-Point courses.
+//! Representative Underwater, 90° Anti-Gravity, Bounce-Pad, Speed-Bump,
+//! Rail-Grind, and final-stretch Hidden Placement zone layouts for the 16 courses.
 
+pub use crate::track_sections::HiddenPlacementZone;
 use crate::track_sections::{
     AntiGravZone, BouncePad, RailGrind, SpeedBumpStrip, TrackZoneSet, UnderwaterZone,
 };
 use std::f32::consts::FRAC_PI_2;
 
-/// Build special transformation & trick zones for course `id` (length `len`, mirror `mirrored`).
+/// Default final-stretch Hidden Placement distance (~8 seconds at 150cc `48.8 m/s`).
+pub const DEFAULT_HIDDEN_PLACEMENT_DIST: f32 = 390.0;
+
+/// Build special transformation, trick, and HUD zones for course `id` (length `len`, mirror `mirrored`).
 pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSet {
     let sign = if mirrored { -1.0 } else { 1.0 };
-    match id {
+    let mut zones = match id {
         // 0: Sunset Oval — off-center BouncePad, SpeedBumpStrip, and inner RailGrind
         // (kept off centerline lane=0 so straight-line baseline tests stay unchanged).
         0 => TrackZoneSet {
-            underwater_zones: Vec::new(),
-            anti_grav_zones: Vec::new(),
             bounce_pads: vec![BouncePad {
                 s: len * 0.22,
                 lateral: 4.8 * sign,
@@ -28,11 +30,11 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                 lateral: -6.2 * sign,
                 height: 2.2,
             }],
+            ..Default::default()
         },
         // 2: Palm Coast — tropical Underwater Lagoon dip + BouncePad + boardwalk SpeedBumps
         2 => TrackZoneSet {
             underwater_zones: vec![UnderwaterZone { start_s: len * 0.22, end_s: len * 0.40 }],
-            anti_grav_zones: Vec::new(),
             bounce_pads: vec![BouncePad {
                 s: len * 0.54,
                 lateral: -2.0 * sign,
@@ -46,11 +48,11 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                 lateral: 6.0 * sign,
                 height: 2.4,
             }],
+            ..Default::default()
         },
         // 6: Harbor Docks — submerged harbor tunnel + elevated cargo crane RailGrind
         6 => TrackZoneSet {
             underwater_zones: vec![UnderwaterZone { start_s: len * 0.52, end_s: len * 0.70 }],
-            anti_grav_zones: Vec::new(),
             bounce_pads: vec![BouncePad {
                 s: len * 0.30,
                 lateral: 2.5 * sign,
@@ -64,10 +66,10 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                 lateral: -5.8 * sign,
                 height: 2.6,
             }],
+            ..Default::default()
         },
         // 9: Neon Speedway (Point-to-Point) — 80°–90° Anti-Gravity cyber wall-rides + glowing RailGrinds + BouncePads
         9 => TrackZoneSet {
-            underwater_zones: Vec::new(),
             anti_grav_zones: vec![
                 AntiGravZone { start_s: len * 0.18, end_s: len * 0.30, bank_rad: 1.35 * sign },
                 AntiGravZone {
@@ -95,6 +97,7 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                     height: 2.8,
                 },
             ],
+            ..Default::default()
         },
         // 11: Starlight Grand Prix (Point-to-Point) — Moonlit Underwater Bay + Anti-Grav Observatory
         11 => TrackZoneSet {
@@ -117,10 +120,10 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                 lateral: 5.5 * sign,
                 height: 2.6,
             }],
+            ..Default::default()
         },
         // 13: Solar Spire (Point-to-Point) — 75° Temple Anti-Grav + Solar BouncePads + Steps + Sky Rail
         13 => TrackZoneSet {
-            underwater_zones: Vec::new(),
             anti_grav_zones: vec![
                 AntiGravZone { start_s: len * 0.30, end_s: len * 0.40, bank_rad: 1.22 * sign },
                 AntiGravZone { start_s: len * 0.63, end_s: len * 0.73, bank_rad: -1.35 * sign },
@@ -136,6 +139,7 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                 lateral: -5.8 * sign,
                 height: 2.7,
             }],
+            ..Default::default()
         },
         // 15: Prism Rainbow (Flagship Point-to-Point) — Full 90° Anti-Grav Spire + Twin Sky Rails + BouncePads + SpeedBumps
         15 => TrackZoneSet {
@@ -167,7 +171,16 @@ pub fn build_zones_for_track(id: usize, len: f32, mirrored: bool) -> TrackZoneSe
                     height: 2.9,
                 },
             ],
+            ..Default::default()
         },
         _ => TrackZoneSet::default(),
+    };
+    if id < crate::track::TRACK_COUNT && len > 1.0 {
+        zones.hidden_placement_zones.push(HiddenPlacementZone {
+            start_s: (len - DEFAULT_HIDDEN_PLACEMENT_DIST).max(0.0),
+            end_s: len,
+            final_lap_only: true,
+        });
     }
+    zones
 }

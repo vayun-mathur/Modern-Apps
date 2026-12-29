@@ -127,13 +127,15 @@ private fun QuadHudPane(
                             maxLines = 1,
                         )
                     }
-                    Text(
-                        splitOrdinal(player.place),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1,
-                    )
+                    if (!player.placementHidden) {
+                        Text(
+                            splitOrdinal(player.place),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Text(
                     if (player.finished) {

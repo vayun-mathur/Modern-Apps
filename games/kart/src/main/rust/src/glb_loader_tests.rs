@@ -213,3 +213,102 @@ fn registry_normalizes_keys_and_stores_models() {
     assert_eq!(found, Some(2));
     clear_glb_registry();
 }
+
+#[test]
+fn bundled_glb_assets_parse_cleanly() {
+    let models_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("main dir")
+        .join("assets")
+        .join("models");
+    assert!(models_dir.is_dir(), "expected bundled models dir at {}", models_dir.display());
+
+    let expected =
+        ["kado.glb", "kart_classic.glb", "std_item_box.glb", "std_coin.glb", "std_boost_pad.glb"];
+    let mut total_bytes = 0u64;
+    for filename in expected {
+        let path = models_dir.join(filename);
+        let bytes = std::fs::read(&path)
+            .unwrap_or_else(|e| panic!("failed to read bundled {}: {e}", path.display()));
+        total_bytes += bytes.len() as u64;
+        let model = parse_glb(filename, &bytes)
+            .unwrap_or_else(|e| panic!("failed to parse bundled {filename}: {e}"));
+        assert!(model.triangle_count() > 100, "{filename} should have real geometry");
+        for sub in &model.sub_meshes {
+            assert!(!sub.vertices.is_empty());
+            assert_eq!(sub.indices.len() % 3, 0);
+            assert!(sub.vertices.iter().all(|v| v.pos.iter().all(|c| c.is_finite())));
+            assert!(sub.vertices.iter().all(|v| {
+                let n2: f32 = v.normal.iter().map(|c| c * c).sum();
+                (n2 - 1.0).abs() < 0.05
+            }));
+        }
+
+        if filename == "kado.glb" {
+            for required in ["torso", "head", "arm_L", "arm_R", "tail"] {
+                assert!(model.has_node(required), "kado.glb missing articulated node {required}");
+            }
+            let pose =
+                crate::driver_anim::compute_driver_pose(crate::driver_anim::DriverAnimInput {
+                    steer: 0.75,
+                    drift_dir: 1.0,
+                    drift_tier: 2,
+                    speed: 45.0,
+                    trick_timer: 0.25,
+                    ..Default::default()
+                });
+            let mut out = Vec::new();
+            crate::glb_render::emit_glb_model(
+                &mut out,
+                &model,
+                Mat4::IDENTITY,
+                crate::glb_render::GlbAnimState {
+                    tint: [1.0, 1.0, 1.0],
+                    driver_pose: pose,
+                    ..Default::default()
+                },
+            );
+            assert_eq!(out.len(), model.triangle_count() * 3);
+        }
+
+        if filename == "kart_classic.glb" {
+            for required in [
+                "chassis",
+                "wheel_FL",
+                "wheel_FR",
+                "wheel_RL",
+                "wheel_RR",
+                "steering_wheel",
+                "propeller_assembly",
+                "glider_wing",
+            ] {
+                assert!(
+                    model.has_node(required),
+                    "kart_classic.glb missing vehicle node {required}"
+                );
+            }
+            let mut out = Vec::new();
+            crate::glb_render::emit_glb_model(
+                &mut out,
+                &model,
+                Mat4::IDENTITY,
+                crate::glb_render::GlbAnimState {
+                    tint: [1.0, 1.0, 1.0],
+                    wheel_spin: 1.4,
+                    steer: -0.5,
+                    wheel_fold: 0.8,
+                    propeller_fold: 1.0,
+                    propeller_spin: 2.0,
+                    gliding: true,
+                    ..Default::default()
+                },
+            );
+            assert_eq!(out.len(), model.triangle_count() * 3);
+        }
+    }
+
+    assert!(
+        total_bytes <= 2_500_000,
+        "bundled .glb assets must stay <= 2.5 MB total, got {total_bytes} bytes"
+    );
+}

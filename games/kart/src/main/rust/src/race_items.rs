@@ -58,6 +58,8 @@ impl Race {
         // Golden Turbo active window: pressing item triggers free boost without consuming slot!
         if seat.kart.golden_boost_left > 0.0 {
             self.seats[si].kart.boost_now();
+            self.seats[si].kart.xform.item_throw_timer = 0.42;
+            self.seats[si].kart.xform.item_throw_back = backward;
             if si == self.cam_seat {
                 self.sfx_events |= SFX_BOOST;
             }
@@ -67,6 +69,9 @@ impl Race {
         if item == HeldItem::None || seat.primary.charges == 0 {
             return;
         }
+        self.seats[si].kart.xform.item_throw_timer = 0.42;
+        self.seats[si].kart.xform.item_throw_back = backward;
+        let seat = &self.seats[si];
         let (x, y, z, yaw, s) =
             (seat.kart.x, seat.kart.y, seat.kart.z, seat.kart.yaw, seat.kart.track_s);
         let fire_yaw = if backward { yaw + std::f32::consts::PI } else { yaw };

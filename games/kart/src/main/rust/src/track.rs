@@ -9,8 +9,9 @@
 use crate::track_catalog;
 
 pub use crate::track_sections::{
-    AntiGravZone, BouncePad, LapVariant, RailGrind, SectionBiome, SpeedBumpStrip, TrackArchetype,
-    TrackTopology, TrackZoneSet, UnderwaterZone, ESTIMATED_150CC_PACE_MPS,
+    AntiGravZone, BouncePad, HiddenPlacementZone, LapVariant, RailGrind, SectionBiome,
+    SpeedBumpStrip, TrackArchetype, TrackTopology, TrackZoneSet, UnderwaterZone,
+    ESTIMATED_150CC_PACE_MPS,
 };
 pub use crate::track_splits::{
     ai_branch_target_lane, branch_profile, sample_road_surface, BranchSample, RoadSurface,

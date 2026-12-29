@@ -62,6 +62,14 @@ pub struct KartTransformState {
     pub water_splash_event: bool,
     /// One-tick event flag: kart launched off a `BouncePad` or leaped off a `RailGrind`.
     pub trick_event: bool,
+    /// Active drift lean direction (`-1.0` left, `+1.0` right, `0.0` straight).
+    pub drift_dir: f32,
+    /// Remaining item-throw arm swing timer in seconds (`0..=0.42`).
+    pub item_throw_timer: f32,
+    /// True when the active item throw was fired backward.
+    pub item_throw_back: bool,
+    /// Smoothly damped articulated driver pose state.
+    pub driver_anim: crate::driver_anim::DriverAnimState,
 }
 
 impl KartBody {
@@ -104,6 +112,16 @@ impl KartBody {
         self.xform.trick_event = false;
         self.xform.rail_cooldown = (self.xform.rail_cooldown - dt).max(0.0);
         self.xform.bump_trick_cd = (self.xform.bump_trick_cd - dt).max(0.0);
+        self.xform.item_throw_timer = (self.xform.item_throw_timer - dt).max(0.0);
+        if input.drift && input.steering.abs() > 0.25 && self.air_height <= 0.12 {
+            let target_dir = input.steering.signum();
+            self.xform.drift_dir += (target_dir - self.xform.drift_dir) * (12.0 * dt).min(1.0);
+        } else {
+            self.xform.drift_dir *= (1.0 - 10.0 * dt).max(0.0);
+            if self.xform.drift_dir.abs() < 0.02 {
+                self.xform.drift_dir = 0.0;
+            }
+        }
 
         // Drift-entry vertical hop on rising edge of drift shoulder while grounded.
         let drift_rising = input.drift && !self.xform.prev_drift;

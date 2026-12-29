@@ -138,7 +138,18 @@ pub struct RailGrind {
     pub height: f32,
 }
 
-/// Collection of transformation & trick zones attached to a [`Track`].
+/// Track-authored zone where each racer's live placement badge is hidden until crossing the line.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HiddenPlacementZone {
+    /// Start arc distance along the track.
+    pub start_s: f32,
+    /// End arc distance along the track.
+    pub end_s: f32,
+    /// When true, activates only on the final lap (`Lap 3/3` / final third of Point-to-Point).
+    pub final_lap_only: bool,
+}
+
+/// Collection of transformation, trick, and HUD zones attached to a [`Track`].
 #[derive(Debug, Clone, Default)]
 pub struct TrackZoneSet {
     /// Submerged underwater zones.
@@ -151,6 +162,8 @@ pub struct TrackZoneSet {
     pub speed_bumps: Vec<SpeedBumpStrip>,
     /// Elevated glowing Rail-Grind beams.
     pub rail_grinds: Vec<RailGrind>,
+    /// Final-stretch (or track-authored) hidden placement zones.
+    pub hidden_placement_zones: Vec<HiddenPlacementZone>,
 }
 
 /// High-level course archetype badge for showcases and diagnostics.
@@ -289,6 +302,20 @@ impl Track {
             .iter()
             .find(|r| ws >= r.start_s && ws <= r.end_s && (lat - r.lateral).abs() <= 2.6)
             .copied()
+    }
+
+    /// True when a racer at `(s, completed_laps)` is inside an active [`HiddenPlacementZone`].
+    /// `completed_laps` is zero-based (`0 = Lap 1`, `2 = Lap 3`); returns `false` once finished or in arenas.
+    pub fn in_hidden_placement_zone(&self, s: f32, completed_laps: u32, total_laps: u32) -> bool {
+        if self.is_arena || total_laps == 0 || completed_laps >= total_laps {
+            return false;
+        }
+        let ws = self.wrap_s(s);
+        let is_final_lap = completed_laps + 1 == total_laps;
+        self.zones
+            .hidden_placement_zones
+            .iter()
+            .any(|z| (!z.final_lap_only || is_final_lap) && ws >= z.start_s && ws <= z.end_s)
     }
 
     /// Map world `(x, z)` into normalized `[0.02, 0.98]` minimap coordinates.

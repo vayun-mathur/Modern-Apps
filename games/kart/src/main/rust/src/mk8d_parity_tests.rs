@@ -397,7 +397,14 @@ fn scraplanders_roster_has_16_total_unique_drivers_valid_stats_and_distinct_3d_s
         assert!(d.stats.iter().all(|&s| (1..=5).contains(&s)), "invalid stats for {}", d.name);
 
         let mut v = Vec::new();
-        build_scrap_driver_mesh(&mut v, &id_put, d, false, 0.2);
+        build_scrap_driver_mesh(
+            &mut v,
+            &id_put,
+            d,
+            false,
+            0.2,
+            crate::driver_anim::DriverAnimPose::default(),
+        );
         assert!(!v.is_empty(), "{} mesh must be non-empty", d.name);
         assert_eq!(v.len() % 3, 0, "{} mesh must be triangle-aligned", d.name);
         assert!(v.len() < 1200, "{} mesh fits vertex budget: {}", d.name, v.len());

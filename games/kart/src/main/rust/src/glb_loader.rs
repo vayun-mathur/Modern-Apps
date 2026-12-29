@@ -98,19 +98,42 @@ pub struct GlbSubMesh {
     pub material: GlbMaterial,
 }
 
+/// Metadata for one node in a parsed `.glb` scene graph (supports hierarchical animation).
+#[derive(Debug, Clone)]
+pub struct GlbNodeInfo {
+    /// Logical node name (e.g. `"torso"`, `"head"`, `"arm_L"`, `"steering_wheel"`).
+    pub name: String,
+    /// Optional parent node index inside [`GlbModel::nodes`].
+    pub parent_index: Option<usize>,
+    /// Bind-pose local transform matrix (`matrix` or `T * R * S`).
+    pub local_transform: Mat4,
+}
+
 /// A parsed multi-node `.glb` model asset ready for runtime instancing.
 #[derive(Debug, Clone)]
 pub struct GlbModel {
     /// Logical asset key (e.g. `"kado"`, `"kart_classic"`).
     pub name: String,
+    /// Full scene-graph node table in glTF node-index order (for hierarchical runtime animation).
+    pub nodes: Vec<GlbNodeInfo>,
     /// All mesh-bearing nodes in hierarchy order.
     pub sub_meshes: Vec<GlbSubMesh>,
 }
 
 impl GlbModel {
-    /// Find a sub-mesh by exact node name.
+    /// Find a sub-mesh by exact node name (or multi-primitive prefix `"{node_name}_0"`).
     pub fn find_node(&self, node_name: &str) -> Option<&GlbSubMesh> {
-        self.sub_meshes.iter().find(|n| n.name == node_name)
+        self.sub_meshes.iter().find(|n| {
+            n.name == node_name
+                || n.name.strip_prefix(node_name).is_some_and(|rest| {
+                    rest.starts_with('_') && rest[1..].chars().all(|c| c.is_ascii_digit())
+                })
+        })
+    }
+
+    /// True when the scene graph contains a node named `node_name` (exact match).
+    pub fn has_node(&self, node_name: &str) -> bool {
+        self.nodes.iter().any(|n| n.name == node_name) || self.find_node(node_name).is_some()
     }
 
     /// Total triangle count across all sub-meshes.
@@ -225,6 +248,21 @@ pub fn parse_glb(name: &str, bytes: &[u8]) -> Result<GlbModel, String> {
     let locals: Vec<Mat4> = doc.nodes.iter().map(node_local_matrix).collect();
     let worlds: Vec<Mat4> =
         (0..node_count).map(|idx| compute_world_matrix(idx, &parents, &locals)).collect();
+    let nodes: Vec<GlbNodeInfo> = doc
+        .nodes
+        .iter()
+        .enumerate()
+        .map(|(idx, node)| GlbNodeInfo {
+            name: node
+                .name
+                .as_deref()
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| format!("node_{idx}")),
+            parent_index: parents[idx],
+            local_transform: locals[idx],
+        })
+        .collect();
 
     let mut sub_meshes = Vec::new();
     for (node_idx, node) in doc.nodes.iter().enumerate() {
@@ -269,7 +307,7 @@ pub fn parse_glb(name: &str, bytes: &[u8]) -> Result<GlbModel, String> {
     if sub_meshes.is_empty() {
         return Err("glb contains no drawable mesh primitives".into());
     }
-    Ok(GlbModel { name: name.to_string(), sub_meshes })
+    Ok(GlbModel { name: name.to_string(), nodes, sub_meshes })
 }
 
 fn node_local_matrix(node: &GltfNode) -> Mat4 {
@@ -333,7 +371,7 @@ fn extract_embedded_texture(
     let bv = doc.buffer_views.get(img.buffer_view?)?;
     let end = bv.byte_offset.checked_add(bv.byte_length)?;
     let slice = bin.get(bv.byte_offset..end)?;
-    let (width, height) = parse_png_dimensions(slice);
+    let (width, height) = parse_image_dimensions(slice);
     Some(GlbEmbeddedTexture {
         mime_type: img.mime_type.clone().unwrap_or_else(|| "image/png".into()),
         bytes: slice.to_vec(),
@@ -342,14 +380,41 @@ fn extract_embedded_texture(
     })
 }
 
-fn parse_png_dimensions(bytes: &[u8]) -> (Option<u32>, Option<u32>) {
+fn parse_image_dimensions(bytes: &[u8]) -> (Option<u32>, Option<u32>) {
     const PNG_SIG: &[u8; 8] = b"\x89PNG\r\n\x1a\n";
-    if bytes.len() < 24 || &bytes[0..8] != PNG_SIG || &bytes[12..16] != b"IHDR" {
-        return (None, None);
+    if bytes.len() >= 24 && &bytes[0..8] == PNG_SIG && &bytes[12..16] == b"IHDR" {
+        let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
+        let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
+        return (Some(w), Some(h));
     }
-    let w = u32::from_be_bytes([bytes[16], bytes[17], bytes[18], bytes[19]]);
-    let h = u32::from_be_bytes([bytes[20], bytes[21], bytes[22], bytes[23]]);
-    (Some(w), Some(h))
+    // JPEG SOF0/SOF1/SOF2 header scan for width/height.
+    if bytes.len() >= 4 && bytes[0] == 0xFF && bytes[1] == 0xD8 {
+        let mut i = 2usize;
+        while i + 9 < bytes.len() {
+            if bytes[i] != 0xFF {
+                break;
+            }
+            let marker = bytes[i + 1];
+            i += 2;
+            if marker == 0xD9 || marker == 0xDA {
+                break;
+            }
+            if i + 2 > bytes.len() {
+                break;
+            }
+            let seg_len = u16::from_be_bytes([bytes[i], bytes[i + 1]]) as usize;
+            if matches!(marker, 0xC0..=0xC2) && i + 7 < bytes.len() {
+                let h = u16::from_be_bytes([bytes[i + 3], bytes[i + 4]]) as u32;
+                let w = u16::from_be_bytes([bytes[i + 5], bytes[i + 6]]) as u32;
+                return (Some(w), Some(h));
+            }
+            if seg_len < 2 {
+                break;
+            }
+            i += seg_len;
+        }
+    }
+    (None, None)
 }
 
 fn parse_primitive(

@@ -91,6 +91,7 @@ pub struct KartRenderState {
     pub trailing: bool,
     pub is_ghost: bool,
     pub yuu: Option<YuuDriverTraits>,
+    pub driver_pose: crate::driver_anim::DriverAnimPose,
 }
 
 /// Per-seat telemetry snapshot for the HUD and minimap.
@@ -125,6 +126,7 @@ pub struct SeatTelemetry {
     pub shrunk: bool,
     pub mirrored: bool,
     pub look_back: bool,
+    pub placement_hidden: bool,
     pub sfx_events: u32,
     pub mx: f32,
     pub mz: f32,
@@ -186,6 +188,7 @@ impl Race {
                     shrunk: s.kart.shrunk_left > 0.0,
                     mirrored: self.track.mirrored,
                     look_back: s.input.look_back,
+                    placement_hidden: self.is_placement_hidden(si),
                     sfx_events: if si == self.cam_seat { self.sfx_events } else { 0 },
                     mx,
                     mz,
@@ -251,6 +254,7 @@ impl Race {
                 cj.shake = (cj.shake - dt * 2.4).max(0.0);
             }
         }
+        self.tick_driver_anims(dt);
     }
 
     /// Elevation-aware chase camera with Rear-View / Look Back toggle for `cam_seat`.
@@ -364,6 +368,7 @@ impl Race {
                 trailing: s.trailing,
                 is_ghost: false,
                 yuu: s.yuu,
+                driver_pose: s.kart.xform.driver_anim.pose,
             })
             .collect();
         if self.config.mode == GameMode::TimeTrials {
@@ -405,6 +410,7 @@ impl Race {
                     trailing: false,
                     is_ghost: true,
                     yuu: self.seats.first().and_then(|s| s.yuu),
+                    driver_pose: crate::driver_anim::DriverAnimPose::default(),
                 });
             }
         }

@@ -31,6 +31,7 @@ data class KartHudTelemetry(
     val isShrunk: Boolean = false,
     val isMirrored: Boolean = false,
     val lookBack: Boolean = false,
+    val placementHidden: Boolean = false,
     val gameMode: GameMode = GameMode.GRAND_PRIX,
     val seriesRaceIndex: Int = 0,
     val seriesRaceCount: Int = 4,
@@ -57,6 +58,7 @@ data class PlayerQuadTelemetry(
     val speedKmh: Int = 0,
     val wrongWay: Boolean = false,
     val finished: Boolean = false,
+    val placementHidden: Boolean = false,
     val balloons: Int = 3,
     val battleScore: Int = 0,
 )

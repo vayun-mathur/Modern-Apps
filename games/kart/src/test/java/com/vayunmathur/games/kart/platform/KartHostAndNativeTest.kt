@@ -59,13 +59,56 @@ class KartHostAndNativeTest {
         KartNative.setDrift(0, true)
         KartNative.useItem(0)
         KartNative.surfaceChanged(320, 240)
-        // Bundled GLB asset loader & invalid-byte registration stay completely safe.
+        // Bundled Theme #3 GLB asset loader & invalid-byte registration stay completely safe.
+        val bundledFiles =
+            ctx.assets
+                .list(KartAssets.MODELS_DIR)
+                .orEmpty()
+                .toSet()
+        val expectedModels =
+            listOf(
+                "kado.glb",
+                "kart_classic.glb",
+                "std_item_box.glb",
+                "std_coin.glb",
+                "std_boost_pad.glb",
+            )
+        for (expected in expectedModels) {
+            assertTrue(expected in bundledFiles, "missing bundled asset models/$expected in $bundledFiles")
+        }
         KartAssets.resetForTest()
-        assertEquals(0, KartAssets.loadBundledModels(ctx.assets))
+        val loadedCount = KartAssets.loadBundledModels(ctx.assets)
+        if (KartNative.isAvailable) {
+            assertTrue(loadedCount >= 5, "expected bundled Theme #3 models to register, got $loadedCount")
+        } else {
+            assertEquals(0, loadedCount)
+        }
         assertEquals(false, KartNative.registerGlbAsset("bad.glb", byteArrayOf(1, 2, 3)))
         val standings = KartNative.getStandingsJson()
         assertTrue(standings.startsWith("[") && standings.endsWith("]"), standings)
         KartNative.surfaceDestroyed()
         KartNative.onDestroy()
+    }
+
+    @Test fun hiddenPlacementZoneTelemetryParsesPerPlayer() {
+        val row1 =
+            """{"player":"p1","lap":2,"progress":0.92,"place":1,"human":true,"finished":false,"placement_hidden":true}"""
+        val row2 =
+            """{"player":"p2","lap":1,"progress":0.95,"place":2,"human":true,"finished":false,"placement_hidden":false}"""
+        val row3 =
+            """{"player":"p3","lap":3,"progress":0.01,"place":3,"human":true,"finished":true,"placement_hidden":true}"""
+        val parsed = parseNativeStandings("[$row1,$row2,$row3]")
+        assertEquals(3, parsed.size)
+        assertEquals(true, parsed[0].placementHidden)
+        assertEquals(false, parsed[1].placementHidden)
+        val track =
+            com.vayunmathur.games.kart.domain.KartRules
+                .courseById(0)
+        val hud = buildNativeTelemetry(parsed, "p1", track, 90_000L)
+        assertEquals(true, hud.placementHidden)
+        val quads = buildNativeHumanQuads(parsed, listOf("p1", "p2", "p3"), emptyMap(), 3)
+        assertEquals(true, quads[0].placementHidden)
+        assertEquals(false, quads[1].placementHidden)
+        assertEquals(false, quads[2].placementHidden)
     }
 }

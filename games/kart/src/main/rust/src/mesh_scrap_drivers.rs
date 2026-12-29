@@ -18,13 +18,15 @@ use crate::mesh_scrap_drivers_c::{
     emit_spire_sentinel,
 };
 
-/// Build the procedural 3D Scraplanders character seated behind the steering wheel.
+/// Build the procedural 3D Scraplanders character seated behind the steering wheel,
+/// articulated by the live physics-driven [`crate::driver_anim::DriverAnimPose`].
 pub fn build_scrap_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     out: &mut Vec<KartVertex>,
     put: &F,
     driver: &DriverSpec,
     is_ghost: bool,
     steer: f32,
+    pose: crate::driver_anim::DriverAnimPose,
 ) {
     let lean = steer.clamp(-1.0, 1.0) * 0.06;
     let (w_scale, h_scale) = match driver.weight_class {
@@ -34,10 +36,72 @@ pub fn build_scrap_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
     };
     let torso_w = 0.74 * w_scale;
     let torso_h = 0.50 * h_scale;
+    let head_y = 0.78 + torso_h + 0.04;
+    let head_z = -0.10;
+    let torso_pivot = [0.0, 0.78, -0.16];
+    let torso_put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+        let p = crate::driver_anim::rotate_proc_point(
+            [lx, ly + pose.torso_bounce, lz],
+            torso_pivot,
+            pose.torso_yaw,
+            pose.torso_pitch,
+            pose.torso_roll,
+        );
+        put(p[0], p[1], p[2])
+    };
+    let arm_x = torso_w * 0.5 + 0.09;
+    let arm_l_pivot = [-arm_x, 0.98, -0.10];
+    let arm_r_pivot = [arm_x, 0.98, -0.10];
+    let arm_l_put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+        let p = crate::driver_anim::rotate_proc_arm(
+            [lx, ly, lz],
+            arm_l_pivot,
+            pose.arm_l_pitch,
+            pose.arm_l_yaw,
+            pose.arm_l_roll,
+        );
+        torso_put(p[0], p[1], p[2])
+    };
+    let arm_r_put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+        let p = crate::driver_anim::rotate_proc_arm(
+            [lx, ly, lz],
+            arm_r_pivot,
+            pose.arm_r_pitch,
+            pose.arm_r_yaw,
+            pose.arm_r_roll,
+        );
+        torso_put(p[0], p[1], p[2])
+    };
+    let head_pivot = [0.0, head_y, head_z];
+    let species_put = |lx: f32, ly: f32, lz: f32| -> [f32; 3] {
+        // Points above the collar articulate with the head; trailing scarf/back tails sway;
+        // torso-level armor/coats/backpacks stay anchored to the torso!
+        let p = if ly >= head_y - 0.06 {
+            crate::driver_anim::rotate_proc_point(
+                [lx, ly, lz],
+                head_pivot,
+                pose.head_yaw,
+                pose.head_pitch,
+                pose.head_roll,
+            )
+        } else if lz < -0.24 && ly >= head_y - 0.24 {
+            crate::driver_anim::rotate_proc_point(
+                [lx, ly, lz],
+                [0.0, head_y - 0.08, -0.22],
+                pose.tail_yaw,
+                -pose.tail_pitch,
+                0.0,
+            )
+        } else {
+            [lx, ly, lz]
+        };
+        torso_put(p[0], p[1], p[2])
+    };
+
     let ctx = DriverCtx {
         lean,
-        head_y: 0.78 + torso_h + 0.04,
-        head_z: -0.10,
+        head_y,
+        head_z,
         torso_w,
         torso_h,
         accent: ghost_tint(driver.accent, is_ghost),
@@ -45,38 +109,37 @@ pub fn build_scrap_driver_mesh<F: Fn(f32, f32, f32) -> [f32; 3]>(
         is_ghost,
     };
 
-    // Unified chunky vinyl-toy cockpit torso + steering arms.
-    emit_box(out, put, [lean * 0.5, 0.78, -0.16], [torso_w, torso_h, 0.56], ctx.accent);
+    // Unified chunky vinyl-toy cockpit torso + articulated left/right steering arms.
+    emit_box(out, &torso_put, [lean * 0.5, 0.78, -0.16], [torso_w, torso_h, 0.56], ctx.accent);
     emit_box(
         out,
-        put,
+        &torso_put,
         [lean * 0.5, 0.78 + torso_h - 0.09, -0.16],
         [torso_w + 0.05, 0.095, 0.58],
         ctx.secondary,
     );
-    let arm_x = torso_w * 0.5 + 0.09;
-    emit_box(out, put, [-arm_x + lean * 0.4, 0.96, 0.15], [0.17, 0.16, 0.54], ctx.accent);
-    emit_box(out, put, [arm_x + lean * 0.4, 0.96, 0.15], [0.17, 0.16, 0.54], ctx.accent);
-    emit_box(out, put, [-0.24 + lean, 0.96, 0.43], [0.14, 0.13, 0.14], ctx.secondary);
-    emit_box(out, put, [0.24 + lean, 0.96, 0.43], [0.14, 0.13, 0.14], ctx.secondary);
+    emit_box(out, &arm_l_put, [-arm_x + lean * 0.4, 0.96, 0.15], [0.17, 0.16, 0.54], ctx.accent);
+    emit_box(out, &arm_l_put, [-0.24 + lean, 0.96, 0.43], [0.14, 0.13, 0.14], ctx.secondary);
+    emit_box(out, &arm_r_put, [arm_x + lean * 0.4, 0.96, 0.15], [0.17, 0.16, 0.54], ctx.accent);
+    emit_box(out, &arm_r_put, [0.24 + lean, 0.96, 0.43], [0.14, 0.13, 0.14], ctx.secondary);
 
     match driver.species {
-        DriverSpecies::Raccoon => emit_raccoon(out, put, &ctx),
-        DriverSpecies::LabRat => emit_lab_rat(out, put, &ctx),
-        DriverSpecies::Crow => emit_crow(out, put, &ctx),
-        DriverSpecies::Pigeon => emit_pigeon(out, put, &ctx),
-        DriverSpecies::Opossum => emit_opossum(out, put, &ctx),
-        DriverSpecies::PersianCat => emit_persian_cat(out, put, &ctx),
-        DriverSpecies::Badger => emit_badger(out, put, &ctx),
-        DriverSpecies::RedFox => emit_red_fox(out, put, &ctx),
-        DriverSpecies::GridPatrolHound => emit_grid_patrol_hound(out, put, &ctx),
-        DriverSpecies::ScraplandsCritter => emit_scraplands_critter(out, put, &ctx),
-        DriverSpecies::BarnOwl => emit_barn_owl(out, put, &ctx),
-        DriverSpecies::GridPinstripeRunner => emit_grid_pinstripe_runner(out, put, &ctx),
-        DriverSpecies::GridCleanerDroid => emit_grid_cleaner_droid(out, put, &ctx),
-        DriverSpecies::ScrapMech => emit_scrap_mech(out, put, &ctx),
-        DriverSpecies::SpireSentinel => emit_spire_sentinel(out, put, &ctx),
-        DriverSpecies::YuuAvatar => emit_raccoon(out, put, &ctx),
+        DriverSpecies::Raccoon => emit_raccoon(out, &species_put, &ctx),
+        DriverSpecies::LabRat => emit_lab_rat(out, &species_put, &ctx),
+        DriverSpecies::Crow => emit_crow(out, &species_put, &ctx),
+        DriverSpecies::Pigeon => emit_pigeon(out, &species_put, &ctx),
+        DriverSpecies::Opossum => emit_opossum(out, &species_put, &ctx),
+        DriverSpecies::PersianCat => emit_persian_cat(out, &species_put, &ctx),
+        DriverSpecies::Badger => emit_badger(out, &species_put, &ctx),
+        DriverSpecies::RedFox => emit_red_fox(out, &species_put, &ctx),
+        DriverSpecies::GridPatrolHound => emit_grid_patrol_hound(out, &species_put, &ctx),
+        DriverSpecies::ScraplandsCritter => emit_scraplands_critter(out, &species_put, &ctx),
+        DriverSpecies::BarnOwl => emit_barn_owl(out, &species_put, &ctx),
+        DriverSpecies::GridPinstripeRunner => emit_grid_pinstripe_runner(out, &species_put, &ctx),
+        DriverSpecies::GridCleanerDroid => emit_grid_cleaner_droid(out, &species_put, &ctx),
+        DriverSpecies::ScrapMech => emit_scrap_mech(out, &species_put, &ctx),
+        DriverSpecies::SpireSentinel => emit_spire_sentinel(out, &species_put, &ctx),
+        DriverSpecies::YuuAvatar => emit_raccoon(out, &species_put, &ctx),
     }
 }
 

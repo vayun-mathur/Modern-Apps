@@ -79,6 +79,8 @@ pub struct KartMeshSpec {
     pub is_ghost: bool,
     /// Optional custom 3D Yuu avatar traits behind the wheel.
     pub yuu: Option<YuuDriverTraits>,
+    /// Articulated per-frame driver & steering-wheel pose from [`crate::driver_anim`].
+    pub driver_pose: crate::driver_anim::DriverAnimPose,
     /// Frame tick counter for animations.
     pub ticks: u64,
 }
@@ -118,6 +120,7 @@ impl Default for KartMeshSpec {
             trailing: false,
             is_ghost: false,
             yuu: None,
+            driver_pose: crate::driver_anim::DriverAnimPose::default(),
             ticks: 0,
         }
     }
@@ -186,6 +189,7 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
         propeller_fold: spec.propeller_fold,
         propeller_spin: spec.propeller_spin,
         gliding: spec.gliding,
+        driver_pose: spec.driver_pose,
         tint: color,
         extra_emissive: if spec.star { 0.65 } else { 0.0 },
     };
@@ -280,8 +284,12 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
     // Driver cockpit figure: `.glb` asset when bundled, else custom 3D Yuu or Scraplanders species.
     let used_glb_driver = !spec.build.is_yuu()
         && crate::glb_loader::with_registered_glb(driver.name, |model| {
-            let drv_xform =
-                root_xform * glam::Mat4::from_translation(glam::Vec3::new(0.0, 0.72, -0.10));
+            let seat_offset = if used_glb_chassis {
+                glam::Vec3::new(0.0, 0.24, 0.10)
+            } else {
+                glam::Vec3::new(0.0, 0.72, -0.10)
+            };
+            let drv_xform = root_xform * glam::Mat4::from_translation(seat_offset);
             crate::glb_render::emit_glb_model(
                 out,
                 model,
@@ -298,9 +306,16 @@ pub fn build_kart_mesh(out: &mut Vec<KartVertex>, spec: KartMeshSpec) {
                 None
             }
         }) {
-            build_yuu_driver_mesh(out, &put, &yuu_traits, spec.is_ghost, spec.steer);
+            build_yuu_driver_mesh(
+                out,
+                &put,
+                &yuu_traits,
+                spec.is_ghost,
+                spec.steer,
+                spec.driver_pose,
+            );
         } else {
-            build_scrap_driver_mesh(out, &put, driver, spec.is_ghost, spec.steer);
+            build_scrap_driver_mesh(out, &put, driver, spec.is_ghost, spec.steer, spec.driver_pose);
         }
     }
 

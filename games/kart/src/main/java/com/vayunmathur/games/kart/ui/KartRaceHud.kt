@@ -102,18 +102,22 @@ private fun HudTopHeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier
-                .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(Spacing.sm))
-                .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
-        ) {
-            Text(
-                ordinalPlace(place),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (!telemetry.placementHidden) {
+            Box(
+                Modifier
+                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(Spacing.sm))
+                    .padding(horizontal = Spacing.sm, vertical = Spacing.xs),
+            ) {
+                Text(
+                    ordinalPlace(place),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else {
+            Box(Modifier.width(1.dp))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val headingText =

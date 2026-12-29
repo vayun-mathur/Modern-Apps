@@ -18,7 +18,7 @@ pub(crate) fn format_standings_json(race: &mut Race) -> String {
 \"drift_charge\":{:.3},\"drift_tier\":{},\"boost\":{},\"star\":{},\"wrong_way\":{},\
 \"coins\":{},\"balloons\":{},\"battle_score\":{},\"battle_ms\":{},\
 \"gliding\":{},\"mag\":{},\"draft\":{},\"bullet\":{},\"phantom\":{},\"shrunk\":{},\
-\"mirrored\":{},\"look_back\":{},\"sfx\":{},\"mx\":{:.4},\"mz\":{:.4}}}",
+\"mirrored\":{},\"look_back\":{},\"placement_hidden\":{},\"sfx\":{},\"mx\":{:.4},\"mz\":{:.4}}}",
             escape(&t.player),
             t.seat,
             t.human,
@@ -47,6 +47,7 @@ pub(crate) fn format_standings_json(race: &mut Race) -> String {
             t.shrunk,
             t.mirrored,
             t.look_back,
+            t.placement_hidden,
             t.sfx_events,
             t.mx,
             t.mz
@@ -124,6 +125,7 @@ pub(crate) fn build_dynamic_frame_ex(
                 trailing: ks.trailing,
                 is_ghost: ks.is_ghost,
                 yuu: ks.yuu,
+                driver_pose: ks.driver_pose,
                 ticks: race.ticks,
             },
         );

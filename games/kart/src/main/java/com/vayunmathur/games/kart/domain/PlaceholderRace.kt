@@ -46,6 +46,7 @@ class PlaceholderRace(
         private const val ITEM_BOX_INTERVAL = 250f
         private const val COIN_INTERVAL = 140f
         private const val KM_PER_UNIT = 3.6f
+        private const val HIDDEN_PLACEMENT_START_FRACTION = 0.78f
 
         fun rubberBoost(deficitLaps: Float): Float {
             if (deficitLaps <= 0f) return 0f
@@ -113,6 +114,15 @@ class PlaceholderRace(
     fun lapProgress(id: String): Float {
         val kart = karts.firstOrNull { it.id == id } ?: return 0f
         return ((kart.progress % TRACK_LENGTH) / TRACK_LENGTH).coerceIn(0f, 1f)
+    }
+
+    /** True while [id] is inside the final-stretch hidden-placement zone on the final lap. */
+    fun isPlacementHidden(id: String): Boolean {
+        if (gameMode.isBattle || gameMode == GameMode.TIME_TRIALS) return false
+        val kart = karts.firstOrNull { it.id == id } ?: return false
+        val currentLap = lapOf(kart)
+        if (currentLap >= laps) return false
+        return currentLap == laps - 1 && lapProgress(id) >= HIDDEN_PLACEMENT_START_FRACTION
     }
 
     fun speedKmh(id: String): Int =
