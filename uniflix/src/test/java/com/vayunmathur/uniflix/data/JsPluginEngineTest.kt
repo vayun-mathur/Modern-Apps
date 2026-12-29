@@ -509,16 +509,6 @@ class JsPluginEngineTest {
     }
 
     @Test
-    fun wasm_new_without_bytes_errors() { runBlocking {
-        val engine = JsPluginEngine(
-            manifest("function resolve(a){ __uwasm_new(new Uint8Array(0)); return '{}'; }"),
-            stubBridge,
-        )
-        assertFailsWith<IllegalStateException> { engine.resolve("{}") }
-    }
-    }
-
-    @Test
     fun resolve_receives_episode_args() { runBlocking {
         val engine = JsPluginEngine(
             manifest("function resolve(a){ return JSON.stringify(a); }"),

@@ -432,9 +432,7 @@ implements this contract for every maintained plugin:
   Installing a plugin is a trust decision: the plugin sees its own
   addon's credentials by design.
 - Host bindings (capabilities only, no provider logic): `__ufetch`,
-  `__uwasm_embedded`/`__uwasm_new`/`__uwasm_alloc`/`__uwasm_write`/
-  `__uwasm_read`/`__uwasm_call`/`__uwasm_free` (max 8 live instances,
-  8 MiB per module/allocation), `__uaesgcm_open`, `__uaescbc_seal`,
+  `__uaesgcm_open`, `__uaescbc_seal`,
   `__urand`, `__usha256`, `__uhmac_sha256`,
   `__udrm_widevine_keyrequest` (returns a streaming `keyRequest`
   and a distinct `provisionRequest`, plus `duid`/`sessionId`/

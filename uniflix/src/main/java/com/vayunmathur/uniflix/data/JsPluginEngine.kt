@@ -4,9 +4,6 @@ import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.QuickJsException
 import com.dokar.quickjs.QuickJsInterruptedException
 import com.dokar.quickjs.binding.function
-import com.dylibso.chicory.runtime.Instance
-import com.dylibso.chicory.wasm.Parser
-import com.dylibso.chicory.wasm.types.MemoryLimits
 import com.vayunmathur.uniflix.domain.JsPluginManifest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,8 +13,6 @@ import java.util.concurrent.Executors
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.security.SecureRandom
 import javax.crypto.Cipher
@@ -47,24 +42,6 @@ private const val JS_MAX_STACK_BYTES = 1024L * 1024
 private const val NANOS_PER_MS = 1_000_000L
 
 internal val bridgeJson = Json { ignoreUnknownKeys = true }
-
-private const val MAX_WASM_INSTANCES = 8
-private const val MAX_WASM_BYTES = 8 * 1024 * 1024
-private const val MAX_WASM_ALLOC_BYTES = 8 * 1024 * 1024
-
-/** Linear-memory ceiling per WASM instance: 256 pages (16 MiB). */
-private const val MAX_WASM_MEMORY_PAGES = 256
-
-/**
- * Executed-instruction ceiling per WASM instance. The pinned Chicory
- * runtime ships no fuel machine, so the budget is a counting
- * [com.dylibso.chicory.runtime.ExecutionListener] that throws once the
- * instance passes this many instructions (see [WasmTable]). No
- * maintained plugin uses WASM, so this sits generously above real
- * helper workloads while still stopping a spinning module in seconds
- * instead of hanging the call past every JS/socket timeout.
- */
-private const val MAX_WASM_INSTRUCTIONS = 10_000_000L
 
 /**
  * SSRF guard for plugin fetches: HTTPS only, and no loopback, private,
@@ -119,67 +96,6 @@ interface WidevineCrypto {
     fun closeSession(sessionId: ByteArray)
 }
 
-/** Live WASM instances for one engine invocation, keyed by small integer handles. */
-internal class WasmTable(
-    /** Engine-call deadline (nanoTime); parse/instantiate check it. */
-    private val deadlineNanos: Long = Long.MAX_VALUE,
-) {
-    private var nextId = 1
-    private val instances = mutableMapOf<Int, Instance>()
-
-    private fun checkDeadline(stage: String) {
-        if (System.nanoTime() > deadlineNanos) {
-            error("__uwasm: timed out ($stage past the engine deadline)")
-        }
-    }
-
-    fun add(bytes: ByteArray): Int {
-        if (bytes.size > MAX_WASM_BYTES) error("__uwasm: module too large (${bytes.size} bytes, max $MAX_WASM_BYTES)")
-        if (instances.size >= MAX_WASM_INSTANCES) error("__uwasm: too many live instances (max $MAX_WASM_INSTANCES)")
-        // Parse/instantiate run under the engine deadline discipline:
-        // the deadline is checked before and after each phase. Residual:
-        // Chicory's Parser.parse/Instance.build are blocking calls with
-        // no interrupt hook, so a single pathological module can still
-        // overrun until the current phase returns; the size cap above
-        // (8 MiB) bounds that overrun, and the after-check prevents any
-        // further JS/WASM work once it has happened.
-        checkDeadline("module parse")
-        val module = Parser.parse(bytes)
-        checkDeadline("module instantiate")
-        // Zero-import modules take the empty-imports path; the default memory
-        // factory is ByteBufferMemory, the Android-preferred implementation.
-        // Never select ByteArrayMemory (VarHandle/MethodHandles).
-        //
-        // Step and memory budgets (E1): withMemoryLimits caps linear
-        // memory growth (honouring the module's declared initial size,
-        // up to the cap), and the execution listener counts instructions
-        // and throws past MAX_WASM_INSTRUCTIONS, so a spinning module
-        // fails the call instead of hanging the JS thread — QuickJS and
-        // socket timeouts cannot interrupt a blocking host call.
-        val declaredInitialPages = runCatching {
-            module.memorySection().map { it.getMemory(0).limits().initialPages() }.orElse(1)
-        }.getOrDefault(1).coerceIn(1, MAX_WASM_MEMORY_PAGES)
-        var executed = 0L
-        val instance = Instance.builder(module)
-            .withMemoryLimits(MemoryLimits(declaredInitialPages, MAX_WASM_MEMORY_PAGES))
-            .withUnsafeExecutionListener { _, _ ->
-                executed++
-                if (executed > MAX_WASM_INSTRUCTIONS) {
-                    throw IllegalStateException(
-                        "__uwasm: instruction budget exhausted (max $MAX_WASM_INSTRUCTIONS per instance)",
-                    )
-                }
-            }
-            .build()
-        checkDeadline("module instantiate")
-        val id = nextId++
-        instances[id] = instance
-        return id
-    }
-
-    fun get(id: Int): Instance = instances[id] ?: error("__uwasm: unknown handle $id")
-}
-
 /**
  * Runs one installable JS plugin inside QuickJS with generic host capabilities.
  *
@@ -194,9 +110,6 @@ internal class WasmTable(
  * Exposed globals (capabilities only — no provider logic, origins, or keys):
  * - `__ufetch(url, method, headersJson, body?)` -> `{status, ok, text, bytes, headers}` (blocking;
  *   `headers` carries the response headers, including `set-cookie`, for plugin `login()` flows)
- * - `__uwasm_embedded()` -> handle for the plugin's embedded WASM section (0 when absent)
- * - `__uwasm_new(bytes)` / `__uwasm_alloc(handle, size)` / `__uwasm_write(handle, ptr, data)` /
- *   `__uwasm_read(handle, ptr, len)` / `__uwasm_call(handle, name, argsJson)` / `__uwasm_free(handle, ptr, size)`
  * - `__uaesgcm_open(key, iv, aad, ctAndTag)` -> plaintext bytes (throws on auth failure)
  * - `__uaescbc_seal(key, iv, plaintext)` -> AES-CBC/PKCS5 ciphertext bytes
  * - `__urand(n)` -> n random bytes
@@ -273,16 +186,14 @@ class JsPluginEngine(
         // that forgets, throws, or times out cannot leak CDM sessions
         // (WidevineBridge keeps them in a global map across calls).
         val openWidevineSessions = mutableListOf<ByteArray>()
-        // One deadline for the whole call: load, every fetch, WASM work and
-        // the invoke share it (see remainingMs()).
+        // One deadline for the whole call: load, every fetch, and the invoke
+        // share it (see remainingMs()).
         val deadlineNanos = System.nanoTime() + timeoutMs * NANOS_PER_MS
         try {
             qjs.memoryLimit = memoryLimitBytes
             qjs.maxStackSize = maxStackBytes
             qjs.evaluationTimeoutMillis = timeoutMs
-            val wasm = WasmTable(deadlineNanos)
             defineFetch(qjs, deadlineNanos)
-            defineWasm(qjs, wasm)
             defineCrypto(qjs)
             defineWidevineKeyRequest(qjs, openWidevineSessions)
             defineWidevineCryptoOps(qjs, openWidevineSessions)
@@ -554,52 +465,6 @@ class JsPluginEngine(
                 }
             }
             saveConfig?.invoke(updates)
-            true
-        }
-    }
-
-    private fun defineWasm(qjs: QuickJs, table: WasmTable) {
-        qjs.function("__uwasm_embedded") {
-            val bytes = manifest.wasmBytes ?: return@function 0
-            table.add(bytes)
-        }
-        qjs.function("__uwasm_new") { args ->
-            table.add(args.bytes(0, "__uwasm_new"))
-        }
-        qjs.function("__uwasm_alloc") { args ->
-            val handle = args.int(0, "__uwasm_alloc")
-            val size = args.int(1, "__uwasm_alloc")
-            if (size < 0 || size > MAX_WASM_ALLOC_BYTES) error("__uwasm_alloc: size out of range")
-            table.get(handle).export("alloc").apply(size.toLong())[0].toInt()
-        }
-        qjs.function("__uwasm_write") { args ->
-            val handle = args.int(0, "__uwasm_write")
-            val ptr = args.int(1, "__uwasm_write")
-            val data = args.bytes(2, "__uwasm_write")
-            table.get(handle).exports().memory("memory").write(ptr, data)
-            true
-        }
-        qjs.function("__uwasm_read") { args ->
-            val handle = args.int(0, "__uwasm_read")
-            val ptr = args.int(1, "__uwasm_read")
-            val len = args.int(2, "__uwasm_read")
-            if (len < 0 || len > MAX_FETCH_BYTES) error("__uwasm_read: length out of range")
-            table.get(handle).exports().memory("memory").readBytes(ptr, len).asUByteArray()
-        }
-        qjs.function("__uwasm_call") { args ->
-            val handle = args.int(0, "__uwasm_call")
-            val name = args.getOrNull(1) as? String ?: error("__uwasm_call: name required")
-            val paramsJson = args.getOrNull(2) as? String ?: "[]"
-            val params = runCatching {
-                bridgeJson.decodeFromString(ListSerializer(Long.serializer()), paramsJson)
-            }.getOrElse { error("__uwasm_call: args must be a JSON array of numbers") }
-            table.get(handle).export(name).apply(*params.toLongArray())[0]
-        }
-        qjs.function("__uwasm_free") { args ->
-            val handle = args.int(0, "__uwasm_free")
-            val ptr = args.int(1, "__uwasm_free")
-            val size = args.int(2, "__uwasm_free")
-            table.get(handle).export("dealloc").apply(ptr.toLong(), size.toLong())
             true
         }
     }

@@ -56,9 +56,8 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer.dash)
     implementation(libs.androidx.media3.ui.compose.material3)
     implementation(libs.androidx.datastore.preferences)
-    // JS plugin runtime: QuickJS engine + pure-Java WASM host (Chicory).
+    // JS plugin runtime: QuickJS engine.
     implementation(libs.quickjs.kt)
-    implementation(libs.chicory.runtime)
 
     // Mocked ExoPlayer for WatchPlayerState transport tests.
     testImplementation(libs.mockito.core)
