@@ -2,11 +2,11 @@ package com.vayunmathur.health.util
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.data.HealthAPI
 import com.vayunmathur.health.platform.HealthChartData
-
+import kotlinx.datetime.LocalDate
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
-import kotlinx.datetime.LocalDate
 
 /**
  * The chart range arithmetic behind every metric dashboard.
@@ -16,7 +16,6 @@ import kotlinx.datetime.LocalDate
  * pure JVM — no repository, no resources.
  */
 class HealthChartRangeTest {
-
     // 2026-09-16 is a Wednesday; its Sunday-started week opens 2026-09-13.
     private val wednesday = LocalDate(2026, 9, 16)
     private val sunday = LocalDate(2026, 9, 13)
@@ -32,8 +31,8 @@ class HealthChartRangeTest {
     }
 
     @Test
-    fun `week tab always opens on the preceding Sunday`() {
-        val range = HealthChartData.resolveChartRange(wednesday, 1)
+    fun `week tab always opens on the preceding Sunday for Sunday-start locale`() {
+        val range = HealthChartData.resolveChartRange(wednesday, 1, Locale.US)
         assertEquals(sunday, range.first)
         assertEquals(LocalDate(2026, 9, 20), range.second)
         assertEquals(HealthAPI.PeriodType.Daily, range.third)
@@ -41,15 +40,15 @@ class HealthChartRangeTest {
     }
 
     @Test
-    fun `week tab on a Sunday starts that same day`() {
-        val range = HealthChartData.resolveChartRange(sunday, 1)
+    fun `week tab on a Sunday starts that same day for Sunday-start locale`() {
+        val range = HealthChartData.resolveChartRange(sunday, 1, Locale.US)
         assertEquals(sunday, range.first)
         assertEquals(LocalDate(2026, 9, 20), range.second)
     }
 
     @Test
-    fun `week tab on a Saturday still reaches back to Sunday`() {
-        val range = HealthChartData.resolveChartRange(saturday, 1)
+    fun `week tab on a Saturday still reaches back to Sunday for Sunday-start locale`() {
+        val range = HealthChartData.resolveChartRange(saturday, 1, Locale.US)
         assertEquals(LocalDate(2026, 9, 6), range.first)
         assertEquals(LocalDate(2026, 9, 13), range.second)
     }

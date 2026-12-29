@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -58,11 +59,13 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
+import java.util.Locale
 
-private val LocalDateSaver: Saver<LocalDate, Long> = Saver(
-    save = { it.toEpochDays() },
-    restore = { LocalDate.fromEpochDays(it) },
-)
+private val LocalDateSaver: Saver<LocalDate, Long> =
+    Saver(
+        save = { it.toEpochDays() },
+        restore = { LocalDate.fromEpochDays(it) },
+    )
 
 private val CHART_EXPANDED_MAX_WIDTH = 1120.dp
 
@@ -78,31 +81,34 @@ fun BarChartDetailsScreen(
     actions: MetricDetailsActions,
     initialTab: Int = if (state.config == HealthMetricConfig.HEART_RATE) 0 else 1,
     initialAnchorDate: LocalDate = state.today,
+    locale: Locale = HealthChartData.localeFrom(LocalConfiguration.current),
 ) {
     val config = state.config
     val dataState = state.data
     val expanded = isExpandedWidth()
 
     var selectedTab by rememberSaveable(config) { mutableIntStateOf(initialTab) }
-    val tabs = listOf(
-        stringResource(R.string.tab_day),
-        stringResource(R.string.tab_week),
-        stringResource(R.string.tab_month),
-        stringResource(R.string.tab_year),
-    )
+    val tabs =
+        listOf(
+            stringResource(R.string.tab_day),
+            stringResource(R.string.tab_week),
+            stringResource(R.string.tab_month),
+            stringResource(R.string.tab_year),
+        )
 
     var anchorDate by rememberSaveable(config, stateSaver = LocalDateSaver) {
         mutableStateOf(initialAnchorDate)
     }
 
-    val dateUnit = when (selectedTab) {
-        0 -> DateTimeUnit.DAY
-        1 -> DateTimeUnit.WEEK
-        2 -> DateTimeUnit.MONTH
-        else -> DateTimeUnit.YEAR
-    }
+    val dateUnit =
+        when (selectedTab) {
+            0 -> DateTimeUnit.DAY
+            1 -> DateTimeUnit.WEEK
+            2 -> DateTimeUnit.MONTH
+            else -> DateTimeUnit.YEAR
+        }
 
-    LaunchedEffect(selectedTab, anchorDate, config) {
+    LaunchedEffect(selectedTab, anchorDate, config, locale) {
         actions.loadBarChartData(config, anchorDate, selectedTab)
     }
 
@@ -158,16 +164,18 @@ fun BarChartDetailsScreen(
                             selectedTab = selectedTab,
                             anchorDate = anchorDate,
                             dateUnit = dateUnit,
+                            locale = locale,
                             onAnchorDateChange = { anchorDate = it },
                             modifier = Modifier.weight(1.2f).padding(horizontal = 16.dp, vertical = 16.dp),
                         )
                         MetricHistoryList(
                             items = dataState.historyItems,
-                            contentPadding = PaddingValues(
-                                top = 16.dp,
-                                end = padding.calculateRightPadding(LayoutDirection.Ltr),
-                                bottom = 24.dp + padding.calculateBottomPadding(),
-                            ),
+                            contentPadding =
+                                PaddingValues(
+                                    top = 16.dp,
+                                    end = padding.calculateRightPadding(LayoutDirection.Ltr),
+                                    bottom = 24.dp + padding.calculateBottomPadding(),
+                                ),
                             modifier = Modifier.weight(1f).fillMaxSize(),
                         )
                     }
@@ -178,16 +186,18 @@ fun BarChartDetailsScreen(
                     selectedTab = selectedTab,
                     anchorDate = anchorDate,
                     dateUnit = dateUnit,
+                    locale = locale,
                     onAnchorDateChange = { anchorDate = it },
                     modifier = Modifier.padding(horizontal = 16.dp).padding(top = 16.dp),
                 )
                 MetricHistoryList(
                     items = dataState.historyItems,
-                    contentPadding = PaddingValues(
-                        start = 0.dp,
-                        end = padding.calculateRightPadding(LayoutDirection.Ltr),
-                        bottom = 24.dp + padding.calculateBottomPadding(),
-                    ),
+                    contentPadding =
+                        PaddingValues(
+                            start = 0.dp,
+                            end = padding.calculateRightPadding(LayoutDirection.Ltr),
+                            bottom = 24.dp + padding.calculateBottomPadding(),
+                        ),
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             }
@@ -201,6 +211,7 @@ private fun ChartSummaryPane(
     selectedTab: Int,
     anchorDate: LocalDate,
     dateUnit: DateTimeUnit.DateBased,
+    locale: Locale,
     onAnchorDateChange: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -210,20 +221,22 @@ private fun ChartSummaryPane(
     val nextPeriodLabel = stringResource(R.string.a11y_next_period)
 
     Column(modifier = modifier) {
-        val headerLabel = when (selectedTab) {
-            0 -> anchorDate.displayString()
-            1 -> {
-                val start = anchorDate.minus((anchorDate.dayOfWeek.ordinal + 1) % 7, DateTimeUnit.DAY)
-                val end = start.plus(6, DateTimeUnit.DAY)
-                stringResource(R.string.date_range, start.displayString(), end.displayString())
+        val headerLabel =
+            when (selectedTab) {
+                0 -> anchorDate.displayString(locale)
+                1 -> {
+                    val start = HealthChartData.startOfWeek(anchorDate, locale)
+                    val end = start.plus(HealthChartData.DAYS_PER_WEEK - 1, DateTimeUnit.DAY)
+                    stringResource(R.string.date_range, start.displayString(locale), end.displayString(locale))
+                }
+                2 ->
+                    stringResource(
+                        R.string.month_year_format,
+                        localizedMonthNames(DateNameStyle.FULL, locale)[anchorDate.month.number - 1],
+                        anchorDate.year,
+                    )
+                else -> anchorDate.year.toString()
             }
-            2 -> stringResource(
-                R.string.month_year_format,
-                localizedMonthNames(DateNameStyle.FULL)[anchorDate.month.number - 1],
-                anchorDate.year,
-            )
-            else -> anchorDate.year.toString()
-        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -240,14 +253,15 @@ private fun ChartSummaryPane(
                 style = MaterialTheme.typography.titleMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .widthIn(min = 140.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .widthIn(min = 140.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
                 textAlign = TextAlign.Center,
             )
 
-            val nextDate = HealthChartData.nextPeriodAnchor(anchorDate, selectedTab, state.today)
+            val nextDate = HealthChartData.nextPeriodAnchor(anchorDate, selectedTab, state.today, locale)
             IconButton(
                 onClick = { if (nextDate != null) onAnchorDateChange(nextDate) },
                 enabled = nextDate != null,
@@ -258,38 +272,47 @@ private fun ChartSummaryPane(
         Spacer(Modifier.height(16.dp))
 
         val hasData = dataState.chartData.any { it.second != null }
-        val chartGoalValue = if (config.isLineChart) config.dailyGoal else when (selectedTab) {
-            0 -> config.dailyGoal / 24.0
-            3 -> config.dailyGoal * 30.0
-            else -> config.dailyGoal
-        }
+        val chartGoalValue =
+            if (config.isLineChart) {
+                config.dailyGoal
+            } else {
+                when (selectedTab) {
+                    0 -> config.dailyGoal / 24.0
+                    3 -> config.dailyGoal * 30.0
+                    else -> config.dailyGoal
+                }
+            }
 
         if (hasData) {
             ChartHeader(
                 config = config,
-                avgString = run {
-                    val formatVal = { v: Double ->
-                        if (config.useDecimals) v.round(1).toString() else v.toLong().toStringCommas()
-                    }
-                    when {
-                        config == HealthMetricConfig.HEART_RATE -> stringResource(
-                            R.string.dash_value_format,
-                            formatVal(dataState.primaryRange?.start ?: 0.0),
-                            formatVal(dataState.primaryRange?.endInclusive ?: 0.0),
-                        )
-                        dataState.secondaryAverage != null && config.isDualSeries -> stringResource(
-                            R.string.slash_value_format,
-                            formatVal(dataState.dailyAverage),
-                            formatVal(dataState.secondaryAverage),
-                        )
-                        else -> formatVal(dataState.dailyAverage)
-                    }
-                },
-                unitLabel = if (selectedTab != 0 && !config.isLineChart) {
-                    stringResource(R.string.unit_per_day_avg_format, config.unit)
-                } else {
-                    stringResource(R.string.unit_only_format, config.unit)
-                },
+                avgString =
+                    run {
+                        val formatVal = { v: Double ->
+                            if (config.useDecimals) v.round(1).toString() else v.toLong().toStringCommas()
+                        }
+                        when {
+                            config == HealthMetricConfig.HEART_RATE ->
+                                stringResource(
+                                    R.string.dash_value_format,
+                                    formatVal(dataState.primaryRange?.start ?: 0.0),
+                                    formatVal(dataState.primaryRange?.endInclusive ?: 0.0),
+                                )
+                            dataState.secondaryAverage != null && config.isDualSeries ->
+                                stringResource(
+                                    R.string.slash_value_format,
+                                    formatVal(dataState.dailyAverage),
+                                    formatVal(dataState.secondaryAverage),
+                                )
+                            else -> formatVal(dataState.dailyAverage)
+                        }
+                    },
+                unitLabel =
+                    if (selectedTab != 0 && !config.isLineChart) {
+                        stringResource(R.string.unit_per_day_avg_format, config.unit)
+                    } else {
+                        stringResource(R.string.unit_only_format, config.unit)
+                    },
             )
         }
 

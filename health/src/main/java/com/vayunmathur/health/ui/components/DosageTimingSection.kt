@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -13,6 +14,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.health.R
 import com.vayunmathur.health.data.RepeatUnit
+import com.vayunmathur.health.platform.HealthChartData
 import com.vayunmathur.health.platform.MedicalViewModel
 import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -24,8 +26,10 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.ToggleButton
 import com.vayunmathur.library.ui.rememberIs24Hour
 import com.vayunmathur.library.util.DateNameStyle
+import com.vayunmathur.library.util.localeWeekDayNumbers
 import com.vayunmathur.library.util.localizedDayOfWeekNames
 import kotlinx.datetime.LocalTime
+import java.util.Locale
 
 /**
  * The dosage timing, edited inline on the medication form.
@@ -44,6 +48,7 @@ fun DosageTimingSection(
     onEdit: ((MedicalViewModel.MedicationDraft) -> MedicalViewModel.MedicationDraft) -> Unit,
     onPickTime: (index: Int) -> Unit,
     modifier: Modifier = Modifier,
+    locale: Locale = HealthChartData.localeFrom(LocalConfiguration.current),
 ) {
     // Chips in a field, the same control the contacts app uses for categories — except that tapping
     // it opens the time picker rather than a menu, since a time of day does not come from a fixed
@@ -64,10 +69,11 @@ fun DosageTimingSection(
         modifier = modifier.padding(top = 8.dp),
     )
 
-    val unitLabels = mapOf(
-        RepeatUnit.Daily to stringResource(R.string.repeat_days),
-        RepeatUnit.Weekly to stringResource(R.string.repeat_weeks),
-    )
+    val unitLabels =
+        mapOf(
+            RepeatUnit.Daily to stringResource(R.string.repeat_days),
+            RepeatUnit.Weekly to stringResource(R.string.repeat_weeks),
+        )
     LabeledTextField(
         value = draft.interval.toString(),
         onValueChange = { text ->
@@ -92,33 +98,38 @@ fun DosageTimingSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 8.dp),
         )
-        val initials = listOf(
-            R.string.day_initial_sunday,
-            R.string.day_initial_monday,
-            R.string.day_initial_tuesday,
-            R.string.day_initial_wednesday,
-            R.string.day_initial_thursday,
-            R.string.day_initial_friday,
-            R.string.day_initial_saturday,
-        )
-        val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL)
-        // localizedDayOfWeekNames is Monday-first (ISO); bit 0 is Sunday.
-        fun fullNameForBit(bit: Int): String = fullDayNames[(bit + 6) % 7]
+        val initials =
+            listOf(
+                R.string.day_initial_sunday,
+                R.string.day_initial_monday,
+                R.string.day_initial_tuesday,
+                R.string.day_initial_wednesday,
+                R.string.day_initial_thursday,
+                R.string.day_initial_friday,
+                R.string.day_initial_saturday,
+            )
+        val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL, locale)
+        // Display toggles in the locale's week order (e.g. Sun..Sat, Mon..Sun, Sat..Fri) while
+        // keeping DoseSchedule's persisted bitmask contract intact (bit 0 = Sunday, 1 = Mon..6 = Sat).
+        val orderedIsoDays = localeWeekDayNumbers(locale)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            initials.forEachIndexed { bit, label ->
+            orderedIsoDays.forEach { isoDay ->
+                val bit = isoDay % HealthChartData.DAYS_PER_WEEK
+                val label = initials[bit]
                 val selected = (draft.daysOfWeek and (1 shl bit)) != 0
-                val dayDescription = fullNameForBit(bit)
+                val dayDescription = fullDayNames[isoDay - 1]
                 ToggleButton(
                     checked = selected,
                     onCheckedChange = {
                         onEdit { it.copy(daysOfWeek = it.daysOfWeek xor (1 shl bit)) }
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { contentDescription = dayDescription },
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .semantics { contentDescription = dayDescription },
                 ) { Text(stringResource(label)) }
             }
         }

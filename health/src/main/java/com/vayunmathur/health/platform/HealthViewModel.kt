@@ -1,26 +1,13 @@
 @file:OptIn(kotlin.uuid.ExperimentalUuidApi::class)
 
 package com.vayunmathur.health.platform
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
 import com.vayunmathur.health.data.FoodDatabase
 import com.vayunmathur.health.data.FoodSearchAPI
 import com.vayunmathur.health.data.HealthAPI
-import com.vayunmathur.library.util.DateNameStyle
-import com.vayunmathur.library.util.localizedDayOfWeekNames
-import com.vayunmathur.library.util.localizedMonthNames
-import com.vayunmathur.library.ui.DateString
-import com.vayunmathur.library.ui.is24Hour
-import kotlinx.datetime.isoDayNumber
-import kotlin.uuid.Uuid
-import android.app.Application
-import android.content.Context
-import android.content.Intent
-import com.vayunmathur.library.log.Log
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
-import com.vayunmathur.health.R
-import com.vayunmathur.health.data.HealthDao
 import com.vayunmathur.health.data.HealthPrefs
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.Ingredient
@@ -44,20 +31,19 @@ import com.vayunmathur.health.domain.Liters
 import com.vayunmathur.health.domain.Meters
 import com.vayunmathur.health.domain.Percent
 import com.vayunmathur.health.ui.HealthMetricConfig
-import com.vayunmathur.health.ui.HistoryItem
 import com.vayunmathur.health.ui.MetricDashboardData
-import androidx.health.connect.client.records.MealType
 import com.vayunmathur.library.intents.health.LogMealContract
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.is24Hour
 import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.Tuple4
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -65,14 +51,13 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
-import kotlinx.datetime.number
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.toKotlinLocalDate
 import java.time.ZoneId
+import java.util.Locale
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.uuid.Uuid
 
 /**
  * ViewModel for the Health app.
@@ -94,15 +79,17 @@ class HealthViewModel(
     application: Application,
     private val repository: HealthRepository = HealthRepository.get(application),
 ) : AndroidViewModel(application) {
-
     // ============================================================================================
     //  Flow getters — direct passthrough to the repository so callers can `collectAsState(...)`.
     //  Composables wrap them in `remember(...)` when the keys depend on changing values to avoid
     //  re-subscribing every recomposition.
     // ============================================================================================
 
-    fun sumInRange(type: RecordType, start: kotlin.time.Instant, end: kotlin.time.Instant): Flow<Double> =
-        repository.sumInRange(type, start, end)
+    fun sumInRange(
+        type: RecordType,
+        start: kotlin.time.Instant,
+        end: kotlin.time.Instant,
+    ): Flow<Double> = repository.sumInRange(type, start, end)
 
     fun sumNutritionInRange(
         type: RecordType,
@@ -110,11 +97,17 @@ class HealthViewModel(
         end: kotlin.time.Instant,
     ): Flow<NutritionData> = repository.sumNutritionInRange(type, start, end)
 
-    fun maxInRange(type: RecordType, start: kotlin.time.Instant, end: kotlin.time.Instant): Flow<Double?> =
-        repository.maxInRange(type, start, end)
+    fun maxInRange(
+        type: RecordType,
+        start: kotlin.time.Instant,
+        end: kotlin.time.Instant,
+    ): Flow<Double?> = repository.maxInRange(type, start, end)
 
-    fun minInRange(type: RecordType, start: kotlin.time.Instant, end: kotlin.time.Instant): Flow<Double?> =
-        repository.minInRange(type, start, end)
+    fun minInRange(
+        type: RecordType,
+        start: kotlin.time.Instant,
+        end: kotlin.time.Instant,
+    ): Flow<Double?> = repository.minInRange(type, start, end)
 
     private val _hasLoadedRecords = MutableStateFlow(false)
 
@@ -125,11 +118,14 @@ class HealthViewModel(
         type: RecordType,
         start: kotlin.time.Instant,
         end: kotlin.time.Instant,
-    ): Flow<List<Record>> = repository.getAllInRange(type, start, end)
-        .onEach { _hasLoadedRecords.value = true }
+    ): Flow<List<Record>> =
+        repository
+            .getAllInRange(type, start, end)
+            .onEach { _hasLoadedRecords.value = true }
 
     fun getAllRecordsOfType(type: RecordType): Flow<List<Record>> =
-        repository.getRecordsFlow(type)
+        repository
+            .getRecordsFlow(type)
             .onEach { _hasLoadedRecords.value = true }
 
     /**
@@ -141,14 +137,20 @@ class HealthViewModel(
         val tz = TimeZone.currentSystemDefault()
         val searchStart = day.atStartOfDayIn(tz).minus(12.hours)
         val searchEnd = day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
-        return repository.getAllInRange(RecordType.Sleep, searchStart, searchEnd)
+        return repository
+            .getAllInRange(RecordType.Sleep, searchStart, searchEnd)
             .onEach { _hasLoadedRecords.value = true }
             .map { records ->
-            records.filter {
-                val endLocal = it.endTime.atZone(ZoneId.systemDefault()).toLocalDate().toKotlinLocalDate()
-                endLocal == day
-            }.maxByOrNull { it.endTime }
-        }
+                records
+                    .filter {
+                        val endLocal =
+                            it.endTime
+                                .atZone(ZoneId.systemDefault())
+                                .toLocalDate()
+                                .toKotlinLocalDate()
+                        endLocal == day
+                    }.maxByOrNull { it.endTime }
+            }
     }
 
     // ============================================================================================
@@ -221,50 +223,33 @@ class HealthViewModel(
         observedDay = today
         val (dayStart, dayEnd) = HealthChartData.dayRange(today, TimeZone.currentSystemDefault())
         todayJob?.cancel()
-        todayJob = viewModelScope.launch {
-            launch {
-                repository.aggregateByTypeInRange(TODAY_AGGREGATE_TYPES, dayStart, dayEnd).collect { rows ->
-                    _todayTotals.value = toTodayDailyTotals(rows)
-                    synchronized(loadedLock) {
-                        hasLoadedDailyAggregates = true
-                        updateHasLoadedLocked()
+        todayJob =
+            viewModelScope.launch {
+                launch {
+                    repository.aggregateByTypeInRange(TODAY_AGGREGATE_TYPES, dayStart, dayEnd).collect { rows ->
+                        _todayTotals.value = rows.toTodayDailyTotals()
+                        synchronized(loadedLock) {
+                            hasLoadedDailyAggregates = true
+                            updateHasLoadedLocked()
+                        }
+                    }
+                }
+                launch {
+                    repository.sumNutritionSummaryInRange(RecordType.Nutrition, dayStart, dayEnd).collect { summary ->
+                        _todayNutrition.value =
+                            TodayNutritionTotals(
+                                totals = summary.totals,
+                                mealCount = summary.mealCount,
+                                mealCalories = summary.totals.calories,
+                            )
+                        synchronized(loadedLock) {
+                            hasLoadedTodayNutrition = true
+                            updateHasLoadedLocked()
+                        }
                     }
                 }
             }
-            launch {
-                repository.sumNutritionSummaryInRange(RecordType.Nutrition, dayStart, dayEnd).collect { summary ->
-                    _todayNutrition.value =
-                        TodayNutritionTotals(
-                            totals = summary.totals,
-                            mealCount = summary.mealCount,
-                            mealCalories = summary.totals.calories,
-                        )
-                    synchronized(loadedLock) {
-                        hasLoadedTodayNutrition = true
-                        updateHasLoadedLocked()
-                    }
-                }
-            }
-        }
         loadMainPageMetrics()
-    }
-
-    private fun toTodayDailyTotals(rows: List<HealthDao.TypeRangeAggregate>): TodayDailyTotals {
-        val byType = rows.associateBy { it.type }
-        return TodayDailyTotals(
-            steps = (byType[RecordType.Steps]?.totalValue ?: 0.0).toLong(),
-            activeCalories = (byType[RecordType.CaloriesActive]?.totalValue ?: 0.0).toLong(),
-            mindfulnessMinutes = (byType[RecordType.Mindfulness]?.totalValue ?: 0.0).toLong(),
-            distanceKm = byType[RecordType.Distance]?.totalValue ?: 0.0,
-            floors = byType[RecordType.Floors]?.totalValue ?: 0.0,
-            // Hydration records store liters; TodayUiState.hydrationMl / unit_ml need milliliters.
-            hydrationMl = (byType[RecordType.Hydration]?.totalValue ?: 0.0) * LITERS_TO_ML,
-            heartRateMin = byType[RecordType.HeartRate]?.minValue?.toLong() ?: 0L,
-            heartRateMax = byType[RecordType.HeartRate]?.maxValue?.toLong() ?: 0L,
-            elevationMeters = byType[RecordType.Elevation]?.totalValue ?: 0.0,
-            wheelchairPushes = (byType[RecordType.Wheelchair]?.totalValue ?: 0.0).toLong(),
-            exerciseMinutes = (byType[RecordType.Exercise]?.totalValue ?: 0.0).toLong(),
-        )
     }
 
     private val _mainPageMetrics = MutableStateFlow(MainPageMetrics())
@@ -339,38 +324,70 @@ class HealthViewModel(
 
     private var barChartJob: Job? = null
 
-    fun loadBarChartData(config: HealthMetricConfig, anchorDate: LocalDate, selectedTab: Int) {
+    fun loadBarChartData(
+        config: HealthMetricConfig,
+        anchorDate: LocalDate,
+        selectedTab: Int,
+        locale: Locale = HealthChartData.localeFrom(getApplication<Application>().resources.configuration),
+    ) {
         // Default dispatcher: the DAO calls suspend onto Room's own pool, and the
         // sortedBy/groupBy/Map chains in getListOfAverages/getListOfSums run on
         // the launching coroutine. Without this, those CPU-bound chains run on
         // Dispatchers.Main (the default for viewModelScope) and stall the frame.
         // Cancel any earlier query so a slow previous tab/date cannot overwrite a newer selection.
         barChartJob?.cancel()
-        barChartJob = viewModelScope.launch(Dispatchers.Default) {
-            val tz = TimeZone.currentSystemDefault()
-            val resources = getApplication<Application>().resources
+        barChartJob =
+            viewModelScope.launch(Dispatchers.Default) {
+                val tz = TimeZone.currentSystemDefault()
+                val resources = getApplication<Application>().resources
 
-            val (startDate, endDate, periodType, periodType2) =
-                HealthChartData.resolveChartRange(anchorDate, selectedTab)
-            val startTime = startDate.atStartOfDayIn(tz)
-            val endTime = endDate.atStartOfDayIn(tz)
-            val endTimeNow = if (Clock.System.now() < endTime) Clock.System.now() else endTime
+                val (startDate, endDate, periodType, periodType2) =
+                    HealthChartData.resolveChartRange(anchorDate, selectedTab, locale)
+                val startTime = startDate.atStartOfDayIn(tz)
+                val endTime = endDate.atStartOfDayIn(tz)
+                val endTimeNow = if (Clock.System.now() < endTime) Clock.System.now() else endTime
 
-            val (rawPairs, rawPairsHistory) = HealthChartData.queryChartPairs(
-                config, repository, startTime, endTimeNow, periodType, periodType2,
-            )
-            val (mappedChart, mappedSecondaryChart) = HealthChartData.mapChartSeries(
-                config, selectedTab, startDate, rawPairs, is24Hour(getApplication()),
-            )
-            val history = HealthChartData.buildHistoryItems(
-                config, selectedTab, startDate, resources, rawPairsHistory,
-            )
+                val (rawPairs, rawPairsHistory) =
+                    HealthChartData.queryChartPairs(
+                        config,
+                        repository,
+                        startTime,
+                        endTimeNow,
+                        periodType,
+                        periodType2,
+                        locale,
+                    )
+                val (mappedChart, mappedSecondaryChart) =
+                    HealthChartData.mapChartSeries(
+                        config,
+                        selectedTab,
+                        startDate,
+                        rawPairs,
+                        is24Hour(getApplication()),
+                        locale,
+                    )
+                val history =
+                    HealthChartData.buildHistoryItems(
+                        config,
+                        selectedTab,
+                        startDate,
+                        resources,
+                        rawPairsHistory,
+                        locale,
+                    )
 
-            _barChartData.value = HealthChartData.buildDashboardData(
-                config, selectedTab, startDate, rawPairs, mappedChart, mappedSecondaryChart, history,
-            )
-            _hasLoadedBarChart.value = true
-        }
+                _barChartData.value =
+                    HealthChartData.buildDashboardData(
+                        config,
+                        selectedTab,
+                        startDate,
+                        rawPairs,
+                        mappedChart,
+                        mappedSecondaryChart,
+                        history,
+                    )
+                _hasLoadedBarChart.value = true
+            }
     }
 
     // ============================================================================================
@@ -382,7 +399,10 @@ class HealthViewModel(
     }
 
     /** Stores [record] in Room, mirrors it to Health Connect, and refreshes the body metrics. */
-    private fun logStoredRecord(record: Record, refreshBodyMetrics: Boolean = true) {
+    private fun logStoredRecord(
+        record: Record,
+        refreshBodyMetrics: Boolean = true,
+    ) {
         viewModelScope.launch {
             repository.upsert(listOf(record))
             HealthAPI.writeHealthRecord(record)
@@ -391,7 +411,10 @@ class HealthViewModel(
     }
 
     /** Logs hydration as a typed volume: stored litres, mirrored as litres. */
-    fun logHydration(volume: Liters, time: java.time.Instant) {
+    fun logHydration(
+        volume: Liters,
+        time: java.time.Instant,
+    ) {
         logStoredRecord(
             storedHydrationRecord(Uuid.random().toString(), time, time.plusSeconds(1), volume),
             refreshBodyMetrics = false,
@@ -403,35 +426,55 @@ class HealthViewModel(
             "Kilograms/Meters/Centimeters/Percent for body metrics) so the stored unit is checked. " +
             "See the typed write seam in data/TypedRecords.kt.",
     )
-    fun logHydration(liters: Double, time: java.time.Instant) = logHydration(Liters(liters), time)
+    fun logHydration(
+        liters: Double,
+        time: java.time.Instant,
+    ) = logHydration(Liters(liters), time)
 
     /** Logs weight as a typed mass: stored kilograms, mirrored as kilograms. */
-    fun logWeight(weight: Kilograms, time: java.time.Instant) =
-        logStoredRecord(storedWeightRecord(Uuid.random().toString(), time, weight, RecordType.Weight.name))
+    fun logWeight(
+        weight: Kilograms,
+        time: java.time.Instant,
+    ) = logStoredRecord(storedWeightRecord(Uuid.random().toString(), time, weight, RecordType.Weight.name))
 
     /** Logs height as a typed length: stored metres, mirrored as metres. */
-    fun logHeight(height: Meters, time: java.time.Instant) =
-        logStoredRecord(storedHeightRecord(Uuid.random().toString(), time, height, RecordType.Height.name))
+    fun logHeight(
+        height: Meters,
+        time: java.time.Instant,
+    ) = logStoredRecord(storedHeightRecord(Uuid.random().toString(), time, height, RecordType.Height.name))
 
     /** Logs height as entered/displayed (cm): the cm→m conversion is [Centimeters.toMeters]. */
-    fun logHeight(height: Centimeters, time: java.time.Instant) = logHeight(height.toMeters(), time)
+    fun logHeight(
+        height: Centimeters,
+        time: java.time.Instant,
+    ) = logHeight(height.toMeters(), time)
 
     /** Logs body fat as a typed percent: stored 0–100, mirrored as a percentage. */
-    fun logBodyFat(bodyFat: Percent, time: java.time.Instant) =
-        logStoredRecord(storedBodyFatRecord(Uuid.random().toString(), time, bodyFat, RecordType.BodyFat.name))
+    fun logBodyFat(
+        bodyFat: Percent,
+        time: java.time.Instant,
+    ) = logStoredRecord(storedBodyFatRecord(Uuid.random().toString(), time, bodyFat, RecordType.BodyFat.name))
 
     /** Logs lean body mass as a typed mass: stored kilograms. */
-    fun logLeanBodyMass(mass: Kilograms, time: java.time.Instant) = logStoredRecord(
-        storedLeanBodyMassRecord(Uuid.random().toString(), time, mass, RecordType.LeanBodyMass.name)
+    fun logLeanBodyMass(
+        mass: Kilograms,
+        time: java.time.Instant,
+    ) = logStoredRecord(
+        storedLeanBodyMassRecord(Uuid.random().toString(), time, mass, RecordType.LeanBodyMass.name),
     )
 
     /** Logs bone mass as a typed mass: stored kilograms. */
-    fun logBoneMass(mass: Kilograms, time: java.time.Instant) =
-        logStoredRecord(storedBoneMassRecord(Uuid.random().toString(), time, mass, RecordType.BoneMass.name))
+    fun logBoneMass(
+        mass: Kilograms,
+        time: java.time.Instant,
+    ) = logStoredRecord(storedBoneMassRecord(Uuid.random().toString(), time, mass, RecordType.BoneMass.name))
 
     /** Logs body water mass as a typed mass: stored kilograms. */
-    fun logBodyWaterMass(mass: Kilograms, time: java.time.Instant) = logStoredRecord(
-        storedBodyWaterMassRecord(Uuid.random().toString(), time, mass, RecordType.BodyWaterMass.name)
+    fun logBodyWaterMass(
+        mass: Kilograms,
+        time: java.time.Instant,
+    ) = logStoredRecord(
+        storedBodyWaterMassRecord(Uuid.random().toString(), time, mass, RecordType.BodyWaterMass.name),
     )
 
     @Deprecated(
@@ -440,7 +483,11 @@ class HealthViewModel(
             "unit is checked. See the typed write seam in data/TypedRecords.kt. This overload " +
             "keeps its original semantics: [value] is already in the stored unit.",
     )
-    fun logBodyMetric(type: RecordType, value: Double, time: java.time.Instant) {
+    fun logBodyMetric(
+        type: RecordType,
+        value: Double,
+        time: java.time.Instant,
+    ) {
         logStoredRecord(
             Record(
                 id = Uuid.random().toString(),
@@ -450,46 +497,59 @@ class HealthViewModel(
                 endTime = time,
                 value = value,
                 metadata = type.name,
-            )
+            ),
         )
     }
 
     /** Type representing log meal target. */
     sealed class LogMealTarget {
         /** Immutable value describing from recipe; carries recipeId, name. */
-        data class FromRecipe(val recipeId: String, val name: String) : LogMealTarget()
+        data class FromRecipe(
+            val recipeId: String,
+            val name: String,
+        ) : LogMealTarget()
+
         /** Immutable value describing from ingredient; carries ingredient. */
-        data class FromIngredient(val ingredient: Ingredient) : LogMealTarget()
+        data class FromIngredient(
+            val ingredient: Ingredient,
+        ) : LogMealTarget()
     }
 
-    fun logMeal(target: LogMealTarget, quantity: Double, time: java.time.Instant) {
+    fun logMeal(
+        target: LogMealTarget,
+        quantity: Double,
+        time: java.time.Instant,
+    ) {
         viewModelScope.launch {
-            val nutrition: NutritionData = when (target) {
-                is LogMealTarget.FromRecipe ->
-                    HealthChartData.computeRecipeNutrition(repository, target.recipeId, quantity)
-                is LogMealTarget.FromIngredient ->
-                    // Quantity is in 100g units (the dialog labels it
-                    // "Quantity x 100g") and the facts are per 100g, so this
-                    // is a plain scale of every field, micronutrients included.
-                    target.ingredient.nutritionData.scaledBy(quantity)
-            }
-            val displayName = when (target) {
-                is LogMealTarget.FromRecipe -> target.name
-                is LogMealTarget.FromIngredient -> target.ingredient.displayName
-            }
+            val nutrition: NutritionData =
+                when (target) {
+                    is LogMealTarget.FromRecipe ->
+                        HealthChartData.computeRecipeNutrition(repository, target.recipeId, quantity)
+                    is LogMealTarget.FromIngredient ->
+                        // Quantity is in 100g units (the dialog labels it
+                        // "Quantity x 100g") and the facts are per 100g, so this
+                        // is a plain scale of every field, micronutrients included.
+                        target.ingredient.nutritionData.scaledBy(quantity)
+                }
+            val displayName =
+                when (target) {
+                    is LogMealTarget.FromRecipe -> target.name
+                    is LogMealTarget.FromIngredient -> target.ingredient.displayName
+                }
             // Nutrition is a payload record, not a unit-sensitive scalar (value is
             // kilocalories; per-field units are NutritionStoredUnits), so it keeps
             // direct construction. Unit-sensitive scalars go through TypedRecords.
-            val record = Record(
-                id = Uuid.random().toString(),
-                index = 0,
-                type = RecordType.Nutrition,
-                startTime = time,
-                endTime = time.plusSeconds(1),
-                value = nutrition.calories,
-                nutritionData = nutrition,
-                metadata = displayName,
-            )
+            val record =
+                Record(
+                    id = Uuid.random().toString(),
+                    index = 0,
+                    type = RecordType.Nutrition,
+                    startTime = time,
+                    endTime = time.plusSeconds(1),
+                    value = nutrition.calories,
+                    nutritionData = nutrition,
+                    metadata = displayName,
+                )
             repository.upsert(listOf(record))
             HealthAPI.writeHealthRecord(record)
         }
@@ -507,39 +567,32 @@ class HealthViewModel(
     ) {
         viewModelScope.launch {
             val scaled = payload.scaledToServings(servings)
-            val nutrition = NutritionData(
-                calories = scaled.caloriesKcal,
-                protein = scaled.proteinGrams,
-                carbohydrates = scaled.carbsGrams,
-                fat = scaled.fatGrams,
-                fiber = scaled.fiberGrams,
-                sugar = scaled.sugarGrams,
-                sodium = scaled.sodiumMg,
-            )
-            val record = Record(
-                id = Uuid.random().toString(),
-                index = 0,
-                type = RecordType.Nutrition,
-                startTime = time,
-                endTime = time.plusSeconds(1),
-                value = nutrition.calories,
-                nutritionData = nutrition,
-                metadata = scaled.title,
-            )
+            val nutrition =
+                NutritionData(
+                    calories = scaled.caloriesKcal,
+                    protein = scaled.proteinGrams,
+                    carbohydrates = scaled.carbsGrams,
+                    fat = scaled.fatGrams,
+                    fiber = scaled.fiberGrams,
+                    sugar = scaled.sugarGrams,
+                    sodium = scaled.sodiumMg,
+                )
+            val record =
+                Record(
+                    id = Uuid.random().toString(),
+                    index = 0,
+                    type = RecordType.Nutrition,
+                    startTime = time,
+                    endTime = time.plusSeconds(1),
+                    value = nutrition.calories,
+                    nutritionData = nutrition,
+                    metadata = scaled.title,
+                )
             repository.upsert(listOf(record))
             HealthAPI.writeHealthRecord(record, mealType.toHealthConnectMealType())
             AppMessages.show("Logged ${scaled.title}")
         }
     }
-
-    private fun LogMealContract.MealType.toHealthConnectMealType(): Int =
-        when (this) {
-            LogMealContract.MealType.UNKNOWN -> MealType.MEAL_TYPE_UNKNOWN
-            LogMealContract.MealType.BREAKFAST -> MealType.MEAL_TYPE_BREAKFAST
-            LogMealContract.MealType.LUNCH -> MealType.MEAL_TYPE_LUNCH
-            LogMealContract.MealType.DINNER -> MealType.MEAL_TYPE_DINNER
-            LogMealContract.MealType.SNACK -> MealType.MEAL_TYPE_SNACK
-        }
 
     // ============================================================================================
     //  Recipe / Ingredient CRUD.
@@ -586,17 +639,19 @@ class HealthViewModel(
         val quantity: Double,
     )
 
-    suspend fun loadRecipeForEdit(recipeId: String): RecipeEditLoad? = withContext(Dispatchers.IO) {
-        val recipe = repository.getRecipe(recipeId) ?: return@withContext null
-        val ingredients = repository.getIngredientsForRecipe(recipeId)
-        val rows = ingredients.mapNotNull { ri ->
-            val ing = repository.getIngredient(ri.ingredientId)
-            val units = repository.getUnitsForIngredient(ri.ingredientId)
-            val unit = units.find { it.id == ri.unitId }
-            if (ing != null && unit != null) RecipeIngredientLoad(ing, unit, ri.quantity) else null
+    suspend fun loadRecipeForEdit(recipeId: String): RecipeEditLoad? =
+        withContext(Dispatchers.IO) {
+            val recipe = repository.getRecipe(recipeId) ?: return@withContext null
+            val ingredients = repository.getIngredientsForRecipe(recipeId)
+            val rows =
+                ingredients.mapNotNull { ri ->
+                    val ing = repository.getIngredient(ri.ingredientId)
+                    val units = repository.getUnitsForIngredient(ri.ingredientId)
+                    val unit = units.find { it.id == ri.unitId }
+                    if (ing != null && unit != null) RecipeIngredientLoad(ing, unit, ri.quantity) else null
+                }
+            RecipeEditLoad(recipe.name, rows)
         }
-        RecipeEditLoad(recipe.name, rows)
-    }
 
     fun saveRecipe(
         existingRecipeId: String?,
@@ -610,15 +665,16 @@ class HealthViewModel(
                 recipe = Recipe(id = id, name = name),
                 ingredients = items.map { it.ingredient },
                 units = items.map { it.unit },
-                recipeIngredients = items.map { row ->
-                    RecipeIngredient(
-                        id = Uuid.random().toString(),
-                        recipeId = id,
-                        ingredientId = row.ingredient.id,
-                        quantity = row.quantity,
-                        unitId = row.unit.id,
-                    )
-                },
+                recipeIngredients =
+                    items.map { row ->
+                        RecipeIngredient(
+                            id = Uuid.random().toString(),
+                            recipeId = id,
+                            ingredientId = row.ingredient.id,
+                            quantity = row.quantity,
+                            unitId = row.unit.id,
+                        )
+                    },
             )
             withContext(Dispatchers.Main) { onComplete() }
         }
@@ -630,7 +686,10 @@ class HealthViewModel(
         val local: List<Ingredient>,
     )
 
-    suspend fun searchIngredients(query: String, includeLocal: Boolean): IngredientSearchResults =
+    suspend fun searchIngredients(
+        query: String,
+        includeLocal: Boolean,
+    ): IngredientSearchResults =
         withContext(Dispatchers.IO) {
             val remote = FoodSearchAPI.searchIngredients(query)
             val local = if (includeLocal) repository.searchIngredients(query) else emptyList()
@@ -666,9 +725,6 @@ class HealthViewModel(
 
         /** Sleep is stored in hours; the dashboard shows minutes. */
         private const val MINUTES_PER_HOUR = 60L
-
-        /** Hydration is stored in liters; the Today dashboard shows milliliters. */
-        private const val LITERS_TO_ML = 1000.0
 
         /** Daily scalar metric types aggregated in one grouped query for the Today dashboard. */
         internal val TODAY_AGGREGATE_TYPES: List<RecordType> =
@@ -711,9 +767,9 @@ class HealthViewModel(
             )
 
         /**
-         * Week-tab slot fill: returns all 7 Sunday..Saturday days of the week
-         * containing [weekStart], each paired with its value (or null when that
-         * day has no records). DAO rows are keyed by epoch day.
+         * Week-tab slot fill: returns all 7 days of the week starting at [weekStart],
+         * each paired with its value (or null when that day has no records). DAO rows
+         * are keyed by epoch day.
          */
         internal fun fillWeekSeries(
             weekStart: LocalDate,
@@ -721,61 +777,8 @@ class HealthViewModel(
         ): List<Triple<LocalDate, Double?, Double?>> =
             (0 until HealthChartData.DAYS_PER_WEEK).map { offset ->
                 val date = weekStart.plus(offset, DateTimeUnit.DAY)
-                val pair = valuesByEpochDay[date.toEpochDays().toLong()]
+                val pair = valuesByEpochDay[date.toEpochDays()]
                 Triple(date, pair?.first, pair?.second)
             }
     }
 }
-
-/** Creates health view model instances. */
-class HealthViewModelFactory(
-    private val application: Application,
-    private val repository: HealthRepository,
-) : ViewModelProvider.Factory {
-    @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        require(modelClass.isAssignableFrom(HealthViewModel::class.java))
-        return HealthViewModel(application, repository) as T
-    }
-}
-
-/** Point-in-time metric bundle for the Home screen. */
-data class MainPageMetrics(
-    val br: Double? = null,
-    val spo2: Double? = null,
-    val hrv: Double? = null,
-    val rhr: Long? = null,
-    val skinTemp: Double? = null,
-    val vo2Max: Double? = null,
-    val bloodGlucose: Double? = null,
-    val bloodPressure: Pair<Double, Double>? = null,
-    val sleepMinutes: Long? = null,
-    val height: Double? = null,
-    val weight: Double? = null,
-    val bodyFat: Double? = null,
-    val boneMass: Double? = null,
-    val leanBodyMass: Double? = null,
-    val bodyWaterMass: Double? = null,
-)
-
-/** Live daily aggregate totals for the Today tab. */
-data class TodayDailyTotals(
-    val steps: Long = 0L,
-    val activeCalories: Long = 0L,
-    val mindfulnessMinutes: Long = 0L,
-    val distanceKm: Double = 0.0,
-    val floors: Double = 0.0,
-    val hydrationMl: Double = 0.0,
-    val heartRateMin: Long = 0L,
-    val heartRateMax: Long = 0L,
-    val elevationMeters: Double = 0.0,
-    val wheelchairPushes: Long = 0L,
-    val exerciseMinutes: Long = 0L,
-)
-
-/** Live daily nutrition summary for the Nutrition tab. */
-data class TodayNutritionTotals(
-    val totals: NutritionData = NutritionData(),
-    val mealCount: Int = 0,
-    val mealCalories: Double = 0.0,
-)

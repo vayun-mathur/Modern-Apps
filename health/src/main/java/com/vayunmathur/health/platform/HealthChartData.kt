@@ -1,7 +1,9 @@
 package com.vayunmathur.health.platform
-import com.vayunmathur.health.data.HealthAPI
+
+import android.content.res.Configuration
 import android.content.res.Resources
 import com.vayunmathur.health.R
+import com.vayunmathur.health.data.HealthAPI
 import com.vayunmathur.health.data.HealthRepository
 import com.vayunmathur.health.data.NutritionData
 import com.vayunmathur.health.data.Record
@@ -15,6 +17,7 @@ import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.util.DateNameStyle
 import com.vayunmathur.library.util.Tuple3
 import com.vayunmathur.library.util.Tuple4
+import com.vayunmathur.library.util.localeFirstDayOfWeek
 import com.vayunmathur.library.util.localizedDayOfWeekNames
 import com.vayunmathur.library.util.localizedMonthNames
 import kotlinx.datetime.DateTimeUnit
@@ -25,7 +28,7 @@ import kotlinx.datetime.isoDayNumber
 import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
+import java.util.Locale
 
 /**
  * Pure chart/nutrition math behind [HealthViewModel]'s dashboard.
@@ -37,9 +40,27 @@ import kotlinx.datetime.toLocalDateTime
 internal object HealthChartData {
     private const val METERS_TO_CM = 100.0
 
-
-    /** Sunday..Saturday slot count for the week tab. */
+    /** Full-week slot count for the week tab. */
     internal const val DAYS_PER_WEEK = 7
+
+    /** Primary locale from [configuration], falling back to [Locale.getDefault] when empty. */
+    internal fun localeFrom(configuration: Configuration): Locale =
+        if (configuration.locales.isEmpty) Locale.getDefault() else configuration.locales[0]
+
+    /** Days elapsed since [locale]'s first day of the week (0..6), matching `:calendar`. */
+    internal fun firstDayOfWeekOffset(
+        date: LocalDate,
+        locale: Locale = Locale.getDefault(),
+    ): Int {
+        val firstDayOfWeek = localeFirstDayOfWeek(locale)
+        return (date.dayOfWeek.isoDayNumber - firstDayOfWeek + DAYS_PER_WEEK) % DAYS_PER_WEEK
+    }
+
+    /** First calendar date of [locale]'s week containing [date]. */
+    internal fun startOfWeek(
+        date: LocalDate,
+        locale: Locale = Locale.getDefault(),
+    ): LocalDate = date.minus(firstDayOfWeekOffset(date, locale), DateTimeUnit.DAY)
 
     /** Hours shown per day-tab slot key; labels land on quarter-days. */
     private const val HOURS_PER_DAY = 24
@@ -70,19 +91,18 @@ internal object HealthChartData {
     internal fun resolveChartRange(
         anchorDate: LocalDate,
         selectedTab: Int,
+        locale: Locale = Locale.getDefault(),
     ): Tuple4<LocalDate, LocalDate, HealthAPI.PeriodType, HealthAPI.PeriodType> =
         when (selectedTab) {
-            0 -> Tuple4(
-                anchorDate,
-                anchorDate.plus(1, DateTimeUnit.DAY),
-                HealthAPI.PeriodType.Hourly,
-                HealthAPI.PeriodType.Hourly,
-            )
-            1 -> {
-                val start = anchorDate.minus(
-                    (anchorDate.dayOfWeek.ordinal + 1) % DAYS_PER_WEEK,
-                    DateTimeUnit.DAY,
+            0 ->
+                Tuple4(
+                    anchorDate,
+                    anchorDate.plus(1, DateTimeUnit.DAY),
+                    HealthAPI.PeriodType.Hourly,
+                    HealthAPI.PeriodType.Hourly,
                 )
+            1 -> {
+                val start = startOfWeek(anchorDate, locale)
                 Tuple4(
                     start,
                     start.plus(DAYS_PER_WEEK, DateTimeUnit.DAY),
@@ -112,15 +132,17 @@ internal object HealthChartData {
         anchorDate: LocalDate,
         selectedTab: Int,
         today: LocalDate,
+        locale: Locale = Locale.getDefault(),
     ): LocalDate? {
-        val unit = when (selectedTab) {
-            0 -> DateTimeUnit.DAY
-            1 -> DateTimeUnit.WEEK
-            2 -> DateTimeUnit.MONTH
-            else -> DateTimeUnit.YEAR
-        }
+        val unit =
+            when (selectedTab) {
+                0 -> DateTimeUnit.DAY
+                1 -> DateTimeUnit.WEEK
+                2 -> DateTimeUnit.MONTH
+                else -> DateTimeUnit.YEAR
+            }
         val candidate = anchorDate.plus(1, unit)
-        val nextStart = resolveChartRange(candidate, selectedTab).first
+        val nextStart = resolveChartRange(candidate, selectedTab, locale).first
         return if (nextStart <= today) minOf(candidate, today) else null
     }
 
@@ -131,17 +153,20 @@ internal object HealthChartData {
         endTimeNow: kotlin.time.Instant,
         periodType: HealthAPI.PeriodType,
         periodType2: HealthAPI.PeriodType,
+        locale: Locale = Locale.getDefault(),
     ): Pair<List<Tuple3<Long, Double, Double>>, List<Tuple3<Long, Double, Double>>> {
-        val rawPairs = if (config.isLineChart) {
-            HealthAPI.getListOfAverages(repository, config.recordType, startTime, endTimeNow, periodType)
-        } else {
-            HealthAPI.getListOfSums(repository, config.recordType, startTime, endTimeNow, periodType)
-        }
-        val rawPairsHistory = if (config.isLineChart) {
-            HealthAPI.getListOfAverages(repository, config.recordType, startTime, endTimeNow, periodType2)
-        } else {
-            HealthAPI.getListOfSums(repository, config.recordType, startTime, endTimeNow, periodType2)
-        }
+        val rawPairs =
+            if (config.isLineChart) {
+                HealthAPI.getListOfAverages(repository, config.recordType, startTime, endTimeNow, periodType, locale)
+            } else {
+                HealthAPI.getListOfSums(repository, config.recordType, startTime, endTimeNow, periodType, locale)
+            }
+        val rawPairsHistory =
+            if (config.isLineChart) {
+                HealthAPI.getListOfAverages(repository, config.recordType, startTime, endTimeNow, periodType2, locale)
+            } else {
+                HealthAPI.getListOfSums(repository, config.recordType, startTime, endTimeNow, periodType2, locale)
+            }
         // Height is stored in meters but its config/goal/unit are centimeters
         // (175 cm); every other metric stores in its display unit already.
         return scaleForDisplay(config, rawPairs) to scaleForDisplay(config, rawPairsHistory)
@@ -169,58 +194,67 @@ internal object HealthChartData {
         startDate: LocalDate,
         rawPairs: List<Tuple3<Long, Double, Double>>,
         use24Hour: Boolean,
+        locale: Locale = Locale.getDefault(),
     ): Pair<List<Pair<String, Double?>>, List<Pair<String, Double?>>?> {
-        // Week tab must always show 7 Sunday..Saturday slots.
-        val weekSeries = if (selectedTab == 1) {
-            HealthViewModel.fillWeekSeries(
-                startDate,
-                rawPairs.associate { it.first to (it.second to it.third) },
-            )
-        } else {
-            null
-        }
+        // Week tab must always show 7 consecutive slots starting at the locale's week start.
+        val weekSeries =
+            if (selectedTab == 1) {
+                HealthViewModel.fillWeekSeries(
+                    startDate,
+                    rawPairs.associate { it.first to (it.second to it.third) },
+                )
+            } else {
+                null
+            }
         // Every other tab fills its slots too, for the same reason: mapping
         // only the buckets that have records collapses the series left, so
         // each value would land in an earlier slot than its own. Missing
         // slots become null, which the bar chart renders as zero and the
         // line chart as a gap.
-        val slotKeys: List<Long>? = when (selectedTab) {
-            0 -> (0 until HOURS_PER_DAY).map {
-                startDate.toEpochDays() * HOURS_PER_DAY + it
-            }
-            2 -> {
-                val monthStart = LocalDate(startDate.year, startDate.month, 1)
-                (0 until daysInMonth(monthStart)).map {
-                    monthStart.plus(it, DateTimeUnit.DAY).toEpochDays()
+        val slotKeys: List<Long>? =
+            when (selectedTab) {
+                0 ->
+                    (0 until HOURS_PER_DAY).map {
+                        startDate.toEpochDays() * HOURS_PER_DAY + it
+                    }
+                2 -> {
+                    val monthStart = LocalDate(startDate.year, startDate.month, 1)
+                    (0 until daysInMonth(monthStart)).map {
+                        monthStart.plus(it, DateTimeUnit.DAY).toEpochDays()
+                    }
                 }
+                3 ->
+                    (0 until 12).map {
+                        LocalDate(startDate.year, 1, 1)
+                            .plus(it, DateTimeUnit.MONTH)
+                            .toEpochDays()
+                    }
+                else -> null
             }
-            3 -> (0 until 12).map {
-                LocalDate(startDate.year, 1, 1)
-                    .plus(it, DateTimeUnit.MONTH).toEpochDays()
-            }
-            else -> null
-        }
         val byKey = rawPairs.associate { it.first to (it.second to it.third) }
-        val filled: List<Triple<Long, Double?, Double?>>? = slotKeys?.map { key ->
-            val pair = byKey[key]
-            Triple(key, pair?.first, pair?.second)
-        }
-        val mappedChart: List<Pair<String, Double?>> = weekSeries?.map { (date, value, _) ->
-            labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour) to value
-        } ?: filled?.map { (key, value, _) ->
-            labelFor(selectedTab, key, use24Hour) to value
-        } ?: rawPairs.map { p ->
-            labelFor(selectedTab, p.first, use24Hour) to p.second
-        }
-        val mappedSecondaryChart: List<Pair<String, Double?>>? = if (config.isDualSeries) {
-            weekSeries?.map { (date, _, secondary) ->
-                labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour) to secondary
-            } ?: filled?.map { (key, _, secondary) ->
-                labelFor(selectedTab, key, use24Hour) to secondary
-            } ?: rawPairs.map { p -> labelFor(selectedTab, p.first, use24Hour) to p.third }
-        } else {
-            null
-        }
+        val filled: List<Triple<Long, Double?, Double?>>? =
+            slotKeys?.map { key ->
+                val pair = byKey[key]
+                Triple(key, pair?.first, pair?.second)
+            }
+        val mappedChart: List<Pair<String, Double?>> =
+            weekSeries?.map { (date, value, _) ->
+                labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour, locale) to value
+            } ?: filled?.map { (key, value, _) ->
+                labelFor(selectedTab, key, use24Hour, locale) to value
+            } ?: rawPairs.map { p ->
+                labelFor(selectedTab, p.first, use24Hour, locale) to p.second
+            }
+        val mappedSecondaryChart: List<Pair<String, Double?>>? =
+            if (config.isDualSeries) {
+                weekSeries?.map { (date, _, secondary) ->
+                    labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour, locale) to secondary
+                } ?: filled?.map { (key, _, secondary) ->
+                    labelFor(selectedTab, key, use24Hour, locale) to secondary
+                } ?: rawPairs.map { p -> labelFor(selectedTab, p.first, use24Hour, locale) to p.third }
+            } else {
+                null
+            }
         return mappedChart to mappedSecondaryChart
     }
 
@@ -236,44 +270,47 @@ internal object HealthChartData {
         startDate: LocalDate,
         resources: Resources,
         rawPairsHistory: List<Tuple3<Long, Double, Double>>,
+        locale: Locale = Locale.getDefault(),
     ): List<HistoryItem> {
-        val weekHistorySeries = if (selectedTab == 1) {
-            HealthViewModel.fillWeekSeries(
-                startDate,
-                rawPairsHistory.associate { it.first to (it.second to it.third) },
-            )
-        } else {
-            null
-        }
-        return if (selectedTab == 1 && weekHistorySeries != null) {
-            weekHistorySeries.mapNotNull { (date, value, secondary) ->
-                if (value == null && config.isLineChart) return@mapNotNull null
-                val label = localizedDayOfWeekNames(DateNameStyle.FULL)[
-                    date.dayOfWeek.isoDayNumber - 1
-                ]
-                HistoryItem(
-                    label = label,
-                    value = value ?: 0.0,
-                    secondaryValue = if (config.isDualSeries) secondary else null,
-                    unit = config.unit,
-                    isGoalMet = (value ?: 0.0) >= config.dailyGoal,
-                    useDecimals = config.useDecimals,
+        val weekHistorySeries =
+            if (selectedTab == 1) {
+                HealthViewModel.fillWeekSeries(
+                    startDate,
+                    rawPairsHistory.associate { it.first to (it.second to it.third) },
                 )
-            }.reversed()
+            } else {
+                null
+            }
+        return if (selectedTab == 1 && weekHistorySeries != null) {
+            val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL, locale)
+            weekHistorySeries
+                .mapNotNull { (date, value, secondary) ->
+                    if (value == null && config.isLineChart) return@mapNotNull null
+                    val label = fullDayNames[date.dayOfWeek.isoDayNumber - 1]
+                    HistoryItem(
+                        label = label,
+                        value = value ?: 0.0,
+                        secondaryValue = if (config.isDualSeries) secondary else null,
+                        unit = config.unit,
+                        isGoalMet = (value ?: 0.0) >= config.dailyGoal,
+                        useDecimals = config.useDecimals,
+                    )
+                }.reversed()
         } else if (selectedTab != 0) {
             // Label from the row's own bucket key, not its position: DAO rows
             // only exist for periods with data, so position mislabels sparse
             // months/years (same class as the fixed week bug #727).
-            rawPairsHistory.map { triple ->
-                HistoryItem(
-                    label = historyLabelForKey(selectedTab, triple.first, resources),
-                    value = triple.second,
-                    secondaryValue = if (config.isDualSeries) triple.third else null,
-                    unit = config.unit,
-                    isGoalMet = triple.second >= historyGoal(config, selectedTab, startDate, triple.first),
-                    useDecimals = config.useDecimals,
-                )
-            }.reversed()
+            rawPairsHistory
+                .map { triple ->
+                    HistoryItem(
+                        label = historyLabelForKey(selectedTab, triple.first, resources, locale),
+                        value = triple.second,
+                        secondaryValue = if (config.isDualSeries) triple.third else null,
+                        unit = config.unit,
+                        isGoalMet = triple.second >= historyGoal(config, selectedTab, startDate, triple.first),
+                        useDecimals = config.useDecimals,
+                    )
+                }.reversed()
         } else {
             listOf()
         }
@@ -301,17 +338,19 @@ internal object HealthChartData {
                 val bucketStart = bucketDate(bucketKey).toEpochDays()
                 val monthStart = LocalDate(startDate.year, startDate.month, 1)
                 val from = maxOf(bucketStart, monthStart.toEpochDays())
-                val to = minOf(
-                    bucketStart + DAYS_PER_WEEK,
-                    monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays(),
-                )
+                val to =
+                    minOf(
+                        bucketStart + DAYS_PER_WEEK,
+                        monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays(),
+                    )
                 config.dailyGoal * (to - from).coerceAtLeast(1)
             }
             3 -> {
                 val bucketStart = bucketDate(bucketKey)
                 val monthStart = LocalDate(bucketStart.year, bucketStart.month, 1)
-                val days = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() -
-                    monthStart.toEpochDays()
+                val days =
+                    monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() -
+                        monthStart.toEpochDays()
                 config.dailyGoal * days
             }
             else -> config.dailyGoal
@@ -338,15 +377,17 @@ internal object HealthChartData {
         selectedTab: Int,
         epochDay: Long,
         resources: Resources,
+        locale: Locale = Locale.getDefault(),
     ): String {
         val date = bucketDate(epochDay)
         return when (selectedTab) {
-            2 -> resources.getString(
-                R.string.month_year_format,
-                localizedMonthNames(DateNameStyle.SHORT)[date.month.number - 1],
-                date.day,
-            )
-            else -> localizedMonthNames(DateNameStyle.FULL)[date.month.number - 1]
+            2 ->
+                resources.getString(
+                    R.string.month_year_format,
+                    localizedMonthNames(DateNameStyle.SHORT, locale)[date.month.number - 1],
+                    date.day,
+                )
+            else -> localizedMonthNames(DateNameStyle.FULL, locale)[date.month.number - 1]
         }
     }
 
@@ -371,25 +412,28 @@ internal object HealthChartData {
     ): MetricDashboardData {
         val nonNullPrimary =
             if (selectedTab == 0) rawPairs.map { it.second } else history.map { it.value }
-        val nonNullSecondary = if (selectedTab == 0) {
-            if (config.isDualSeries) rawPairs.map { it.third } else emptyList()
-        } else {
-            if (config.isDualSeries) history.mapNotNull { it.secondaryValue } else emptyList()
-        }
+        val nonNullSecondary =
+            if (selectedTab == 0) {
+                if (config.isDualSeries) rawPairs.map { it.third } else emptyList()
+            } else {
+                if (config.isDualSeries) history.mapNotNull { it.secondaryValue } else emptyList()
+            }
         // Day tab: rawPairs are hourly buckets. Bar metrics bucket hourly *sums*, so the
         // day value is their sum; line metrics bucket hourly *averages*, so the day value
         // must average them — summing averaged weight/heart-rate/BP hourly values showed
         // e.g. a whole day of hourly weights added together (#947).
-        val dayPrimary = when {
-            nonNullPrimary.isEmpty() -> 0.0
-            config.isLineChart -> nonNullPrimary.average()
-            else -> nonNullPrimary.sum()
-        }
-        val daySecondary = when {
-            nonNullSecondary.isEmpty() -> null
-            config.isLineChart -> nonNullSecondary.average()
-            else -> nonNullSecondary.sum()
-        }
+        val dayPrimary =
+            when {
+                nonNullPrimary.isEmpty() -> 0.0
+                config.isLineChart -> nonNullPrimary.average()
+                else -> nonNullPrimary.sum()
+            }
+        val daySecondary =
+            when {
+                nonNullSecondary.isEmpty() -> null
+                config.isLineChart -> nonNullSecondary.average()
+                else -> nonNullSecondary.sum()
+            }
         // Month/year tabs: history buckets are weekly (tab 2) / monthly (tab 3) sums
         // for bar metrics, so averaging the buckets gives a per-week/per-month figure,
         // not the per-day average the header labels it as (a 300,000-step June showed
@@ -397,22 +441,30 @@ internal object HealthChartData {
         // instead, matching the week tab, whose filled 7 daily rows (missing = 0)
         // already average over the whole week. Line metrics keep averaging their
         // bucket averages, as on the day tab (#947).
-        val periodDays = when {
-            config.isLineChart || startDate == null -> null
-            selectedTab == 2 -> daysInMonth(startDate)
-            selectedTab == 3 -> daysInYear(startDate)
-            else -> null
-        }
+        val periodDays =
+            when {
+                config.isLineChart || startDate == null -> null
+                selectedTab == 2 -> daysInMonth(startDate)
+                selectedTab == 3 -> daysInYear(startDate)
+                else -> null
+            }
         return MetricDashboardData(
             totalValue = if (selectedTab == 0) dayPrimary else nonNullPrimary.sum(),
-            dailyAverage = when {
-                nonNullPrimary.isEmpty() -> 0.0
-                selectedTab == 0 -> dayPrimary
-                periodDays != null -> nonNullPrimary.sum() / periodDays
-                else -> nonNullPrimary.average()
-            },
-            secondaryAverage = if (selectedTab == 0) daySecondary
-            else if (nonNullSecondary.isEmpty()) null else nonNullSecondary.average(),
+            dailyAverage =
+                when {
+                    nonNullPrimary.isEmpty() -> 0.0
+                    selectedTab == 0 -> dayPrimary
+                    periodDays != null -> nonNullPrimary.sum() / periodDays
+                    else -> nonNullPrimary.average()
+                },
+            secondaryAverage =
+                if (selectedTab == 0) {
+                    daySecondary
+                } else if (nonNullSecondary.isEmpty()) {
+                    null
+                } else {
+                    nonNullSecondary.average()
+                },
             chartData = mappedChart,
             secondaryChartData = mappedSecondaryChart,
             historyItems = history,
@@ -439,28 +491,30 @@ internal object HealthChartData {
         selectedTab: Int,
         firstKey: Long,
         use24Hour: Boolean,
-    ): String = when (selectedTab) {
-        0 -> {
-            val hour = (firstKey % HOURS_PER_DAY).toInt()
-            if (hour % LABEL_EVERY_HOURS == 0) {
-                DateString.hourLabel(hour, use24Hour)
-            } else {
-                ""
+        locale: Locale = Locale.getDefault(),
+    ): String =
+        when (selectedTab) {
+            0 -> {
+                val hour = (firstKey % HOURS_PER_DAY).toInt()
+                if (hour % LABEL_EVERY_HOURS == 0) {
+                    DateString.hourLabel(hour, use24Hour)
+                } else {
+                    ""
+                }
+            }
+            1 -> {
+                val date = LocalDate.fromEpochDays(firstKey.toInt())
+                localizedDayOfWeekNames(DateNameStyle.SHORT, locale)[date.dayOfWeek.isoDayNumber - 1]
+            }
+            2 -> {
+                val date = LocalDate.fromEpochDays(firstKey.toInt())
+                if (date.day % LABEL_EVERY_DAYS == 1) date.day.toString() else ""
+            }
+            else -> {
+                val date = LocalDate.fromEpochDays(firstKey.toInt())
+                localizedMonthNames(DateNameStyle.SHORT, locale)[date.month.number - 1]
             }
         }
-        1 -> {
-            val date = LocalDate.fromEpochDays(firstKey.toInt())
-            localizedDayOfWeekNames(DateNameStyle.SHORT)[date.dayOfWeek.isoDayNumber - 1]
-        }
-        2 -> {
-            val date = LocalDate.fromEpochDays(firstKey.toInt())
-            if (date.day % LABEL_EVERY_DAYS == 1) date.day.toString() else ""
-        }
-        else -> {
-            val date = LocalDate.fromEpochDays(firstKey.toInt())
-            localizedMonthNames(DateNameStyle.SHORT)[date.month.number - 1]
-        }
-    }
 
     /** Converts the latest [RecordType.Sleep] record to last-night minutes, or null if older than [lookback]. */
     internal fun lastNightSleepMinutes(
@@ -469,8 +523,11 @@ internal object HealthChartData {
         hoursToMinutes: Long,
     ): Long? =
         latestSleep?.let { record ->
-            val todayStart = java.time.LocalDate.now()
-                .atStartOfDay(java.time.ZoneId.systemDefault()).toInstant()
+            val todayStart =
+                java.time.LocalDate
+                    .now()
+                    .atStartOfDay(java.time.ZoneId.systemDefault())
+                    .toInstant()
             if (record.endTime.isAfter(todayStart.minus(lookback))) {
                 kotlin.math.round(record.value * hoursToMinutes).toLong()
             } else {
