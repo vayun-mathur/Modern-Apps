@@ -70,6 +70,12 @@ impl fmt::Display for InstallError {
     }
 }
 
+/// Whether [`install_once`] has already installed a filter in this process.
+#[must_use]
+pub(crate) fn is_installed() -> bool {
+    INSTALLED.load(Ordering::Acquire)
+}
+
 /// Install a validated BPF program into the current process and all existing threads
 /// atomically via `SECCOMP_FILTER_FLAG_TSYNC`, guarded by a process-wide idempotency flag.
 pub fn install_once(program: &[SockFilter]) -> Result<InstallOutcome, InstallError> {

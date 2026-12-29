@@ -62,4 +62,27 @@ class RageShakeV2Test {
         assertEquals("2 KB", RageShake.formatBytes(2048))
         assertEquals("1.5 MB", RageShake.formatBytes((1.5 * 1024 * 1024).toInt()))
     }
+
+    @Test
+    fun collectCrashFilesIncludesSeccompLastTrapAlongsideJvmCrashes() {
+        val dir = createTempDirectory("rageshake-crashes").toFile()
+        try {
+            val crashesDir = dir.resolve("crashes").apply { mkdirs() }
+            crashesDir.resolve("last_crash.txt").writeText("java.lang.IllegalStateException: boom")
+            val trapRecord =
+                "arch=aarch64 syscall=198 si_arch=0xc00000b7 arg0=0x11 arg1=0x3 pc=0x1234 profile=0 flags=0x0\n"
+            crashesDir.resolve("seccomp_last_trap.txt").writeText(trapRecord)
+            crashesDir.resolve("ignored.bin").writeText("ignore me")
+
+            val entries = RageShake.collectCrashFiles(dir)
+            assertEquals(
+                listOf("crashes/last_crash.txt", "crashes/seccomp_last_trap.txt"),
+                entries.keys.toList(),
+            )
+            assertTrue(entries.getValue("crashes/seccomp_last_trap.txt").contains("arg0=0x11"))
+            assertFalse(entries.containsKey("crashes/ignored.bin"))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
 }

@@ -45,6 +45,8 @@ object RageShake {
     /** Optional watch report cached by the phone Watch conduit under `filesDir/rageshake/`. */
     const val WATCH_REPORT_FILE = "watch_latest.zip"
     private const val WATCH_REPORT_MAX_AGE_MS = 30L * 60L * 1000L
+    private const val SECCOMP_TRAP_FILE_NAME = "seccomp_last_trap.txt"
+    private const val MAX_SECCOMP_TRAP_CHARS = 1024
 
     /** Suggested document name for a report built at [nowMillis]. */
     fun suggestedFileName(nowMillis: Long = System.currentTimeMillis()): String {
@@ -124,18 +126,8 @@ object RageShake {
             options.includeScreenshot && options.screenshotPng != null && options.screenshotPng.isNotEmpty()
         val exitReasons = RageShakeCollectors.collectExitReasons(context)
 
-        val crashEntries = LinkedHashMap<String, String>()
         val filesDir = context.filesDir
-        if (filesDir != null) {
-            val crashes = CrashCapture.crashesDir(filesDir)
-            crashes
-                .listFiles()
-                ?.filter { it.isFile && it.name.startsWith("last_crash") && it.extension == "txt" }
-                ?.sortedBy { it.name }
-                ?.forEach { file ->
-                    runCatching { crashEntries["crashes/${file.name}"] = file.readText() }
-                }
-        }
+        val crashEntries = if (filesDir != null) collectCrashFiles(filesDir) else emptyMap()
         val hasCrashes = crashEntries.isNotEmpty() || exitReasons.hasCrashOrAnr
         val hasAnr = exitReasons.hasAnr
 
@@ -225,6 +217,34 @@ object RageShake {
         }
 
         return entries
+    }
+
+    /** Collect JVM crash files and any native `seccomp_last_trap.txt` under `filesDir/crashes/`. */
+    internal fun collectCrashFiles(filesDir: File): Map<String, String> {
+        val crashEntries = LinkedHashMap<String, String>()
+        val crashes = CrashCapture.crashesDir(filesDir)
+        crashes
+            .listFiles()
+            ?.filter {
+                it.isFile &&
+                    it.extension == "txt" &&
+                    (it.name.startsWith("last_crash") || it.name == SECCOMP_TRAP_FILE_NAME)
+            }?.sortedBy { it.name }
+            ?.forEach { file ->
+                runCatching {
+                    val raw = file.readText()
+                    val text =
+                        if (file.name == SECCOMP_TRAP_FILE_NAME && raw.length > MAX_SECCOMP_TRAP_CHARS) {
+                            raw.take(MAX_SECCOMP_TRAP_CHARS)
+                        } else {
+                            raw
+                        }
+                    if (text.isNotBlank()) {
+                        crashEntries["crashes/${file.name}"] = text
+                    }
+                }
+            }
+        return crashEntries
     }
 
     /** Write UTF-8 text [entries] as a zip to [out]. Pure; unit-tested. */

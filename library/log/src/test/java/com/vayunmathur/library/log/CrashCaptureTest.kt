@@ -120,6 +120,35 @@ class CrashCaptureTest {
     }
 
     @Test
+    fun rotationPreservesSeccompLastTrapFileInCrashesDir() {
+        val dir = File(filesDir(), "rotation-seccomp-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            val crashesDir = CrashCapture.crashesDir(dir).apply { mkdirs() }
+            val trapFile = File(crashesDir, "seccomp_last_trap.txt")
+            val trapText =
+                "arch=aarch64 syscall=198 si_arch=0xc00000b7 arg0=0x11 arg1=0x3 pc=0xabc profile=0 flags=0x0\n"
+            trapFile.writeText(trapText)
+
+            repeat(CrashCapture.MAX_CRASH_FILES + 1) { index ->
+                assertNotNull(
+                    CrashCapture.writeCrash(
+                        dir,
+                        Thread.currentThread(),
+                        IllegalStateException("crash-$index"),
+                        "1.0 ($index)",
+                        nowMillis = 1_700_000_100_000L + index,
+                    ),
+                )
+            }
+
+            assertTrue(trapFile.isFile, "seccomp_last_trap.txt must survive JVM crash rotation")
+            assertEquals(trapText, trapFile.readText())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun installIsIdempotentAndChainsToOriginalHandlerExactlyOnce() {
         val original = RecordingHandler()
         val prior = Thread.getDefaultUncaughtExceptionHandler()

@@ -2,10 +2,10 @@
 //! JNI surface for `com.vayunmathur.library.seccomp.SeccompNative`.
 
 use crate::{
-    compile_filter, install_current_process, DenyAction, InstallError, InstallOutcome, PolicyFlags,
-    SeccompArch, SeccompProfile,
+    compile_filter, install_current_process_with_trap, DenyAction, InstallError, InstallOutcome,
+    PolicyFlags, SeccompArch, SeccompProfile,
 };
-use jni::objects::JClass;
+use jni::objects::{JClass, JString};
 use jni::sys::{jint, jstring};
 use jni_bridge::jni_fn;
 
@@ -59,13 +59,20 @@ fn map_install_error(err: InstallError) -> jint {
 }
 
 jni_fn! {
-    /// Install the compiled seccomp-BPF filter for `(profile, flags)` across all threads.
+    /// Install the compiled seccomp-BPF filter for `(profile, flags)` across all threads,
+    /// optionally registering the async-signal-safe `SIGSYS` forensic recorder at `trap_path`.
     Java_com_vayunmathur_library_seccomp_SeccompNative_nativeInstall -> jint;
-    (_class: JClass<'l>, profile: jint, flags: jint) |_env| {
+    (_class: JClass<'l>, profile: jint, flags: jint, trap_path: JString<'l>) |env| {
         let Some(decoded) = decode_profile(profile, flags) else {
             return Ok(RC_INVALID_PROFILE);
         };
-        let rc = match install_current_process(decoded) {
+        let path_opt: Option<String> = if trap_path.is_null() {
+            None
+        } else {
+            let s = trap_path.try_to_string(env)?;
+            if s.is_empty() { None } else { Some(s) }
+        };
+        let rc = match install_current_process_with_trap(decoded, path_opt.as_deref()) {
             Ok(InstallOutcome::Installed { .. }) => RC_INSTALLED,
             Ok(InstallOutcome::AlreadyInstalled) => RC_ALREADY_INSTALLED,
             Err(err) => map_install_error(err),

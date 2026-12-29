@@ -154,7 +154,9 @@ object CrashCapture {
         runCatching {
             val kept = (0 until MAX_CRASH_FILES).map { rotatedFileName(it) }.toSet()
             dir.listFiles()?.forEach { file ->
-                if (file.isFile && file.name !in kept) runCatching { file.delete() }
+                if (file.isFile && file.name.startsWith("last_crash") && file.name !in kept) {
+                    runCatching { file.delete() }
+                }
             }
         }
     }

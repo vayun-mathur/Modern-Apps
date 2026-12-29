@@ -32,6 +32,7 @@ internal object SeccompNative {
     external fun nativeInstall(
         profile: Int,
         flags: Int,
+        trapPath: String?,
     ): Int
 
     external fun nativeFilterInstructionCount(

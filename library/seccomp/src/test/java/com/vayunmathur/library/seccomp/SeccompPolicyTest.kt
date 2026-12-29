@@ -1,9 +1,13 @@
 package com.vayunmathur.library.seccomp
 
+import com.vayunmathur.library.log.RageshakeContributors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import kotlin.io.path.createTempDirectory
 
 class SeccompPolicyTest {
     @Test
@@ -99,5 +103,80 @@ class SeccompPolicyTest {
         assertTrue(diag.contains("arch=aarch64"))
         assertTrue(diag.contains("caps=unix,net,kill"))
         assertTrue(diag.contains("insns=132"))
+        assertFalse(diag.contains("last_trap="))
+    }
+
+    @Test
+    fun diagnosticFormattingIncludesLastTrapWhenPresentAndOmitsWhenAbsent() {
+        val active =
+            SeccompInstallStatus.Active(
+                profile = SeccompPolicy.PROFILE_APP,
+                flags = SeccompPolicy.FLAG_OFFLINE,
+                arch = "aarch64",
+                instructionCount = 120,
+                alreadyInstalled = false,
+            )
+        val trapLine =
+            "arch=aarch64 syscall=198 si_arch=0xc00000b7 arg0=0x11 arg1=0x3 pc=0x7f1234 profile=0 flags=0x0"
+
+        val withTrap = SeccompSandbox.formatDiagnostic(active, lastTrap = "$trapLine\n")
+        assertTrue(withTrap.contains("state=active arch=aarch64 profile=0 caps=unix,trap insns=120"))
+        assertTrue(withTrap.contains("\nlast_trap=$trapLine"))
+
+        val withoutTrap = SeccompSandbox.formatDiagnostic(active, lastTrap = "   \n ")
+        assertFalse(withoutTrap.contains("last_trap="))
+    }
+
+    @Test
+    fun readLastTrapReadsCapsAndHandlesMissingFile() {
+        val dir = createTempDirectory("seccomp-trap-read").toFile()
+        try {
+            val missing = File(dir, SeccompSandbox.TRAP_FILE_NAME)
+            assertNull(SeccompSandbox.readLastTrap(missing))
+
+            missing.writeText("   \n")
+            assertNull(SeccompSandbox.readLastTrap(missing))
+
+            missing.writeText("arch=x86_64\nsyscall=41\targ0=0x11\n")
+            assertEquals("arch=x86_64 syscall=41 arg0=0x11", SeccompSandbox.readLastTrap(missing))
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun rageshakeContributorSurfacesStatusAndLastTrapFile() {
+        val dir = createTempDirectory("seccomp-contributor").toFile()
+        try {
+            val trapFile = SeccompSandbox.trapFile(dir)
+            trapFile.parentFile?.mkdirs()
+            val active =
+                SeccompInstallStatus.Active(
+                    profile = SeccompPolicy.PROFILE_APP,
+                    flags = SeccompPolicy.FLAG_ALLOW_NET,
+                    arch = "aarch64",
+                    instructionCount = 128,
+                    alreadyInstalled = false,
+                )
+
+            SeccompSandbox.registerRageshakeDiagnostic(
+                statusProvider = { active },
+                trapFileProvider = { trapFile },
+            )
+            val beforeTrap = RageshakeContributors.collectAll()["seccomp"] ?: ""
+            assertTrue(beforeTrap.contains("state=active arch=aarch64"))
+            assertFalse(beforeTrap.contains("last_trap="))
+
+            val record =
+                "arch=aarch64 syscall=198 si_arch=0xc00000b7 arg0=0x11 arg1=0x3 pc=0xabcd profile=0 flags=0x1"
+            trapFile.writeText("$record\n")
+
+            val afterTrap = RageshakeContributors.collectAll()["seccomp"] ?: ""
+            assertTrue(afterTrap.contains("state=active arch=aarch64"))
+            assertTrue(afterTrap.contains("last_trap=$record"))
+        } finally {
+            RageshakeContributors.unregister("seccomp")
+            dir.deleteRecursively()
+        }
     }
 }

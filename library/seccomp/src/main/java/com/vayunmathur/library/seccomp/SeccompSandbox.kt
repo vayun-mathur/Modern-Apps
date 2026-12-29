@@ -1,8 +1,10 @@
 package com.vayunmathur.library.seccomp
 
 import android.content.Context
+import com.vayunmathur.library.log.CrashCapture
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.log.RageshakeContributors
+import java.io.File
 
 /** Outcome recorded when [SeccompSandbox] installs or inspects the process seccomp-BPF filter. */
 sealed interface SeccompInstallStatus {
@@ -42,20 +44,34 @@ object SeccompSandbox {
     private const val TAG = "SeccompSandbox"
     private const val RC_INSTALLED = 0
     private const val RC_ALREADY_INSTALLED = 1
+    private const val MAX_TRAP_RECORD_CHARS = 512
+
+    /** Forensic record file written by the async-signal-safe `SIGSYS` handler under `filesDir/crashes/`. */
+    const val TRAP_FILE_NAME: String = "seccomp_last_trap.txt"
 
     @Volatile
     private var lastStatus: SeccompInstallStatus = SeccompInstallStatus.NotInstalled
 
+    @Volatile
+    private var trapRecordFile: File? = null
+
     /** Most recent installation outcome for diagnostics and tests. */
     fun status(): SeccompInstallStatus = lastStatus
+
+    /** Location of the `SIGSYS` forensic trap file under an app's [filesDir]. */
+    fun trapFile(filesDir: File): File = File(CrashCapture.crashesDir(filesDir), TRAP_FILE_NAME)
 
     /**
      * Derive the hosting app's capability flags from its manifest permissions and install the
      * app seccomp-BPF allowlist across all threads (`SECCOMP_FILTER_FLAG_TSYNC`). Idempotent.
+     *
+     * Creates `<filesDir>/crashes/` beforehand so the async-signal-safe `SIGSYS` forensic trap
+     * recorder can write `seccomp_last_trap.txt` via `openat`/`write`/`close` without `mkdirat`.
      */
     fun installForApp(context: Context): SeccompInstallStatus {
         val flags = SeccompPolicy.resolveForPackage(context)
-        return installProfile(SeccompPolicy.PROFILE_APP, flags)
+        val trapFile = prepareTrapFile(context)
+        return installProfile(SeccompPolicy.PROFILE_APP, flags, trapFile)
     }
 
     /**
@@ -64,24 +80,30 @@ object SeccompSandbox {
      */
     fun installIsolatedWorker(killOnViolation: Boolean = false): SeccompInstallStatus {
         val flags = if (killOnViolation) SeccompPolicy.FLAG_KILL_ON_VIOLATION else SeccompPolicy.FLAG_OFFLINE
-        return installProfile(SeccompPolicy.PROFILE_ISOLATED_WORKER, flags)
+        return installProfile(SeccompPolicy.PROFILE_ISOLATED_WORKER, flags, trapFile = null)
     }
 
     internal fun installProfile(
         profile: Int,
         flags: Int,
+        trapFile: File? = null,
     ): SeccompInstallStatus {
+        if (trapFile != null) {
+            trapRecordFile = trapFile
+        }
         if (!SeccompNative.isAndroidRuntime) {
             lastStatus = SeccompInstallStatus.SkippedNonAndroid
+            registerRageshakeDiagnostic()
             return lastStatus
         }
         if (!SeccompNative.available) {
             lastStatus = SeccompInstallStatus.LibraryUnavailable
             Log.error(TAG, "libma_seccomp unavailable; seccomp allowlist not installed")
+            registerRageshakeDiagnostic()
             return lastStatus
         }
 
-        val rc = SeccompNative.nativeInstall(profile, flags)
+        val rc = SeccompNative.nativeInstall(profile, flags, trapFile?.absolutePath)
         val result =
             when (rc) {
                 RC_INSTALLED, RC_ALREADY_INSTALLED -> {
@@ -119,21 +141,60 @@ object SeccompSandbox {
         return result
     }
 
-    private fun registerRageshakeDiagnostic() {
+    private fun prepareTrapFile(context: Context): File? =
         runCatching {
-            RageshakeContributors.register("seccomp") { formatDiagnostic(lastStatus) }
+            val filesDir = context.filesDir ?: return null
+            val crashesDir = CrashCapture.crashesDir(filesDir)
+            if (!crashesDir.exists()) {
+                crashesDir.mkdirs()
+            }
+            if (crashesDir.isDirectory) File(crashesDir, TRAP_FILE_NAME) else null
+        }.getOrNull()
+
+    internal fun registerRageshakeDiagnostic(
+        statusProvider: () -> SeccompInstallStatus = { lastStatus },
+        trapFileProvider: () -> File? = { trapRecordFile },
+    ) {
+        runCatching {
+            RageshakeContributors.register("seccomp") {
+                formatDiagnostic(statusProvider(), readLastTrap(trapFileProvider()))
+            }
         }
     }
 
-    internal fun formatDiagnostic(status: SeccompInstallStatus): String =
-        when (status) {
-            SeccompInstallStatus.NotInstalled -> "state=not_installed"
-            SeccompInstallStatus.SkippedNonAndroid -> "state=skipped_non_android"
-            SeccompInstallStatus.LibraryUnavailable -> "state=library_unavailable"
-            is SeccompInstallStatus.Active ->
-                "state=active arch=${status.arch} profile=${status.profile} " +
-                    "caps=${SeccompPolicy.describeFlags(status.flags)} insns=${status.instructionCount}"
-            is SeccompInstallStatus.Failed ->
-                "state=failed profile=${status.profile} flags=${status.flags} rc=${status.errorCode}"
-        }
+    internal fun readLastTrap(file: File?): String? {
+        if (file == null || !file.isFile) return null
+        val raw = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+        return sanitizeTrapRecord(raw)
+    }
+
+    internal fun formatDiagnostic(
+        status: SeccompInstallStatus,
+        lastTrap: String? = null,
+    ): String {
+        val base =
+            when (status) {
+                SeccompInstallStatus.NotInstalled -> "state=not_installed"
+                SeccompInstallStatus.SkippedNonAndroid -> "state=skipped_non_android"
+                SeccompInstallStatus.LibraryUnavailable -> "state=library_unavailable"
+                is SeccompInstallStatus.Active ->
+                    "state=active arch=${status.arch} profile=${status.profile} " +
+                        "caps=${SeccompPolicy.describeFlags(status.flags)} insns=${status.instructionCount}"
+                is SeccompInstallStatus.Failed ->
+                    "state=failed profile=${status.profile} flags=${status.flags} rc=${status.errorCode}"
+            }
+        val cleanTrap = lastTrap?.let(::sanitizeTrapRecord)
+        return if (cleanTrap != null) "$base\nlast_trap=$cleanTrap" else base
+    }
+
+    private fun sanitizeTrapRecord(raw: String): String? {
+        val normalized =
+            raw
+                .trim()
+                .replace(Regex("[\\r\\n\\t]+"), " ")
+                .replace(Regex(" {2,}"), " ")
+                .take(MAX_TRAP_RECORD_CHARS)
+                .trim()
+        return normalized.ifEmpty { null }
+    }
 }
