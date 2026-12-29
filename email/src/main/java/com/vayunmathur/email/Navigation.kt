@@ -10,6 +10,7 @@ import com.vayunmathur.email.platform.EmailViewModel
 import com.vayunmathur.email.platform.IntentState
 import com.vayunmathur.email.ui.EmailDrawerContent
 import com.vayunmathur.email.ui.emailEntries
+import com.vayunmathur.email.ui.isDrawerGestureEnabled
 import com.vayunmathur.library.ui.DrawerValue
 import com.vayunmathur.library.ui.ModalNavigationDrawer
 import com.vayunmathur.library.ui.rememberDrawerState
@@ -50,8 +51,15 @@ fun Navigation(viewModel: EmailViewModel) {
         }
     }
 
+    val drawerGesturesEnabled =
+        isDrawerGestureEnabled(
+            isDrawerOpen = drawerState.isOpen,
+            currentRoute = backStack.backStack.lastOrNull(),
+        )
+
     ModalNavigationDrawer(
         drawerState = drawerState,
+        gesturesEnabled = drawerGesturesEnabled,
         drawerContent = {
             EmailDrawerContent(
                 accounts = accounts,

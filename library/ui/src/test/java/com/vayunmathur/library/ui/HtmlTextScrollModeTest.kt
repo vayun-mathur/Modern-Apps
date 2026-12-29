@@ -1,8 +1,10 @@
 package com.vayunmathur.library.ui
 
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,16 +18,16 @@ import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 
 /**
  * [HtmlText]'s layout modes (#900): the default stays an inline wrap-content
@@ -35,7 +37,6 @@ import org.robolectric.Shadows.shadowOf
  */
 @RunWith(RobolectricTestRunner::class)
 class HtmlTextScrollModeTest {
-
     @get:Rule
     val rule = createAndroidComposeRule<ComponentActivity>()
 
@@ -68,7 +69,14 @@ class HtmlTextScrollModeTest {
     fun `scrolling html text fills its bounds and scrolls itself`() {
         rule.setContent {
             Column(Modifier.fillMaxSize()) {
-                HtmlText(html = "<p>hello</p>", scrollInternally = true, modifier = Modifier.height(300.dp).testTag("body"))
+                HtmlText(
+                    html = "<p>hello</p>",
+                    scrollInternally = true,
+                    modifier =
+                        Modifier
+                            .height(300.dp)
+                            .testTag("body"),
+                )
             }
         }
         rule.waitForIdle()
@@ -112,9 +120,63 @@ class HtmlTextScrollModeTest {
         var body by mutableStateOf("<p>one</p>")
         rule.setContent { HtmlText(html = body) }
         rule.waitForIdle()
-        assertTrue(shadowOf(webView()).lastLoadDataWithBaseURL?.data.orEmpty().contains("one"))
+        val firstData = shadowOf(webView()).lastLoadDataWithBaseURL?.data.orEmpty()
+        assertTrue(firstData.contains("one"))
         body = "<p>two</p>"
         rule.waitForIdle()
-        assertTrue(shadowOf(webView()).lastLoadDataWithBaseURL?.data.orEmpty().contains("two"))
+        val secondData = shadowOf(webView()).lastLoadDataWithBaseURL?.data.orEmpty()
+        assertTrue(secondData.contains("two"))
+    }
+
+    @Test
+    fun `self-scrolling html text disallows parent touch interception during active drags`() {
+        rule.setContent {
+            Column(Modifier.fillMaxSize()) {
+                HtmlText(html = "<p>long mail</p>", scrollInternally = true, modifier = Modifier.height(300.dp))
+            }
+        }
+        rule.waitForIdle()
+        val view = webView()
+        val calls = mutableListOf<Boolean>()
+        rule.runOnUiThread {
+            val recordingParent =
+                object : FrameLayout(rule.activity) {
+                    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+                        calls += disallowIntercept
+                        super.requestDisallowInterceptTouchEvent(disallowIntercept)
+                    }
+                }
+            (view.parent as ViewGroup).removeView(view)
+            recordingParent.addView(view)
+
+            val listener =
+                assertNotNull(
+                    shadowOf(view).onTouchListener,
+                    "expected touch listener when scrollInternally=true",
+                )
+            val down = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 100f, 200f, 0)
+            val move = MotionEvent.obtain(0L, 16L, MotionEvent.ACTION_MOVE, 130f, 120f, 0)
+            val up = MotionEvent.obtain(0L, 32L, MotionEvent.ACTION_UP, 140f, 80f, 0)
+            val cancel = MotionEvent.obtain(0L, 48L, MotionEvent.ACTION_CANCEL, 140f, 80f, 0)
+            try {
+                assertFalse(listener.onTouch(view, down))
+                assertFalse(listener.onTouch(view, move))
+                assertFalse(listener.onTouch(view, up))
+                assertFalse(listener.onTouch(view, cancel))
+            } finally {
+                down.recycle()
+                move.recycle()
+                up.recycle()
+                cancel.recycle()
+            }
+        }
+        assertEquals(listOf(true, true, false, false), calls)
+    }
+
+    @Test
+    fun `inline html text does not attach self-scrolling touch interception guard`() {
+        rule.setContent { HtmlText(html = "<p>inline</p>", scrollInternally = false) }
+        rule.waitForIdle()
+        assertEquals(null, shadowOf(webView()).onTouchListener)
     }
 }

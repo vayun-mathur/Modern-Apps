@@ -2,6 +2,8 @@ package com.vayunmathur.library.ui
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.view.MotionEvent
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -27,6 +29,10 @@ import java.io.IOException
  * wide, fixed-layout mail; a reader that shows long untrusted HTML should use
  * [scrollInternally] instead.
  *
+ * `javaScriptEnabled` defaults to false: scripts are an explicit caller opt-in,
+ * so untrusted content (mail, imported files) never runs a sender's script
+ * unless a caller deliberately passes true for trusted local content.
+ *
  * @param openLinksExternally hands tapped links to the system browser rather than
  *   letting them navigate inside this view. An inline view is sized to its
  *   content and embedded in a scrolling column, so in-place navigation would
@@ -47,9 +53,6 @@ import java.io.IOException
  *   readable 1:1 scale, and drops any viewport tag the sender embedded. See
  *   [HtmlTextDocument.FIT_TO_WIDTH_CSS].
  */
-// javaScriptEnabled defaults to false: scripts are an explicit caller opt-in,
-// so untrusted content (mail, imported files) never runs a sender's script
-// unless a caller deliberately passes true for trusted local content.
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun HtmlText(
@@ -72,10 +75,14 @@ fun HtmlText(
     val textHex = String.format("#%06X", 0xFFFFFF and onSurfaceColor.toArgb())
 
     // Rewrite cid: -> https://cid.local/ to allow intercept without network permission
-    val rewrittenHtml = remember(html, cidMap) {
-        if (cidMap.isEmpty()) html
-        else html.replace(Regex("cid:", RegexOption.IGNORE_CASE), "https://cid.local/")
-    }
+    val rewrittenHtml =
+        remember(html, cidMap) {
+            if (cidMap.isEmpty()) {
+                html
+            } else {
+                html.replace(Regex("cid:", RegexOption.IGNORE_CASE), "https://cid.local/")
+            }
+        }
     // One client instance for the life of the view, mutated in place. Swapping in a
     // new WebViewClient on every recomposition used to be how the cid map was
     // refreshed, and the guard that did it could never fire.
@@ -85,14 +92,15 @@ fun HtmlText(
     webClient.blockRemoteContent = blockRemoteContent
     // Defence in depth alongside the request interceptor: the document itself
     // forbids any non-local fetch when remote content is blocked (CSP in the spec).
-    val spec = HtmlTextDocumentSpec(
-        backgroundHex = backgroundHex,
-        textHex = textHex,
-        isDark = isDark,
-        hideQuotes = hideQuotes,
-        blockRemoteContent = blockRemoteContent,
-        fitContentToWidth = fitContentToWidth,
-    )
+    val spec =
+        HtmlTextDocumentSpec(
+            backgroundHex = backgroundHex,
+            textHex = textHex,
+            isDark = isDark,
+            hideQuotes = hideQuotes,
+            blockRemoteContent = blockRemoteContent,
+            fitContentToWidth = fitContentToWidth,
+        )
 
     AndroidView(
         modifier = modifier,
@@ -135,6 +143,7 @@ fun HtmlText(
  * Inline (wrap-content, no scrollbar, no zoom) or self-scrolling (fills its
  * bounds, scrollbar, pinch-zoom without on-screen buttons).
  */
+@SuppressLint("ClickableViewAccessibility")
 private fun WebView.applyHtmlTextLayout(scrollInternally: Boolean) {
     val height = if (scrollInternally) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
     if (layoutParams?.width != ViewGroup.LayoutParams.MATCH_PARENT || layoutParams?.height != height) {
@@ -142,6 +151,28 @@ private fun WebView.applyHtmlTextLayout(scrollInternally: Boolean) {
     }
     isVerticalScrollBarEnabled = scrollInternally
     settings.builtInZoomControls = scrollInternally
+    setOnTouchListener(if (scrollInternally) SelfScrollingWebViewTouchListener else null)
+}
+
+/**
+ * Prevents parent View/Compose gesture containers (such as navigation drawers)
+ * from intercepting active vertical/panning drags inside a self-scrolling [WebView].
+ * Always returns `false` so the [WebView] handles every touch event normally.
+ */
+private object SelfScrollingWebViewTouchListener : View.OnTouchListener {
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouch(
+        v: View,
+        event: MotionEvent,
+    ): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
+                v.parent?.requestDisallowInterceptTouchEvent(false)
+        }
+        return false
+    }
 }
 
 /**
@@ -153,10 +184,14 @@ private fun WebView.applyHtmlTextLayout(scrollInternally: Boolean) {
  * recomposition resets state the WebView keeps per-client.
  */
 private class HtmlTextWebViewClient : WebViewClient() {
+    @Volatile
+    var cidMap: Map<String, File> = emptyMap()
 
-    @Volatile var cidMap: Map<String, File> = emptyMap()
-    @Volatile var openLinksExternally: Boolean = true
-    @Volatile var blockRemoteContent: Boolean = false
+    @Volatile
+    var openLinksExternally: Boolean = true
+
+    @Volatile
+    var blockRemoteContent: Boolean = false
 
     override fun shouldInterceptRequest(
         view: WebView?,
@@ -166,16 +201,23 @@ private class HtmlTextWebViewClient : WebViewClient() {
         val blockRemote = blockRemoteContent
         if (uri.host != CID_HOST) return if (blockRemote) emptyResponse() else null
 
-        val cid = uri.lastPathSegment
-            ?: uri.path?.removePrefix("/")?.substringAfterLast("/")
-            ?: return if (blockRemote) emptyResponse() else null
+        val cid =
+            uri.lastPathSegment
+                ?: uri.path?.removePrefix("/")?.substringAfterLast("/")
+                ?: return if (blockRemote) emptyResponse() else null
         // A Content-ID can legitimately contain characters the URL had to encode.
-        val decoded = try { java.net.URLDecoder.decode(cid, "UTF-8") } catch (_: Exception) { cid }
+        val decoded =
+            try {
+                java.net.URLDecoder.decode(cid, "UTF-8")
+            } catch (_: Exception) {
+                cid
+            }
         val map = cidMap
-        val file = map[decoded]
-            ?: map[decoded.removePrefix("<").removeSuffix(">")]
-            ?: map.entries.firstOrNull { it.key.equals(decoded, ignoreCase = true) }?.value
-            ?: return if (blockRemote) emptyResponse() else null
+        val file =
+            map[decoded]
+                ?: map[decoded.removePrefix("<").removeSuffix(">")]
+                ?: map.entries.firstOrNull { it.key.equals(decoded, ignoreCase = true) }?.value
+                ?: return if (blockRemote) emptyResponse() else null
         if (!file.exists()) return if (blockRemote) emptyResponse() else null
 
         return try {
@@ -189,7 +231,10 @@ private class HtmlTextWebViewClient : WebViewClient() {
         }
     }
 
-    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+    override fun shouldOverrideUrlLoading(
+        view: WebView?,
+        request: WebResourceRequest?,
+    ): Boolean {
         if (!openLinksExternally) return false
         val uri = request?.url ?: return false
         // Our own inline-image host, and the synthetic document itself, are not links.
