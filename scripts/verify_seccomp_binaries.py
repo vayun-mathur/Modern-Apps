@@ -244,12 +244,14 @@ BIONIC_WRAPPER_TO_SYSCALL: dict[str, dict[str, str]] = {
 class AbiPolicy:
     abi: str
     allow_nrs: set[int]
+    net_socket_nrs: set[int]
+    mlock_nrs: set[int]
     soft_deny_nrs: set[int]
     nr_to_name: dict[int, str]
     name_to_nr: dict[str, int]
 
     def classify_nr(self, nr: int) -> str:
-        if nr in self.allow_nrs:
+        if nr in self.allow_nrs or nr in self.net_socket_nrs or nr in self.mlock_nrs:
             return "ALLOW"
         if nr in self.soft_deny_nrs:
             return "SOFT_DENY(ENOSYS)"
@@ -355,14 +357,26 @@ def load_policies(repo_root: Path, sysroot_inc: Path) -> dict[str, AbiPolicy]:
     for abi in ABIS:
         src = (rust_dir / ABI_TO_RUST_FILE[abi]).read_text(encoding="utf-8")
         allow_nrs = parse_rust_array(src, "APP_UNCONDITIONAL")
-        # Conditional App syscalls (socket, socketpair, clone) are allowed with arg checks.
-        for cname in ("NR_SOCKET", "NR_SOCKETPAIR", "NR_CLONE"):
+        # Conditional App syscalls (socket, socketpair, clone, prctl, sendto, recvfrom)
+        # are allowed with argument filters.
+        for cname in (
+            "NR_SOCKET",
+            "NR_SOCKETPAIR",
+            "NR_CLONE",
+            "NR_PRCTL",
+            "NR_SENDTO",
+            "NR_RECVFROM",
+        ):
             allow_nrs.add(parse_rust_const_u32(src, cname))
+        net_socket_nrs = parse_rust_array(src, "APP_NET_SOCKETS")
+        mlock_nrs = parse_rust_array(src, "APP_MLOCK")
         soft_deny_nrs = parse_rust_array(src, "APP_SOFT_DENY_ENOSYS")
         nr_to_name, name_to_nr = parse_ndk_unistd(abi, sysroot_inc)
         policies[abi] = AbiPolicy(
             abi=abi,
             allow_nrs=allow_nrs,
+            net_socket_nrs=net_socket_nrs,
+            mlock_nrs=mlock_nrs,
             soft_deny_nrs=soft_deny_nrs,
             nr_to_name=nr_to_name,
             name_to_nr=name_to_nr,
@@ -615,6 +629,8 @@ def analyze_binary(
         if nr is None:
             continue
         tier = policy.classify_nr(nr)
+        if nr in policy.mlock_nrs and lib_name != "libsqlcipher.so":
+            tier = "HARD_DENY"
         label = f"{base}->{sc_name}({nr})" if base != sc_name else f"{sc_name}({nr})"
         if tier == "ALLOW":
             finding.allow_imports.add(label)
@@ -718,7 +734,8 @@ def main() -> int:
     for abi in ABIS:
         p = policies[abi]
         print(
-            f"Policy [{abi}]: {len(p.allow_nrs)} ALLOW, "
+            f"Policy [{abi}]: {len(p.allow_nrs)} BASE_ALLOW, "
+            f"+{len(p.net_socket_nrs)} NET_SOCKETS, +{len(p.mlock_nrs)} MLOCK, "
             f"{len(p.soft_deny_nrs)} SOFT_DENY(ENOSYS)"
         )
 

@@ -61,6 +61,21 @@ class SeccompPolicyTest {
     }
 
     @Test
+    fun roomMetadataGrantsMlockFlagOnlyWhenPresent() {
+        val offlineWithMlock = SeccompPolicy.fromPermissions(emptyList(), allowMlock = true)
+        assertEquals(SeccompPolicy.FLAG_ALLOW_MLOCK, offlineWithMlock)
+        assertEquals("unix,mlock,trap", SeccompPolicy.describeFlags(offlineWithMlock))
+
+        val netWithMlock =
+            SeccompPolicy.fromPermissions(
+                listOf("android.permission.INTERNET"),
+                allowMlock = true,
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_MLOCK, netWithMlock)
+        assertEquals("unix,net,mlock,trap", SeccompPolicy.describeFlags(netWithMlock))
+    }
+
+    @Test
     fun hostJvmSkipsNativeInstallGracefully() {
         assertFalse(SeccompNative.isAndroidRuntime)
         assertFalse(SeccompNative.available)

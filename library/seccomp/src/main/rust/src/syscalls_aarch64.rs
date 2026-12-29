@@ -3,14 +3,20 @@
 //!
 //! Numbers verified against Android NDK 29 `<asm-generic/unistd.h>` for
 //! `aarch64-linux-android` and audited against AOSP bionic's app baseline,
-//! with high-risk kernel attack-surface syscalls explicitly excluded.
+//! with high-risk and unused kernel attack-surface syscalls explicitly excluded.
 
 /// `ioctl(2)` on `aarch64`.
 pub const NR_IOCTL: u32 = 29;
+/// `prctl(2)` on `aarch64`.
+pub const NR_PRCTL: u32 = 167;
 /// `socket(2)` on `aarch64`.
 pub const NR_SOCKET: u32 = 198;
 /// `socketpair(2)` on `aarch64`.
 pub const NR_SOCKETPAIR: u32 = 199;
+/// `sendto(2)` on `aarch64`.
+pub const NR_SENDTO: u32 = 206;
+/// `recvfrom(2)` on `aarch64`.
+pub const NR_RECVFROM: u32 = 207;
 /// `clone(2)` on `aarch64`.
 pub const NR_CLONE: u32 = 220;
 /// `mmap(2)` on `aarch64`.
@@ -20,17 +26,18 @@ pub const NR_MPROTECT: u32 = 226;
 
 /// Unconditional allowed syscalls for Android apps on `aarch64` (strictly sorted).
 ///
-/// Conditional syscalls (`socket` = 198, `socketpair` = 199, `clone` = 220) are
-/// intentionally omitted here and enforced with argument filters by the compiler.
-/// High-risk syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`,
-/// `quotactl`, `personality`, `ptrace`, `process_vm_writev`, `pidfd_getfd`, `io_*`,
-/// `io_uring_*`, `vmsplice`, `tee`, `mknodat`, `fchownat`, `*xattrat`, `mlock2`,
-/// `mlockall`, `munlockall`, `ioprio_*`, `execveat`, `clone3`, `keyctl`, `add_key`,
-/// `request_key`, `mount`, `umount2`, `swapon`, `swapoff`, `reboot`, `*module`,
-/// `kexec_load`, `acct`, `set*uid*`, `set*gid*`, `setgroups`, `chroot`, `syslog`,
-/// `settimeofday`, `clock_settime`, `adjtimex`, `clock_adjtime`, `sethostname`,
-/// `setdomainname`) are hard-denied. Verified cold-path probes (`APP_SOFT_DENY_ENOSYS`)
-/// return `ENOSYS` without executing kernel handlers.
+/// Conditional syscalls (`prctl` = 167, `socket` = 198, `socketpair` = 199, `sendto` = 206,
+/// `recvfrom` = 207, `clone` = 220) and capability-gated tables (`APP_NET_SOCKETS`,
+/// `APP_MLOCK`) are omitted here and enforced by the compiler. High-risk and unused
+/// syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`, `quotactl`,
+/// `personality`, `ptrace`, `process_vm_writev`, `pidfd_*`, `landlock_*`, `sync`/`syncfs`,
+/// `setpgid`, `sched_setparam`/`sched_setattr`, `io_*`, `io_uring_*`, `vmsplice`, `tee`,
+/// `mknodat`, `fchownat`, `*xattrat`, `mlock2`, `mlockall`, `munlockall`, `ioprio_*`,
+/// `execveat`, `clone3`, `keyctl`, `add_key`, `request_key`, `mount`, `umount2`, `swapon`,
+/// `swapoff`, `reboot`, `*module`, `kexec_load`, `acct`, `set*uid*`, `set*gid*`,
+/// `setgroups`, `chroot`, `syslog`, `settimeofday`, `clock_settime`, `adjtimex`,
+/// `clock_adjtime`, `sethostname`, `setdomainname`) are hard-denied. Verified cold-path
+/// probes (`APP_SOFT_DENY_ENOSYS`) return `ENOSYS` without executing kernel handlers.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     17,  // getcwd
     19,  // eventfd2
@@ -47,8 +54,8 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     32,  // flock
     34,  // mkdirat
     35,  // unlinkat
-    36,  // symlinkat
-    37,  // linkat
+    36,  // symlinkat (libc++_shared.so std::filesystem + JGit)
+    37,  // linkat (libc++_shared.so std::filesystem)
     38,  // renameat
     43,  // statfs
     44,  // fstatfs
@@ -73,14 +80,12 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     68,  // pwrite64
     69,  // preadv
     70,  // pwritev
-    71,  // sendfile
     72,  // pselect6
     73,  // ppoll
     74,  // signalfd4
     78,  // readlinkat
     79,  // newfstatat
     80,  // fstat
-    81,  // sync
     82,  // fsync
     83,  // fdatasync
     84,  // sync_file_range
@@ -105,8 +110,6 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     113, // clock_gettime
     114, // clock_getres
     115, // clock_nanosleep
-    118, // sched_setparam
-    119, // sched_setscheduler
     120, // sched_getscheduler
     121, // sched_getparam
     122, // sched_setaffinity
@@ -132,17 +135,14 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     148, // getresuid
     150, // getresgid
     153, // times
-    154, // setpgid
     155, // getpgid
     156, // getsid
-    157, // setsid
     158, // getgroups
     160, // uname
     163, // getrlimit
     164, // setrlimit
     165, // getrusage
     166, // umask
-    167, // prctl
     168, // getcpu
     169, // gettimeofday
     172, // getpid
@@ -153,13 +153,9 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     177, // getegid
     178, // gettid
     179, // sysinfo
-    200, // bind
-    201, // listen
     203, // connect
     204, // getsockname
     205, // getpeername
-    206, // sendto
-    207, // recvfrom
     208, // setsockopt
     209, // getsockopt
     210, // shutdown
@@ -174,40 +170,43 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     223, // fadvise64
     226, // mprotect
     227, // msync
-    228, // mlock (SQLCipher key pinning within RLIMIT_MEMLOCK)
-    229, // munlock (SQLCipher key unpinning)
     233, // madvise
     240, // rt_tgsigqueueinfo
-    242, // accept4
-    243, // recvmmsg
     260, // wait4
     261, // prlimit64
-    267, // syncfs
-    269, // sendmmsg
-    274, // sched_setattr
     275, // sched_getattr
     276, // renameat2
     277, // seccomp (strictly monotonic further tightening only)
     278, // getrandom
     279, // memfd_create
-    282, // userfaultfd (ART CMC GC)
     283, // membarrier
-    285, // copy_file_range
     286, // preadv2
     287, // pwritev2
     291, // statx
-    424, // pidfd_send_signal
-    434, // pidfd_open
     436, // close_range
     437, // openat2
     439, // faccessat2
     440, // process_madvise
     441, // epoll_pwait2
-    444, // landlock_create_ruleset
-    445, // landlock_add_rule
-    446, // landlock_restrict_self
     452, // fchmodat2
     462, // mseal
+];
+
+/// Server/batch socket syscalls on `aarch64` permitted only when `ALLOW_NET` or
+/// `ALLOW_BLUETOOTH` is set (strictly sorted).
+pub const APP_NET_SOCKETS: &[u32] = &[
+    200, // bind
+    201, // listen
+    242, // accept4
+    243, // recvmmsg
+    269, // sendmmsg
+];
+
+/// Memory-locking syscalls on `aarch64` permitted only when `ALLOW_MLOCK` is set
+/// (auto-merged by `:library:room` for `SQLCipher` key pinning; strictly sorted).
+pub const APP_MLOCK: &[u32] = &[
+    228, // mlock
+    229, // munlock
 ];
 
 /// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
@@ -215,8 +214,10 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
 ///
 /// The Linux kernel never executes any of these syscall handlers; every caller
 /// (`SQLCipher` `robust_fchown`, Conscrypt libunwind `process_vm_readv`, Android
-/// `ContextImpl`/`StorageManager` xattrs, `FileUtils.copyInternalSplice`, ART GC
-/// `mincore`, `debuggerd` `capset`) handles `ENOSYS` cleanly without `SIGSYS`.
+/// `ContextImpl`/`StorageManager` xattrs, `FileUtils.copy` `splice`/`sendfile`/
+/// `copy_file_range`, ART GC `mincore`/`userfaultfd`, `libringrtc_rffi`
+/// `pthread_setschedparam` -> `sched_setscheduler`, `debuggerd` `capset`/`setsid`)
+/// handles `ENOSYS` cleanly without `SIGSYS`.
 pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     5,   // setxattr
     6,   // lsetxattr
@@ -231,15 +232,20 @@ pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     15,  // lremovexattr
     16,  // fremovexattr
     55,  // fchown
+    71,  // sendfile
     76,  // splice
     91,  // capset
+    119, // sched_setscheduler
+    157, // setsid
     232, // mincore
     270, // process_vm_readv
+    282, // userfaultfd
+    285, // copy_file_range
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on `aarch64` (strictly sorted).
 ///
-/// No `socket`, no `openat`, no `execve`, no `clone`. Conditional syscalls
+/// No `socket`, no `openat`, no `execve`, no `clone`, no `prctl`. Conditional syscalls
 /// (`ioctl` = Binder only, `mmap`/`mprotect` = no `PROT_EXEC`) are handled separately.
 pub const ISOLATED_WORKER_UNCONDITIONAL: &[u32] = &[
     21,  // epoll_ctl

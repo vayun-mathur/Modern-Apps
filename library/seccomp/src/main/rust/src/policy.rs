@@ -61,6 +61,59 @@ pub const IOCTL_TYPE_MASK: u32 = 0x0000_FF00;
 /// Shifted `_IOC_TYPE` for Android Binder ioctls (`'b' << 8`, `<linux/android/binder.h>`).
 pub const IOCTL_BINDER_TYPE_SHIFTED: u32 = (b'b' as u32) << 8;
 
+// ---- Linux `prctl(2)` allowed opcodes for Android apps (<linux/prctl.h>) ----
+
+/// `PR_SET_PDEATHSIG` (1): parent-death signal delivery.
+pub const PR_SET_PDEATHSIG: u32 = 1;
+/// `PR_GET_DUMPABLE` (3): query dumpable state (`bionic`, `debuggerd`, `GraphicsEnv`).
+pub const PR_GET_DUMPABLE: u32 = 3;
+/// `PR_SET_DUMPABLE` (4): toggle dumpable state (`debuggerd`, `bionic` profiling).
+pub const PR_SET_DUMPABLE: u32 = 4;
+/// `PR_SET_NAME` (15): set thread name (`pthread_setname_np`, ART, Media).
+pub const PR_SET_NAME: u32 = 15;
+/// `PR_GET_NAME` (16): read thread name (`pthread_getname_np`, `debuggerd`).
+pub const PR_GET_NAME: u32 = 16;
+/// `PR_GET_SECCOMP` (21): query seccomp mode.
+pub const PR_GET_SECCOMP: u32 = 21;
+/// `PR_SET_SECCOMP` (22): strictly monotonic seccomp filter installation.
+pub const PR_SET_SECCOMP: u32 = 22;
+/// `PR_SET_NO_NEW_PRIVS` (38): lock privilege gain before seccomp installation.
+pub const PR_SET_NO_NEW_PRIVS: u32 = 38;
+/// `PR_GET_NO_NEW_PRIVS` (39): query `no_new_privs` (`debuggerd`).
+pub const PR_GET_NO_NEW_PRIVS: u32 = 39;
+/// `PR_CAP_AMBIENT` (47): ambient capability query/raise (`debuggerd`).
+pub const PR_CAP_AMBIENT: u32 = 47;
+/// `PR_PAC_RESET_KEYS` (54): ARMv8.3 Pointer Authentication key reset (`bionic` `pthread_create`).
+pub const PR_PAC_RESET_KEYS: u32 = 54;
+/// `PR_SET_TAGGED_ADDR_CTRL` (55): MTE/TBI tagged pointer control (`bionic`, `debuggerd`).
+pub const PR_SET_TAGGED_ADDR_CTRL: u32 = 55;
+/// `PR_GET_TAGGED_ADDR_CTRL` (56): query MTE/TBI tagged pointer control (`bionic`, `debuggerd`).
+pub const PR_GET_TAGGED_ADDR_CTRL: u32 = 56;
+/// `PR_SET_VMA` (`0x5356_4D41`): anonymous VMA naming (`bionic`, ART, HWUI).
+pub const PR_SET_VMA: u32 = 0x5356_4D41;
+/// `PR_SET_PTRACER` (`0x5961_6D61`): Yama ptrace authorization (`ART`, `debuggerd`).
+pub const PR_SET_PTRACER: u32 = 0x5961_6D61;
+
+/// Exact allowlist of `prctl(option, ...)` opcodes permitted in the `App` profile
+/// (strictly sorted). Any unlisted option returns `SECCOMP_RET_ERRNO(EINVAL)`.
+pub const APP_ALLOWED_PRCTL_OPS: &[u32] = &[
+    PR_SET_PDEATHSIG,
+    PR_GET_DUMPABLE,
+    PR_SET_DUMPABLE,
+    PR_SET_NAME,
+    PR_GET_NAME,
+    PR_GET_SECCOMP,
+    PR_SET_SECCOMP,
+    PR_SET_NO_NEW_PRIVS,
+    PR_GET_NO_NEW_PRIVS,
+    PR_CAP_AMBIENT,
+    PR_PAC_RESET_KEYS,
+    PR_SET_TAGGED_ADDR_CTRL,
+    PR_GET_TAGGED_ADDR_CTRL,
+    PR_SET_VMA,
+    PR_SET_PTRACER,
+];
+
 /// Supported Linux/Android ABI architectures for seccomp-BPF generation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SeccompArch {
@@ -156,6 +209,36 @@ impl SeccompArch {
         }
     }
 
+    /// `prctl(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn prctl_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_PRCTL,
+            Self::Arm => syscalls_arm::NR_PRCTL,
+            Self::X86_64 => syscalls_x86_64::NR_PRCTL,
+        }
+    }
+
+    /// `sendto(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn sendto_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_SENDTO,
+            Self::Arm => syscalls_arm::NR_SENDTO,
+            Self::X86_64 => syscalls_x86_64::NR_SENDTO,
+        }
+    }
+
+    /// `recvfrom(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn recvfrom_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_RECVFROM,
+            Self::Arm => syscalls_arm::NR_RECVFROM,
+            Self::X86_64 => syscalls_x86_64::NR_RECVFROM,
+        }
+    }
+
     /// `ioctl(2)` syscall number on this architecture.
     #[must_use]
     pub const fn ioctl_nr(self) -> u32 {
@@ -186,14 +269,38 @@ impl SeccompArch {
         }
     }
 
-    /// Unconditional app allowlist (excludes `socket`, `socketpair`, and `clone`,
-    /// which are argument-filtered separately).
+    /// Unconditional app allowlist (excludes argument-filtered `socket`, `socketpair`,
+    /// `clone`, `prctl`, `sendto`/`recvfrom`, capability-gated `APP_NET_SOCKETS`, and
+    /// `APP_MLOCK`).
     #[must_use]
     pub const fn app_unconditional_syscalls(self) -> &'static [u32] {
         match self {
             Self::Aarch64 => syscalls_aarch64::APP_UNCONDITIONAL,
             Self::Arm => syscalls_arm::APP_UNCONDITIONAL,
             Self::X86_64 => syscalls_x86_64::APP_UNCONDITIONAL,
+        }
+    }
+
+    /// Server/batch socket syscalls (`bind`, `listen`, `accept4`, `recvmmsg`, `sendmmsg`,
+    /// plus `recvmmsg_time64` on 32-bit `arm`) permitted only when `ALLOW_NET` or
+    /// `ALLOW_BLUETOOTH` is set.
+    #[must_use]
+    pub const fn app_net_socket_syscalls(self) -> &'static [u32] {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::APP_NET_SOCKETS,
+            Self::Arm => syscalls_arm::APP_NET_SOCKETS,
+            Self::X86_64 => syscalls_x86_64::APP_NET_SOCKETS,
+        }
+    }
+
+    /// Memory-locking syscalls (`mlock`, `munlock`) permitted only when `ALLOW_MLOCK`
+    /// is set (merged automatically from `:library:room` for `SQLCipher` apps).
+    #[must_use]
+    pub const fn app_mlock_syscalls(self) -> &'static [u32] {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::APP_MLOCK,
+            Self::Arm => syscalls_arm::APP_MLOCK,
+            Self::X86_64 => syscalls_x86_64::APP_MLOCK,
         }
     }
 
@@ -242,11 +349,17 @@ impl PolicyFlags {
     /// Note: `AUDIT_ARCH` mismatches ALWAYS return `SECCOMP_RET_KILL_PROCESS` regardless.
     pub const KILL_ON_VIOLATION: u32 = 1 << 3;
 
+    /// App bundles `:library:room` (SQLCipher): allow `mlock` and `munlock` for key pinning.
+    pub const ALLOW_MLOCK: u32 = 1 << 4;
+
     /// Construct flags from a raw bitmask, masking out any unknown bits fail-closed.
     #[must_use]
     pub const fn from_bits_truncate(bits: u32) -> Self {
-        let valid =
-            Self::ALLOW_NET | Self::ALLOW_BLUETOOTH | Self::ALLOW_NETLINK | Self::KILL_ON_VIOLATION;
+        let valid = Self::ALLOW_NET
+            | Self::ALLOW_BLUETOOTH
+            | Self::ALLOW_NETLINK
+            | Self::KILL_ON_VIOLATION
+            | Self::ALLOW_MLOCK;
         Self(bits & valid)
     }
 
@@ -268,10 +381,23 @@ impl PolicyFlags {
         (self.0 & Self::ALLOW_BLUETOOTH) != 0
     }
 
+    /// Whether server/datagram socket syscalls (`bind`, `listen`, `accept4`, `recvmmsg`,
+    /// `sendmmsg`, and addressed `sendto`/`recvfrom`) are permitted.
+    #[must_use]
+    pub const fn allows_network_sockets(self) -> bool {
+        self.allows_net() || self.allows_bluetooth()
+    }
+
     /// Whether `AF_NETLINK` sockets are permitted.
     #[must_use]
     pub const fn allows_netlink(self) -> bool {
         (self.0 & (Self::ALLOW_NET | Self::ALLOW_NETLINK)) != 0
+    }
+
+    /// Whether `mlock(2)` and `munlock(2)` are permitted (`SQLCipher` key pinning).
+    #[must_use]
+    pub const fn allows_mlock(self) -> bool {
+        (self.0 & Self::ALLOW_MLOCK) != 0
     }
 
     /// Action returned when a syscall or argument violates the allowlist.

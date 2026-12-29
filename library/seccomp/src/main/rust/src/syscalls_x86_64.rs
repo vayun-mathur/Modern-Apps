@@ -3,7 +3,7 @@
 //!
 //! Numbers verified against Android NDK 29 `<asm/unistd_64.h>` for
 //! `x86_64-linux-android` and audited against AOSP bionic's app baseline,
-//! with high-risk kernel attack-surface syscalls explicitly excluded.
+//! with high-risk and unused kernel attack-surface syscalls explicitly excluded.
 
 /// `mmap(2)` on `x86_64`.
 pub const NR_MMAP: u32 = 9;
@@ -13,17 +13,23 @@ pub const NR_MPROTECT: u32 = 10;
 pub const NR_IOCTL: u32 = 16;
 /// `socket(2)` on `x86_64`.
 pub const NR_SOCKET: u32 = 41;
+/// `sendto(2)` on `x86_64`.
+pub const NR_SENDTO: u32 = 44;
+/// `recvfrom(2)` on `x86_64`.
+pub const NR_RECVFROM: u32 = 45;
 /// `socketpair(2)` on `x86_64`.
 pub const NR_SOCKETPAIR: u32 = 53;
 /// `clone(2)` on `x86_64`.
 pub const NR_CLONE: u32 = 56;
+/// `prctl(2)` on `x86_64`.
+pub const NR_PRCTL: u32 = 157;
 
 /// Unconditional allowed syscalls for Android apps on `x86_64` (strictly sorted).
 ///
-/// Conditional syscalls (`socket` = 41, `socketpair` = 53, `clone` = 56) are
-/// intentionally omitted here and enforced with argument filters by the compiler.
-/// Note that x32 ABI syscalls (`nr | 0x4000_0000`) never match any entry here and
-/// are unconditionally rejected.
+/// Conditional syscalls (`socket` = 41, `sendto` = 44, `recvfrom` = 45, `socketpair` = 53,
+/// `clone` = 56, `prctl` = 157) and capability-gated tables (`APP_NET_SOCKETS`, `APP_MLOCK`)
+/// are omitted here and enforced by the compiler. Note that x32 ABI syscalls
+/// (`nr | 0x4000_0000`) never match any entry here and are unconditionally rejected.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     0,   // read
     1,   // write
@@ -53,15 +59,10 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     36,  // getitimer
     38,  // setitimer
     39,  // getpid
-    40,  // sendfile
     42,  // connect
-    44,  // sendto
-    45,  // recvfrom
     46,  // sendmsg
     47,  // recvmsg
     48,  // shutdown
-    49,  // bind
-    50,  // listen
     51,  // getsockname
     52,  // getpeername
     54,  // setsockopt
@@ -93,9 +94,7 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     104, // getgid
     107, // geteuid
     108, // getegid
-    109, // setpgid
     110, // getppid
-    112, // setsid
     115, // getgroups
     118, // getresuid
     120, // getresgid
@@ -111,19 +110,13 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     138, // fstatfs
     140, // getpriority
     141, // setpriority
-    142, // sched_setparam
     143, // sched_getparam
-    144, // sched_setscheduler
     145, // sched_getscheduler
     146, // sched_get_priority_max
     147, // sched_get_priority_min
     148, // sched_rr_get_interval
-    149, // mlock (SQLCipher key pinning within RLIMIT_MEMLOCK)
-    150, // munlock (SQLCipher key unpinning)
-    157, // prctl
     158, // arch_prctl
     160, // setrlimit
-    162, // sync
     186, // gettid
     187, // readahead
     200, // tkill
@@ -153,8 +146,8 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     262, // newfstatat
     263, // unlinkat
     264, // renameat
-    265, // linkat
-    266, // symlinkat
+    265, // linkat (libc++_shared.so std::filesystem)
+    266, // symlinkat (libc++_shared.so std::filesystem + JGit)
     267, // readlinkat
     268, // fchmodat
     269, // faccessat
@@ -167,7 +160,6 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     285, // fallocate
     286, // timerfd_settime
     287, // timerfd_gettime
-    288, // accept4
     289, // signalfd4
     290, // eventfd2
     291, // epoll_create1
@@ -177,35 +169,41 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     295, // preadv
     296, // pwritev
     297, // rt_tgsigqueueinfo
-    299, // recvmmsg
     302, // prlimit64
-    306, // syncfs
-    307, // sendmmsg
     309, // getcpu
-    314, // sched_setattr
     315, // sched_getattr
     316, // renameat2
     317, // seccomp (strictly monotonic further tightening only)
     318, // getrandom
     319, // memfd_create
-    323, // userfaultfd (ART CMC GC)
     324, // membarrier
-    326, // copy_file_range
     327, // preadv2
     328, // pwritev2
     332, // statx
-    424, // pidfd_send_signal
-    434, // pidfd_open
     436, // close_range
     437, // openat2
     439, // faccessat2
     440, // process_madvise
     441, // epoll_pwait2
-    444, // landlock_create_ruleset
-    445, // landlock_add_rule
-    446, // landlock_restrict_self
     452, // fchmodat2
     462, // mseal
+];
+
+/// Server/batch socket syscalls on `x86_64` permitted only when `ALLOW_NET` or
+/// `ALLOW_BLUETOOTH` is set (strictly sorted).
+pub const APP_NET_SOCKETS: &[u32] = &[
+    49,  // bind
+    50,  // listen
+    288, // accept4
+    299, // recvmmsg
+    307, // sendmmsg
+];
+
+/// Memory-locking syscalls on `x86_64` permitted only when `ALLOW_MLOCK` is set
+/// (auto-merged by `:library:room` for `SQLCipher` key pinning; strictly sorted).
+pub const APP_MLOCK: &[u32] = &[
+    149, // mlock
+    150, // munlock
 ];
 
 /// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
@@ -215,8 +213,11 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
 /// handles `ENOSYS` via its built-in fallback without `SIGSYS`.
 pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     27,  // mincore
+    40,  // sendfile
     93,  // fchown
+    112, // setsid
     126, // capset
+    144, // sched_setscheduler
     188, // setxattr
     189, // lsetxattr
     190, // fsetxattr
@@ -231,11 +232,13 @@ pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     199, // fremovexattr
     275, // splice
     310, // process_vm_readv
+    323, // userfaultfd
+    326, // copy_file_range
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on `x86_64` (strictly sorted).
 ///
-/// No `socket`, no `openat`, no `execve`, no `clone`. Conditional syscalls
+/// No `socket`, no `openat`, no `execve`, no `clone`, no `prctl`. Conditional syscalls
 /// (`ioctl` = Binder only, `mmap`/`mprotect` = no `PROT_EXEC`) are handled separately.
 pub const ISOLATED_WORKER_UNCONDITIONAL: &[u32] = &[
     0,   // read

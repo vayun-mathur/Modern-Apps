@@ -13,10 +13,10 @@
 use crate::bpf::{
     offset_arg_hi, offset_arg_lo, validate_program, FilterError, SockFilter, BPF_JEQ, BPF_JGE,
     BPF_JGT, BPF_JMP, BPF_JSET, BPF_K, OFFSET_ARCH, OFFSET_NR, SECCOMP_RET_ALLOW,
-    SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_KILL_PROCESS,
+    SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_KILL_PROCESS,
 };
 use crate::policy::{
-    PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, CLONE_NAMESPACE_MASK,
+    PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NAMESPACE_MASK,
     IOCTL_BINDER_TYPE_SHIFTED, IOCTL_TYPE_MASK, PROT_EXEC,
 };
 
@@ -262,6 +262,46 @@ fn emit_clone_namespace_check(b: &mut Builder, arch: SeccompArch, allow: LabelId
     b.bind(skip);
 }
 
+/// Filter `prctl(option, ...)` to [`APP_ALLOWED_PRCTL_OPS`]; unlisted options
+/// return `SECCOMP_RET_ERRNO(EINVAL)` without executing the kernel handler.
+fn emit_prctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId) -> Result<(), FilterError> {
+    let prctl_ranges = coalesce_ranges(APP_ALLOWED_PRCTL_OPS)?;
+    let skip = b.new_label();
+    let einval = b.new_label();
+    b.jeq(arch.prctl_nr(), Target::Next, Target::Label(skip));
+    if arch.is_64bit() {
+        b.ld_abs(offset_arg_hi(0));
+        b.jeq(0, Target::Next, Target::Label(einval));
+    }
+    b.ld_abs(offset_arg_lo(0));
+    emit_range_bst(b, &prctl_ranges, allow, einval);
+    b.bind(einval);
+    b.ret_k(SECCOMP_RET_ERRNO_EINVAL);
+    b.bind(skip);
+    Ok(())
+}
+
+/// On offline apps, restrict `sendto`/`recvfrom` to NULL peer address (`args[4] == 0`),
+/// permitting connected-socket `send()`/`recv()` (Android `InputChannel` and `LocalSocket`)
+/// while hard-denying addressed datagram `sendto`/`recvfrom`.
+fn emit_null_addr_socket_check(
+    b: &mut Builder,
+    arch: SeccompArch,
+    syscall_nr: u32,
+    allow: LabelId,
+    deny: LabelId,
+) {
+    let skip = b.new_label();
+    b.jeq(syscall_nr, Target::Next, Target::Label(skip));
+    if arch.is_64bit() {
+        b.ld_abs(offset_arg_hi(4));
+        b.jeq(0, Target::Next, Target::Label(deny));
+    }
+    b.ld_abs(offset_arg_lo(4));
+    b.jeq(0, Target::Label(allow), Target::Label(deny));
+    b.bind(skip);
+}
+
 fn emit_binder_ioctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId, deny: LabelId) {
     let skip = b.new_label();
     b.jeq(arch.ioctl_nr(), Target::Next, Target::Label(skip));
@@ -364,29 +404,54 @@ fn emit_app_policy(
     allow: LabelId,
     deny: LabelId,
 ) -> Result<(), FilterError> {
-    // Rule 3: socket() restricted to per-app capability domains; socketpair() AF_UNIX only.
+    // Build effective unconditional allowlist from base + capability-gated tables.
+    let base = arch.app_unconditional_syscalls();
+    let net_socks = arch.app_net_socket_syscalls();
+    let mlock = arch.app_mlock_syscalls();
+    let mut allow_nrs = Vec::with_capacity(base.len() + net_socks.len() + mlock.len() + 2);
+    allow_nrs.extend_from_slice(base);
+    if flags.allows_network_sockets() {
+        allow_nrs.extend_from_slice(net_socks);
+        allow_nrs.push(arch.sendto_nr());
+        allow_nrs.push(arch.recvfrom_nr());
+    }
+    if flags.allows_mlock() {
+        allow_nrs.extend_from_slice(mlock);
+    }
+
+    let allow_ranges = coalesce_ranges(&allow_nrs)?;
+    let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
+    let mut conditional =
+        vec![arch.socket_nr(), arch.socketpair_nr(), arch.clone_nr(), arch.prctl_nr()];
+    if !flags.allows_network_sockets() {
+        conditional.push(arch.sendto_nr());
+        conditional.push(arch.recvfrom_nr());
+    }
+    check_disjoint_ranges(&allow_ranges, &soft_ranges, &conditional)?;
+
+    // Rule 2: Hot-path balanced range BST over effective unconditional allowlist.
+    // Emit a local ALLOW return right after the allow-BST so every BST branch delta
+    // stays well below classic BPF's u8::MAX (255) conditional jump limit.
+    let allow_hot = b.new_label();
+    let cond_check = b.new_label();
+    emit_range_bst(b, &allow_ranges, allow_hot, cond_check);
+    b.bind(allow_hot);
+    b.ret_k(SECCOMP_RET_ALLOW);
+
+    // Conditional handlers run on allow-BST miss (accumulator A still holds nr).
+    b.bind(cond_check);
     let domains = flags.allowed_socket_domains();
     emit_socket_check(b, arch, arch.socket_nr(), &domains, allow, deny);
     emit_socket_check(b, arch, arch.socketpair_nr(), &[AF_UNIX], allow, deny);
-
-    // Rule 4: clone() rejects any CLONE_NEW* namespace creation bit.
     emit_clone_namespace_check(b, arch, allow, deny);
-
-    // Rule 2: Explicit unconditional allowlist + ENOSYS soft-deny tier via balanced range BSTs.
-    let allow_ranges = coalesce_ranges(arch.app_unconditional_syscalls())?;
-    let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
-    check_disjoint_ranges(
-        &allow_ranges,
-        &soft_ranges,
-        &[arch.socket_nr(), arch.socketpair_nr(), arch.clone_nr()],
-    )?;
-
-    let soft_deny_check = b.new_label();
-    let soft_deny_ret = b.new_label();
-    emit_range_bst(b, &allow_ranges, allow, soft_deny_check);
+    emit_prctl_check(b, arch, allow)?;
+    if !flags.allows_network_sockets() {
+        emit_null_addr_socket_check(b, arch, arch.sendto_nr(), allow, deny);
+        emit_null_addr_socket_check(b, arch, arch.recvfrom_nr(), allow, deny);
+    }
 
     // Soft-deny tier: verified cold-path probes return ENOSYS without running kernel handlers.
-    b.bind(soft_deny_check);
+    let soft_deny_ret = b.new_label();
     emit_range_bst(b, &soft_ranges, soft_deny_ret, deny);
 
     b.bind(soft_deny_ret);

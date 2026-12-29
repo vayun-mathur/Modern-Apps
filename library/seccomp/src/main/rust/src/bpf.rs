@@ -91,6 +91,15 @@ pub const SECCOMP_RET_TRAP: u32 = 0x0003_0000;
 /// Fail the syscall with an `errno` encoded in the low 16 bits.
 pub const SECCOMP_RET_ERRNO_BASE: u32 = 0x0005_0000;
 
+/// Linux `EINVAL` ("Invalid argument") errno constant (`<asm-generic/errno-base.h>`),
+/// identical across `aarch64`, `arm`, and `x86_64`.
+pub const ERRNO_EINVAL: u32 = 22;
+
+/// Fail the syscall with `EINVAL` (`SECCOMP_RET_ERRNO_BASE | ERRNO_EINVAL`) without
+/// executing the kernel syscall handler or raising `SIGSYS`. Used for unlisted
+/// `prctl(2)` options so benign feature probes degrade cleanly.
+pub const SECCOMP_RET_ERRNO_EINVAL: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_EINVAL;
+
 /// Linux `ENOSYS` ("Function not implemented") errno constant (`<asm-generic/errno.h>`),
 /// identical across `aarch64`, `arm`, and `x86_64`.
 pub const ERRNO_ENOSYS: u32 = 38;
