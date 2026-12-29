@@ -86,47 +86,47 @@ fn push_glasses_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     let head = SkinBind::rigid(j("head"));
     let frame = MaterialSlot::GlassesFrame;
     let lens = MaterialSlot::GlassesLens;
-    let eye_phi = 1.50 - (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.22;
+    let eye_phi = 1.56 - (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.20;
     let bridge_pt = head_point_with_nose(0.0, eye_phi, traits);
     let y = bridge_pt.y;
     let z = bridge_pt.z + 0.022;
 
     // Curved nose bridge arch.
     let bridge = [
-        Vec3::new(-0.025, y + 0.006, z),
-        Vec3::new(-0.010, y + 0.016, z + 0.005),
-        Vec3::new(0.010, y + 0.016, z + 0.005),
-        Vec3::new(0.025, y + 0.006, z),
+        Vec3::new(-0.028, y + 0.006, z),
+        Vec3::new(-0.011, y + 0.016, z + 0.005),
+        Vec3::new(0.011, y + 0.016, z + 0.005),
+        Vec3::new(0.028, y + 0.006, z),
     ];
-    emit_swept_tube(out, &bridge, 0.0058, 0.0058, 4, false, frame, head);
+    emit_swept_tube(out, &bridge, 0.0062, 0.0062, 4, false, frame, head);
 
-    // Contoured curved temple arms wrapping smoothly over the ears.
+    // Contoured curved temple arms wrapping smoothly over the chibi ears.
     for s in [-1.0f32, 1.0] {
         let temple = [
-            Vec3::new(s * 0.118, y + 0.008, z - 0.008),
-            Vec3::new(s * 0.172, y + 0.008, 0.115),
-            Vec3::new(s * 0.184, y + 0.004, 0.025),
-            Vec3::new(s * 0.178, y - 0.026, -0.032),
+            Vec3::new(s * 0.136, y + 0.008, z - 0.008),
+            Vec3::new(s * 0.206, y + 0.008, 0.132),
+            Vec3::new(s * 0.220, y + 0.004, 0.028),
+            Vec3::new(s * 0.212, y - 0.024, -0.036),
         ];
-        emit_swept_tube(out, &temple, 0.0058, 0.0068, 4, false, frame, head);
+        emit_swept_tube(out, &temple, 0.0060, 0.0070, 4, false, frame, head);
     }
 
     if style == 3 {
         // Aviator double upper brow bar.
         let brow_bar = [
-            Vec3::new(-0.082, y + 0.042, z + 0.002),
-            Vec3::new(0.0, y + 0.048, z + 0.007),
-            Vec3::new(0.082, y + 0.042, z + 0.002),
+            Vec3::new(-0.096, y + 0.044, z + 0.002),
+            Vec3::new(0.0, y + 0.050, z + 0.007),
+            Vec3::new(0.096, y + 0.044, z + 0.002),
         ];
-        emit_swept_tube(out, &brow_bar, 0.0052, 0.0052, 4, false, frame, head);
+        emit_swept_tube(out, &brow_bar, 0.0055, 0.0055, 4, false, frame, head);
     }
 
     let (cx_mag, rx, ry, tube_r) = match style {
-        1 => (0.068, 0.044, 0.043, 0.0068),
-        2 => (0.070, 0.048, 0.038, 0.0074),
-        3 => (0.072, 0.050, 0.042, 0.0060),
-        4 => (0.070, 0.048, 0.036, 0.0078),
-        _ => (0.072, 0.052, 0.032, 0.0072),
+        1 => (0.078, 0.048, 0.047, 0.0072),
+        2 => (0.080, 0.052, 0.042, 0.0078),
+        3 => (0.082, 0.054, 0.045, 0.0064),
+        4 => (0.080, 0.052, 0.040, 0.0080),
+        _ => (0.082, 0.056, 0.035, 0.0074),
     };
     let tinted_shades = style == 3 || style >= 5;
 
@@ -248,39 +248,37 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
 
     match style {
         1 => {
-            // Baseball Cap: fitted parametric crown dome + bold arched visor brim + crown button.
-            push_hair_crown_shell(out, fs, 1.00, 1.15, 1.26, 0.044, 0.028, 12, 3, hat);
+            // Baseball Cap: fitted chibi crown dome + chunky arched visor brim + emblem.
+            push_hair_crown_shell(out, fs, 1.00, 1.15, 1.26, 0.048, 0.032, 12, 3, hat);
             let (nu, nv) = (8usize, 3usize);
             let mut brim = Vec::with_capacity(nv + 1);
             for iv in 0..=nv {
                 let v = iv as f32 / nv as f32;
-                let reach = v * 0.175;
+                let reach = v * 0.185;
                 let mut row = Vec::with_capacity(nu + 1);
                 for iu in 0..=nu {
                     let u = iu as f32 / nu as f32;
                     let ang = (u - 0.5) * 1.90;
-                    // Sporty gentle arch across forehead, projecting proudly forward.
                     let arch_drop = -0.024 * (ang * ang) * (0.4 + 0.6 * v) + 0.012 * v;
-                    let r_x = 0.186 + reach * 0.18;
-                    let r_z = 0.176 + reach * (1.0 - 0.16 * ang * ang);
-                    let pos = Vec3::new(r_x * ang.sin(), 1.378 + arch_drop, r_z * ang.cos());
+                    let r_x = 0.222 + reach * 0.18;
+                    let r_z = 0.204 + reach * (1.0 - 0.16 * ang * ang);
+                    let pos = Vec3::new(r_x * ang.sin(), 1.356 + arch_drop, r_z * ang.cos());
                     row.push(GridPt { pos, uv: [u, v], skin: head });
                 }
                 brim.push(row);
             }
             emit_smooth_grid(out, &brim, hat, false, false, false);
-            // Smooth rolled visor edge tube gives the brim authentic 3D thickness from front-on!
             let mut brim_edge = Vec::with_capacity(9);
             for iu in 0..=8 {
                 let ang = (iu as f32 / 8.0 - 0.5) * 1.90;
                 let arch_drop = -0.024 * (ang * ang) + 0.012;
-                let r_x = 0.186 + 0.175 * 0.18;
-                let r_z = 0.176 + 0.175 * (1.0 - 0.16 * ang * ang);
-                brim_edge.push(Vec3::new(r_x * ang.sin(), 1.376 + arch_drop, r_z * ang.cos()));
+                let r_x = 0.222 + 0.185 * 0.18;
+                let r_z = 0.204 + 0.185 * (1.0 - 0.16 * ang * ang);
+                brim_edge.push(Vec3::new(r_x * ang.sin(), 1.354 + arch_drop, r_z * ang.cos()));
             }
-            emit_swept_tube(out, &brim_edge, 0.008, 0.009, 4, false, hat, head);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.494, 0.0), Vec3::new(0.020, 0.012, 0.020), Quat::IDENTITY, 6, 4, accent, head);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.418, 0.186), Vec3::new(0.040, 0.022, 0.012), Quat::IDENTITY, 6, 4, accent, head);
+            emit_swept_tube(out, &brim_edge, 0.009, 0.010, 4, false, hat, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.472, 0.0), Vec3::new(0.022, 0.013, 0.022), Quat::IDENTITY, 6, 4, accent, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.396, 0.214), Vec3::new(0.044, 0.024, 0.014), Quat::IDENTITY, 6, 4, accent, head);
         }
         2 => {
             // Ribbed Beanie: rolled ribbed cuff torus + cozy tilted knit dome + fluffy pom-pom.
@@ -288,10 +286,10 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
             let mut cuff = Vec::with_capacity(11);
             for i in 0..11 {
                 let th = (i as f32 / 11.0) * tau;
-                let pt = head_surface_point(th, 1.04, fs, 0.030);
+                let pt = head_surface_point(th, 1.04, fs, 0.032);
                 cuff.push(Vec3::new(pt.x, pt.y + 0.012 * th.cos(), pt.z - 0.012));
             }
-            emit_swept_tube(out, &cuff, 0.024, 0.030, 4, true, accent, head);
+            emit_swept_tube(out, &cuff, 0.026, 0.032, 4, true, accent, head);
             let (nu, nv) = (12usize, 4usize);
             let mut dome = Vec::with_capacity(nv + 1);
             for iv in 0..=nv {
@@ -302,7 +300,7 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                     let u = iu as f32 / nu as f32;
                     let th = u * tau;
                     let rib = 0.006 * (14.0 * th).cos() * phi.sin();
-                    let lift = 0.032 + 0.056 * v + rib;
+                    let lift = 0.034 + 0.056 * v + rib;
                     let pt = head_surface_point(th, phi, fs, lift);
                     let tilt_z = -0.052 * v * v;
                     row.push(GridPt { pos: Vec3::new(pt.x, pt.y, pt.z + tilt_z), uv: [u, 1.0 - v], skin: head });
@@ -310,7 +308,7 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                 dome.push(row);
             }
             emit_smooth_grid(out, &dome, hat, true, false, true);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.564, -0.062), Vec3::new(0.048, 0.048, 0.048), Quat::IDENTITY, 6, 4, accent, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.538, -0.062), Vec3::new(0.052, 0.052, 0.052), Quat::IDENTITY, 6, 4, accent, head);
         }
         3 => {
             // Royal Crown: smooth continuous scalloped circlet rising into 5 sculpted spires + jewel.
@@ -324,14 +322,14 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                     let u = iu as f32 / nu as f32;
                     let th = u * tau;
                     let wave = (0.5 + 0.5 * (5.0 * th).cos()).powf(1.8);
-                    let y = 1.425 + v * (0.048 + 0.078 * wave);
-                    let r = 0.136 + 0.020 * v;
+                    let y = 1.402 + v * (0.048 + 0.078 * wave);
+                    let r = 0.158 + 0.022 * v;
                     row.push(GridPt { pos: Vec3::new(r * th.sin(), y, r * th.cos()), uv: [u, 1.0 - v], skin: head });
                 }
                 grid.push(row);
             }
             emit_smooth_grid(out, &grid, accent, true, false, false);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.454, 0.148), Vec3::new(0.022, 0.020, 0.013), Quat::IDENTITY, 6, 4, hat, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.430, 0.170), Vec3::new(0.024, 0.022, 0.014), Quat::IDENTITY, 6, 4, hat, head);
         }
         4 => {
             // Swept Over-Ear Headphones: arched padded headband + contoured cushioned ear cups.
@@ -339,13 +337,13 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
             for i in 0..=8 {
                 let u = i as f32 / 8.0;
                 let a = (u - 0.5) * std::f32::consts::PI;
-                band.push(Vec3::new(0.228 * a.sin(), 1.255 + 0.275 * a.cos(), -0.010));
+                band.push(Vec3::new(0.264 * a.sin(), 1.230 + 0.278 * a.cos(), -0.010));
             }
-            emit_swept_tube(out, &band, 0.020, 0.026, 5, false, hat, head);
+            emit_swept_tube(out, &band, 0.022, 0.028, 5, false, hat, head);
             for s in [-1.0f32, 1.0] {
                 let rot = Quat::from_rotation_z((s * -6.0f32).to_radians());
-                emit_ellipsoid(out, Vec3::new(s * 0.222, 1.230, -0.010), Vec3::new(0.036, 0.068, 0.062), rot, 7, 4, hat, head);
-                emit_ellipsoid(out, Vec3::new(s * 0.248, 1.230, -0.010), Vec3::new(0.018, 0.046, 0.042), rot, 5, 3, accent, head);
+                emit_ellipsoid(out, Vec3::new(s * 0.258, 1.205, -0.010), Vec3::new(0.038, 0.068, 0.062), rot, 7, 4, hat, head);
+                emit_ellipsoid(out, Vec3::new(s * 0.285, 1.205, -0.010), Vec3::new(0.020, 0.046, 0.042), rot, 5, 3, accent, head);
             }
         }
         _ => {
@@ -360,13 +358,13 @@ fn push_hat_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                 for iu in 0..=nu {
                     let u = iu as f32 / nu as f32;
                     let th = u * tau;
-                    let pos = head_surface_point(th, phi, fs, 0.026);
+                    let pos = head_surface_point(th, phi, fs, 0.028);
                     row.push(GridPt { pos, uv: [u, 1.0 - v], skin: head });
                 }
                 grid.push(row);
             }
             emit_smooth_grid(out, &grid, hat, true, false, false);
-            emit_ellipsoid(out, Vec3::new(0.0, 1.385, 0.184), Vec3::new(0.038, 0.016, 0.011), Quat::IDENTITY, 6, 4, accent, head);
+            emit_ellipsoid(out, Vec3::new(0.0, 1.362, 0.212), Vec3::new(0.040, 0.018, 0.012), Quat::IDENTITY, 6, 4, accent, head);
         }
     }
 }

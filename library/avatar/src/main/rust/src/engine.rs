@@ -62,8 +62,8 @@ pub struct SurfaceState {
 /// Max orbit pitch: enough to inspect top/bottom, never straight down/up.
 pub const MAX_PITCH: f32 = 0.6;
 
-/// Duration of smooth pose-to-pose interpolation in seconds.
-pub const POSE_BLEND_DURATION_S: f32 = 0.32;
+/// Duration of spring-damped pose-to-pose interpolation in seconds.
+pub const POSE_BLEND_DURATION_S: f32 = 0.36;
 
 impl SurfaceState {
     /// Fresh surface with the idle pose.

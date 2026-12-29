@@ -76,14 +76,15 @@ pub fn smoothstep(t: f32) -> f32 {
 
 /// Periodic eye-blink schedule driven by engine tick time (`false` at `t = 0`).
 ///
-/// Blinks closed for 140 ms once every 4.0 seconds so avatars look alive without
-/// distracting during fast edits.
+/// Alternates a natural single blink (140 ms) and a playful double-blink (120 ms
+/// closed, 120 ms open, 140 ms closed) across an 8.0-second cycle so avatars
+/// feel genuinely alive without distracting during fast edits.
 pub fn is_blinking_at(time_s: f32) -> bool {
     if !time_s.is_finite() || time_s <= 0.0 {
         return false;
     }
-    let cycle = time_s.rem_euclid(4.0);
-    (3.80..3.94).contains(&cycle)
+    let cycle = time_s.rem_euclid(8.0);
+    (3.80..3.94).contains(&cycle) || (7.50..7.62).contains(&cycle) || (7.74..7.88).contains(&cycle)
 }
 
 /// Map legacy v1 pose ids onto the current 8-pose canonical ids.
@@ -244,8 +245,11 @@ mod tests {
         assert!(!is_blinking_at(f32::NAN));
         assert!(!is_blinking_at(2.0));
         assert!(is_blinking_at(3.85));
+        assert!(is_blinking_at(7.55));
+        assert!(!is_blinking_at(7.68));
         assert!(is_blinking_at(7.85));
         assert!(!is_blinking_at(3.98));
+        assert!(!is_blinking_at(7.98));
     }
 
     #[test]

@@ -88,7 +88,8 @@ fn push_hair_cap_styled(
     emit_smooth_grid(out, &grid, slot, true, false, true);
 }
 
-/// Helper to emit a list of swept Bezier locks from compact `[[x, y, z]; 4]` arrays.
+/// Helper to emit chunky Theme #3 snap-on swept Bezier hair locks, remapping
+/// compact control points cleanly onto the wider chibi squircle head volume.
 fn push_locks(
     out: &mut Vec<YuuVertex>,
     specs: &[([[f32; 3]; 4], f32, f32)],
@@ -97,27 +98,39 @@ fn push_locks(
     slot: MaterialSlot,
     skin: SkinBind,
 ) {
+    let old_center = Vec3::new(0.0, 1.245, 0.0);
+    let chibi_scale = Vec3::new(1.18, 1.03, 1.15);
     for &(raw, w, h) in specs {
-        let pts = raw.map(Vec3::from_array);
-        emit_swept_bezier_lock(out, pts, w, h, HEAD_CENTER, n_len, n_around, slot, skin, skin);
+        let pts = raw.map(|p| HEAD_CENTER + (Vec3::from_array(p) - old_center) * chibi_scale);
+        emit_swept_bezier_lock(
+            out,
+            pts,
+            w * 1.22,
+            h * 1.24,
+            HEAD_CENTER,
+            n_len,
+            n_around,
+            slot,
+            skin,
+            skin,
+        );
     }
 }
 
 /// Continuous sculpted curved bell bob (style 3) wrapping cleanly from the cheeks
-/// around the ears and back to chin length with a smoothly rolled inner bottom bevel.
+/// around the ears and back to chin length with a chunky Theme #3 snap-on silhouette.
 fn push_bob_bell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: bool, slot: MaterialSlot) {
     let head = SkinBind::rigid(j("head"));
     let pi = std::f32::consts::PI;
     let nu = 16usize;
-    let y_bot = 1.092f32;
-    let y_top = if covered_crown { 1.335 } else { 1.385 };
-    // (v, inward_pull, y_nudge) — row 0 tucks cleanly inside toward neck, row 1 rolls softly under.
+    let y_bot = 1.062f32;
+    let y_top = if covered_crown { 1.315 } else { 1.365 };
     let rows_spec: [(f32, f32, f32); 5] = [
         (0.00, -0.022, 0.018),
         (0.02, -0.004, 0.000),
-        (0.32, 0.024, 0.000),
-        (0.66, 0.028, 0.000),
-        (1.00, 0.018, 0.000),
+        (0.32, 0.030, 0.000),
+        (0.66, 0.034, 0.000),
+        (1.00, 0.022, 0.000),
     ];
     let mut grid = Vec::with_capacity(rows_spec.len());
 
@@ -133,15 +146,15 @@ fn push_bob_bell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: bool, slot: M
             let rad_off = if is_inner {
                 rad_base
             } else {
-                (rad_base + 0.010 * (v * pi).sin() + flute) * (0.55 + 0.45 * cheek_env)
+                (rad_base + 0.012 * (v * pi).sin() + flute) * (0.55 + 0.45 * cheek_env)
             };
-            let phi = ((y - HEAD_CENTER.y) / 0.196).clamp(-0.96, 0.96).acos();
+            let phi = ((y - HEAD_CENTER.y) / 0.204).clamp(-0.96, 0.96).acos();
             let base = head_surface_point(th, phi, fs, rad_off);
             let jaw_hold = (1.0 - v) * (1.0 - v);
-            let hold_r = if is_inner { 0.146 } else { 0.180 + flute };
+            let hold_r = if is_inner { 0.175 } else { 0.218 + flute };
             let px = base.x * (1.0 - 0.56 * jaw_hold) + (hold_r * th.sin()) * (0.56 * jaw_hold);
             let pz =
-                base.z * (1.0 - 0.52 * jaw_hold) + (hold_r * 0.95 * th.cos()) * (0.52 * jaw_hold);
+                base.z * (1.0 - 0.52 * jaw_hold) + (hold_r * 0.94 * th.cos()) * (0.52 * jaw_hold);
             row.push(GridPt { pos: Vec3::new(px, y, pz), uv: [u, 1.0 - v], skin: head });
         }
         grid.push(row);
@@ -149,16 +162,13 @@ fn push_bob_bell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: bool, slot: M
     emit_smooth_grid(out, &grid, slot, false, false, false);
 }
 
-/// Continuous thick flowing shoulder-draped hair silhouette for Long hair (style 4),
-/// wrapping smoothly from the front cheeks around the ears and back down over the shoulders
-/// — zero detached skinny sticks or flat paper sheets!
+/// Continuous thick flowing shoulder-draped hair silhouette for Long hair (style 4).
 fn push_long_flowing_shell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: bool, slot: MaterialSlot) {
     let head_j = j("head");
     let chest = j("chest");
     let nu = 16usize;
-    let y_bot = 0.875f32;
-    let y_top = if covered_crown { 1.330 } else { 1.390 };
-    // Row 0 = tucked inner bottom hem; rows 1..=6 = smooth S-wave shoulder drape up to crown.
+    let y_bot = 0.865f32;
+    let y_top = if covered_crown { 1.310 } else { 1.368 };
     let v_steps: [(f32, bool); 7] = [
         (0.00, true),
         (0.00, false),
@@ -172,9 +182,8 @@ fn push_long_flowing_shell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: boo
 
     for &(v, is_tuck) in &v_steps {
         let y = y_bot + v * (y_top - y_bot) + if is_tuck { 0.022 } else { 0.0 };
-        let chest_w = ((1.06 - y) / 0.24).clamp(0.0, 1.0) * 0.34;
+        let chest_w = ((1.04 - y) / 0.24).clamp(0.0, 1.0) * 0.34;
         let skin = SkinBind::blend2(head_j, chest, chest_w);
-        // Gentle face-framing opening widens softly as hair drapes past cheeks onto shoulders.
         let front_open = 0.76 + 0.16 * (1.0 - v).powf(1.2);
         let mut row = Vec::with_capacity(nu + 1);
         for iu in 0..=nu {
@@ -182,20 +191,20 @@ fn push_long_flowing_shell(out: &mut Vec<YuuVertex>, fs: i32, covered_crown: boo
             let th = front_open + u * (std::f32::consts::TAU - 2.0 * front_open);
             let edge_taper = (u * (1.0 - u) * 4.0).sqrt().clamp(0.0, 1.0);
             let flute = if is_tuck { 0.0 } else { 0.005 * (12.0 * th).cos() * (1.0 - 0.3 * v) };
-            // Natural S-wave: hugs head at crown, gently curves inward at neck, flares over shoulders.
             let neck_tuck = -0.016 * (-((v - 0.42) / 0.24).powi(2)).exp();
             let shoulder_flare = 0.028 * (1.0 - v).powi(2);
             let z_wave = 0.012 * (v * std::f32::consts::PI * 1.5).sin();
-            let rx = (if is_tuck { 0.162 } else { 0.194 + flute }) + neck_tuck + shoulder_flare;
-            let rz = (if is_tuck { 0.146 } else { 0.184 + flute }) + neck_tuck * 0.7 + shoulder_flare * 0.8;
+            let rx = (if is_tuck { 0.192 } else { 0.228 + flute }) + neck_tuck + shoulder_flare;
+            let rz = (if is_tuck { 0.172 } else { 0.214 + flute })
+                + neck_tuck * 0.7
+                + shoulder_flare * 0.8;
 
-            let phi_s = ((y - HEAD_CENTER.y) / 0.196).clamp(-0.92, 0.92).acos();
-            let scalp = head_surface_point(th, phi_s, fs, if is_tuck { -0.008 } else { 0.024 + flute });
+            let phi_s = ((y - HEAD_CENTER.y) / 0.204).clamp(-0.92, 0.92).acos();
+            let scalp = head_surface_point(th, phi_s, fs, if is_tuck { -0.008 } else { 0.028 + flute });
             let drape = Vec3::new(rx * th.sin(), y, rz * th.cos() - 0.012 * (1.0 - v) + z_wave);
             let top_blend = (v * v).clamp(0.0, 1.0);
             let mut pos = drape * (1.0 - 0.65 * top_blend)
                 + Vec3::new(scalp.x, y, scalp.z) * (0.65 * top_blend);
-            // Softly feather the very front vertical cheek edges inward so they frame the face naturally.
             if !is_tuck {
                 let edge_in = (1.0 - edge_taper) * 0.012 * (1.0 - v * 0.5);
                 pos.x *= 1.0 - edge_in;
@@ -309,16 +318,16 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     let head = SkinBind::rigid(j("head"));
     let covered_crown = matches!(traits.hat_style, 1 | 2);
 
-    // Every non-bald style except Curly (owns its own scalloped dome) & Mohawk starts from a snug cap.
+    // Every non-bald style except Curly (owns its own scalloped dome) & Mohawk starts from a chunky snap-on cap.
     if style != 5 && style != 11 {
         let (pf, ps, pb, lt, le, sb, part, amp) = match style {
-            0 => (0.94, 1.44, 2.04, 0.030, 0.012, true, -0.35, 0.003),
-            1 => (0.96, 1.44, 2.04, 0.034, 0.013, true, 0.0, 0.004),
-            2 => (0.94, 1.48, 2.08, 0.030, 0.012, true, -0.52, 0.003),
-            3 => (0.90, 1.54, 2.14, 0.028, 0.013, false, 0.0, 0.003),
-            4 => (0.92, 1.54, 2.14, 0.028, 0.013, false, 0.0, 0.003),
-            6 | 8 | 9 => (0.96, 1.46, 2.04, 0.018, 0.010, false, 0.0, 0.002),
-            _ => (0.96, 1.46, 2.04, 0.024, 0.011, true, 0.0, 0.003),
+            0 => (0.98, 1.46, 2.06, 0.038, 0.016, true, -0.35, 0.003),
+            1 => (1.00, 1.46, 2.06, 0.042, 0.017, true, 0.0, 0.004),
+            2 => (0.98, 1.50, 2.10, 0.038, 0.016, true, -0.52, 0.003),
+            3 => (0.94, 1.56, 2.16, 0.036, 0.017, false, 0.0, 0.003),
+            4 => (0.96, 1.56, 2.16, 0.036, 0.017, false, 0.0, 0.003),
+            6 | 8 | 9 => (1.00, 1.48, 2.06, 0.024, 0.013, false, 0.0, 0.002),
+            _ => (1.00, 1.48, 2.06, 0.030, 0.014, true, 0.0, 0.003),
         };
         let cap_nu = if covered_crown { 12 } else { 14 };
         push_hair_cap_styled(out, fs, pf, ps, pb, lt, le, sb, part, amp, cap_nu, 3, hair);
@@ -391,15 +400,15 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
         }
         5 => push_curly_cloud(out, fs, covered_crown, hair),
         6 => {
-            // Top Bun: slicked cap + neat crown bun + colored hair tie + soft temple wisps.
+            // Top Bun: slicked cap + chunky crown bun + colored hair tie + soft temple wisps.
             if !covered_crown {
                 let tie: Vec<Vec3> = (0..10)
                     .map(|i| {
                         let a = (i as f32 / 10.0) * std::f32::consts::TAU;
-                        Vec3::new(0.064 * a.sin(), 1.444, -0.026 + 0.064 * a.cos())
+                        Vec3::new(0.072 * a.sin(), 1.425, -0.028 + 0.072 * a.cos())
                     })
                     .collect();
-                emit_swept_tube(out, &tie, 0.015, 0.015, 4, true, accent, head);
+                emit_swept_tube(out, &tie, 0.016, 0.016, 4, true, accent, head);
                 emit_parametric_surface(
                     out,
                     10,
@@ -411,7 +420,7 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                     true,
                     |th, ph, dir| {
                         let tw = 1.0 + 0.045 * (3.0 * th + 2.5 * ph).sin() * ph.sin();
-                        Vec3::new(dir.x * 0.084 * tw, 1.510 + dir.y * 0.072, -0.026 + dir.z * 0.084 * tw)
+                        Vec3::new(dir.x * 0.094 * tw, 1.495 + dir.y * 0.080, -0.028 + dir.z * 0.094 * tw)
                     },
                     |_pos, _v| head,
                 );
@@ -423,10 +432,10 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
             let tie: Vec<Vec3> = (0..9)
                 .map(|i| {
                     let a = (i as f32 / 9.0) * std::f32::consts::TAU;
-                    Vec3::new(0.050 * a.sin(), 1.335 + 0.050 * a.cos(), -0.194)
+                    Vec3::new(0.056 * a.sin(), 1.312 + 0.056 * a.cos(), -0.222)
                 })
                 .collect();
-            emit_swept_tube(out, &tie, 0.015, 0.015, 4, true, accent, head);
+            emit_swept_tube(out, &tie, 0.016, 0.016, 4, true, accent, head);
             let tail = [(
                 [[0.0, 1.335, -0.192], [0.0, 1.356, -0.286], [0.0, 1.215, -0.312], [0.0, 1.020, -0.270]],
                 0.072,
@@ -438,15 +447,15 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
             }
         }
         9 => {
-            // Twin Puffs: wrapped side ties + sculpted twin puffs.
+            // Twin Puffs: wrapped side ties + chunky sculpted twin puffs.
             for s in [-1.0f32, 1.0] {
                 let tie: Vec<Vec3> = (0..6)
                     .map(|i| {
                         let a = (i as f32 / 6.0) * std::f32::consts::TAU;
-                        Vec3::new(s * 0.192, 1.365 + 0.040 * a.cos(), -0.028 + 0.040 * a.sin())
+                        Vec3::new(s * 0.228, 1.340 + 0.044 * a.cos(), -0.030 + 0.044 * a.sin())
                     })
                     .collect();
-                emit_swept_tube(out, &tie, 0.013, 0.013, 3, true, accent, head);
+                emit_swept_tube(out, &tie, 0.014, 0.014, 3, true, accent, head);
                 emit_parametric_surface(
                     out,
                     6,
@@ -458,7 +467,7 @@ fn push_hair_mesh(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
                     true,
                     |th, ph, dir| {
                         let rip = 1.0 + 0.045 * (5.0 * th).sin() * ph.sin();
-                        Vec3::new(s * 0.248 + dir.x * 0.074 * rip, 1.372 + dir.y * 0.076 * rip, -0.028 + dir.z * 0.074 * rip)
+                        Vec3::new(s * 0.288 + dir.x * 0.084 * rip, 1.348 + dir.y * 0.086 * rip, -0.030 + dir.z * 0.084 * rip)
                     },
                     |_pos, _v| head,
                 );

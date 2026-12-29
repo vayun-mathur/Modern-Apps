@@ -5,9 +5,10 @@
 //! Joint order here is the bone-matrix UBO order, so it must match the skinning
 //! shader's `bones[]` indexing.
 
-use crate::pose::{smoothstep, JointRotation, YuuPose, POSE_CHEER, POSE_LAUGH, POSE_WAVE};
+use crate::anim::{blend_deltas, pose_animation_delta, slerp_unclamped, spring_overshoot_ease};
+use crate::pose::{JointRotation, YuuPose};
 use crate::traits::YuuTraits;
-use glam::{Mat4, Quat, Vec3};
+use glam::{Mat4, Vec3};
 
 /// Bone-matrix UBO capacity: 13 joints fit with headroom for future extensions.
 pub const MAX_BONES: usize = 32;
@@ -151,10 +152,11 @@ pub fn compute_bone_matrices(traits: &YuuTraits, pose: &YuuPose, time_s: f32) ->
 }
 
 /// Compute world-space skinning matrices (`world * inverse_bind`) smoothly
-/// blended between `from_pose` and `to_pose` at normalized `blend_t` (0..=1),
-/// layered with subtle idle breathing and lively pose motion at `time_s`.
+/// blended between `from_pose` and `to_pose` at normalized `blend_t` (0..=1)
+/// using a spring-damped overshoot ease, layered with rich continuous pose
+/// animation loops at `time_s`.
 ///
-/// At `time_s == 0.0`, all sinusoidal breathing/sway terms evaluate to 0 so
+/// At `time_s == 0.0`, all continuous animation terms evaluate to neutral so
 /// rest-pose assertions remain exact.
 pub fn compute_blended_bone_matrices(
     traits: &YuuTraits,
@@ -165,13 +167,14 @@ pub fn compute_blended_bone_matrices(
 ) -> [Mat4; MAX_BONES] {
     let inverse_bind = rest_world_matrices();
     let mut out = [Mat4::IDENTITY; MAX_BONES];
-    let alpha = smoothstep(blend_t);
-    let sway = (time_s * 1.2).sin() * 0.02;
-    let breath = (time_s * 2.1).sin();
-    let wave_osc = (time_s * 6.0).sin();
+    let alpha = spring_overshoot_ease(blend_t);
+    let from_delta = pose_animation_delta(&from_pose.id, time_s);
+    let to_delta = pose_animation_delta(&to_pose.id, time_s);
+    let (delta_rots, delta_offs, delta_scales) = blend_deltas(&from_delta, &to_delta, alpha);
     let mut world = [Mat4::IDENTITY; JOINT_COUNT];
 
     for joint in ALL_JOINTS.iter().copied() {
+        let idx = joint as usize;
         let mut offset = rest_offset(joint);
         match joint {
             Joint::Spine | Joint::Chest => {
@@ -189,22 +192,17 @@ pub fn compute_blended_bone_matrices(
             }
             _ => {}
         }
-        // Subtle idle breathing: gentle chest rise + shoulder lift (zero at t=0).
-        match joint {
-            Joint::Chest => offset.y += breath * 0.008,
-            Joint::ClavicleL | Joint::ClavicleR => offset.y += breath * 0.004,
-            _ => {}
-        }
+        offset += delta_offs[idx];
 
         let name = joint_name(joint);
         let q_from =
             from_pose.joints.get(name).copied().unwrap_or_else(JointRotation::identity).to_quat();
         let q_to =
             to_pose.joints.get(name).copied().unwrap_or_else(JointRotation::identity).to_quat();
-        let mut rot = q_from.slerp(q_to, alpha);
-        rot *= live_motion_quat(joint, &to_pose.id, alpha, sway, breath, wave_osc);
+        let rot = slerp_unclamped(q_from, q_to, alpha) * delta_rots[idx];
 
-        let scale = if joint == Joint::Head { traits.head_scale() } else { Vec3::ONE };
+        let base_scale = if joint == Joint::Head { traits.head_scale() } else { Vec3::ONE };
+        let scale = base_scale * delta_scales[idx];
         let local = Mat4::from_translation(offset) * Mat4::from_quat(rot) * Mat4::from_scale(scale);
         let parent_world = match parent_of(joint) {
             Some(p) => {
@@ -221,40 +219,9 @@ pub fn compute_blended_bone_matrices(
         if ji != usize::MAX {
             world[ji] = parent_world * local;
         }
-        out[joint as usize] = parent_world * local * inverse_bind[joint as usize];
+        out[idx] = parent_world * local * inverse_bind[idx];
     }
     out
-}
-
-/// Subtle procedural life motion layered over the blended pose (identity at t=0).
-fn live_motion_quat(
-    joint: Joint,
-    pose_id: &str,
-    alpha: f32,
-    sway: f32,
-    breath: f32,
-    wave_osc: f32,
-) -> Quat {
-    match joint {
-        Joint::Root => Quat::from_rotation_y(sway),
-        Joint::Head => {
-            let nod = breath * 0.015;
-            let extra = if pose_id == POSE_LAUGH { wave_osc * 0.05 * alpha } else { 0.0 };
-            Quat::from_rotation_x(nod + extra)
-        }
-        Joint::ForearmR | Joint::HandR if pose_id == POSE_WAVE => {
-            Quat::from_rotation_z(wave_osc * 0.16 * alpha)
-        }
-        Joint::UpperArmL | Joint::UpperArmR if pose_id == POSE_CHEER => {
-            let sign = if joint == Joint::UpperArmL { 1.0 } else { -1.0 };
-            Quat::from_rotation_z(sign * wave_osc * 0.08 * alpha)
-        }
-        Joint::ClavicleL | Joint::ClavicleR if pose_id == POSE_LAUGH => {
-            let sign = if joint == Joint::ClavicleL { 1.0 } else { -1.0 };
-            Quat::from_rotation_z(sign * wave_osc * 0.06 * alpha)
-        }
-        _ => Quat::IDENTITY,
-    }
 }
 
 /// Inverse bind-pose matrices: inverse of each joint's rest-pose world matrix.

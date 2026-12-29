@@ -120,11 +120,9 @@ mod tests {
         let bones = compute_bone_matrices(&traits, &wave, 0.0);
         let mut hand_max_y = f32::MIN;
         let mut hand_count = 0;
+        let hand_r_idx = crate::avatar::Joint::HandR as u32 as f32;
         for v in &mesh {
-            let dx = v.pos[0] - 0.31;
-            let dy = v.pos[1] - 0.34;
-            let dz = v.pos[2];
-            if dx.abs() < 0.06 && dy.abs() < 0.06 && dz.abs() < 0.06 {
+            if (v.joints[0] - hand_r_idx).abs() < 0.5 && v.weights[0] > 0.5 {
                 let p = Vec3::from_array(v.pos);
                 let mut skinned = Vec3::ZERO;
                 for k in 0..4 {

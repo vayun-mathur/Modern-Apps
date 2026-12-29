@@ -121,13 +121,26 @@ fn paint_eyes(
     skin: [u8; 4],
     blinking: bool,
 ) {
-    let spacing = 0.25 + traits.eye_spacing.clamp(0.0, 1.0) * 0.14;
-    let eye_phi = 1.50 - (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.22;
-    let sc = 0.78 + traits.eye_size.clamp(0.0, 1.0) * 0.44;
-    let user_rot = (traits.eye_rotation.clamp(0.0, 1.0) - 0.5) * 0.28;
+    // Theme #3 Animal Crossing x Wii glossy dark oval bead eyes (low-mid placement,
+    // crisp catchlight + tiny lower sparkle — zero uncanny human sclera/iris ring!).
+    let spacing = 0.23 + traits.eye_spacing.clamp(0.0, 1.0) * 0.14;
+    let eye_phi = 1.56 - (traits.eye_height.clamp(0.0, 1.0) - 0.5) * 0.20;
+    let sc = 0.80 + traits.eye_size.clamp(0.0, 1.0) * 0.42;
+    let user_rot = (traits.eye_rotation.clamp(0.0, 1.0) - 0.5) * 0.26;
     let style = (traits.eye_style.max(0) as usize) % 12;
     let archetype = style % 6;
     let skin_rgb = [skin[0], skin[1], skin[2]];
+    // Deep espresso bead base subtly tinted by the user's chosen eye color.
+    let bead_rgb = [
+        ((dark[0] as f32 * 0.65 + iris[0] as f32 * 0.35) * 0.62).clamp(14.0, 96.0) as u8,
+        ((dark[1] as f32 * 0.65 + iris[1] as f32 * 0.35) * 0.62).clamp(10.0, 88.0) as u8,
+        ((dark[2] as f32 * 0.65 + iris[2] as f32 * 0.35) * 0.62).clamp(10.0, 96.0) as u8,
+    ];
+    let gleam_rgb = [
+        ((iris[0] as f32 * 0.85 + 32.0).clamp(0.0, 255.0)) as u8,
+        ((iris[1] as f32 * 0.85 + 32.0).clamp(0.0, 255.0)) as u8,
+        ((iris[2] as f32 * 0.85 + 32.0).clamp(0.0, 255.0)) as u8,
+    ];
 
     for (idx, side) in [-1.0f32, 1.0].into_iter().enumerate() {
         let cx = theta_to_px(side * spacing);
@@ -135,112 +148,166 @@ fn paint_eyes(
         let rot = side * user_rot;
 
         if blinking {
-            let hw = 10.5 * sc;
-            stroke_aa_quad(px, [cx - hw, cy - 1.0], [cx, cy + 4.2 * sc], [cx + hw, cy - 1.0], 2.0 * sc, 1.0 * sc, dark, 0.96);
+            let hw = 9.5 * sc;
+            stroke_aa_quad(
+                px,
+                [cx - hw, cy - 0.8],
+                [cx, cy + 4.4 * sc],
+                [cx + hw, cy - 0.8],
+                2.0 * sc,
+                1.0 * sc,
+                dark,
+                0.96,
+            );
             continue;
         }
         if archetype == 2 || (style == 8 && idx == 1) {
-            let hw = 10.5 * sc;
-            stroke_aa_quad(px, [cx - hw, cy + 2.8 * sc], [cx, cy - 7.5 * sc], [cx + hw, cy + 2.8 * sc], 2.3 * sc, 1.1 * sc, dark, 0.98);
+            // Cheerful '^ ^' smiling arc eyes (Theme #3 Yuu #2 signature look!).
+            let hw = 9.8 * sc;
+            stroke_aa_quad(
+                px,
+                [cx - hw, cy + 2.6 * sc],
+                [cx, cy - 7.4 * sc],
+                [cx + hw, cy + 2.6 * sc],
+                2.3 * sc,
+                1.1 * sc,
+                dark,
+                0.98,
+            );
             continue;
         }
 
         let (rx, ry): (f32, f32) = match archetype {
-            0 => (10.2 * sc, 10.8 * sc),
-            1 => (10.8 * sc, 8.8 * sc),
-            3 => (10.8 * sc, 8.2 * sc),
-            4 => (11.2 * sc, 12.2 * sc),
-            5 => (10.8 * sc, 11.4 * sc),
-            _ => (10.2 * sc, 10.4 * sc),
+            0 => (8.4 * sc, 11.4 * sc), // Classic Theme #3 vertical oval bead
+            1 => (9.4 * sc, 9.8 * sc),  // Wide cheerful bead
+            3 => (9.4 * sc, 9.4 * sc),  // Relaxed half-lid bead
+            4 => (9.8 * sc, 12.6 * sc), // Extra-plump sparkle bead
+            5 => (9.2 * sc, 11.8 * sc), // Star-twinkle bead
+            _ => (8.4 * sc, 11.4 * sc),
         };
-        fill_aa_ellipse(px, cx, cy, rx, ry, rot, white, 1.0);
-
-        // Rich vertical-gradient iris + dark limbal ring.
-        let (irx, iry, icy) = (rx * 0.68, ry * 0.78, cy + 0.5 * sc);
-        let pad = irx.max(iry) + 2.0;
-        let (x0, x1, y0, y1) = face_bounds(cx - pad, cx + pad, icy - pad, icy + pad);
-        for y in y0..=y1 {
-            for x in x0..=x1 {
-                let (dx, dy) = ((x as f32 - cx) / irx, (y as f32 - icy) / iry);
-                let d = (dx * dx + dy * dy).sqrt();
-                let cov = ((1.08 - d) / 0.16).clamp(0.0, 1.0);
-                if cov > 0.0 {
-                    let vg = ((dy + 1.0) * 0.5).clamp(0.0, 1.0);
-                    let shade = (0.54 + 0.66 * vg + 0.30 * vg * vg) * if d > 0.80 { 0.58 } else { 1.0 };
-                    let c = scale_rgba(iris, shade);
-                    blend_px(px, x, y, [c[0], c[1], c[2]], cov);
-                }
-            }
-        }
-        fill_aa_ellipse(px, cx, icy - 0.3 * sc, irx * 0.52, iry * 0.50, rot, dark, 0.98);
+        // Glossy oval bead body with soft dark outer rim and warm lower color gleam.
+        fill_aa_ellipse(px, cx, cy, rx, ry, rot, bead_rgb, 1.0);
+        fill_aa_ellipse(
+            px,
+            cx,
+            cy + ry * 0.24,
+            rx * 0.66,
+            ry * 0.44,
+            rot,
+            gleam_rgb,
+            0.34,
+        );
+        fill_aa_ellipse(px, cx, cy - ry * 0.06, rx * 0.52, ry * 0.52, rot, dark, 0.72);
 
         if archetype == 3 {
-            let lid_y = cy - ry * 0.18;
-            let (lx0, lx1, ly0, ly1) = face_bounds(cx - rx - 2.0, cx + rx + 2.0, cy - ry - 2.0, lid_y + 1.5);
+            let lid_y = cy - ry * 0.14;
+            let (lx0, lx1, ly0, ly1) =
+                face_bounds(cx - rx - 2.0, cx + rx + 2.0, cy - ry - 2.0, lid_y + 1.5);
             for y in ly0..=ly1 {
                 let cov = ((lid_y + 0.6 - y as f32) / 1.2).clamp(0.0, 1.0);
                 for x in lx0..=lx1 {
                     blend_px(px, x, y, skin_rgb, cov);
                 }
             }
-            stroke_aa_quad(px, [cx - rx * 1.02, lid_y], [cx, lid_y - 1.2], [cx + rx * 1.02, lid_y], 1.8 * sc, 1.1 * sc, dark, 0.96);
-        } else {
-            let l_lift = if side < 0.0 { 1.4 * sc } else { 0.0 };
-            let r_lift = if side > 0.0 { 1.4 * sc } else { 0.0 };
-            stroke_aa_quad(px, [cx - rx * 1.02, cy - ry * 0.10 - l_lift], [cx, cy - ry * 1.24], [cx + rx * 1.02, cy - ry * 0.10 - r_lift], 2.2 * sc, 1.0 * sc, dark, 0.96);
+            stroke_aa_quad(
+                px,
+                [cx - rx * 1.02, lid_y],
+                [cx, lid_y - 1.2],
+                [cx + rx * 1.02, lid_y],
+                1.8 * sc,
+                1.0 * sc,
+                dark,
+                0.96,
+            );
         }
 
-        stroke_aa_quad(px, [cx - rx * 0.68, cy + ry * 0.74], [cx, cy + ry * 1.02], [cx + rx * 0.68, cy + ry * 0.74], 0.75 * sc, 0.35 * sc, dark, 0.34);
-        fill_aa_ellipse(px, cx - rx * 0.28, cy - ry * 0.30, 2.4 * sc, 2.6 * sc, 0.0, white, 0.98);
-        fill_aa_ellipse(px, cx + rx * 0.26, cy + ry * 0.28, 1.2 * sc, 1.3 * sc, 0.0, white, 0.88);
+        // Crisp bright white upper-left specular catchlight + tiny lower sparkle dot!
+        fill_aa_ellipse(
+            px,
+            cx - rx * 0.28,
+            cy - ry * 0.30,
+            2.6 * sc,
+            2.8 * sc,
+            0.0,
+            white,
+            0.99,
+        );
+        fill_aa_ellipse(
+            px,
+            cx + rx * 0.24,
+            cy + ry * 0.32,
+            1.15 * sc,
+            1.25 * sc,
+            0.0,
+            white,
+            0.62,
+        );
         if archetype == 5 {
-            stroke_aa_quad(px, [cx - 3.2 * sc, cy + 0.5], [cx, cy + 0.5], [cx + 3.2 * sc, cy + 0.5], 0.85 * sc, 0.35 * sc, white, 0.82);
-            stroke_aa_quad(px, [cx, cy - 3.2 * sc], [cx, cy], [cx, cy + 3.2 * sc], 0.85 * sc, 0.35 * sc, white, 0.82);
+            stroke_aa_quad(
+                px,
+                [cx - 3.0 * sc, cy + 0.4],
+                [cx, cy + 0.4],
+                [cx + 3.0 * sc, cy + 0.4],
+                0.85 * sc,
+                0.35 * sc,
+                white,
+                0.86,
+            );
+            stroke_aa_quad(
+                px,
+                [cx, cy - 3.0 * sc],
+                [cx, cy],
+                [cx, cy + 3.0 * sc],
+                0.85 * sc,
+                0.35 * sc,
+                white,
+                0.86,
+            );
         }
     }
 }
 
 fn paint_brows(px: &mut [u8], traits: &YuuTraits, rgb: [u8; 3]) {
     let style = (traits.brow_style.max(0) as usize) % 8;
-    let spacing = 0.25 + traits.eye_spacing.clamp(0.0, 1.0) * 0.14;
-    let brow_phi = 1.25 - (traits.brow_height.clamp(0.0, 1.0) - 0.5) * 0.20;
-    let user_tilt = (traits.brow_rotation.clamp(0.0, 1.0) - 0.5) * 6.5;
+    let spacing = 0.23 + traits.eye_spacing.clamp(0.0, 1.0) * 0.14;
+    let brow_phi = 1.32 - (traits.brow_height.clamp(0.0, 1.0) - 0.5) * 0.18;
+    let user_tilt = (traits.brow_rotation.clamp(0.0, 1.0) - 0.5) * 5.8;
     let (r_mid, r_end, arch, style_tilt): (f32, f32, f32, f32) = match style % 5 {
-        1 => (3.5, 1.9, -2.6, 0.0),
-        2 => (2.0, 0.9, -5.4, -1.8),
-        3 => (2.2, 1.3, -1.0, 0.0),
-        4 => (2.7, 1.4, -1.8, 3.8),
-        _ => (2.5, 1.2, -3.6, 0.0),
+        1 => (2.8, 1.5, -2.2, 0.0),
+        2 => (1.7, 0.8, -4.4, -1.6),
+        3 => (1.8, 1.0, -0.8, 0.0),
+        4 => (2.2, 1.1, -1.5, 3.2),
+        _ => (2.0, 1.0, -3.0, 0.0),
     };
     for side in [-1.0f32, 1.0] {
         let (cx, cy) = (theta_to_px(side * spacing), phi_to_px(brow_phi));
         let tilt = style_tilt + user_tilt;
         stroke_aa_quad(
             px,
-            [cx - side * 12.7, cy + tilt * 0.55],
-            [cx + side * 1.2, cy + arch],
-            [cx + side * 14.0, cy - tilt * 0.45 + 1.4],
+            [cx - side * 10.6, cy + tilt * 0.50],
+            [cx + side * 1.0, cy + arch],
+            [cx + side * 11.4, cy - tilt * 0.40 + 1.0],
             r_mid,
             r_end,
             rgb,
-            0.94,
+            0.84,
         );
     }
 }
 
-/// Subtle warm underside shading aligned directly with the 3D sculpted nose on the head mesh.
+/// Subtle warm peach button-nose glow aligned with the sculpted chibi button nose.
 fn paint_nose_shading(px: &mut [u8], traits: &YuuTraits, skin: [u8; 4]) {
-    let nose_phi = 1.80 - (traits.nose_height.clamp(0.0, 1.0) - 0.5) * 0.18;
+    let nose_phi = 1.76 - (traits.nose_height.clamp(0.0, 1.0) - 0.5) * 0.16;
     let (cx, cy) = (theta_to_px(0.0), phi_to_px(nose_phi));
-    let shade = tint_rgba(skin, 0.84, 0.76, 0.74);
-    let hi = tint_rgba(skin, 1.06, 1.04, 1.02);
+    let shade = tint_rgba(skin, 0.90, 0.80, 0.78);
+    let hi = tint_rgba(skin, 1.05, 1.03, 1.01);
     let w = match (traits.nose_style.max(0) as usize) % 5 {
-        2 | 4 => 7.2,
-        3 => 4.8,
-        _ => 5.8,
+        2 | 4 => 6.2,
+        3 => 4.2,
+        _ => 5.0,
     };
-    fill_aa_ellipse(px, cx, cy + 4.4, w, 2.4, 0.0, [shade[0], shade[1], shade[2]], 0.42);
-    fill_aa_ellipse(px, cx - 0.8, cy - 0.8, w * 0.55, 2.2, 0.0, [hi[0], hi[1], hi[2]], 0.30);
+    fill_aa_ellipse(px, cx, cy + 3.4, w, 2.0, 0.0, [shade[0], shade[1], shade[2]], 0.34);
+    fill_aa_ellipse(px, cx - 0.6, cy - 0.6, w * 0.50, 1.8, 0.0, [hi[0], hi[1], hi[2]], 0.24);
 }
 
 fn paint_mouth(
@@ -251,12 +318,12 @@ fn paint_mouth(
     dark: [u8; 3],
 ) {
     let style = (traits.mouth_style.max(0) as usize) % 12;
-    let mouth_phi = 2.12 - (traits.mouth_height.clamp(0.0, 1.0) - 0.5) * 0.18;
-    let sc = 0.76 + traits.mouth_size.clamp(0.0, 1.0) * 0.48;
+    let mouth_phi = 2.02 - (traits.mouth_height.clamp(0.0, 1.0) - 0.5) * 0.16;
+    let sc = 0.76 + traits.mouth_size.clamp(0.0, 1.0) * 0.44;
     let (cx, cy) = (theta_to_px(0.0), phi_to_px(mouth_phi));
     let lip = [mouth_tint[0], mouth_tint[1], mouth_tint[2]];
     let lip_dk = scale_rgba(mouth_tint, 0.72);
-    let hw = 16.5 * sc;
+    let hw = 13.8 * sc;
 
     match style % 5 {
         0 => {

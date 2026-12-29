@@ -171,3 +171,63 @@ fn head_scale_applies_and_idle_sway_is_small_and_periodic_in_effect() {
     assert!((off_axis - Vec3::new(1.0, 0.0, 0.0)).length() > 1e-4, "sway must rotate");
     assert!((off_axis - Vec3::new(1.0, 0.0, 0.0)).length() < 0.05, "sway must stay gentle");
 }
+
+#[test]
+fn all_eight_poses_animate_continuously_with_bounded_joints() {
+    let traits = YuuTraits::default();
+    let sample_pts = [
+        (Joint::Head, Vec3::new(0.0, 1.22, 0.12)),
+        (Joint::HandR, Vec3::new(0.288, 0.455, 0.0)),
+        (Joint::HandL, Vec3::new(-0.288, 0.455, 0.0)),
+        (Joint::Chest, Vec3::new(0.0, 0.83, 0.10)),
+    ];
+    for pose_id in ["idle", "wave", "cheer", "peace", "think", "shrug", "laugh", "hero"] {
+        let pose = preset_by_id(pose_id).expect("preset");
+        let b0 = compute_bone_matrices(&traits, &pose, 0.0);
+        let mut max_disp = 0.0f32;
+        for step in 1..=20 {
+            let t = step as f32 * 0.16;
+            let bt = compute_bone_matrices(&traits, &pose, t);
+            for (joint, pt) in sample_pts {
+                let p0 = b0[joint as usize].transform_point3(pt);
+                let pt_now = bt[joint as usize].transform_point3(pt);
+                assert!(pt_now.is_finite(), "{pose_id} {joint:?} non-finite at t={t}");
+                assert!(
+                    pt_now.length() < 3.0,
+                    "{pose_id} {joint:?} out of spatial bounds at t={t}: {pt_now:?}"
+                );
+                max_disp = max_disp.max(p0.distance(pt_now));
+            }
+        }
+        assert!(
+            max_disp > 0.008,
+            "pose {pose_id} must exhibit continuous bone motion over time, max_disp={max_disp}"
+        );
+    }
+}
+
+#[test]
+fn pose_transition_exhibits_spring_overshoot_and_settles() {
+    let traits = YuuTraits::default();
+    let idle_pose = preset_by_id("idle").expect("idle");
+    let cheer_pose = preset_by_id("cheer").expect("cheer");
+    let hand_pt = Vec3::new(0.288, 0.455, 0.0);
+
+    let y_start = compute_blended_bone_matrices(&traits, &idle_pose, &cheer_pose, 0.0, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    let y_over = compute_blended_bone_matrices(&traits, &idle_pose, &cheer_pose, 0.76, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    let y_end = compute_blended_bone_matrices(&traits, &idle_pose, &cheer_pose, 1.0, 0.0)
+        [Joint::HandR as usize]
+        .transform_point3(hand_pt)
+        .y;
+    assert!(y_end > y_start + 0.3, "cheer lifts hand: {y_start} -> {y_end}");
+    assert!(
+        (y_over - y_end).abs() > 0.001,
+        "t=0.76 spring overshoot must differ from settled t=1.0 ({y_over} vs {y_end})"
+    );
+}

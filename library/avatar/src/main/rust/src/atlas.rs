@@ -187,13 +187,13 @@ fn paint_head_skin_base(px: &mut [u8], skin: [u8; 4]) {
         let phi = v * std::f32::consts::PI;
         let chin_soft = ((phi - 2.35) / 0.78).clamp(0.0, 1.0);
         let chin_shade = 1.0 - 0.035 * chin_soft * chin_soft;
-        let cheek_v = (-((phi - 1.72) / 0.28).powi(2)).exp();
+        let cheek_v = (-((phi - 1.74) / 0.24).powi(2)).exp();
         for lx in 0..FACE_W {
             let u = (lx as f32 + 0.5) / FACE_W as f32;
             let theta = (u - 0.5) * tau;
-            let cheek_l = (-((theta + 0.54) / 0.30).powi(2)).exp();
-            let cheek_r = (-((theta - 0.54) / 0.30).powi(2)).exp();
-            let cheek = (cheek_l + cheek_r) * cheek_v * 0.022;
+            let cheek_l = (-((theta + 0.46) / 0.26).powi(2)).exp();
+            let cheek_r = (-((theta - 0.46) / 0.26).powi(2)).exp();
+            let cheek = (cheek_l + cheek_r) * cheek_v * 0.055;
             let c = tint_rgba(
                 skin,
                 chin_shade + cheek * 1.1,

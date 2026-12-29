@@ -3,32 +3,34 @@
 //
 // Included by `mesh.rs` (same module scope).
 
-/// Evaluate the torso half-width and half-depth at vertical height `y` (0.45..0.99)
-/// for a given `outfit_style`, so collar/pocket/stripe/lapel overlays hug the exact surface.
+/// Evaluate the Theme #3 chibi bell/pill tunic torso half-width and half-depth at
+/// vertical height `y` (0.48..0.99) for a given `outfit_style`, so collar/pocket/
+/// stripe/lapel overlays hug the exact compact rounded silhouette.
 fn torso_radii(y: f32, style: i32) -> (f32, f32) {
     let bulk = match style {
-        1 => 1.06, // Cozy hoodie
-        2 => 1.03, // Structured jacket
-        _ => 1.00, // Athletic tee / jersey
+        1 => 1.07, // Cozy hoodie
+        2 => 1.04, // Varsity / structured jacket
+        _ => 1.00, // Bell-tunic tee / jersey
     };
-    let t = ((y - 0.45) / 0.54).clamp(0.0, 1.0);
-    // Broad sculpted shoulders extending smoothly out to the upperArm pivot (±0.26, 0.95)
-    // before sloping gently into the collar so arms never show a socket gap in any pose.
-    let (rx, rz) = if t < 0.25 {
-        let u = t / 0.25;
-        (0.188 - 0.004 * (u * std::f32::consts::PI).sin(), 0.122 + 0.006 * u)
-    } else if t < 0.84 {
-        let u = (t - 0.25) / 0.59;
+    let t = ((y - 0.48) / 0.51).clamp(0.0, 1.0);
+    // Cute Animal Crossing x Wii bell/pill tunic: gently flared rounded hem,
+    // soft plump mid-torso, compact rounded shoulders sloping right into the snug collar.
+    let (rx, rz) = if t < 0.30 {
+        let u = t / 0.30;
         let s = u * u * (3.0 - 2.0 * u);
-        (0.186 + 0.072 * s, 0.128 + 0.012 * s)
-    } else if t < 0.94 {
-        let u = (t - 0.84) / 0.10;
+        (0.204 - 0.012 * s, 0.148 - 0.006 * s)
+    } else if t < 0.80 {
+        let u = (t - 0.30) / 0.50;
         let s = u * u * (3.0 - 2.0 * u);
-        (0.258 - 0.088 * s, 0.140 - 0.036 * s)
+        (0.192 + 0.022 * s, 0.142 - 0.008 * s)
+    } else if t < 0.93 {
+        let u = (t - 0.80) / 0.13;
+        let s = u * u * (3.0 - 2.0 * u);
+        (0.214 - 0.072 * s, 0.134 - 0.032 * s)
     } else {
-        let u = (t - 0.94) / 0.06;
+        let u = (t - 0.93) / 0.07;
         let s = u * u * (3.0 - 2.0 * u);
-        (0.170 - 0.092 * s, 0.104 - 0.034 * s)
+        (0.142 - 0.056 * s, 0.102 - 0.020 * s)
     };
     (rx * bulk, rz * bulk)
 }
@@ -89,16 +91,16 @@ fn push_outfit_body(out: &mut Vec<YuuVertex>, traits: &YuuTraits) {
     let shirt = MaterialSlot::Shirt;
     let accent = MaterialSlot::OutfitAccent;
 
-    // 1. Seamless continuous lofted torso: waist → ribs → chest → sloped shoulders → collar.
+    // 1. Seamless continuous lofted chibi bell/pill tunic: rounded hem -> plump chest -> collar.
     let ys: [(f32, SkinBind); 8] = [
-        (0.455, SkinBind::blend2(spine, root, 0.38)),
-        (0.540, SkinBind::blend2(spine, root, 0.16)),
-        (0.640, SkinBind::blend2(spine, chest, 0.42)),
-        (0.750, SkinBind::blend2(chest, spine, 0.25)),
-        (0.855, SkinBind::blend2(chest, spine, 0.08)),
-        (0.925, SkinBind::blend2(chest, neck, 0.14)),
-        (0.968, SkinBind::blend2(chest, neck, 0.36)),
-        (0.988, SkinBind::blend2(neck, chest, 0.38)),
+        (0.485, SkinBind::blend2(spine, root, 0.36)),
+        (0.560, SkinBind::blend2(spine, root, 0.16)),
+        (0.650, SkinBind::blend2(spine, chest, 0.44)),
+        (0.750, SkinBind::blend2(chest, spine, 0.24)),
+        (0.845, SkinBind::blend2(chest, spine, 0.08)),
+        (0.915, SkinBind::blend2(chest, neck, 0.14)),
+        (0.958, SkinBind::blend2(chest, neck, 0.36)),
+        (0.985, SkinBind::blend2(neck, chest, 0.40)),
     ];
     let mut torso_rings = Vec::with_capacity(ys.len());
     for (idx, (y, skin)) in ys.into_iter().enumerate() {
@@ -237,51 +239,98 @@ fn push_lofted_arms(
             (j("clavicle_R"), j("upperArm_R"), j("forearm_R"), j("hand_R"))
         };
 
-        // Smooth clavicle shoulder bridge connecting torso chest seamlessly into the
-        // deltoid ball-joint at (±0.256, 0.942) so raised poses never show a socket gap!
+        // Smooth clavicle shoulder bridge connecting bell tunic seamlessly into the
+        // rounded chibi shoulder joint so raised poses never show a socket gap.
         let chest_j = j("chest");
         let sleeve_r = if long_sleeves { 0.068 } else { 0.064 };
         emit_ellipsoid(
             out,
-            Vec3::new(side * 0.208, 0.932, 0.0),
-            Vec3::new(0.080, 0.062, 0.082),
+            Vec3::new(side * 0.184, 0.908, 0.0),
+            Vec3::new(0.076, 0.062, 0.082),
             Quat::IDENTITY,
             6,
             4,
             shirt,
             SkinBind::blend2(chest_j, clav, 0.48),
         );
-        // Rounded deltoid shoulder ball centered EXACTLY on the `upperArm` pivot
-        // (±0.256, 0.942, 0.0) so it rotates in place cleanly across 0°..145° lifts!
+        // Rounded deltoid shoulder ball centered on the upper-arm pivot (±0.232, 0.905).
         emit_ellipsoid(
             out,
-            Vec3::new(side * 0.256, 0.942, 0.0),
-            Vec3::new(sleeve_r * 1.24, sleeve_r * 1.20, sleeve_r * 1.20),
+            Vec3::new(side * 0.232, 0.905, 0.0),
+            Vec3::new(sleeve_r * 1.18, sleeve_r * 1.15, sleeve_r * 1.15),
             Quat::IDENTITY,
             7,
             4,
             shirt,
-            SkinBind::blend2(upper, clav, 0.20),
+            SkinBind::blend2(upper, clav, 0.22),
         );
 
-        // Upper arm sleeve flowing smoothly from pivot (±0.260, 0.945) down to elbow pivot (±0.270, 0.690).
+        // Cozy stubby chibi upper-arm sleeve tapering softly toward the elbow pivot.
         let upper_rings = [
-            LoftRing::axis_aligned(Vec3::new(side * 0.274, 0.665, 0.0), sleeve_r * 0.88, sleeve_r * 0.92, SkinBind::blend2(upper, fore, 0.20), 1.0),
-            LoftRing::axis_aligned(Vec3::new(side * 0.272, 0.765, 0.0), sleeve_r * 0.95, sleeve_r * 0.98, SkinBind::rigid(upper), 0.60),
-            LoftRing::axis_aligned(Vec3::new(side * 0.265, 0.860, 0.0), sleeve_r * 1.04, sleeve_r * 1.06, SkinBind::rigid(upper), 0.26),
-            LoftRing::axis_aligned(Vec3::new(side * 0.256, 0.942, 0.0), sleeve_r * 1.00, sleeve_r * 1.02, SkinBind::blend2(upper, clav, 0.20), 0.0),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.258, 0.680, 0.0),
+                sleeve_r * 0.88,
+                sleeve_r * 0.92,
+                SkinBind::blend2(upper, fore, 0.24),
+                1.0,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.252, 0.765, 0.0),
+                sleeve_r * 0.95,
+                sleeve_r * 0.98,
+                SkinBind::rigid(upper),
+                0.60,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.244, 0.840, 0.0),
+                sleeve_r * 1.03,
+                sleeve_r * 1.05,
+                SkinBind::rigid(upper),
+                0.26,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.232, 0.905, 0.0),
+                sleeve_r * 1.00,
+                sleeve_r * 1.02,
+                SkinBind::blend2(upper, clav, 0.22),
+                0.0,
+            ),
         ];
         emit_lofted_rings(out, &upper_rings, 8, shirt, !long_sleeves, false);
 
-        // Forearm tucked cleanly onto the elbow pivot (±0.274, 0.690) flowing smoothly to wrist (y = 0.38).
+        // Stubby seamless chibi forearm flowing down into the rounded mitten wrist (y = 0.495).
         let fore_slot = if long_sleeves { shirt } else { MaterialSlot::Skin };
-        let f_top = if long_sleeves { 0.058 } else { 0.050 };
-        let f_bot = if long_sleeves { 0.049 } else { 0.041 };
+        let f_top = if long_sleeves { 0.058 } else { 0.052 };
+        let f_bot = if long_sleeves { 0.050 } else { 0.044 };
         let fore_rings = [
-            LoftRing::axis_aligned(Vec3::new(side * 0.308, 0.380, 0.0), f_bot, f_bot * 1.02, SkinBind::blend2(fore, hand, 0.20), 1.0),
-            LoftRing::axis_aligned(Vec3::new(side * 0.296, 0.510, 0.0), (f_top + f_bot) * 0.50, (f_top + f_bot) * 0.53, SkinBind::rigid(fore), 0.52),
-            LoftRing::axis_aligned(Vec3::new(side * 0.282, 0.630, 0.0), f_top, f_top * 1.04, SkinBind::blend2(fore, upper, 0.12), 0.16),
-            LoftRing::axis_aligned(Vec3::new(side * 0.274, 0.705, 0.0), f_top * 0.98, f_top * 1.00, SkinBind::blend2(fore, upper, 0.35), 0.0),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.284, 0.495, 0.0),
+                f_bot,
+                f_bot * 1.02,
+                SkinBind::blend2(fore, hand, 0.26),
+                1.0,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.274, 0.585, 0.0),
+                (f_top + f_bot) * 0.50,
+                (f_top + f_bot) * 0.53,
+                SkinBind::rigid(fore),
+                0.52,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.264, 0.655, 0.0),
+                f_top,
+                f_top * 1.04,
+                SkinBind::blend2(fore, upper, 0.14),
+                0.18,
+            ),
+            LoftRing::axis_aligned(
+                Vec3::new(side * 0.258, 0.705, 0.0),
+                f_top * 0.98,
+                f_top * 1.00,
+                SkinBind::blend2(fore, upper, 0.36),
+                0.0,
+            ),
         ];
         emit_lofted_rings(out, &fore_rings, 8, fore_slot, false, true);
 
@@ -290,20 +339,38 @@ fn push_lofted_arms(
             let mut band = Vec::with_capacity(8);
             for i in 0..8 {
                 let a = (i as f32 / 8.0) * std::f32::consts::TAU;
-                band.push(Vec3::new(side * 0.292 + 0.055 * a.sin(), 0.658, 0.057 * a.cos()));
+                band.push(Vec3::new(side * 0.260 + 0.057 * a.sin(), 0.678, 0.059 * a.cos()));
             }
-            emit_swept_tube(out, &band, 0.009, 0.011, 4, true, accent, SkinBind::blend2(upper, fore, 0.20));
+            emit_swept_tube(
+                out,
+                &band,
+                0.009,
+                0.011,
+                4,
+                true,
+                accent,
+                SkinBind::blend2(upper, fore, 0.22),
+            );
         } else if long_sleeves {
             let mut cuff = Vec::with_capacity(8);
             for i in 0..8 {
                 let a = (i as f32 / 8.0) * std::f32::consts::TAU;
-                cuff.push(Vec3::new(side * 0.308 + 0.050 * a.sin(), 0.398, 0.051 * a.cos()));
+                cuff.push(Vec3::new(side * 0.284 + 0.052 * a.sin(), 0.506, 0.053 * a.cos()));
             }
-            emit_swept_tube(out, &cuff, 0.009, 0.013, 4, true, accent, SkinBind::blend2(fore, hand, 0.20));
+            emit_swept_tube(
+                out,
+                &cuff,
+                0.010,
+                0.013,
+                4,
+                true,
+                accent,
+                SkinBind::blend2(fore, hand, 0.24),
+            );
         }
 
-        // Sculpted rounded hand centered at [side * 0.31, 0.34, 0.0] (preserves wave FK invariant).
-        let hand_center = Vec3::new(side * 0.31, 0.34, 0.0);
+        // Cute plump rounded Theme #3 mitten hand aligned with the `hand` joint (y = 0.455).
+        let hand_center = Vec3::new(side * 0.288, 0.455, 0.0);
         emit_parametric_surface(
             out,
             8,
@@ -314,36 +381,28 @@ fn push_lofted_arms(
             true,
             true,
             |_theta, _phi, dir| {
-                let finger_taper = if dir.y < 0.0 { 1.0 + dir.y * 0.14 } else { 1.0 - dir.y * 0.12 };
+                let mitten_round = if dir.y < 0.0 { 1.0 + dir.y * 0.08 } else { 1.0 - dir.y * 0.08 };
                 Vec3::new(
-                    hand_center.x + dir.x * 0.047 * finger_taper,
+                    hand_center.x + dir.x * 0.050 * mitten_round,
                     hand_center.y + dir.y * 0.052,
-                    hand_center.z + dir.z * 0.036 * finger_taper,
+                    hand_center.z + dir.z * 0.044 * mitten_round,
                 )
             },
             |pos, _v| {
-                let wrist_blend = ((pos.y - 0.360) / 0.045).clamp(0.0, 1.0) * 0.24;
+                let wrist_blend = ((pos.y - 0.478) / 0.040).clamp(0.0, 1.0) * 0.24;
                 SkinBind::blend2(hand, fore, wrist_blend)
             },
         );
 
-        // Sculpted curved tapered thumb emerging naturally from the inner front palm.
-        let thumb_pts = [
-            Vec3::new(side * 0.282, 0.362, 0.016),
-            Vec3::new(side * 0.264, 0.354, 0.034),
-            Vec3::new(side * 0.256, 0.340, 0.046),
-            Vec3::new(side * 0.258, 0.324, 0.050),
-        ];
-        emit_swept_bezier_lock(
+        // Soft cute rounded mitten thumb nub (no uncanny human fingers).
+        emit_ellipsoid(
             out,
-            thumb_pts,
-            0.018,
-            0.016,
-            hand_center,
+            Vec3::new(side * 0.252, 0.464, 0.024),
+            Vec3::new(0.021, 0.024, 0.021),
+            Quat::from_rotation_z((side * 24.0f32).to_radians()),
+            5,
             3,
-            4,
             MaterialSlot::Skin,
-            SkinBind::blend2(hand, fore, 0.12),
             SkinBind::rigid(hand),
         );
     }

@@ -5,6 +5,7 @@
 //! package exception marker on the Kotlin file covers this seam too. jni 0.22
 //! API: native methods receive `EnvUnowned` and adapt via `with_env`.
 
+pub mod anim;
 pub mod atlas;
 pub mod avatar;
 pub mod engine;

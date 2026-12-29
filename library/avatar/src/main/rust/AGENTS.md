@@ -1,11 +1,11 @@
 # AGENTS.md — library/avatar/src/main/rust/ (`yuu_avatar`)
 
-> Scoped supplement. Shared 3D Yuu avatar engine: stylized procedural upper-body character mesh (plus glTF pack loader), skeletal skinning, 8 preset poses with smooth interpolation, idle breathing + periodic blinking, and Vulkan-first + GLES fallback toon-rim rendering.
+> Scoped supplement. Shared 3D Yuu avatar engine: Theme #3 chibi parametric upper-body character mesh (plus glTF pack loader), skeletal skinning, 8 continuously animated preset poses with spring-damped overshoot interpolation, periodic double-blinking, and Vulkan-first + GLES fallback toon-rim rendering.
 
 ## Overview
-**Purpose:** Real-time 3D Yuu avatars for hero surfaces (Yuu Studio creator, Yuu Plaza, profile/dashboard headers, and future 3D games). Traits arrive as `YuuFaceConfig` JSON and poses as preset ids; the engine maps both onto bone matrices, procedural 3D meshes (with sculpted 3D nose and seamless head-UV mapping), and a 512×512 RGBA atlas.
-**Key features:** 13-joint upper-body rig, 8 preset poses (`idle`, `wave`, `cheer`, `peace`, `think`, `shrug`, `laugh`, `hero`) with smooth slerp transitions, idle breathing, periodic eye blinking, 12 3D hairstyles, 6 glasses styles, 5 facial hair styles, 5 headwear styles, 4 outfit styles, smooth toon-rim shaders, and interactive turntable rotation (`set_yaw` / `drag_yaw`).
-**Architecture:** `avatar.rs` + `traits.rs` + `pose.rs` → `atlas.rs` + `atlas_features.rs` + `mesh.rs` (`mesh_param.rs`, `mesh_procedural.rs`, `mesh_hair.rs`, `mesh_accessories.rs`, `mesh_outfit.rs`, `mesh_gltf.rs`, `mesh_attachments.rs`) → `engine.rs` (`engine_config.rs`, `engine_frame.rs`, `engine_lifecycle.rs`) → `renderer.rs` → `vulkan/` + `gles/` backends; `lib.rs` (JNI).
+**Purpose:** Real-time 3D Yuu avatars for hero surfaces (Yuu Studio creator, Yuu Plaza, profile/dashboard headers, and future 3D games). Traits arrive as `YuuFaceConfig` JSON and poses as preset ids; the engine maps both onto animated bone matrices, Theme #3 chibi procedural 3D meshes (squircle-oval head, button nose, compact bell tunic, stubby mitten arms, chunky snap-on hair caps), and a 512×512 RGBA atlas with glossy oval bead eyes and rosy cheeks.
+**Key features:** 13-joint upper-body rig, 8 continuously animated preset poses (`idle`, `wave`, `cheer`, `peace`, `think`, `shrug`, `laugh`, `hero`) with ~6% spring-damped overshoot slerp transitions, periodic single/double eye blinking, 12 chunky 3D hairstyles, 6 glasses styles, 5 facial hair styles, 5 headwear styles, 4 outfit styles, smooth toon-rim shaders, and interactive turntable rotation (`set_yaw` / `drag_yaw`).
+**Architecture:** `avatar.rs` + `anim.rs` + `traits.rs` + `pose.rs` → `atlas.rs` + `atlas_features.rs` + `mesh.rs` (`mesh_param.rs`, `mesh_procedural.rs`, `mesh_hair.rs`, `mesh_accessories.rs`, `mesh_outfit.rs`, `mesh_gltf.rs`, `mesh_attachments.rs`) → `engine.rs` (`engine_config.rs`, `engine_frame.rs`, `engine_lifecycle.rs`) → `renderer.rs` → `vulkan/` + `gles/` backends; `lib.rs` (JNI).
 **Entry points:** `lib.rs` JNI fns → `engine::set_config` / `set_yaw` / `drag_yaw` / `tick_surface`.
 
 ## Skeleton (UBO order — do not reorder)
