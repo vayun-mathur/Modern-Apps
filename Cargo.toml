@@ -218,9 +218,7 @@ smallvec = "1.14.0"
 # the flat-framed JNI bridge in library/jni-http, so no .so links its own TLS.
 # weather uses a pure-Rust sync `.om` decoder in weather/src/main/rust/src/om/ (no C/FFI).
 
-# Build. `cc = "1"` (not 1.8): tree-sitter-javascript's build-dep requires
-# `cc ~1.0.90` (<1.1.0), so the single workspace lockfile resolves cc to the
-# newest 1.0.x for crates that still need it.
+# Build.
 cc = { version = "1" }
 
 # Minimal platform
@@ -314,17 +312,6 @@ mimalloc = { version = "0.1", default-features = false }
 zstd = "0.13"
 zstd-rs = "0.1"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
-tree-sitter = "0.22"
-tree-sitter-kotlin = "0.3"
-tree-sitter-java = "0.21"
-tree-sitter-javascript = "0.21"
-tree-sitter-typescript = "0.21"
-tree-sitter-python = "0.21"
-tree-sitter-rust = "0.21"
-tree-sitter-go = "0.21"
-tree-sitter-json = "0.21"
-tree-sitter-c = "0.21"
-tree-sitter-cpp = "0.22"
 arbitrary = { version = "1.3.2", features = ["derive"] }
 derive_fuzztest = "0.1.4"
 libfuzzer-sys = "0.4.7"

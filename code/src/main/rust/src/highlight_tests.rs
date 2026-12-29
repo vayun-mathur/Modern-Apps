@@ -1,17 +1,16 @@
-//! Unit tests for `grammar`, `kind_for` and `highlight_source`.
+//! Unit tests for `grammar`, `kind_for`, and `highlight_source`.
 //!
-//! Span expectations are byte offsets `(start, end, kind)` verified against
-//! the bundled tree-sitter grammars' actual highlight queries: a few
-//! grammars (TypeScript, C++) only capture a narrow set of nodes, so those
-//! tests assert only the spans those queries really produce.
+//! Covers all 10 supported languages (`kotlin`, `java`, `javascript`, `typescript`,
+//! `python`, `rust`, `go`, `json`, `c`, `cpp`) and packed `(start, end, kind)` invariants.
 
 use super::{grammar, highlight_source, kind_for};
 
 const KINDS: std::ops::RangeInclusive<i32> = 0..=7;
 
 fn out(language_id: &str, source: &str) -> Vec<i32> {
-    highlight_source(language_id, source)
-        .unwrap_or_else(|| panic!("expected Some for {language_id:?}"))
+    let result = highlight_source(language_id, source);
+    assert!(result.is_some(), "expected Some for {language_id:?}");
+    result.unwrap_or_default()
 }
 
 fn assert_contains(v: &[i32], start: i32, end: i32, kind: i32) {
@@ -23,12 +22,19 @@ fn assert_contains(v: &[i32], start: i32, end: i32, kind: i32) {
 
 fn assert_well_formed(source: &str, v: &[i32]) {
     assert_eq!(v.len() % 3, 0, "packed triples: {v:?}");
+    let mut prev_end: i32 = 0;
     for t in v.chunks_exact(3) {
-        let (start, end, kind) = (t[0], t[1], t[2]);
+        let [start, end, kind] = *t else {
+            continue;
+        };
         assert!(0 <= start && start < end, "bad range {t:?} in {v:?}");
-        assert!((end as usize) <= source.len(), "end past source {t:?}");
+        assert!(start >= prev_end, "overlapping or unordered span {t:?} after {prev_end}");
+        assert!(usize::try_from(end).is_ok_and(|e| e <= source.len()), "end past source {t:?}");
         assert!(KINDS.contains(&kind), "kind out of range {t:?}");
-        assert!(source.get(start as usize..end as usize).is_some(), "off char boundary {t:?}");
+        let start_u = usize::try_from(start).unwrap_or(usize::MAX);
+        let end_u = usize::try_from(end).unwrap_or(usize::MAX);
+        assert!(source.get(start_u..end_u).is_some(), "off char boundary {t:?}");
+        prev_end = end;
     }
 }
 
@@ -100,8 +106,6 @@ fn kind_for_dotted_names_use_first_component() {
 
 #[test]
 fn kind_for_unmapped_names_return_minus_one() {
-    // Genuinely unmapped prefixes (note `variable.parameter` maps via
-    // `variable`, so it must not appear here).
     let cases: &[&str] = &[
         "operator",
         "operator.assignment",
@@ -139,8 +143,8 @@ fn grammar_resolves_all_ten_language_ids() {
     for id in
         ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"]
     {
-        let (_, query) = grammar(id).unwrap_or_else(|| panic!("grammar({id:?})"));
-        assert!(!query.is_empty(), "empty highlights query for {id}");
+        let spec = grammar(id);
+        assert!(spec.is_some(), "grammar({id:?}) should resolve");
     }
 }
 
@@ -171,7 +175,6 @@ fn highlight_empty_source_is_some_empty_for_all_languages() {
     {
         assert_eq!(highlight_source(id, ""), Some(Vec::new()), "empty {id}");
     }
-    // Whitespace-only source parses too, with no captures expected.
     assert_eq!(highlight_source("rust", "  \n\t "), Some(Vec::new()));
 }
 
@@ -180,8 +183,8 @@ fn highlight_rust_fn_main_exact_spans() {
     let src = "fn main() {}";
     let v = out("rust", src);
     assert_eq!(v, vec![0, 2, 0, 3, 7, 5]);
-    assert_eq!(&src[0..2], "fn");
-    assert_eq!(&src[3..7], "main");
+    assert_eq!(src.get(0..2), Some("fn"));
+    assert_eq!(src.get(3..7), Some("main"));
     assert_well_formed(src, &v);
 }
 
@@ -394,8 +397,6 @@ fn highlight_javascript_function_and_friends() {
 
 #[test]
 fn highlight_typescript_interface_and_types() {
-    // This grammar's bundled query captures types plus `interface`/`type`
-    // keywords; it does not capture e.g. `function`/`const` keywords.
     let src = "interface Foo { x: number }\ntype A = string;\n";
     let v = out("typescript", src);
     assert_contains(&v, 0, 9, 0); // interface
@@ -407,38 +408,54 @@ fn highlight_typescript_interface_and_types() {
     assert_well_formed(src, &v);
 
     let fn_src = "function foo(): number { return 42; }\n";
-    assert_contains(&out("typescript", fn_src), 16, 22, 6); // number
+    let v = out("typescript", fn_src);
+    assert_contains(&v, 0, 8, 0); // function
+    assert_contains(&v, 9, 12, 5); // foo
+    assert_contains(&v, 16, 22, 6); // number
+    assert_contains(&v, 25, 31, 0); // return
+    assert_contains(&v, 32, 34, 2); // 42
+    assert_well_formed(fn_src, &v);
 }
 
 #[test]
 fn highlight_cpp_class_function_and_namespace() {
-    // This grammar's bundled query captures `class`/`namespace` keywords
-    // and member function names; plain `int main() {}` yields no spans.
     let src = "class Foo { int bar() { return 1; } };\n";
     let v = out("cpp", src);
     assert_contains(&v, 0, 5, 0); // class
+    assert_contains(&v, 6, 9, 6); // Foo
+    assert_contains(&v, 12, 15, 6); // int
     assert_contains(&v, 16, 19, 5); // bar
+    assert_contains(&v, 24, 30, 0); // return
+    assert_contains(&v, 31, 32, 2); // 1
     assert_well_formed(src, &v);
 
     let ns = "namespace foo { class Bar { public: int x; }; }\n";
     let v = out("cpp", ns);
     assert_contains(&v, 0, 9, 0); // namespace
     assert_contains(&v, 16, 21, 0); // class
+    assert_contains(&v, 22, 25, 6); // Bar
+    assert_contains(&v, 28, 34, 0); // public
+    assert_contains(&v, 36, 39, 6); // int
     assert_well_formed(ns, &v);
 
-    assert_eq!(highlight_source("cpp", "int main() { return 42; }\n"), Some(Vec::new()));
+    // Full C++ highlighting covers C-compatible functions as well.
+    let main_src = "int main() { return 42; }\n";
+    let v = out("cpp", main_src);
+    assert_contains(&v, 0, 3, 6); // int
+    assert_contains(&v, 4, 8, 5); // main
+    assert_contains(&v, 13, 19, 0); // return
+    assert_contains(&v, 20, 22, 2); // 42
+    assert_well_formed(main_src, &v);
 }
 
 #[test]
 fn highlight_unicode_uses_utf8_byte_offsets() {
-    // "é" is 2 UTF-8 bytes and "😀" is 4, so the string literal occupies
-    // bytes 8..16 even though it is only 5 chars wide.
     let src = "let s = \"é😀\"; let n = 1;";
     let v = out("rust", src);
     assert_contains(&v, 8, 16, 1);
     assert_contains(&v, 26, 27, 2); // 1
-    assert_eq!(&src.as_bytes()[8..16], "\"é😀\"".as_bytes());
-    assert_eq!(&src[8..16], "\"é😀\"");
+    assert_eq!(src.as_bytes().get(8..16), Some("\"é😀\"".as_bytes()));
+    assert_eq!(src.get(8..16), Some("\"é😀\""));
     assert_well_formed(src, &v);
 }
 
@@ -451,9 +468,8 @@ fn highlight_longer_snippet_is_well_formed_and_ordered() {
     assert_contains(&v, 34, 41, 5); // println
     assert_contains(&v, 43, 47, 1); // "{}"
     assert_well_formed(src, &v);
-    // Captures arrive in match order: starts are non-decreasing here.
-    let starts: Vec<i32> = v.chunks_exact(3).map(|t| t[0]).collect();
-    assert!(starts.windows(2).all(|w| w[0] <= w[1]), "starts unordered: {starts:?}");
+    let starts: Vec<i32> = v.chunks_exact(3).filter_map(|t| t.first().copied()).collect();
+    assert!(starts.windows(2).all(|w| w.first() <= w.get(1)), "starts unordered: {starts:?}");
 }
 
 #[test]
@@ -461,21 +477,17 @@ fn highlight_every_language_returns_some_on_plain_identifier() {
     for id in
         ["kotlin", "java", "javascript", "typescript", "python", "rust", "go", "json", "c", "cpp"]
     {
-        let v = highlight_source(id, "x");
-        assert!(v.is_some(), "expected Some for {id}");
-        assert_well_formed("x", &v.unwrap());
+        let v = out(id, "x");
+        assert_well_formed("x", &v);
     }
 }
 
 #[test]
 fn highlight_malformed_source_still_returns_some() {
-    // Tree-sitter is error-tolerant: broken syntax parses to an (error)
-    // tree rather than failing, so the result is `Some`, well-formed.
     for (id, src) in
         [("rust", "fn { (("), ("python", "def :\n  (("), ("json", "{\"a\": }"), ("java", "class {")]
     {
-        let v =
-            highlight_source(id, src).unwrap_or_else(|| panic!("expected Some for {id} {src:?}"));
+        let v = out(id, src);
         assert_well_formed(src, &v);
     }
 }

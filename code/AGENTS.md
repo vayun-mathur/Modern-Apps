@@ -6,15 +6,15 @@ _Install: ./install code (dev by default)._
 - Gradle: :code / dir: code/
 - Package roots present: ui, data, domain, platform, intents
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:xr (tree-sitter via Rust JNI, filesystem + external `content://` access)
+- Deps: :library:xr (pure-Rust native syntax highlighter via Rust JNI, filesystem + external `content://` access)
 - Metadata: metadata_data/code.md (present)
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline code editor — tree-sitter syntax highlighting, project browsing over real `File` paths (`MANAGE_EXTERNAL_STORAGE`), git (stage/commit/branch/diff/clone/pull/push), cross-file search, tabs, command palette, terminal, and sandboxed Markdown/HTML/JS preview. Handles validated VIEW/EDIT intents.
+**Purpose:** Offline code editor — native pure-Rust syntax highlighting, project browsing over real `File` paths (`MANAGE_EXTERNAL_STORAGE`), git (stage/commit/branch/diff/clone/pull/push), cross-file search, tabs, command palette, terminal, and sandboxed Markdown/HTML/JS preview. Handles validated VIEW/EDIT intents.
 **Key features:**
 - Canvas-rendered editor (`CodeEditor*`: canvas/content/draw/gestures/input/keys) with minimap, folding, completions, diagnostics, outline, merge-conflict UI, and split panes
-- Tree-sitter highlighting via Rust JNI (`TreeSitterNative`) with regex fallback (`SyntaxHighlighting`); formatting, fuzzy match, text encodings
+- Pure-Rust native syntax highlighting (`code/src/main/rust`, `libcode_ts.so`, zero C dependencies) via Rust JNI (`TreeSitterNative`) for 10 languages (`kotlin`, `java`, `javascript`, `typescript`, `python`, `rust`, `go`, `json`, `c`, `cpp`) with regex fallback (`SyntaxHighlighting`) for other languages; formatting, fuzzy match, text encodings
 - Git panel (`GitPage`, `EditorGitOps`, `GitRepo`, `GitIgnore`), file tree + folder browser, sandboxed WebView preview + markdown pages, snippets, settings, off-main terminal sessions (plus docked bottom terminal on expanded windows)
 **Architecture / data-flow:** `MainActivity` validates `ACTION_VIEW`/`ACTION_EDIT` intents through `intents/CodeEntryIntents` (`OpenFileIntentContract`, rejecting app-private `file://` URIs and app-owned `content://` authorities). `Navigation.kt` back stack (`Route` in `Route.kt`) starts on `Route.Loading` (`CodeLoadingScreen`) via `rememberLoadingNavBackStack` until `EditorViewModel.hasLoaded` flips true after a single-pass `EditorPrefs.readInitialSnapshot()` preferences read and active session tab restore complete (inactive session tabs restore in saved order and the saved folder scans asynchronously in the background), then resolves in place to `Route.Editor` → `ui/` editor shell + pages (stateless `*Content` bodies in their own files; wide screens use `CodeWideLayout` for persistent tree + editor + docked terminal and `DesktopMaxWidthContainer` on Search, Settings, Snippets, Git, and FolderBrowser) → `platform/EditorViewModel` (+ `CodeUiContract`, per-area `Editor*Ops`/`Editor*Actions`) → `data/` (`FileFiles`, `EditorPrefs` with DataStore `ReplaceFileCorruptionHandler` + Keystore-sealed git token, `GitRepo`) and `domain/` (`EditorDocument`, `SyntaxHighlighting`, `Markdown`, …). Project search is declared through the scaffold's `search` slot on `SearchPage`.
 
