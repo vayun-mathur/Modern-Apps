@@ -530,6 +530,11 @@ private fun Project.findRustPathDepDirs(crateDir: File): List<File> {
  *                   with no host fallback): no host task is registered and
  *                   [wireRustHostLibsForUnitTests] skips the crate cleanly
  *                   instead of breaking unit tests that never load it.
+ * @param affectsTestBatching Whether this module marks transitive dependents as Rust
+ *                   modules for [wireRustHostLibsForUnitTests] (default true). Set false
+ *                   together with `hostTests = false` for universal Android-only runtime
+ *                   libraries like `:library:seccomp` that never load on the host JVM, so
+ *                   non-Rust apps keep their `forkEvery = 20` unit-test batching.
  */
 fun Project.rustNativeLib(
     crate: String,
@@ -540,12 +545,16 @@ fun Project.rustNativeLib(
     shaders: List<String> = emptyList(),
     glslcArgs: List<String> = emptyList(),
     hostTests: Boolean = true,
+    affectsTestBatching: Boolean = true,
 ) {
     // Record that this project is a Rust module at all (even with
     // hostTests = false, where no RustHostLibRef is registered below), so
     // wireRustHostLibsForUnitTests can leave its Test tasks entirely alone
-    // instead of applying the non-Rust batching defaults.
-    rustNativeLibProjectPaths() += path
+    // instead of applying the non-Rust batching defaults — unless the caller
+    // explicitly opted out (universal Android-only libraries that never load on host).
+    if (hostTests || affectsTestBatching) {
+        rustNativeLibProjectPaths() += path
+    }
     // Serialize cargoBuild across all Rust modules to avoid concurrent rustup installs
     // (unless the build opts into parallel cargo, see cargoParallelism below).
     val parallelCargo = cargoParallelism()

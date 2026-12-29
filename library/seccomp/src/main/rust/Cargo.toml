@@ -1,0 +1,18 @@
+[package]
+name = "ma_seccomp"
+version = "0.1.0"
+edition = "2021"
+description = "Pure-Rust seccomp-BPF explicit syscall allowlist for Modern-Apps."
+license = "GPL-2.0-only"
+
+[lib]
+name = "ma_seccomp"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+jni.workspace = true
+jni_bridge = { path = "../../../../jni-bridge/src/main/rust" }
+libc.workspace = true

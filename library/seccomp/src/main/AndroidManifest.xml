@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Merged into every app: installs the pure-Rust seccomp-BPF explicit syscall
+         allowlist before other ContentProviders and Application.onCreate run. -->
+    <application>
+        <provider
+            android:name=".SeccompInitProvider"
+            android:authorities="${applicationId}.seccompinit"
+            android:exported="false"
+            android:initOrder="1000" />
+    </application>
+</manifest>

@@ -624,6 +624,9 @@ dependencies {
     // Repo-wide logging facade (com.vayunmathur.library.log.Log). Direct
     // android.util.Log use is banned by the DirectAndroidLog lint check.
     implementation(project(":library:log"))
+    // Repo-wide pure-Rust seccomp-BPF syscall allowlist installed automatically at
+    // process startup via SeccompInitProvider.
+    implementation(project(":library:seccomp"))
 
     // Repo-specific lint checks (currently: no Toast).
     lintChecks(project(":lint-rules"))

@@ -3373,6 +3373,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ma_seccomp"
+version = "0.1.0"
+dependencies = [
+ "jni",
+ "jni_bridge",
+ "libc",
+]
+
+[[package]]
 name = "mamaps_build"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,336 @@
+#![forbid(unsafe_code)]
+//! Seccomp policy definitions: target architectures, per-app capability flags,
+//! profiles (`App` and `IsolatedWorker`), socket domain allowlists, and argument masks.
+
+use crate::bpf::{
+    AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, SECCOMP_RET_KILL_PROCESS,
+    SECCOMP_RET_TRAP,
+};
+use crate::{syscalls_aarch64, syscalls_arm, syscalls_x86_64};
+
+// ---- Linux socket address families (<sys/socket.h>) ----
+
+/// Local Unix domain sockets (`AF_UNIX` / `AF_LOCAL`).
+pub const AF_UNIX: u32 = 1;
+/// IPv4 Internet protocols (`AF_INET`).
+pub const AF_INET: u32 = 2;
+/// IPv6 Internet protocols (`AF_INET6`).
+pub const AF_INET6: u32 = 10;
+/// Kernel/userspace netlink sockets (`AF_NETLINK`).
+pub const AF_NETLINK: u32 = 16;
+/// Bluetooth sockets (`AF_BLUETOOTH`).
+pub const AF_BLUETOOTH: u32 = 31;
+
+// ---- Linux `clone(2)` namespace creation flags (<linux/sched.h>) ----
+
+/// `CLONE_NEWTIME`: new time namespace.
+pub const CLONE_NEWTIME: u32 = 0x0000_0080;
+/// `CLONE_NEWNS`: new mount namespace.
+pub const CLONE_NEWNS: u32 = 0x0002_0000;
+/// `CLONE_NEWCGROUP`: new cgroup namespace.
+pub const CLONE_NEWCGROUP: u32 = 0x0200_0000;
+/// `CLONE_NEWUTS`: new UTS namespace.
+pub const CLONE_NEWUTS: u32 = 0x0400_0000;
+/// `CLONE_NEWIPC`: new IPC namespace.
+pub const CLONE_NEWIPC: u32 = 0x0800_0000;
+/// `CLONE_NEWUSER`: new user namespace.
+pub const CLONE_NEWUSER: u32 = 0x1000_0000;
+/// `CLONE_NEWPID`: new PID namespace.
+pub const CLONE_NEWPID: u32 = 0x2000_0000;
+/// `CLONE_NEWNET`: new network namespace.
+pub const CLONE_NEWNET: u32 = 0x4000_0000;
+
+/// Bitwise union of all Linux `CLONE_NEW*` namespace creation flags.
+pub const CLONE_NAMESPACE_MASK: u32 = CLONE_NEWTIME
+    | CLONE_NEWNS
+    | CLONE_NEWCGROUP
+    | CLONE_NEWUTS
+    | CLONE_NEWIPC
+    | CLONE_NEWUSER
+    | CLONE_NEWPID
+    | CLONE_NEWNET;
+
+// ---- IsolatedWorker argument restriction constants ----
+
+/// `PROT_EXEC` memory protection bit (`<sys/mman.h>`).
+pub const PROT_EXEC: u32 = 0x0000_0004;
+
+/// Bitmask extracting `_IOC_TYPE` (bits 8..15) from a Linux `ioctl` request code.
+pub const IOCTL_TYPE_MASK: u32 = 0x0000_FF00;
+
+/// Shifted `_IOC_TYPE` for Android Binder ioctls (`'b' << 8`, `<linux/android/binder.h>`).
+pub const IOCTL_BINDER_TYPE_SHIFTED: u32 = (b'b' as u32) << 8;
+
+/// Supported Linux/Android ABI architectures for seccomp-BPF generation.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeccompArch {
+    /// 64-bit ARM (`arm64-v8a`, `AUDIT_ARCH_AARCH64`).
+    Aarch64,
+    /// 32-bit ARM EABI (`armeabi-v7a`, `AUDIT_ARCH_ARM`).
+    Arm,
+    /// 64-bit x86 (`x86_64`, `AUDIT_ARCH_X86_64`).
+    X86_64,
+}
+
+impl SeccompArch {
+    /// All architectures supported by Modern-Apps.
+    pub const ALL: [Self; 3] = [Self::Aarch64, Self::Arm, Self::X86_64];
+
+    /// Compile-time architecture matching the current binary's target.
+    #[must_use]
+    pub const fn current_target() -> Option<Self> {
+        #[cfg(target_arch = "aarch64")]
+        {
+            Some(Self::Aarch64)
+        }
+        #[cfg(target_arch = "arm")]
+        {
+            Some(Self::Arm)
+        }
+        #[cfg(target_arch = "x86_64")]
+        {
+            Some(Self::X86_64)
+        }
+        #[cfg(not(any(target_arch = "aarch64", target_arch = "arm", target_arch = "x86_64")))]
+        {
+            None
+        }
+    }
+
+    /// Short human-readable architecture name for diagnostics and logging.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Aarch64 => "aarch64",
+            Self::Arm => "arm",
+            Self::X86_64 => "x86_64",
+        }
+    }
+
+    /// Exact Linux `AUDIT_ARCH_*` constant for this architecture.
+    #[must_use]
+    pub const fn audit_arch(self) -> u32 {
+        match self {
+            Self::Aarch64 => AUDIT_ARCH_AARCH64,
+            Self::Arm => AUDIT_ARCH_ARM,
+            Self::X86_64 => AUDIT_ARCH_X86_64,
+        }
+    }
+
+    /// Whether syscall arguments are 64-bit registers (`true` for LP64, `false` for ILP32).
+    #[must_use]
+    pub const fn is_64bit(self) -> bool {
+        match self {
+            Self::Aarch64 | Self::X86_64 => true,
+            Self::Arm => false,
+        }
+    }
+
+    /// `socket(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn socket_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_SOCKET,
+            Self::Arm => syscalls_arm::NR_SOCKET,
+            Self::X86_64 => syscalls_x86_64::NR_SOCKET,
+        }
+    }
+
+    /// `socketpair(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn socketpair_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_SOCKETPAIR,
+            Self::Arm => syscalls_arm::NR_SOCKETPAIR,
+            Self::X86_64 => syscalls_x86_64::NR_SOCKETPAIR,
+        }
+    }
+
+    /// `clone(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn clone_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_CLONE,
+            Self::Arm => syscalls_arm::NR_CLONE,
+            Self::X86_64 => syscalls_x86_64::NR_CLONE,
+        }
+    }
+
+    /// `ioctl(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn ioctl_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_IOCTL,
+            Self::Arm => syscalls_arm::NR_IOCTL,
+            Self::X86_64 => syscalls_x86_64::NR_IOCTL,
+        }
+    }
+
+    /// `mmap(2)` (64-bit) or `mmap2(2)` (arm32) syscall number on this architecture.
+    #[must_use]
+    pub const fn mmap_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_MMAP,
+            Self::Arm => syscalls_arm::NR_MMAP2,
+            Self::X86_64 => syscalls_x86_64::NR_MMAP,
+        }
+    }
+
+    /// `mprotect(2)` syscall number on this architecture.
+    #[must_use]
+    pub const fn mprotect_nr(self) -> u32 {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::NR_MPROTECT,
+            Self::Arm => syscalls_arm::NR_MPROTECT,
+            Self::X86_64 => syscalls_x86_64::NR_MPROTECT,
+        }
+    }
+
+    /// Unconditional app allowlist (excludes `socket`, `socketpair`, and `clone`,
+    /// which are argument-filtered separately).
+    #[must_use]
+    pub const fn app_unconditional_syscalls(self) -> &'static [u32] {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::APP_UNCONDITIONAL,
+            Self::Arm => syscalls_arm::APP_UNCONDITIONAL,
+            Self::X86_64 => syscalls_x86_64::APP_UNCONDITIONAL,
+        }
+    }
+
+    /// Unconditional `IsolatedWorker` allowlist (excludes `ioctl`, `mmap`/`mmap2`,
+    /// and `mprotect`, which are argument-filtered separately).
+    #[must_use]
+    pub const fn isolated_worker_unconditional_syscalls(self) -> &'static [u32] {
+        match self {
+            Self::Aarch64 => syscalls_aarch64::ISOLATED_WORKER_UNCONDITIONAL,
+            Self::Arm => syscalls_arm::ISOLATED_WORKER_UNCONDITIONAL,
+            Self::X86_64 => syscalls_x86_64::ISOLATED_WORKER_UNCONDITIONAL,
+        }
+    }
+}
+
+/// Bitmask of per-app capabilities derived from `PackageManager` requested permissions.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PolicyFlags(u32);
+
+impl PolicyFlags {
+    /// Strictest offline app profile: `socket()` permits `AF_UNIX` only.
+    pub const OFFLINE: Self = Self(0);
+
+    /// App holds `android.permission.INTERNET`: allow `AF_INET`, `AF_INET6`, `AF_NETLINK`.
+    pub const ALLOW_NET: u32 = 1 << 0;
+
+    /// App holds Bluetooth permission: allow `AF_BLUETOOTH`.
+    pub const ALLOW_BLUETOOTH: u32 = 1 << 1;
+
+    /// Explicitly allow `AF_NETLINK` without granting `AF_INET`/`AF_INET6`.
+    pub const ALLOW_NETLINK: u32 = 1 << 2;
+
+    /// Use `SECCOMP_RET_KILL_PROCESS` instead of `SECCOMP_RET_TRAP` on syscall violations.
+    ///
+    /// Note: `AUDIT_ARCH` mismatches ALWAYS return `SECCOMP_RET_KILL_PROCESS` regardless.
+    pub const KILL_ON_VIOLATION: u32 = 1 << 3;
+
+    /// Construct flags from a raw bitmask, masking out any unknown bits fail-closed.
+    #[must_use]
+    pub const fn from_bits_truncate(bits: u32) -> Self {
+        let valid =
+            Self::ALLOW_NET | Self::ALLOW_BLUETOOTH | Self::ALLOW_NETLINK | Self::KILL_ON_VIOLATION;
+        Self(bits & valid)
+    }
+
+    /// Raw bit representation.
+    #[must_use]
+    pub const fn bits(self) -> u32 {
+        self.0
+    }
+
+    /// Whether `AF_INET` and `AF_INET6` sockets are permitted.
+    #[must_use]
+    pub const fn allows_net(self) -> bool {
+        (self.0 & Self::ALLOW_NET) != 0
+    }
+
+    /// Whether `AF_BLUETOOTH` sockets are permitted.
+    #[must_use]
+    pub const fn allows_bluetooth(self) -> bool {
+        (self.0 & Self::ALLOW_BLUETOOTH) != 0
+    }
+
+    /// Whether `AF_NETLINK` sockets are permitted.
+    #[must_use]
+    pub const fn allows_netlink(self) -> bool {
+        (self.0 & (Self::ALLOW_NET | Self::ALLOW_NETLINK)) != 0
+    }
+
+    /// Action returned when a syscall or argument violates the allowlist.
+    #[must_use]
+    pub const fn deny_action(self) -> DenyAction {
+        if (self.0 & Self::KILL_ON_VIOLATION) != 0 {
+            DenyAction::KillProcess
+        } else {
+            DenyAction::Trap
+        }
+    }
+
+    /// Exact list of permitted `socket(domain, ...)` families for these flags.
+    #[must_use]
+    pub fn allowed_socket_domains(self) -> Vec<u32> {
+        let mut domains = Vec::with_capacity(5);
+        domains.push(AF_UNIX);
+        if self.allows_net() {
+            domains.push(AF_INET);
+            domains.push(AF_INET6);
+        }
+        if self.allows_netlink() {
+            domains.push(AF_NETLINK);
+        }
+        if self.allows_bluetooth() {
+            domains.push(AF_BLUETOOTH);
+        }
+        domains
+    }
+}
+
+/// Terminal seccomp action emitted for disallowed syscalls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DenyAction {
+    /// `SECCOMP_RET_TRAP`: delivers synchronous `SIGSYS` with exact `si_syscall`
+    /// (matching Android Zygote's policy; kills process immediately and logs to tombstone).
+    Trap,
+    /// `SECCOMP_RET_KILL_PROCESS`: uncatchable immediate process termination.
+    KillProcess,
+}
+
+impl DenyAction {
+    /// Kernel `SECCOMP_RET_*` constant for this deny action.
+    #[must_use]
+    pub const fn seccomp_ret(self) -> u32 {
+        match self {
+            Self::Trap => SECCOMP_RET_TRAP,
+            Self::KillProcess => SECCOMP_RET_KILL_PROCESS,
+        }
+    }
+}
+
+/// High-level seccomp profile to compile and install.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeccompProfile {
+    /// Standard Modern-Apps Android application profile with capability-scoped `socket()`
+    /// and namespace-blocked `clone()`.
+    App(PolicyFlags),
+    /// Ultra-tight ~35-syscall profile for `isolatedProcess` workers: no `socket`,
+    /// no `openat`, no `execve`, no `clone`, Binder-only `ioctl`, W^X `mmap`/`mprotect`.
+    IsolatedWorker(DenyAction),
+}
+
+impl SeccompProfile {
+    /// Deny action used for disallowed syscalls in this profile.
+    #[must_use]
+    pub const fn deny_action(self) -> DenyAction {
+        match self {
+            Self::App(flags) => flags.deny_action(),
+            Self::IsolatedWorker(action) => action,
+        }
+    }
+}
