@@ -1,11 +1,8 @@
 # Host-side builder for `geocoder.db`, the offline reverse/forward geocoder database
 # that `:networklocation` reads.
 #
-# Replaces the `osmium tags-filter | osmium export | geocoder_gen.cpp` chain. That pipeline
-# needed osmium, g++, OpenMP, simdjson and POSIX mmap (so: WSL only), produced a **101 GB**
-# GeoJSONSeq intermediate on the way, and indexed address points and nothing else. This reads
-# the `.osm.pbf` natively through `osm_ingest`, holds no intermediate, and carries streets,
-# POIs and places as well as addresses.
+# Reads `.osm.pbf` natively through `osm_ingest`, holds no intermediate file, and indexes
+# addresses, named streets, POIs, and populated places.
 #
 # Deliberately DETACHED from the Android Rust workspace and from the other host tools'
 # workspaces (the empty [workspace] table at the bottom), exactly like `scripts/maps/osm_ingest`

@@ -94,7 +94,7 @@ class NumberlinkSolverTest {
     fun agreesWithExhaustiveEnumerationOnSmallBoards() {
         val boards =
             listOf(
-                // The worked example in the header of scripts/pipes/numberlink_solver.cpp.
+                // The worked example in the header of scripts/pipes/numberlink_solver.rs.
                 Triple(
                     3 to 4,
                     pairs(

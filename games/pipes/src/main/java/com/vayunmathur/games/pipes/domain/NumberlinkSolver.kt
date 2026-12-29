@@ -6,7 +6,7 @@ import com.vayunmathur.games.pipes.data.EndpointPair
 /**
  * Counts the ways a numberlink board can be solved.
  *
- * A Kotlin port of the ZDD counter in `scripts/pipes/numberlink_solver.cpp` (Kentaro Imajo, 2011)
+ * A Kotlin port of the ZDD counter in `scripts/pipes/numberlink_solver.rs` (Kentaro Imajo, 2011)
  * that the offline asset pipeline runs, so runtime-generated levels clear the same bar as the
  * shipped packs. A solution is a set of grid edges where every cell has degree at most two, every
  * endpoint cell has degree exactly one, there are no cycles, and no two different colours are

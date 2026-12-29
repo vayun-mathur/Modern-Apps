@@ -1,13 +1,7 @@
 //! Build `geocoder.db` from an OpenStreetMap `.osm.pbf`.
 //!
-//! Replaces the `osmium tags-filter | osmium export | geocoder_gen.cpp` chain, which needed
-//! osmium, g++, OpenMP, simdjson and POSIX mmap — so WSL only — and wrote a 101 GB GeoJSONSeq
-//! intermediate on the way. This reads the PBF natively through `osm_ingest` and holds no
-//! intermediate at all.
-//!
-//! It also indexes far more: the old database held only objects carrying both
-//! `addr:housenumber` and `addr:street`. See [`extract`] for what that left out and why it
-//! mattered.
+//! Reads the PBF natively through `osm_ingest` with no intermediate files and indexes addresses,
+//! named streets, POIs, and populated places (see [`extract`]).
 
 #![deny(missing_docs)]
 

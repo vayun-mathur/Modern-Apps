@@ -4,7 +4,7 @@
 Rectangular grids: Numberlink algorithm (Thomas Ahle) — paths fill the grid
 by construction. Levels validated with NumberLink solver (unique solution).
 """
-import sys, json, random, subprocess, os
+import sys, json, random, shutil, subprocess, os
 from collections import defaultdict
 
 
@@ -760,16 +760,30 @@ def carve_cover(cells, adjacency, rng, early_stop_prob=0.25):
 # ===================== Solver Validation =====================
 
 SOLVER_DIR = os.path.dirname(os.path.abspath(__file__))
-SOLVER_SRC = os.path.join(SOLVER_DIR, "numberlink_solver.cpp")
+SOLVER_SRC = os.path.join(SOLVER_DIR, "numberlink_solver.rs")
 SOLVER_BIN = os.path.join(SOLVER_DIR, "numberlink_solver")
+
+
+def _find_rustc():
+    rustc = shutil.which("rustc")
+    if rustc:
+        return rustc
+    cargo_rustc = os.path.expanduser("~/.cargo/bin/rustc")
+    if os.path.isfile(cargo_rustc) and os.access(cargo_rustc, os.X_OK):
+        return cargo_rustc
+    return None
 
 
 def compile_solver():
     if os.path.exists(SOLVER_BIN) and os.path.getmtime(SOLVER_BIN) >= os.path.getmtime(SOLVER_SRC):
         return True
+    rustc = _find_rustc()
+    if not rustc:
+        print("Failed to compile solver: rustc not found in PATH or ~/.cargo/bin", file=sys.stderr)
+        return False
     print("Compiling NumberLink solver...")
     result = subprocess.run(
-        ["g++", "-O2", "-o", SOLVER_BIN, SOLVER_SRC],
+        [rustc, "-O", "-o", SOLVER_BIN, SOLVER_SRC],
         capture_output=True, text=True
     )
     if result.returncode != 0:

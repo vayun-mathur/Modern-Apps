@@ -3,10 +3,8 @@
 Builds `geocoder.db`, the offline reverse/forward geocoder database that
 `:networklocation` serves the system `GeocodeProvider` from.
 
-Replaces the `osmium tags-filter | osmium export | scripts/geocoder_gen.cpp` chain, which
-needed osmium, g++, OpenMP, simdjson and POSIX `mmap` — so WSL only — and wrote a **101 GB**
-GeoJSONSeq intermediate on the way to a 1.4 GB database. This reads the `.osm.pbf` natively
-through `scripts/maps/osm_ingest`, holds no intermediate, and runs on Windows.
+Reads `.osm.pbf` natively through `scripts/maps/osm_ingest`, holds no intermediate file, and
+runs on Linux and Windows.
 
 ## What v3 indexes that v2 did not
 

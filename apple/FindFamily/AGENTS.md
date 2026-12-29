@@ -14,7 +14,6 @@ SwiftUI iOS app (adaptive iPhone bottom panel and iPad sidebar layout), bundle `
 - `FindFamilyiOS/Info.plist`: no `$(...)` build settings and no version keys; xtool fills in the bundle keys. Declares `UIBackgroundModes` (`location`, `fetch`) and `BGTaskSchedulerPermittedIdentifiers` (`cc.findfamily.app.1.location-refresh`).
 - `FindFamilyiOS/FindFamily.entitlements`: Enhanced Security + hardware memory tagging (MIE / EMTE) opt-in (`com.apple.security.hardened-process`, `enhanced-security-version-string` `"2"`, `hardened-heap`, `dyld-ro`, `platform-restrictions-string` `"2"`, `checked-allocations` in enforcing mode without `soft-mode`). Requires the Enhanced Security capability on the App ID in Apple Developer Portal for device/App Store provisioning profiles. Wi-Fi anchor drift suppression calls `NEHotspotNetwork.fetchCurrent()`, which safely returns `nil` without the `com.apple.developer.networking.wifi-info` entitlement; enable the **Access WiFi Information** capability on the App ID in Apple Developer Portal before adding `com.apple.developer.networking.wifi-info` to this entitlements file so iOS activates BSSID anchoring automatically.
 - `Resources/`: `Assets.car` + loose icon PNG + `assets-partial-Info.plist`, built from `FindFamilyiOS/Assets.xcassets`.
-- `FindFamilyiOS/Crypto/PQCStubs.c` is excluded from the build (unreferenced; documents the future Rust PQC link).
 
 ## Rules
 - Versions come only from root `version.txt`. Never hand-edit `CFBundleVersion` / `CFBundleShortVersionString`.
