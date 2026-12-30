@@ -1,7 +1,7 @@
 # Host-side builder for the offline WPSDB beacon stores that `:networklocation` reads.
 #
 # Replaces `wtfps-experiment/store.py`, which lived outside the repo and is gone. That was
-# the app's only unresolved-provenance dependency (see SUPPLY_CHAIN_RISKS.md): the shipped
+# the app's only unresolved-provenance dependency (see privacysecurity/supply-chain-risks.md): the shipped
 # stores were built by code nobody could inspect. This crate is that code, in the tree.
 #
 # Deliberately DETACHED from the Android Rust workspace (the empty [workspace] table at the

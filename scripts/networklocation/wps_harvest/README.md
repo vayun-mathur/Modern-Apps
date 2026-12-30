@@ -4,7 +4,7 @@ Builds `wifi-v3.wpsdb` and `cells-v3.wpsdb`, the offline WiFi and cell beacon da
 `:networklocation` resolves scan results against.
 
 Replaces `wtfps-experiment/store.py`, which lived outside the repo and no longer exists.
-`SUPPLY_CHAIN_RISKS.md` recorded that as the app's one unresolved-provenance dependency: the
+`privacysecurity/supply-chain-risks.md` recorded that as the app's one unresolved-provenance dependency: the
 shipped stores were built by code nobody could read. This is that code, in the tree.
 
 ## Pipeline

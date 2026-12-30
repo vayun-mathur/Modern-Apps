@@ -54,5 +54,5 @@ if the codepoint table ever grew, but at 128 KB it is read whole anyway.
 ## Licence
 
 Supertonic 3 is **OpenRAIL**, which is use-restricted — the first such licence in this tree, and the
-reason `SUPPLY_CHAIN_RISKS.md` calls it out separately. It ships in the APK rather than being
+reason `privacysecurity/supply-chain-risks.md` calls it out separately. It ships in the APK rather than being
 downloaded, so the restriction travels with every release.

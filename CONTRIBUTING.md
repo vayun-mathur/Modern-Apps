@@ -603,7 +603,7 @@ Prefer an existing shared module over a new dependency:
 | `:library:aosp-stubs` | Compile-only hidden-API stubs |
 | `:sdk:games` / `:sdk:cast` / `:sdk:openassistant` | Games hub, casting, assistant tool calling |
 
-See [SUPPLY_CHAIN_RISKS.md](SUPPLY_CHAIN_RISKS.md) before adding anything third-party.
+See [privacysecurity/supply-chain-risks.md](privacysecurity/supply-chain-risks.md) and [privacysecurity/attack-surface.md](privacysecurity/attack-surface.md) before adding anything third-party or connecting to a new external server.
 
 ---
 

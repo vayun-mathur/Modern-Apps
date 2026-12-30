@@ -19,7 +19,7 @@ upstream), output a single 256×256 alpha channel through a sigmoid. Consumed by
 This replaces `erdnet.{param,bin}`, which was added in `72dde80df` with no upstream
 URL, license or conversion recipe. It was Caffe-derived from nihui's ncnn demo
 family, had no obtainable ONNX, and so could not be attributed or rebuilt — see
-`SUPPLY_CHAIN_RISKS.md`. The masks differ from erdnet's; this is a different model,
+`privacysecurity/supply-chain-risks.md`. The masks differ from erdnet's; this is a different model,
 not a port.
 
 Update: `./scripts/ml/fetch_and_convert.sh --update`, which reports the moved

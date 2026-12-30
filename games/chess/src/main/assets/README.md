@@ -25,7 +25,7 @@ four difficulty levels — see `Difficulty` in
 
 It replaces Stockfish and its 86 MB `nn-71d6d32cb962.nnue`, which is where the APK's ~79 MB
 reduction comes from. It also removed the last personal JitPack fork from the tree; see
-`SUPPLY_CHAIN_RISKS.md`.
+`privacysecurity/supply-chain-risks.md`.
 
 ## Precision
 

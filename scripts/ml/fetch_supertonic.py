@@ -16,7 +16,7 @@ shell script deliberately does not.
 Supertonic 3 is **OpenRAIL**, the first such licence in this tree - everything else here is
 Apache-2.0, MIT, ODbL or InsightFace's non-commercial research terms. Because the bundle ships
 inside the APK rather than being downloaded by a user who went looking for it, the restriction
-travels with every release. See `SUPPLY_CHAIN_RISKS.md`.
+travels with every release. See `privacysecurity/supply-chain-risks.md`.
 
 # What is verified, and what that catches
 

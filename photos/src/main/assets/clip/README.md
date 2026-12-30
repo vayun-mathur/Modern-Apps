@@ -23,7 +23,7 @@ the preprocessing the runtime hardcodes, and runs `scripts/ml/maml_convert.py --
 The rebuild is byte-identical.
 
 Until this existed, TinyCLIP was the only bundled model in the tree with **no pinned upstream
-SHA-256 and no fetch script**. `SUPPLY_CHAIN_RISKS.md` named the repo in prose and nothing checked
+SHA-256 and no fetch script**. `privacysecurity/supply-chain-risks.md` named the repo in prose and nothing checked
 it.
 
 ## Why the fp32 export and not the int8 one

@@ -1,4 +1,4 @@
-# cargo-deny configuration - automated dependency monitoring (SUPPLY_CHAIN_RISKS.md 6.6).
+# cargo-deny configuration - automated dependency monitoring (see privacysecurity/supply-chain-risks.md).
 #
 # Run locally with:
 #     cargo deny --config deny.toml check advisories bans licenses sources

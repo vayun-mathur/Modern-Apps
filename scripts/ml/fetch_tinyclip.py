@@ -6,7 +6,7 @@
 TinyCLIP was the **only bundled model in this tree with no pinned upstream SHA-256 and no fetch
 script**. `scripts/ml/fetch_and_convert.sh` lists six models and CLIP was not among them;
 `photos/src/main/assets/clip/README.md` did not exist, and `photos/src/main/assets/README.md`
-punted to `SUPPLY_CHAIN_RISKS.md`, which named an upstream repo in prose and nothing else. Every
+punted to `privacysecurity/supply-chain-risks.md`, which named an upstream repo in prose and nothing else. Every
 other model here is pinned by revision *and* file digest. This closes that.
 
 # The fp32 export, not the int8 one the app shipped
