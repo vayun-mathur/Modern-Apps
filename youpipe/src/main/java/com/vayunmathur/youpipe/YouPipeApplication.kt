@@ -8,11 +8,13 @@ import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.youpipe.network.MyDownloader
+import com.vayunmathur.youpipe.network.NativeYoutubeDecoder
 import com.vayunmathur.youpipe.network.sabr.LocalDomPoTokenProvider
 import com.vayunmathur.youpipe.platform.youtubeLocalization
-import java.io.IOException
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.services.youtube.YoutubeApiDecoder
 import org.schabi.newpipe.extractor.services.youtube.sabrng.exception.SabrProtocolException
+import java.io.IOException
 
 /** You Pipe Application: a application implementation for you pipe application. */
 class YouPipeApplication : Application() {
@@ -39,6 +41,7 @@ class YouPipeApplication : Application() {
         appContext = applicationContext
         val language = DataStoreUtils.getInstance(this).getString("youtube_language").orEmpty()
         NewPipe.init(MyDownloader(), youtubeLocalization(language))
+        YoutubeApiDecoder.setLocalDecoder(NativeYoutubeDecoder)
 
         val poTokenProvider = LocalDomPoTokenProvider.shared(applicationContext)
         NewPipe.setYoutubeSessionPoTokenProvider(poTokenProvider)

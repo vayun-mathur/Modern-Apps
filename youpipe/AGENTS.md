@@ -58,11 +58,12 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/intents/YouPipeLaunchIntent.kt — validated contract for `MainActivity` and its share aliases (`.ShareWatchLater`, `.SharePlaylist`): enforces `http`/`https` schemes, YouTube host allowlist, MIME type, and shared text bounds before routing
 - com/vayunmathur/youpipe/intents/GetSubscriptionsLatestIntent.kt — `youpipe_get_subscriptions_latest`: newest cached subscription videos (query/category filter, limit ≤10, titles ≤120 ch, metadata only — no transcripts/descriptions/playback); Room reads only, never triggers a refresh
 - com/vayunmathur/youpipe/intents/YouPipeAssistantShaping.kt — pure provider-side caps/clamps for both intents (DTOs in `library/intents/youpipe/`); guarded by the signature `ACCESS_YOUPIPE` permission
-### nativeext/ — Rust extractor & on-device AI bridge
-- com/vayunmathur/youpipe/nativeext/YouPipeNative.kt — sole `NativeLoader.load("youpipe_extractor")` owner; exposes InnerTube extraction plus SponsorBlock v5 model init (`initSponsorBlockModel`) / inference (`detectSponsorSegmentsJson`) backed by `src/main/rust/src/sb_v5_*.rs` and Title T5 v5 model init (`initTitleModel`) / inference (`rewriteTitleJson`) backed by `src/main/rust/src/title_t5_*.rs`
+### nativeext/ — Rust extractor, local JS decoder & on-device AI bridge
+- com/vayunmathur/youpipe/nativeext/YouPipeNative.kt — sole `NativeLoader.load("youpipe_extractor")` owner; exposes InnerTube extraction, the local pure-Rust YouTube `base.js` player metadata + `sig`/`n` batch decoder (`decoderPlayerMetadata`, `decoderDecodeBatch`) backed by `src/main/rust/src/decoder*.rs` over the shared `ma_js_engine` crate (`library/js-engine/src/main/rust`), SponsorBlock v5 model init (`initSponsorBlockModel`) / inference (`detectSponsorSegmentsJson`) backed by `src/main/rust/src/sb_v5_*.rs`, and Title T5 v5 model init (`initTitleModel`) / inference (`rewriteTitleJson`) backed by `src/main/rust/src/title_t5_*.rs`
 ### network/ — extraction + SABR
 - com/vayunmathur/youpipe/network/Extractor.kt
 - com/vayunmathur/youpipe/network/NativeExtractor.kt
+- com/vayunmathur/youpipe/network/NativeYoutubeDecoder.kt — lazy `YoutubeJavaScriptDecoder` implementation (registered in `YouPipeApplication.onCreate`) bridging `:youpipe:extractor`'s `YoutubeApiDecoder` / `YoutubeJavaScriptPlayerManager` to `YouPipeNative`'s local Rust `base.js` decoder without eagerly loading native libraries during JVM tests
 - com/vayunmathur/youpipe/network/MyDownloader.kt
 - com/vayunmathur/youpipe/network/TranscriptFetcher.kt — fetches the extractor's timed-caption (WebVTT) track via `NetworkClient`; the transcript never leaves the device
 - DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (static shards, then the self-hosted mirror); DeArrow titles are not used — titles are generated on device

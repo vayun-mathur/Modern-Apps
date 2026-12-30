@@ -38,11 +38,14 @@ impl HttpClient for Client {
                 r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into(),
             ));
         }
-        if req.url.contains("latest-player") {
+        if req.url.contains("/iframe_api") {
             return Ok(resp(
                 &req.url,
-                r#"{"player":"testplayer","signatureTimestamp":12345}"#.into(),
+                r#"var scriptUrl = 'https://www.youtube.com/s/player/testpl01/www-widgetapi.vflset/www-widgetapi.js';"#.into(),
             ));
+        }
+        if req.url.contains("base.js") {
+            return Ok(resp(&req.url, "var cfg={signatureTimestamp:12345};".into()));
         }
         let body = req.body.map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
         let is_cont = body.contains("\"continuation\"");

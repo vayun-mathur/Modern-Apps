@@ -9,7 +9,7 @@
 //! * [`innertube`] — client identity, headers, request-context construction.
 //! * [`parsing`] — renderer helpers shared across extractors.
 //! * [`linkhandler`] — URL ↔ id.
-//! * [`decoder`] — signature / throttling deobfuscation via the PipePipe API (no JS engine).
+//! * [`decoder`] — local pure-Rust YouTube `base.js` signature / throttling deobfuscation via [`ma_js_engine`].
 //! * [`search`], [`stream`], [`browse`], [`suggestions`] — the extractors.
 //! * [`native_http`] — the HTTP transport, over the shared flat-framed JNI bridge.
 //! * this module — the JNI boundary. Results cross as JSON.
@@ -17,8 +17,13 @@
 //! Everything below the JNI layer is plain Rust and unit-testable on the host with no Android or
 //! JVM present: `cargo test -p youpipe_extractor`.
 
+#![forbid(unsafe_code)]
+
 pub mod browse;
 pub mod decoder;
+mod decoder_extract;
+mod decoder_js;
+mod decoder_scan;
 pub mod http;
 pub mod innertube;
 pub mod json;
@@ -43,14 +48,16 @@ pub mod title_t5_tok;
 
 /// JNI exports. Android-only: the crate builds and tests on the host without them.
 ///
-/// Every entry point has the same shape: read the arguments, build a [`JniHttpClient`] over the
-/// Kotlin downloader, call one extractor, return a JSON envelope. Exceptions never cross the
-/// boundary — failures come back as `{"ok":false,"error":"..."}`.
+/// Every entry point uses [`jni_bridge::jni_fn!`] (which passes `EnvUnowned` by value and wraps
+/// the body in `with_env` + `LogErrorAndDefault`): read the arguments, build a
+/// [`BridgeHttpClient`] over the Kotlin downloader, call one extractor, return a JSON envelope.
+/// Exceptions never cross the boundary — failures come back as `{"ok":false,"error":"..."}`.
 #[cfg(target_os = "android")]
 mod android {
     use jni::objects::{JByteArray, JObject, JString};
     use jni::sys::{jboolean, jstring};
-    use jni::{Env, EnvUnowned};
+    use jni::Env;
+    use jni_bridge::jni_fn;
 
     use crate::native_http::BridgeHttpClient;
 
@@ -85,221 +92,122 @@ mod android {
         env.new_string(value).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
     }
 
-    /// Runs `body` with an attached [`Env`], returning null (which Kotlin reads as failure)
-    /// if the attach fails. Every entry point has the same shape: read the arguments, build
-    /// a [`BridgeHttpClient`] over the Kotlin downloader, call one extractor, return a JSON
-    /// envelope. Exceptions never cross the boundary — failures come back as
-    /// `{"ok":false,"error":"..."}`.
-    fn with_attached_env(
-        env: &mut EnvUnowned<'_>,
-        body: impl FnOnce(&mut Env<'_>) -> String,
-    ) -> jstring {
-        env.with_env(|env| {
-            let payload = body(env);
-            Ok::<jstring, jni::errors::Error>(to_jstring(env, payload))
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
-    }
-
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_search<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        query: JString<'l>,
-        filter: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_search -> jstring;
+        (_this: JObject<'l>, query: JString<'l>, filter: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let query = text(env, &query);
             let filter = optional_text(env, &filter);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::search::search(&client, &query, filter.as_deref(), &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::search::search(&client, &query, filter.as_deref(), &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_searchPage<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        token: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_searchPage -> jstring;
+        (_this: JObject<'l>, token: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::search::search_page(&client, &token, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::search::search_page(&client, &token, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_suggestions<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        query: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_suggestions -> jstring;
+        (_this: JObject<'l>, query: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let query = text(env, &query);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::suggestions::suggestions_for(&client, &query, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::suggestions::suggestions_for(&client, &query, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_channelInfo<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        id: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_channelInfo -> jstring;
+        (_this: JObject<'l>, id: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let id = text(env, &id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::channel_info(&client, &id, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::channel_info(&client, &id, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_playlistInfo<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        id: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_playlistInfo -> jstring;
+        (_this: JObject<'l>, id: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let id = text(env, &id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::playlist_info(&client, &id, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::playlist_info(&client, &id, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_trending<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_trending -> jstring;
+        (_this: JObject<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::trending(&client, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::trending(&client, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_browseContinuation<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        token: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_browseContinuation -> jstring;
+        (_this: JObject<'l>, token: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::browse_continuation(&client, &token, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::browse_continuation(&client, &token, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_comments<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        video_id: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_comments -> jstring;
+        (_this: JObject<'l>, video_id: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let video_id = text(env, &video_id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::comments(&client, &video_id, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::comments(&client, &video_id, &hl, &gl))))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_commentsPage<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        token: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_commentsPage -> jstring;
+        (_this: JObject<'l>, token: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let token = text(env, &token);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
-            envelope(crate::browse::comments_page(&client, &token, &hl, &gl))
-        })
+            Ok(to_jstring(env, envelope(crate::browse::comments_page(&client, &token, &hl, &gl))))
+        }
     }
 
-    /// Stream extraction runs two requests: `player` for the media, then `next` for the metadata
-    /// only the watch page carries (verification, subscriber count, likes). A `next` failure is
-    /// non-fatal — playback still works without those fields, so it is recorded and ignored.
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_streamInfo<'l>(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        video_id: JString<'l>,
-        hl: JString<'l>,
-        gl: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        /// Stream extraction runs two requests: `player` for the media, then `next` for metadata
+        /// only the watch page carries. A `next` failure is non-fatal and recorded in `errors`.
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_streamInfo -> jstring;
+        (_this: JObject<'l>, video_id: JString<'l>, hl: JString<'l>, gl: JString<'l>) |env| {
             let video_id = text(env, &video_id);
             let hl = text(env, &hl);
             let gl = text(env, &gl);
-
-            // Resolve the bridge class on this thread before the first request.
             crate::native_http::init(env);
             let client = BridgeHttpClient::new();
             let result =
@@ -311,79 +219,121 @@ mod android {
                     }
                     info
                 });
-            envelope(result)
-        })
+            Ok(to_jstring(env, envelope(result)))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initSponsorBlockModel<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        bytes: JByteArray<'l>,
-    ) -> jboolean {
-        env.with_env(|env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initSponsorBlockModel -> jboolean;
+        (_this: JObject<'l>, bytes: JByteArray<'l>) |env| {
             let Ok(raw) = env.convert_byte_array(&bytes) else {
-                return Ok::<jboolean, jni::errors::Error>(false);
+                return Ok(false);
             };
             Ok(crate::sb_v5_model::init_global_model(&raw).is_ok())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_detectSponsorSegmentsJson<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        input_json: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_detectSponsorSegmentsJson -> jstring;
+        (_this: JObject<'l>, input_json: JString<'l>) |env| {
             let input = text(env, &input_json);
-            crate::sb_v5_model::detect_json(&input)
-        })
+            Ok(to_jstring(env, crate::sb_v5_model::detect_json(&input)))
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initTitleModel<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        bytes: JByteArray<'l>,
-    ) -> jboolean {
-        env.with_env(|env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_initTitleModel -> jboolean;
+        (_this: JObject<'l>, bytes: JByteArray<'l>) |env| {
             let Ok(raw) = env.convert_byte_array(&bytes) else {
-                return Ok::<jboolean, jni::errors::Error>(false);
+                return Ok(false);
             };
             Ok(crate::title_t5_model::init_global_model(&raw).is_ok())
-        })
-        .resolve::<jni::errors::LogErrorAndDefault>()
+        }
     }
 
-    #[no_mangle]
-    pub extern "system" fn Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_rewriteTitleJson<
-        'l,
-    >(
-        mut env: EnvUnowned<'l>,
-        _this: JObject<'l>,
-        input_json: JString<'l>,
-    ) -> jstring {
-        with_attached_env(&mut env, |env| {
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_rewriteTitleJson -> jstring;
+        (_this: JObject<'l>, input_json: JString<'l>) |env| {
             let input = text(env, &input_json);
-            crate::title_t5_model::rewrite_json(&input)
-        })
+            Ok(to_jstring(env, crate::title_t5_model::rewrite_json(&input)))
+        }
+    }
+
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_decoderPlayerMetadata -> jstring;
+        (_this: JObject<'l>) |env| {
+            crate::native_http::init(env);
+            let client = BridgeHttpClient::new();
+            Ok(to_jstring(env, envelope(crate::decoder::player_metadata(&client))))
+        }
+    }
+
+    jni_fn! {
+        Java_com_vayunmathur_youpipe_nativeext_YouPipeNative_decoderDecodeBatch -> jstring;
+        (
+            _this: JObject<'l>,
+            player_id: JString<'l>,
+            signatures_json: JString<'l>,
+            throttling_json: JString<'l>,
+        ) |env| {
+            let player_id = text(env, &player_id);
+            let sigs_raw = optional_text(env, &signatures_json);
+            let ns_raw = optional_text(env, &throttling_json);
+            let sigs: Vec<String> = match sigs_raw {
+                Some(ref raw) => match serde_json::from_str(raw) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Ok(to_jstring(
+                            env,
+                            error_envelope(&format!("invalid signatures json: {e}")),
+                        ));
+                    }
+                },
+                None => Vec::new(),
+            };
+            let ns: Vec<String> = match ns_raw {
+                Some(ref raw) => match serde_json::from_str(raw) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        return Ok(to_jstring(
+                            env,
+                            error_envelope(&format!("invalid throttling json: {e}")),
+                        ));
+                    }
+                },
+                None => Vec::new(),
+            };
+            crate::native_http::init(env);
+            let client = BridgeHttpClient::new();
+            Ok(to_jstring(env, envelope(crate::decoder::decode_batch(&client, &player_id, &sigs, &ns))))
+        }
     }
 }
 
 #[cfg(test)]
 mod jni_abi_tests {
     fn check_jni_env_by_value(src: &str) -> Result<usize, String> {
+        let mut count = 0usize;
+
+        // Every `jni_fn!` export passes `EnvUnowned` by value by construction.
+        let mut macro_rest = src;
+        while let Some(idx) = macro_rest.find("jni_fn!") {
+            let after = &macro_rest[idx + "jni_fn!".len()..];
+            if let Some(java_idx) = after.find("Java_") {
+                if after[..java_idx].contains('}') {
+                    macro_rest = after;
+                    continue;
+                }
+                count += 1;
+                macro_rest = &after[java_idx + "Java_".len()..];
+            } else {
+                break;
+            }
+        }
+
+        // Also validate any raw `extern "system" fn Java_` signatures.
         let marker = "extern \"system\" fn Java_";
         let mut rest = src;
-        let mut count = 0usize;
         while let Some(idx) = rest.find(marker) {
             let after_marker = &rest[idx + marker.len()..];
             let open = after_marker
@@ -416,7 +366,7 @@ mod jni_abi_tests {
         let src = include_str!("lib.rs");
         let prod_src = src.split("#[cfg(test)]").next().unwrap_or(src);
         let count = check_jni_env_by_value(prod_src).expect("JNI ABI check failed");
-        assert_eq!(count, 14, "expected 14 YouPipeNative JNI exports");
+        assert_eq!(count, 16, "expected 16 YouPipeNative JNI exports");
     }
 
     #[test]

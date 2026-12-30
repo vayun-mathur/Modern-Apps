@@ -13,4 +13,7 @@ crate-type = ["cdylib", "rlib"]
 jni.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+regex.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 jni_http = { path = "../../../../library/jni-http/src/main/rust" }
+ma_js_engine = { path = "../../../../library/js-engine/src/main/rust" }

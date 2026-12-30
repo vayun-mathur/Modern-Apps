@@ -1,0 +1,20 @@
+# Pure, safe Rust JavaScript engine shared across Modern-Apps crates (`#![forbid(unsafe_code)]`,
+# zero C deps, no JNI symbols).
+[package]
+name = "ma_js_engine"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "ma_js_engine"
+crate-type = ["rlib"]
+
+[dependencies]
+base64.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

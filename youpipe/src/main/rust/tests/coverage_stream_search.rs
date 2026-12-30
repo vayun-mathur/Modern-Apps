@@ -38,28 +38,27 @@ impl HttpClient for Client {
                 r#"{"INNERTUBE_CONTEXT_CLIENT_VERSION":"2.20260120.01.00"}"#.into(),
             ));
         }
-        if req.url.contains("latest-player") {
+        if req.url.contains("/iframe_api") {
             return Ok(resp(
                 &req.url,
-                r#"{"player":"testplayer","signatureTimestamp":12345}"#.into(),
+                r#"var scriptUrl = 'https://www.youtube.com/s/player/testpl01/www-widgetapi.vflset/www-widgetapi.js';"#.into(),
             ));
         }
-        if req.url.contains("decoder/decode") {
-            // extract sig= or n= value
-            let val =
-                req.url.split(&['=', '&'][..]).rfind(|s| !s.is_empty()).unwrap_or("x").to_string();
-            // find param value: after sig= or n=
-            let v = if let Some(i) = req.url.find("sig=") {
-                req.url[i + 4..].split('&').next().unwrap_or("").to_string()
-            } else if let Some(i) = req.url.find("&n=") {
-                req.url[i + 3..].split('&').next().unwrap_or("").to_string()
-            } else if let Some(i) = req.url.find("?n=") {
-                req.url[i + 3..].split('&').next().unwrap_or("").to_string()
-            } else {
-                val
-            };
-            let body = json!({"type":"result","responses":[{"type":"result","data":{ v.clone(): format!("decoded-{v}") }}]}).to_string();
-            return Ok(resp(&req.url, body));
+        if req.url.contains("base.js") {
+            let js = r#"
+                var _yt_player={};
+                var cfg={signatureTimestamp:12345};
+                var decSig=function(a){a=a.split("");a.unshift("decoded-");return a.join("")};
+                c&&(c=decSig(decodeURIComponent(c)));
+                var decN=function(a){
+                    var b=a.split("");
+                    try{b.unshift("decoded-");}catch(d){return "enhanced_except_test-"+a;}
+                    return b.join("");
+                };
+                var nArr=[decN];
+                b&&(b=nArr[0](b));
+            "#;
+            return Ok(resp(&req.url, js.into()));
         }
         let body = req.body.map(|b| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
         let is_cont = body.contains("\"continuation\"");

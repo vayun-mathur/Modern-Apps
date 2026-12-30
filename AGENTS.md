@@ -46,6 +46,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | format | `library/format/` | relative-age bucketing + `"<amount>m ago"` wording (opt-in; calendar dates stay in `library/ui` `DateString`) |
 | findfamily-core | `library/findfamily-core/` | FindFamily shared KMP brain (wire, invite fingerprint/security code, PairAuth, NoShow, FirstRun, waypoint hysteresis) for `findfamily/` + `apple/FindFamily/`; spec in `docs/specs/findfamily-spec.md` |
 | locationprovider | `library/locationprovider/` | location abstraction |
+| js-engine | `library/js-engine/` | Pure, safe Rust JavaScript engine crate (`ma_js_engine`, `#![forbid(unsafe_code)]`, zero C deps, no JNI symbols) shared by `uniflix_js` and `youpipe_extractor` |
 | aosp-stubs | `library/aosp-stubs/` | compile-only hidden-API stubs |
 | sdk:games/cast/openassistant | `sdk/games/`, `sdk/cast/`, `sdk/openassistant/` | achievements / casting / assistant tools |
 | build-logic | `build-logic/` | `common-conventions-app`, `common-conventions-library`, `common-conventions-wear`, `VersionInfo` (shared `version.txt` read), `launcherIcon`, `rustNativeLib` |

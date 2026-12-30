@@ -3282,6 +3282,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ma_js_engine"
+version = "0.1.0"
+dependencies = [
+ "base64 0.23.1",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ma_seccomp"
 version = "0.1.0"
 dependencies = [
@@ -5568,7 +5578,7 @@ dependencies = [
  "base64 0.23.1",
  "jni",
  "jni_bridge",
- "regex",
+ "ma_js_engine",
  "serde",
  "serde_json",
 ]
@@ -6241,7 +6251,10 @@ name = "youpipe_extractor"
 version = "0.1.0"
 dependencies = [
  "jni",
+ "jni_bridge",
  "jni_http",
+ "ma_js_engine",
+ "regex",
  "serde",
  "serde_json",
 ]

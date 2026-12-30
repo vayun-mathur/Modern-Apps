@@ -48,6 +48,23 @@ fn attach_static(fn_val: &JsValue, prop: &str, val: JsValue) {
     }
 }
 
+fn attach_prototype(
+    rt: &Runtime<'_>,
+    ctor: &JsValue,
+    prefix: &str,
+    methods: &[&str],
+) -> JsResult<()> {
+    let proto = rt.make_object()?;
+    {
+        let mut p = proto.borrow_mut();
+        for &m in methods {
+            p.set(m.to_string(), make_native_fn(&format!("{prefix}.{m}")))?;
+        }
+    }
+    attach_static(ctor, "prototype", JsValue::Object(proto));
+    Ok(())
+}
+
 /// Populates the global scope of `rt` with standard JS globals and `UniFlix` host functions.
 pub fn register_globals(rt: &mut Runtime<'_>) -> JsResult<()> {
     let g = Rc::clone(&rt.global);
@@ -73,27 +90,109 @@ pub fn register_globals(rt: &mut Runtime<'_>) -> JsResult<()> {
         env::declare_var(&g, name, make_native_fn(name));
     }
 
-    // Object constructor + static methods
+    // Object constructor + static methods + prototype
     let obj_ctor = make_native_fn("Object");
     for m in ["keys", "values", "entries", "assign", "fromEntries", "create", "freeze", "hasOwn"] {
         attach_static(&obj_ctor, m, make_native_fn(&format!("Object.{m}")));
     }
+    attach_prototype(rt, &obj_ctor, "Object.prototype", &["hasOwnProperty", "toString"])?;
     env::declare_var(&g, "Object", obj_ctor);
 
-    // Array constructor + static methods
+    // Function constructor stub + prototype (dynamic Function("...") eval stays disabled)
+    let fn_ctor = make_native_fn("Function");
+    attach_prototype(rt, &fn_ctor, "Function.prototype", &["call", "apply", "bind"])?;
+    if let JsValue::Function(ref rc) = fn_ctor {
+        if let Some(JsValue::Object(ref proto)) = rc.borrow().props.get("prototype") {
+            proto
+                .borrow_mut()
+                .set("toString".to_string(), make_native_fn("Object.prototype.toString"))?;
+        }
+    }
+    env::declare_var(&g, "Function", fn_ctor);
+
+    // Array constructor + static methods + prototype
     let arr_ctor = make_native_fn("Array");
     for m in ["isArray", "from", "of"] {
         attach_static(&arr_ctor, m, make_native_fn(&format!("Array.{m}")));
     }
+    attach_prototype(
+        rt,
+        &arr_ctor,
+        "Array.prototype",
+        &[
+            "push",
+            "pop",
+            "shift",
+            "unshift",
+            "slice",
+            "splice",
+            "concat",
+            "join",
+            "indexOf",
+            "lastIndexOf",
+            "includes",
+            "reverse",
+            "sort",
+            "forEach",
+            "map",
+            "filter",
+            "reduce",
+            "reduceRight",
+            "find",
+            "findIndex",
+            "some",
+            "every",
+            "flat",
+            "flatMap",
+            "fill",
+            "at",
+            "toString",
+        ],
+    )?;
     env::declare_var(&g, "Array", arr_ctor);
 
-    // String constructor + static methods
+    // String constructor + static methods + prototype
     let str_ctor = make_native_fn("String");
     attach_static(&str_ctor, "fromCharCode", make_native_fn("String.fromCharCode"));
     attach_static(&str_ctor, "fromCodePoint", make_native_fn("String.fromCodePoint"));
+    attach_prototype(
+        rt,
+        &str_ctor,
+        "String.prototype",
+        &[
+            "charAt",
+            "charCodeAt",
+            "codePointAt",
+            "indexOf",
+            "lastIndexOf",
+            "includes",
+            "startsWith",
+            "endsWith",
+            "slice",
+            "substring",
+            "substr",
+            "split",
+            "replace",
+            "replaceAll",
+            "match",
+            "search",
+            "toLowerCase",
+            "toUpperCase",
+            "trim",
+            "trimStart",
+            "trimEnd",
+            "repeat",
+            "padStart",
+            "padEnd",
+            "concat",
+            "at",
+            "toString",
+            "valueOf",
+        ],
+    )?;
     env::declare_var(&g, "String", str_ctor);
 
-    // Number constructor + constants & static methods
+    // Number constructor + constants & static methods + prototype
     let num_ctor = make_native_fn("Number");
     for m in ["isNaN", "isFinite", "isInteger"] {
         attach_static(&num_ctor, m, make_native_fn(&format!("Number.{m}")));
@@ -107,6 +206,7 @@ pub fn register_globals(rt: &mut Runtime<'_>) -> JsResult<()> {
     attach_static(&num_ctor, "NaN", JsValue::Number(f64::NAN));
     attach_static(&num_ctor, "POSITIVE_INFINITY", JsValue::Number(f64::INFINITY));
     attach_static(&num_ctor, "NEGATIVE_INFINITY", JsValue::Number(f64::NEG_INFINITY));
+    attach_prototype(rt, &num_ctor, "Number.prototype", &["toString", "toFixed", "valueOf"])?;
     env::declare_var(&g, "Number", num_ctor);
 
     // Boolean
@@ -144,11 +244,41 @@ pub fn register_globals(rt: &mut Runtime<'_>) -> JsResult<()> {
     attach_static(&date_ctor, "now", make_native_fn("Date.now"));
     attach_static(&date_ctor, "parse", make_native_fn("Date.parse"));
     attach_static(&date_ctor, "UTC", make_native_fn("Date.UTC"));
+    attach_prototype(
+        rt,
+        &date_ctor,
+        "Date.prototype",
+        &[
+            "getTime",
+            "valueOf",
+            "getUTCFullYear",
+            "getUTCMonth",
+            "getUTCDate",
+            "getUTCHours",
+            "getUTCMinutes",
+            "getUTCSeconds",
+            "getUTCMilliseconds",
+            "getFullYear",
+            "toISOString",
+            "toString",
+        ],
+    )?;
     env::declare_var(&g, "Date", date_ctor);
 
-    // RegExp, Errors, TypedArrays, DataView, ArrayBuffer, Map, Set
+    // RegExp
+    let regexp_ctor = make_native_fn("RegExp");
+    attach_prototype(rt, &regexp_ctor, "RegExp.prototype", &["test", "exec"])?;
+    if let JsValue::Function(ref rc) = regexp_ctor {
+        if let Some(JsValue::Object(ref proto)) = rc.borrow().props.get("prototype") {
+            proto
+                .borrow_mut()
+                .set("toString".to_string(), make_native_fn("Object.prototype.toString"))?;
+        }
+    }
+    env::declare_var(&g, "RegExp", regexp_ctor);
+
+    // Errors, TypedArrays, DataView, ArrayBuffer, Map, Set
     for name in [
-        "RegExp",
         "Error",
         "TypeError",
         "RangeError",

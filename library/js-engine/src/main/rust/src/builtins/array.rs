@@ -118,6 +118,9 @@ pub fn call_method(
             rt.make_array(slice)
         }
         "splice" => {
+            if args.is_empty() {
+                return rt.make_array(Vec::new());
+            }
             let len = arr_rc.borrow().elems.len();
             let start = resolve_idx(args.first(), 0, len);
             let delete_count = match args.get(1) {

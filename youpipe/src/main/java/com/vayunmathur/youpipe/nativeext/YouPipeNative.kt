@@ -66,4 +66,18 @@ internal object YouPipeNative {
 
     /** Runs on-device T5 v5 clickbait gate + honest title rewrite on a JSON request and returns a JSON envelope. */
     external fun rewriteTitleJson(inputJson: String): String
+
+    /** Fetches and caches the active YouTube player id and `signatureTimestamp` via Rust. */
+    external fun decoderPlayerMetadata(): String
+
+    /**
+     * Batch-decodes YouTube signatures and `n` throttling parameters locally using Rust's
+     * pure-Rust JS engine (`ma_js_engine`). `signaturesJson` and `throttlingJson` are JSON arrays
+     * of strings.
+     */
+    external fun decoderDecodeBatch(
+        playerId: String,
+        signaturesJson: String,
+        throttlingJson: String,
+    ): String
 }

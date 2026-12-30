@@ -1,37 +1,62 @@
-//! Signature / throttling-parameter deobfuscation via the PipePipe decoder API.
+//! Local pure-Rust YouTube `base.js` signature and throttling-parameter (`n`) decoder.
 //!
-//! Upstream used to run YouTube's `base.js` in Rhino to undo the URL obfuscation. PipePipe
-//! replaced that with a remote service, which is why this port needs no JS engine at all:
+//! Discovers the active YouTube player from `https://www.youtube.com/iframe_api` (falling back to
+//! `https://www.youtube.com/embed/dQw4w9WgXcQ`), fetches its `base.js`, extracts
+//! `signatureTimestamp` along with the `sig` and `n` solver programs, and executes them locally
+//! inside the sandboxed pure-Rust [`ma_js_engine`] runtime.
 //!
-//! * `GET /decoder/latest-player` → `{"player":"<id>","signatureTimestamp":<n>}`
-//! * `GET /decoder/decode?player=<id>&sig=<v>` / `&n=<v>` →
-//!   `{"type":"result","responses":[{"type":"result","data":{"<input>":"<output>"}}]}`
-//!
-//! Player metadata is cached for 24h and decoded values for the lifetime of the process, keyed by
-//! player id so a player rollover invalidates naturally. Every stream URL needs its `n` decoded —
-//! without it YouTube throttles to ~50 KB/s or returns 403 — so the cache matters.
+//! Player bundles are cached for 24 hours per player id and decoded values are cached for the
+//! lifetime of the process, keyed by player id so player rollovers invalidate naturally.
 
-use serde_json::Value;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
+use crate::decoder_extract::{
+    default_base_js_url, extract_embed_player_info, extract_n_program, extract_player_id,
+    extract_sig_program, extract_signature_timestamp,
+};
+use crate::decoder_js::run_solver;
 use crate::http::{Error, HttpClient, Request, Result};
-use crate::json::JsonExt;
 
-const API_BASE: &str = "https://api.pipepipe.dev/decoder/decode";
-const LATEST_PLAYER_URL: &str = "https://api.pipepipe.dev/decoder/latest-player";
-const USER_AGENT: &str = "PipePipe/4.9.0";
+const IFRAME_API_URL: &str = "https://www.youtube.com/iframe_api";
+const EMBED_FALLBACK_URL: &str = "https://www.youtube.com/embed/dQw4w9WgXcQ";
+const BROWSER_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+const YOUTUBE_ORIGIN: &str = "https://www.youtube.com";
+const YOUTUBE_REFERER: &str = "https://www.youtube.com/";
 const PLAYER_METADATA_TTL_SECONDS: u64 = 24 * 60 * 60;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct PlayerMetadata {
     pub player_id: String,
     /// Must be echoed in the player request or the returned URLs will not validate.
     pub signature_timestamp: i64,
+    #[serde(skip)]
     fetched_at_secs: u64,
 }
 
 impl PlayerMetadata {
+    fn is_expired(&self) -> bool {
+        now_secs().saturating_sub(self.fetched_at_secs) >= PLAYER_METADATA_TTL_SECONDS
+    }
+}
+
+/// Result of batch-decoding multiple signatures and `n` throttling parameters.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct BatchDecodeResult {
+    pub signatures: HashMap<String, String>,
+    pub n_parameters: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone)]
+struct PlayerBundle {
+    metadata: PlayerMetadata,
+    sig_program: std::result::Result<String, String>,
+    n_program: std::result::Result<String, String>,
+    fetched_at_secs: u64,
+}
+
+impl PlayerBundle {
     fn is_expired(&self) -> bool {
         now_secs().saturating_sub(self.fetched_at_secs) >= PLAYER_METADATA_TTL_SECONDS
     }
@@ -44,9 +69,14 @@ fn now_secs() -> u64 {
         .unwrap_or(0)
 }
 
-fn metadata_cache() -> &'static Mutex<Option<PlayerMetadata>> {
+fn latest_metadata_cache() -> &'static Mutex<Option<PlayerMetadata>> {
     static CACHE: OnceLock<Mutex<Option<PlayerMetadata>>> = OnceLock::new();
     CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn player_bundle_cache() -> &'static Mutex<HashMap<String, PlayerBundle>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, PlayerBundle>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
 /// Decoded values keyed by `"<player_id>:<kind>:<input>"`.
@@ -56,39 +86,96 @@ fn decode_cache() -> &'static Mutex<HashMap<String, String>> {
 }
 
 pub fn clear_caches() {
-    if let Ok(mut g) = metadata_cache().lock() {
+    if let Ok(mut g) = latest_metadata_cache().lock() {
         *g = None;
+    }
+    if let Ok(mut g) = player_bundle_cache().lock() {
+        g.clear();
     }
     if let Ok(mut g) = decode_cache().lock() {
         g.clear();
     }
 }
 
+fn youtube_get<'a>(url: impl Into<String>) -> Request<'a> {
+    Request::get(url)
+        .header("User-Agent", BROWSER_USER_AGENT)
+        .header("Origin", YOUTUBE_ORIGIN)
+        .header("Referer", YOUTUBE_REFERER)
+}
+
+fn fetch_text_checked(http: &dyn HttpClient, url: &str, label: &str) -> Result<String> {
+    let response = http.execute(youtube_get(url))?;
+    if response.code != 200 {
+        return Err(Error::Response(format!("{label} returned HTTP {}", response.code)));
+    }
+    if response.body.is_empty() {
+        return Err(Error::Response(format!("{label} returned empty body")));
+    }
+    Ok(response.text())
+}
+
+fn discover_player(http: &dyn HttpClient) -> Result<(String, String)> {
+    if let Ok(iframe_body) = fetch_text_checked(http, IFRAME_API_URL, "iframe_api") {
+        if let Some(pid) = extract_player_id(&iframe_body) {
+            let url = default_base_js_url(&pid);
+            return Ok((pid, url));
+        }
+    }
+    let embed_html = fetch_text_checked(http, EMBED_FALLBACK_URL, "youtube embed fallback")?;
+    extract_embed_player_info(&embed_html)
+        .ok_or_else(|| Error::Parse("unable to extract YouTube player id or base.js URL".into()))
+}
+
+fn compile_bundle(player_id: String, base_js: &str, require_sts: bool) -> Result<PlayerBundle> {
+    let signature_timestamp = match extract_signature_timestamp(base_js) {
+        Ok(sts) => sts,
+        Err(e) if require_sts => return Err(e),
+        Err(_) => 0,
+    };
+    let sig_program = extract_sig_program(base_js).map_err(|e| e.to_string());
+    let n_program = extract_n_program(base_js).map_err(|e| e.to_string());
+    let fetched_at_secs = now_secs();
+    let metadata = PlayerMetadata { player_id, signature_timestamp, fetched_at_secs };
+    Ok(PlayerBundle { metadata, sig_program, n_program, fetched_at_secs })
+}
+
+fn load_bundle_for_player(http: &dyn HttpClient, player_id: &str) -> Result<PlayerBundle> {
+    if let Some(bundle) = player_bundle_cache()
+        .lock()
+        .ok()
+        .and_then(|g| g.get(player_id).cloned())
+        .filter(|b| !b.is_expired())
+    {
+        return Ok(bundle);
+    }
+
+    let url = default_base_js_url(player_id);
+    let base_js = fetch_text_checked(http, &url, "base.js")?;
+    let bundle = compile_bundle(player_id.to_string(), &base_js, false)?;
+    if let Ok(mut g) = player_bundle_cache().lock() {
+        g.insert(player_id.to_string(), bundle.clone());
+    }
+    Ok(bundle)
+}
+
 /// Current player id and signature timestamp, cached for 24h.
 pub fn player_metadata(http: &dyn HttpClient) -> Result<PlayerMetadata> {
-    if let Some(cached) = metadata_cache().lock().ok().and_then(|g| g.clone()) {
-        if !cached.is_expired() {
+    if let Some(cached) = latest_metadata_cache().lock().ok().and_then(|g| g.clone()) {
+        if !cached.is_expired() && cached.signature_timestamp > 0 {
             return Ok(cached);
         }
     }
 
-    let response =
-        http.execute(Request::get(LATEST_PLAYER_URL).header("User-Agent", USER_AGENT))?;
-    let parsed: Value =
-        serde_json::from_slice(&response.body).map_err(|e| Error::Parse(e.to_string()))?;
+    let (player_id, base_js_url) = discover_player(http)?;
+    let base_js = fetch_text_checked(http, &base_js_url, "base.js")?;
+    let bundle = compile_bundle(player_id.clone(), &base_js, true)?;
+    let metadata = bundle.metadata.clone();
 
-    let player_id = parsed
-        .str("player")
-        .filter(|p| !p.is_empty())
-        .ok_or_else(|| Error::Parse("latest-player response has no player id".into()))?
-        .to_string();
-    let signature_timestamp = parsed.int("signatureTimestamp");
-    if signature_timestamp == 0 {
-        return Err(Error::Parse("latest-player response has no signatureTimestamp".into()));
+    if let Ok(mut g) = player_bundle_cache().lock() {
+        g.insert(player_id, bundle);
     }
-
-    let metadata = PlayerMetadata { player_id, signature_timestamp, fetched_at_secs: now_secs() };
-    if let Ok(mut g) = metadata_cache().lock() {
+    if let Ok(mut g) = latest_metadata_cache().lock() {
         *g = Some(metadata.clone());
     }
     Ok(metadata)
@@ -112,6 +199,15 @@ impl Param {
     }
 }
 
+fn eval_with_bundle(bundle: &PlayerBundle, param: Param, value: &str) -> Result<String> {
+    let program = match param {
+        Param::Signature => bundle.sig_program.as_deref(),
+        Param::Throttling => bundle.n_program.as_deref(),
+    }
+    .map_err(|msg| Error::Parse(msg.to_string()))?;
+    run_solver(program, value, param.key())
+}
+
 /// Decodes one value, consulting the cache first.
 pub fn decode(http: &dyn HttpClient, player_id: &str, param: Param, value: &str) -> Result<String> {
     let cache_key = format!("{player_id}:{}:{value}", param.key());
@@ -119,34 +215,70 @@ pub fn decode(http: &dyn HttpClient, player_id: &str, param: Param, value: &str)
         return Ok(hit);
     }
 
-    let url = format!(
-        "{API_BASE}?player={}&{}={}",
-        url_encode(player_id),
-        param.key(),
-        url_encode(value)
-    );
-    let response = http.execute(Request::get(url).header("User-Agent", USER_AGENT))?;
-    let parsed: Value =
-        serde_json::from_slice(&response.body).map_err(|e| Error::Parse(e.to_string()))?;
-
-    if parsed.str("type") != Some("result") {
-        return Err(Error::Response(format!(
-            "decoder API error: {}",
-            parsed.str_or("error", "unknown")
-        )));
-    }
-
-    let decoded = parsed
-        .arr("responses")
-        .first()
-        .map(|first| first.obj("data").str_or(value, "").to_string())
-        .filter(|d| !d.is_empty())
-        .ok_or_else(|| Error::Response(format!("decoder returned nothing for {value}")))?;
+    let bundle = load_bundle_for_player(http, player_id)?;
+    let decoded = eval_with_bundle(&bundle, param, value)?;
 
     if let Ok(mut g) = decode_cache().lock() {
         g.insert(cache_key, decoded.clone());
     }
     Ok(decoded)
+}
+
+/// Batch-decodes multiple signatures and throttling parameters for `player_id`, loading `base.js`
+/// at most once and reusing cached results per `(player_id, kind, value)`.
+pub fn decode_batch(
+    http: &dyn HttpClient,
+    player_id: &str,
+    signatures: &[String],
+    throttling: &[String],
+) -> Result<BatchDecodeResult> {
+    let mut out = BatchDecodeResult::default();
+    let mut uncached_sigs: Vec<&str> = Vec::new();
+    let mut uncached_ns: Vec<&str> = Vec::new();
+
+    if let Ok(cache) = decode_cache().lock() {
+        for sig in signatures {
+            let key = format!("{player_id}:sig:{sig}");
+            if let Some(hit) = cache.get(&key) {
+                out.signatures.insert(sig.clone(), hit.clone());
+            } else if !uncached_sigs.contains(&sig.as_str()) {
+                uncached_sigs.push(sig.as_str());
+            }
+        }
+        for n in throttling {
+            let key = format!("{player_id}:n:{n}");
+            if let Some(hit) = cache.get(&key) {
+                out.n_parameters.insert(n.clone(), hit.clone());
+            } else if !uncached_ns.contains(&n.as_str()) {
+                uncached_ns.push(n.as_str());
+            }
+        }
+    }
+
+    if uncached_sigs.is_empty() && uncached_ns.is_empty() {
+        return Ok(out);
+    }
+
+    let bundle = load_bundle_for_player(http, player_id)?;
+
+    let mut newly_decoded: Vec<(String, String)> = Vec::new();
+    for sig in uncached_sigs {
+        let decoded = eval_with_bundle(&bundle, Param::Signature, sig)?;
+        newly_decoded.push((format!("{player_id}:sig:{sig}"), decoded.clone()));
+        out.signatures.insert(sig.to_string(), decoded);
+    }
+    for n in uncached_ns {
+        let decoded = eval_with_bundle(&bundle, Param::Throttling, n)?;
+        newly_decoded.push((format!("{player_id}:n:{n}"), decoded.clone()));
+        out.n_parameters.insert(n.to_string(), decoded);
+    }
+
+    if let Ok(mut cache) = decode_cache().lock() {
+        for (k, v) in newly_decoded {
+            cache.insert(k, v);
+        }
+    }
+    Ok(out)
 }
 
 /// Rewrites a stream URL with its `n` parameter decoded.
@@ -194,8 +326,7 @@ fn replace_query_param(url: &str, key: &str, new_value: &str) -> String {
 }
 
 /// Value of the `n` query parameter, if present.
-fn throttling_param(url: &str) -> Option<String> {
-    // Cheap reject first: the scan below is hot, once per stream URL.
+pub(crate) fn throttling_param(url: &str) -> Option<String> {
     if !url.contains("&n=") && !url.contains("?n=") {
         return None;
     }
@@ -220,82 +351,5 @@ pub(crate) fn url_encode(value: &str) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::http::Response;
-
-    struct Stub(&'static str);
-    impl HttpClient for Stub {
-        fn execute(&self, request: Request<'_>) -> Result<Response> {
-            Ok(Response {
-                code: 200,
-                body: self.0.as_bytes().to_vec(),
-                latest_url: request.url,
-                headers: Default::default(),
-            })
-        }
-    }
-
-    #[test]
-    fn parses_a_real_decoder_reply() {
-        // Captured from the live API.
-        let stub = Stub(
-            r#"{"type":"result","responses":[{"type":"result","data":{"1cGkVaLzUYuCTZ":"AP6BpT6jXLoKj"}}],"meta":{"player_id":"bed7a914"}}"#,
-        );
-        clear_caches();
-        let out = decode(&stub, "bed7a914", Param::Throttling, "1cGkVaLzUYuCTZ").unwrap();
-        assert_eq!(out, "AP6BpT6jXLoKj");
-    }
-
-    #[test]
-    fn decoder_error_replies_become_errors() {
-        clear_caches();
-        let stub = Stub(r#"{"type":"error","error":"Failed to download player: 404 Not Found"}"#);
-        let err = decode(&stub, "bad", Param::Throttling, "x").unwrap_err();
-        assert!(err.to_string().contains("404"), "got: {err}");
-    }
-
-    #[test]
-    fn latest_player_is_parsed() {
-        clear_caches();
-        let stub = Stub(r#"{"player":"bed7a914","variant":"main","signatureTimestamp":20662}"#);
-        let meta = player_metadata(&stub).unwrap();
-        assert_eq!(meta.player_id, "bed7a914");
-        assert_eq!(meta.signature_timestamp, 20662);
-    }
-
-    #[test]
-    fn throttling_param_extraction() {
-        assert_eq!(throttling_param("https://x/y?a=1&n=ABC&b=2").as_deref(), Some("ABC"));
-        assert_eq!(throttling_param("https://x/y?n=ABC").as_deref(), Some("ABC"));
-        assert_eq!(throttling_param("https://x/y?a=1"), None, "no n means no work");
-        // `n` must be a whole key, not a suffix of one.
-        assert_eq!(throttling_param("https://x/y?cpn=ABC"), None);
-    }
-
-    #[test]
-    fn a_url_without_n_passes_through_untouched() {
-        clear_caches();
-        let stub = Stub("{}");
-        let url = "https://example.com/videoplayback?itag=18";
-        assert_eq!(deobfuscate_throttling(&stub, "p", url).unwrap(), url);
-    }
-
-    #[test]
-    fn url_encoding_escapes_reserved_characters() {
-        assert_eq!(url_encode("a+b/c=d"), "a%2Bb%2Fc%3Dd");
-        assert_eq!(url_encode("plain-Value_1.0~"), "plain-Value_1.0~");
-    }
-
-    #[test]
-    fn deobfuscate_throttling_only_replaces_n_parameter() {
-        clear_caches();
-        let stub =
-            Stub(r#"{"type":"result","responses":[{"type":"result","data":{"ABC":"XYZ"}}]}"#);
-        let url = "https://example.com/ABC/videoplayback?id=ABC&n=ABC&sig=ABC";
-        assert_eq!(
-            deobfuscate_throttling(&stub, "p", url).unwrap(),
-            "https://example.com/ABC/videoplayback?id=ABC&n=XYZ&sig=ABC"
-        );
-    }
-}
+#[path = "decoder_tests.rs"]
+mod tests;
