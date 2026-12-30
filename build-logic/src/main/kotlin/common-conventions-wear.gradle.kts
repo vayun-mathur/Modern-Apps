@@ -91,6 +91,16 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+        val genHardeningManifest = tasks.register(
+            "generate${variant.name.replaceFirstChar { it.uppercase() }}HardeningManifest",
+            GenerateHardeningManifestTask::class.java,
+        ) {
+            memtagMode.set("sync")
+        }
+        variant.sources.manifests.addGeneratedManifestFile(
+            genHardeningManifest,
+            GenerateHardeningManifestTask::outputManifest,
+        )
 
         // Shared deterministic test-await helper for unit tests only (never
         // screenshotTest, which has no compose-ui-test-junit4/Robolectric).

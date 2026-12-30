@@ -201,6 +201,16 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+        val genHardeningManifest = tasks.register(
+            "generate${variant.name.replaceFirstChar { it.uppercase() }}HardeningManifest",
+            GenerateHardeningManifestTask::class.java,
+        ) {
+            memtagMode.set("sync")
+        }
+        variant.sources.manifests.addGeneratedManifestFile(
+            genHardeningManifest,
+            GenerateHardeningManifestTask::outputManifest,
+        )
         // Optional per-form-factor manifest overlay (e.g. src/watch/AndroidManifest.xml)
         // merged on top of src/main/AndroidManifest.xml when building for that form factor.
         val formFactorManifest = File(projectDir, "src/$formFactor/AndroidManifest.xml")
