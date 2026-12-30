@@ -17,19 +17,44 @@ import java.util.concurrent.RejectedExecutionException
  */
 class Camera2Executor(
     threadName: String = DEFAULT_THREAD_NAME,
-) : Executor, AutoCloseable {
-
+) : Executor,
+    AutoCloseable {
     private val thread = HandlerThread(threadName).apply { start() }
-    private val handler = Handler(thread.looper)
+
+    /**
+     * Captured once at construction while [thread] is live so reading [looper]
+     * never returns null after [shutdown] terminates the underlying
+     * `HandlerThread`. Callers that must not construct new handlers after
+     * shutdown should check [looperOrNull] / [handlerOrNull] instead.
+     */
+    val looper: Looper = checkNotNull(thread.looper) { "Camera2Executor thread $threadName has no looper" }
+    private val handler = Handler(looper)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
     var isShutdown: Boolean = false
         private set
 
-    val looper: Looper get() = thread.looper
+    /** Returns [looper] while the executor is alive, or null after [shutdown]. */
+    fun looperOrNull(): Looper? = if (isShutdown) null else looper
 
-    fun isOnCameraThread(): Boolean = Looper.myLooper() == thread.looper
+    /** Returns this executor's [Handler] while alive, or null after [shutdown]. */
+    fun handlerOrNull(): Handler? = if (isShutdown) null else handler
+
+    /**
+     * Runs [block] while alive, silently dropping [RejectedExecutionException]
+     * if [shutdown] raced concurrently.
+     */
+    inline fun runIfAlive(block: () -> Unit) {
+        if (isShutdown) return
+        try {
+            block()
+        } catch (_: RejectedExecutionException) {
+            // Executor shut down concurrently.
+        }
+    }
+
+    fun isOnCameraThread(): Boolean = Looper.myLooper() == looper
 
     override fun execute(command: Runnable) {
         if (isShutdown || !handler.post(command)) {
@@ -71,6 +96,7 @@ class Camera2Executor(
         shutdown()
     }
 
+    /** Default executor thread name and shutdown join bound. */
     companion object {
         const val DEFAULT_THREAD_NAME = "Camera2Executor"
         const val DEFAULT_SHUTDOWN_TIMEOUT_MS = 2_000L

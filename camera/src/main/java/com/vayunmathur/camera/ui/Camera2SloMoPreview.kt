@@ -48,9 +48,10 @@ internal fun Camera2SloMoPreview(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val sessionHolder = remember(lensFacing) {
-        Camera2SloMoPreviewSession(context, lensFacing, onError)
-    }
+    val sessionHolder =
+        remember(lensFacing) {
+            Camera2SloMoPreviewSession(context, lensFacing, onError)
+        }
     var session by remember(sessionHolder) { mutableStateOf<Camera2HighSpeedSession?>(null) }
     var textureView by remember { mutableStateOf<TextureView?>(null) }
 
@@ -63,6 +64,7 @@ internal fun Camera2SloMoPreview(
     }
     LaunchedEffect(sessionHolder) {
         sessionHolder.build()
+        if (sessionHolder.isClosed()) return@LaunchedEffect
         session = sessionHolder.session
         if (session != null) {
             onSessionChanged(session)

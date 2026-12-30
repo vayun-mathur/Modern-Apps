@@ -19,6 +19,7 @@ import com.vayunmathur.camera.platform.toCustomRecordingConfig
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 internal class Camera2SloMoPreviewSession(
     private val context: Context,
@@ -49,7 +50,7 @@ internal class Camera2SloMoPreviewSession(
 
     @Volatile private var recordStartedAtMs: Long = 0L
 
-    private val closedFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val closedFlag = AtomicBoolean(false)
     private val closed: Boolean get() = closedFlag.get()
     private val errorGate = OnceErrorReporter(onError)
 
@@ -73,54 +74,48 @@ internal class Camera2SloMoPreviewSession(
 
     val bridge: PreviewSurfaceBridge =
         PreviewSurfaceBridge { event ->
+            if (closed || executor.isShutdown) return@PreviewSurfaceBridge
             val liveSession = session
             val liveCameraId = resolvedCameraId
             val liveCore = core
-            if (liveSession == null || liveCameraId == null || liveCore == null) {
-                return@PreviewSurfaceBridge
-            }
+            if (liveSession == null || liveCameraId == null || liveCore == null) return@PreviewSurfaceBridge
             when (event) {
                 is PreviewSurfaceEvent.Available -> {
                     lastPreviewSurface = event.surface
-                    openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
+                    executor.runIfAlive { openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface) }
                 }
                 is PreviewSurfaceEvent.SizeChanged -> {
-                    liveSession.close()
-                    openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
+                    executor.runIfAlive {
+                        liveSession.close()
+                        openWithEncoderSurface(liveSession, liveCore, liveCameraId, event.surface)
+                    }
                 }
                 is PreviewSurfaceEvent.Destroyed -> {
                     lastPreviewSurface = null
-                    liveSession.close()
+                    executor.runIfAlive { liveSession.close() }
                 }
             }
         }
 
     suspend fun build() {
-        if (session != null || closed) return
+        if (session != null || closed || executor.isShutdown) return
         var built: Camera2HighSpeedSession? = null
         var builtCore: Camera2RecordingCore? = null
         try {
             withContext(Dispatchers.Default) {
+                if (closed || executor.isShutdown) return@withContext
                 val manager = context.getSystemService(CameraManager::class.java)
                 if (manager == null) {
                     pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: no CameraManager"
                     return@withContext
                 }
-                when (
-                    val resolution =
-                        Camera2IdResolver.resolve(
-                            lensFacing,
-                            CharacteristicsFacade.cameraIdFacings(manager),
-                        )
-                ) {
+                val resolution = Camera2IdResolver.resolve(lensFacing, CharacteristicsFacade.cameraIdFacings(manager))
+                when (resolution) {
                     is Camera2IdResolution.Unavailable -> pendingInitError = resolution.reason
                     is Camera2IdResolution.Resolved -> {
+                        if (closed || executor.isShutdown) return@withContext
                         resolvedCameraId = resolution.cameraId
-                        val facade =
-                            CharacteristicsFacade.tryFromCameraManager(
-                                manager,
-                                resolution.cameraId,
-                            )
+                        val facade = CharacteristicsFacade.tryFromCameraManager(manager, resolution.cameraId)
                         if (facade == null) {
                             pendingInitError =
                                 "Camera2 slo-mo preview init failed for facing $lensFacing: " +
@@ -129,25 +124,21 @@ internal class Camera2SloMoPreviewSession(
                         }
                         val selection = HighSpeedPlanner.select(facade.snapshot)
                         if (selection == null) {
-                            pendingInitError = "no constrained high-speed slo-mo point " +
+                            pendingInitError =
+                                "no constrained high-speed slo-mo point " +
                                 "(id=${resolution.cameraId} facing=$lensFacing " +
                                 "snapshotFacing=${facade.snapshot.lensFacing} " +
                                 "constrained=${facade.snapshot.supportsConstrainedHighSpeedVideo})"
                             return@withContext
                         }
+                        if (closed || executor.isShutdown) return@withContext
                         this@Camera2SloMoPreviewSession.selection = selection
                         sensorOrientationDegrees = facade.snapshot.sensorOrientationDegrees
-                        val driver =
-                            AndroidCamera2Driver(
-                                manager,
-                                android.os.Handler(executor.looper),
-                            )
+                        val driverHandler = executor.handlerOrNull() ?: return@withContext
+                        val driver = AndroidCamera2Driver(manager, driverHandler)
                         builtCore =
                             Camera2RecordingCore(
-                                config =
-                                    selection
-                                        .toCustomRecordingConfig()
-                                        .copy(audioEnabled = false),
+                                config = selection.toCustomRecordingConfig().copy(audioEnabled = false),
                                 initialBitrateBps = { SLOMO_PREVIEW_BITRATE_BPS },
                                 ownership = RecordingSessionOwnership.EXTERNALLY_OWNED,
                             )
@@ -168,6 +159,8 @@ internal class Camera2SloMoPreviewSession(
                 }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { built?.close() }
+            builtCore?.release()
             throw e
         } catch (e: IllegalStateException) {
             pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
@@ -176,13 +169,19 @@ internal class Camera2SloMoPreviewSession(
         } catch (e: SecurityException) {
             pendingInitError = "Camera2 slo-mo preview init failed for facing $lensFacing: ${e.message}"
         }
-        if (closed) {
+        if (closed || executor.isShutdown) {
             runCatching { built?.close() }
             builtCore?.release()
             return
         }
         session = built
         core = builtCore
+        if (closed || executor.isShutdown) {
+            session = null
+            core = null
+            runCatching { built?.close() }
+            builtCore?.release()
+        }
     }
 
     /** The record control the ViewModel drives; session/core stay owned here. */
@@ -314,7 +313,13 @@ internal class Camera2SloMoPreviewSession(
         }
     }
 
+    fun isClosed(): Boolean = closed
+
     fun deliverPendingError() {
+        if (closed || executor.isShutdown) {
+            pendingInitError = null
+            return
+        }
         val message = pendingInitError ?: return
         pendingInitError = null
         Log.status("Camera2SloMoPreview", message)

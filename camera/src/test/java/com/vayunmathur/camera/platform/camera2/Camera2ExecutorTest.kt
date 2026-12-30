@@ -1,19 +1,23 @@
 package com.vayunmathur.camera.platform.camera2
 
+import android.os.Handler
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
-import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class Camera2ExecutorTest {
-
     @Test fun executesTasksOnItsOwnThread() {
         val executor = Camera2Executor("Camera2ExecutorTest-worker")
         try {
@@ -63,5 +67,31 @@ class Camera2ExecutorTest {
             assertTrue(ran.await(5, TimeUnit.SECONDS))
         }
         assertTrue(executor.isShutdown)
+    }
+
+    @Test fun looperStaysNonNullAfterShutdownAndOrNullAccessorsReturnNull() {
+        val executor = Camera2Executor("Camera2ExecutorTest-looper")
+        val looperBefore = executor.looper
+        assertSame(looperBefore, executor.looperOrNull())
+        assertNotNull(executor.handlerOrNull())
+
+        assertTrue(executor.shutdown())
+        assertTrue(executor.isShutdown)
+        // Reading looper after the HandlerThread exits must never return null
+        // or cause Handler(executor.looper) to throw NullPointerException.
+        assertSame(looperBefore, executor.looper)
+        assertNotNull(Handler(executor.looper))
+        assertNull(executor.looperOrNull())
+        assertNull(executor.handlerOrNull())
+
+        // A non-looper background thread must not match isOnCameraThread() after shutdown.
+        val bgMatched = AtomicBoolean(true)
+        val done = CountDownLatch(1)
+        Thread {
+            bgMatched.set(executor.isOnCameraThread())
+            done.countDown()
+        }.start()
+        assertTrue(done.await(5, TimeUnit.SECONDS))
+        assertEquals(false, bgMatched.get())
     }
 }

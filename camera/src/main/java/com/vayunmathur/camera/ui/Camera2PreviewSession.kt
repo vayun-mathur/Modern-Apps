@@ -2,7 +2,6 @@ package com.vayunmathur.camera.ui
 
 import android.content.Context
 import android.hardware.camera2.CameraManager
-import android.view.TextureView
 import com.vayunmathur.camera.domain.LensFacing
 import com.vayunmathur.camera.platform.camera2.AndroidCamera2Driver
 import com.vayunmathur.camera.platform.camera2.Camera2Executor
@@ -19,9 +18,11 @@ import com.vayunmathur.camera.platform.camera2.RawRingConfig
 import com.vayunmathur.camera.platform.camera2.RawRingGate
 import com.vayunmathur.camera.platform.camera2.ReprocessRingConfig
 import com.vayunmathur.camera.platform.camera2.ReprocessRingGate
+import com.vayunmathur.camera.platform.camera2.StreamSelection
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Executor + bridge + session for one resolved Camera2 id; built once via
@@ -47,7 +48,7 @@ internal class Camera2PreviewSession(
     @Volatile
     private var resolvedCameraId: String? = null
 
-    private val closedFlag = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val closedFlag = AtomicBoolean(false)
     private val closed: Boolean get() = closedFlag.get()
 
     /** Invoked (on the session executor) when a pre-streaming failure should rebuild degraded. */
@@ -63,40 +64,37 @@ internal class Camera2PreviewSession(
     private var streamed = false
 
     /** One rebuild at a time: a dying session reports several errors for one failure. */
-    private val rebuildInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val rebuildInFlight = AtomicBoolean(false)
 
     @Volatile
     private var lastError: String? = null
 
-    private var facadeSnapshot: com.vayunmathur.camera.platform.camera2.LensCharacteristicsSnapshot? = null
+    private var facadeSnapshot: LensCharacteristicsSnapshot? = null
 
-    val bridge: PreviewSurfaceBridge = PreviewSurfaceBridge { event ->
-        val liveSession = session
-        val liveCameraId = resolvedCameraId
-        if (liveSession == null || liveCameraId == null) return@PreviewSurfaceBridge
-        when (event) {
-            is PreviewSurfaceEvent.Available -> {
-                pinPreviewStream(FrameSize(event.width, event.height))
-                liveSession.open(
-                    cameraId = liveCameraId,
-                    surface = event.surface,
-                    requestedSize = FrameSize(event.width, event.height),
-                )
+    val bridge: PreviewSurfaceBridge =
+        PreviewSurfaceBridge { event ->
+            if (closed || executor.isShutdown) return@PreviewSurfaceBridge
+            val liveSession = session
+            val liveCameraId = resolvedCameraId
+            if (liveSession == null || liveCameraId == null) return@PreviewSurfaceBridge
+            when (event) {
+                is PreviewSurfaceEvent.Available -> {
+                    val size = FrameSize(event.width, event.height)
+                    pinPreviewStream(size)
+                    executor.runIfAlive { liveSession.open(liveCameraId, event.surface, size) }
+                }
+                is PreviewSurfaceEvent.SizeChanged -> {
+                    // Reopen at the new size so the stream is re-validated up front.
+                    val size = FrameSize(event.width, event.height)
+                    pinPreviewStream(size)
+                    executor.runIfAlive {
+                        liveSession.close()
+                        liveSession.open(liveCameraId, event.surface, size)
+                    }
+                }
+                is PreviewSurfaceEvent.Destroyed -> executor.runIfAlive { liveSession.close() }
             }
-            is PreviewSurfaceEvent.SizeChanged -> {
-                // No resize API on the Phase-2 session: reopen at the new
-                // size so the stream is re-validated up front.
-                pinPreviewStream(FrameSize(event.width, event.height))
-                liveSession.close()
-                liveSession.open(
-                    cameraId = liveCameraId,
-                    surface = event.surface,
-                    requestedSize = FrameSize(event.width, event.height),
-                )
-            }
-            is PreviewSurfaceEvent.Destroyed -> liveSession.close()
         }
-    }
 
     /**
      * Pins the bridge's buffer to the size the session will select for
@@ -107,9 +105,9 @@ internal class Camera2PreviewSession(
      */
     private fun pinPreviewStream(requested: FrameSize) {
         val snapshot = facadeSnapshot ?: return
-        val selected = com.vayunmathur.camera.platform.camera2.StreamSelection
-            .selectSessionPreviewSize(requested, snapshot, bridge.displayRotationDegrees)
-            ?: return
+        val selected =
+            StreamSelection.selectSessionPreviewSize(requested, snapshot, bridge.displayRotationDegrees)
+                ?: return
         bridge.setPreviewStream(selected, snapshot.sensorOrientationDegrees, lensFacing)
     }
 
@@ -126,39 +124,37 @@ internal class Camera2PreviewSession(
      * raced the build closes the freshly built session immediately.
      */
     suspend fun build() {
-        if (session != null || closed) return
+        if (session != null || closed || executor.isShutdown) return
         var built: Camera2Session? = null
         try {
             withContext(Dispatchers.Default) {
+                if (closed || executor.isShutdown) return@withContext
                 val manager = context.getSystemService(CameraManager::class.java)
                 if (manager == null) {
                     pendingInitError = "Camera2 preview init failed for facing $lensFacing: no CameraManager"
                     return@withContext
                 }
-                when (
-                    val resolution = Camera2IdResolver.resolve(
-                        lensFacing,
-                        CharacteristicsFacade.cameraIdFacings(manager),
-                    )
-                ) {
+                val resolution = Camera2IdResolver.resolve(lensFacing, CharacteristicsFacade.cameraIdFacings(manager))
+                when (resolution) {
                     is Camera2IdResolution.Unavailable -> pendingInitError = resolution.reason
                     is Camera2IdResolution.Resolved -> {
+                        if (closed || executor.isShutdown) return@withContext
                         resolvedCameraId = resolution.cameraId
-                        val facade = CharacteristicsFacade.tryFromCameraManager(
-                            manager, resolution.cameraId,
-                        )
+                        val facade = CharacteristicsFacade.tryFromCameraManager(manager, resolution.cameraId)
                         if (facade == null) {
                             pendingInitError =
                                 "Camera2 preview init failed for facing $lensFacing: " +
-                                    "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
+                                "getCameraCharacteristics failed for Camera2 id ${resolution.cameraId}"
                             return@withContext
                         }
+                        if (closed || executor.isShutdown) return@withContext
                         facadeSnapshot = facade.snapshot
                         built = buildSessionForProfile(facade.snapshot, manager)
                     }
                 }
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { built?.close() }
             throw e
         } catch (e: IllegalStateException) {
             pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
@@ -167,11 +163,15 @@ internal class Camera2PreviewSession(
         } catch (e: SecurityException) {
             pendingInitError = "Camera2 preview init failed for facing $lensFacing: ${e.message}"
         }
-        if (closed) {
+        if (closed || executor.isShutdown) {
             runCatching { built?.close() }
             return
         }
         session = built
+        if (closed || executor.isShutdown) {
+            session = null
+            runCatching { built?.close() }
+        }
     }
 
     /**
@@ -181,16 +181,19 @@ internal class Camera2PreviewSession(
      * configure time (a max-res JPEG_R or RAW stream beside the max-res
      * JPEG), and a degraded live preview beats a dead one — the still
      * routes re-check what the session actually configured.
+     *
+     * Returns null when the holder or its [executor] has already been
+     * closed so a racing teardown never constructs a driver on a dead
+     * `HandlerThread`.
      */
-    private fun buildSessionForProfile(
-        snapshot: com.vayunmathur.camera.platform.camera2.LensCharacteristicsSnapshot,
+    internal fun buildSessionForProfile(
+        snapshot: LensCharacteristicsSnapshot,
         manager: CameraManager,
-    ): Camera2Session {
+    ): Camera2Session? {
+        if (closed || executor.isShutdown) return null
+        val driverHandler = executor.handlerOrNull() ?: return null
         streamed = false
-        val driver = AndroidCamera2Driver(
-            manager,
-            android.os.Handler(executor.looper),
-        )
+        val driver = AndroidCamera2Driver(manager, driverHandler)
         return Camera2Session(
             driver = driver,
             executor = executor,
@@ -200,89 +203,105 @@ internal class Camera2PreviewSession(
             analysisConsumer = if (profileIndex < 3) analysisConsumer else null,
             ultraHdrEnabled = profileIndex < 1,
             highResolutionStillEnabled = profileIndex < 4,
-            listener = object : Camera2Session.Listener {
-                override fun onStreaming(previewSize: com.vayunmathur.camera.platform.camera2.FrameSize) {
-                    streamed = true
-                    // Re-assert the streamed size: same size as pinned, so
-                    // this only (re)applies the transform for it.
-                    facadeSnapshot?.let { snapshot ->
-                        bridge.setPreviewStream(
-                            previewSize, snapshot.sensorOrientationDegrees, lensFacing,
-                        )
+            listener =
+                object : Camera2Session.Listener {
+                    override fun onStreaming(previewSize: FrameSize) {
+                        streamed = true
+                        // Re-assert the streamed size: same size as pinned, so
+                        // this only (re)applies the transform for it.
+                        facadeSnapshot?.let { snapshot ->
+                            bridge.setPreviewStream(
+                                previewSize,
+                                snapshot.sensorOrientationDegrees,
+                                lensFacing,
+                            )
+                        }
                     }
-                }
 
-                override fun onError(message: String) {
-                    Log.status("Camera2Preview", message)
-                    lastError = message
-                    // A fatal session/device error rebuilds one rung
-                    // down instead of surfacing: a HAL can even report
-                    // configure success and then die before the first
-                    // frame, so "streaming" is not proof of health.
-                    // Only exhausting the ladder reports through.
-                    if (!closed && profileIndex < MAX_PROFILE_INDEX &&
-                        rebuildInFlight.compareAndSet(false, true)
-                    ) {
-                        Log.status(
-                            "Camera2Preview",
-                            "profile $profileIndex failed; rebuilding degraded",
-                        )
-                        rebuildHandler?.invoke()
-                    } else if (profileIndex >= MAX_PROFILE_INDEX) {
-                        errorGate.report(message)
+                    override fun onError(message: String) {
+                        Log.status("Camera2Preview", message)
+                        lastError = message
+                        // A fatal session/device error rebuilds one rung
+                        // down instead of surfacing: a HAL can even report
+                        // configure success and then die before the first
+                        // frame, so "streaming" is not proof of health.
+                        // Only exhausting the ladder reports through.
+                        if (!closed &&
+                            profileIndex < MAX_PROFILE_INDEX &&
+                            rebuildInFlight.compareAndSet(false, true)
+                        ) {
+                            Log.status(
+                                "Camera2Preview",
+                                "profile $profileIndex failed; rebuilding degraded",
+                            )
+                            rebuildHandler?.invoke()
+                        } else if (profileIndex >= MAX_PROFILE_INDEX) {
+                            errorGate.report(message)
+                        }
                     }
-                }
-            },
+                },
         )
     }
 
     /** Closes the failed session and builds the next profile rung; null when exhausted/closed. */
     suspend fun rebuildNext(): Camera2Session? {
-        if (closed || profileIndex >= MAX_PROFILE_INDEX) {
+        if (closed || executor.isShutdown || profileIndex >= MAX_PROFILE_INDEX) {
             rebuildInFlight.set(false)
             return null
         }
         profileIndex++
-        val snapshot = facadeSnapshot ?: return null
-        session?.close()
-        session = null
-        val built = withContext(Dispatchers.Default) {
-            val manager = context.getSystemService(CameraManager::class.java) ?: return@withContext null
-            buildSessionForProfile(snapshot, manager)
+        val snapshot = facadeSnapshot
+        if (snapshot == null) {
+            rebuildInFlight.set(false)
+            return null
         }
-        if (closed) {
+        val previous = session
+        session = null
+        executor.runIfAlive { previous?.close() }
+        var built: Camera2Session? = null
+        try {
+            built =
+                withContext(Dispatchers.Default) {
+                    if (closed || executor.isShutdown) return@withContext null
+                    val manager = context.getSystemService(CameraManager::class.java) ?: return@withContext null
+                    buildSessionForProfile(snapshot, manager)
+                }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            runCatching { built?.close() }
+            rebuildInFlight.set(false)
+            throw e
+        }
+        if (closed || executor.isShutdown) {
             runCatching { built?.close() }
             rebuildInFlight.set(false)
             return null
         }
-        if (built == null && !closed) {
-            errorGate.report(lastError ?: "Camera2 preview failed to build")
+        if (built == null) errorGate.report(lastError ?: "Camera2 preview failed to build")
+        session = built
+        if (closed || executor.isShutdown) {
+            session = null
+            runCatching { built?.close() }
+            rebuildInFlight.set(false)
+            return null
         }
         rebuildInFlight.set(false)
-        session = built
-        // The bridge will not re-fire Available for the existing
-        // texture, so open the rebuilt session on the live surface.
+        // The bridge will not re-fire Available for the existing texture, so open on the live surface.
         val liveSurface = bridge.state.surface
         val cameraId = resolvedCameraId
-        if (built != null && liveSurface != null && cameraId != null) {
-            pinPreviewStream(
-                com.vayunmathur.camera.platform.camera2.FrameSize(
-                    bridge.state.width, bridge.state.height,
-                ),
-            )
-            built.open(
-                cameraId = cameraId,
-                surface = liveSurface,
-                requestedSize = com.vayunmathur.camera.platform.camera2.FrameSize(
-                    bridge.state.width, bridge.state.height,
-                ),
-            )
+        if (built != null && liveSurface != null && cameraId != null && !closed && !executor.isShutdown) {
+            val size = FrameSize(bridge.state.width, bridge.state.height)
+            pinPreviewStream(size)
+            executor.runIfAlive { built.open(cameraId, liveSurface, size) }
         }
         return built
     }
 
     /** Delivers a recorded init failure to onError, at most once. */
     fun deliverPendingError() {
+        if (closed || executor.isShutdown) {
+            pendingInitError = null
+            return
+        }
         val message = pendingInitError ?: return
         pendingInitError = null
         Log.status("Camera2Preview", message)

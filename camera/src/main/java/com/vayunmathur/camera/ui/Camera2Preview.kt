@@ -58,6 +58,7 @@ internal fun Camera2Preview(
             delay(PROFILE_REBUILD_DELAY_MS)
             if (sessionHolder.isClosedForRebuild()) return@launch
             val rebuilt = sessionHolder.rebuildNext()
+            if (sessionHolder.isClosedForRebuild()) return@launch
             session = rebuilt
             if (rebuilt != null) onSessionChanged(rebuilt)
         }
@@ -72,14 +73,27 @@ internal fun Camera2Preview(
     LaunchedEffect(sessionHolder) {
         onBindRequested()
         sessionHolder.build()
+        if (sessionHolder.isClosedForRebuild()) return@LaunchedEffect
         session = sessionHolder.session
         if (session != null) onSessionChanged(session)
         sessionHolder.deliverPendingError()
     }
-    LaunchedEffect(session, zoomRatio) { session?.setZoomRatio(zoomRatio) }
-    LaunchedEffect(session, torchOn) { session?.setTorch(torchOn) }
-    LaunchedEffect(session, exposureCompEv) { session?.setExposureCompEv(exposureCompEv) }
-    LaunchedEffect(session, flashSetting) { session?.setFlashSetting(flashSetting) }
+    LaunchedEffect(session, zoomRatio) {
+        if (!sessionHolder.isClosedForRebuild()) sessionHolder.executor.runIfAlive { session?.setZoomRatio(zoomRatio) }
+    }
+    LaunchedEffect(session, torchOn) {
+        if (!sessionHolder.isClosedForRebuild()) sessionHolder.executor.runIfAlive { session?.setTorch(torchOn) }
+    }
+    LaunchedEffect(session, exposureCompEv) {
+        if (!sessionHolder.isClosedForRebuild()) {
+            sessionHolder.executor.runIfAlive { session?.setExposureCompEv(exposureCompEv) }
+        }
+    }
+    LaunchedEffect(session, flashSetting) {
+        if (!sessionHolder.isClosedForRebuild()) {
+            sessionHolder.executor.runIfAlive { session?.setFlashSetting(flashSetting) }
+        }
+    }
 
     val liveSession = session
     if (liveSession == null) {
@@ -90,7 +104,11 @@ internal fun Camera2Preview(
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).also { view ->
-                liveSession.setDisplayRotationDegrees((view.display?.rotation ?: 0) * 90)
+                if (!sessionHolder.isClosedForRebuild()) {
+                    sessionHolder.executor.runIfAlive {
+                        liveSession.setDisplayRotationDegrees((view.display?.rotation ?: 0) * 90)
+                    }
+                }
                 sessionHolder.bridge.attachTo(view)
             }
         },
