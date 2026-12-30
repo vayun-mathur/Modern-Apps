@@ -26,9 +26,9 @@ pub const NR_PRCTL: u32 = 157;
 
 /// Unconditional allowed syscalls for Android apps on `x86_64` (strictly sorted).
 ///
-/// Conditional syscalls (`socket` = 41, `sendto` = 44, `recvfrom` = 45, `socketpair` = 53,
-/// `clone` = 56, `prctl` = 157) and capability-gated tables (`APP_NET_SOCKETS`, `APP_MLOCK`)
-/// are omitted here and enforced by the compiler. Note that x32 ABI syscalls
+/// Conditional syscalls (`ioctl` = 16, `socket` = 41, `sendto` = 44, `recvfrom` = 45,
+/// `socketpair` = 53, `clone` = 56, `prctl` = 157) and capability-gated tables
+/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler. Note that x32 ABI syscalls
 /// (`nr | 0x4000_0000`) never match any entry here and are unconditionally rejected.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     0,   // read
@@ -45,7 +45,6 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     13,  // rt_sigaction
     14,  // rt_sigprocmask
     15,  // rt_sigreturn
-    16,  // ioctl
     17,  // pread64
     18,  // pwrite64
     19,  // readv

@@ -55,11 +55,7 @@ pub const CLONE_NAMESPACE_MASK: u32 = CLONE_NEWTIME
 /// `PROT_EXEC` memory protection bit (`<sys/mman.h>`).
 pub const PROT_EXEC: u32 = 0x0000_0004;
 
-/// Bitmask extracting `_IOC_TYPE` (bits 8..15) from a Linux `ioctl` request code.
-pub const IOCTL_TYPE_MASK: u32 = 0x0000_FF00;
-
-/// Shifted `_IOC_TYPE` for Android Binder ioctls (`'b' << 8`, `<linux/android/binder.h>`).
-pub const IOCTL_BINDER_TYPE_SHIFTED: u32 = (b'b' as u32) << 8;
+pub use crate::ioctl::{IOCTL_BINDER_TYPE_SHIFTED, IOCTL_TYPE_MASK};
 
 // ---- Linux `prctl(2)` allowed opcodes for Android apps (<linux/prctl.h>) ----
 
@@ -269,9 +265,9 @@ impl SeccompArch {
         }
     }
 
-    /// Unconditional app allowlist (excludes argument-filtered `socket`, `socketpair`,
-    /// `clone`, `prctl`, `sendto`/`recvfrom`, capability-gated `APP_NET_SOCKETS`, and
-    /// `APP_MLOCK`).
+    /// Unconditional app allowlist (excludes argument-filtered `ioctl`, `socket`,
+    /// `socketpair`, `clone`, `prctl`, `sendto`/`recvfrom`, capability-gated
+    /// `APP_NET_SOCKETS`, and `APP_MLOCK`).
     #[must_use]
     pub const fn app_unconditional_syscalls(self) -> &'static [u32] {
         match self {
@@ -352,6 +348,15 @@ impl PolicyFlags {
     /// App bundles `:library:room` (SQLCipher): allow `mlock` and `munlock` for key pinning.
     pub const ALLOW_MLOCK: u32 = 1 << 4;
 
+    /// App declares a `BIND_VPN_SERVICE` service: allow `TUN*` (`0x54C8..=0x54E5`) ioctls.
+    pub const ALLOW_VPN: u32 = 1 << 5;
+
+    /// App declares USB host/accessory hardware or `MANAGE_USB`: allow `USBDEVFS` (`'U'`) ioctls.
+    pub const ALLOW_USB: u32 = 1 << 6;
+
+    /// App declares `android.permission.CAMERA`: allow V4L2 `VIDIOC_*` (`'V'`) ioctls.
+    pub const ALLOW_CAMERA: u32 = 1 << 7;
+
     /// Construct flags from a raw bitmask, masking out any unknown bits fail-closed.
     #[must_use]
     pub const fn from_bits_truncate(bits: u32) -> Self {
@@ -359,7 +364,10 @@ impl PolicyFlags {
             | Self::ALLOW_BLUETOOTH
             | Self::ALLOW_NETLINK
             | Self::KILL_ON_VIOLATION
-            | Self::ALLOW_MLOCK;
+            | Self::ALLOW_MLOCK
+            | Self::ALLOW_VPN
+            | Self::ALLOW_USB
+            | Self::ALLOW_CAMERA;
         Self(bits & valid)
     }
 
@@ -398,6 +406,24 @@ impl PolicyFlags {
     #[must_use]
     pub const fn allows_mlock(self) -> bool {
         (self.0 & Self::ALLOW_MLOCK) != 0
+    }
+
+    /// Whether `TUN*` (`0x54C8..=0x54E5`) ioctls are permitted.
+    #[must_use]
+    pub const fn allows_vpn(self) -> bool {
+        (self.0 & Self::ALLOW_VPN) != 0
+    }
+
+    /// Whether `USBDEVFS` (`'U'`, `0x55`) ioctls are permitted.
+    #[must_use]
+    pub const fn allows_usb(self) -> bool {
+        (self.0 & Self::ALLOW_USB) != 0
+    }
+
+    /// Whether V4L2 `VIDIOC_*` (`'V'`, `0x56`) ioctls are permitted.
+    #[must_use]
+    pub const fn allows_camera(self) -> bool {
+        (self.0 & Self::ALLOW_CAMERA) != 0
     }
 
     /// Action returned when a syscall or argument violates the allowlist.

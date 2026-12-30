@@ -8,6 +8,10 @@ use ma_seccomp::bpf::{
     SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS,
     SECCOMP_RET_KILL_PROCESS, SECCOMP_RET_TRAP,
 };
+use ma_seccomp::ioctl::{
+    is_app_ioctl_allowed, IOCTL_FIBMAP, IOCTL_FIGETBSZ, IOCTL_TIOCLINUX, IOCTL_TIOCSTI,
+    IOCTL_TUN_CMD16_HI, IOCTL_TUN_CMD16_LO,
+};
 use ma_seccomp::policy::{
     AF_BLUETOOTH, AF_INET, AF_INET6, AF_NETLINK, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NEWCGROUP,
     CLONE_NEWIPC, CLONE_NEWNET, CLONE_NEWNS, CLONE_NEWPID, CLONE_NEWTIME, CLONE_NEWUSER,
@@ -41,8 +45,16 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_MLOCK),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_BLUETOOTH),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_VPN),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_USB),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_CAMERA),
         PolicyFlags::from_bits_truncate(
-            PolicyFlags::ALLOW_NET | PolicyFlags::ALLOW_BLUETOOTH | PolicyFlags::ALLOW_MLOCK,
+            PolicyFlags::ALLOW_NET
+                | PolicyFlags::ALLOW_BLUETOOTH
+                | PolicyFlags::ALLOW_MLOCK
+                | PolicyFlags::ALLOW_VPN
+                | PolicyFlags::ALLOW_USB
+                | PolicyFlags::ALLOW_CAMERA,
         ),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NETLINK),
         PolicyFlags::from_bits_truncate(
@@ -57,6 +69,7 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         let soft_deny: BTreeSet<u32> =
             arch.app_soft_deny_enosys_syscalls().iter().copied().collect();
         let cond = [
+            arch.ioctl_nr(),
             arch.socket_nr(),
             arch.socketpair_nr(),
             arch.clone_nr(),
@@ -80,10 +93,12 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         for flags in flag_sets {
             let prog = compile_ok(arch, SeccompProfile::App(flags))?;
             let expected_deny = flags.deny_action().seccomp_ret();
-            assert!(prog.len() <= 320, "{arch:?} {flags:?} too large: {}", prog.len());
+            assert!(prog.len() <= 380, "{arch:?} {flags:?} too large: {}", prog.len());
             let mut max_steps = 0usize;
             for nr in 0..=1024u32 {
-                let args = if nr == arch.socket_nr() || nr == arch.socketpair_nr() {
+                let args = if nr == arch.ioctl_nr() {
+                    [3, 0x0000_5413, 0, 0, 0, 0] // TIOCGWINSZ (benign TTY query)
+                } else if nr == arch.socket_nr() || nr == arch.socketpair_nr() {
                     [u64::from(AF_UNIX), 0, 0, 0, 0, 0]
                 } else if nr == arch.prctl_nr() {
                     [u64::from(PR_GET_NAME), 0, 0, 0, 0, 0]
@@ -96,6 +111,7 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                 let is_allowed = base.contains(&nr)
                     || (flags.allows_network_sockets() && net_socks.contains(&nr))
                     || (flags.allows_mlock() && mlock.contains(&nr))
+                    || nr == arch.ioctl_nr()
                     || nr == arch.socket_nr()
                     || nr == arch.socketpair_nr()
                     || nr == arch.clone_nr()
@@ -486,6 +502,201 @@ fn exhaustive_isolated_worker_policy() -> Result<(), String> {
                 );
                 let expected =
                     if (prot & PROT_EXEC) != 0 { SECCOMP_RET_TRAP } else { SECCOMP_RET_ALLOW };
+                assert_eq!(run_ok(&prog, data)?.0, expected);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
+    let always_denied: &[(&str, u64)] = &[
+        ("TIOCSTI", u64::from(IOCTL_TIOCSTI)),
+        ("TIOCSTI upper-32 smuggled", (1u64 << 32) | u64::from(IOCTL_TIOCSTI)),
+        ("TIOCLINUX", u64::from(IOCTL_TIOCLINUX)),
+        ("KVM_GET_API_VERSION", 0x0000_AE00),
+        ("KVM_CREATE_VM", 0x0000_AE01),
+        ("VHOST_GET_FEATURES", 0xFFFF_FFFF_8008_AF00),
+        ("VHOST_SET_OWNER", 0x0000_AF01),
+        ("BLKROSET", 0x0000_125D),
+        ("BLKGETSIZE", 0x0000_1260),
+        ("BLKGETSIZE64", 0x8008_1272),
+        ("LOOP_SET_FD", 0x0000_4C00),
+        ("LOOP_GET_STATUS64", 0x0000_4C05),
+        ("LOOP_CTL_GET_FREE", 0x0000_4C82),
+        ("DM_VERSION", 0xFFFF_FFFF_C138_FD00),
+        ("SG_IO", 0x0000_2285),
+        ("CDROMEJECT", 0x0000_5309),
+        ("PPPIOCGFLAGS", 0x8004_745A),
+        ("FDCLRPRM", 0x0000_0241),
+        ("FS_IOC_SETFLAGS (64-bit)", 0x4008_6602),
+        ("FS_IOC_SETFLAGS (32-bit)", 0x4004_6602),
+        ("FS_IOC_FIEMAP", 0xFFFF_FFFF_C020_660B),
+        ("EXT4_IOC_RESIZE_FS", 0x4008_6610),
+        ("EXT4_IOC_SHUTDOWN", 0x8004_587D),
+        ("FS_IOC_SET_ENCRYPTION_POLICY", 0x800C_6613),
+        ("F2FS_IOC_GARBAGE_COLLECT", 0x4004_F506),
+        ("F2FS_IOC_WRITE_CHECKPOINT", 0x0000_F507),
+        ("F2FS_IOC_RESIZE_FS", 0x4008_F510),
+        ("F2FS_IOC_SEC_TRIM_FILE", 0x4018_F514),
+        ("FIBMAP", u64::from(IOCTL_FIBMAP)),
+        ("FIGETBSZ", u64::from(IOCTL_FIGETBSZ)),
+    ];
+
+    let always_allowed: &[(&str, u64)] = &[
+        ("BINDER_WRITE_READ", 0xFFFF_FFFF_C030_6201),
+        ("DMA_BUF_IOCTL_SYNC", 0x4008_6200),
+        ("DRM_IOCTL_VERSION", 0xC040_6400),
+        ("KGSL_IOCTL_DEVICE_GETPROPERTY", 0xC010_0902),
+        ("Mali KBASE 0x80", 0xC008_8000),
+        ("Mali KBASE 0x82", 0xC010_8201),
+        ("PowerVR 0x67", 0xC020_6700),
+        ("ashmem 0x77", 0x4100_7701),
+        ("sync 0x3E", 0x4004_3E00),
+        ("UFFDIO_API", 0xC018_AA3F),
+        ("SIOCGIFADDR", 0x0000_8915),
+        ("TCGETS", 0x0000_5401),
+        ("TIOCGWINSZ", 0x0000_5413),
+        ("TIOCSWINSZ", 0x0000_5414),
+        ("FIONREAD", 0x0000_541B),
+        ("FIONBIO", 0x0000_5421),
+        ("TIOCGPTN", 0x8004_5430),
+        ("FIOCLEX", 0x0000_5451),
+        ("FS_IOC_GETFLAGS (64-bit)", 0x8008_6601),
+        ("FS_IOC_GETFLAGS (32-bit)", 0x8004_6601),
+        ("FS_IOC_ENABLE_VERITY", 0x4080_6685),
+        ("FS_IOC_MEASURE_VERITY", 0xC004_6686),
+        ("FS_IOC_READ_VERITY_METADATA", 0xC028_6687),
+        ("F2FS_IOC_GET_FEATURES", 0x8004_F50C),
+        ("F2FS_IOC_START_ATOMIC_WRITE", 0x0000_F501),
+        ("F2FS_IOC_COMMIT_ATOMIC_WRITE", 0x0000_F502),
+        ("F2FS_IOC_ABORT_ATOMIC_WRITE", 0x0000_F505),
+    ];
+
+    let all_caps = PolicyFlags::from_bits_truncate(
+        PolicyFlags::ALLOW_NET
+            | PolicyFlags::ALLOW_BLUETOOTH
+            | PolicyFlags::ALLOW_MLOCK
+            | PolicyFlags::ALLOW_VPN
+            | PolicyFlags::ALLOW_USB
+            | PolicyFlags::ALLOW_CAMERA,
+    );
+    let kill_offline = PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION);
+
+    let cap_combos = [
+        PolicyFlags::OFFLINE,
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_VPN),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_USB),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_CAMERA),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_VPN | PolicyFlags::ALLOW_USB),
+        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_USB | PolicyFlags::ALLOW_CAMERA),
+        all_caps,
+    ];
+
+    for arch in SeccompArch::ALL {
+        let prog_offline = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
+        let prog_all = compile_ok(arch, SeccompProfile::App(all_caps))?;
+        let prog_kill = compile_ok(arch, SeccompProfile::App(kill_offline))?;
+
+        for &(label, cmd) in always_denied {
+            let data =
+                SeccompData::with_args(arch.audit_arch(), arch.ioctl_nr(), [3, cmd, 0, 0, 0, 0]);
+            assert_eq!(
+                run_ok(&prog_offline, data)?.0,
+                SECCOMP_RET_TRAP,
+                "{arch:?} offline {label}"
+            );
+            assert_eq!(run_ok(&prog_all, data)?.0, SECCOMP_RET_TRAP, "{arch:?} all_caps {label}");
+            assert_eq!(
+                run_ok(&prog_kill, data)?.0,
+                SECCOMP_RET_KILL_PROCESS,
+                "{arch:?} kill {label}"
+            );
+        }
+
+        for &(label, cmd) in always_allowed {
+            let data =
+                SeccompData::with_args(arch.audit_arch(), arch.ioctl_nr(), [3, cmd, 0, 0, 0, 0]);
+            assert_eq!(
+                run_ok(&prog_offline, data)?.0,
+                SECCOMP_RET_ALLOW,
+                "{arch:?} offline {label}"
+            );
+            assert_eq!(run_ok(&prog_all, data)?.0, SECCOMP_RET_ALLOW, "{arch:?} all_caps {label}");
+        }
+
+        // Capability-gated ioctls: TUN, USBDEVFS, VIDIOC across every capability combination.
+        let tun_cmds: &[u64] =
+            &[0x4004_54C8, 0x4004_54CA, 0xFFFF_FFFF_8004_54D2, 0x0000_54E3, 0x0000_54E5];
+        let usb_cmds: &[u64] = &[0xC018_5500, 0xC018_5502, 0x0000_5514, 0x8004_551A];
+        let vid_cmds: &[u64] = &[0xFFFF_FFFF_8068_5600, 0xC0D0_5605, 0x4004_5612];
+
+        for flags in cap_combos {
+            let prog = compile_ok(arch, SeccompProfile::App(flags))?;
+            for &cmd in tun_cmds {
+                let data = SeccompData::with_args(
+                    arch.audit_arch(),
+                    arch.ioctl_nr(),
+                    [3, cmd, 0, 0, 0, 0],
+                );
+                let expected =
+                    if flags.allows_vpn() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} TUN 0x{cmd:x}");
+            }
+            for &cmd in usb_cmds {
+                let data = SeccompData::with_args(
+                    arch.audit_arch(),
+                    arch.ioctl_nr(),
+                    [3, cmd, 0, 0, 0, 0],
+                );
+                let expected =
+                    if flags.allows_usb() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} USB 0x{cmd:x}");
+            }
+            for &cmd in vid_cmds {
+                let data = SeccompData::with_args(
+                    arch.audit_arch(),
+                    arch.ioctl_nr(),
+                    [3, cmd, 0, 0, 0, 0],
+                );
+                let expected =
+                    if flags.allows_camera() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} VID 0x{cmd:x}");
+            }
+
+            // Exhaustive 65,536-entry sweep over all `(type << 8) | nr` values against reference oracle.
+            for cmd16 in 0..=0xFFFFu32 {
+                let data = SeccompData::with_args(
+                    arch.audit_arch(),
+                    arch.ioctl_nr(),
+                    [3, u64::from(cmd16), 0, 0, 0, 0],
+                );
+                let expected = if is_app_ioctl_allowed(cmd16, flags) {
+                    SECCOMP_RET_ALLOW
+                } else {
+                    SECCOMP_RET_TRAP
+                };
+                assert_eq!(
+                    run_ok(&prog, data)?.0,
+                    expected,
+                    "{arch:?} {flags:?} cmd16=0x{cmd16:04x}"
+                );
+            }
+            // Boundary checks right around TUN range (0x54C7 allowed, 0x54C8..=0x54E5 gated, 0x54E6 allowed).
+            for (cmd16, gated) in [
+                (IOCTL_TUN_CMD16_LO - 1, false),
+                (IOCTL_TUN_CMD16_LO, true),
+                (IOCTL_TUN_CMD16_HI, true),
+                (IOCTL_TUN_CMD16_HI + 1, false),
+            ] {
+                let data = SeccompData::with_args(
+                    arch.audit_arch(),
+                    arch.ioctl_nr(),
+                    [3, u64::from(cmd16), 0, 0, 0, 0],
+                );
+                let expected =
+                    if !gated || flags.allows_vpn() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
                 assert_eq!(run_ok(&prog, data)?.0, expected);
             }
         }

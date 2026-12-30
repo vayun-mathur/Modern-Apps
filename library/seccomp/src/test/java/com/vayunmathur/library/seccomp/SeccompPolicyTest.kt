@@ -17,11 +17,80 @@ class SeccompPolicyTest {
                 listOf(
                     "android.permission.VIBRATE",
                     "android.permission.POST_NOTIFICATIONS",
-                    "android.permission.CAMERA",
+                    "android.permission.WAKE_LOCK",
                 ),
             )
         assertEquals(SeccompPolicy.FLAG_OFFLINE, flags)
         assertEquals("unix,trap", SeccompPolicy.describeFlags(flags))
+    }
+
+    @Test
+    fun cameraPermissionGrantsCameraFlag() {
+        val flags =
+            SeccompPolicy.fromPermissions(
+                listOf("android.permission.CAMERA", "android.permission.RECORD_AUDIO"),
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_CAMERA, flags)
+        assertEquals("unix,camera,trap", SeccompPolicy.describeFlags(flags))
+    }
+
+    @Test
+    fun vpnServicePermissionOrMetadataGrantsVpnFlag() {
+        val fromService =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(
+                    requestedPermissions = listOf("android.permission.INTERNET"),
+                    servicePermissions = listOf("android.permission.BIND_VPN_SERVICE"),
+                    allowMlock = true,
+                ),
+            )
+        assertEquals(
+            SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_MLOCK or SeccompPolicy.FLAG_ALLOW_VPN,
+            fromService,
+        )
+        assertEquals("unix,net,mlock,vpn,trap", SeccompPolicy.describeFlags(fromService))
+
+        val fromMeta =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(allowVpn = true),
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_VPN, fromMeta)
+        assertEquals("unix,vpn,trap", SeccompPolicy.describeFlags(fromMeta))
+    }
+
+    @Test
+    fun usbFeaturePermissionOrMetadataGrantsUsbFlag() {
+        val fromHostFeature =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(
+                    requestedPermissions = listOf("android.permission.INTERNET", "android.permission.CAMERA"),
+                    requestedFeatures = listOf("android.hardware.usb.host"),
+                ),
+            )
+        assertEquals(
+            SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_USB or SeccompPolicy.FLAG_ALLOW_CAMERA,
+            fromHostFeature,
+        )
+        assertEquals("unix,net,usb,camera,trap", SeccompPolicy.describeFlags(fromHostFeature))
+
+        val fromAccessoryFeature =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(
+                    requestedFeatures = listOf("android.hardware.usb.accessory"),
+                ),
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_USB, fromAccessoryFeature)
+
+        val fromManageUsb =
+            SeccompPolicy.fromPermissions(listOf("android.permission.MANAGE_USB"))
+        assertEquals(SeccompPolicy.FLAG_ALLOW_USB, fromManageUsb)
+
+        val fromMeta =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(allowUsb = true),
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_USB, fromMeta)
+        assertEquals("unix,usb,trap", SeccompPolicy.describeFlags(fromMeta))
     }
 
     @Test

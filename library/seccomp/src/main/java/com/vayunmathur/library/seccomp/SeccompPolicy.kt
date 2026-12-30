@@ -35,10 +35,28 @@ object SeccompPolicy {
     /** Permit `mlock`/`munlock` (merged automatically from `:library:room` for SQLCipher key pinning). */
     const val FLAG_ALLOW_MLOCK: Int = 1 shl 4
 
+    /** Permit `TUN*` (`0x54C8..=0x54E5`) ioctls (for apps declaring a `BIND_VPN_SERVICE` service). */
+    const val FLAG_ALLOW_VPN: Int = 1 shl 5
+
+    /** Permit `USBDEVFS` (`'U'`, `0x55`) ioctls (for apps declaring USB host/accessory features or `MANAGE_USB`). */
+    const val FLAG_ALLOW_USB: Int = 1 shl 6
+
+    /** Permit V4L2 `VIDIOC_*` (`'V'`, `0x56`) ioctls (for apps declaring `CAMERA`). */
+    const val FLAG_ALLOW_CAMERA: Int = 1 shl 7
+
     /** Manifest `<meta-data>` boolean key authorizing [FLAG_ALLOW_MLOCK]. */
     const val META_ALLOW_MLOCK: String = "com.vayunmathur.seccomp.ALLOW_MLOCK"
 
+    /** Manifest `<meta-data>` boolean key authorizing [FLAG_ALLOW_VPN]. */
+    const val META_ALLOW_VPN: String = "com.vayunmathur.seccomp.ALLOW_VPN"
+
+    /** Manifest `<meta-data>` boolean key authorizing [FLAG_ALLOW_USB]. */
+    const val META_ALLOW_USB: String = "com.vayunmathur.seccomp.ALLOW_USB"
+
     private const val PERM_INTERNET = "android.permission.INTERNET"
+    private const val PERM_CAMERA = "android.permission.CAMERA"
+    private const val PERM_MANAGE_USB = "android.permission.MANAGE_USB"
+    private const val PERM_BIND_VPN_SERVICE = "android.permission.BIND_VPN_SERVICE"
 
     private val BLUETOOTH_PERMISSIONS: Set<String> =
         setOf(
@@ -49,43 +67,77 @@ object SeccompPolicy {
             "android.permission.BLUETOOTH_SCAN",
         )
 
+    private val USB_FEATURES: Set<String> =
+        setOf(
+            "android.hardware.usb.host",
+            "android.hardware.usb.accessory",
+        )
+
+    /** Manifest-derived capability inputs for [fromPackageCapabilities]. */
+    data class PackageCapabilities(
+        val requestedPermissions: Collection<String> = emptyList(),
+        val requestedFeatures: Collection<String> = emptyList(),
+        val servicePermissions: Collection<String> = emptyList(),
+        val allowMlock: Boolean = false,
+        val allowVpn: Boolean = false,
+        val allowUsb: Boolean = false,
+    )
+
     /**
      * Derive the narrowest [SeccompPolicy] flag mask from an app's manifest `requestedPermissions`
      * and optional `<meta-data>` capabilities.
-     *
-     * Offline apps receive [FLAG_OFFLINE] (`AF_UNIX` only, trimmed socket surface). Apps with
-     * `INTERNET` gain [FLAG_ALLOW_NET]; apps with any Bluetooth permission gain
-     * [FLAG_ALLOW_BLUETOOTH]; apps carrying `:library:room`'s [META_ALLOW_MLOCK] metadata gain
-     * [FLAG_ALLOW_MLOCK].
      */
     fun fromPermissions(
         requestedPermissions: Collection<String>,
         allowMlock: Boolean = false,
-    ): Int {
+    ): Int =
+        fromPackageCapabilities(
+            PackageCapabilities(
+                requestedPermissions = requestedPermissions,
+                allowMlock = allowMlock,
+            ),
+        )
+
+    /**
+     * Derive the narrowest [SeccompPolicy] flag mask from an app's merged manifest permissions,
+     * hardware features, declared service permissions, and `<meta-data>` capabilities.
+     */
+    fun fromPackageCapabilities(capabilities: PackageCapabilities): Int {
         var flags = FLAG_OFFLINE
-        for (perm in requestedPermissions) {
-            if (perm == PERM_INTERNET) {
-                flags = flags or FLAG_ALLOW_NET
-            } else if (perm in BLUETOOTH_PERMISSIONS) {
-                flags = flags or FLAG_ALLOW_BLUETOOTH
+        for (perm in capabilities.requestedPermissions) {
+            when (perm) {
+                PERM_INTERNET -> flags = flags or FLAG_ALLOW_NET
+                in BLUETOOTH_PERMISSIONS -> flags = flags or FLAG_ALLOW_BLUETOOTH
+                PERM_CAMERA -> flags = flags or FLAG_ALLOW_CAMERA
+                PERM_MANAGE_USB -> flags = flags or FLAG_ALLOW_USB
             }
         }
-        if (allowMlock) {
+        if (capabilities.allowMlock) {
             flags = flags or FLAG_ALLOW_MLOCK
+        }
+        if (capabilities.allowVpn || capabilities.servicePermissions.any { it == PERM_BIND_VPN_SERVICE }) {
+            flags = flags or FLAG_ALLOW_VPN
+        }
+        if (capabilities.allowUsb || capabilities.requestedFeatures.any { it in USB_FEATURES }) {
+            flags = flags or FLAG_ALLOW_USB
         }
         return flags
     }
 
     /**
-     * Inspect the hosting app's own merged manifest permissions and application `<meta-data>` via
-     * [PackageManager] and compute its capability bitmask. Fails closed to [FLAG_OFFLINE] if
-     * package metadata is unavailable.
+     * Inspect the hosting app's own merged manifest permissions, hardware features, services, and
+     * application `<meta-data>` via [PackageManager] and compute its capability bitmask. Fails
+     * closed to [FLAG_OFFLINE] if package metadata is unavailable.
      */
     fun resolveForPackage(context: Context): Int =
         runCatching {
             val pm = context.packageManager
             val pkgName = context.packageName
-            val queryFlags = PackageManager.GET_PERMISSIONS or PackageManager.GET_META_DATA
+            val queryFlags =
+                PackageManager.GET_PERMISSIONS or
+                    PackageManager.GET_META_DATA or
+                    PackageManager.GET_SERVICES or
+                    PackageManager.GET_CONFIGURATIONS
             val info =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     pm.getPackageInfo(
@@ -97,8 +149,19 @@ object SeccompPolicy {
                     pm.getPackageInfo(pkgName, queryFlags)
                 }
             val perms = info.requestedPermissions?.asList().orEmpty()
-            val allowMlock = info.applicationInfo?.metaData?.getBoolean(META_ALLOW_MLOCK, false) == true
-            fromPermissions(perms, allowMlock = allowMlock)
+            val features = info.reqFeatures?.mapNotNull { it.name }.orEmpty()
+            val servicePerms = info.services?.mapNotNull { it.permission }.orEmpty()
+            val metaData = info.applicationInfo?.metaData
+            fromPackageCapabilities(
+                PackageCapabilities(
+                    requestedPermissions = perms,
+                    requestedFeatures = features,
+                    servicePermissions = servicePerms,
+                    allowMlock = metaData?.getBoolean(META_ALLOW_MLOCK, false) == true,
+                    allowVpn = metaData?.getBoolean(META_ALLOW_VPN, false) == true,
+                    allowUsb = metaData?.getBoolean(META_ALLOW_USB, false) == true,
+                ),
+            )
         }.getOrDefault(FLAG_OFFLINE)
 
     /** Human-readable summary of a policy bitmask for diagnostics and rageshake reports. */
@@ -110,6 +173,9 @@ object SeccompPolicy {
                 if (flags and FLAG_ALLOW_NETLINK != 0 && flags and FLAG_ALLOW_NET == 0) add("netlink")
                 if (flags and FLAG_ALLOW_BLUETOOTH != 0) add("bluetooth")
                 if (flags and FLAG_ALLOW_MLOCK != 0) add("mlock")
+                if (flags and FLAG_ALLOW_VPN != 0) add("vpn")
+                if (flags and FLAG_ALLOW_USB != 0) add("usb")
+                if (flags and FLAG_ALLOW_CAMERA != 0) add("camera")
                 if (flags and FLAG_KILL_ON_VIOLATION != 0) add("kill") else add("trap")
             }
         return parts.joinToString(",")

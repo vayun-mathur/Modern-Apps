@@ -13,6 +13,8 @@
 pub mod bpf;
 pub mod compiler;
 pub mod install;
+pub mod ioctl;
+mod ir;
 pub mod jni;
 pub mod policy;
 pub mod syscalls_aarch64;

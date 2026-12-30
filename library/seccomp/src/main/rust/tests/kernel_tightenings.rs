@@ -8,6 +8,7 @@
 
 #![cfg(target_os = "linux")]
 
+use ma_seccomp::ioctl::{IOCTL_FIBMAP, IOCTL_TIOCLINUX, IOCTL_TIOCSTI};
 use ma_seccomp::policy::{AF_UNIX, PR_GET_DUMPABLE, PR_GET_NAME, PR_GET_NO_NEW_PRIVS};
 use ma_seccomp::{
     compile_filter, install_program_unchecked_once, PolicyFlags, SeccompArch, SeccompProfile,
@@ -386,5 +387,130 @@ fn kernel_kills_dropped_unused_syscalls_with_sigsys() -> Result<(), String> {
             "dropped syscall `{name}` must be killed with SIGSYS"
         );
     }
+    Ok(())
+}
+
+#[test]
+fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), String> {
+    const KVM_GET_API_VERSION: libc::c_ulong = 0x0000_AE00;
+    const VHOST_GET_FEATURES: libc::c_ulong = 0x8008_AF00;
+    const BLKGETSIZE: libc::c_ulong = 0x0000_1260;
+    const LOOP_GET_STATUS64: libc::c_ulong = 0x0000_4C05;
+    const DM_VERSION: libc::c_ulong = 0xC138_FD00;
+    const SG_IO: libc::c_ulong = 0x0000_2285;
+    const FS_IOC_SETFLAGS_64: libc::c_ulong = 0x4008_6602;
+    const FS_IOC_FIEMAP: libc::c_ulong = 0xC020_660B;
+    const TUNSETIFF: libc::c_ulong = 0x4004_54CA;
+    const USBDEVFS_RESET: libc::c_ulong = 0x0000_5514;
+    const VIDIOC_QUERYCAP: libc::c_ulong = 0x8068_5600;
+    const FIONREAD: libc::c_ulong = 0x0000_541B;
+    const TIOCGWINSZ: libc::c_ulong = 0x0000_5413;
+    const TCGETS: libc::c_ulong = 0x0000_5401;
+    const FS_IOC_GETFLAGS_64: libc::c_ulong = 0x8008_6601;
+    const FS_IOC_MEASURE_VERITY: libc::c_ulong = 0xC004_6686;
+    const F2FS_IOC_GET_FEATURES: libc::c_ulong = 0x8004_F50C;
+    const F2FS_IOC_GARBAGE_COLLECT: libc::c_ulong = 0x4004_F506;
+
+    // 1. Always-blocked + capability-gated ioctls MUST kill with SIGSYS under default OFFLINE.
+    let blocked_without_caps: &[(&str, libc::c_ulong)] = &[
+        ("TIOCSTI", libc::c_ulong::from(IOCTL_TIOCSTI)),
+        ("TIOCLINUX", libc::c_ulong::from(IOCTL_TIOCLINUX)),
+        ("KVM_GET_API_VERSION", KVM_GET_API_VERSION),
+        ("VHOST_GET_FEATURES", VHOST_GET_FEATURES),
+        ("BLKGETSIZE", BLKGETSIZE),
+        ("LOOP_GET_STATUS64", LOOP_GET_STATUS64),
+        ("DM_VERSION", DM_VERSION),
+        ("SG_IO", SG_IO),
+        ("FS_IOC_SETFLAGS", FS_IOC_SETFLAGS_64),
+        ("FS_IOC_FIEMAP", FS_IOC_FIEMAP),
+        ("F2FS_IOC_GARBAGE_COLLECT", F2FS_IOC_GARBAGE_COLLECT),
+        ("FIBMAP", libc::c_ulong::from(IOCTL_FIBMAP)),
+        ("TUNSETIFF (no ALLOW_VPN)", TUNSETIFF),
+        ("USBDEVFS_RESET (no ALLOW_USB)", USBDEVFS_RESET),
+        ("VIDIOC_QUERYCAP (no ALLOW_CAMERA)", VIDIOC_QUERYCAP),
+    ];
+    for &(label, cmd) in blocked_without_caps {
+        let outcome = run_in_fork(|| {
+            install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
+            // SAFETY: Intentionally invoking blocked ioctl on fd=-1 to prove seccomp SIGSYS kill.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_ioctl, -1, cmd, 0usize);
+                libc::_exit(77);
+            }
+        })?;
+        assert_eq!(
+            outcome,
+            ChildExit::Signaled(libc::SIGSYS),
+            "App profile without capability must kill ioctl `{label}` with SIGSYS"
+        );
+    }
+
+    // 2. Benign TTY / fs-verity / FS_IOC_GETFLAGS ioctls MUST pass seccomp and return -1/EBADF on fd=-1.
+    let benign_ok = run_in_fork(|| {
+        install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
+        // SAFETY: Allowed ioctls on fd=-1 reach the kernel and fail with EBADF (not SIGSYS).
+        unsafe {
+            assert_errno(libc::syscall(libc::SYS_ioctl, -1, FIONREAD, 0usize), libc::EBADF, 70);
+            assert_errno(libc::syscall(libc::SYS_ioctl, -1, TIOCGWINSZ, 0usize), libc::EBADF, 71);
+            assert_errno(libc::syscall(libc::SYS_ioctl, -1, TCGETS, 0usize), libc::EBADF, 72);
+            assert_errno(
+                libc::syscall(libc::SYS_ioctl, -1, FS_IOC_GETFLAGS_64, 0usize),
+                libc::EBADF,
+                73,
+            );
+            assert_errno(
+                libc::syscall(libc::SYS_ioctl, -1, FS_IOC_MEASURE_VERITY, 0usize),
+                libc::EBADF,
+                74,
+            );
+            assert_errno(
+                libc::syscall(libc::SYS_ioctl, -1, F2FS_IOC_GET_FEATURES, 0usize),
+                libc::EBADF,
+                75,
+            );
+        }
+    })?;
+    assert_eq!(benign_ok, ChildExit::Exited(0));
+
+    // 3. Capability-gated ioctls reach the kernel (-1/EBADF) ONLY when their flag is granted.
+    let cap_cases: &[(&str, u32, libc::c_ulong, libc::c_ulong)] = &[
+        ("ALLOW_VPN", PolicyFlags::ALLOW_VPN, TUNSETIFF, USBDEVFS_RESET),
+        ("ALLOW_USB", PolicyFlags::ALLOW_USB, USBDEVFS_RESET, VIDIOC_QUERYCAP),
+        ("ALLOW_CAMERA", PolicyFlags::ALLOW_CAMERA, VIDIOC_QUERYCAP, TUNSETIFF),
+    ];
+    for &(label, bit, allowed_cmd, denied_cmd) in cap_cases {
+        let flags = PolicyFlags::from_bits_truncate(bit);
+        let allowed_out = run_in_fork(|| {
+            install_in_child(SeccompProfile::App(flags));
+            // SAFETY: Capability-gated ioctl with flag set must pass seccomp and return EBADF on fd=-1.
+            unsafe {
+                assert_errno(
+                    libc::syscall(libc::SYS_ioctl, -1, allowed_cmd, 0usize),
+                    libc::EBADF,
+                    75,
+                );
+            }
+        })?;
+        assert_eq!(
+            allowed_out,
+            ChildExit::Exited(0),
+            "{label} must permit its gated ioctl (EBADF on fd=-1)"
+        );
+
+        let denied_out = run_in_fork(|| {
+            install_in_child(SeccompProfile::App(flags));
+            // SAFETY: Unrelated capability-gated ioctl must still be killed with SIGSYS.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_ioctl, -1, denied_cmd, 0usize);
+                libc::_exit(77);
+            }
+        })?;
+        assert_eq!(
+            denied_out,
+            ChildExit::Signaled(libc::SIGSYS),
+            "{label} must NOT permit unrelated gated ioctl"
+        );
+    }
+
     Ok(())
 }

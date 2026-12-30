@@ -26,9 +26,9 @@ pub const NR_RECVFROM: u32 = 292;
 
 /// Unconditional allowed syscalls for Android apps on 32-bit ARM (strictly sorted).
 ///
-/// Conditional syscalls (`clone` = 120, `prctl` = 172, `socket` = 281, `socketpair` = 288,
-/// `sendto` = 290, `recvfrom` = 292) and capability-gated tables (`APP_NET_SOCKETS`,
-/// `APP_MLOCK`) are omitted here and enforced by the compiler.
+/// Conditional syscalls (`ioctl` = 54, `clone` = 120, `prctl` = 172, `socket` = 281,
+/// `socketpair` = 288, `sendto` = 290, `recvfrom` = 292) and capability-gated tables
+/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     0,           // restart_syscall
     1,           // exit
@@ -52,7 +52,6 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     42,          // pipe
     43,          // times
     45,          // brk
-    54,          // ioctl
     55,          // fcntl
     60,          // umask
     63,          // dup2

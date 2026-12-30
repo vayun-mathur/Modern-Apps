@@ -357,9 +357,10 @@ def load_policies(repo_root: Path, sysroot_inc: Path) -> dict[str, AbiPolicy]:
     for abi in ABIS:
         src = (rust_dir / ABI_TO_RUST_FILE[abi]).read_text(encoding="utf-8")
         allow_nrs = parse_rust_array(src, "APP_UNCONDITIONAL")
-        # Conditional App syscalls (socket, socketpair, clone, prctl, sendto, recvfrom)
+        # Conditional App syscalls (ioctl, socket, socketpair, clone, prctl, sendto, recvfrom)
         # are allowed with argument filters.
         for cname in (
+            "NR_IOCTL",
             "NR_SOCKET",
             "NR_SOCKETPAIR",
             "NR_CLONE",

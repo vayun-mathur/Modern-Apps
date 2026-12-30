@@ -26,9 +26,9 @@ pub const NR_MPROTECT: u32 = 226;
 
 /// Unconditional allowed syscalls for Android apps on `aarch64` (strictly sorted).
 ///
-/// Conditional syscalls (`prctl` = 167, `socket` = 198, `socketpair` = 199, `sendto` = 206,
-/// `recvfrom` = 207, `clone` = 220) and capability-gated tables (`APP_NET_SOCKETS`,
-/// `APP_MLOCK`) are omitted here and enforced by the compiler. High-risk and unused
+/// Conditional syscalls (`ioctl` = 29, `prctl` = 167, `socket` = 198, `socketpair` = 199,
+/// `sendto` = 206, `recvfrom` = 207, `clone` = 220) and capability-gated tables
+/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler. High-risk and unused
 /// syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`, `quotactl`,
 /// `personality`, `ptrace`, `process_vm_writev`, `pidfd_*`, `landlock_*`, `sync`/`syncfs`,
 /// `setpgid`, `sched_setparam`/`sched_setattr`, `io_*`, `io_uring_*`, `vmsplice`, `tee`,
@@ -50,7 +50,6 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
     26,  // inotify_init1
     27,  // inotify_add_watch
     28,  // inotify_rm_watch
-    29,  // ioctl
     32,  // flock
     34,  // mkdirat
     35,  // unlinkat

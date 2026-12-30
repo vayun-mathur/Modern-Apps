@@ -11,166 +11,19 @@
 //! 4. Post-emission static verification via [`crate::bpf::validate_program`].
 
 use crate::bpf::{
-    offset_arg_hi, offset_arg_lo, validate_program, FilterError, SockFilter, BPF_JEQ, BPF_JGE,
-    BPF_JGT, BPF_JMP, BPF_JSET, BPF_K, OFFSET_ARCH, OFFSET_NR, SECCOMP_RET_ALLOW,
-    SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_KILL_PROCESS,
+    offset_arg_hi, offset_arg_lo, FilterError, SockFilter, OFFSET_ARCH, OFFSET_NR,
+    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS,
+    SECCOMP_RET_KILL_PROCESS,
 };
+use crate::ioctl::{
+    app_denied_cmd16_ranges, APP_DENIED_EXACT_IOCTLS, IOCTL_BINDER_TYPE_SHIFTED, IOCTL_CMD16_MASK,
+    IOCTL_TYPE_MASK,
+};
+use crate::ir::{Builder, LabelId, Target};
 use crate::policy::{
     PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NAMESPACE_MASK,
-    IOCTL_BINDER_TYPE_SHIFTED, IOCTL_TYPE_MASK, PROT_EXEC,
+    PROT_EXEC,
 };
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct LabelId(usize);
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Target {
-    Next,
-    Label(LabelId),
-}
-
-#[derive(Clone, Copy, Debug)]
-enum Ir {
-    LdAbs(u32),
-    AluAndK(u32),
-    Branch { op: u16, k: u32, jt: Target, jf: Target },
-    Ja(LabelId),
-    RetK(u32),
-    Bind(LabelId),
-}
-
-struct Builder {
-    ir: Vec<Ir>,
-    next_label: usize,
-}
-
-impl Builder {
-    fn new() -> Self {
-        Self { ir: Vec::with_capacity(256), next_label: 0 }
-    }
-
-    fn new_label(&mut self) -> LabelId {
-        let id = LabelId(self.next_label);
-        self.next_label += 1;
-        id
-    }
-
-    fn bind(&mut self, label: LabelId) {
-        self.ir.push(Ir::Bind(label));
-    }
-
-    fn ld_abs(&mut self, offset: u32) {
-        self.ir.push(Ir::LdAbs(offset));
-    }
-
-    fn alu_and_k(&mut self, mask: u32) {
-        self.ir.push(Ir::AluAndK(mask));
-    }
-
-    fn jeq(&mut self, k: u32, jt: Target, jf: Target) {
-        self.ir.push(Ir::Branch { op: BPF_JMP | BPF_JEQ | BPF_K, k, jt, jf });
-    }
-
-    fn jge(&mut self, k: u32, jt: Target, jf: Target) {
-        self.ir.push(Ir::Branch { op: BPF_JMP | BPF_JGE | BPF_K, k, jt, jf });
-    }
-
-    fn jgt(&mut self, k: u32, jt: Target, jf: Target) {
-        self.ir.push(Ir::Branch { op: BPF_JMP | BPF_JGT | BPF_K, k, jt, jf });
-    }
-
-    fn jset(&mut self, k: u32, jt: Target, jf: Target) {
-        self.ir.push(Ir::Branch { op: BPF_JMP | BPF_JSET | BPF_K, k, jt, jf });
-    }
-
-    fn ja(&mut self, target: LabelId) {
-        self.ir.push(Ir::Ja(target));
-    }
-
-    fn ret_k(&mut self, action: u32) {
-        self.ir.push(Ir::RetK(action));
-    }
-
-    fn finish(self) -> Result<Vec<SockFilter>, FilterError> {
-        let mut label_pcs: Vec<Option<usize>> = vec![None; self.next_label];
-        let mut pc: usize = 0;
-        for item in &self.ir {
-            match *item {
-                Ir::Bind(LabelId(id)) => {
-                    if let Some(slot) = label_pcs.get_mut(id) {
-                        *slot = Some(pc);
-                    }
-                }
-                Ir::LdAbs(_) | Ir::AluAndK(_) | Ir::Branch { .. } | Ir::Ja(_) | Ir::RetK(_) => {
-                    pc += 1;
-                }
-            }
-        }
-
-        let mut out = Vec::with_capacity(pc);
-        let mut cur_pc: usize = 0;
-        for item in self.ir {
-            match item {
-                Ir::Bind(_) => {}
-                Ir::LdAbs(off) => {
-                    out.push(SockFilter::ld_abs(off));
-                    cur_pc += 1;
-                }
-                Ir::AluAndK(mask) => {
-                    out.push(SockFilter::alu_and_k(mask));
-                    cur_pc += 1;
-                }
-                Ir::RetK(action) => {
-                    out.push(SockFilter::ret_k(action));
-                    cur_pc += 1;
-                }
-                Ir::Ja(label) => {
-                    let target_pc = resolve_label(&label_pcs, label)?;
-                    let delta = compute_delta(cur_pc, target_pc)?;
-                    let k = u32::try_from(delta)
-                        .map_err(|_| FilterError::JumpOutOfRange { pc: cur_pc, delta })?;
-                    out.push(SockFilter::ja(k));
-                    cur_pc += 1;
-                }
-                Ir::Branch { op, k, jt, jf } => {
-                    let jt_off = resolve_branch_offset(&label_pcs, cur_pc, jt)?;
-                    let jf_off = resolve_branch_offset(&label_pcs, cur_pc, jf)?;
-                    out.push(SockFilter::jump(op, k, jt_off, jf_off));
-                    cur_pc += 1;
-                }
-            }
-        }
-
-        validate_program(&out)?;
-        Ok(out)
-    }
-}
-
-fn resolve_label(label_pcs: &[Option<usize>], label: LabelId) -> Result<usize, FilterError> {
-    label_pcs.get(label.0).copied().flatten().ok_or(FilterError::UnboundLabel)
-}
-
-fn compute_delta(cur_pc: usize, target_pc: usize) -> Result<usize, FilterError> {
-    let next_pc = cur_pc.saturating_add(1);
-    target_pc
-        .checked_sub(next_pc)
-        .ok_or(FilterError::TargetOutOfBounds { pc: cur_pc, target: target_pc })
-}
-
-fn resolve_branch_offset(
-    label_pcs: &[Option<usize>],
-    cur_pc: usize,
-    target: Target,
-) -> Result<u8, FilterError> {
-    match target {
-        Target::Next => Ok(0),
-        Target::Label(label) => {
-            let target_pc = resolve_label(label_pcs, label)?;
-            let delta = compute_delta(cur_pc, target_pc)?;
-            u8::try_from(delta).map_err(|_| FilterError::JumpOutOfRange { pc: cur_pc, delta })
-        }
-    }
-}
 
 /// Coalesce a sorted, strictly increasing slice of syscall numbers into inclusive `[lo, hi]` runs.
 fn coalesce_ranges(syscalls: &[u32]) -> Result<Vec<(u32, u32)>, FilterError> {
@@ -302,6 +155,25 @@ fn emit_null_addr_socket_check(
     b.bind(skip);
 }
 
+fn emit_app_ioctl_check(
+    b: &mut Builder,
+    arch: SeccompArch,
+    flags: PolicyFlags,
+    allow: LabelId,
+    deny: LabelId,
+) {
+    let skip = b.new_label();
+    b.jeq(arch.ioctl_nr(), Target::Next, Target::Label(skip));
+    b.ld_abs(offset_arg_lo(1));
+    for &cmd in APP_DENIED_EXACT_IOCTLS {
+        b.jeq(cmd, Target::Label(deny), Target::Next);
+    }
+    b.alu_and_k(IOCTL_CMD16_MASK);
+    let denied_ranges = app_denied_cmd16_ranges(flags);
+    emit_range_bst(b, &denied_ranges, deny, allow);
+    b.bind(skip);
+}
+
 fn emit_binder_ioctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId, deny: LabelId) {
     let skip = b.new_label();
     b.jeq(arch.ioctl_nr(), Target::Next, Target::Label(skip));
@@ -421,8 +293,13 @@ fn emit_app_policy(
 
     let allow_ranges = coalesce_ranges(&allow_nrs)?;
     let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
-    let mut conditional =
-        vec![arch.socket_nr(), arch.socketpair_nr(), arch.clone_nr(), arch.prctl_nr()];
+    let mut conditional = vec![
+        arch.ioctl_nr(),
+        arch.socket_nr(),
+        arch.socketpair_nr(),
+        arch.clone_nr(),
+        arch.prctl_nr(),
+    ];
     if !flags.allows_network_sockets() {
         conditional.push(arch.sendto_nr());
         conditional.push(arch.recvfrom_nr());
@@ -440,6 +317,7 @@ fn emit_app_policy(
 
     // Conditional handlers run on allow-BST miss (accumulator A still holds nr).
     b.bind(cond_check);
+    emit_app_ioctl_check(b, arch, flags, allow, deny);
     let domains = flags.allowed_socket_domains();
     emit_socket_check(b, arch, arch.socket_nr(), &domains, allow, deny);
     emit_socket_check(b, arch, arch.socketpair_nr(), &[AF_UNIX], allow, deny);
