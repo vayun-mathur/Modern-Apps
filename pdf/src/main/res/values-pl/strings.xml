@@ -41,4 +41,58 @@
     <string name="done">Zrobione</string>
     <string name="none">Brak</string>
     <string name="search">Szukaj</string>
+    <string name="capture_pdf_title">Zeskanuj do PDF</string>
+    <string name="scan_filter_contrast">Wysoki kontrast</string>
+    <string name="scan_filter_grayscale">Skala szarości</string>
+    <string name="pdf_cut_and_glue">Wycinanie i sklejanie PDF</string>
+    <string name="upload_image">Wybierz obraz</string>
+    <string name="cut_glue">Wytnij i sklej</string>
+    <string name="scan_filter_bw">Czerń i biel</string>
+    <string name="previous_match">Poprzednie dopasowanie</string>
+    <string name="callout_text">Tekst objaśnienia</string>
+    <string name="pdf_page_truncated">Strona wyrenderowana częściowo</string>
+    <string name="loading">Ładowanie…</string>
+    <string name="opacity">Krycie: <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
+    <string name="next_match">Następne dopasowanie</string>
+    <string name="tool_line">Linia</string>
+    <string name="tool_polyline">Łamana</string>
+    <string name="tool_bezier">Krzywa Béziera</string>
+    <string name="callout">Objaśnienie</string>
+    <string name="no_matches">Brak dopasowań</string>
+    <string name="search_match_position">Dopasowanie <xliff:g id="current" example="1">%1$d</xliff:g> z <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="discard_drawing">Odrzuć rysunek</string>
+    <string name="enter_edit_mode">Edytuj PDF</string>
+    <string name="finish_drawing">Zakończ rysunek</string>
+    <string name="apply_redactions">Zastosuj redakcję</string>
+    <string name="color_orange">Pomarańczowy</string>
+    <string name="exit_edit_mode">Zakończ tryb edycji</string>
+    <string name="color_yellow">Żółty</string>
+    <string name="color_cyan">Cyjan</string>
+    <string name="color_black">Czarny</string>
+    <string name="color_indigo">Indygo</string>
+    <string name="color_gray">Szary</string>
+    <string name="color_white">Biały</string>
+    <string name="color_purple">Fioletowy</string>
+    <string name="color_magenta">Magenta</string>
+    <string name="camera_error">Aparat jest niedostępny</string>
+    <string name="scan_options">Opcje skanowania</string>
+    <string name="capture_add_page">Zeskanuj nową stronę</string>
+    <string name="append_image_error">Nie udało się dołączyć obrazu</string>
+    <string name="append_pdf_error">Nie udało się dołączyć pliku PDF</string>
+    <string name="capture_error">Nie udało się zrobić zdjęcia</string>
+    <string name="crop_load_error">Nie udało się wczytać obrazu</string>
+    <string name="go_to_page">Przejdź do strony <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="edit_baked_text">Edytuj tekst</string>
+    <string name="image_stamp_error">Nie udało się dodać obrazu</string>
+    <string name="open_link">Otwórz link <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
+    <string name="content_text_hint">Zawartość tekstowa</string>
+    <string name="font_size">Rozmiar czcionki: <xliff:g id="size" example="14">%1$d</xliff:g> pkt</string>
+    <string name="replace_image">Zastąp</string>
+    <string name="fill_color">Kolor wypełnienia</string>
+    <string name="rotate_90">Obróć o 90°</string>
+    <string name="recolor_shape">Zmień kolor</string>
+    <string name="apply">Zastosuj</string>
+    <string name="content_edit_error">Nie udało się zastosować zmiany</string>
+    <string name="delete_object">Usuń</string>
+    <string name="stroke_color">Kolor obrysu</string>
 </resources>
