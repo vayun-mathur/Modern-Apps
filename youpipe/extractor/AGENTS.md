@@ -11,9 +11,9 @@ _Install: ./install youpipe (dev by default)._
 - Rust: no / screenshotTest: no
 
 ## Overview
-**Purpose:** Pure-JVM YouTube/service extraction library — the NewPipe extractor fork that `:youpipe` uses to resolve streams, channels, playlists, search, and comments without the official API.
+**Purpose:** Pure-JVM YouTube extraction library — the NewPipe extractor fork that `:youpipe` uses to resolve streams, channels, playlists, search, and comments without the official API.
 **Key features:**
-- Per-service extractors (YouTube plus other services under `services/`) for streams, channels, playlists, search, suggestions, kiosks, and comments
+- YouTube extractors under `services/youtube/` for streams, channels, playlists, search, suggestions, kiosks, and comments
 - Localisation/time-ago parsing and pagination (`Page`, `ListExtractor`, `InfoItemsCollector`) for feed-style crawling
 - Downloader abstraction — the host app injects its HTTP stack via `NewPipe.init(downloader)`
 **Architecture / data-flow:** Host calls `NewPipe.init(downloader, localization)` once, resolves a `StreamingService` from `ServiceList`, then pulls typed `Info`/`ListInfo` objects through `Extractor` subclasses per entity; YouTube session PO-tokens plug in via `YoutubeSessionPoTokenProvider`. No Android, no Room, no network of its own — protobuf schemas under `src/main/proto` feed the YouTube player-response parsing.
@@ -41,7 +41,7 @@ _Install: ./install youpipe (dev by default)._
 - org/schabi/newpipe/extractor/Image.kt
 - org/schabi/newpipe/extractor/MetaInfo.kt
 ### services/ + stream/ + channel/ + playlist/ + search/ — per-entity extractors
-- org/schabi/newpipe/extractor/services/ — per-service implementations (incl. youtube)
+- org/schabi/newpipe/extractor/services/youtube/ — YouTube service implementation
 - org/schabi/newpipe/extractor/stream/ — stream info + items
 - org/schabi/newpipe/extractor/channel/ — channel info + items
 - org/schabi/newpipe/extractor/playlist/ — playlist info + items

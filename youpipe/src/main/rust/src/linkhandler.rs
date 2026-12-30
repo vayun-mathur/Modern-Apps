@@ -264,7 +264,7 @@ mod tests {
         assert!(is_youtube_url("https://www.youtube.com/watch?v=x"));
         assert!(is_youtube_url("https://youtu.be/x"));
         assert!(is_youtube_url("https://music.youtube.com/watch?v=x"));
-        assert!(!is_youtube_url("https://vimeo.com/12345"));
+        assert!(!is_youtube_url("https://example.com/12345"));
         assert!(!is_youtube_url("https://notyoutube.com/watch?v=x"));
     }
 
