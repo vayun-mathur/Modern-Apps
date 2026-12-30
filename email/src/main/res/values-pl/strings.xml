@@ -74,7 +74,7 @@
     <string name="cc_bcc">Dw/Udw</string>
     <string name="blocked_senders">Zablokowani nadawcy</string>
     <string name="inline_images">Obrazy w tekście (<xliff:g id="count" example="2">%1$s</xliff:g> - <xliff:g id="size" example="1.2 MB">%2$s</xliff:g>)</string>
-    <string name="download_failed">Pobieranie nie powiodło się: <xliff:g id="error" example="Błąd sieci">%1$s</xliff:g></string>
+    <string name="download_failed">Pobieranie nie powiodło się: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
     <string name="your_signature">Twój podpis</string>
     <string name="all">Wszystko</string>
     <string name="attachments">Załączniki</string>
@@ -156,4 +156,38 @@
     <string name="search">Szukaj</string>
     <string name="settings">Ustawienia</string>
     <string name="undo">Cofnij</string>
+    <string name="action_delete">Usuń</string>
+    <string name="no_matching_messages">Brak pasujących wiadomości</string>
+    <string name="reading">Czytanie</string>
+    <string name="no_messages">Brak wiadomości</string>
+    <string name="pull_down_to_refresh">Przeciągnij w dół, aby odświeżyć</string>
+    <string name="allow_insecure_certificates">Zezwalaj na niezabezpieczone certyfikaty</string>
+    <string name="no_drafts">Brak wersji roboczych</string>
+    <string name="allow_insecure_certificates_summary">Ufaj nieprawidłowym lub samopodpisanym certyfikatom (niezabezpieczone).</string>
+    <string name="password_needed_after_restore">Przywrócono konto — wprowadź hasło, aby ponownie się połączyć.</string>
+    <string name="save_password">Zapisz hasło</string>
+    <string name="password_saved">Zapisano hasło</string>
+    <string name="message_deleted">Usunięto wiadomość</string>
+    <string name="accounts_restored_need_password">Przywrócono konta — wprowadź ponownie hasła w Ustawieniach.</string>
+    <string name="saved_as_eml">Zapisano jako .eml</string>
+    <string name="unified_inbox_label">Wspólna skrzynka odbiorcza</string>
+    <string name="unsubscribed">Wypisano z subskrypcji</string>
+    <string name="save_failed">Zapisywanie nie powiodło się: <xliff:g id="error" example="Disk full">%1$s</xliff:g></string>
+    <string name="unsubscribe_confirm_post">Wysłać żądanie wypisania z subskrypcji do nadawcy?</string>
+    <string name="unsubscribe_failed">Wypisanie z subskrypcji nie powiodło się</string>
+    <string name="unsubscribe_confirm_mail">Utworzyć wiadomość e-mail z prośbą o wypisanie z subskrypcji na adres <xliff:g id="address" example="unsub@example.com">%1$s</xliff:g>?</string>
+    <string name="unsubscribe_confirm_web">Otworzyć stronę wypisania z subskrypcji w przeglądarce?</string>
+    <string name="me_label">ja</string>
+    <string name="new_mail_channel_desc">Nowa poczta dla <xliff:g id="email" example="me@example.com">%1$s</xliff:g></string>
+    <string name="oauth_sign_in_failed">Logowanie za pomocą konta Microsoft nie powiodło się</string>
+    <plurals name="new_messages_count">
+        <item quantity="one">1 nowa wiadomość</item>
+        <item quantity="few"><xliff:g id="count" example="3">%1$d</xliff:g> nowe wiadomości</item>
+        <item quantity="many"><xliff:g id="count" example="3">%1$d</xliff:g> nowych wiadomości</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> nowej wiadomości</item>
+    </plurals>
+    <string name="alignment">Wyrównanie tekstu</string>
+    <string name="horizontal_rule">Wstaw linię poziomą</string>
+    <string name="action_mark_as_read">Oznacz jako przeczytane</string>
+    <string name="action_mark_as_unread">Oznacz jako nieprzeczytane</string>
 </resources>
