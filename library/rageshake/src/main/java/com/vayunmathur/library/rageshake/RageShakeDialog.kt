@@ -81,6 +81,7 @@ fun RageShakeDialog(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var description by rememberSaveable { mutableStateOf("") }
     var includeScreenshot by rememberSaveable { mutableStateOf(screenshotPng != null) }
+    var encryptReport by rememberSaveable { mutableStateOf(true) }
     var attachments by remember { mutableStateOf<List<RageShakeAttachment>>(emptyList()) }
     var mediaSkippedNotice by rememberSaveable { mutableStateOf(false) }
     var savedName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -88,6 +89,7 @@ fun RageShakeDialog(
     var pendingDescription by rememberSaveable { mutableStateOf("") }
     var pendingName by rememberSaveable { mutableStateOf("") }
     var pendingIncludeScreenshot by rememberSaveable { mutableStateOf(screenshotPng != null) }
+    var pendingEncryptReport by rememberSaveable { mutableStateOf(true) }
 
     val previewBitmap = remember(screenshotPng) { decodeThumbnail(screenshotPng) }
     val attachmentThumbnails =
@@ -130,6 +132,7 @@ fun RageShakeDialog(
                     includeScreenshot = pendingIncludeScreenshot,
                     attachments = attachments,
                     activity = activity,
+                    encryptReport = pendingEncryptReport,
                 )
             scope.launch {
                 val ok = withContext(Dispatchers.IO) { RageShake.writeReportTo(appContext, uri, opts) }
@@ -219,6 +222,22 @@ fun RageShakeDialog(
                             label = { Text(stringResource(R.string.rageshake_description_label)) },
                             minLines = 4,
                         )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { encryptReport = !encryptReport },
+                        ) {
+                            Checkbox(
+                                checked = encryptReport,
+                                onCheckedChange = { encryptReport = it },
+                            )
+                            Text(
+                                stringResource(R.string.rageshake_encrypt_report),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
 
                         Text(
                             stringResource(R.string.rageshake_attachments),
@@ -338,6 +357,7 @@ fun RageShakeDialog(
                                     includeScreenshot = includeScreenshot,
                                     attachments = attachments,
                                     activity = activity,
+                                    encryptReport = encryptReport,
                                 )
                             scope.launch {
                                 val uri = withContext(Dispatchers.IO) { RageShake.buildShareableUri(appContext, opts) }
@@ -363,6 +383,7 @@ fun RageShakeDialog(
                         onClick = {
                             pendingDescription = description
                             pendingIncludeScreenshot = includeScreenshot
+                            pendingEncryptReport = encryptReport
                             pendingName = RageShake.suggestedFileName()
                             failed = false
                             saveLauncher.launch(pendingName)

@@ -40,6 +40,7 @@ members = [
   "scripts/maps/wikidesc",
   "scripts/networklocation/geodb_build",
   "scripts/networklocation/wps_harvest",
+  "scripts/rageshake_decrypt",
   "third_party/betocore/ldt/fuzz",
   "third_party/betocore/ldt_np_adv/fuzz",
   "third_party/betocore/np_adv/fuzz",

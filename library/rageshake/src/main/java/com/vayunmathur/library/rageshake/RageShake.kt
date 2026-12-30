@@ -9,6 +9,7 @@ import com.vayunmathur.library.log.BreadcrumbBuffer
 import com.vayunmathur.library.log.CrashCapture
 import com.vayunmathur.library.log.LogBuffer
 import com.vayunmathur.library.log.RageshakeContributors
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.OutputStream
 import java.text.SimpleDateFormat
@@ -25,6 +26,7 @@ data class RageShakeOptions(
     val includeScreenshot: Boolean = true,
     val attachments: List<RageShakeAttachment> = emptyList(),
     val activity: Activity? = null,
+    val encryptReport: Boolean = true,
 )
 
 /**
@@ -47,6 +49,9 @@ object RageShake {
     private const val WATCH_REPORT_MAX_AGE_MS = 30L * 60L * 1000L
     private const val SECCOMP_TRAP_FILE_NAME = "seccomp_last_trap.txt"
     private const val MAX_SECCOMP_TRAP_CHARS = 1024
+    private const val ENCRYPTED_README =
+        "This Rageshake report is encrypted using FIPS 203 ML-KEM-768 and AES-256-GCM.\n" +
+            "Only the developer holding the matching private key can decrypt payload.enc.\n"
 
     /** Suggested document name for a report built at [nowMillis]. */
     fun suggestedFileName(nowMillis: Long = System.currentTimeMillis()): String {
@@ -120,6 +125,7 @@ object RageShake {
         context: Context,
         options: RageShakeOptions,
         nowMillis: Long = System.currentTimeMillis(),
+        recipientPubDer: ByteArray? = null,
     ): Map<String, ByteArray> {
         val entries = LinkedHashMap<String, ByteArray>()
         val attachScreenshot =
@@ -216,7 +222,31 @@ object RageShake {
             }
         }
 
-        return entries
+        if (!options.encryptReport) {
+            return entries
+        }
+
+        val innerZipBytes = ByteArrayOutputStream().also { writeReportZipBytes(it, entries) }.toByteArray()
+        val pubDer = recipientPubDer ?: RageshakeEncryption.defaultRecipientPublicKeyDer()
+        val recipientKeyId =
+            if (recipientPubDer == null) RageshakeEncryption.RECIPIENT_KEY_ID else RageshakeEncryption.keyId(pubDer)
+        val encryptedPayload = RageshakeEncryption.encryptPayload(innerZipBytes, pubDer)
+
+        return linkedMapOf(
+            "manifest.json" to
+                renderManifest(
+                    encryptedManifestFields(
+                        context = context,
+                        nowMillis = nowMillis,
+                        category = options.category,
+                        hasCrashes = hasCrashes,
+                        hasAnr = hasAnr,
+                        recipientKeyId = recipientKeyId,
+                    ),
+                ).toByteArray(Charsets.UTF_8),
+            "payload.enc" to encryptedPayload,
+            "README.txt" to ENCRYPTED_README.toByteArray(Charsets.UTF_8),
+        )
     }
 
     /** Collect JVM crash files and any native `seccomp_last_trap.txt` under `filesDir/crashes/`. */
@@ -269,16 +299,7 @@ object RageShake {
         }
     }
 
-    internal fun manifestFields(
-        context: Context,
-        description: String,
-        nowMillis: Long,
-        category: RageShakeCategory = RageShakeCategory.OTHER,
-        includeScreenshot: Boolean = false,
-        attachmentCount: Int = 0,
-        hasCrashes: Boolean = false,
-        hasAnr: Boolean = false,
-    ): List<Pair<String, String>> {
+    private fun resolveAppIdentity(context: Context): Pair<String, String> {
         var appName = context.packageName
         var appVersion = "unknown"
         runCatching {
@@ -293,6 +314,48 @@ object RageShake {
                 pm.getApplicationLabel(pm.getApplicationInfo(context.packageName, 0)).toString()
             }.onSuccess { appName = it }
         }
+        return appName to appVersion
+    }
+
+    /** Minimal non-sensitive routing metadata stored in plaintext outer `manifest.json`. */
+    internal fun encryptedManifestFields(
+        context: Context,
+        nowMillis: Long,
+        category: RageShakeCategory = RageShakeCategory.OTHER,
+        hasCrashes: Boolean = false,
+        hasAnr: Boolean = false,
+        recipientKeyId: String = RageshakeEncryption.RECIPIENT_KEY_ID,
+    ): List<Pair<String, String>> {
+        val (appName, appVersion) = resolveAppIdentity(context)
+        val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(Date(nowMillis))
+        return listOf(
+            "format" to "2",
+            "encrypted" to "true",
+            "encryptionScheme" to RageshakeEncryption.SCHEME_NAME,
+            "recipientKeyId" to recipientKeyId,
+            "created" to timestamp,
+            "appPackage" to context.packageName,
+            "appName" to appName,
+            "appVersion" to appVersion,
+            "category" to category.wireValue,
+            "formFactor" to RageShakeCollectors.detectFormFactor(context),
+            "hasCrashes" to hasCrashes.toString(),
+            "hasAnr" to hasAnr.toString(),
+            "upload" to UPLOAD_URL,
+        )
+    }
+
+    internal fun manifestFields(
+        context: Context,
+        description: String,
+        nowMillis: Long,
+        category: RageShakeCategory = RageShakeCategory.OTHER,
+        includeScreenshot: Boolean = false,
+        attachmentCount: Int = 0,
+        hasCrashes: Boolean = false,
+        hasAnr: Boolean = false,
+    ): List<Pair<String, String>> {
+        val (appName, appVersion) = resolveAppIdentity(context)
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSZ", Locale.US).format(Date(nowMillis))
         val isMaos = runCatching { RageshakeContract.resolveSystemService(context) != null }.getOrDefault(false)
         val abis = Build.SUPPORTED_ABIS?.joinToString(",").orEmpty()

@@ -8,9 +8,13 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.test.core.app.ApplicationProvider
@@ -43,10 +47,17 @@ class RageShakeDialogTest {
         rule.onNodeWithText("Report a problem").assertIsDisplayed()
         rule.onNodeWithText("Upload at git.maproj.org/rageshake").assertIsDisplayed()
         rule.onNodeWithText("What went wrong?").assertIsDisplayed()
-        rule.onNodeWithText("Attachments").assertIsDisplayed()
-        rule.onNodeWithText("Add image, video, or audio").assertIsDisplayed()
+        rule.onNodeWithText("Encrypt report").assertIsDisplayed()
+        rule.onNode(isToggleable()).assertIsOn()
+        rule.onNodeWithText("Attachments").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Add image, video, or audio").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Share").assertIsDisplayed()
         rule.onNodeWithText("Save").assertIsDisplayed()
+
+        // Toggling the Encrypt report row updates the checkbox state.
+        rule.onNodeWithText("Encrypt report").performClick()
+        rule.waitForIdle()
+        rule.onNode(isToggleable()).assertIsOff()
 
         rule.onNodeWithText("Logs, crashes, and device info", substring = true).assertDoesNotExist()
         rule.onNodeWithText("•", substring = true).assertDoesNotExist()
@@ -121,6 +132,7 @@ class RageShakeDialogTest {
                     RageShakeOptions(
                         description = "something failed",
                         category = RageShakeCategory.CRASH,
+                        encryptReport = false,
                     ),
                 nowMillis = 1_700_000_000_000L,
             )

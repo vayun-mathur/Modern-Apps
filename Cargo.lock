@@ -4615,6 +4615,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09"
 
 [[package]]
+name = "rageshake_decrypt"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm 0.11.1",
+ "base64 0.23.1",
+ "e2ee_pqc",
+ "hex",
+ "miniz_oxide 0.8.9",
+ "rand 0.10.5",
+ "rand_core 0.10.1",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "rand"
 version = "0.8.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"

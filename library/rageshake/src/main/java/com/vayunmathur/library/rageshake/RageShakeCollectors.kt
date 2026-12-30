@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import androidx.annotation.WorkerThread
 import android.os.Build
 import android.os.Debug
 import android.os.Handler
@@ -19,10 +18,15 @@ import android.os.StatFs
 import android.provider.Settings
 import android.view.PixelCopy
 import android.view.WindowManager
+import androidx.annotation.WorkerThread
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.vayunmathur.library.log.BreadcrumbBuffer
 import com.vayunmathur.library.log.RageshakeContributors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.text.SimpleDateFormat
@@ -30,10 +34,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class ExitReasonsSnapshot(
     val text: String,
@@ -166,7 +166,9 @@ internal object RageShakeCollectors {
         return buildString {
             append("{\n")
             append("  \"formFactor\": \"").append(RageShake.escapeJson(detectFormFactor(context))).append("\",\n")
-            append("  \"activity\": \"").append(RageShake.escapeJson(activity?.javaClass?.simpleName ?: "unknown")).append("\",\n")
+            append(
+                "  \"activity\": \"",
+            ).append(RageShake.escapeJson(activity?.javaClass?.simpleName ?: "unknown")).append("\",\n")
             append("  \"routeStack\": [")
             routeStack.forEachIndexed { idx, r ->
                 if (idx > 0) append(", ")
@@ -251,7 +253,9 @@ internal object RageShakeCollectors {
             append("{\n")
             append("  \"isMaos\": ").append(isMaos).append(",\n")
             append("  \"uptimeMs\": ").append(RageshakeContributors.uptimeMs(nowMillis)).append(",\n")
-            append("  \"buildFingerprint\": \"").append(RageShake.escapeJson(Build.FINGERPRINT ?: "unknown")).append("\",\n")
+            append(
+                "  \"buildFingerprint\": \"",
+            ).append(RageShake.escapeJson(Build.FINGERPRINT ?: "unknown")).append("\",\n")
             append("  \"abis\": [").append(abis.joinToString(", ") { "\"${RageShake.escapeJson(it)}\"" }).append("],\n")
             append("  \"firstInstallTimeMs\": ").append(firstInstall).append(",\n")
             append("  \"lastUpdateTimeMs\": ").append(lastUpdate).append(",\n")
@@ -279,8 +283,15 @@ internal object RageShakeCollectors {
             append("    \"canScheduleExactAlarms\": ").append(canExactAlarm).append('\n')
             append("  },\n")
             append("  \"permissions\": {\n")
-            append("    \"granted\": [").append(grantedPerms.joinToString(", ") { "\"${RageShake.escapeJson(it)}\"" }).append("],\n")
-            append("    \"denied\": [").append(deniedPerms.joinToString(", ") { "\"${RageShake.escapeJson(it)}\"" }).append("]\n")
+            append("    \"granted\": [")
+                .append(
+                    grantedPerms.joinToString(", ") {
+                        "\"${RageShake.escapeJson(it)}\""
+                    },
+                ).append("],\n")
+            append(
+                "    \"denied\": [",
+            ).append(deniedPerms.joinToString(", ") { "\"${RageShake.escapeJson(it)}\"" }).append("]\n")
             append("  }\n")
             append("}\n")
         }
@@ -337,12 +348,18 @@ internal object RageShakeCollectors {
                             if (info.timestamp > latestCrashTs) latestCrashTs = info.timestamp
                         }
                         append(fmt.format(Date(info.timestamp)))
-                            .append(" pid=").append(info.pid)
-                            .append(" reason=").append(reasonName)
-                            .append(" status=").append(info.status)
-                            .append(" importance=").append(info.importance)
-                            .append(" pssKiB=").append(info.pss)
-                            .append(" rssKiB=").append(info.rss)
+                            .append(" pid=")
+                            .append(info.pid)
+                            .append(" reason=")
+                            .append(reasonName)
+                            .append(" status=")
+                            .append(info.status)
+                            .append(" importance=")
+                            .append(info.importance)
+                            .append(" pssKiB=")
+                            .append(info.pss)
+                            .append(" rssKiB=")
+                            .append(info.rss)
                         info.description?.takeIf { it.isNotBlank() }?.let {
                             append(" desc=").append(it.replace('\n', ' '))
                         }
@@ -449,7 +466,11 @@ internal object RageShakeCollectors {
                         append("...[truncated]\n")
                         break
                     }
-                    append('"').append(thread.name).append("\" state=").append(thread.state).append('\n')
+                    append('"')
+                        .append(thread.name)
+                        .append("\" state=")
+                        .append(thread.state)
+                        .append('\n')
                     for (frame in frames) {
                         append("    at ").append(frame).append('\n')
                     }

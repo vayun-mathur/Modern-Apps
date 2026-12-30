@@ -213,6 +213,7 @@ tasks.register("verifyLibraryBoundaries") {
     // - :library → :sdk:games (achievement contract in the shared base)
     // - :auto:protocol → :library (shared DTOs)
     // - :library:everysync-core → :library:e2ee-p2p (E2EE sync transport)
+    // - :library:rageshake → :library:e2ee-p2p (ML-KEM-768 + AES-256-GCM report encryption; e2ee-p2p declares nothing)
     // - :sdk:openassistant → (none)
     val allowedLibraryEdges = setOf(
         ":library" to ":sdk:games",
@@ -225,6 +226,7 @@ tasks.register("verifyLibraryBoundaries") {
         ":library:ocr" to ":library:ml",
         ":library:room" to ":library",
         ":library:tv" to ":library",
+        ":library:rageshake" to ":library:e2ee-p2p",
         ":library:rageshake" to ":library:log",
         ":library:tv" to ":library:ui",
         ":library:ui" to ":library",

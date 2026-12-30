@@ -6,6 +6,8 @@
     <string name="rageshake_description_label">What went wrong?</string>
     <!-- RageShakeDialog checkbox to attach screenshot. Short phrase -->
     <string name="rageshake_include_screenshot">Include screenshot</string>
+    <!-- RageShakeDialog checkbox to encrypt the report before saving or sharing. Short phrase -->
+    <string name="rageshake_encrypt_report">Encrypt report</string>
     <!-- RageShakeDialog screenshot thumbnail alt text. Accessibility -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="rageshake_screenshot_preview_cd">Captured screen preview</string>
