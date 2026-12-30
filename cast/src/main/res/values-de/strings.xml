@@ -1,5 +1,114 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
+    <string name="cast_no_devices_hint">Öffnen Sie MA Cast auf einem TV-Gerät im selben WLAN-Netzwerk.</string>
+    <string name="cast_searching">Suche nach TV-Geräten...</string>
+    <string name="cast_local_network_blocked">Lokaler Netzwerk-Zugang ist deaktiviert</string>
+    <string name="cast_no_devices">Keine TV-Geräte gefunden</string>
+    <string name="cast_devices_heading">TV-Geräte</string>
+    <string name="app_name">Cast</string>
+    <string name="cast_device_subtitle"><xliff:g id="host" example="192.168.1.42">%1$s</xliff:g></string>
+    <string name="cast_disconnect">Trennen</string>
+    <string name="cast_open_settings">Einstellungen öffnen</string>
+    <string name="cast_mirror_unavailable">Dieses Gerät kann den Bildschirm nicht spiegeln.</string>
+    <string name="cast_notification_text_connecting">Verbindungsaufbau</string>
+    <string name="cast_status_starting">Wird gestartet.</string>
+    <string name="cast_notification_channel_name">Wird übertragen</string>
+    <string name="cast_notification_text_failed">Das Spiegeln konnte nicht gestartet werden</string>
+    <string name="cast_mirror_audio_degraded">Audio nicht verfügbar — es wird nur Video gesendet.</string>
+    <string name="cast_picker_title"><xliff:g id="content_label" example="Vacation Video">%1$s</xliff:g> übertragen auf</string>
+    <string name="cast_tile_mirroring">Wird gespiegelt</string>
+    <string name="cast_tile_no_target">Zuerst ein TV-Gerät auswählen</string>
+    <string name="cast_picker_title_generic">TV-Gerät auswählen</string>
+    <string name="cast_mirror_video_degraded">Video nicht verfügbar — es wird nur Audio gesendet.</string>
+    <string name="cast_status_mirroring">Ihr Bildschirm wird gespiegelt</string>
+    <string name="cast_start_mirroring">Meinen Bildschirm spiegeln</string>
+    <string name="cast_status_failed">Spiegeln gestoppt.</string>
+    <string name="cast_mirror_tv_no_audio">Dieses TV-Gerät unterstütz nicht Opus-Audio.</string>
+    <string name="cast_stop_mirroring">Spiegeln beenden</string>
+    <string name="cast_stream_content_permission_label">Inhalte auf ein TV-Gerät streamen</string>
+    <string name="cast_tile_starting">Wird gestartet.</string>
+    <string name="cast_mirror_udp_failed">Das TV-Gerät konnte nicht erreicht werden, um Video zu senden.</string>
+    <string name="cast_mirror_negotiation_failed">Das TV-Gerät hat das Starten eines Streams abgelehnt.</string>
+    <string name="cast_notification_title">Wird auf <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g> übertragen</string>
+    <string name="cast_notification_text_starting">Wird gestartet</string>
+    <string name="cast_status_ready">Bereit zum Spiegeln</string>
+    <string name="cast_connected_to">Verbunden mit <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
+    <string name="cast_connect_failed"><xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g> konnte nicht erreicht werden</string>
+    <string name="cast_connecting_to">Wird verbunden mit <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g></string>
+    <string name="cast_local_network_blocked_hint">In Einstellungen lokalen Netzwerkzugriff erlauben, um TV-Geräte zu finden.</string>
+    <string name="cast_retry">Neuer Versuch</string>
+    <string name="cast_pairing_with">Wird mit <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g> gekoppelt</string>
+    <string name="cast_pair_new_code">Falscher Code. Geben Sie den neuen Code auf Ihrem TV-Gerät ein.</string>
+    <string name="cast_pair_code_label">Code von Ihrem TV-Gerät</string>
+    <string name="cast_pair_hint">Den 6-stelligen Code eingeben, der auf ihrem TV-Gerät angezeigt wird.</string>
+    <string name="cast_connect_lost">Verbindung mit TV-Gerät abgebrochen</string>
+    <string name="cast_pair_rejected">Kopplung wurde abgelehnt</string>
+    <string name="cast_pair_title">Mit <xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g> koppeln</string>
+    <string name="cast_pair_submit">Koppeln</string>
+    <string name="cast_mirror_tv_no_codec">Dieses TV-Gerät hat keinen Decoder für <xliff:g id="codec" example="AV1">%1$s</xliff:g></string>
+    <string name="cast_protocol_error">Unerwartete Antwort vom TV-Gerät</string>
+    <string name="cast_mirror_receiver_gone">Das TV-Gerät hat aufgehört, den Stream zu akzeptieren</string>
+    <string name="cast_notification_text_pairing">Es wird auf den Code auf Ihrem TV-Gerät gewartet</string>
+    <string name="tv_now_playing_no_artwork">Kein Album-Cover</string>
+    <string name="tv_notification_text_pairing">Es wird auf die Kopplung gewartet</string>
+    <string name="tv_local_network_open_settings">Einstellungen öffnen</string>
+    <string name="tv_name_unknown">dieses TV-Gerät</string>
+    <string name="cast_route_description">MA Cast Empfänger</string>
+    <string name="tv_local_network_blocked">Lokaler Netzwerkzugriff ist deaktiviert</string>
+    <string name="tv_transport_pause">Pause</string>
+    <string name="tv_incoming_channel_name">Eingehende Übertragung</string>
+    <string name="tv_notification_channel_name">Wird empfangen</string>
+    <string name="stop">Stop</string>
+    <string name="tv_transport_play">Abspielen</string>
+    <string name="cast_mirror_no_video_output">Kein Video hat das TV-Gerät erreicht. Versuchen Sie es erneut.</string>
+    <string name="tv_now_playing_buffering">Wird gebuffert...</string>
+    <string name="cast_mirror_no_encoder">Dieses Gerät hat keinen verwendbaren Bildschirm-Encoder</string>
+    <string name="tv_stream_failed">Stream gestoppt</string>
+    <string name="cast_tile_label">Bildschirm-Spiegel</string>
+    <string name="tv_ready_title">Bereit zum Empfang</string>
+    <string name="tv_starting">Wird gestartet...</string>
+    <string name="tv_now_playing_paused">Pausiert</string>
+    <string name="tv_mirroring">Übertragung wird von <xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> empfangen</string>
+    <string name="tv_pair_title">Geben Sie diesen Code auf Ihrem Telefon ein</string>
+    <string name="tv_pair_new_code">Neuer Code — versuchen Sie es erneut</string>
+    <string name="tv_no_audio_decoder">Kein Opus-Audio-Decoder</string>
+    <string name="tv_pair_from"><xliff:g id="device_name" example="Pixel 9">%1$s</xliff:g> möchte sich verbinden</string>
+    <string name="cast_version_mismatch">Versions-Konflikt — aktualisieren Sie MA Cast auf beiden Geräten.</string>
+    <plurals name="tv_pair_attempts">
+        <item quantity="one"><xliff:g id="attempts_left" example="1">%1$d</xliff:g> Versuch verbleibt</item>
+        <item quantity="other"><xliff:g id="attempts_left" example="3">%1$d</xliff:g> Versuche verbleiben</item>
+    </plurals>
+    <string name="tv_network_line">Verbunden mit <xliff:g id="network_name" example="Home Wi-Fi">%1$s</xliff:g></string>
+    <string name="tv_auto_open_grant">Auto-Öffnen erlauben</string>
+    <string name="cast_mirror_codec_config_failed">Video-Setup fehlgeschlagen. Versuchen Sie, einen anderen Codec zu verwenden.</string>
+    <string name="tv_howto_step3_title">Geben Sie den Kopplungscode ein</string>
+    <string name="tv_howto_step2_title"><xliff:g id="tv_name" example="Living Room TV">%1$s</xliff:g> auswählen</string>
+    <string name="cast_mirror_phone_no_codec">Kein Hardware-Encoder für <xliff:g id="codec" example="H.265">%1$s</xliff:g> auf diesem Gerät</string>
+    <string name="cast_mirror_no_common_codec">Kein gemeinsamer Video Codec (Gerät: <xliff:g id="device_codecs" example="H.264, H.265">%1$s</xliff:g>, TV: <xliff:g id="tv_codecs" example="AV1">%2$s</xliff:g>)</string>
+    <plurals name="cast_pair_attempts">
+        <item quantity="one">Falscher Code. <xliff:g id="attempts" example="1">%1$d</xliff:g> Versuch verbleibend.</item>
+        <item quantity="other">Falscher Code. <xliff:g id="attempts" example="2">%1$d</xliff:g> Versuche verbleibend.</item>
+    </plurals>
+    <string name="tv_no_decoder">Kein H.264-, H.265- oder AV1-Video Decoder</string>
+    <string name="cast_mirror_codec_demoted"><xliff:g id="codec" example="H.265">%1$s</xliff:g> auf diesem TV fehlgeschlagen. Wiederholen Sie die Kopplung, um es erneut zu versuchen.</string>
+    <string name="tv_missing_codec_config">Fehlende Video-Einstellungen — versuchen Sie es erneut</string>
+    <string name="cast_notification_channel_desc">Wird während einer aktiven Cast-Session angezeigt.</string>
+    <string name="cast_stream_content_permission_desc">Video und Audio zu einem mit MA Cast gekoppelten TV-Gerät senden.</string>
+    <string name="tv_privacy_facts">Ende-zu-Ende verschlüsselt · Lokales WLAN · Kein Konto</string>
+    <string name="tv_notification_channel_desc">Aktiv während der Bereitschaft zum Übertragen</string>
+    <string name="tv_auto_open_hint">Öffnet sich automatisch bei Übertragung</string>
+    <string name="tv_settings_unavailable">TV-Einstellungen konnten nicht geöffnet werden</string>
+    <string name="tv_howto_step1_title">MA Cast im selben WLAN öffnen</string>
+    <string name="tv_incoming_channel_desc">Öffnet sich automatisch, wenn das Telefon überträgt.</string>
+    <string name="tv_transport_hint">OK Play/Pause · ◀ ▶ Suchen · ▲ ▼ Lautstärke</string>
+    <string name="tv_local_network_blocked_hint">Lokalen Netzwerkzugriff in Einstellungen erlauben, dann erneut MA Cast öffnen.</string>
+    <string name="tv_transport_speed"><xliff:g id="speed" example="1.5">%1$s</xliff:g> x</string>
+    <string name="tv_pairing_code_description">Kopplungscode <xliff:g id="pairing_code" example="482 915">%1$s</xliff:g></string>
+    <string name="tv_now_playing_artwork">Cover-Bild</string>
+    <string name="tv_transport_next">Nächster Track</string>
+    <string name="tv_transport_seek_progress"><xliff:g id="elapsed_time" example="1:24">%1$s</xliff:g> von <xliff:g id="total_duration" example="4:30">%2$s</xliff:g></string>
+    <string name="tv_howto_step_description">Schritt <xliff:g id="step_number" example="1">%1$s</xliff:g>: <xliff:g id="step_title" example="Open Cast on the same Wi-Fi">%2$s</xliff:g></string>
+    <string name="tv_transport_previous">Vorheriger Track</string>
 </resources>
