@@ -2,4 +2,75 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="retry">Ponów</string>
     <string name="search">Szukaj</string>
+    <string name="app_name">Wiadomości</string>
+    <string name="feed_all_categories">Wszystkie</string>
+    <string name="feed_empty">Brak artykułów. Przeciągnij, aby odświeżyć.</string>
+    <string name="feed_search_empty">Brak pasujących artykułów.</string>
+    <string name="feed_empty_languages">Brak artykułów w językach Twojego urządzenia. Przeciągnij, aby odświeżyć.</string>
+    <string name="feed_refresh_failed">Nie udało się odświeżyć. Wyświetlanie zapisanego kanału.</string>
+    <string name="feed_local_with_location">Lokalne · <xliff:g id="location" example="Seattle">%1$s</xliff:g></string>
+    <string name="feed_local_no_location">Ustaw lokalizację, aby otrzymywać wiadomości lokalne.</string>
+    <string name="feed_local_set_location">Ustaw lokalizację</string>
+    <string name="feed_local_empty">Brak wiadomości z lokalizacji <xliff:g id="location" example="Seattle">%1$s</xliff:g>.</string>
+    <string name="category_us">USA</string>
+    <string name="feed_select_story">Wybierz artykuł do przeczytania.</string>
+    <string name="category_world">Świat</string>
+    <string name="category_technology">Technologia</string>
+    <string name="error_save_preference">Nie udało się zapisać ustawienia.</string>
+    <string name="category_science">Nauka</string>
+    <string name="category_local">Lokalne</string>
+    <string name="time_just_now">teraz</string>
+    <string name="error_update_bookmark">Nie udało się zaktualizować zakładki.</string>
+    <string name="local_location_current">Obecna: <xliff:g id="location" example="Seattle, WA">%1$s</xliff:g></string>
+    <string name="local_location_title">Lokalizacja wiadomości lokalnych</string>
+    <string name="reader_sans">Bezszeryfowa</string>
+    <string name="reader_serif">Szeryfowa</string>
+    <string name="reader_loading_failed">Nie udało się wczytać tego artykułu.</string>
+    <string name="local_location_clear">Dotknij, aby wyczyścić</string>
+    <string name="local_location_use_typed">Użyj „<xliff:g id="place_name" example="Portland">%1$s</xliff:g>”</string>
+    <string name="local_location_empty">Brak dostępnych miejsc.</string>
+    <string name="story_from">od <xliff:g id="source_name" example="BBC News">%1$s</xliff:g></string>
+    <string name="story_updated">zaktualizowano: <xliff:g id="updated_time" example="2h ago">%1$s</xliff:g></string>
+    <plurals name="story_sources">
+        <item quantity="one"><xliff:g id="source_count" example="1">%d</xliff:g> źródło</item>
+        <item quantity="few"><xliff:g id="source_count" example="5">%d</xliff:g> źródła</item>
+        <item quantity="many"><xliff:g id="source_count" example="5">%d</xliff:g> źródeł</item>
+        <item quantity="other"><xliff:g id="source_count" example="5">%d</xliff:g> źródła</item>
+    </plurals>
+    <string name="story_summary_label">Podsumowanie</string>
+    <string name="story_not_found">Artykuł nie jest już dostępny.</string>
+    <string name="story_timeline_label">Przebieg wydarzeń</string>
+    <string name="saved_title">Zapisane na później</string>
+    <string name="saved_empty">Brak zapisanych artykułów.</string>
+    <string name="saved_select_article">Wybierz zapisany artykuł do przeczytania.</string>
+    <string name="curated_feed_edit_action">Edytuj</string>
+    <string name="curated_feed_new_chip">Własny kanał</string>
+    <string name="curated_feed_edit_button">Edytuj kanał</string>
+    <string name="curated_feed_empty">Brak artykułów pasujących do tego kanału.</string>
+    <string name="curated_feed_edit_title">Edytuj własny kanał</string>
+    <string name="curated_feed_create_title">Nowy własny kanał</string>
+    <string name="curated_feed_query_label">Zapytanie</string>
+    <string name="curated_feed_name_label">Nazwa kanału</string>
+    <string name="curated_feed_query_hint">Użyj operatorów AND, OR, NOT, ( ) oraz pól takich jak source= lub topic=</string>
+    <string name="curated_feed_query_error">Nieprawidłowe zapytanie: <xliff:g id="reason" example="Missing closing parenthesis">%1$s</xliff:g></string>
+    <string name="curated_feed_operators_label">Operatory i pola</string>
+    <plurals name="curated_feed_matches">
+        <item quantity="one">Pasuje do <xliff:g id="story_count" example="1">%d</xliff:g> artykułu</item>
+        <item quantity="few">Pasuje do <xliff:g id="story_count" example="12">%d</xliff:g> artykułów</item>
+        <item quantity="many">Pasuje do <xliff:g id="story_count" example="12">%d</xliff:g> artykułów</item>
+        <item quantity="other">Pasuje do <xliff:g id="story_count" example="12">%d</xliff:g> artykułu</item>
+    </plurals>
+    <string name="curated_feed_delete_action">Usuń kanał</string>
+    <string name="curated_feed_delete_title">Usunąć własny kanał?</string>
+    <string name="curated_feed_save">Zapisz</string>
+    <string name="curated_feed_cancel">Anuluj</string>
+    <string name="curated_feed_sources_label">Źródła w kanale</string>
+    <string name="curated_feed_topics_label">Tematy</string>
+    <string name="curated_feed_delete_message">Usunąć kanał „<xliff:g id="feed_name" example="Tech Watch">%1$s</xliff:g>”? Zapisane artykuły pozostaną nienaruszone.</string>
+    <string name="curated_feed_delete_confirm">Usuń</string>
+    <string name="reader_text_larger">Większy tekst</string>
+    <string name="reader_font_style">Styl czcionki</string>
+    <string name="bookmark_remove">Usuń z zapisanych</string>
+    <string name="bookmark_save">Zapisz na później</string>
+    <string name="reader_text_smaller">Mniejszy tekst</string>
 </resources>
