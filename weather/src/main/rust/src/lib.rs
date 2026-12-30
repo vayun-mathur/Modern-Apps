@@ -21,7 +21,7 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex, OnceLock};
 
 mod http_range;
-mod om;
+pub mod om;
 
 #[cfg(test)]
 mod grid_tests;
@@ -88,19 +88,21 @@ impl OmBackend for RangeBackend {
         if count == 0 {
             return Ok(Vec::new());
         }
+        let end = offset.checked_add(count).ok_or_else(|| "range overflow".to_string())?;
         let first = offset / BLOCK;
-        let last = (offset + count - 1) / BLOCK;
+        let last = (end - 1) / BLOCK;
         for b in first..=last {
             self.ensure_block(b)?;
         }
-        let mut out = Vec::with_capacity(count as usize);
+        let cap = usize::try_from(count.min(self.size as u64)).unwrap_or(0);
+        let mut out = Vec::with_capacity(cap);
         let guard = self.cache.lock().unwrap();
         for b in first..=last {
             let block = guard.get(&b).ok_or_else(|| "cache miss".to_string())?;
             let block_start = b * BLOCK;
             let from = offset.saturating_sub(block_start).min(block.len() as u64) as usize;
             let block_end = block_start + block.len() as u64;
-            let to = (offset + count).min(block_end).saturating_sub(block_start) as usize;
+            let to = end.min(block_end).saturating_sub(block_start) as usize;
             if from < to {
                 out.extend_from_slice(&block[from..to]);
             }

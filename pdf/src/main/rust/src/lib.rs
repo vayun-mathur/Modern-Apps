@@ -110,6 +110,8 @@ mod debug_ishi_test;
 #[cfg(test)]
 mod differential_tests;
 #[cfg(test)]
+mod fuzz_render_tests;
+#[cfg(test)]
 mod golden_tests;
 #[cfg(test)]
 mod issue321_interpolate_tests;

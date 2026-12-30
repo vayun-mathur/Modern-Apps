@@ -1,36 +1,59 @@
 //! Statement and declaration parser for the pure-Rust JavaScript engine.
 
 use crate::ast::{ForEachLeft, ForInit, Program, Stmt, SwitchCase, VarDeclarator, VarKind};
+use crate::budget::Budget;
 use crate::error::{JsError, JsResult};
-use crate::lexer::tokenize;
+use crate::lexer::{tokenize, tokenize_with_budget};
 use crate::token::{Keyword, Punct, Token, TokenKind};
 
-/// Maximum recursive nesting depth allowed during parsing.
-const MAX_PARSE_DEPTH: usize = 192;
+/// Maximum recursive nesting depth allowed during parsing (safe on 2 MiB debug stacks).
+pub(crate) const MAX_PARSE_DEPTH: usize = 64;
+/// Maximum left-leaning binary/member/call chain length allowed in one expression.
+pub(crate) const MAX_CHAIN_DEPTH: usize = 128;
 
 /// Parses a complete JavaScript program into an AST.
 pub fn parse_program(src: &str) -> JsResult<Program> {
     let tokens = tokenize(src)?;
-    let mut parser = Parser::new(tokens);
-    let mut stmts = Vec::new();
-    while !parser.at_eof() {
-        stmts.push(parser.parse_stmt()?);
-    }
-    Ok(Program { stmts })
+    let mut parser = Parser::new(tokens, None);
+    parser.parse_all()
 }
 
-pub(crate) struct Parser {
+/// Parses a JavaScript program while enforcing the runtime's wall-clock and memory budgets.
+pub(crate) fn parse_program_with_budget(src: &str, budget: &mut Budget) -> JsResult<Program> {
+    let tokens = tokenize_with_budget(src, budget)?;
+    let mut parser = Parser::new(tokens, Some(budget));
+    parser.parse_all()
+}
+
+pub(crate) struct Parser<'b> {
     pub(crate) tokens: Vec<Token>,
     pub(crate) pos: usize,
     pub(crate) depth: usize,
+    budget: Option<&'b mut Budget>,
 }
 
-impl Parser {
-    pub(crate) fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, pos: 0, depth: 0 }
+impl<'b> Parser<'b> {
+    pub(crate) fn new(tokens: Vec<Token>, budget: Option<&'b mut Budget>) -> Self {
+        Self { tokens, pos: 0, depth: 0, budget }
+    }
+
+    fn parse_all(&mut self) -> JsResult<Program> {
+        let mut stmts = Vec::new();
+        while !self.at_eof() {
+            stmts.push(self.parse_stmt()?);
+        }
+        Ok(Program { stmts })
+    }
+
+    pub(crate) fn tick(&mut self) -> JsResult<()> {
+        if let Some(ref mut b) = self.budget {
+            b.tick()?;
+        }
+        Ok(())
     }
 
     pub(crate) fn enter(&mut self) -> JsResult<()> {
+        self.tick()?;
         if self.depth >= MAX_PARSE_DEPTH {
             return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
         }

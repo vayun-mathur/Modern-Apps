@@ -46,6 +46,7 @@ fn jpeg_sof_is_ascii_rgb(data: &[u8]) -> bool {
 /// when APP14 is absent (ISO 32000-1 §7.4.8 & pdf.js `jpg.js:1105-1135`):
 /// - 3-comp with `ColorTransform == 0` and no APP14 -> inject APP14 transform 0 (raw RGB).
 /// - 4-comp with `ColorTransform == 1` and no APP14 -> inject APP14 transform 2 (YCCK).
+///
 /// Returns `(prepared_bytes, effective_adobe_transform)`.
 fn prepare_jpeg_for_color_transform(
     data: &[u8],
@@ -78,6 +79,35 @@ fn prepare_jpeg_for_color_transform(
     }
 }
 
+/// Read JPEG header metadata and enforce dimension/pixel bounds BEFORE calling
+/// `jpeg_decoder::Decoder::decode()`, preventing a tiny crafted SOF header (e.g.
+/// 65535x65535) from allocating gigabytes inside the decoder.
+fn decode_jpeg_bounded(data: &[u8]) -> Option<(jpeg_decoder::ImageInfo, Vec<u8>)> {
+    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
+    decoder.read_info().ok()?;
+    let info = decoder.info()?;
+    let w = info.width as u32;
+    let h = info.height as u32;
+    if w == 0 || h == 0 || w > MAX_IMAGE_DIM || h > MAX_IMAGE_DIM {
+        return None;
+    }
+    if (w as usize).saturating_mul(h as usize) > MAX_IMAGE_PIXELS {
+        let _ = decoder.scale(4096, 4096);
+        let scaled = decoder.info()?;
+        if (scaled.width as usize).saturating_mul(scaled.height as usize) > 4 * MAX_IMAGE_PIXELS {
+            return None;
+        }
+    }
+    let pixels = decoder.decode().ok()?;
+    let final_info = decoder.info()?;
+    let fw = final_info.width as u32;
+    let fh = final_info.height as u32;
+    if fw == 0 || fh == 0 || fw > MAX_IMAGE_DIM || fh > MAX_IMAGE_DIM {
+        return None;
+    }
+    Some((final_info, pixels))
+}
+
 /// Decode a JPEG into raw integer component samples (`0..=255` for 8-bit or
 /// `0..=65535` for 16-bit L16), BEFORE PDF `/Decode` and `/ColorSpace` conversion,
 /// honoring `/DecodeParms /ColorTransform` and Adobe YCCK polarity.
@@ -87,14 +117,9 @@ pub(crate) fn decode_jpeg_raw_components(
     color_transform: Option<i64>,
 ) -> Option<(u32, u32, usize, Vec<u16>, u32)> {
     let (prepared, app14) = prepare_jpeg_for_color_transform(data, color_transform);
-    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(prepared.as_ref()));
-    let pixels = decoder.decode().ok()?;
-    let info = decoder.info()?;
+    let (info, pixels) = decode_jpeg_bounded(prepared.as_ref())?;
     let w = info.width as u32;
     let h = info.height as u32;
-    if w == 0 || h == 0 || w > 20000 || h > 20000 {
-        return None;
-    }
     let step = decimation_step(w, h);
     let (dw, dh) = ((w as usize).div_ceil(step), (h as usize).div_ceil(step));
     if step > 1 {
@@ -164,12 +189,9 @@ pub(crate) fn decode_jpeg_raw_components(
 pub(crate) fn decode_jpeg_rgba_decoded(data: &[u8], invert_components: bool) -> Option<(u32,u32,Vec<u8>)> {
     let data = strip_jpeg_leading_junk(data);
     let inv = |v: u8| if invert_components { 255 - v } else { v };
-    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
-    let pixels = decoder.decode().ok()?;
-    let info = decoder.info()?;
+    let (info, pixels) = decode_jpeg_bounded(data)?;
     let w = info.width as u32;
     let h = info.height as u32;
-    if w==0 || h==0 || w>20000 || h>20000 { return None; }
     // A dimension-only cap still allows 20000x20000 = 1.6 GB. The codestream's
     // dimensions can differ from the dict's /Width and /Height, so the caller's
     // guard does not cover this.
@@ -343,12 +365,9 @@ pub(crate) fn jpeg_adobe_transform(data: &[u8]) -> Option<u8> {
 
 pub(crate) fn decode_jpeg_gray(data: &[u8]) -> Option<(u32,u32,Vec<u8>)> {
     let data = strip_jpeg_leading_junk(data);
-    let mut decoder = jpeg_decoder::Decoder::new(Cursor::new(data));
-    let pixels = decoder.decode().ok()?;
-    let info = decoder.info()?;
+    let (info, pixels) = decode_jpeg_bounded(data)?;
     let w = info.width as u32;
     let h = info.height as u32;
-    if w==0 || h==0 || w>20000 || h>20000 { return None; }
     // A dimension-only cap still permits 20000x20000. The codestream's dimensions can
     // differ from the dict's /Width and /Height, so the caller's guard misses this.
     // Decimated rather than refused, for the same reason as `decode_jpeg_rgba_decoded`:

@@ -513,7 +513,7 @@ object PlayProtoCodec {
     ) {
         val directPayloads = mutableListOf<ByteArray>()
         val prefetchPayloads = mutableListOf<ByteArray>()
-        collectPayloads(wrapperBytes, directPayloads, prefetchPayloads)
+        collectPayloads(ProtoReader(wrapperBytes), directPayloads, prefetchPayloads)
         val ordered =
             if (preferPrefetch) {
                 prefetchPayloads + directPayloads
@@ -536,11 +536,10 @@ object PlayProtoCodec {
     }
 
     private fun collectPayloads(
-        wrapperBytes: ByteArray,
+        reader: ProtoReader,
         direct: MutableList<ByteArray>,
         prefetch: MutableList<ByteArray>,
     ) {
-        val reader = ProtoReader(wrapperBytes)
         reader.forEachField { f, w ->
             when {
                 f == F_WRAPPER_PAYLOAD && w == ProtoWire.LEN -> direct += reader.readBytes()
@@ -548,7 +547,7 @@ object PlayProtoCodec {
                     reader.readMessage {
                         forEachField { pf, pw ->
                             if (pf == F_PREFETCH_RESPONSE && pw == ProtoWire.LEN) {
-                                collectPayloads(readBytes(), prefetch, prefetch)
+                                readMessage { collectPayloads(this, prefetch, prefetch) }
                             } else {
                                 skipField(pf, pw)
                             }

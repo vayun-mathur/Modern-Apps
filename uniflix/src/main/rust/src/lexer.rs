@@ -1,11 +1,19 @@
 //! Core JavaScript lexer: whitespace/comments, identifiers, numbers, and punctuators.
 
+use crate::budget::Budget;
 use crate::error::{JsError, JsResult};
 use crate::token::{Keyword, Punct, Span, Token, TokenKind};
 
 /// Tokenizes JavaScript source into a complete token stream ending with `TokenKind::Eof`.
 pub fn tokenize(src: &str) -> JsResult<Vec<Token>> {
-    Lexer::new(src).tokenize_all()
+    Lexer::new(src).tokenize_all(None)
+}
+
+/// Tokenizes JavaScript source while enforcing the active runtime budget.
+pub(crate) fn tokenize_with_budget(src: &str, budget: &mut Budget) -> JsResult<Vec<Token>> {
+    budget.check_now()?;
+    budget.mem().check_available(src.len().saturating_mul(4))?;
+    Lexer::new(src).tokenize_all(Some(budget))
 }
 
 pub(crate) struct Lexer {
@@ -53,9 +61,12 @@ impl Lexer {
         Span { line: self.line, col: self.col }
     }
 
-    fn tokenize_all(&mut self) -> JsResult<Vec<Token>> {
+    fn tokenize_all(&mut self, mut budget: Option<&mut Budget>) -> JsResult<Vec<Token>> {
         let mut tokens: Vec<Token> = Vec::new();
         loop {
+            if let Some(ref mut b) = budget {
+                b.tick()?;
+            }
             let line_before = self.skip_ws_and_comments()?;
             let span = self.span();
             let Some(ch) = self.peek() else {

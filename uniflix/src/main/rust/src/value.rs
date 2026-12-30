@@ -11,6 +11,7 @@ use crate::env::Env;
 use crate::error::JsResult;
 use crate::ordered_map::OrderedMap;
 
+pub use crate::value_drop::{JsMap, JsSet};
 pub use crate::value_ops::{
     abstract_eq, format_date_iso, format_number, format_number_radix, same_value_zero,
     str_to_number, strict_eq, to_int32, to_uint32,
@@ -19,24 +20,14 @@ pub use crate::value_ops::{
 /// Live-memory-tracked immutable JS string.
 #[derive(Debug)]
 pub struct JsString {
-    inner: Rc<str>,
-    tracker: Option<MemTracker>,
-    bytes: usize,
+    pub(crate) inner: Rc<str>,
+    pub(crate) tracker: Option<MemTracker>,
+    pub(crate) bytes: usize,
 }
 
 impl Clone for JsString {
     fn clone(&self) -> Self {
         Self { inner: Rc::clone(&self.inner), tracker: self.tracker.clone(), bytes: self.bytes }
-    }
-}
-
-impl Drop for JsString {
-    fn drop(&mut self) {
-        if Rc::strong_count(&self.inner) == 1 {
-            if let Some(ref t) = self.tracker {
-                t.free(self.bytes);
-            }
-        }
     }
 }
 
@@ -74,16 +65,8 @@ impl JsString {
 pub struct JsBuffer {
     /// Raw bytes.
     pub data: Vec<u8>,
-    tracker: Option<MemTracker>,
-    tracked_bytes: usize,
-}
-
-impl Drop for JsBuffer {
-    fn drop(&mut self) {
-        if let Some(ref t) = self.tracker {
-            t.free(self.tracked_bytes);
-        }
-    }
+    pub(crate) tracker: Option<MemTracker>,
+    pub(crate) tracked_bytes: usize,
 }
 
 impl JsBuffer {
@@ -171,19 +154,23 @@ impl JsTypedArray {
             TypedArrayKind::Uint8 => buf.data.get(off).map(|&b| f64::from(b)),
             TypedArrayKind::Int8 => buf.data.get(off).map(|&b| f64::from(b as i8)),
             TypedArrayKind::Uint16 => {
-                let arr: [u8; 2] = buf.data.get(off..off + 2)?.try_into().ok()?;
+                let end = off.checked_add(2)?;
+                let arr: [u8; 2] = buf.data.get(off..end)?.try_into().ok()?;
                 Some(f64::from(u16::from_ne_bytes(arr)))
             }
             TypedArrayKind::Int16 => {
-                let arr: [u8; 2] = buf.data.get(off..off + 2)?.try_into().ok()?;
+                let end = off.checked_add(2)?;
+                let arr: [u8; 2] = buf.data.get(off..end)?.try_into().ok()?;
                 Some(f64::from(i16::from_ne_bytes(arr)))
             }
             TypedArrayKind::Uint32 => {
-                let arr: [u8; 4] = buf.data.get(off..off + 4)?.try_into().ok()?;
+                let end = off.checked_add(4)?;
+                let arr: [u8; 4] = buf.data.get(off..end)?.try_into().ok()?;
                 Some(f64::from(u32::from_ne_bytes(arr)))
             }
             TypedArrayKind::Int32 => {
-                let arr: [u8; 4] = buf.data.get(off..off + 4)?.try_into().ok()?;
+                let end = off.checked_add(4)?;
+                let arr: [u8; 4] = buf.data.get(off..end)?.try_into().ok()?;
                 Some(f64::from(i32::from_ne_bytes(arr)))
             }
         }
@@ -204,13 +191,13 @@ impl JsTypedArray {
             }
             TypedArrayKind::Uint16 | TypedArrayKind::Int16 => {
                 let bytes = ((to_uint32(val) & 0xffff) as u16).to_ne_bytes();
-                if let Some(dst) = buf.data.get_mut(off..off + 2) {
+                if let Some(dst) = off.checked_add(2).and_then(|end| buf.data.get_mut(off..end)) {
                     dst.copy_from_slice(&bytes);
                 }
             }
             TypedArrayKind::Uint32 | TypedArrayKind::Int32 => {
                 let bytes = to_uint32(val).to_ne_bytes();
-                if let Some(dst) = buf.data.get_mut(off..off + 4) {
+                if let Some(dst) = off.checked_add(4).and_then(|end| buf.data.get_mut(off..end)) {
                     dst.copy_from_slice(&bytes);
                 }
             }
@@ -262,16 +249,8 @@ pub struct JsObject {
     pub props: OrderedMap<String, JsValue>,
     /// Optional built-in class tag (e.g. `"Error"`, `"TypeError"`).
     pub class_name: Option<String>,
-    tracker: Option<MemTracker>,
-    tracked_bytes: usize,
-}
-
-impl Drop for JsObject {
-    fn drop(&mut self) {
-        if let Some(ref t) = self.tracker {
-            t.free(self.tracked_bytes);
-        }
-    }
+    pub(crate) tracker: Option<MemTracker>,
+    pub(crate) tracked_bytes: usize,
 }
 
 impl JsObject {
@@ -323,16 +302,8 @@ pub struct JsArray {
     pub elems: Vec<JsValue>,
     /// Extra named properties (e.g. `index`, `input`).
     pub props: OrderedMap<String, JsValue>,
-    tracker: Option<MemTracker>,
-    tracked_bytes: usize,
-}
-
-impl Drop for JsArray {
-    fn drop(&mut self) {
-        if let Some(ref t) = self.tracker {
-            t.free(self.tracked_bytes);
-        }
-    }
+    pub(crate) tracker: Option<MemTracker>,
+    pub(crate) tracked_bytes: usize,
 }
 
 impl JsArray {
@@ -355,6 +326,54 @@ impl JsArray {
             self.tracked_bytes = self.tracked_bytes.saturating_add(24);
         }
         self.elems.push(val);
+        Ok(())
+    }
+
+    /// Resizes the element vector to `new_len` while updating tracked memory accurately.
+    pub fn resize_elems(&mut self, new_len: usize) -> JsResult<()> {
+        if new_len > self.elems.len() {
+            let extra = new_len - self.elems.len();
+            let cost = extra.saturating_mul(24);
+            if let Some(ref t) = self.tracker {
+                t.try_alloc(cost)?;
+                self.tracked_bytes = self.tracked_bytes.saturating_add(cost);
+            }
+        } else if new_len < self.elems.len() {
+            let freed = (self.elems.len() - new_len).saturating_mul(24);
+            if let Some(ref t) = self.tracker {
+                t.free(freed);
+                self.tracked_bytes = self.tracked_bytes.saturating_sub(freed);
+            }
+        }
+        self.elems.resize(new_len, JsValue::Undefined);
+        Ok(())
+    }
+
+    /// Inserts an extra named property on the array while charging tracked memory.
+    pub fn set_prop(&mut self, key: String, val: JsValue) -> JsResult<()> {
+        if is_proto_pollution_key(&key) {
+            return Ok(());
+        }
+        if !self.props.contains_key(&key) {
+            let cost = key.len().saturating_add(32);
+            if let Some(ref t) = self.tracker {
+                t.try_alloc(cost)?;
+                self.tracked_bytes = self.tracked_bytes.saturating_add(cost);
+            }
+        }
+        let _ = self.props.insert(key, val);
+        Ok(())
+    }
+
+    /// Charges tracked memory for `extra_elems` newly inserted elements (e.g. `unshift`/`splice`).
+    pub fn charge_extra_elems(&mut self, extra_elems: usize) -> JsResult<()> {
+        let cost = extra_elems.saturating_mul(24);
+        if cost > 0 {
+            if let Some(ref t) = self.tracker {
+                t.try_alloc(cost)?;
+                self.tracked_bytes = self.tracked_bytes.saturating_add(cost);
+            }
+        }
         Ok(())
     }
 }
@@ -427,20 +446,6 @@ impl JsFunction {
             props: OrderedMap::new(),
         }
     }
-}
-
-/// Ordered JS `Map` storage.
-#[derive(Debug, Default)]
-pub struct JsMap {
-    /// Key-value entries in insertion order.
-    pub entries: Vec<(JsValue, JsValue)>,
-}
-
-/// Ordered JS `Set` storage.
-#[derive(Debug, Default)]
-pub struct JsSet {
-    /// Distinct values in insertion order.
-    pub values: Vec<JsValue>,
 }
 
 /// Dynamic JavaScript runtime value.

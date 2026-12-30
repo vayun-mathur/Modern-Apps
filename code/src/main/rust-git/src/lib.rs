@@ -18,6 +18,7 @@ pub mod merge;
 pub mod object;
 pub mod oid;
 pub mod ops;
+pub mod pack_delta;
 pub mod pack_read;
 pub mod pack_write;
 pub mod pktline;

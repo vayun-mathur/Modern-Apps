@@ -93,6 +93,7 @@ internal object HpackHuffman {
             bits += CODE_LENGTHS[b.toInt() and BYTE_MASK]
         }
         val rounded = (bits + BITS_PER_BYTE - 1) / BITS_PER_BYTE
+        if (rounded > Int.MAX_VALUE) huffmanError("HPACK Huffman encoded length overflow")
         return rounded.toInt()
     }
 
@@ -129,6 +130,9 @@ internal object HpackHuffman {
         offset: Int,
         length: Int,
     ): ByteArray {
+        if (offset < 0 || length < 0 || offset > data.size || length > data.size - offset) {
+            huffmanError("Invalid HPACK Huffman slice (offset=$offset, length=$length, size=${data.size})")
+        }
         val out = ByteArrayOutputStream(length)
         var node = root
         var pendingBits = 0

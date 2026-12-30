@@ -160,7 +160,8 @@ pub(crate) fn vbdec16(input: &[u8], out: &mut [u16]) -> Result<usize, OmError> {
     }
     if *input.first().ok_or(OmError::OutOfBoundRead)? == VB_OVERFLOW {
         let raw_len = out.len().checked_mul(2).ok_or(OmError::OutOfBoundRead)?;
-        let raw = input.get(1..1 + raw_len).ok_or(OmError::OutOfBoundRead)?;
+        let raw_end = raw_len.checked_add(1).ok_or(OmError::OutOfBoundRead)?;
+        let raw = input.get(1..raw_end).ok_or(OmError::OutOfBoundRead)?;
         for (dst, chunk) in out.iter_mut().zip(raw.chunks_exact(2)) {
             let b: [u8; 2] = chunk.try_into().map_err(|_| OmError::OutOfBoundRead)?;
             *dst = u16::from_le_bytes(b);
@@ -184,7 +185,8 @@ pub(crate) fn vbdec32(input: &[u8], out: &mut [u32]) -> Result<usize, OmError> {
     }
     if *input.first().ok_or(OmError::OutOfBoundRead)? == VB_OVERFLOW {
         let raw_len = out.len().checked_mul(4).ok_or(OmError::OutOfBoundRead)?;
-        let raw = input.get(1..1 + raw_len).ok_or(OmError::OutOfBoundRead)?;
+        let raw_end = raw_len.checked_add(1).ok_or(OmError::OutOfBoundRead)?;
+        let raw = input.get(1..raw_end).ok_or(OmError::OutOfBoundRead)?;
         for (dst, chunk) in out.iter_mut().zip(raw.chunks_exact(4)) {
             let b: [u8; 4] = chunk.try_into().map_err(|_| OmError::OutOfBoundRead)?;
             *dst = u32::from_le_bytes(b);
@@ -208,7 +210,8 @@ pub(crate) fn vbdec64(input: &[u8], out: &mut [u64]) -> Result<usize, OmError> {
     }
     if *input.first().ok_or(OmError::OutOfBoundRead)? == VB_OVERFLOW {
         let raw_len = out.len().checked_mul(8).ok_or(OmError::OutOfBoundRead)?;
-        let raw = input.get(1..1 + raw_len).ok_or(OmError::OutOfBoundRead)?;
+        let raw_end = raw_len.checked_add(1).ok_or(OmError::OutOfBoundRead)?;
+        let raw = input.get(1..raw_end).ok_or(OmError::OutOfBoundRead)?;
         for (dst, chunk) in out.iter_mut().zip(raw.chunks_exact(8)) {
             let b: [u8; 8] = chunk.try_into().map_err(|_| OmError::OutOfBoundRead)?;
             *dst = u64::from_le_bytes(b);

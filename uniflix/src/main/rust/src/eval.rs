@@ -10,7 +10,7 @@ use crate::env::{self, Env, EnvFrame};
 use crate::error::{JsError, JsResult};
 use crate::host::HostCallback;
 use crate::ordered_map::OrderedMap;
-use crate::parser::parse_program;
+use crate::parser::parse_program_with_budget;
 use crate::value::{
     ClosureBody, FnKind, JsArray, JsClosure, JsFunction, JsObject, JsString, JsValue,
 };
@@ -78,7 +78,7 @@ impl<'h> Runtime<'h> {
 
     /// Evaluates a top-level JS script string in the global scope and returns its completion value.
     pub fn eval_script(&mut self, source: &str) -> JsResult<JsValue> {
-        let prog = parse_program(source)?;
+        let prog = parse_program_with_budget(source, &mut self.budget)?;
         let env = Rc::clone(&self.global);
         self.hoist_stmts(&prog.stmts, &env)?;
         match self.exec_stmts(&prog.stmts, &env, &JsValue::Undefined)? {
@@ -91,24 +91,6 @@ impl<'h> Runtime<'h> {
 
     /// Converts an uncaught JS value into a [`JsError::Runtime`].
     pub(crate) fn thrown_to_error(&self, val: &JsValue) -> JsError {
-        if let JsValue::Object(obj) = val {
-            let b = obj.borrow();
-            if b.class_name.is_some() {
-                if let Some(msg) = b.props.get("message") {
-                    let name = b
-                        .props
-                        .get("name")
-                        .map(JsValue::to_js_string)
-                        .unwrap_or_else(|| "Error".to_string());
-                    let m = msg.to_js_string();
-                    return JsError::runtime(if m.is_empty() {
-                        name
-                    } else {
-                        format!("{name}: {m}")
-                    });
-                }
-            }
-        }
         JsError::runtime(val.to_js_string())
     }
 
@@ -213,6 +195,13 @@ impl<'h> Runtime<'h> {
         this_val: &JsValue,
     ) -> JsResult<Flow> {
         self.budget.tick()?;
+        self.budget.enter_eval()?;
+        let res = self.exec_stmt_inner(stmt, env, this_val);
+        self.budget.exit_eval();
+        res
+    }
+
+    fn exec_stmt_inner(&mut self, stmt: &Stmt, env: &Env, this_val: &JsValue) -> JsResult<Flow> {
         match stmt {
             Stmt::Empty | Stmt::FunctionDecl { .. } => Ok(Flow::Normal(JsValue::Undefined)),
             Stmt::Block(stmts) => {

@@ -126,7 +126,7 @@ pub fn construct_typed_array(
 
 /// Dispatches `TypedArray.prototype.<method>`.
 pub fn call_typed_array_method(
-    rt: &Runtime<'_>,
+    rt: &mut Runtime<'_>,
     method: &str,
     this_val: &JsValue,
     args: &[JsValue],
@@ -207,7 +207,10 @@ pub fn call_typed_array_method(
             }
             Ok(this_val.clone())
         }
-        "toString" => rt.make_string(this_val.to_js_string()),
+        "toString" => {
+            let s = this_val.to_js_string_budgeted(&mut rt.budget)?;
+            rt.make_string(s)
+        }
         _ => Err(JsError::runtime(format!(
             "TypeError: TypedArray.prototype.{method} is not a function"
         ))),
@@ -253,22 +256,38 @@ pub fn call_dataview_method(
         )));
     };
     let dv = dv_rc.borrow();
-    let rel = args.first().map_or(0usize, |v| v.to_number().max(0.0) as usize);
-    let abs = dv.byte_offset.saturating_add(rel);
+    let raw_rel = args.first().map_or(0.0, JsValue::to_number);
+    if raw_rel.is_nan() || raw_rel < 0.0 || !raw_rel.is_finite() {
+        return Err(JsError::runtime("RangeError: DataView OOB"));
+    }
+    let rel = raw_rel.trunc() as usize;
+    let abs = dv
+        .byte_offset
+        .checked_add(rel)
+        .ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
+    let check_range = |width: usize| -> JsResult<usize> {
+        if rel.checked_add(width).is_none_or(|end| end > dv.byte_length) {
+            return Err(JsError::runtime("RangeError: DataView OOB"));
+        }
+        abs.checked_add(width).ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))
+    };
     match method {
         "getUint8" => {
+            let _ = check_range(1)?;
             let buf = dv.buffer.borrow();
             let b =
                 *buf.data.get(abs).ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             Ok(JsValue::Number(f64::from(b)))
         }
         "getInt8" => {
+            let _ = check_range(1)?;
             let buf = dv.buffer.borrow();
             let b =
                 *buf.data.get(abs).ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             Ok(JsValue::Number(f64::from(b as i8)))
         }
         "setUint8" | "setInt8" => {
+            let _ = check_range(1)?;
             let val = (to_uint32(args.get(1).map_or(0.0, JsValue::to_number)) & 0xff) as u8;
             let mut buf = dv.buffer.borrow_mut();
             let slot = buf
@@ -279,11 +298,12 @@ pub fn call_dataview_method(
             Ok(JsValue::Undefined)
         }
         "getUint16" | "getInt16" => {
+            let end = check_range(2)?;
             let le = args.get(1).is_some_and(JsValue::to_boolean);
             let buf = dv.buffer.borrow();
             let slice = buf
                 .data
-                .get(abs..abs + 2)
+                .get(abs..end)
                 .ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             let arr: [u8; 2] = slice.try_into().map_err(|_| JsError::runtime("RangeError: OOB"))?;
             let num = if method == "getUint16" {
@@ -294,23 +314,25 @@ pub fn call_dataview_method(
             Ok(JsValue::Number(num))
         }
         "setUint16" | "setInt16" => {
+            let end = check_range(2)?;
             let val = (to_uint32(args.get(1).map_or(0.0, JsValue::to_number)) & 0xffff) as u16;
             let le = args.get(2).is_some_and(JsValue::to_boolean);
             let bytes = if le { val.to_le_bytes() } else { val.to_be_bytes() };
             let mut buf = dv.buffer.borrow_mut();
             let dst = buf
                 .data
-                .get_mut(abs..abs + 2)
+                .get_mut(abs..end)
                 .ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             dst.copy_from_slice(&bytes);
             Ok(JsValue::Undefined)
         }
         "getUint32" | "getInt32" => {
+            let end = check_range(4)?;
             let le = args.get(1).is_some_and(JsValue::to_boolean);
             let buf = dv.buffer.borrow();
             let slice = buf
                 .data
-                .get(abs..abs + 4)
+                .get(abs..end)
                 .ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             let arr: [u8; 4] = slice.try_into().map_err(|_| JsError::runtime("RangeError: OOB"))?;
             let num = if method == "getUint32" {
@@ -321,6 +343,7 @@ pub fn call_dataview_method(
             Ok(JsValue::Number(num))
         }
         "setUint32" | "setInt32" => {
+            let end = check_range(4)?;
             let raw = args.get(1).map_or(0.0, JsValue::to_number);
             let le = args.get(2).is_some_and(JsValue::to_boolean);
             let bytes = if method == "setUint32" {
@@ -341,7 +364,7 @@ pub fn call_dataview_method(
             let mut buf = dv.buffer.borrow_mut();
             let dst = buf
                 .data
-                .get_mut(abs..abs + 4)
+                .get_mut(abs..end)
                 .ok_or_else(|| JsError::runtime("RangeError: DataView OOB"))?;
             dst.copy_from_slice(&bytes);
             Ok(JsValue::Undefined)

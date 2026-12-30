@@ -33,9 +33,18 @@ impl Runtime<'_> {
                 res
             }
             FnKind::Bound { target, this_arg, bound_args } => {
-                let mut merged = bound_args;
-                merged.extend(args);
-                self.call_value(&JsValue::Function(target), this_arg, merged)
+                self.budget.enter_call()?;
+                let total = bound_args.len().saturating_add(args.len());
+                let res = match self.budget.mem().check_available(total.saturating_mul(24)) {
+                    Ok(()) => {
+                        let mut merged = bound_args;
+                        merged.extend(args);
+                        self.call_value(&JsValue::Function(target), this_arg, merged)
+                    }
+                    Err(e) => Err(e),
+                };
+                self.budget.exit_call();
+                res
             }
             FnKind::Closure(closure) => {
                 self.budget.enter_call()?;
@@ -109,25 +118,49 @@ impl Runtime<'_> {
     }
 
     /// Collects elements of any JS iterable (Array, String, `TypedArray`, Map, Set).
-    pub(crate) fn collect_iterable(&self, val: &JsValue) -> JsResult<Vec<JsValue>> {
+    pub(crate) fn collect_iterable(&mut self, val: &JsValue) -> JsResult<Vec<JsValue>> {
         match val {
-            JsValue::Array(arr) => Ok(arr.borrow().elems.clone()),
+            JsValue::Array(arr) => {
+                let len = arr.borrow().elems.len();
+                self.budget.mem().check_available(len.saturating_mul(24))?;
+                Ok(arr.borrow().elems.clone())
+            }
             JsValue::String(s) => {
+                let text = s.as_str().to_string();
+                let approx = text.len().saturating_mul(24);
+                self.budget
+                    .mem()
+                    .check_available(approx.min(text.chars().count().saturating_mul(24)))?;
                 let mut out = Vec::new();
-                for ch in s.as_str().chars() {
+                for ch in text.chars() {
+                    self.budget.tick()?;
                     out.push(self.make_string(ch.to_string())?);
                 }
                 Ok(out)
             }
             JsValue::TypedArray(ta) => {
-                let t = ta.borrow();
-                Ok((0..t.length).map(|i| JsValue::Number(t.get_elem(i).unwrap_or(0.0))).collect())
+                let len = ta.borrow().length;
+                self.budget.mem().check_available(len.saturating_mul(24))?;
+                let mut out = Vec::with_capacity(len);
+                for i in 0..len {
+                    self.budget.tick()?;
+                    let elem = ta.borrow().get_elem(i).unwrap_or(0.0);
+                    out.push(JsValue::Number(elem));
+                }
+                Ok(out)
             }
-            JsValue::Set(set) => Ok(set.borrow().values.clone()),
+            JsValue::Set(set) => {
+                let len = set.borrow().values.len();
+                self.budget.mem().check_available(len.saturating_mul(24))?;
+                Ok(set.borrow().values.clone())
+            }
             JsValue::Map(map) => {
-                let mut out = Vec::new();
-                for (k, v) in &map.borrow().entries {
-                    out.push(self.make_array(vec![k.clone(), v.clone()])?);
+                let snap = map.borrow().entries.clone();
+                self.budget.mem().check_available(snap.len().saturating_mul(112))?;
+                let mut out = Vec::with_capacity(snap.len());
+                for (k, v) in snap {
+                    self.budget.tick()?;
+                    out.push(self.make_array(vec![k, v])?);
                 }
                 Ok(out)
             }
@@ -138,19 +171,53 @@ impl Runtime<'_> {
     }
 }
 
-/// Enumerates own enumerable keys for `for..in` and `Object.keys`.
-pub(crate) fn enumerable_keys(val: &JsValue) -> Vec<String> {
+/// Enumerates own enumerable keys for `for..in` and `Object.keys`, enforcing the runtime budget.
+pub(crate) fn enumerable_keys(rt: &mut Runtime<'_>, val: &JsValue) -> JsResult<Vec<String>> {
     match val {
-        JsValue::Object(obj) => obj.borrow().props.keys().cloned().collect(),
-        JsValue::Array(arr) => {
-            let b = arr.borrow();
-            let mut keys: Vec<String> = (0..b.elems.len()).map(|i| i.to_string()).collect();
-            keys.extend(b.props.keys().cloned());
-            keys
+        JsValue::Object(obj) => {
+            let len = obj.borrow().props.len();
+            rt.budget.mem().check_available(len.saturating_mul(32))?;
+            Ok(obj.borrow().props.keys().cloned().collect())
         }
-        JsValue::Function(f) => f.borrow().props.keys().cloned().collect(),
-        JsValue::TypedArray(ta) => (0..ta.borrow().length).map(|i| i.to_string()).collect(),
-        JsValue::String(s) => (0..s.utf16_len()).map(|i| i.to_string()).collect(),
-        _ => Vec::new(),
+        JsValue::Array(arr) => {
+            let (elen, plen) = {
+                let b = arr.borrow();
+                (b.elems.len(), b.props.len())
+            };
+            rt.budget.mem().check_available(elen.saturating_add(plen).saturating_mul(32))?;
+            let mut keys = Vec::with_capacity(elen.saturating_add(plen));
+            for i in 0..elen {
+                rt.budget.tick()?;
+                keys.push(i.to_string());
+            }
+            keys.extend(arr.borrow().props.keys().cloned());
+            Ok(keys)
+        }
+        JsValue::Function(f) => {
+            let len = f.borrow().props.len();
+            rt.budget.mem().check_available(len.saturating_mul(32))?;
+            Ok(f.borrow().props.keys().cloned().collect())
+        }
+        JsValue::TypedArray(ta) => {
+            let len = ta.borrow().length;
+            rt.budget.mem().check_available(len.saturating_mul(32))?;
+            let mut keys = Vec::with_capacity(len);
+            for i in 0..len {
+                rt.budget.tick()?;
+                keys.push(i.to_string());
+            }
+            Ok(keys)
+        }
+        JsValue::String(s) => {
+            let len = s.utf16_len();
+            rt.budget.mem().check_available(len.saturating_mul(32))?;
+            let mut keys = Vec::with_capacity(len);
+            for i in 0..len {
+                rt.budget.tick()?;
+                keys.push(i.to_string());
+            }
+            Ok(keys)
+        }
+        _ => Ok(Vec::new()),
     }
 }

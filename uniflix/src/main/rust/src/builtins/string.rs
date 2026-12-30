@@ -10,8 +10,7 @@ pub fn utf16_char_at(s: &str, idx: usize) -> Option<String> {
     if s.is_ascii() {
         return s.as_bytes().get(idx).map(|&b| (b as char).to_string());
     }
-    let units: Vec<u16> = s.encode_utf16().collect();
-    let u = *units.get(idx)?;
+    let u = s.encode_utf16().nth(idx)?;
     Some(String::from_utf16_lossy(&[u]))
 }
 
@@ -78,7 +77,7 @@ pub fn call_method(
     this_val: &JsValue,
     args: &[JsValue],
 ) -> JsResult<JsValue> {
-    let s = this_val.to_js_string();
+    let s = this_val.to_js_string_budgeted(&mut rt.budget)?;
     let len = if s.is_ascii() { s.len() } else { s.encode_utf16().count() };
     match method {
         "toString" | "valueOf" => rt.make_string(s),
@@ -229,22 +228,35 @@ pub fn call_method(
             rt.make_string(s.repeat(count))
         }
         "padStart" | "padEnd" => {
-            let target = args.first().map_or(0usize, |v| v.to_number().max(0.0) as usize);
+            let raw_target = args.first().map_or(0.0, JsValue::to_number);
+            if raw_target.is_infinite() && raw_target.is_sign_positive() {
+                return Err(JsError::memory_limit("JS memory limit exceeded"));
+            }
+            let target = if raw_target.is_nan() || raw_target <= 0.0 {
+                0
+            } else {
+                raw_target.trunc() as usize
+            };
             if target <= len {
                 return rt.make_string(s);
             }
             let fill = match args.get(1) {
                 None | Some(JsValue::Undefined) => " ".to_string(),
-                Some(v) => v.to_js_string(),
+                Some(v) => v.to_js_string_budgeted(&mut rt.budget)?,
             };
             if fill.is_empty() {
                 return rt.make_string(s);
             }
             let needed = target - len;
+            rt.budget.mem().check_available(s.len().saturating_add(needed))?;
             let fill_chars: Vec<char> = fill.chars().collect();
             let mut pad = String::new();
             for i in 0..needed {
+                rt.budget.tick()?;
                 if let Some(&ch) = fill_chars.get(i % fill_chars.len()) {
+                    rt.budget.mem().check_available(
+                        s.len().saturating_add(pad.len()).saturating_add(ch.len_utf8()),
+                    )?;
                     pad.push(ch);
                 }
             }
@@ -257,7 +269,10 @@ pub fn call_method(
         "concat" => {
             let mut out = s;
             for a in args {
-                out.push_str(&a.to_js_string());
+                rt.budget.tick()?;
+                let part = a.to_js_string_budgeted(&mut rt.budget)?;
+                rt.budget.mem().check_available(out.len().saturating_add(part.len()))?;
+                out.push_str(&part);
             }
             rt.make_string(out)
         }
@@ -321,7 +336,7 @@ fn clamp_pos(arg: Option<&JsValue>, default: usize, len: usize) -> usize {
     }
 }
 
-fn string_split(rt: &Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsValue> {
+fn string_split(rt: &mut Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsValue> {
     let limit = match args.get(1) {
         None | Some(JsValue::Undefined) => usize::MAX,
         Some(v) => crate::value::to_uint32(v.to_number()) as usize,
@@ -339,18 +354,30 @@ fn string_split(rt: &Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsValue
         let re = re_rc.borrow().regex.clone();
         let mut parts = Vec::new();
         for piece in re.split(s).take(limit) {
+            rt.budget.tick()?;
+            rt.budget.mem().check_available(
+                64usize.saturating_add(parts.len().saturating_add(1).saturating_mul(24)),
+            )?;
             parts.push(rt.make_string(piece)?);
         }
         return rt.make_array(parts);
     }
-    let sep = sep_val.to_js_string();
+    let sep = sep_val.to_js_string_budgeted(&mut rt.budget)?;
     let mut parts = Vec::new();
     if sep.is_empty() {
         for ch in s.chars().take(limit) {
+            rt.budget.tick()?;
+            rt.budget.mem().check_available(
+                64usize.saturating_add(parts.len().saturating_add(1).saturating_mul(24)),
+            )?;
             parts.push(rt.make_string(ch.to_string())?);
         }
     } else {
         for piece in s.split(&sep).take(limit) {
+            rt.budget.tick()?;
+            rt.budget.mem().check_available(
+                64usize.saturating_add(parts.len().saturating_add(1).saturating_mul(24)),
+            )?;
             parts.push(rt.make_string(piece)?);
         }
     }

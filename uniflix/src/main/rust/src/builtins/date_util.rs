@@ -97,6 +97,9 @@ impl UtcDateTime {
     /// Returns `None` if any field is out of range or the resulting timestamp exceeds the
     /// ECMAScript `Date` range.
     pub fn to_timestamp_millis(self) -> Option<i64> {
+        if !(-300_000..=300_000).contains(&self.year) {
+            return None;
+        }
         let max_day = days_in_month(self.year, self.month);
         if max_day == 0
             || self.day == 0

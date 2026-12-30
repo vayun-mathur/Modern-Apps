@@ -12,7 +12,10 @@ use flate2::Compression;
 use crate::error::{GitError, GitResult};
 use crate::object::{encode_tree, parse_tree, GitObject, ObjectKind, TreeEntry};
 use crate::oid::{hash_git_object, Oid};
-use crate::pack_read::{read_pack_object_at, PackIdx};
+use crate::pack_read::{read_pack_object_depth_with, PackIdx, MAX_DELTA_DEPTH, MAX_OBJECT_SIZE};
+
+const MAX_TREE_DEPTH: usize = 128;
+const MAX_LOOSE_HEADER_BYTES: usize = 64;
 
 /// Handle to a Git repository's `.git` directory and optional working tree root.
 #[derive(Debug, Clone)]
@@ -78,13 +81,25 @@ impl RepoStore {
 
     /// Reads an object from loose storage or packfiles.
     pub fn read_object(&self, oid: Oid) -> GitResult<GitObject> {
+        self.read_object_depth(oid, 0)
+    }
+
+    fn read_object_depth(&self, oid: Oid, depth: usize) -> GitResult<GitObject> {
+        if depth > MAX_DELTA_DEPTH {
+            return Err(GitError::state("pack delta chain exceeded maximum depth"));
+        }
         let loose = self.loose_path(oid);
         if loose.is_file() {
             return read_loose_object(&loose);
         }
         if let Some((pack_path, offset)) = self.find_in_packs(oid) {
             let pack_bytes = fs::read(&pack_path)?;
-            return read_pack_object_at(&pack_bytes, offset, &|ref_oid| self.read_object(ref_oid));
+            return read_pack_object_depth_with(
+                &pack_bytes,
+                offset,
+                &|ref_oid, next_depth| self.read_object_depth(ref_oid, next_depth),
+                depth,
+            );
         }
         Err(GitError::state(format!("object not found: {oid}")))
     }
@@ -122,7 +137,7 @@ impl RepoStore {
     /// Flattens `tree_oid` recursively into a map of `rel/path -> (mode, blob_oid)`.
     pub fn collect_tree_files(&self, tree_oid: Oid) -> GitResult<BTreeMap<String, (u32, Oid)>> {
         let mut out = BTreeMap::new();
-        self.collect_tree_into(tree_oid, "", &mut out)?;
+        self.collect_tree_into(tree_oid, "", 0, &mut out)?;
         Ok(out)
     }
 
@@ -130,8 +145,12 @@ impl RepoStore {
         &self,
         tree_oid: Oid,
         prefix: &str,
+        depth: usize,
         out: &mut BTreeMap<String, (u32, Oid)>,
     ) -> GitResult<()> {
+        if depth > MAX_TREE_DEPTH {
+            return Err(GitError::state("tree recursion exceeded maximum depth"));
+        }
         let obj = self.read_object(tree_oid)?;
         if obj.kind != ObjectKind::Tree {
             return Err(GitError::state(format!("expected tree object, got {:?}", obj.kind)));
@@ -143,7 +162,7 @@ impl RepoStore {
                 format!("{prefix}/{}", entry.name)
             };
             if entry.is_dir() {
-                self.collect_tree_into(entry.oid, &full, out)?;
+                self.collect_tree_into(entry.oid, &full, depth + 1, out)?;
             } else {
                 let _ = out.insert(full, (entry.mode, entry.oid));
             }
@@ -239,29 +258,83 @@ fn parse_gitdir_file(dot_git: &Path, work_dir: &Path) -> GitResult<PathBuf> {
 
 fn read_loose_object(path: &Path) -> GitResult<GitObject> {
     let compressed = fs::read(path)?;
-    let mut decoder = ZlibDecoder::new(compressed.as_slice());
-    let mut raw = Vec::new();
-    let _ = decoder.read_to_end(&mut raw)?;
+    decode_loose_object(&compressed)
+}
 
-    let nul = raw
-        .iter()
-        .position(|&b| b == 0)
-        .ok_or_else(|| GitError::state("corrupt loose object: missing NUL header terminator"))?;
-    let header_str = std::str::from_utf8(
-        raw.get(..nul).ok_or_else(|| GitError::state("loose object header slice"))?,
-    )
-    .map_err(|_| GitError::state("non-UTF-8 loose object header"))?;
-    let (kind_str, size_str) =
-        header_str.split_once(' ').ok_or_else(|| GitError::state("corrupt loose object header"))?;
-    let kind = ObjectKind::parse(kind_str)?;
-    let expected_size: usize =
-        size_str.parse().map_err(|_| GitError::state("corrupt loose object size"))?;
-    let data = raw.get(nul + 1..).ok_or_else(|| GitError::state("loose object data slice"))?;
-    if data.len() != expected_size {
+/// Decodes a zlib-compressed Git loose object byte buffer into a [`GitObject`].
+///
+/// Streams the header first and aborts decompression early if the header is missing a NUL
+/// terminator within 64 bytes, declares a size above [`MAX_OBJECT_SIZE`], or inflates past
+/// its declared size (preventing zlib decompression bombs).
+pub fn decode_loose_object(compressed: &[u8]) -> GitResult<GitObject> {
+    let mut decoder = ZlibDecoder::new(compressed);
+    let mut raw = Vec::new();
+    let mut chunk = [0u8; 8192];
+
+    // Inflate just enough bytes to locate and validate the `<type> <size>\0` header first.
+    let (kind, expected_size, header_end) = loop {
+        let n = decoder.read(&mut chunk)?;
+        if n == 0 {
+            return Err(GitError::state("corrupt loose object: missing NUL header terminator"));
+        }
+        if let Some(slice) = chunk.get(..n) {
+            raw.extend_from_slice(slice);
+        }
+        let search_limit = raw.len().min(MAX_LOOSE_HEADER_BYTES);
+        let search = raw.get(..search_limit).unwrap_or(&[]);
+        if let Some(nul) = search.iter().position(|&b| b == 0) {
+            let header_str = std::str::from_utf8(
+                raw.get(..nul).ok_or_else(|| GitError::state("loose object header slice"))?,
+            )
+            .map_err(|_| GitError::state("non-UTF-8 loose object header"))?;
+            let (kind_str, size_str) = header_str
+                .split_once(' ')
+                .ok_or_else(|| GitError::state("corrupt loose object header"))?;
+            let kind = ObjectKind::parse(kind_str)?;
+            let expected_size: usize =
+                size_str.parse().map_err(|_| GitError::state("corrupt loose object size"))?;
+            if expected_size > MAX_OBJECT_SIZE {
+                return Err(GitError::state(format!(
+                    "loose object size {expected_size} exceeds maximum {MAX_OBJECT_SIZE}"
+                )));
+            }
+            break (kind, expected_size, nul + 1);
+        }
+        if raw.len() >= MAX_LOOSE_HEADER_BYTES {
+            return Err(GitError::state("corrupt loose object: missing NUL header terminator"));
+        }
+    };
+
+    let max_total = header_end
+        .checked_add(expected_size)
+        .ok_or_else(|| GitError::state("loose object size overflow"))?;
+    if raw.len() > max_total {
         return Err(GitError::state(format!(
-            "loose object size mismatch: header {expected_size}, body {}",
-            data.len()
+            "loose object inflated beyond declared size {expected_size}"
         )));
     }
-    Ok(GitObject { kind, data: data.to_vec() })
+
+    loop {
+        let n = decoder.read(&mut chunk)?;
+        if n == 0 {
+            break;
+        }
+        if raw.len().saturating_add(n) > max_total {
+            return Err(GitError::state(format!(
+                "loose object inflated beyond declared size {expected_size}"
+            )));
+        }
+        if let Some(slice) = chunk.get(..n) {
+            raw.extend_from_slice(slice);
+        }
+    }
+
+    let body_len = raw.len().saturating_sub(header_end);
+    if body_len != expected_size {
+        return Err(GitError::state(format!(
+            "loose object size mismatch: header {expected_size}, body {body_len}"
+        )));
+    }
+    let _ = raw.drain(..header_end);
+    Ok(GitObject { kind, data: raw })
 }

@@ -54,6 +54,18 @@ impl MemTracker {
         Self { used: Rc::new(Cell::new(0)), limit }
     }
 
+    /// Checks whether `bytes` of additional memory fit within the cap without reserving them.
+    pub fn check_available(&self, bytes: usize) -> JsResult<()> {
+        let next = self.used.get().saturating_add(bytes);
+        if next > self.limit {
+            return Err(JsError::memory_limit(format!(
+                "JS memory limit exceeded ({} bytes limit)",
+                self.limit
+            )));
+        }
+        Ok(())
+    }
+
     /// Attempts to reserve `bytes` of live memory, failing cleanly before allocation if over cap.
     pub fn try_alloc(&self, bytes: usize) -> JsResult<()> {
         let cur = self.used.get();
@@ -94,6 +106,8 @@ pub struct Budget {
     mem: MemTracker,
     call_depth: usize,
     max_call_depth: usize,
+    eval_depth: usize,
+    max_eval_depth: usize,
     step_counter: u32,
 }
 
@@ -107,8 +121,9 @@ impl Budget {
     ) -> Self {
         let eff_timeout = timeout_ms.unwrap_or(DEFAULT_TIMEOUT_MS);
         let deadline = timeout_ms.map(|ms| Instant::now() + Duration::from_millis(ms));
-        // Each JS frame is modelled as ~1 KiB; clamp so we never hit Rust's native stack.
-        let max_call_depth = (max_stack_bytes / 1024).clamp(16, 400);
+        // Each JS frame is modelled as ~1 KiB; clamp so debug builds never overflow native stack.
+        let max_call_depth = (max_stack_bytes / 1024).clamp(16, 128);
+        let max_eval_depth = max_call_depth.saturating_mul(3).clamp(96, 192);
         Self {
             deadline,
             timeout_ms: eff_timeout,
@@ -116,6 +131,8 @@ impl Budget {
             mem: MemTracker::new(memory_limit_bytes.max(1024)),
             call_depth: 0,
             max_call_depth,
+            eval_depth: 0,
+            max_eval_depth,
             step_counter: 0,
         }
     }
@@ -163,5 +180,19 @@ impl Budget {
     /// Exits a JS function call frame.
     pub fn exit_call(&mut self) {
         self.call_depth = self.call_depth.saturating_sub(1);
+    }
+
+    /// Enters a recursive AST evaluation frame (statement, expression, or pattern binding).
+    pub fn enter_eval(&mut self) -> JsResult<()> {
+        if self.eval_depth >= self.max_eval_depth {
+            return Err(JsError::stack_overflow("Maximum call stack size exceeded"));
+        }
+        self.eval_depth += 1;
+        Ok(())
+    }
+
+    /// Exits a recursive AST evaluation frame.
+    pub fn exit_eval(&mut self) {
+        self.eval_depth = self.eval_depth.saturating_sub(1);
     }
 }

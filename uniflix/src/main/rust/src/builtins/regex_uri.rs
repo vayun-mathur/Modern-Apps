@@ -1,15 +1,24 @@
-//! `RegExp`, regex-backed `String` methods, URI encoding/decoding, `escape`/`unescape`, `btoa`/`atob`.
+//! `RegExp` and regex-backed `String` methods (re-exports URI/base64 helpers from
+//! [`crate::builtins::uri`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use base64::Engine as _;
-use regex::Regex;
+use regex::RegexBuilder;
 
 use crate::builtins::string::{byte_to_utf16_idx, utf16_to_byte_idx};
+pub use crate::builtins::uri::{
+    decode_uri, decode_uri_component, encode_uri, encode_uri_component, js_atob, js_btoa,
+    js_escape, js_unescape,
+};
 use crate::error::{JsError, JsResult};
 use crate::eval::Runtime;
 use crate::value::{JsArray, JsRegExp, JsValue};
+
+/// Maximum compiled NFA/DFA size for a single JS `RegExp` (256 KiB).
+const MAX_REGEX_SIZE_BYTES: usize = 256 * 1024;
+/// Maximum syntax nesting depth inside a JS `RegExp` pattern.
+const MAX_REGEX_NEST_LIMIT: u32 = 64;
 
 /// Compiles a JS regex literal or `new RegExp(pattern, flags)` using the pure-Rust `regex` crate.
 pub fn compile_regexp(pattern: &str, flags: &str) -> JsResult<JsValue> {
@@ -45,7 +54,11 @@ pub fn compile_regexp(pattern: &str, flags: &str) -> JsResult<JsValue> {
         prefix.push(')');
     }
     let full = format!("{prefix}{translated}");
-    let regex = Regex::new(&full)
+    let regex = RegexBuilder::new(&full)
+        .size_limit(MAX_REGEX_SIZE_BYTES)
+        .dfa_size_limit(MAX_REGEX_SIZE_BYTES)
+        .nest_limit(MAX_REGEX_NEST_LIMIT)
+        .build()
         .map_err(|e| JsError::syntax(format!("SyntaxError: Invalid RegExp /{pattern}/: {e}")))?;
     Ok(JsValue::RegExp(Rc::new(RefCell::new(JsRegExp {
         pattern: pattern.to_string(),
@@ -154,11 +167,11 @@ fn exec_regexp(rt: &Runtime<'_>, re_rc: &Rc<RefCell<JsRegExp>>, text: &str) -> J
 }
 
 /// `String.prototype.match(regexp)`.
-pub fn string_match(rt: &Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsValue> {
+pub fn string_match(rt: &mut Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsValue> {
     let re_val = match args.first() {
         Some(JsValue::RegExp(_)) => args.first().cloned().unwrap_or(JsValue::Undefined),
         Some(JsValue::Undefined) | None => compile_regexp("", "")?,
-        Some(v) => compile_regexp(&v.to_js_string(), "")?,
+        Some(v) => compile_regexp(&v.to_js_string_budgeted(&mut rt.budget)?, "")?,
     };
     let JsValue::RegExp(re_rc) = re_val else {
         return Ok(JsValue::Null);
@@ -171,6 +184,10 @@ pub fn string_match(rt: &Runtime<'_>, s: &str, args: &[JsValue]) -> JsResult<JsV
     let re = re_rc.borrow().regex.clone();
     let mut matches = Vec::new();
     for m in re.find_iter(s) {
+        rt.budget.tick()?;
+        rt.budget.mem().check_available(
+            64usize.saturating_add(matches.len().saturating_add(1).saturating_mul(24)),
+        )?;
         matches.push(rt.make_string(m.as_str())?);
     }
     if matches.is_empty() {
@@ -208,12 +225,22 @@ pub fn string_replace(
             let b = re_rc.borrow();
             (b.regex.clone(), b.global || replace_all)
         };
+        let repl_tpl = if matches!(replacer, JsValue::Function(_)) {
+            None
+        } else {
+            Some(replacer.to_js_string_budgeted(&mut rt.budget)?)
+        };
         let mut out = String::with_capacity(s.len());
         let mut last_end = 0usize;
         for caps in re.captures_iter(s) {
+            rt.budget.tick()?;
             let Some(full) = caps.get(0) else { break };
-            out.push_str(s.get(last_end..full.start()).unwrap_or(""));
-            let replacement = if matches!(replacer, JsValue::Function(_)) {
+            let prefix = s.get(last_end..full.start()).unwrap_or("");
+            rt.budget.mem().check_available(out.len().saturating_add(prefix.len()))?;
+            out.push_str(prefix);
+            let replacement = if let Some(ref tpl) = repl_tpl {
+                expand_js_replacement(rt, tpl, &caps, s, full.start(), full.end(), out.len())?
+            } else {
                 let mut cb_args = Vec::with_capacity(caps.len() + 2);
                 for i in 0..caps.len() {
                     cb_args.push(match caps.get(i) {
@@ -223,53 +250,102 @@ pub fn string_replace(
                 }
                 cb_args.push(JsValue::Number(byte_to_utf16_idx(s, full.start()) as f64));
                 cb_args.push(rt.make_string(s)?);
-                rt.call_value(&replacer, JsValue::Undefined, cb_args)?.to_js_string()
-            } else {
-                expand_js_replacement(&replacer.to_js_string(), &caps, s, full.start(), full.end())
+                let cb_res = rt.call_value(&replacer, JsValue::Undefined, cb_args)?;
+                cb_res.to_js_string_budgeted(&mut rt.budget)?
             };
+            rt.budget.mem().check_available(out.len().saturating_add(replacement.len()))?;
             out.push_str(&replacement);
             last_end = full.end();
             if !is_global {
                 break;
             }
         }
-        out.push_str(s.get(last_end..).unwrap_or(""));
+        let tail = s.get(last_end..).unwrap_or("");
+        rt.budget.mem().check_available(out.len().saturating_add(tail.len()))?;
+        out.push_str(tail);
         return rt.make_string(out);
     }
-    let needle = search.to_js_string();
+    let needle = search.to_js_string_budgeted(&mut rt.budget)?;
     if matches!(replacer, JsValue::Function(_)) {
         let mut out = String::with_capacity(s.len());
         let mut cursor = 0usize;
         while let Some(rel) = s.get(cursor..).and_then(|sub| sub.find(&needle)) {
+            rt.budget.tick()?;
             let abs = cursor + rel;
-            out.push_str(s.get(cursor..abs).unwrap_or(""));
+            let prefix = s.get(cursor..abs).unwrap_or("");
+            rt.budget.mem().check_available(out.len().saturating_add(prefix.len()))?;
+            out.push_str(prefix);
             let cb_args = vec![
                 rt.make_string(needle.as_str())?,
                 JsValue::Number(byte_to_utf16_idx(s, abs) as f64),
                 rt.make_string(s)?,
             ];
-            out.push_str(&rt.call_value(&replacer, JsValue::Undefined, cb_args)?.to_js_string());
+            let repl = rt
+                .call_value(&replacer, JsValue::Undefined, cb_args)?
+                .to_js_string_budgeted(&mut rt.budget)?;
+            rt.budget.mem().check_available(out.len().saturating_add(repl.len()))?;
+            out.push_str(&repl);
             cursor = abs + needle.len();
             if !replace_all || needle.is_empty() {
                 break;
             }
         }
-        out.push_str(s.get(cursor..).unwrap_or(""));
+        let tail = s.get(cursor..).unwrap_or("");
+        rt.budget.mem().check_available(out.len().saturating_add(tail.len()))?;
+        out.push_str(tail);
         return rt.make_string(out);
     }
-    let repl_str = replacer.to_js_string();
-    let result =
-        if replace_all { s.replace(&needle, &repl_str) } else { s.replacen(&needle, &repl_str, 1) };
-    rt.make_string(result)
+    let repl_str = replacer.to_js_string_budgeted(&mut rt.budget)?;
+    let mut out = String::with_capacity(s.len());
+    if needle.is_empty() {
+        if replace_all {
+            rt.budget.mem().check_available(repl_str.len())?;
+            out.push_str(&repl_str);
+            for ch in s.chars() {
+                rt.budget.tick()?;
+                rt.budget.mem().check_available(
+                    out.len().saturating_add(ch.len_utf8()).saturating_add(repl_str.len()),
+                )?;
+                out.push(ch);
+                out.push_str(&repl_str);
+            }
+        } else {
+            rt.budget.mem().check_available(repl_str.len().saturating_add(s.len()))?;
+            out.push_str(&repl_str);
+            out.push_str(s);
+        }
+        return rt.make_string(out);
+    }
+    let mut cursor = 0usize;
+    while let Some(rel) = s.get(cursor..).and_then(|sub| sub.find(&needle)) {
+        rt.budget.tick()?;
+        let abs = cursor + rel;
+        let prefix = s.get(cursor..abs).unwrap_or("");
+        rt.budget.mem().check_available(
+            out.len().saturating_add(prefix.len()).saturating_add(repl_str.len()),
+        )?;
+        out.push_str(prefix);
+        out.push_str(&repl_str);
+        cursor = abs + needle.len();
+        if !replace_all {
+            break;
+        }
+    }
+    let tail = s.get(cursor..).unwrap_or("");
+    rt.budget.mem().check_available(out.len().saturating_add(tail.len()))?;
+    out.push_str(tail);
+    rt.make_string(out)
 }
 
 fn expand_js_replacement(
+    rt: &mut Runtime<'_>,
     tpl: &str,
     caps: &regex::Captures<'_>,
     input: &str,
     start: usize,
     end: usize,
-) -> String {
+    existing_out_len: usize,
+) -> JsResult<String> {
     let chars: Vec<char> = tpl.chars().collect();
     let mut out = String::with_capacity(tpl.len());
     let mut i = 0usize;
@@ -283,18 +359,31 @@ fn expand_js_replacement(
                 }
                 Some('&') => {
                     if let Some(m) = caps.get(0) {
+                        rt.budget.mem().check_available(
+                            existing_out_len
+                                .saturating_add(out.len())
+                                .saturating_add(m.as_str().len()),
+                        )?;
                         out.push_str(m.as_str());
                     }
                     i += 2;
                     continue;
                 }
                 Some('`') => {
-                    out.push_str(input.get(..start).unwrap_or(""));
+                    let pre = input.get(..start).unwrap_or("");
+                    rt.budget.mem().check_available(
+                        existing_out_len.saturating_add(out.len()).saturating_add(pre.len()),
+                    )?;
+                    out.push_str(pre);
                     i += 2;
                     continue;
                 }
                 Some('\'') => {
-                    out.push_str(input.get(end..).unwrap_or(""));
+                    let post = input.get(end..).unwrap_or("");
+                    rt.budget.mem().check_available(
+                        existing_out_len.saturating_add(out.len()).saturating_add(post.len()),
+                    )?;
+                    out.push_str(post);
                     i += 2;
                     continue;
                 }
@@ -310,6 +399,11 @@ fn expand_js_replacement(
                     }
                     if idx > 0 && idx < caps.len() {
                         if let Some(m) = caps.get(idx) {
+                            rt.budget.mem().check_available(
+                                existing_out_len
+                                    .saturating_add(out.len())
+                                    .saturating_add(m.as_str().len()),
+                            )?;
                             out.push_str(m.as_str());
                         }
                         i += adv;
@@ -322,162 +416,5 @@ fn expand_js_replacement(
         out.push(ch);
         i += 1;
     }
-    out
-}
-
-/// `encodeURIComponent(str)`.
-pub fn encode_uri_component(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
-    rt.make_string(percent_encode(&s, is_uri_component_safe))
-}
-
-/// `encodeURI(str)`.
-pub fn encode_uri(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
-    rt.make_string(percent_encode(&s, is_uri_safe))
-}
-
-fn percent_encode(s: &str, safe: fn(u8) -> bool) -> String {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut out = String::with_capacity(s.len());
-    for &b in s.as_bytes() {
-        if safe(b) {
-            out.push(b as char);
-        } else {
-            out.push('%');
-            out.push(HEX.get((b >> 4) as usize).copied().unwrap_or(b'0') as char);
-            out.push(HEX.get((b & 0x0f) as usize).copied().unwrap_or(b'0') as char);
-        }
-    }
-    out
-}
-
-fn is_uri_component_safe(b: u8) -> bool {
-    b.is_ascii_alphanumeric()
-        || matches!(b, b'-' | b'_' | b'.' | b'!' | b'~' | b'*' | b'\'' | b'(' | b')')
-}
-
-fn is_uri_safe(b: u8) -> bool {
-    is_uri_component_safe(b)
-        || matches!(b, b';' | b',' | b'/' | b'?' | b':' | b'@' | b'&' | b'=' | b'+' | b'$' | b'#')
-}
-
-/// `decodeURIComponent(str)` / `decodeURI(str)`.
-pub fn decode_uri_component(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
-    rt.make_string(percent_decode(&s)?)
-}
-
-/// `decodeURI(str)`.
-pub fn decode_uri(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    decode_uri_component(rt, args)
-}
-
-fn percent_decode(s: &str) -> JsResult<String> {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0usize;
-    while let Some(&b) = bytes.get(i) {
-        if b == b'%' {
-            let h1 = bytes.get(i + 1).and_then(|&c| (c as char).to_digit(16));
-            let h2 = bytes.get(i + 2).and_then(|&c| (c as char).to_digit(16));
-            match (h1, h2) {
-                (Some(hi), Some(lo)) => {
-                    out.push(((hi << 4) | lo) as u8);
-                    i += 3;
-                }
-                _ => return Err(JsError::runtime("URIError: URI malformed")),
-            }
-        } else {
-            out.push(b);
-            i += 1;
-        }
-    }
-    String::from_utf8(out).map_err(|_| JsError::runtime("URIError: URI malformed"))
-}
-
-/// ECMAScript Annex B `escape(str)` — used by `netflix.js` `utf8Decode`.
-pub fn js_escape(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let s = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
-    let mut out = String::with_capacity(s.len());
-    for u in s.encode_utf16() {
-        let safe = u < 128
-            && ((u as u8).is_ascii_alphanumeric()
-                || matches!(u as u8, b'@' | b'*' | b'_' | b'+' | b'-' | b'.' | b'/'));
-        if safe {
-            out.push((u as u8) as char);
-        } else if u < 256 {
-            out.push('%');
-            out.push(HEX.get(((u >> 4) & 0xf) as usize).copied().unwrap_or(b'0') as char);
-            out.push(HEX.get((u & 0xf) as usize).copied().unwrap_or(b'0') as char);
-        } else {
-            out.push_str(&format!("%u{u:04X}"));
-        }
-    }
-    rt.make_string(out)
-}
-
-/// ECMAScript Annex B `unescape(str)` — used by all 4 plugins' `utf8(s)` helper.
-pub fn js_unescape(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
-    let chars: Vec<char> = s.chars().collect();
-    let mut out = String::with_capacity(s.len());
-    let mut i = 0usize;
-    while let Some(&ch) = chars.get(i) {
-        if ch == '%' {
-            if chars.get(i + 1) == Some(&'u') {
-                if let Some(code) = parse_hex_chars(&chars, i + 2, 4) {
-                    if let Some(c) = char::from_u32(code) {
-                        out.push(c);
-                        i += 6;
-                        continue;
-                    }
-                }
-            } else if let Some(code) = parse_hex_chars(&chars, i + 1, 2) {
-                if let Some(c) = char::from_u32(code) {
-                    out.push(c);
-                    i += 3;
-                    continue;
-                }
-            }
-        }
-        out.push(ch);
-        i += 1;
-    }
-    rt.make_string(out)
-}
-
-fn parse_hex_chars(chars: &[char], start: usize, count: usize) -> Option<u32> {
-    let mut acc = 0u32;
-    for j in 0..count {
-        let d = chars.get(start + j)?.to_digit(16)?;
-        acc = (acc << 4) | d;
-    }
-    Some(acc)
-}
-
-/// `btoa(str)` (Latin-1 bytes to base64).
-pub fn js_btoa(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(String::new, JsValue::to_js_string);
-    let mut bytes = Vec::with_capacity(s.len());
-    for ch in s.chars() {
-        let cp = ch as u32;
-        if cp > 0xff {
-            return Err(JsError::runtime("InvalidCharacterError: btoa input contains char > 0xFF"));
-        }
-        bytes.push(cp as u8);
-    }
-    rt.make_string(base64::engine::general_purpose::STANDARD.encode(bytes))
-}
-
-/// `atob(str)` (base64 to Latin-1 string).
-pub fn js_atob(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let s = args.first().map_or_else(String::new, JsValue::to_js_string);
-    let clean: String = s.chars().filter(|c| !c.is_ascii_whitespace()).collect();
-    let decoded = base64::engine::general_purpose::STANDARD
-        .decode(clean)
-        .map_err(|_| JsError::runtime("InvalidCharacterError: invalid base64 in atob"))?;
-    let latin1: String = decoded.into_iter().map(char::from).collect();
-    rt.make_string(latin1)
+    Ok(out)
 }

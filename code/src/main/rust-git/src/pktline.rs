@@ -55,21 +55,26 @@ pub fn read_one_pkt(buf: &[u8], pos: usize) -> GitResult<Option<(PktLine, usize)
     if pos >= buf.len() {
         return Ok(None);
     }
+    let hdr_end =
+        pos.checked_add(4).ok_or_else(|| GitError::state("pkt-line header offset overflow"))?;
     let hdr =
-        buf.get(pos..pos + 4).ok_or_else(|| GitError::state("truncated pkt-line length header"))?;
+        buf.get(pos..hdr_end).ok_or_else(|| GitError::state("truncated pkt-line length header"))?;
+    if !hdr.iter().all(u8::is_ascii_hexdigit) {
+        return Err(GitError::state("invalid pkt-line hex length header"));
+    }
     let hdr_str =
         std::str::from_utf8(hdr).map_err(|_| GitError::state("non-ASCII pkt-line length"))?;
     let len = usize::from_str_radix(hdr_str, 16)
         .map_err(|_| GitError::state(format!("invalid pkt-line hex length: '{hdr_str}'")))?;
     match len {
-        0 => Ok(Some((PktLine::Flush, pos + 4))),
-        1 => Ok(Some((PktLine::Delim, pos + 4))),
+        0 => Ok(Some((PktLine::Flush, hdr_end))),
+        1 => Ok(Some((PktLine::Delim, hdr_end))),
         2 | 3 => Err(GitError::state(format!("invalid pkt-line length: {len}"))),
         _ => {
             let end =
                 pos.checked_add(len).ok_or_else(|| GitError::state("pkt-line end overflow"))?;
             let payload = buf
-                .get(pos + 4..end)
+                .get(hdr_end..end)
                 .ok_or_else(|| GitError::state("truncated pkt-line payload"))?;
             Ok(Some((PktLine::Data(payload.to_vec()), end)))
         }

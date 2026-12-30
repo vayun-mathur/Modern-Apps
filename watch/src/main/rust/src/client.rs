@@ -5,10 +5,14 @@ use crate::error::{TlsError, ALERT_CLOSE_NOTIFY, ALERT_LEVEL_WARNING, ALERT_USER
 use crate::kex::{KeyExchangeKeyPair, NamedGroup};
 use crate::wire::{
     self, ClientHelloParams, ParsedCertRequest, CONTENT_ALERT, CONTENT_APPLICATION_DATA,
-    CONTENT_CHANGE_CIPHER_SPEC, CONTENT_HANDSHAKE, MAX_CIPHERTEXT_LEN, MAX_PLAINTEXT_LEN,
-    SIG_RSA_PSS_RSAE_SHA256, SIG_RSA_PSS_RSAE_SHA384, SIG_RSA_PSS_RSAE_SHA512, VERSION_TLS_1_0,
-    VERSION_TLS_1_2,
+    CONTENT_CHANGE_CIPHER_SPEC, CONTENT_HANDSHAKE, MAX_CIPHERTEXT_LEN, MAX_HANDSHAKE_LEN,
+    MAX_PLAINTEXT_LEN, SIG_RSA_PSS_RSAE_SHA256, SIG_RSA_PSS_RSAE_SHA384, SIG_RSA_PSS_RSAE_SHA512,
+    VERSION_TLS_1_0, VERSION_TLS_1_2,
 };
+
+const MAX_CCS_RECORDS: u8 = 4;
+const MAX_HANDSHAKE_BUF_LEN: usize = MAX_HANDSHAKE_LEN + 4 + MAX_PLAINTEXT_LEN;
+const MAX_PAUSED_RECORD_BUF_LEN: usize = MAX_HANDSHAKE_LEN + MAX_CIPHERTEXT_LEN + 5;
 
 /// Configuration for a [`TlsClient`] connection.
 #[derive(Debug, Clone)]
@@ -97,6 +101,7 @@ pub struct TlsClient {
     pub(crate) write_cipher: Option<TrafficCipher>,
     pub(crate) cert_request: Option<ParsedCertRequest>,
     pub(crate) ccs_sent: bool,
+    pub(crate) ccs_received: u8,
     pub(crate) peer_closed: bool,
     pub(crate) in_record_buf: Vec<u8>,
     pub(crate) in_hs_buf: Vec<u8>,
@@ -151,6 +156,7 @@ impl TlsClient {
             write_cipher: None,
             cert_request: None,
             ccs_sent: false,
+            ccs_received: 0,
             peer_closed: false,
             in_record_buf: Vec::new(),
             in_hs_buf: Vec::new(),
@@ -166,6 +172,12 @@ impl TlsClient {
         }
         if matches!(self.state, State::Closed) {
             return Ok(self.current_status());
+        }
+        if matches!(self.state, State::AwaitClientSignature { .. })
+            && self.in_record_buf.len().saturating_add(data.len()) > MAX_PAUSED_RECORD_BUF_LEN
+        {
+            self.state = State::Failed;
+            return Err(TlsError::RecordOverflow);
         }
         self.in_record_buf.extend_from_slice(data);
         let res = self.process_records();
@@ -287,6 +299,22 @@ impl TlsClient {
     }
 
     pub(crate) fn process_records(&mut self) -> Result<HandshakeStatus, TlsError> {
+        let buf = std::mem::take(&mut self.in_record_buf);
+        let mut offset = 0usize;
+        let res = self.process_record_slice(&buf, &mut offset);
+        if let Some(rem) = buf.get(offset..) {
+            if !rem.is_empty() {
+                self.in_record_buf.extend_from_slice(rem);
+            }
+        }
+        res
+    }
+
+    fn process_record_slice(
+        &mut self,
+        buf: &[u8],
+        offset: &mut usize,
+    ) -> Result<HandshakeStatus, TlsError> {
         loop {
             if matches!(
                 self.state,
@@ -294,7 +322,10 @@ impl TlsClient {
             ) {
                 return Ok(self.current_status());
             }
-            let Some(header_slice) = self.in_record_buf.get(0..5) else {
+            let Some(hdr_end) = offset.checked_add(5) else {
+                return Err(TlsError::RecordOverflow);
+            };
+            let Some(header_slice) = buf.get(*offset..hdr_end) else {
                 return Ok(self.current_status());
             };
             let header: [u8; 5] = header_slice
@@ -307,15 +338,24 @@ impl TlsClient {
             if rec_len > max_len {
                 return Err(TlsError::RecordOverflow);
             }
-            let total = 5usize.checked_add(rec_len).ok_or(TlsError::RecordOverflow)?;
-            if self.in_record_buf.len() < total {
+            let end = hdr_end.checked_add(rec_len).ok_or(TlsError::RecordOverflow)?;
+            let Some(payload) = buf.get(hdr_end..end) else {
                 return Ok(self.current_status());
-            }
-            let record: Vec<u8> = self.in_record_buf.drain(0..total).collect();
-            let payload =
-                record.get(5..).ok_or(TlsError::DecodeError("record slice out of bounds"))?;
+            };
+            *offset = end;
             self.handle_record(content_type, &header, payload)?;
         }
+    }
+
+    fn append_handshake_fragment(&mut self, fragment: &[u8]) -> Result<(), TlsError> {
+        if fragment.is_empty() {
+            return Err(TlsError::DecodeError("empty handshake fragment"));
+        }
+        if self.in_hs_buf.len().saturating_add(fragment.len()) > MAX_HANDSHAKE_BUF_LEN {
+            return Err(TlsError::RecordOverflow);
+        }
+        self.in_hs_buf.extend_from_slice(fragment);
+        self.pump_handshake()
     }
 
     fn handle_record(
@@ -332,6 +372,10 @@ impl TlsClient {
                 if payload != [1u8] {
                     return Err(TlsError::DecodeError("invalid ChangeCipherSpec payload"));
                 }
+                if self.ccs_received >= MAX_CCS_RECORDS {
+                    return Err(TlsError::UnexpectedMessage("too many ChangeCipherSpec records"));
+                }
+                self.ccs_received = self.ccs_received.saturating_add(1);
                 Ok(())
             }
             CONTENT_ALERT => self.handle_alert(payload),
@@ -341,8 +385,7 @@ impl TlsClient {
                         "plaintext handshake after key switch",
                     ));
                 }
-                self.in_hs_buf.extend_from_slice(payload);
-                self.pump_handshake()
+                self.append_handshake_fragment(payload)
             }
             CONTENT_APPLICATION_DATA => {
                 let cipher = self
@@ -359,10 +402,7 @@ impl TlsClient {
                     return Err(TlsError::RecordOverflow);
                 }
                 match inner_type {
-                    CONTENT_HANDSHAKE => {
-                        self.in_hs_buf.extend_from_slice(&inner);
-                        self.pump_handshake()
-                    }
+                    CONTENT_HANDSHAKE => self.append_handshake_fragment(&inner),
                     CONTENT_APPLICATION_DATA => {
                         if !matches!(self.state, State::Connected) {
                             return Err(TlsError::UnexpectedMessage("app data before Connected"));

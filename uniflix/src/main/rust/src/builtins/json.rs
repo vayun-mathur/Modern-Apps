@@ -10,7 +10,10 @@ use crate::value::{format_number, JsValue};
 
 /// `JSON.parse(text[, reviver])`.
 pub fn json_parse(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
-    let text = args.first().map_or_else(|| "undefined".to_string(), JsValue::to_js_string);
+    let text = match args.first() {
+        Some(v) => v.to_js_string_budgeted(&mut rt.budget)?,
+        None => "undefined".to_string(),
+    };
     let parsed: JsonVal = serde_json::from_str(&text)
         .map_err(|e| JsError::runtime(format!("SyntaxError: JSON.parse: {e}")))?;
     let val = serde_to_js(rt, parsed)?;
@@ -18,19 +21,24 @@ pub fn json_parse(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
         if matches!(reviver, JsValue::Function(_)) {
             let holder = rt.make_object()?;
             holder.borrow_mut().set(String::new(), val)?;
-            return revive(rt, reviver, &JsValue::Object(holder), "");
+            let mut visited = Vec::new();
+            return revive(rt, reviver, &JsValue::Object(holder), "", 0, &mut visited);
         }
     }
     Ok(val)
 }
 
-fn serde_to_js(rt: &Runtime<'_>, val: JsonVal) -> JsResult<JsValue> {
+fn serde_to_js(rt: &mut Runtime<'_>, val: JsonVal) -> JsResult<JsValue> {
+    rt.budget.tick()?;
     match val {
         JsonVal::Null => Ok(JsValue::Null),
         JsonVal::Bool(b) => Ok(JsValue::Bool(b)),
         JsonVal::Number(n) => Ok(JsValue::Number(n.as_f64().unwrap_or(0.0))),
         JsonVal::String(s) => rt.make_string(s),
         JsonVal::Array(arr) => {
+            rt.budget
+                .mem()
+                .check_available(64usize.saturating_add(arr.len().saturating_mul(24)))?;
             let mut elems = Vec::with_capacity(arr.len());
             for item in arr {
                 elems.push(serde_to_js(rt, item)?);
@@ -56,30 +64,58 @@ fn revive(
     reviver: &JsValue,
     holder: &JsValue,
     key: &str,
+    depth: usize,
+    visited: &mut Vec<usize>,
 ) -> JsResult<JsValue> {
+    rt.budget.tick()?;
+    if depth > 128 {
+        return Err(JsError::stack_overflow("JSON.parse reviver nesting depth exceeded"));
+    }
     let val = rt.get_property(holder, key)?;
     match &val {
         JsValue::Array(arr_rc) => {
-            let len = arr_rc.borrow().elems.len();
-            for i in 0..len {
-                let k = i.to_string();
-                let new_v = revive(rt, reviver, &val, &k)?;
-                if matches!(new_v, JsValue::Undefined) {
-                    rt.delete_property(&val, &k);
-                } else {
-                    rt.set_property(&val, &k, new_v)?;
+            let ptr = Rc::as_ptr(arr_rc) as usize;
+            if !visited.contains(&ptr) {
+                visited.push(ptr);
+                let len = arr_rc.borrow().elems.len();
+                for i in 0..len {
+                    let k = i.to_string();
+                    let new_v = match revive(rt, reviver, &val, &k, depth + 1, visited) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            let _ = visited.pop();
+                            return Err(e);
+                        }
+                    };
+                    if matches!(new_v, JsValue::Undefined) {
+                        rt.delete_property(&val, &k);
+                    } else {
+                        rt.set_property(&val, &k, new_v)?;
+                    }
                 }
+                let _ = visited.pop();
             }
         }
         JsValue::Object(obj_rc) => {
-            let keys: Vec<String> = obj_rc.borrow().props.keys().cloned().collect();
-            for k in keys {
-                let new_v = revive(rt, reviver, &val, &k)?;
-                if matches!(new_v, JsValue::Undefined) {
-                    rt.delete_property(&val, &k);
-                } else {
-                    rt.set_property(&val, &k, new_v)?;
+            let ptr = Rc::as_ptr(obj_rc) as usize;
+            if !visited.contains(&ptr) {
+                visited.push(ptr);
+                let keys: Vec<String> = obj_rc.borrow().props.keys().cloned().collect();
+                for k in keys {
+                    let new_v = match revive(rt, reviver, &val, &k, depth + 1, visited) {
+                        Ok(v) => v,
+                        Err(e) => {
+                            let _ = visited.pop();
+                            return Err(e);
+                        }
+                    };
+                    if matches!(new_v, JsValue::Undefined) {
+                        rt.delete_property(&val, &k);
+                    } else {
+                        rt.set_property(&val, &k, new_v)?;
+                    }
                 }
+                let _ = visited.pop();
             }
         }
         _ => {}
@@ -119,19 +155,18 @@ pub fn json_stringify(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValu
 }
 
 fn stringify_value(
-    rt: &Runtime<'_>,
+    rt: &mut Runtime<'_>,
     val: &JsValue,
     indent: &Option<String>,
     depth: usize,
     visited: &mut Vec<usize>,
     out: &mut String,
 ) -> JsResult<bool> {
+    rt.budget.tick()?;
     if depth > 128 {
         return Err(JsError::stack_overflow("JSON.stringify nesting depth exceeded"));
     }
-    if rt.budget.mem().used().saturating_add(out.len()) > rt.budget.mem().limit() {
-        return Err(JsError::memory_limit("JS memory limit exceeded during JSON.stringify"));
-    }
+    rt.budget.mem().check_available(out.len())?;
     match val {
         JsValue::Undefined | JsValue::Function(_) => Ok(false),
         JsValue::Null => {
@@ -151,14 +186,14 @@ fn stringify_value(
             Ok(true)
         }
         JsValue::String(s) => {
-            write_json_string(s.as_str(), out);
+            write_json_string(rt, s.as_str(), out)?;
             Ok(true)
         }
         JsValue::Date(ms) => {
             if ms.is_nan() {
                 out.push_str("null");
             } else {
-                write_json_string(&crate::value::format_date_iso(*ms), out);
+                write_json_string(rt, &crate::value::format_date_iso(*ms), out)?;
             }
             Ok(true)
         }
@@ -171,16 +206,24 @@ fn stringify_value(
             let elems = arr_rc.borrow().elems.clone();
             out.push('[');
             for (i, item) in elems.iter().enumerate() {
+                rt.budget.tick()?;
                 if i > 0 {
                     out.push(',');
                 }
                 write_indent(indent, depth + 1, out);
-                let mut elem_buf = String::new();
-                if stringify_value(rt, item, indent, depth + 1, visited, &mut elem_buf)? {
-                    out.push_str(&elem_buf);
-                } else {
+                let mark = out.len();
+                let written = match stringify_value(rt, item, indent, depth + 1, visited, out) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        let _ = visited.pop();
+                        return Err(e);
+                    }
+                };
+                if !written {
+                    out.truncate(mark);
                     out.push_str("null");
                 }
+                rt.budget.mem().check_available(out.len())?;
             }
             if !elems.is_empty() {
                 write_indent(indent, depth, out);
@@ -200,20 +243,33 @@ fn stringify_value(
             out.push('{');
             let mut written = 0usize;
             for (k, v) in pairs {
-                let mut val_buf = String::new();
-                if stringify_value(rt, &v, indent, depth + 1, visited, &mut val_buf)? {
-                    if written > 0 {
-                        out.push(',');
-                    }
-                    write_indent(indent, depth + 1, out);
-                    write_json_string(&k, out);
-                    out.push(':');
-                    if indent.is_some() {
-                        out.push(' ');
-                    }
-                    out.push_str(&val_buf);
-                    written += 1;
+                rt.budget.tick()?;
+                if matches!(v, JsValue::Undefined | JsValue::Function(_)) {
+                    continue;
                 }
+                let mark = out.len();
+                if written > 0 {
+                    out.push(',');
+                }
+                write_indent(indent, depth + 1, out);
+                write_json_string(rt, &k, out)?;
+                out.push(':');
+                if indent.is_some() {
+                    out.push(' ');
+                }
+                let ok = match stringify_value(rt, &v, indent, depth + 1, visited, out) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        let _ = visited.pop();
+                        return Err(e);
+                    }
+                };
+                if ok {
+                    written += 1;
+                } else {
+                    out.truncate(mark);
+                }
+                rt.budget.mem().check_available(out.len())?;
             }
             if written > 0 {
                 write_indent(indent, depth, out);
@@ -223,15 +279,18 @@ fn stringify_value(
             Ok(true)
         }
         JsValue::TypedArray(ta_rc) => {
-            let ta = ta_rc.borrow();
+            let len = ta_rc.borrow().length;
             out.push('{');
-            for i in 0..ta.length {
+            for i in 0..len {
+                rt.budget.tick()?;
                 if i > 0 {
                     out.push(',');
                 }
-                write_json_string(&i.to_string(), out);
+                write_json_string(rt, &i.to_string(), out)?;
                 out.push(':');
-                out.push_str(&format_number(ta.get_elem(i).unwrap_or(0.0)));
+                let elem = ta_rc.borrow().get_elem(i).unwrap_or(0.0);
+                out.push_str(&format_number(elem));
+                rt.budget.mem().check_available(out.len())?;
             }
             out.push('}');
             Ok(true)
@@ -256,7 +315,8 @@ fn write_indent(indent: &Option<String>, depth: usize, out: &mut String) {
     }
 }
 
-fn write_json_string(s: &str, out: &mut String) {
+fn write_json_string(rt: &mut Runtime<'_>, s: &str, out: &mut String) -> JsResult<()> {
+    rt.budget.mem().check_available(out.len().saturating_add(s.len()).saturating_add(2))?;
     out.push('"');
     for ch in s.chars() {
         match ch {
@@ -273,6 +333,10 @@ fn write_json_string(s: &str, out: &mut String) {
             }
             c => out.push(c),
         }
+        if out.len() & 1023 == 0 {
+            rt.budget.mem().check_available(out.len())?;
+        }
     }
     out.push('"');
+    rt.budget.mem().check_available(out.len())
 }

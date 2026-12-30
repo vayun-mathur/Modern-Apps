@@ -13,6 +13,8 @@ pub(crate) const LEGACY_HEADER_SIZE: usize = 40;
 const VAR_SCALAR_HEADER_SIZE: usize = 8;
 /// Size of the v3 array variable fixed prefix (`sizeof(OmVariableArrayV3_t)`).
 const VAR_ARRAY_HEADER_SIZE: usize = 40;
+/// Maximum supported array rank to bound per-chunk metadata allocations.
+const MAX_DIMENSIONS: usize = 32;
 
 /// Header classification matching `OmHeaderType_t`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -24,35 +26,40 @@ pub(crate) enum HeaderType {
 
 /// Read a little-endian `u16` at byte offset `off`.
 fn read_u16(buf: &[u8], off: usize) -> Result<u16, OmError> {
-    let s = buf.get(off..off + 2).ok_or(OmError::OutOfBoundRead)?;
+    let end = off.checked_add(2).ok_or(OmError::OutOfBoundRead)?;
+    let s = buf.get(off..end).ok_or(OmError::OutOfBoundRead)?;
     let b: [u8; 2] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
     Ok(u16::from_le_bytes(b))
 }
 
 /// Read a little-endian `u32` at byte offset `off`.
 fn read_u32(buf: &[u8], off: usize) -> Result<u32, OmError> {
-    let s = buf.get(off..off + 4).ok_or(OmError::OutOfBoundRead)?;
+    let end = off.checked_add(4).ok_or(OmError::OutOfBoundRead)?;
+    let s = buf.get(off..end).ok_or(OmError::OutOfBoundRead)?;
     let b: [u8; 4] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
     Ok(u32::from_le_bytes(b))
 }
 
 /// Read a little-endian `u64` at byte offset `off`.
 fn read_u64(buf: &[u8], off: usize) -> Result<u64, OmError> {
-    let s = buf.get(off..off + 8).ok_or(OmError::OutOfBoundRead)?;
+    let end = off.checked_add(8).ok_or(OmError::OutOfBoundRead)?;
+    let s = buf.get(off..end).ok_or(OmError::OutOfBoundRead)?;
     let b: [u8; 8] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
     Ok(u64::from_le_bytes(b))
 }
 
 /// Read a little-endian `f32` at byte offset `off`.
 fn read_f32(buf: &[u8], off: usize) -> Result<f32, OmError> {
-    let s = buf.get(off..off + 4).ok_or(OmError::OutOfBoundRead)?;
+    let end = off.checked_add(4).ok_or(OmError::OutOfBoundRead)?;
+    let s = buf.get(off..end).ok_or(OmError::OutOfBoundRead)?;
     let b: [u8; 4] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
     Ok(f32::from_le_bytes(b))
 }
 
 /// Read a little-endian `f64` at byte offset `off`.
 fn read_f64(buf: &[u8], off: usize) -> Result<f64, OmError> {
-    let s = buf.get(off..off + 8).ok_or(OmError::OutOfBoundRead)?;
+    let end = off.checked_add(8).ok_or(OmError::OutOfBoundRead)?;
+    let s = buf.get(off..end).ok_or(OmError::OutOfBoundRead)?;
     let b: [u8; 8] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
     Ok(f64::from_le_bytes(b))
 }
@@ -221,7 +228,7 @@ impl OmVariable {
         if expected > buf.len() {
             return Err(OmError::OutOfBoundRead);
         }
-        if dim_count == 0 {
+        if dim_count == 0 || dim_count > MAX_DIMENSIONS {
             return Err(OmError::InvalidDimensions);
         }
 

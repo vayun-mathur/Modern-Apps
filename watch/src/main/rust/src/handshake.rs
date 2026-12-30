@@ -7,7 +7,7 @@ use crate::kex::KeyExchangeKeyPair;
 use crate::wire::{
     self, ClientHelloParams, CONTENT_HANDSHAKE, HS_CERTIFICATE, HS_CERTIFICATE_REQUEST,
     HS_CERTIFICATE_VERIFY, HS_ENCRYPTED_EXTENSIONS, HS_FINISHED, HS_KEY_UPDATE,
-    HS_NEW_SESSION_TICKET, HS_SERVER_HELLO, VERSION_TLS_1_2,
+    HS_NEW_SESSION_TICKET, HS_SERVER_HELLO, MAX_HANDSHAKE_LEN, MAX_PLAINTEXT_LEN, VERSION_TLS_1_2,
 };
 use subtle::ConstantTimeEq;
 
@@ -29,21 +29,40 @@ impl TlsClient {
     }
 
     pub(crate) fn pump_handshake(&mut self) -> Result<(), TlsError> {
+        let buf = std::mem::take(&mut self.in_hs_buf);
+        let mut offset = 0usize;
+        let res = self.pump_handshake_slice(&buf, &mut offset);
+        if let Some(rem) = buf.get(offset..) {
+            if !rem.is_empty() {
+                self.in_hs_buf.extend_from_slice(rem);
+            }
+        }
+        res
+    }
+
+    fn pump_handshake_slice(&mut self, buf: &[u8], offset: &mut usize) -> Result<(), TlsError> {
         loop {
-            let Some(hdr) = self.in_hs_buf.get(0..4) else {
+            let Some(hdr_end) = offset.checked_add(4) else {
+                return Err(TlsError::RecordOverflow);
+            };
+            let Some(hdr) = buf.get(*offset..hdr_end) else {
                 return Ok(());
             };
             let [msg_type, b0, b1, b2]: [u8; 4] =
                 hdr.try_into().map_err(|_| TlsError::DecodeError("short handshake header"))?;
             let body_len = (usize::from(b0) << 16) | (usize::from(b1) << 8) | usize::from(b2);
-            let total = 4usize.checked_add(body_len).ok_or(TlsError::RecordOverflow)?;
-            if self.in_hs_buf.len() < total {
-                return Ok(());
+            if body_len > MAX_HANDSHAKE_LEN {
+                return Err(TlsError::RecordOverflow);
             }
-            let raw_msg: Vec<u8> = self.in_hs_buf.drain(0..total).collect();
+            let end = hdr_end.checked_add(body_len).ok_or(TlsError::RecordOverflow)?;
+            let Some(raw_msg) = buf.get(*offset..end) else {
+                return Ok(());
+            };
             let body =
                 raw_msg.get(4..).ok_or(TlsError::DecodeError("handshake body slice error"))?;
-            self.handle_handshake_msg(msg_type, &raw_msg, body)?;
+            *offset = end;
+            let has_trailing = *offset < buf.len();
+            self.handle_handshake_msg(msg_type, raw_msg, body, has_trailing)?;
             if matches!(self.state, State::AwaitClientSignature { .. }) {
                 return Ok(());
             }
@@ -55,11 +74,12 @@ impl TlsClient {
         msg_type: u8,
         raw_msg: &[u8],
         body: &[u8],
+        has_trailing: bool,
     ) -> Result<(), TlsError> {
         match (&self.state, msg_type) {
             (State::AwaitServerHello { hrr_received }, HS_SERVER_HELLO) => {
                 let was_hrr = *hrr_received;
-                self.on_server_hello(was_hrr, raw_msg, body)
+                self.on_server_hello(was_hrr, raw_msg, body, has_trailing)
             }
             (State::AwaitEncryptedExtensions, HS_ENCRYPTED_EXTENSIONS) => {
                 wire::parse_encrypted_extensions(body)?;
@@ -86,9 +106,11 @@ impl TlsClient {
                 self.state = State::AwaitServerFinished;
                 Ok(())
             }
-            (State::AwaitServerFinished, HS_FINISHED) => self.on_server_finished(raw_msg, body),
+            (State::AwaitServerFinished, HS_FINISHED) => {
+                self.on_server_finished(raw_msg, body, has_trailing)
+            }
             (State::Connected, HS_NEW_SESSION_TICKET) => Ok(()),
-            (State::Connected, HS_KEY_UPDATE) => self.on_key_update(body),
+            (State::Connected, HS_KEY_UPDATE) => self.on_key_update(body, has_trailing),
             _ => Err(TlsError::UnexpectedMessage("handshake message out of order")),
         }
     }
@@ -98,6 +120,7 @@ impl TlsClient {
         hrr_received: bool,
         raw_msg: &[u8],
         body: &[u8],
+        has_trailing: bool,
     ) -> Result<(), TlsError> {
         let sh = wire::parse_server_hello(body)?;
         if sh.session_id_echo.as_slice() != self.session_id.as_slice() {
@@ -106,7 +129,7 @@ impl TlsClient {
         if !self.config.cipher_suites.contains(&sh.cipher_suite) {
             return Err(TlsError::UnsupportedCipherSuite(sh.cipher_suite.to_u16()));
         }
-        if !self.in_hs_buf.is_empty() {
+        if has_trailing {
             return Err(TlsError::UnexpectedMessage("trailing bytes after ServerHello"));
         }
         if sh.is_hrr {
@@ -171,6 +194,9 @@ impl TlsClient {
             key_share: (new_kex.group(), new_kex.public_key_bytes()),
             cookie: sh.cookie.as_deref(),
         })?;
+        if ch2.len() > MAX_PLAINTEXT_LEN {
+            return Err(TlsError::RecordOverflow);
+        }
         self.kex = Some(new_kex);
         self.transcript.update(&ch2);
         self.maybe_queue_ccs();
@@ -180,7 +206,12 @@ impl TlsClient {
         Ok(())
     }
 
-    fn on_server_finished(&mut self, raw_msg: &[u8], body: &[u8]) -> Result<(), TlsError> {
+    fn on_server_finished(
+        &mut self,
+        raw_msg: &[u8],
+        body: &[u8],
+        has_trailing: bool,
+    ) -> Result<(), TlsError> {
         let suite = self.suite.ok_or(TlsError::InvalidState("missing cipher suite"))?;
         let alg = suite.hash_alg();
         let s_hs = self
@@ -197,7 +228,7 @@ impl TlsClient {
         if body.len() != expected.len() || !bool::from(body.ct_eq(&expected)) {
             return Err(TlsError::FinishedVerifyFailed);
         }
-        if !self.in_hs_buf.is_empty() {
+        if has_trailing {
             return Err(TlsError::UnexpectedMessage("trailing bytes after server Finished"));
         }
 
@@ -263,9 +294,9 @@ impl TlsClient {
         Ok(())
     }
 
-    fn on_key_update(&mut self, body: &[u8]) -> Result<(), TlsError> {
+    fn on_key_update(&mut self, body: &[u8], has_trailing: bool) -> Result<(), TlsError> {
         let request_update = wire::parse_key_update(body)?;
-        if !self.in_hs_buf.is_empty() {
+        if has_trailing {
             return Err(TlsError::UnexpectedMessage("trailing bytes after KeyUpdate"));
         }
         let suite = self.suite.ok_or(TlsError::InvalidState("missing cipher suite"))?;

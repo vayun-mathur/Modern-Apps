@@ -2,7 +2,7 @@
 //!
 //! Supports all canonical Git object types (`OBJ_COMMIT`, `OBJ_TREE`, `OBJ_BLOB`, `OBJ_TAG`)
 //! plus both delta encodings (`OBJ_OFS_DELTA` and `OBJ_REF_DELTA`) with arbitrarily nested
-//! delta chains (bounded by [`MAX_DELTA_DEPTH`]).
+//! delta chains (bounded by `MAX_DELTA_DEPTH`).
 
 use std::collections::HashMap;
 
@@ -11,10 +11,18 @@ use flate2::{Decompress, FlushDecompress, Status};
 use crate::error::{GitError, GitResult};
 use crate::object::{GitObject, ObjectKind};
 use crate::oid::{sha1_bytes, Oid};
+pub use crate::pack_delta::apply_delta;
+use crate::pack_delta::resolve_pending_deltas;
 
 const IDX_MAGIC: [u8; 4] = [0xff, b't', b'O', b'c'];
 const PACK_MAGIC: &[u8; 4] = b"PACK";
-const MAX_DELTA_DEPTH: usize = 128;
+pub(crate) const MAX_DELTA_DEPTH: usize = 128;
+/// Maximum uncompressed size of a single Git object or delta payload (64 MiB).
+pub const MAX_OBJECT_SIZE: usize = 64 * 1024 * 1024;
+/// Maximum cumulative unpacked bytes permitted when unpacking a single packfile (256 MiB).
+pub const MAX_PACK_TOTAL_BYTES: usize = 256 * 1024 * 1024;
+/// Maximum number of objects permitted in a single packfile header.
+pub const MAX_PACK_OBJECTS: usize = 1_000_000;
 
 /// Parsed Git pack index v2 (`.idx`) mapping [`Oid`]s to byte offsets in the sibling `.pack`.
 #[derive(Debug, Clone)]
@@ -38,8 +46,14 @@ impl PackIdx {
             return Err(GitError::state(format!("unsupported pack index version: {ver}")));
         }
         let mut fanout = [0u32; 256];
+        let mut prev = 0u32;
         for (i, slot) in fanout.iter_mut().enumerate() {
-            *slot = read_be_u32(&raw, 8 + i * 4)?;
+            let val = read_be_u32(&raw, 8 + i * 4)?;
+            if val < prev {
+                return Err(GitError::state("non-monotonic pack index fanout table"));
+            }
+            *slot = val;
+            prev = val;
         }
         let count = fanout.get(255).copied().unwrap_or(0) as usize;
         let min_len = 8usize
@@ -79,13 +93,15 @@ impl PackIdx {
 
     fn offset_at(&self, index: usize) -> Option<u64> {
         let offsets32_base = 8 + 256 * 4 + self.count * 20 + self.count * 4;
-        let raw_off = read_be_u32(&self.raw, offsets32_base + index * 4).ok()?;
+        let raw_off =
+            read_be_u32(&self.raw, offsets32_base.checked_add(index.checked_mul(4)?)?).ok()?;
         if raw_off & 0x8000_0000 == 0 {
             Some(u64::from(raw_off))
         } else {
             let ext_idx = (raw_off & 0x7fff_ffff) as usize;
-            let offsets64_base = offsets32_base + self.count * 4;
-            read_be_u64(&self.raw, offsets64_base + ext_idx * 8).ok()
+            let offsets64_base = offsets32_base.checked_add(self.count.checked_mul(4)?)?;
+            let ext_pos = offsets64_base.checked_add(ext_idx.checked_mul(8)?)?;
+            read_be_u64(&self.raw, ext_pos).ok()
         }
     }
 }
@@ -95,17 +111,17 @@ pub fn read_pack_object_at<F>(pack: &[u8], offset: u64, resolve_ref: &F) -> GitR
 where
     F: Fn(Oid) -> GitResult<GitObject>,
 {
-    read_pack_object_depth(pack, offset, resolve_ref, 0)
+    read_pack_object_depth_with(pack, offset, &|oid, _| resolve_ref(oid), 0)
 }
 
-fn read_pack_object_depth<F>(
+pub(crate) fn read_pack_object_depth_with<F>(
     pack: &[u8],
     offset: u64,
     resolve_ref: &F,
     depth: usize,
 ) -> GitResult<GitObject>
 where
-    F: Fn(Oid) -> GitResult<GitObject>,
+    F: Fn(Oid, usize) -> GitResult<GitObject>,
 {
     if depth > MAX_DELTA_DEPTH {
         return Err(GitError::state("pack delta chain exceeded maximum depth"));
@@ -118,12 +134,12 @@ where
             let base_offset = offset
                 .checked_sub(neg_offset)
                 .ok_or_else(|| GitError::state("OFS_DELTA negative offset underflow"))?;
-            let base = read_pack_object_depth(pack, base_offset, resolve_ref, depth + 1)?;
+            let base = read_pack_object_depth_with(pack, base_offset, resolve_ref, depth + 1)?;
             let data = apply_delta(&base.data, &delta)?;
             Ok(GitObject { kind: base.kind, data })
         }
         RawPackEntry::RefDelta { base_oid, delta } => {
-            let base = resolve_ref(base_oid)?;
+            let base = resolve_ref(base_oid, depth + 1)?;
             let data = apply_delta(&base.data, &delta)?;
             Ok(GitObject { kind: base.kind, data })
         }
@@ -162,10 +178,20 @@ where
         )));
     }
 
-    let mut by_offset: HashMap<usize, GitObject> = HashMap::with_capacity(expected_count);
-    let mut by_oid: HashMap<Oid, GitObject> = HashMap::with_capacity(expected_count);
+    // Each pack entry requires at least 2 bytes (1-byte header + >=1 byte compressed stream).
+    let max_possible = body_end.saturating_sub(12) / 2;
+    if expected_count > max_possible || expected_count > MAX_PACK_OBJECTS {
+        return Err(GitError::state(format!(
+            "packfile object count {expected_count} exceeds bounds for {body_end}-byte pack"
+        )));
+    }
+
+    let init_cap = expected_count.min(4096);
+    let mut by_offset: HashMap<usize, (GitObject, usize)> = HashMap::with_capacity(init_cap);
+    let mut by_oid: HashMap<Oid, (GitObject, usize)> = HashMap::with_capacity(init_cap);
     let mut pending_ofs: Vec<(usize, usize, Vec<u8>)> = Vec::new();
     let mut pending_ref: Vec<(usize, Oid, Vec<u8>)> = Vec::new();
+    let mut total_bytes = 0usize;
 
     let mut pos = 12usize;
     for _ in 0..expected_count {
@@ -174,90 +200,58 @@ where
         pos = next_pos;
         match raw {
             RawPackEntry::Base(obj) => {
+                account_bytes(&mut total_bytes, obj.data.len())?;
                 let oid = obj.oid();
-                let _ = by_offset.insert(entry_start, obj.clone());
-                let _ = by_oid.insert(oid, obj);
+                let _ = by_offset.insert(entry_start, (obj.clone(), 0));
+                let _ = by_oid.insert(oid, (obj, 0));
             }
             RawPackEntry::OfsDelta { neg_offset, delta } => {
+                account_bytes(&mut total_bytes, delta.len())?;
                 let neg = usize::try_from(neg_offset)
                     .map_err(|_| GitError::state("OFS_DELTA offset overflow"))?;
                 let base_pos = entry_start
                     .checked_sub(neg)
                     .ok_or_else(|| GitError::state("OFS_DELTA underflow"))?;
-                if let Some(base) = by_offset.get(&base_pos).cloned() {
-                    let obj = GitObject { kind: base.kind, data: apply_delta(&base.data, &delta)? };
+                if let Some((base, base_depth)) = by_offset.get(&base_pos).cloned() {
+                    let next_depth = base_depth + 1;
+                    if next_depth > MAX_DELTA_DEPTH {
+                        return Err(GitError::state("pack delta chain exceeded maximum depth"));
+                    }
+                    let data = apply_delta(&base.data, &delta)?;
+                    account_bytes(&mut total_bytes, data.len())?;
+                    let obj = GitObject { kind: base.kind, data };
                     let oid = obj.oid();
-                    let _ = by_offset.insert(entry_start, obj.clone());
-                    let _ = by_oid.insert(oid, obj);
+                    let _ = by_offset.insert(entry_start, (obj.clone(), next_depth));
+                    let _ = by_oid.insert(oid, (obj, next_depth));
                 } else {
                     pending_ofs.push((entry_start, base_pos, delta));
                 }
             }
             RawPackEntry::RefDelta { base_oid, delta } => {
+                account_bytes(&mut total_bytes, delta.len())?;
                 pending_ref.push((entry_start, base_oid, delta));
             }
         }
     }
 
-    resolve_pending_deltas(&mut by_offset, &mut by_oid, pending_ofs, pending_ref, existing_lookup)?;
+    resolve_pending_deltas(
+        &mut by_offset,
+        &mut by_oid,
+        pending_ofs,
+        pending_ref,
+        existing_lookup,
+        &mut total_bytes,
+    )?;
 
-    Ok(by_oid.into_iter().collect())
+    Ok(by_oid.into_iter().map(|(oid, (obj, _))| (oid, obj)).collect())
 }
 
-fn resolve_pending_deltas<F>(
-    by_offset: &mut HashMap<usize, GitObject>,
-    by_oid: &mut HashMap<Oid, GitObject>,
-    mut pending_ofs: Vec<(usize, usize, Vec<u8>)>,
-    mut pending_ref: Vec<(usize, Oid, Vec<u8>)>,
-    existing_lookup: &F,
-) -> GitResult<()>
-where
-    F: Fn(Oid) -> GitResult<GitObject>,
-{
-    while !pending_ofs.is_empty() || !pending_ref.is_empty() {
-        let mut progressed = false;
-
-        let mut next_ofs = Vec::new();
-        for (entry_start, base_pos, delta) in pending_ofs {
-            if let Some(base) = by_offset.get(&base_pos).cloned() {
-                let obj = GitObject { kind: base.kind, data: apply_delta(&base.data, &delta)? };
-                let oid = obj.oid();
-                let _ = by_offset.insert(entry_start, obj.clone());
-                let _ = by_oid.insert(oid, obj);
-                progressed = true;
-            } else {
-                next_ofs.push((entry_start, base_pos, delta));
-            }
-        }
-        pending_ofs = next_ofs;
-
-        let mut next_ref = Vec::new();
-        for (entry_start, base_oid, delta) in pending_ref {
-            let base = if let Some(found) = by_oid.get(&base_oid).cloned() {
-                Some(found)
-            } else {
-                existing_lookup(base_oid).ok()
-            };
-            if let Some(base) = base {
-                let obj = GitObject { kind: base.kind, data: apply_delta(&base.data, &delta)? };
-                let oid = obj.oid();
-                let _ = by_offset.insert(entry_start, obj.clone());
-                let _ = by_oid.insert(oid, obj);
-                progressed = true;
-            } else {
-                next_ref.push((entry_start, base_oid, delta));
-            }
-        }
-        pending_ref = next_ref;
-
-        if !progressed {
-            return Err(GitError::state(format!(
-                "unresolved pack deltas remaining (ofs={}, ref={})",
-                pending_ofs.len(),
-                pending_ref.len()
-            )));
-        }
+pub(crate) fn account_bytes(total: &mut usize, add: usize) -> GitResult<()> {
+    let next = total.checked_add(add).ok_or_else(|| GitError::state("pack total size overflow"))?;
+    if next > MAX_PACK_TOTAL_BYTES {
+        return Err(GitError::state("packfile exceeded maximum unpacked size"));
     }
+    *total = next;
     Ok(())
 }
 
@@ -278,19 +272,30 @@ fn decode_raw_entry(pack: &[u8], start: usize) -> GitResult<(RawPackEntry, usize
     while cont {
         let b = *pack.get(pos).ok_or_else(|| GitError::state("truncated pack size varint"))?;
         pos += 1;
-        if shift >= 64 {
+        let low = u64::from(b & 0x7f);
+        if shift >= 64 || (low >> (64 - shift)) != 0 {
             return Err(GitError::state("pack size varint overflow"));
         }
-        size |= u64::from(b & 0x7f) << shift;
+        size |= low << shift;
         shift += 7;
         cont = b & 0x80 != 0;
+    }
+
+    let expected_size =
+        usize::try_from(size).map_err(|_| GitError::state("pack entry size exceeds usize"))?;
+    if expected_size > MAX_OBJECT_SIZE {
+        return Err(GitError::state(format!(
+            "pack entry size {expected_size} exceeds maximum {MAX_OBJECT_SIZE}"
+        )));
     }
 
     match obj_type {
         1..=4 => {
             let kind = ObjectKind::from_pack_type_id(obj_type)?;
-            let (data, consumed) = inflate_zlib_exact(pack, pos, size as usize)?;
-            Ok((RawPackEntry::Base(GitObject { kind, data }), pos + consumed))
+            let (data, consumed) = inflate_zlib_exact(pack, pos, expected_size)?;
+            let next_pos =
+                pos.checked_add(consumed).ok_or_else(|| GitError::state("pack pos overflow"))?;
+            Ok((RawPackEntry::Base(GitObject { kind, data }), next_pos))
         }
         6 => {
             let b0 = *pack.get(pos).ok_or_else(|| GitError::state("truncated OFS_DELTA offset"))?;
@@ -308,17 +313,26 @@ fn decode_raw_entry(pack: &[u8], start: usize) -> GitResult<(RawPackEntry, usize
                     | u64::from(b & 0x7f);
                 more = b & 0x80 != 0;
             }
-            let (delta, consumed) = inflate_zlib_exact(pack, pos, size as usize)?;
-            Ok((RawPackEntry::OfsDelta { neg_offset: neg, delta }, pos + consumed))
+            if neg == 0 {
+                return Err(GitError::state("invalid zero OFS_DELTA negative offset"));
+            }
+            let (delta, consumed) = inflate_zlib_exact(pack, pos, expected_size)?;
+            let next_pos =
+                pos.checked_add(consumed).ok_or_else(|| GitError::state("pack pos overflow"))?;
+            Ok((RawPackEntry::OfsDelta { neg_offset: neg, delta }, next_pos))
         }
         7 => {
+            let oid_end =
+                pos.checked_add(20).ok_or_else(|| GitError::state("REF_DELTA OID pos overflow"))?;
             let oid_slice = pack
-                .get(pos..pos + 20)
+                .get(pos..oid_end)
                 .ok_or_else(|| GitError::state("truncated REF_DELTA base OID"))?;
             let base_oid = Oid::from_slice(oid_slice)?;
-            pos += 20;
-            let (delta, consumed) = inflate_zlib_exact(pack, pos, size as usize)?;
-            Ok((RawPackEntry::RefDelta { base_oid, delta }, pos + consumed))
+            pos = oid_end;
+            let (delta, consumed) = inflate_zlib_exact(pack, pos, expected_size)?;
+            let next_pos =
+                pos.checked_add(consumed).ok_or_else(|| GitError::state("pack pos overflow"))?;
+            Ok((RawPackEntry::RefDelta { base_oid, delta }, next_pos))
         }
         _ => Err(GitError::state(format!("invalid pack object type: {obj_type}"))),
     }
@@ -330,6 +344,11 @@ fn inflate_zlib_exact(
     start: usize,
     expected_size: usize,
 ) -> GitResult<(Vec<u8>, usize)> {
+    if expected_size > MAX_OBJECT_SIZE {
+        return Err(GitError::state(format!(
+            "pack entry size {expected_size} exceeds maximum {MAX_OBJECT_SIZE}"
+        )));
+    }
     let input = pack.get(start..).ok_or_else(|| GitError::state("zlib start out of bounds"))?;
     let mut decomp = Decompress::new(true);
     let mut out = Vec::with_capacity(expected_size.min(1024 * 1024));
@@ -342,7 +361,12 @@ fn inflate_zlib_exact(
         let status = decomp
             .decompress(remaining, &mut chunk, FlushDecompress::None)
             .map_err(|e| GitError::state(format!("zlib inflate error: {e}")))?;
-        let produced = (decomp.total_out() - before_out) as usize;
+        let produced = decomp.total_out().saturating_sub(before_out) as usize;
+        if out.len().saturating_add(produced) > expected_size {
+            return Err(GitError::state(format!(
+                "pack entry inflated beyond declared size {expected_size}"
+            )));
+        }
         if let Some(slice) = chunk.get(..produced) {
             out.extend_from_slice(slice);
         }
@@ -365,100 +389,18 @@ fn inflate_zlib_exact(
     Ok((out, decomp.total_in() as usize))
 }
 
-/// Applies a Git binary delta instruction stream to `base`.
-pub fn apply_delta(base: &[u8], delta: &[u8]) -> GitResult<Vec<u8>> {
-    let mut pos = 0usize;
-    let src_size = read_delta_varint(delta, &mut pos)?;
-    if src_size != base.len() {
-        return Err(GitError::state(format!(
-            "delta source size mismatch: expected {src_size}, base is {}",
-            base.len()
-        )));
-    }
-    let dst_size = read_delta_varint(delta, &mut pos)?;
-    let mut out = Vec::with_capacity(dst_size.min(4 * 1024 * 1024));
-
-    while pos < delta.len() {
-        let cmd = *delta.get(pos).ok_or_else(|| GitError::state("truncated delta"))?;
-        pos += 1;
-        if cmd & 0x80 != 0 {
-            let mut cp_off = 0usize;
-            let mut cp_size = 0usize;
-            for bit in 0..4usize {
-                if cmd & (1u8 << bit) != 0 {
-                    let b = *delta
-                        .get(pos)
-                        .ok_or_else(|| GitError::state("truncated delta copy offset"))?;
-                    pos += 1;
-                    cp_off |= usize::from(b) << (bit * 8);
-                }
-            }
-            for bit in 0..3usize {
-                if cmd & (1u8 << (bit + 4)) != 0 {
-                    let b = *delta
-                        .get(pos)
-                        .ok_or_else(|| GitError::state("truncated delta copy size"))?;
-                    pos += 1;
-                    cp_size |= usize::from(b) << (bit * 8);
-                }
-            }
-            if cp_size == 0 {
-                cp_size = 0x10000;
-            }
-            let end = cp_off
-                .checked_add(cp_size)
-                .ok_or_else(|| GitError::state("delta copy range overflow"))?;
-            let slice =
-                base.get(cp_off..end).ok_or_else(|| GitError::state("delta copy out of bounds"))?;
-            out.extend_from_slice(slice);
-        } else if cmd > 0 {
-            let len = usize::from(cmd);
-            let slice = delta
-                .get(pos..pos + len)
-                .ok_or_else(|| GitError::state("delta insert out of bounds"))?;
-            out.extend_from_slice(slice);
-            pos += len;
-        } else {
-            return Err(GitError::state("invalid delta command byte 0x00"));
-        }
-    }
-
-    if out.len() != dst_size {
-        return Err(GitError::state(format!(
-            "delta target size mismatch: expected {dst_size}, produced {}",
-            out.len()
-        )));
-    }
-    Ok(out)
-}
-
-fn read_delta_varint(data: &[u8], pos: &mut usize) -> GitResult<usize> {
-    let mut result = 0usize;
-    let mut shift = 0u32;
-    loop {
-        let b = *data.get(*pos).ok_or_else(|| GitError::state("truncated delta varint"))?;
-        *pos += 1;
-        if shift >= usize::BITS {
-            return Err(GitError::state("delta varint overflow"));
-        }
-        result |= usize::from(b & 0x7f) << shift;
-        if b & 0x80 == 0 {
-            return Ok(result);
-        }
-        shift += 7;
-    }
-}
-
 fn read_be_u32(buf: &[u8], offset: usize) -> GitResult<u32> {
+    let end = offset.checked_add(4).ok_or_else(|| GitError::state("u32 offset overflow"))?;
     let slice =
-        buf.get(offset..offset + 4).ok_or_else(|| GitError::state("unexpected EOF reading u32"))?;
+        buf.get(offset..end).ok_or_else(|| GitError::state("unexpected EOF reading u32"))?;
     let arr: [u8; 4] = slice.try_into().map_err(|_| GitError::state("u32 slice"))?;
     Ok(u32::from_be_bytes(arr))
 }
 
 fn read_be_u64(buf: &[u8], offset: usize) -> GitResult<u64> {
+    let end = offset.checked_add(8).ok_or_else(|| GitError::state("u64 offset overflow"))?;
     let slice =
-        buf.get(offset..offset + 8).ok_or_else(|| GitError::state("unexpected EOF reading u64"))?;
+        buf.get(offset..end).ok_or_else(|| GitError::state("unexpected EOF reading u64"))?;
     let arr: [u8; 8] = slice.try_into().map_err(|_| GitError::state("u64 slice"))?;
     Ok(u64::from_be_bytes(arr))
 }

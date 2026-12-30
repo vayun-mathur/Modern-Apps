@@ -143,8 +143,12 @@ pub(crate) fn copy_int16_to_float(
     src: &[u8],
     dst: &mut [u8],
 ) -> Result<(), OmError> {
-    let s_bytes = src.get(..count * 2).ok_or(OmError::OutOfBoundRead)?;
-    let d_bytes = dst.get_mut(..count * 4).ok_or(OmError::OutOfBoundRead)?;
+    let s_bytes = src
+        .get(..count.checked_mul(2).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
+    let d_bytes = dst
+        .get_mut(..count.checked_mul(4).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
     for (s, d) in s_bytes.chunks_exact(2).zip(d_bytes.chunks_exact_mut(4)) {
         let raw: [u8; 2] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
         let val = i16::from_le_bytes(raw);
@@ -162,8 +166,12 @@ pub(crate) fn copy_int16_to_float_log10(
     src: &[u8],
     dst: &mut [u8],
 ) -> Result<(), OmError> {
-    let s_bytes = src.get(..count * 2).ok_or(OmError::OutOfBoundRead)?;
-    let d_bytes = dst.get_mut(..count * 4).ok_or(OmError::OutOfBoundRead)?;
+    let s_bytes = src
+        .get(..count.checked_mul(2).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
+    let d_bytes = dst
+        .get_mut(..count.checked_mul(4).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
     for (s, d) in s_bytes.chunks_exact(2).zip(d_bytes.chunks_exact_mut(4)) {
         let raw: [u8; 2] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
         let val = i16::from_le_bytes(raw);
@@ -185,8 +193,12 @@ pub(crate) fn copy_int32_to_float(
     src: &[u8],
     dst: &mut [u8],
 ) -> Result<(), OmError> {
-    let s_bytes = src.get(..count * 4).ok_or(OmError::OutOfBoundRead)?;
-    let d_bytes = dst.get_mut(..count * 4).ok_or(OmError::OutOfBoundRead)?;
+    let s_bytes = src
+        .get(..count.checked_mul(4).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
+    let d_bytes = dst
+        .get_mut(..count.checked_mul(4).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
     for (s, d) in s_bytes.chunks_exact(4).zip(d_bytes.chunks_exact_mut(4)) {
         let raw: [u8; 4] = s.try_into().map_err(|_| OmError::OutOfBoundRead)?;
         let val = i32::from_le_bytes(raw);
@@ -204,8 +216,12 @@ pub(crate) fn copy_int64_to_double(
     src: &[u8],
     dst: &mut [u8],
 ) -> Result<(), OmError> {
-    let s_bytes = src.get(..count * 8).ok_or(OmError::OutOfBoundRead)?;
-    let d_bytes = dst.get_mut(..count * 8).ok_or(OmError::OutOfBoundRead)?;
+    let s_bytes = src
+        .get(..count.checked_mul(8).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
+    let d_bytes = dst
+        .get_mut(..count.checked_mul(8).ok_or(OmError::OutOfBoundRead)?)
+        .ok_or(OmError::OutOfBoundRead)?;
     let sf = f64::from(scale_factor);
     let ao = f64::from(add_offset);
     for (s, d) in s_bytes.chunks_exact(8).zip(d_bytes.chunks_exact_mut(8)) {

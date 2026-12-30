@@ -8,16 +8,34 @@ use crate::error::JsResult;
 use crate::eval::Runtime;
 use crate::value::{JsArray, JsValue};
 
-pub(crate) fn flatten_into(elems: &[JsValue], depth: usize, out: &mut Vec<JsValue>) {
+pub(crate) fn flatten_into(
+    rt: &mut Runtime<'_>,
+    elems: &[JsValue],
+    depth: usize,
+    visited: &mut Vec<usize>,
+    out: &mut Vec<JsValue>,
+) -> JsResult<()> {
     for v in elems {
+        rt.budget.tick()?;
         if depth > 0 {
             if let JsValue::Array(sub) = v {
-                flatten_into(&sub.borrow().elems, depth - 1, out);
-                continue;
+                let ptr = Rc::as_ptr(sub) as usize;
+                if !visited.contains(&ptr) {
+                    visited.push(ptr);
+                    let sub_elems = sub.borrow().elems.clone();
+                    let res = flatten_into(rt, &sub_elems, depth - 1, visited, out);
+                    let _ = visited.pop();
+                    res?;
+                    continue;
+                }
             }
         }
+        rt.budget.mem().check_available(
+            64usize.saturating_add(out.len().saturating_add(1).saturating_mul(24)),
+        )?;
         out.push(v.clone());
     }
+    Ok(())
 }
 
 /// Stable merge sort supporting arbitrary JS comparator callbacks with error propagation.
@@ -35,6 +53,7 @@ pub(crate) fn array_sort(
 }
 
 fn merge_sort(rt: &mut Runtime<'_>, slice: &mut [JsValue], cmp: Option<&JsValue>) -> JsResult<()> {
+    rt.budget.tick()?;
     let len = slice.len();
     if len <= 1 {
         return Ok(());
@@ -46,6 +65,7 @@ fn merge_sort(rt: &mut Runtime<'_>, slice: &mut [JsValue], cmp: Option<&JsValue>
     let mut merged = Vec::with_capacity(len);
     let (mut i, mut j) = (0usize, 0usize);
     while i < left.len() && j < right.len() {
+        rt.budget.tick()?;
         let a = left.get(i).cloned().unwrap_or(JsValue::Undefined);
         let b = right.get(j).cloned().unwrap_or(JsValue::Undefined);
         let ord = compare_items(rt, &a, &b, cmp)?;

@@ -285,15 +285,15 @@ fn date_from_parts(args: &[JsValue]) -> f64 {
         return f64::NAN;
     }
     let year = if (0.0..=99.0).contains(&y) { 1900 + y as i64 } else { y as i64 };
-    let month = (m as i32 + 1).clamp(1, 12) as u32;
-    let day = (d as i32).clamp(1, 31) as u32;
+    let month = (m as i64).saturating_add(1).clamp(1, 12) as u32;
+    let day = (d as i64).clamp(1, 31) as u32;
     let dt = UtcDateTime {
         year,
         month,
         day,
-        hour: (h as i32).clamp(0, 23) as u32,
-        minute: (min as i32).clamp(0, 59) as u32,
-        second: (sec as i32).clamp(0, 59) as u32,
+        hour: (h as i64).clamp(0, 23) as u32,
+        minute: (min as i64).clamp(0, 59) as u32,
+        second: (sec as i64).clamp(0, 59) as u32,
         millis: 0,
     };
     dt.to_timestamp_millis().map_or(f64::NAN, |base| base as f64 + ms)

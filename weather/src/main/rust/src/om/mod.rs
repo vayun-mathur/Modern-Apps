@@ -254,11 +254,18 @@ pub enum OmScalar {
     String(String),
 }
 
+/// Upper bound on a single variable metadata block size (16 MiB).
+const MAX_VARIABLE_SIZE: u64 = 16 * 1024 * 1024;
+
 fn load_variable<B: OmBackend>(
     backend: &Arc<B>,
     offset: u64,
     size: u64,
 ) -> Result<OmVariable, String> {
+    let file_size = backend.count() as u64;
+    if size > MAX_VARIABLE_SIZE || offset.checked_add(size).is_none_or(|end| end > file_size) {
+        return Err(OmError::OutOfBoundRead.to_string());
+    }
     let data = backend.get_bytes(offset, size)?;
     if data.len() as u64 != size {
         return Err(OmError::OutOfBoundRead.to_string());

@@ -24,10 +24,12 @@ pub mod lexer;
 mod lexer_lit;
 pub mod ordered_map;
 pub mod parser;
+mod parser_arrow;
 mod parser_expr;
 mod parser_pat;
 pub mod token;
 pub mod value;
+mod value_drop;
 mod value_ops;
 
 use std::rc::Rc;

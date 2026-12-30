@@ -169,29 +169,31 @@ impl Runtime<'_> {
                 let mut arr = rc.borrow_mut();
                 if key == "length" {
                     let new_len = crate::value::to_uint32(val.to_number()) as usize;
-                    if new_len > arr.elems.len() {
-                        let extra = new_len - arr.elems.len();
-                        self.budget.mem().try_alloc(extra.saturating_mul(24))?;
-                    }
-                    arr.elems.resize(new_len, JsValue::Undefined);
+                    arr.resize_elems(new_len)?;
                     return Ok(());
                 }
-                if let Ok(idx) = key.parse::<usize>() {
+                if let Some(idx) = key.parse::<u32>().ok().filter(|&i| i < u32::MAX) {
+                    let idx = idx as usize;
                     if idx >= arr.elems.len() {
-                        let grow = (idx + 1).saturating_sub(arr.elems.len());
-                        self.budget.mem().try_alloc(grow.saturating_mul(24))?;
-                        arr.elems.resize(idx + 1, JsValue::Undefined);
+                        let new_len = idx
+                            .checked_add(1)
+                            .ok_or_else(|| JsError::memory_limit("JS memory limit exceeded"))?;
+                        arr.resize_elems(new_len)?;
                     }
                     if let Some(slot) = arr.elems.get_mut(idx) {
                         *slot = val;
                     }
                 } else {
-                    let _ = arr.props.insert(key.to_string(), val);
+                    arr.set_prop(key.to_string(), val)?;
                 }
                 Ok(())
             }
             JsValue::Function(rc) => {
-                let _ = rc.borrow_mut().props.insert(key.to_string(), val);
+                let mut f = rc.borrow_mut();
+                if !f.props.contains_key(key) {
+                    self.budget.mem().try_alloc(key.len().saturating_add(32))?;
+                }
+                let _ = f.props.insert(key.to_string(), val);
                 Ok(())
             }
             JsValue::TypedArray(rc) => {

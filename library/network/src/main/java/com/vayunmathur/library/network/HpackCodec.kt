@@ -10,10 +10,37 @@ internal data class HpackHeader(
 ) {
     /** RFC 7541 section 4.1 entry size in octets (UTF-8 name + value + 32 overhead). */
     val hpackSize: Int =
-        name.toByteArray(Charsets.UTF_8).size + value.toByteArray(Charsets.UTF_8).size + ENTRY_OVERHEAD
+        (utf8ByteLength(name).toLong() + utf8ByteLength(value).toLong() + ENTRY_OVERHEAD)
+            .coerceAtMost(Int.MAX_VALUE.toLong())
+            .toInt()
 
     companion object {
         const val ENTRY_OVERHEAD = 32
+        private const val UTF8_TWO_BYTE_MIN = 0x80
+        private const val UTF8_THREE_BYTE_MIN = 0x800
+        private const val UTF8_THREE_BYTE_LEN = 3
+        private const val UTF8_FOUR_BYTE_LEN = 4
+
+        private fun utf8ByteLength(text: String): Int {
+            var bytes = 0
+            var i = 0
+            val len = text.length
+            while (i < len) {
+                val ch = text[i]
+                when {
+                    ch.code < UTF8_TWO_BYTE_MIN -> bytes += 1
+                    ch.code < UTF8_THREE_BYTE_MIN -> bytes += 2
+                    Character.isHighSurrogate(ch) && i + 1 < len && Character.isLowSurrogate(text[i + 1]) -> {
+                        bytes += UTF8_FOUR_BYTE_LEN
+                        i++
+                    }
+                    Character.isSurrogate(ch) -> bytes += 1
+                    else -> bytes += UTF8_THREE_BYTE_LEN
+                }
+                i++
+            }
+            return bytes
+        }
     }
 }
 
@@ -108,7 +135,7 @@ internal class HpackDynamicTable(
     initialMaxSize: Int = DEFAULT_TABLE_SIZE,
 ) {
     private val ring = ArrayDeque<HpackHeader>()
-    var maxSize: Int = initialMaxSize
+    var maxSize: Int = maxOf(0, initialMaxSize)
         private set
     var currentSize: Int = 0
         private set
@@ -118,7 +145,7 @@ internal class HpackDynamicTable(
     fun get(dynamicIndex: Int): HpackHeader? = if (dynamicIndex in 0 until ring.size) ring[dynamicIndex] else null
 
     fun setMaxSize(newMax: Int) {
-        maxSize = newMax
+        maxSize = maxOf(0, newMax)
         evictToFit(0)
     }
 
@@ -152,7 +179,7 @@ internal class HpackDynamicTable(
     }
 
     private fun evictToFit(needed: Int) {
-        while (ring.isNotEmpty() && currentSize + needed > maxSize) {
+        while (ring.isNotEmpty() && currentSize.toLong() + needed.toLong() > maxSize.toLong()) {
             val removed = ring.removeLast()
             currentSize -= removed.hpackSize
         }
@@ -170,14 +197,18 @@ internal class HpackDynamicTable(
 
 /** RFC 7541 HPACK header-block decoder. One instance per HTTP/2 connection reader. */
 internal class HpackDecoder(
-    private var maxTableSizeLimit: Int = HpackDynamicTable.DEFAULT_TABLE_SIZE,
+    maxTableSizeLimit: Int = HpackDynamicTable.DEFAULT_TABLE_SIZE,
+    maxHeaderListSize: Int = DEFAULT_MAX_HEADER_LIST_SIZE,
 ) {
-    private val dynamicTable = HpackDynamicTable(maxTableSizeLimit)
+    private var maxTableSizeLimit: Int = maxOf(0, maxTableSizeLimit)
+    private val maxHeaderListSize: Int = maxOf(0, maxHeaderListSize)
+    private val dynamicTable = HpackDynamicTable(this.maxTableSizeLimit)
 
     fun updateMaxTableSizeLimit(newLimit: Int) {
-        maxTableSizeLimit = newLimit
-        if (dynamicTable.maxSize > newLimit) {
-            dynamicTable.setMaxSize(newLimit)
+        val safeLimit = maxOf(0, newLimit)
+        maxTableSizeLimit = safeLimit
+        if (dynamicTable.maxSize > safeLimit) {
+            dynamicTable.setMaxSize(safeLimit)
         }
     }
 
@@ -186,17 +217,22 @@ internal class HpackDecoder(
         val cursor = Cursor(block)
         val out = mutableListOf<HpackHeader>()
         var allowSizeUpdate = true
+        var decodedListSize = 0L
 
         while (cursor.hasRemaining()) {
             val lead = cursor.peekByte()
             when {
                 (lead and BIT_INDEXED) != 0 -> {
                     allowSizeUpdate = false
-                    out += decodeIndexed(cursor)
+                    val header = decodeIndexed(cursor)
+                    decodedListSize = accountHeaderSize(decodedListSize, header)
+                    out += header
                 }
                 (lead and MASK_LITERAL_INCR) == BIT_LITERAL_INCR -> {
                     allowSizeUpdate = false
-                    out += decodeLiteral(cursor, PREFIX_6, incremental = true)
+                    val header = decodeLiteral(cursor, PREFIX_6, incremental = true)
+                    decodedListSize = accountHeaderSize(decodedListSize, header)
+                    out += header
                 }
                 (lead and MASK_SIZE_UPDATE) == BIT_SIZE_UPDATE -> {
                     if (!allowSizeUpdate) hpackError("HPACK dynamic table size update after header field")
@@ -208,12 +244,25 @@ internal class HpackDecoder(
                 }
                 (lead and MASK_LITERAL_NEVER) == BIT_LITERAL_NEVER || (lead and MASK_LITERAL_NEVER) == 0 -> {
                     allowSizeUpdate = false
-                    out += decodeLiteral(cursor, PREFIX_4, incremental = false)
+                    val header = decodeLiteral(cursor, PREFIX_4, incremental = false)
+                    decodedListSize = accountHeaderSize(decodedListSize, header)
+                    out += header
                 }
                 else -> hpackError("Unknown HPACK representation byte 0x${lead.toString(HEX_RADIX)}")
             }
         }
         return out
+    }
+
+    private fun accountHeaderSize(
+        currentSize: Long,
+        header: HpackHeader,
+    ): Long {
+        val next = currentSize + header.hpackSize
+        if (next > maxHeaderListSize.toLong()) {
+            hpackError("HPACK decoded header list size $next exceeds limit $maxHeaderListSize")
+        }
+        return next
     }
 
     private fun decodeIndexed(cursor: Cursor): HpackHeader {
@@ -299,6 +348,7 @@ internal class HpackDecoder(
     }
 
     companion object {
+        const val DEFAULT_MAX_HEADER_LIST_SIZE = 256 * 1024
         private const val BYTE_MASK = 0xFF
         private const val BIT_INDEXED = 0x80
         private const val MASK_LITERAL_INCR = 0xC0
@@ -329,14 +379,15 @@ internal class HpackDecoder(
 internal class HpackEncoder(
     initialMaxTableSize: Int = HpackDynamicTable.DEFAULT_TABLE_SIZE,
 ) {
-    private val dynamicTable = HpackDynamicTable(initialMaxTableSize)
-    private var maxTableSizeSetting: Int = initialMaxTableSize
+    private val clampedInitial = maxOf(0, initialMaxTableSize)
+    private val dynamicTable = HpackDynamicTable(clampedInitial)
+    private var maxTableSizeSetting: Int = clampedInitial
     private var emitSizeUpdate: Boolean = false
     private var smallestSizeUpdate: Int = Int.MAX_VALUE
 
     /** Applies a peer `SETTINGS_HEADER_TABLE_SIZE` change for the next encoded block. */
     fun updateMaxTableSize(peerMax: Int) {
-        val effective = minOf(peerMax, MAX_ENCODER_TABLE_SIZE)
+        val effective = peerMax.coerceIn(0, MAX_ENCODER_TABLE_SIZE)
         if (effective == maxTableSizeSetting) return
         if (effective < smallestSizeUpdate) smallestSizeUpdate = effective
         maxTableSizeSetting = effective

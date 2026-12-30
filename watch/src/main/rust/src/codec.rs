@@ -41,6 +41,11 @@ pub const HS_KEY_UPDATE: u8 = 24;
 pub const MAX_PLAINTEXT_LEN: usize = 16_384;
 /// Maximum TLS 1.3 ciphertext record payload length (RFC 8446 §5.2).
 pub const MAX_CIPHERTEXT_LEN: usize = 16_384 + 256;
+/// Maximum buffered TLS 1.3 handshake message body length (64 KiB).
+///
+/// Caps handshake reassembly memory so a malicious peer advertising a 16 MiB
+/// 24-bit handshake length cannot trigger unbounded allocation.
+pub const MAX_HANDSHAKE_LEN: usize = 65_536;
 
 /// Extension: `server_name` (`0x0000`).
 pub const EXT_SERVER_NAME: u16 = 0x0000;

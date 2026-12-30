@@ -63,16 +63,14 @@ impl Runtime<'_> {
         Ok(Flow::Normal(self.apply_binary(op, &lv, &rv)?))
     }
 
-    fn apply_binary(&self, op: BinaryOp, lv: &JsValue, rv: &JsValue) -> JsResult<JsValue> {
+    fn apply_binary(&mut self, op: BinaryOp, lv: &JsValue, rv: &JsValue) -> JsResult<JsValue> {
         Ok(match op {
             BinaryOp::Add => {
                 if matches!(lv, JsValue::String(_)) || matches!(rv, JsValue::String(_)) {
-                    let a = lv.to_js_string();
-                    let b = rv.to_js_string();
+                    let a = lv.to_js_string_budgeted(&mut self.budget)?;
+                    let b = rv.to_js_string_budgeted(&mut self.budget)?;
                     let total = a.len().saturating_add(b.len());
-                    if self.budget.mem().used().saturating_add(total) > self.budget.mem().limit() {
-                        return Err(JsError::memory_limit("JS memory limit exceeded"));
-                    }
+                    self.budget.mem().check_available(total)?;
                     let mut combined = String::with_capacity(total);
                     combined.push_str(&a);
                     combined.push_str(&b);

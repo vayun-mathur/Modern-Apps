@@ -1,5 +1,6 @@
 package com.vayunmathur.library.network
 
+import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
@@ -81,6 +82,7 @@ internal object Http2Frame {
     private const val IDX_FLAGS = 4
     private const val IDX_STREAM = 5
     private const val BYTE_OFF_3 = 3
+    private const val UINT16_BYTES = 2
 
     /**
      * Reads one HTTP/2 frame from [input]. Returns null ONLY when a [SocketTimeoutException]
@@ -106,14 +108,13 @@ internal object Http2Frame {
             ((header[IDX_LEN_HI].toInt() and BYTE_MASK) shl SHIFT_16) or
                 ((header[IDX_LEN_MID].toInt() and BYTE_MASK) shl SHIFT_8) or
                 (header[IDX_LEN_LO].toInt() and BYTE_MASK)
-        if (length > maxFrameSize) {
+        if (maxFrameSize < 0 || length > maxFrameSize) {
             throw IOException("HTTP/2 frame length $length exceeds maxFrameSize $maxFrameSize")
         }
         val type = header[IDX_TYPE].toInt() and BYTE_MASK
         val flags = header[IDX_FLAGS].toInt() and BYTE_MASK
         val streamId = readInt31(header, IDX_STREAM)
-        val payload = ByteArray(length)
-        if (length > 0) readExact(input, payload, 0, length)
+        val payload = readPayload(input, length)
         return Http2RawFrame(type, flags, streamId, payload)
     }
 
@@ -128,6 +129,17 @@ internal object Http2Frame {
         length: Int = payload.size,
         flush: Boolean = true,
     ) {
+        if (
+            offset < 0 ||
+            length < 0 ||
+            length > MAX_ALLOWED_FRAME_SIZE ||
+            offset > payload.size ||
+            length > payload.size - offset
+        ) {
+            throw IOException(
+                "Invalid HTTP/2 frame write slice (offset=$offset, length=$length, size=${payload.size})",
+            )
+        }
         val header = ByteArray(HEADER_BYTES)
         header[IDX_LEN_HI] = ((length ushr SHIFT_16) and BYTE_MASK).toByte()
         header[IDX_LEN_MID] = ((length ushr SHIFT_8) and BYTE_MASK).toByte()
@@ -199,16 +211,25 @@ internal object Http2Frame {
     fun readInt32(
         buf: ByteArray,
         offset: Int,
-    ): Int =
-        ((buf[offset].toInt() and BYTE_MASK) shl SHIFT_24) or
+    ): Int {
+        if (offset < 0 || offset > buf.size - WINDOW_UPDATE_BYTES) {
+            throw IOException("Truncated HTTP/2 32-bit integer (offset=$offset, size=${buf.size})")
+        }
+        return ((buf[offset].toInt() and BYTE_MASK) shl SHIFT_24) or
             ((buf[offset + 1].toInt() and BYTE_MASK) shl SHIFT_16) or
             ((buf[offset + 2].toInt() and BYTE_MASK) shl SHIFT_8) or
             (buf[offset + BYTE_OFF_3].toInt() and BYTE_MASK)
+    }
 
     fun readUint16(
         buf: ByteArray,
         offset: Int,
-    ): Int = ((buf[offset].toInt() and BYTE_MASK) shl SHIFT_8) or (buf[offset + 1].toInt() and BYTE_MASK)
+    ): Int {
+        if (offset < 0 || offset > buf.size - UINT16_BYTES) {
+            throw IOException("Truncated HTTP/2 16-bit integer (offset=$offset, size=${buf.size})")
+        }
+        return ((buf[offset].toInt() and BYTE_MASK) shl SHIFT_8) or (buf[offset + 1].toInt() and BYTE_MASK)
+    }
 
     private fun writeInt32(
         buf: ByteArray,
@@ -219,6 +240,29 @@ internal object Http2Frame {
         buf[offset + 1] = ((value ushr SHIFT_16) and BYTE_MASK).toByte()
         buf[offset + 2] = ((value ushr SHIFT_8) and BYTE_MASK).toByte()
         buf[offset + BYTE_OFF_3] = (value and BYTE_MASK).toByte()
+    }
+
+    private fun readPayload(
+        input: InputStream,
+        length: Int,
+    ): ByteArray {
+        if (length == 0) return ByteArray(0)
+        if (length <= DEFAULT_MAX_FRAME_SIZE) {
+            val buf = ByteArray(length)
+            readExact(input, buf, 0, length)
+            return buf
+        }
+        val out = ByteArrayOutputStream(DEFAULT_MAX_FRAME_SIZE)
+        val chunk = ByteArray(DEFAULT_MAX_FRAME_SIZE)
+        var remaining = length
+        while (remaining > 0) {
+            val n = input.read(chunk, 0, minOf(chunk.size, remaining))
+            if (n < 0) throw EOFException("Unexpected EOF mid-HTTP/2 frame")
+            if (n == 0) throw IOException("Zero-byte read mid-HTTP/2 frame")
+            out.write(chunk, 0, n)
+            remaining -= n
+        }
+        return out.toByteArray()
     }
 
     private fun readExact(
@@ -232,6 +276,7 @@ internal object Http2Frame {
         while (pos < end) {
             val n = input.read(buf, pos, end - pos)
             if (n < 0) throw EOFException("Unexpected EOF mid-HTTP/2 frame")
+            if (n == 0) throw IOException("Zero-byte read mid-HTTP/2 frame")
             pos += n
         }
     }

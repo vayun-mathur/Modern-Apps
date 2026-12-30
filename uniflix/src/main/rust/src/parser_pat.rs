@@ -5,10 +5,10 @@ use crate::ast::{
     PropKey,
 };
 use crate::error::{JsError, JsResult};
-use crate::parser::Parser;
+use crate::parser::{Parser, MAX_PARSE_DEPTH};
 use crate::token::{Punct, TokenKind};
 
-impl Parser {
+impl Parser<'_> {
     pub(crate) fn parse_params(&mut self) -> JsResult<Vec<Param>> {
         self.expect_punct(Punct::LParen)?;
         let mut params = Vec::new();
@@ -30,6 +30,13 @@ impl Parser {
     }
 
     pub(crate) fn parse_pattern(&mut self) -> JsResult<Pattern> {
+        self.enter()?;
+        let res = self.parse_pattern_inner();
+        self.exit();
+        res
+    }
+
+    fn parse_pattern_inner(&mut self) -> JsResult<Pattern> {
         if self.eat_punct(Punct::LBracket) {
             let mut elems = Vec::new();
             let mut rest = None;
@@ -115,12 +122,15 @@ pub(crate) fn expr_to_assign_target(expr: Expr) -> JsResult<AssignTarget> {
         Expr::Member { object, property, optional: false } => {
             Ok(AssignTarget::Member { object, property })
         }
-        Expr::Array(_) | Expr::Object(_) => Ok(AssignTarget::Pattern(expr_to_pattern(expr)?)),
+        Expr::Array(_) | Expr::Object(_) => Ok(AssignTarget::Pattern(expr_to_pattern(expr, 0)?)),
         _ => Err(JsError::syntax("invalid assignment target")),
     }
 }
 
-fn expr_to_pattern(expr: Expr) -> JsResult<Pattern> {
+fn expr_to_pattern(expr: Expr, depth: usize) -> JsResult<Pattern> {
+    if depth >= MAX_PARSE_DEPTH {
+        return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+    }
     match expr {
         Expr::Ident(s) => Ok(Pattern::Ident(s)),
         Expr::Array(elems) => {
@@ -129,7 +139,7 @@ fn expr_to_pattern(expr: Expr) -> JsResult<Pattern> {
             for elem in elems {
                 match elem {
                     ArrayElem::Hole => out.push(None),
-                    ArrayElem::Spread(e) => rest = Some(Box::new(expr_to_pattern(e)?)),
+                    ArrayElem::Spread(e) => rest = Some(Box::new(expr_to_pattern(e, depth + 1)?)),
                     ArrayElem::Expr(Expr::Assign { op: AssignOp::Assign, left, right }) => {
                         let pat = match left {
                             AssignTarget::Ident(s) => Pattern::Ident(s),
@@ -141,7 +151,10 @@ fn expr_to_pattern(expr: Expr) -> JsResult<Pattern> {
                         out.push(Some(PatternElem { pattern: pat, default: Some(*right) }));
                     }
                     ArrayElem::Expr(e) => {
-                        out.push(Some(PatternElem { pattern: expr_to_pattern(e)?, default: None }));
+                        out.push(Some(PatternElem {
+                            pattern: expr_to_pattern(e, depth + 1)?,
+                            default: None,
+                        }));
                     }
                 }
             }
@@ -170,7 +183,7 @@ fn expr_to_pattern(expr: Expr) -> JsResult<Pattern> {
                                 };
                                 (p, Some(*right))
                             }
-                            other => (expr_to_pattern(other)?, None),
+                            other => (expr_to_pattern(other, depth + 1)?, None),
                         };
                         out.push(ObjPatProp { key, pattern: pat, default });
                     }

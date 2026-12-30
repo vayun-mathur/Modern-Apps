@@ -26,7 +26,7 @@ pub fn call_object_static(
                 JsValue::Object(rc) if rc.borrow().class_name.is_none() => {
                     "[object Object]".to_string()
                 }
-                other => other.to_js_string(),
+                other => other.to_js_string_budgeted(&mut rt.budget)?,
             };
             rt.make_string(s)
         }
@@ -38,7 +38,7 @@ pub fn call_object_static(
         "keys" => {
             let target = args.first().unwrap_or(&JsValue::Undefined);
             let mut out = Vec::new();
-            for k in enumerable_keys(target) {
+            for k in enumerable_keys(rt, target)? {
                 out.push(rt.make_string(k)?);
             }
             rt.make_array(out)
@@ -46,7 +46,7 @@ pub fn call_object_static(
         "values" => {
             let target = args.first().unwrap_or(&JsValue::Undefined);
             let mut out = Vec::new();
-            for k in enumerable_keys(target) {
+            for k in enumerable_keys(rt, target)? {
                 out.push(rt.get_property(target, &k)?);
             }
             rt.make_array(out)
@@ -54,7 +54,7 @@ pub fn call_object_static(
         "entries" => {
             let target = args.first().unwrap_or(&JsValue::Undefined);
             let mut out = Vec::new();
-            for k in enumerable_keys(target) {
+            for k in enumerable_keys(rt, target)? {
                 let v = rt.get_property(target, &k)?;
                 let ks = rt.make_string(k)?;
                 out.push(rt.make_array(vec![ks, v])?);
@@ -72,7 +72,7 @@ pub fn call_object_static(
                 if src.is_nullish() {
                     continue;
                 }
-                for k in enumerable_keys(src) {
+                for k in enumerable_keys(rt, src)? {
                     let v = rt.get_property(src, &k)?;
                     rt.set_property(&target, &k, v)?;
                 }
@@ -136,12 +136,33 @@ pub fn call_function_method(
         }
         "bind" => {
             let this_arg = args.first().cloned().unwrap_or(JsValue::Undefined);
-            let bound_args = args.get(1..).map(|s| s.to_vec()).unwrap_or_default();
-            let bound_name = format!("bound {}", fn_rc.borrow().name);
+            let extra_args = args.get(1..).map(|s| s.to_vec()).unwrap_or_default();
+            // Flatten nested `bind()` chains (ECMAScript preserves the original bound `this` and
+            // prepends earlier bound args) so repeated `.bind()` never creates deep call/drop stacks.
+            let (target, final_this, mut merged_args, orig_name, is_async) = {
+                let f = fn_rc.borrow();
+                match &f.kind {
+                    FnKind::Bound { target, this_arg: prev_this, bound_args } => (
+                        Rc::clone(target),
+                        prev_this.clone(),
+                        bound_args.clone(),
+                        f.name.clone(),
+                        f.is_async,
+                    ),
+                    _ => (Rc::clone(fn_rc), this_arg, Vec::new(), f.name.clone(), f.is_async),
+                }
+            };
+            let new_args_len = merged_args.len().saturating_add(extra_args.len());
+            let cost = 64usize
+                .saturating_add(orig_name.len().saturating_add(6))
+                .saturating_add(new_args_len.saturating_mul(24));
+            rt.budget.mem().try_alloc(cost)?;
+            merged_args.extend(extra_args);
+            let bound_name = format!("bound {orig_name}");
             let bound_fn = JsFunction {
                 name: bound_name,
-                kind: FnKind::Bound { target: Rc::clone(fn_rc), this_arg, bound_args },
-                is_async: fn_rc.borrow().is_async,
+                kind: FnKind::Bound { target, this_arg: final_this, bound_args: merged_args },
+                is_async,
                 props: OrderedMap::new(),
             };
             Ok(JsValue::Function(Rc::new(RefCell::new(bound_fn))))
@@ -153,14 +174,16 @@ pub fn call_function_method(
 }
 
 /// Constructs `new Map([iterable])`.
-pub fn construct_map(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
+pub fn construct_map(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
     let mut map = JsMap::default();
     if let Some(iter) = args.first() {
         if !iter.is_nullish() {
             for entry in rt.collect_iterable(iter)? {
+                rt.budget.tick()?;
                 let pair = rt.collect_iterable(&entry)?;
                 let k = pair.first().cloned().unwrap_or(JsValue::Undefined);
                 let v = pair.get(1).cloned().unwrap_or(JsValue::Undefined);
+                rt.budget.mem().try_alloc(48)?;
                 map_upsert(&mut map, k, v);
             }
         }
@@ -252,12 +275,14 @@ fn map_upsert(map: &mut JsMap, key: JsValue, val: JsValue) {
 }
 
 /// Constructs `new Set([iterable])`.
-pub fn construct_set(rt: &Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
+pub fn construct_set(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
     let mut set = JsSet::default();
     if let Some(iter) = args.first() {
         if !iter.is_nullish() {
             for v in rt.collect_iterable(iter)? {
+                rt.budget.tick()?;
                 if !set.values.iter().any(|x| same_value_zero(x, &v)) {
+                    rt.budget.mem().try_alloc(24)?;
                     set.values.push(v);
                 }
             }

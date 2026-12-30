@@ -1,5 +1,7 @@
 //! `Array` static and prototype built-in methods.
 
+use std::rc::Rc;
+
 use crate::builtins::array_sort::{array_sort, flatten_into, resolve_idx};
 use crate::error::{JsError, JsResult};
 use crate::eval::Runtime;
@@ -10,9 +12,18 @@ pub fn array_from(rt: &mut Runtime<'_>, args: &[JsValue]) -> JsResult<JsValue> {
     let src = args.first().cloned().unwrap_or(JsValue::Undefined);
     let items = if let JsValue::Object(ref obj) = src {
         if let Some(len_val) = obj.borrow().props.get("length").cloned() {
-            let n = len_val.to_number().max(0.0) as usize;
+            let raw = len_val.to_number();
+            let n = if raw.is_nan() || raw <= 0.0 {
+                0usize
+            } else if raw.is_infinite() {
+                return Err(JsError::memory_limit("JS memory limit exceeded"));
+            } else {
+                raw.trunc() as usize
+            };
+            rt.budget.mem().check_available(64usize.saturating_add(n.saturating_mul(24)))?;
             let mut v = Vec::with_capacity(n);
             for i in 0..n {
+                rt.budget.tick()?;
                 v.push(rt.get_property(&src, &i.to_string())?);
             }
             v
@@ -68,7 +79,7 @@ pub fn call_method(
         }
         "unshift" => {
             let mut arr = arr_rc.borrow_mut();
-            rt.budget.mem().try_alloc(args.len().saturating_mul(24))?;
+            arr.charge_extra_elems(args.len())?;
             for (i, a) in args.iter().enumerate() {
                 arr.elems.insert(i, a.clone());
             }
@@ -77,18 +88,21 @@ pub fn call_method(
         "join" => {
             let sep = match args.first() {
                 None | Some(JsValue::Undefined) => ",".to_string(),
-                Some(v) => v.to_js_string(),
+                Some(v) => v.to_js_string_budgeted(&mut rt.budget)?,
             };
-            let joined = arr_rc
-                .borrow()
-                .elems
-                .iter()
-                .map(|v| match v {
-                    JsValue::Undefined | JsValue::Null => String::new(),
-                    other => other.to_js_string(),
-                })
-                .collect::<Vec<_>>()
-                .join(&sep);
+            let elems = arr_rc.borrow().elems.clone();
+            let mut visited = vec![Rc::as_ptr(arr_rc) as usize];
+            let mut joined = String::new();
+            for (i, v) in elems.iter().enumerate() {
+                rt.budget.tick()?;
+                if i > 0 {
+                    rt.budget.mem().check_available(joined.len().saturating_add(sep.len()))?;
+                    joined.push_str(&sep);
+                }
+                if !matches!(v, JsValue::Undefined | JsValue::Null) {
+                    v.write_js_string(&mut joined, &mut visited, Some(&mut rt.budget))?;
+                }
+            }
             rt.make_string(joined)
         }
         "toString" => call_method(rt, "join", this_val, &[]),
@@ -118,16 +132,27 @@ pub fn call_method(
                 }
             };
             let insert: Vec<JsValue> = args.get(2..).map(|s| s.to_vec()).unwrap_or_default();
-            let removed: Vec<JsValue> =
-                arr_rc.borrow_mut().elems.splice(start..start + delete_count, insert).collect();
+            let removed: Vec<JsValue> = {
+                let mut arr = arr_rc.borrow_mut();
+                arr.charge_extra_elems(insert.len().saturating_sub(delete_count))?;
+                arr.elems.splice(start..start + delete_count, insert).collect()
+            };
             rt.make_array(removed)
         }
         "concat" => {
             let mut out = arr_rc.borrow().elems.clone();
             for a in args {
+                rt.budget.tick()?;
                 if let JsValue::Array(other) = a {
+                    let extra = other.borrow().elems.len();
+                    rt.budget.mem().check_available(
+                        64usize.saturating_add(out.len().saturating_add(extra).saturating_mul(24)),
+                    )?;
                     out.extend(other.borrow().elems.iter().cloned());
                 } else {
+                    rt.budget.mem().check_available(
+                        64usize.saturating_add(out.len().saturating_add(1).saturating_mul(24)),
+                    )?;
                     out.push(a.clone());
                 }
             }
@@ -347,8 +372,10 @@ pub fn call_method(
                 None | Some(JsValue::Undefined) => 1usize,
                 Some(v) => v.to_number().clamp(0.0, 128.0) as usize,
             };
+            let elems = arr_rc.borrow().elems.clone();
+            let mut visited = vec![Rc::as_ptr(arr_rc) as usize];
             let mut out = Vec::new();
-            flatten_into(&arr_rc.borrow().elems, depth, &mut out);
+            flatten_into(rt, &elems, depth, &mut visited, &mut out)?;
             rt.make_array(out)
         }
         "flatMap" => {
@@ -363,8 +390,17 @@ pub fn call_method(
                     vec![item, JsValue::Number(i as f64), this_val.clone()],
                 )?;
                 if let JsValue::Array(sub) = mapped {
+                    let sub_len = sub.borrow().elems.len();
+                    rt.budget
+                        .mem()
+                        .check_available(64usize.saturating_add(
+                            out.len().saturating_add(sub_len).saturating_mul(24),
+                        ))?;
                     out.extend(sub.borrow().elems.iter().cloned());
                 } else {
+                    rt.budget.mem().check_available(
+                        64usize.saturating_add(out.len().saturating_add(1).saturating_mul(24)),
+                    )?;
                     out.push(mapped);
                 }
             }

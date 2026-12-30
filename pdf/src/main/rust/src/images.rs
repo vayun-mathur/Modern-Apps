@@ -134,8 +134,93 @@ pub(crate) mod jp2 {
         decode_with_opts(bytes, JpxOpts::default())
     }
 
+    /// Upper bound on declared JPEG2000 tile count before invoking `hayro-jpeg2000::Image::decode`.
+    /// `hayro-jpeg2000` eagerly allocates `Vec<Tile>` (cloning component infos per tile) for every
+    /// declared tile, so a crafted 60-byte codestream with `XTsiz=1, YTsiz=1` or huge `Xsiz-XTOsiz`
+    /// can trigger multi-million-tile hangs/OOM even for a 4x4 image.
+    const MAX_JP2_TILES: u64 = 16_384;
+
+    /// Extract the raw J2C codestream slice from either a raw `.j2c` or a `.jp2` box container.
+    fn extract_j2c_codestream(bytes: &[u8]) -> Option<&[u8]> {
+        if bytes.starts_with(b"\xFF\x4F\xFF\x51") {
+            return Some(bytes);
+        }
+        if !bytes.starts_with(b"\x00\x00\x00\x0CjP  ") {
+            return None;
+        }
+        let mut pos = 0usize;
+        for _ in 0..256 {
+            if pos + 8 > bytes.len() {
+                break;
+            }
+            let lbox = u32::from_be_bytes(bytes[pos..pos + 4].try_into().ok()?) as usize;
+            let tbox = &bytes[pos + 4..pos + 8];
+            let (hdr, end) = match lbox {
+                0 => (8usize, bytes.len()),
+                1 => {
+                    if pos + 16 > bytes.len() {
+                        return None;
+                    }
+                    let xl = u64::from_be_bytes(bytes[pos + 8..pos + 16].try_into().ok()?);
+                    let len = usize::try_from(xl).ok()?;
+                    if len < 16 {
+                        return None;
+                    }
+                    (16usize, pos.checked_add(len)?.min(bytes.len()))
+                }
+                n if n >= 8 => (8usize, pos.checked_add(n)?.min(bytes.len())),
+                _ => return None,
+            };
+            if end <= pos {
+                break;
+            }
+            if tbox == b"jp2c" {
+                return (end > pos + hdr).then(|| &bytes[pos + hdr..end]);
+            }
+            pos = end;
+        }
+        None
+    }
+
+    /// Pre-validate the J2C `SIZ` marker's tile grid count (`num_x_tiles * num_y_tiles <= MAX_JP2_TILES`).
+    fn jp2_tile_count_is_safe(bytes: &[u8]) -> bool {
+        let Some(cs) = extract_j2c_codestream(bytes) else {
+            return false;
+        };
+        if cs.len() < 42 || !cs.starts_with(b"\xFF\x4F\xFF\x51") {
+            return false;
+        }
+        let u32_be = |off: usize| -> u32 {
+            u32::from_be_bytes([cs[off], cs[off + 1], cs[off + 2], cs[off + 3]])
+        };
+        let xsiz = u32_be(8);
+        let ysiz = u32_be(12);
+        let xosiz = u32_be(16);
+        let yosiz = u32_be(20);
+        let xtsiz = u32_be(24);
+        let ytsiz = u32_be(28);
+        let xtosiz = u32_be(32);
+        let ytosiz = u32_be(36);
+        if xtsiz == 0
+            || ytsiz == 0
+            || xsiz <= xosiz
+            || ysiz <= yosiz
+            || xsiz < xtosiz
+            || ysiz < ytosiz
+        {
+            return false;
+        }
+        let nx = (xsiz - xtosiz).div_ceil(xtsiz) as u64;
+        let ny = (ysiz - ytosiz).div_ceil(ytsiz) as u64;
+        let tiles = nx.saturating_mul(ny);
+        tiles > 0 && tiles <= MAX_JP2_TILES
+    }
+
     /// Decode JP2/J2K bytes into raw components honoring `/SMaskInData` and a `/ColorSpace` hint.
     pub fn decode_raw_with_opts(bytes: &[u8], opts: JpxOpts) -> Option<JpxDecoded> {
+        if !jp2_tile_count_is_safe(bytes) {
+            return None;
+        }
         let mut image = Image::new(bytes, &DecodeSettings::default()).ok()?;
         let raw_w = image.width() as usize;
         let raw_h = image.height() as usize;
@@ -160,10 +245,21 @@ pub(crate) mod jp2 {
         }
         let eff_w = image.width() as usize;
         let eff_h = image.height() as usize;
-        if eff_w == 0 || eff_h == 0 {
+        if eff_w == 0 || eff_h == 0 || eff_w > 20000 || eff_h > 20000 {
             return None;
         }
         let expected_samples = eff_w.checked_mul(eff_h)?;
+        // Enforce pixel/channel budget AFTER `target_resolution`: codestreams with 0 DWT levels
+        // or palettized JP2s (which disable `target_resolution`) stay unreduced and would
+        // otherwise allocate gigabytes of `f32` channel buffers inside `hayro-jpeg2000::decode`.
+        let est_channels = (image.color_space().num_channels() as usize)
+            .saturating_add(usize::from(image.has_alpha()))
+            .max(1);
+        if expected_samples > crate::MAX_IMAGE_PIXELS
+            || expected_samples.saturating_mul(est_channels) > crate::MAX_IMAGE_PIXELS * 4
+        {
+            return None;
+        }
         let codestream_interp = match image.color_space() {
             ColorSpace::Gray => Some(Interp::Gray),
             ColorSpace::RGB => Some(Interp::Rgb),

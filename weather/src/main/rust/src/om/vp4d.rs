@@ -337,7 +337,8 @@ fn p4dec_block<T: P4Word>(
     let rem = input.get(pos..).ok_or(OmError::OutOfBoundRead)?;
     pos += T::vbdec(rem, ex_slice)?;
 
-    let indices = input.get(pos..pos + num_ex).ok_or(OmError::OutOfBoundRead)?;
+    let end = pos.checked_add(num_ex).ok_or(OmError::OutOfBoundRead)?;
+    let indices = input.get(pos..end).ok_or(OmError::OutOfBoundRead)?;
     pos += num_ex;
     for (&idx_u8, &hi) in indices.iter().zip(ex_slice.iter()) {
         let slot = out.get_mut(usize::from(idx_u8)).ok_or(OmError::OutOfBoundRead)?;

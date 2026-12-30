@@ -46,6 +46,12 @@ impl<K, V> OrderedMap<K, V> {
     pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
         self.entries.iter().map(|(k, v)| (k, v))
     }
+
+    /// Drains and returns all values in insertion order, leaving the map empty.
+    pub fn take_values(&mut self) -> Vec<V> {
+        self.index.clear();
+        self.entries.drain(..).map(|(_, v)| v).collect()
+    }
 }
 
 impl<K: Eq + Hash, V> OrderedMap<K, V> {

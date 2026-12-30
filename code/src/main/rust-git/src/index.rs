@@ -127,11 +127,21 @@ impl GitIndex {
             return Err(GitError::state("git index checksum mismatch"));
         }
 
+        // Each DIRC v2/v3 entry is padded to an 8-byte boundary (at least 64 bytes).
+        let max_entries = body_end.saturating_sub(12) / 64;
+        if count > max_entries {
+            return Err(GitError::state(format!(
+                "git index entry count {count} exceeds bounds for {body_end}-byte body"
+            )));
+        }
+
         let mut entries = BTreeMap::new();
         let mut pos = 12usize;
         for _ in 0..count {
             let entry_start = pos;
-            if pos + 62 > body_end {
+            let header_end =
+                pos.checked_add(62).ok_or_else(|| GitError::state("git index offset overflow"))?;
+            if header_end > body_end {
                 return Err(GitError::state("truncated git index entry"));
             }
             let ctime_s = read_be_u32(body, pos)?;
@@ -151,12 +161,15 @@ impl GitIndex {
             let flags = read_be_u16(body, pos + 60)?;
             let stage = ((flags >> 12) & 0x03) as u8;
             let extended = version >= 3 && (flags & 0x4000 != 0);
-            pos += 62;
+            pos = header_end;
             if extended {
-                if pos + 2 > body_end {
+                let ext_end = pos
+                    .checked_add(2)
+                    .ok_or_else(|| GitError::state("git index extended flags overflow"))?;
+                if ext_end > body_end {
                     return Err(GitError::state("truncated v3 extended flags"));
                 }
-                pos += 2;
+                pos = ext_end;
             }
             let rest = body.get(pos..).ok_or_else(|| GitError::state("index entry path slice"))?;
             let nul = rest
@@ -167,12 +180,19 @@ impl GitIndex {
                 rest.get(..nul).ok_or_else(|| GitError::state("index path bytes"))?,
             )
             .into_owned();
-            pos += nul + 1;
+            pos = pos
+                .checked_add(nul + 1)
+                .ok_or_else(|| GitError::state("git index path end overflow"))?;
             // Pad entry length (from entry_start) up to an 8-byte boundary.
             let entry_len = pos - entry_start;
             let rem = entry_len % 8;
             if rem != 0 {
-                pos += 8 - rem;
+                pos = pos
+                    .checked_add(8 - rem)
+                    .ok_or_else(|| GitError::state("git index padding overflow"))?;
+                if pos > body_end {
+                    return Err(GitError::state("truncated git index entry padding"));
+                }
             }
             if stage == 0 || !entries.contains_key(&path) {
                 let _ = entries.insert(
@@ -258,15 +278,17 @@ impl GitIndex {
 }
 
 fn read_be_u16(buf: &[u8], offset: usize) -> GitResult<u16> {
+    let end = offset.checked_add(2).ok_or_else(|| GitError::state("u16 offset overflow"))?;
     let slice =
-        buf.get(offset..offset + 2).ok_or_else(|| GitError::state("unexpected EOF reading u16"))?;
+        buf.get(offset..end).ok_or_else(|| GitError::state("unexpected EOF reading u16"))?;
     let arr: [u8; 2] = slice.try_into().map_err(|_| GitError::state("u16 slice"))?;
     Ok(u16::from_be_bytes(arr))
 }
 
 fn read_be_u32(buf: &[u8], offset: usize) -> GitResult<u32> {
+    let end = offset.checked_add(4).ok_or_else(|| GitError::state("u32 offset overflow"))?;
     let slice =
-        buf.get(offset..offset + 4).ok_or_else(|| GitError::state("unexpected EOF reading u32"))?;
+        buf.get(offset..end).ok_or_else(|| GitError::state("unexpected EOF reading u32"))?;
     let arr: [u8; 4] = slice.try_into().map_err(|_| GitError::state("u32 slice"))?;
     Ok(u32::from_be_bytes(arr))
 }

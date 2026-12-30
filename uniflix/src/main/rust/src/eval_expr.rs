@@ -21,7 +21,10 @@ impl Runtime<'_> {
         env: &Env,
         this_val: &JsValue,
     ) -> JsResult<Flow> {
-        match self.eval_expr_inner(expr, env, this_val) {
+        self.budget.enter_eval()?;
+        let raw = self.eval_expr_inner(expr, env, this_val);
+        self.budget.exit_eval();
+        match raw {
             Ok(flow) => Ok(flow),
             Err(err) if !err.is_fatal_abort() => {
                 let err_val = self.make_error_value("Error", err.message())?;
@@ -47,117 +50,14 @@ impl Runtime<'_> {
                 Some(v) => Ok(Flow::Normal(v)),
                 None => Err(JsError::runtime(format!("ReferenceError: {name} is not defined"))),
             },
-            Expr::Template { quasis, exprs } => {
-                let mut out = String::new();
-                for (i, q) in quasis.iter().enumerate() {
-                    out.push_str(q);
-                    if let Some(e) = exprs.get(i) {
-                        let v = match self.eval_expr_flow(e, env, this_val)? {
-                            Flow::Normal(v) => v,
-                            other => return Ok(other),
-                        };
-                        out.push_str(&v.to_js_string());
-                    }
-                }
-                Ok(Flow::Normal(self.make_string(out)?))
-            }
-            Expr::Array(elems) => {
-                let mut items = Vec::with_capacity(elems.len());
-                for elem in elems {
-                    match elem {
-                        ArrayElem::Hole => items.push(JsValue::Undefined),
-                        ArrayElem::Expr(e) => match self.eval_expr_flow(e, env, this_val)? {
-                            Flow::Normal(v) => items.push(v),
-                            other => return Ok(other),
-                        },
-                        ArrayElem::Spread(e) => {
-                            let sv = match self.eval_expr_flow(e, env, this_val)? {
-                                Flow::Normal(v) => v,
-                                other => return Ok(other),
-                            };
-                            items.extend(self.collect_iterable(&sv)?);
-                        }
-                    }
-                }
-                Ok(Flow::Normal(self.make_array(items)?))
-            }
-            Expr::Object(props) => {
-                let obj = self.make_object()?;
-                for prop in props {
-                    match prop {
-                        ObjectProp::Prop { key, value } => {
-                            let k = match key {
-                                PropKey::Static(s) => s.clone(),
-                                PropKey::Computed(e) => {
-                                    match self.eval_expr_flow(e, env, this_val)? {
-                                        Flow::Normal(v) => v.to_js_string(),
-                                        other => return Ok(other),
-                                    }
-                                }
-                            };
-                            let v = match self.eval_expr_flow(value, env, this_val)? {
-                                Flow::Normal(v) => v,
-                                other => return Ok(other),
-                            };
-                            obj.borrow_mut().set(k, v)?;
-                        }
-                        ObjectProp::Spread(e) => {
-                            let sv = match self.eval_expr_flow(e, env, this_val)? {
-                                Flow::Normal(v) => v,
-                                other => return Ok(other),
-                            };
-                            if let JsValue::Object(src) = sv {
-                                let pairs: Vec<(String, JsValue)> = src
-                                    .borrow()
-                                    .props
-                                    .iter()
-                                    .map(|(k, v)| (k.clone(), v.clone()))
-                                    .collect();
-                                let mut b = obj.borrow_mut();
-                                for (k, v) in pairs {
-                                    b.set(k, v)?;
-                                }
-                            }
-                        }
-                    }
-                }
-                Ok(Flow::Normal(JsValue::Object(obj)))
-            }
+            Expr::Template { quasis, exprs } => self.eval_template(quasis, exprs, env, this_val),
+            Expr::Array(elems) => self.eval_array_lit(elems, env, this_val),
+            Expr::Object(props) => self.eval_object_lit(props, env, this_val),
             Expr::Function { name, params, body, is_async } => {
-                let func = JsFunction {
-                    name: name.clone().unwrap_or_default(),
-                    kind: FnKind::Closure(JsClosure {
-                        params: params.clone(),
-                        body: ClosureBody::Block(body.clone()),
-                        env: Rc::clone(env),
-                        self_name: name.clone(),
-                        is_arrow: false,
-                        bound_this: None,
-                    }),
-                    is_async: *is_async,
-                    props: OrderedMap::new(),
-                };
-                Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
+                self.eval_function_lit(name.as_ref(), params, body, *is_async, env)
             }
             Expr::Arrow { params, body, is_async } => {
-                let cbody = match body {
-                    ArrowBody::Expr(e) => ClosureBody::Expr(e.clone()),
-                    ArrowBody::Block(stmts) => ClosureBody::Block(stmts.clone()),
-                };
-                let func = JsFunction {
-                    name: String::new(),
-                    kind: FnKind::Closure(JsClosure {
-                        params: params.clone(),
-                        body: cbody,
-                        env: Rc::clone(env),
-                        self_name: None,
-                        is_arrow: true,
-                        bound_this: Some(this_val.clone()),
-                    }),
-                    is_async: *is_async,
-                    props: OrderedMap::new(),
-                };
-                Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
+                self.eval_arrow_lit(params, body, *is_async, env, this_val)
             }
             Expr::Unary { op, expr } => self.eval_unary(*op, expr, env, this_val),
             Expr::Update { op, prefix, expr } => {
@@ -178,18 +78,7 @@ impl Runtime<'_> {
                 }
             }
             Expr::Member { object, property, optional } => {
-                let obj = match self.eval_expr_flow(object, env, this_val)? {
-                    Flow::Normal(v) => v,
-                    other => return Ok(other),
-                };
-                if *optional && obj.is_nullish() {
-                    return Ok(Flow::Normal(JsValue::Undefined));
-                }
-                let key = match self.eval_member_key(property, env, this_val)? {
-                    Flow::Normal(k) => k,
-                    other => return Ok(other),
-                };
-                Ok(Flow::Normal(self.get_property(&obj, &key.to_js_string())?))
+                self.eval_member(object, property, *optional, env, this_val)
             }
             Expr::Call { callee, args, optional } => {
                 self.eval_call(callee, args, *optional, env, this_val)
@@ -206,6 +95,185 @@ impl Runtime<'_> {
                 Ok(Flow::Normal(last))
             }
         }
+    }
+
+    #[inline(never)]
+    fn eval_template(
+        &mut self,
+        quasis: &[String],
+        exprs: &[Expr],
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Flow> {
+        let mut out = String::new();
+        for (i, q) in quasis.iter().enumerate() {
+            self.budget.mem().check_available(out.len().saturating_add(q.len()))?;
+            out.push_str(q);
+            if let Some(e) = exprs.get(i) {
+                let v = match self.eval_expr_flow(e, env, this_val)? {
+                    Flow::Normal(v) => v,
+                    other => return Ok(other),
+                };
+                let mut visited = Vec::new();
+                v.write_js_string(&mut out, &mut visited, Some(&mut self.budget))?;
+            }
+        }
+        Ok(Flow::Normal(self.make_string(out)?))
+    }
+
+    #[inline(never)]
+    fn eval_array_lit(
+        &mut self,
+        elems: &[ArrayElem],
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Flow> {
+        let mut items = Vec::with_capacity(elems.len());
+        for elem in elems {
+            match elem {
+                ArrayElem::Hole => items.push(JsValue::Undefined),
+                ArrayElem::Expr(e) => match self.eval_expr_flow(e, env, this_val)? {
+                    Flow::Normal(v) => items.push(v),
+                    other => return Ok(other),
+                },
+                ArrayElem::Spread(e) => {
+                    let sv = match self.eval_expr_flow(e, env, this_val)? {
+                        Flow::Normal(v) => v,
+                        other => return Ok(other),
+                    };
+                    let extra = self.collect_iterable(&sv)?;
+                    self.budget.mem().check_available(
+                        items.len().saturating_add(extra.len()).saturating_mul(24),
+                    )?;
+                    items.extend(extra);
+                }
+            }
+        }
+        Ok(Flow::Normal(self.make_array(items)?))
+    }
+
+    #[inline(never)]
+    fn eval_object_lit(
+        &mut self,
+        props: &[ObjectProp],
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Flow> {
+        let obj = self.make_object()?;
+        for prop in props {
+            match prop {
+                ObjectProp::Prop { key, value } => {
+                    let k = match key {
+                        PropKey::Static(s) => s.clone(),
+                        PropKey::Computed(e) => match self.eval_expr_flow(e, env, this_val)? {
+                            Flow::Normal(v) => v.to_js_string(),
+                            other => return Ok(other),
+                        },
+                    };
+                    let v = match self.eval_expr_flow(value, env, this_val)? {
+                        Flow::Normal(v) => v,
+                        other => return Ok(other),
+                    };
+                    obj.borrow_mut().set(k, v)?;
+                }
+                ObjectProp::Spread(e) => {
+                    let sv = match self.eval_expr_flow(e, env, this_val)? {
+                        Flow::Normal(v) => v,
+                        other => return Ok(other),
+                    };
+                    if let JsValue::Object(src) = sv {
+                        let pairs: Vec<(String, JsValue)> = src
+                            .borrow()
+                            .props
+                            .iter()
+                            .map(|(k, v)| (k.clone(), v.clone()))
+                            .collect();
+                        let mut b = obj.borrow_mut();
+                        for (k, v) in pairs {
+                            b.set(k, v)?;
+                        }
+                    }
+                }
+            }
+        }
+        Ok(Flow::Normal(JsValue::Object(obj)))
+    }
+
+    #[inline(never)]
+    fn eval_function_lit(
+        &self,
+        name: Option<&String>,
+        params: &[crate::ast::Param],
+        body: &[crate::ast::Stmt],
+        is_async: bool,
+        env: &Env,
+    ) -> JsResult<Flow> {
+        let func = JsFunction {
+            name: name.cloned().unwrap_or_default(),
+            kind: FnKind::Closure(JsClosure {
+                params: params.to_vec(),
+                body: ClosureBody::Block(body.to_vec()),
+                env: Rc::clone(env),
+                self_name: name.cloned(),
+                is_arrow: false,
+                bound_this: None,
+            }),
+            is_async,
+            props: OrderedMap::new(),
+        };
+        Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
+    }
+
+    #[inline(never)]
+    fn eval_arrow_lit(
+        &self,
+        params: &[crate::ast::Param],
+        body: &ArrowBody,
+        is_async: bool,
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Flow> {
+        let cbody = match body {
+            ArrowBody::Expr(e) => ClosureBody::Expr(e.clone()),
+            ArrowBody::Block(stmts) => ClosureBody::Block(stmts.clone()),
+        };
+        let func = JsFunction {
+            name: String::new(),
+            kind: FnKind::Closure(JsClosure {
+                params: params.to_vec(),
+                body: cbody,
+                env: Rc::clone(env),
+                self_name: None,
+                is_arrow: true,
+                bound_this: Some(this_val.clone()),
+            }),
+            is_async,
+            props: OrderedMap::new(),
+        };
+        Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
+    }
+
+    #[inline(never)]
+    fn eval_member(
+        &mut self,
+        object: &Expr,
+        property: &MemberProp,
+        optional: bool,
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Flow> {
+        let obj = match self.eval_expr_flow(object, env, this_val)? {
+            Flow::Normal(v) => v,
+            other => return Ok(other),
+        };
+        if optional && obj.is_nullish() {
+            return Ok(Flow::Normal(JsValue::Undefined));
+        }
+        let key = match self.eval_member_key(property, env, this_val)? {
+            Flow::Normal(k) => k,
+            other => return Ok(other),
+        };
+        Ok(Flow::Normal(self.get_property(&obj, &key.to_js_string())?))
     }
 
     pub(crate) fn eval_member_key(
@@ -414,7 +482,11 @@ impl Runtime<'_> {
                         Flow::Normal(v) => v,
                         other => return Ok(Err(other)),
                     };
-                    out.extend(self.collect_iterable(&sv)?);
+                    let extra = self.collect_iterable(&sv)?;
+                    self.budget.mem().check_available(
+                        out.len().saturating_add(extra.len()).saturating_mul(24),
+                    )?;
+                    out.extend(extra);
                 }
             }
         }

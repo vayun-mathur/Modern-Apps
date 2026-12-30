@@ -1,15 +1,15 @@
 //! Expression parser (Pratt precedence climbing + arrows, literals, postfix chains).
 
 use crate::ast::{
-    ArrayElem, ArrowBody, AssignOp, BinaryOp, CallArg, Expr, LogicalOp, MemberProp, ObjectProp,
-    Param, Pattern, PropKey, UnaryOp, UpdateOp,
+    ArrayElem, AssignOp, BinaryOp, CallArg, Expr, LogicalOp, MemberProp, ObjectProp, PropKey,
+    UnaryOp, UpdateOp,
 };
 use crate::error::{JsError, JsResult};
-use crate::parser::Parser;
+use crate::parser::{Parser, MAX_CHAIN_DEPTH};
 use crate::parser_pat::expr_to_assign_target;
 use crate::token::{Keyword, Punct, TokenKind};
 
-impl Parser {
+impl Parser<'_> {
     pub(crate) fn parse_expr(&mut self) -> JsResult<Expr> {
         self.parse_expr_with_in(true)
     }
@@ -45,44 +45,6 @@ impl Parser {
             return Ok(Expr::Assign { op, left: target, right: Box::new(rhs) });
         }
         Ok(lhs)
-    }
-
-    fn try_parse_arrow(&mut self) -> JsResult<Option<Expr>> {
-        let saved = self.pos;
-        let is_async = if self.at_kw(Keyword::Async) && !self.peek(1).line_before {
-            let _ = self.bump();
-            true
-        } else {
-            false
-        };
-        if matches!(self.cur().kind, TokenKind::Ident(_))
-            && self.peek(1).kind == TokenKind::Punct(Punct::Arrow)
-            && !self.peek(1).line_before
-        {
-            let name = self.parse_ident_name()?;
-            let _ = self.bump();
-            let body = self.parse_arrow_body()?;
-            let params = vec![Param { pattern: Pattern::Ident(name), default: None, rest: false }];
-            return Ok(Some(Expr::Arrow { params, body, is_async }));
-        }
-        if self.at_punct(Punct::LParen) {
-            if let Ok(params) = self.parse_params() {
-                if !self.cur().line_before && self.eat_punct(Punct::Arrow) {
-                    let body = self.parse_arrow_body()?;
-                    return Ok(Some(Expr::Arrow { params, body, is_async }));
-                }
-            }
-        }
-        self.pos = saved;
-        Ok(None)
-    }
-
-    fn parse_arrow_body(&mut self) -> JsResult<ArrowBody> {
-        if self.at_punct(Punct::LBrace) {
-            Ok(ArrowBody::Block(self.parse_block_stmts()?))
-        } else {
-            Ok(ArrowBody::Expr(Box::new(self.parse_assign_expr(true)?)))
-        }
     }
 
     fn peek_assign_op(&self) -> Option<AssignOp> {
@@ -124,13 +86,22 @@ impl Parser {
 
     fn parse_binary_expr(&mut self, min_prec: u8, allow_in: bool) -> JsResult<Expr> {
         let mut lhs = self.parse_unary_expr()?;
+        let mut chain_depth = 0usize;
         while let Some((prec, right_assoc, op)) = self.peek_bin_op(allow_in) {
             if prec < min_prec {
                 break;
             }
+            self.tick()?;
+            chain_depth += 1;
+            if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+            }
             let _ = self.bump();
             let next_min = if right_assoc { prec } else { prec + 1 };
-            let rhs = self.parse_binary_expr(next_min, allow_in)?;
+            self.enter()?;
+            let rhs = self.parse_binary_expr(next_min, allow_in);
+            self.exit();
+            let rhs = rhs?;
             lhs = match op {
                 BinOrLog::Bin(b) => {
                     Expr::Binary { op: b, left: Box::new(lhs), right: Box::new(rhs) }
@@ -188,16 +159,22 @@ impl Parser {
         };
         if let Some(op) = unary_op {
             let _ = self.bump();
-            let expr = self.parse_unary_expr()?;
-            return Ok(Expr::Unary { op, expr: Box::new(expr) });
+            self.enter()?;
+            let expr = self.parse_unary_expr();
+            self.exit();
+            return Ok(Expr::Unary { op, expr: Box::new(expr?) });
         }
         if self.eat_punct(Punct::PlusPlus) {
-            let expr = self.parse_unary_expr()?;
-            return Ok(Expr::Update { op: UpdateOp::Inc, prefix: true, expr: Box::new(expr) });
+            self.enter()?;
+            let expr = self.parse_unary_expr();
+            self.exit();
+            return Ok(Expr::Update { op: UpdateOp::Inc, prefix: true, expr: Box::new(expr?) });
         }
         if self.eat_punct(Punct::MinusMinus) {
-            let expr = self.parse_unary_expr()?;
-            return Ok(Expr::Update { op: UpdateOp::Dec, prefix: true, expr: Box::new(expr) });
+            self.enter()?;
+            let expr = self.parse_unary_expr();
+            self.exit();
+            return Ok(Expr::Update { op: UpdateOp::Dec, prefix: true, expr: Box::new(expr?) });
         }
         self.parse_postfix_expr()
     }
@@ -221,8 +198,13 @@ impl Parser {
         } else {
             self.parse_primary_expr()?
         };
+        let mut chain_depth = 0usize;
         loop {
             if self.eat_punct(Punct::Dot) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 let name = self.parse_prop_name_ident()?;
                 expr = Expr::Member {
                     object: Box::new(expr),
@@ -230,6 +212,10 @@ impl Parser {
                     optional: false,
                 };
             } else if self.eat_punct(Punct::LBracket) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 let key = self.parse_expr()?;
                 self.expect_punct(Punct::RBracket)?;
                 expr = Expr::Member {
@@ -238,6 +224,10 @@ impl Parser {
                     optional: false,
                 };
             } else if self.eat_punct(Punct::QuestionDot) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 if self.eat_punct(Punct::LBracket) {
                     let key = self.parse_expr()?;
                     self.expect_punct(Punct::RBracket)?;
@@ -258,6 +248,10 @@ impl Parser {
                     };
                 }
             } else if self.at_punct(Punct::LParen) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 let args = self.parse_call_args()?;
                 expr = Expr::Call { callee: Box::new(expr), args, optional: false };
             } else {
@@ -268,13 +262,25 @@ impl Parser {
     }
 
     fn parse_new_expr(&mut self) -> JsResult<Expr> {
+        self.enter()?;
+        let res = self.parse_new_expr_inner();
+        self.exit();
+        res
+    }
+
+    fn parse_new_expr_inner(&mut self) -> JsResult<Expr> {
         let mut callee = if self.eat_kw(Keyword::New) {
             self.parse_new_expr()?
         } else {
             self.parse_primary_expr()?
         };
+        let mut chain_depth = 0usize;
         loop {
             if self.eat_punct(Punct::Dot) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 let name = self.parse_prop_name_ident()?;
                 callee = Expr::Member {
                     object: Box::new(callee),
@@ -282,6 +288,10 @@ impl Parser {
                     optional: false,
                 };
             } else if self.eat_punct(Punct::LBracket) {
+                chain_depth += 1;
+                if self.depth.saturating_add(chain_depth) > MAX_CHAIN_DEPTH {
+                    return Err(JsError::syntax("maximum syntax nesting depth exceeded"));
+                }
                 let key = self.parse_expr()?;
                 self.expect_punct(Punct::RBracket)?;
                 callee = Expr::Member {

@@ -177,7 +177,7 @@ impl Runtime<'_> {
             Flow::Normal(v) => v,
             other => return Ok(other),
         };
-        let keys = enumerable_keys(&obj);
+        let keys = enumerable_keys(self, &obj)?;
         for key in keys {
             self.budget.tick()?;
             let iter_env = EnvFrame::new_child(env, false);
@@ -347,6 +347,20 @@ impl Runtime<'_> {
     }
 
     pub(crate) fn bind_pattern(
+        &mut self,
+        pattern: &Pattern,
+        val: JsValue,
+        decl: Option<VarKind>,
+        env: &Env,
+        this_val: &JsValue,
+    ) -> JsResult<Option<JsValue>> {
+        self.budget.enter_eval()?;
+        let res = self.bind_pattern_inner(pattern, val, decl, env, this_val);
+        self.budget.exit_eval();
+        res
+    }
+
+    fn bind_pattern_inner(
         &mut self,
         pattern: &Pattern,
         val: JsValue,

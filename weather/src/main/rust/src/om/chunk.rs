@@ -1,6 +1,6 @@
 //! Single-chunk decompression, 2D inverse filtering, and N-dimensional sub-window extraction.
 
-use super::decoder::{ChunkRange, OmDecoder};
+use super::decoder::{ChunkRange, OmDecoder, MAX_CHUNK_BUFFER_BYTES};
 use super::delta2d::{
     copy_int16_to_float, copy_int16_to_float_log10, copy_int32_to_float, copy_int64_to_double,
     delta2d_decode16, delta2d_decode32, delta2d_decode64, delta2d_decode8, delta2d_decode_xor32,
@@ -19,7 +19,7 @@ impl OmDecoder {
         chunks: ChunkRange,
         data: &[u8],
         into: &mut [u8],
-        chunk_buf: &mut [u8],
+        chunk_buf: &mut Vec<u8>,
     ) -> Result<(), OmError> {
         let mut pos = 0usize;
         for chunk_num in chunks.lower..chunks.upper {
@@ -41,7 +41,7 @@ impl OmDecoder {
         chunk_idx: u64,
         data: &[u8],
         into: &mut [u8],
-        chunk_buf: &mut [u8],
+        chunk_buf: &mut Vec<u8>,
     ) -> Result<usize, OmError> {
         let dims = self.dimensions.len();
         let mut chunk_lens = vec![0usize; dims];
@@ -65,8 +65,8 @@ impl OmDecoder {
 
             let n_chunks = dim.div_ceil(chunk);
             let c0 = (chunk_idx / rolling) % n_chunks;
-            let g_start = c0 * chunk;
-            let g_end = ((c0 + 1) * chunk).min(dim);
+            let g_start = c0.checked_mul(chunk).ok_or(OmError::OutOfBoundRead)?;
+            let g_end = g_start.saturating_add(chunk).min(dim);
             let len0 = usize::try_from(g_end - g_start).map_err(|_| OmError::OutOfBoundRead)?;
 
             if ro + rc <= g_start || ro >= g_end {
@@ -97,15 +97,22 @@ impl OmDecoder {
                 *s = out_stride;
             }
 
-            rolling *= n_chunks;
+            rolling = rolling.checked_mul(n_chunks).ok_or(OmError::OutOfBoundRead)?;
             length_in_chunk = length_in_chunk.checked_mul(len0).ok_or(OmError::OutOfBoundRead)?;
             let rc_u = usize::try_from(rc).map_err(|_| OmError::OutOfBoundRead)?;
             out_stride = out_stride.checked_mul(rc_u).ok_or(OmError::OutOfBoundRead)?;
         }
 
+        if length_in_chunk > max_elements_for_compressed(self.compression, data.len()) {
+            return Err(OmError::OutOfBoundRead);
+        }
         let buf_used = length_in_chunk
             .checked_mul(self.bytes_per_element_compressed)
+            .filter(|&n| n <= MAX_CHUNK_BUFFER_BYTES)
             .ok_or(OmError::OutOfBoundRead)?;
+        if chunk_buf.len() < buf_used {
+            chunk_buf.resize(buf_used, 0);
+        }
         let active_buf = chunk_buf.get_mut(..buf_used).ok_or(OmError::OutOfBoundRead)?;
         let consumed = self.decompress(data, length_in_chunk, active_buf)?;
         if no_data {
@@ -136,8 +143,16 @@ impl OmDecoder {
                 let os = *out_starts.get(d).ok_or(OmError::OutOfBoundRead)?;
                 let cs = *chunk_strides.get(d).ok_or(OmError::OutOfBoundRead)?;
                 let ds = *out_strides.get(d).ok_or(OmError::OutOfBoundRead)?;
-                src_elem += (ls + c) * cs;
-                dst_elem += (os + c) * ds;
+                let s_step = ls
+                    .checked_add(c)
+                    .and_then(|v| v.checked_mul(cs))
+                    .ok_or(OmError::OutOfBoundRead)?;
+                let d_step = os
+                    .checked_add(c)
+                    .and_then(|v| v.checked_mul(ds))
+                    .ok_or(OmError::OutOfBoundRead)?;
+                src_elem = src_elem.checked_add(s_step).ok_or(OmError::OutOfBoundRead)?;
+                dst_elem = dst_elem.checked_add(d_step).ok_or(OmError::OutOfBoundRead)?;
             }
             self.copy_elements(fast_len, active_buf, src_elem, into, dst_elem)?;
 
@@ -289,7 +304,8 @@ impl OmDecoder {
                 copy_int16_to_float_log10(count, self.scale_factor, src, dst)
             }
             OmCompression::FpxXor2d => {
-                let nbytes = count * self.bytes_per_element;
+                let nbytes =
+                    count.checked_mul(self.bytes_per_element).ok_or(OmError::OutOfBoundRead)?;
                 let s = src.get(..nbytes).ok_or(OmError::OutOfBoundRead)?;
                 let d = dst.get_mut(..nbytes).ok_or(OmError::OutOfBoundRead)?;
                 d.copy_from_slice(s);
@@ -303,7 +319,8 @@ impl OmDecoder {
                     copy_int64_to_double(count, self.scale_factor, self.add_offset, src, dst)
                 }
                 _ => {
-                    let nbytes = count * self.bytes_per_element;
+                    let nbytes =
+                        count.checked_mul(self.bytes_per_element).ok_or(OmError::OutOfBoundRead)?;
                     let s = src.get(..nbytes).ok_or(OmError::OutOfBoundRead)?;
                     let d = dst.get_mut(..nbytes).ok_or(OmError::OutOfBoundRead)?;
                     d.copy_from_slice(s);
@@ -312,6 +329,26 @@ impl OmDecoder {
             },
             OmCompression::None => Err(OmError::InvalidCompressionType),
         }
+    }
+}
+
+/// Mathematical upper bound on elements decodable from `input_len` compressed bytes.
+///
+/// Every TurboPFor delta stream consumes >= 1 byte (`vbxget` start) plus >= 1 header byte per
+/// 128-element block; every TurboFloat XOR stream consumes >= 2 bytes (`b` + header) per block.
+fn max_elements_for_compressed(compression: OmCompression, input_len: usize) -> usize {
+    match compression {
+        OmCompression::FpxXor2d => (input_len / 2).saturating_mul(128),
+        OmCompression::PforDelta2d
+        | OmCompression::PforDelta2dInt16
+        | OmCompression::PforDelta2dInt16Logarithmic => {
+            if input_len == 0 {
+                0
+            } else {
+                1usize.saturating_add((input_len - 1).saturating_mul(128))
+            }
+        }
+        OmCompression::None => 0,
     }
 }
 

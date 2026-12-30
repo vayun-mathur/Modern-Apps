@@ -9,6 +9,7 @@ pub mod object;
 pub mod regex_uri;
 pub mod string;
 pub mod typed_array;
+pub mod uri;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -248,7 +249,10 @@ pub fn call_native(
     }
     match name {
         "String" => {
-            let s = args.first().map_or_else(String::new, JsValue::to_js_string);
+            let s = match args.first() {
+                Some(v) => v.to_js_string_budgeted(&mut rt.budget)?,
+                None => String::new(),
+            };
             rt.make_string(s)
         }
         "String.fromCharCode" => string::from_char_code(rt, &args),
@@ -266,14 +270,14 @@ pub fn call_native(
         "parseFloat" => math_date::global_parse_float(&args),
         "isNaN" => Ok(JsValue::Bool(args.first().is_none_or(|v| v.to_number().is_nan()))),
         "isFinite" => Ok(JsValue::Bool(args.first().is_some_and(|v| v.to_number().is_finite()))),
-        "encodeURIComponent" => regex_uri::encode_uri_component(rt, &args),
-        "decodeURIComponent" => regex_uri::decode_uri_component(rt, &args),
-        "encodeURI" => regex_uri::encode_uri(rt, &args),
-        "decodeURI" => regex_uri::decode_uri(rt, &args),
-        "escape" => regex_uri::js_escape(rt, &args),
-        "unescape" => regex_uri::js_unescape(rt, &args),
-        "btoa" => regex_uri::js_btoa(rt, &args),
-        "atob" => regex_uri::js_atob(rt, &args),
+        "encodeURIComponent" => uri::encode_uri_component(rt, &args),
+        "decodeURIComponent" => uri::decode_uri_component(rt, &args),
+        "encodeURI" => uri::encode_uri(rt, &args),
+        "decodeURI" => uri::decode_uri(rt, &args),
+        "escape" => uri::js_escape(rt, &args),
+        "unescape" => uri::js_unescape(rt, &args),
+        "btoa" => uri::js_btoa(rt, &args),
+        "atob" => uri::js_atob(rt, &args),
         "Date" => rt.make_string(crate::value::format_date_iso(math_date::now_ms())),
         "RegExp" => construct_native(rt, "RegExp", args),
         "Error" | "TypeError" | "RangeError" | "SyntaxError" | "ReferenceError" | "URIError" => {
@@ -295,7 +299,9 @@ pub fn construct_native(rt: &mut Runtime<'_>, name: &str, args: Vec<JsValue>) ->
                 if let Some(JsValue::Number(n)) = args.first() {
                     if *n >= 0.0 && n.fract() == 0.0 && *n <= 100_000_000.0 {
                         let len = *n as usize;
-                        rt.budget.mem().try_alloc(len.saturating_mul(24))?;
+                        rt.budget
+                            .mem()
+                            .check_available(64usize.saturating_add(len.saturating_mul(24)))?;
                         return rt.make_array(vec![JsValue::Undefined; len]);
                     }
                     return Err(JsError::runtime("RangeError: Invalid array length"));
@@ -337,7 +343,10 @@ pub fn construct_native(rt: &mut Runtime<'_>, name: &str, args: Vec<JsValue>) ->
         "Map" => object::construct_map(rt, &args),
         "Set" => object::construct_set(rt, &args),
         "String" => {
-            let s = args.first().map_or_else(String::new, JsValue::to_js_string);
+            let s = match args.first() {
+                Some(v) => v.to_js_string_budgeted(&mut rt.budget)?,
+                None => String::new(),
+            };
             rt.make_string(s)
         }
         "Number" => Ok(JsValue::Number(args.first().map_or(0.0, JsValue::to_number))),

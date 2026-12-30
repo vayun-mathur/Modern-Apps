@@ -154,30 +154,31 @@ pub fn glob_match(pattern: &str, text: &str) -> bool {
     let n = t.len();
     // DP table: dp[j] = whether p[..i] matches t[..j].
     let mut dp = vec![false; n + 1];
+    let mut next = vec![false; n + 1];
     if let Some(first) = dp.first_mut() {
         *first = true;
     }
 
     let mut i = 0usize;
     while i < m {
-        let mut next = vec![false; n + 1];
+        next.fill(false);
         let ch = p.get(i).copied().unwrap_or('\0');
 
         if ch == '*' && p.get(i + 1) == Some(&'*') {
             // `**/` matches zero or more path segments; bare `**` matches any chars including `/`.
             let consume_slash = p.get(i + 2) == Some(&'/');
             if consume_slash {
+                let mut seen = false;
                 for j in 0..=n {
                     if dp.get(j).copied().unwrap_or(false) {
+                        seen = true;
                         if let Some(slot) = next.get_mut(j) {
                             *slot = true;
                         }
-                        for k in j..n {
-                            if t.get(k) == Some(&'/') {
-                                if let Some(slot) = next.get_mut(k + 1) {
-                                    *slot = true;
-                                }
-                            }
+                    }
+                    if seen && t.get(j) == Some(&'/') {
+                        if let Some(slot) = next.get_mut(j + 1) {
+                            *slot = true;
                         }
                     }
                 }
@@ -195,18 +196,18 @@ pub fn glob_match(pattern: &str, text: &str) -> bool {
                 i += 2;
             }
         } else if ch == '*' {
+            let mut active = false;
             for j in 0..=n {
                 if dp.get(j).copied().unwrap_or(false) {
+                    active = true;
+                }
+                if active {
                     if let Some(slot) = next.get_mut(j) {
                         *slot = true;
                     }
-                    let mut k = j;
-                    while k < n && t.get(k) != Some(&'/') {
-                        k += 1;
-                        if let Some(slot) = next.get_mut(k) {
-                            *slot = true;
-                        }
-                    }
+                }
+                if t.get(j) == Some(&'/') {
+                    active = false;
                 }
             }
             i += 1;
@@ -245,7 +246,7 @@ pub fn glob_match(pattern: &str, text: &str) -> bool {
             i += 1;
         }
 
-        dp = next;
+        std::mem::swap(&mut dp, &mut next);
     }
 
     dp.get(n).copied().unwrap_or(false)

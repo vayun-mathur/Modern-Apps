@@ -2,7 +2,14 @@
 
 use std::rc::Rc;
 
+use crate::budget::Budget;
+use crate::error::JsResult;
 use crate::value::JsValue;
+
+/// Hard upper bound for unbudgeted aggregate stringification (guards DAG arrays/TypedArrays).
+const MAX_UNBUDGETED_COERCE_BYTES: usize = 8 * 1024 * 1024;
+/// Maximum recursion depth for value coercions (`to_number`, `to_js_string`).
+const MAX_COERCE_DEPTH: usize = 64;
 
 impl JsValue {
     /// ECMAScript `typeof` result string.
@@ -37,8 +44,13 @@ impl JsValue {
         }
     }
 
-    /// ECMAScript `ToNumber`.
+    /// ECMAScript `ToNumber` (cycle-safe on self-referential single-element arrays).
     pub fn to_number(&self) -> f64 {
+        let mut visited = Vec::new();
+        self.to_number_inner(&mut visited)
+    }
+
+    fn to_number_inner(&self, visited: &mut Vec<usize>) -> f64 {
         match self {
             Self::Undefined => f64::NAN,
             Self::Null => 0.0,
@@ -48,11 +60,18 @@ impl JsValue {
             Self::Date(ms) => *ms,
             Self::String(s) => str_to_number(s.as_str()),
             Self::Array(arr) => {
+                let ptr = Rc::as_ptr(arr) as usize;
+                if visited.contains(&ptr) || visited.len() >= MAX_COERCE_DEPTH {
+                    return 0.0;
+                }
                 let b = arr.borrow();
                 if b.elems.is_empty() {
                     0.0
                 } else if b.elems.len() == 1 {
-                    b.elems.first().map_or(0.0, Self::to_number)
+                    visited.push(ptr);
+                    let res = b.elems.first().map_or(0.0, |v| v.to_number_inner(visited));
+                    let _ = visited.pop();
+                    res
                 } else {
                     f64::NAN
                 }
@@ -61,62 +80,153 @@ impl JsValue {
         }
     }
 
-    /// ECMAScript `ToString`.
+    /// ECMAScript `ToString` (cycle-safe on cyclic arrays and error objects).
     pub fn to_js_string(&self) -> String {
+        if let Self::String(s) = self {
+            return s.as_str().to_string();
+        }
+        let mut out = String::new();
+        let mut visited = Vec::new();
+        let _ = self.write_js_string(&mut out, &mut visited, None);
+        out
+    }
+
+    /// Budgeted ECMAScript `ToString`, enforcing both wall-clock deadline and memory cap.
+    pub fn to_js_string_budgeted(&self, budget: &mut Budget) -> JsResult<String> {
+        if let Self::String(s) = self {
+            budget.mem().check_available(s.as_str().len())?;
+            return Ok(s.as_str().to_string());
+        }
+        let mut out = String::new();
+        let mut visited = Vec::new();
+        self.write_js_string(&mut out, &mut visited, Some(budget))?;
+        Ok(out)
+    }
+
+    /// Appends the ECMAScript `ToString` representation of `self` into `out` under `budget`.
+    pub(crate) fn write_js_string(
+        &self,
+        out: &mut String,
+        visited: &mut Vec<usize>,
+        mut budget: Option<&mut Budget>,
+    ) -> JsResult<()> {
+        if let Some(ref mut b) = budget {
+            b.tick()?;
+            b.mem().check_available(out.len())?;
+        } else if out.len() >= MAX_UNBUDGETED_COERCE_BYTES {
+            return Ok(());
+        }
         match self {
-            Self::Undefined => "undefined".to_string(),
-            Self::Null => "null".to_string(),
-            Self::Bool(true) => "true".to_string(),
-            Self::Bool(false) => "false".to_string(),
-            Self::Number(n) => format_number(*n),
-            Self::String(s) => s.as_str().to_string(),
-            Self::Array(arr) => arr
-                .borrow()
-                .elems
-                .iter()
-                .map(|v| match v {
-                    Self::Undefined | Self::Null => String::new(),
-                    other => other.to_js_string(),
-                })
-                .collect::<Vec<_>>()
-                .join(","),
+            Self::Undefined => out.push_str("undefined"),
+            Self::Null => out.push_str("null"),
+            Self::Bool(true) => out.push_str("true"),
+            Self::Bool(false) => out.push_str("false"),
+            Self::Number(n) => out.push_str(&format_number(*n)),
+            Self::String(s) => {
+                if let Some(ref b) = budget {
+                    b.mem().check_available(out.len().saturating_add(s.as_str().len()))?;
+                }
+                out.push_str(s.as_str());
+            }
+            Self::Array(arr) => {
+                let ptr = Rc::as_ptr(arr) as usize;
+                if visited.contains(&ptr) || visited.len() >= MAX_COERCE_DEPTH {
+                    return Ok(());
+                }
+                visited.push(ptr);
+                let elems = arr.borrow().elems.clone();
+                for (i, v) in elems.iter().enumerate() {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    if !matches!(v, Self::Undefined | Self::Null) {
+                        v.write_js_string(out, visited, budget.as_deref_mut())?;
+                    }
+                    if let Some(ref mut b) = budget {
+                        b.tick()?;
+                        b.mem().check_available(out.len())?;
+                    } else if out.len() >= MAX_UNBUDGETED_COERCE_BYTES {
+                        break;
+                    }
+                }
+                let _ = visited.pop();
+            }
             Self::TypedArray(ta) => {
                 let t = ta.borrow();
-                (0..t.length)
-                    .map(|i| t.get_elem(i).map_or_else(String::new, format_number))
-                    .collect::<Vec<_>>()
-                    .join(",")
+                for i in 0..t.length {
+                    if i > 0 {
+                        out.push(',');
+                    }
+                    if let Some(n) = t.get_elem(i) {
+                        out.push_str(&format_number(n));
+                    }
+                    if let Some(ref mut b) = budget {
+                        b.tick()?;
+                        b.mem().check_available(out.len())?;
+                    } else if out.len() >= MAX_UNBUDGETED_COERCE_BYTES {
+                        break;
+                    }
+                }
             }
             Self::RegExp(re) => {
                 let r = re.borrow();
-                format!("/{}/{}", r.pattern, r.flags)
+                out.push('/');
+                out.push_str(&r.pattern);
+                out.push('/');
+                out.push_str(&r.flags);
             }
             Self::Date(ms) => {
                 if ms.is_nan() {
-                    "Invalid Date".to_string()
+                    out.push_str("Invalid Date");
                 } else {
-                    format_date_iso(*ms)
+                    out.push_str(&format_date_iso(*ms));
                 }
             }
-            Self::Function(f) => format!("function {}() {{ [native code] }}", f.borrow().name),
+            Self::Function(f) => {
+                out.push_str("function ");
+                out.push_str(&f.borrow().name);
+                out.push_str("() { [native code] }");
+            }
             Self::Object(obj) => {
-                let o = obj.borrow();
-                if let Some(ref cls) = o.class_name {
-                    let msg = o.props.get("message").map(Self::to_js_string).unwrap_or_default();
-                    let name =
-                        o.props.get("name").map(Self::to_js_string).unwrap_or_else(|| cls.clone());
-                    if msg.is_empty() {
-                        return name;
+                let ptr = Rc::as_ptr(obj) as usize;
+                let cls_and_props = {
+                    let o = obj.borrow();
+                    o.class_name.clone().map(|cls| {
+                        (cls, o.props.get("name").cloned(), o.props.get("message").cloned())
+                    })
+                };
+                if let Some((cls, name_prop, msg_prop)) = cls_and_props {
+                    if visited.contains(&ptr) || visited.len() >= MAX_COERCE_DEPTH {
+                        out.push_str(&cls);
+                        return Ok(());
                     }
-                    return format!("{name}: {msg}");
+                    visited.push(ptr);
+                    let mut name_buf = String::new();
+                    if let Some(np) = name_prop {
+                        np.write_js_string(&mut name_buf, visited, budget.as_deref_mut())?;
+                    } else {
+                        name_buf.push_str(&cls);
+                    }
+                    let mut msg_buf = String::new();
+                    if let Some(mp) = msg_prop {
+                        mp.write_js_string(&mut msg_buf, visited, budget)?;
+                    }
+                    let _ = visited.pop();
+                    out.push_str(&name_buf);
+                    if !msg_buf.is_empty() {
+                        out.push_str(": ");
+                        out.push_str(&msg_buf);
+                    }
+                } else {
+                    out.push_str("[object Object]");
                 }
-                "[object Object]".to_string()
             }
-            Self::ArrayBuffer(_) => "[object ArrayBuffer]".to_string(),
-            Self::DataView(_) => "[object DataView]".to_string(),
-            Self::Map(_) => "[object Map]".to_string(),
-            Self::Set(_) => "[object Set]".to_string(),
+            Self::ArrayBuffer(_) => out.push_str("[object ArrayBuffer]"),
+            Self::DataView(_) => out.push_str("[object DataView]"),
+            Self::Map(_) => out.push_str("[object Map]"),
+            Self::Set(_) => out.push_str("[object Set]"),
         }
+        Ok(())
     }
 
     /// True if value is `null` or `undefined`.
