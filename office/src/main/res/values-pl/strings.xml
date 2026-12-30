@@ -215,7 +215,7 @@
     <!-- OnlineTab: Button to deny a join request. Verb -->
     <string name="deny">Odrzuć</string>
     <!-- OnlineTab: A join request line: %1$s = requester, %2$s = document title. Sentence -->
-    <string name="request_wants_to_join">%1$s chce dołączyć do „%2$s”</string>
+    <string name="request_wants_to_join"><xliff:g id="requester" example="Alex">%1$s</xliff:g> chce dołączyć do „<xliff:g id="document_title" example="Q4 Plan">%2$s</xliff:g>”</string>
     <!-- MainActivity: Toast while a join request is being sent. Sentence -->
     <string name="join_request_sending">Wysyłanie prośby o dostęp…</string>
     <!-- MainActivity: Toast when a join request was delivered. Sentence -->
@@ -310,7 +310,7 @@
     <!-- MainActivity: Menu special character with ellipsis alternative -->
     <string name="special_character_1">Znak specjalny…</string>
     <!-- MainActivity: Status bar short stats. %1$s=words e.g. 120, %2$s=chars e.g. 650, %3$s=min e.g. 1 -->
-    <string name="words_chars_min"><xliff:g id="words" example="120">%1$s</xliff:g> słów · <xliff:g id="characters" example="650">%2$s</xliff:g> znaków · ok. <xliff:g id="minutes" example="1">%3$s</xliff:g> min</string>
+    <string name="words_chars_min"><xliff:g id="words" example="120">%1$s</xliff:g> słów · <xliff:g id="chars" example="650">%2$s</xliff:g> znaków · ok. <xliff:g id="minutes" example="1">%3$s</xliff:g> min</string>
     <!-- MainActivity: Export format Text txt with ellipsis -->
     <string name="text_txt">Tekst (.txt)…</string>
     <!-- MainActivity: Field label paper size. Noun. -->
@@ -571,4 +571,17 @@
     <string name="share">Udostępnij</string>
     <string name="stop">Zatrzymaj</string>
     <string name="unknown">Nieznany</string>
+    <string name="sync_push_failed_retrying">Nie udało się zsynchronizować zmian. Ponowimy próbę.</string>
+    <string name="unfreeze">Odblokuj</string>
+    <string name="freeze">Zablokuj</string>
+    <string name="outline">Konspekt</string>
+    <string name="delete_document_message">Usunąć „<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” dla wszystkich?</string>
+    <string name="one">Jedno</string>
+    <string name="delete_document">Usuń dokument</string>
+    <string name="sync_pull_failed_retrying">Nie udało się pobrać zmian. Ponowimy próbę.</string>
+    <string name="border_color">Kolor obramowania…</string>
+    <string name="remove_document_message">Usunąć „<xliff:g id="document_title" example="Q4 Plan">%1$s</xliff:g>” z Twojej listy?</string>
+    <string name="time">Czas</string>
+    <string name="border">Obramowanie</string>
+    <string name="remove">Usuń</string>
 </resources>
