@@ -35,11 +35,8 @@ class AssistantWebToolsTest {
             assertTrue(out.contains("[1] Result 1 — example1.com"), out)
             assertTrue(out.contains("https://example1.com/page1"), out)
             assertTrue(out.contains("[3] Result 3"), out)
+            assertTrue(out.contains("[[1]](https://example.com)"), out)
             assertEquals(3, tools.lastResults().size)
-            // The searchResults card is stashed for the engine to attach.
-            val template = tools.takeTemplate()
-            assertTrue(template != null && template.contains("web.read"), "$template")
-            assertEquals(null, tools.takeTemplate())
         }
 
     @Test fun webSearchClampsCount() =
@@ -160,7 +157,6 @@ class AssistantWebToolsTest {
             val out = tools.webSearch("q")
             assertEquals("Error: search unavailable: temporarily unavailable", out)
             assertFalse(out.contains("duckduckgo", ignoreCase = true), out)
-            assertEquals(null, tools.takeTemplate())
         }
 
     @Test fun webSearchTransportFailureIsClean() =
@@ -195,8 +191,9 @@ class AssistantWebToolsTest {
                 )
             val out = tools.webRead("https://example.com/a")
             assertTrue(out.startsWith("Page Title\nhttps://example.com/a"), out.take(80))
-            assertTrue(out.contains("[truncated - continue with offset 6000]"), out.takeLast(80))
-            // Header + capped text + note stays near the cap.
+            assertTrue(out.contains("[truncated - continue with offset 6000]"), out.takeLast(120))
+            assertTrue(out.endsWith(AssistantWebTools.readResultHint()), out.takeLast(80))
+            // Header + capped text + note + citation hint stays near the cap.
             assertTrue(out.length <= AssistantWebTools.MAX_READ_CHARS + 120, "len=${out.length}")
             // Paging continues from the reported offset.
             val page2 = tools.webRead("https://example.com/a", offset = 6000)
@@ -279,6 +276,7 @@ class AssistantWebToolsTest {
             tools.webSearch("q")
             val read = tools.webReadResult(2)
             assertTrue(read.contains("hello page"), read)
+            assertTrue(read.endsWith(AssistantWebTools.readResultHint(2)), read)
             assertTrue(tools.webReadResult(9).startsWith("Error: no result at index 9"))
             // Expiry: past 30 min the stored search no longer resolves.
             now += AssistantWebTools.EXPIRY_MILLIS + 1

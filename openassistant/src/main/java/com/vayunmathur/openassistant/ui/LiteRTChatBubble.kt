@@ -1,7 +1,6 @@
 package com.vayunmathur.openassistant.ui
 
 import android.content.ClipData
-import android.content.Intent
 import androidx.a2ui.engine.model.A2uiCoreSurfaceModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,13 +30,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.net.toUri
 import com.vayunmathur.library.image.ImageRequest
 import com.vayunmathur.library.image.compose.AsyncImage
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
-import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconCopy
 import com.vayunmathur.library.ui.IconInfo
@@ -47,8 +43,6 @@ import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.rememberMessenger
-import com.vayunmathur.library.util.AppMessages
-import com.vayunmathur.library.util.parseMarkdown
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
@@ -60,7 +54,11 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnabled: Boolean = true) {
+fun ChatBubble(
+    message: Message,
+    surface: A2uiCoreSurfaceModel? = null,
+    a2uiEnabled: Boolean = true,
+) {
     val context = LocalContext.current
     val isUser = message.role == "user"
     val isTool = message.role == "tool"
@@ -82,7 +80,8 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                 Column(Modifier.padding(if (message.imagePaths.isNotEmpty() || message.hasAudio) 4.dp else 12.dp)) {
                     message.imagePaths.forEach { path ->
                         AsyncImage(
-                            ImageRequest.Builder(context)
+                            ImageRequest
+                                .Builder(context)
                                 .data(path)
                                 .memoryCacheKey("chat-msg-$path")
                                 .build(),
@@ -120,13 +119,14 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
             val match = remember(message.text) { linkRegex.find(message.text) }
             val linkLabel = match?.groups?.get(1)?.value
             val linkUrl = match?.groups?.get(2)?.value
-            val cleanText = remember(message.text, match, linkLabel) {
-                if (match != null && linkLabel != null) {
-                    message.text.replace(match.value, linkLabel)
-                } else {
-                    message.text
+            val cleanText =
+                remember(message.text, match, linkLabel) {
+                    if (match != null && linkLabel != null) {
+                        message.text.replace(match.value, linkLabel)
+                    } else {
+                        message.text
+                    }
                 }
-            }
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 shape = RoundedCornerShape(12.dp),
@@ -146,25 +146,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                     if (linkLabel != null && linkUrl != null) {
                         Spacer(Modifier.padding(top = 8.dp))
                         Button(
-                            onClick = {
-                                val uri = runCatching { linkUrl.trim().toUri() }.getOrNull()
-                                val scheme = uri?.scheme?.lowercase()
-                                if (scheme != "http" && scheme != "https") {
-                                    Log.status("LiteRTChatUi", "Refused non-web link scheme '$scheme'")
-                                    return@Button
-                                }
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    if (!ExternalIntents.launch(context, intent)) {
-                                        Log.status("LiteRTChatUi", "No app available to open link: $linkUrl")
-                                    }
-                                } catch (expected: SecurityException) {
-                                    Log.status("LiteRTChatUi", "Failed to open link: $linkUrl", expected)
-                                    AppMessages.show(openLinkFailedText)
-                                }
-                            },
+                            onClick = { openWebLink(context, linkUrl, openLinkFailedText) },
                             modifier = Modifier.align(Alignment.End),
                         ) {
                             Text(linkLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -201,8 +183,16 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                 }
             }
         } else if (message.text.isNotBlank()) {
+            val linkColor = MaterialTheme.colorScheme.primary
+            val citationBackground = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+            val richText =
+                remember(message.text, linkColor, citationBackground, openLinkFailedText) {
+                    buildRichChatText(message.text, linkColor, citationBackground) { url ->
+                        openWebLink(context, url, openLinkFailedText)
+                    }
+                }
             Text(
-                parseMarkdown(message.text, showMarkers = false),
+                richText,
                 Modifier.widthIn(max = 600.dp).padding(vertical = 4.dp),
                 style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp),
             )
@@ -216,9 +206,10 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }
                     messenger.show(copiedText)
                 },
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .semantics { contentDescription = copyMessageDesc },
+                modifier =
+                    Modifier
+                        .padding(top = 4.dp)
+                        .semantics { contentDescription = copyMessageDesc },
             ) {
                 IconCopy(tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }

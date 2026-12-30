@@ -167,6 +167,7 @@ private val FENCED_CODE_REGEX = Regex("""```[^\n]*\n?.*?```""", RegexOption.DOT_
 private val TRAILING_FENCE_REGEX = Regex("""```.*$""", RegexOption.DOT_MATCHES_ALL)
 private val INLINE_CODE_REGEX = Regex("""`([^`]+)`""")
 private val MD_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\([^)]*\)""")
+private val DOUBLE_BRACKET_LINK_REGEX = Regex("""\[\[([^\]]+)\]\]\s?\([^)]*\)""")
 private val MD_LINK_REGEX = Regex("""\[([^\]]+)\]\([^)]*\)""")
 private val RAW_URL_REGEX = Regex("""\b(?:https?://|www\.)\S+""", RegexOption.IGNORE_CASE)
 private val CITATION_REGEX = Regex("""\[\s*\d+(?:\s*[-,]\s*\d+)*\s*\]""")
@@ -215,6 +216,7 @@ private fun stripBlocks(text: String): String {
 
 private fun stripLinksAndCitations(text: String): String {
     var out = MD_IMAGE_REGEX.replace(text) { it.groupValues[1] }
+    out = DOUBLE_BRACKET_LINK_REGEX.replace(out) { "[${it.groupValues[1]}]" }
     out = MD_LINK_REGEX.replace(out) { it.groupValues[1] }
     out = RAW_URL_REGEX.replace(out, "")
     out = CITATION_REGEX.replace(out, "")

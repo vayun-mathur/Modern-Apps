@@ -5,8 +5,6 @@ import com.vayunmathur.library.network.Urls
 import com.vayunmathur.openassistant.domain.UrlCheck
 import com.vayunmathur.openassistant.domain.WebPageExtractor
 import com.vayunmathur.openassistant.domain.WebReadUrlPolicy
-import com.vayunmathur.openassistant.platform.A2uiTemplates
-import com.vayunmathur.openassistant.platform.SearchResultItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -96,18 +94,6 @@ class AssistantWebTools(
 ) {
     @Volatile private var lastSearch: SearchSnapshot = SearchSnapshot.EMPTY
 
-    /** A2UI searchResults template stashed by the last successful search, if any. */
-    @Volatile
-    var pendingTemplate: String? = null
-        private set
-
-    @Synchronized
-    fun takeTemplate(): String? {
-        val t = pendingTemplate
-        pendingTemplate = null
-        return t
-    }
-
     /** Snapshot for tests / host code. */
     fun lastResults(): List<WebHit> = lastSearch.hits
 
@@ -142,13 +128,6 @@ class AssistantWebTools(
         val snapshot = SearchSnapshot(hits, nowMillis(), query)
         lastSearch = snapshot
         sharedSearch = snapshot
-        synchronized(this) {
-            pendingTemplate =
-                A2uiTemplates.searchResults(
-                    query,
-                    hits.map { SearchResultItem(it.index, it.title, it.snippet, it.domain, it.url) },
-                )
-        }
         if (hits.isEmpty()) return "No results for \"$query\""
         return formatSearchResults(hits)
     }
@@ -238,6 +217,7 @@ class AssistantWebTools(
     suspend fun webRead(
         url: String,
         offset: Int = 0,
+        citationIndex: Int? = null,
     ): String {
         val checked =
             when (val c = WebReadUrlPolicy.validate(url)) {
@@ -253,7 +233,7 @@ class AssistantWebTools(
                 val hasMoreBeyondCache = entry.fullLength > cachedLen && safeOffset + slice.length >= cachedLen
                 val truncated = sliceTruncated || hasMoreBeyondCache
                 val nextOffset = sliceNext ?: if (hasMoreBeyondCache) cachedLen else null
-                return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset)
+                return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset, citationIndex)
             }
         }
         val fetched =
@@ -289,7 +269,7 @@ class AssistantWebTools(
         storeCachedPage(checked, page, finalUrl)
         if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl)
         val (slice, truncated, nextOffset) = paginate(page.text, safeOffset)
-        return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset)
+        return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset, citationIndex)
     }
 
     private fun cachedPage(url: String): PageCache.Entry? = PageCache.get(url)
@@ -323,7 +303,7 @@ class AssistantWebTools(
         val hit =
             hits.firstOrNull { it.index == index }
                 ?: return "Error: no result at index $index in the last search"
-        return webRead(hit.url, offset)
+        return webRead(hit.url, offset, citationIndex = index)
     }
 
     /** Formatted extraction for the ViewModel host-intercept (same caps as [webReadResult]). */
@@ -353,8 +333,15 @@ class AssistantWebTools(
 
         /** Compact sliding-window-visible hint appended to formatted search results. */
         const val SEARCH_RESULTS_HINT =
-            "Use web_read_result(index=N) to read full text if snippets are insufficient; " +
-                "cite sources as [n] with their URL."
+            "Use web_read_result(index=N) to read full text if snippets are insufficient. " +
+                "Cite sources inline as [[n]](exact_url) copying the exact URL verbatim, " +
+                "e.g. [[1]](https://example.com)."
+
+        /** Compact citation reminder appended to formatted page reads. */
+        fun readResultHint(citationIndex: Int? = null): String {
+            val number = citationIndex?.takeIf { it > 0 } ?: 1
+            return "Cite inline as [[$number]](exact URL above)."
+        }
 
         /** Hard cap on the fetched page body we will extract from (chars). */
         const val MAX_BODY_CHARS = 2 * 1024 * 1024
@@ -531,13 +518,14 @@ class AssistantWebTools(
             return "$body$footer"
         }
 
-        /** Host-capped page rendering; appends a truncation note when paging remains. */
+        /** Host-capped page rendering; appends a truncation note and inline citation hint. */
         fun formatReadResult(
             title: String,
             url: String,
             text: String,
             truncated: Boolean,
             nextOffset: Int?,
+            citationIndex: Int? = null,
         ): String {
             val capped = text.take(MAX_READ_CHARS)
             val header = listOf(title.takeIf { it.isNotBlank() }, url).mapNotNull { it }.joinToString("\n")
@@ -548,7 +536,8 @@ class AssistantWebTools(
                     truncated || text.length > MAX_READ_CHARS -> "\n\n[truncated]"
                     else -> ""
                 }
-            return body + note
+            val hint = if (url.isNotBlank()) "\n${readResultHint(citationIndex)}" else ""
+            return body + note + hint
         }
     }
 

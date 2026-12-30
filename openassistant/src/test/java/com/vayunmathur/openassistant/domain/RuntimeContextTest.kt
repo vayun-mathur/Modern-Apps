@@ -17,6 +17,7 @@ class RuntimeContextTest {
         assertTrue(prefix.contains("timeless") && prefix.contains("plain text"), prefix)
         assertTrue(prefix.contains("delete, edit, update, or cancel"), prefix)
         assertTrue(prefix.contains("never claim it succeeded"), prefix)
+        assertTrue(prefix.contains("[[1]](https://example.com)"), prefix)
         assertTrue(prefix.endsWith("]\n"), prefix)
     }
 
