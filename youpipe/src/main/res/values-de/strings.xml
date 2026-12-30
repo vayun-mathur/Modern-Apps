@@ -1,57 +1,213 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="label_description">Beschreibung</string>
     <string name="title_history">Verlauf</string>
-    <string name="subscribers_count">%1$s Abbonenten</string>
-    <string name="title_create_subscription_category">Erstelle Abonennten Kategorie</string>
-    <string name="title_update_subscription_category">Ändere Abonennten Kategorie</string>
-    <string name="label_category_name">Kategorie Name</string>
-    <string name="label_select_subscriptions">Wähle Abonnements:</string>
-    <string name="video_load_error">Video Ladefehler - YouTube hat vielleicht anonymes streamen von dieser IP blockiert</string>
+    <string name="subscribers_count"><xliff:g id="count" example="12K">%1$s</xliff:g> Abonnenten</string>
+    <string name="title_create_subscription_category">Abonnement-Kategorie erstellen</string>
+    <string name="title_update_subscription_category">Abonnement-Kategorie aktualisieren</string>
+    <string name="label_category_name">Kategorie-Name</string>
+    <string name="label_select_subscriptions">Abonnements auswählen:</string>
+    <string name="video_load_error">Laden des Videos fehlgeschlagen. YouTube könnte diese IP-Adresse blockieren.</string>
     <string name="action_go_back">Zurück</string>
     <string name="label_comments">Kommentare</string>
-    <string name="label_related_videos">Weitere Videos</string>
-    <string name="title_subscriptions">Abonnements</string>
+    <string name="label_related_videos">Verwandte Videos</string>
+    <string name="title_subscriptions">Abos</string>
     <string name="label_groups">Gruppen:</string>
     <string name="label_all_subscriptions">Alle Abonnements</string>
     <string name="label_channels">Kanäle:</string>
-    <string name="video_info_format">%1$s | %2$s Aufrufe | %3$s</string>
-    <string name="time_ago_just_now">Jetzt</string>
+    <string name="video_info_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | <xliff:g id="views" example="1.2M">%2$s</xliff:g> Aufrufe | <xliff:g id="time" example="2 days ago">%3$s</xliff:g></string>
+    <string name="time_ago_just_now">Gerade eben</string>
     <plurals name="time_ago_minutes">
-        <item quantity="one">Vor %1$d Minuten</item>
-        <item quantity="other">Vor %1$d Minuten</item>
+        <item quantity="one">Vor <xliff:g id="minutes" example="5">%1$d</xliff:g> Minute</item>
+        <item quantity="other">Vor <xliff:g id="minutes" example="5">%1$d</xliff:g> Minuten</item>
     </plurals>
     <plurals name="time_ago_hours">
-        <item quantity="one">Vor %1$d Stunden</item>
-        <item quantity="other">Vor %1$d Stunden</item>
+        <item quantity="one">Vor <xliff:g id="hours" example="3">%1$d</xliff:g> Stunde</item>
+        <item quantity="other">Vor <xliff:g id="hours" example="3">%1$d</xliff:g> Stunden</item>
     </plurals>
     <plurals name="time_ago_days">
-        <item quantity="one">Vor %1$d Tagen</item>
-        <item quantity="other">Vor %1$d Tagen</item>
+        <item quantity="one">Vor <xliff:g id="days" example="2">%1$d</xliff:g> Tag</item>
+        <item quantity="other">Vor <xliff:g id="days" example="2">%1$d</xliff:g> Tagen</item>
     </plurals>
     <plurals name="time_ago_months">
-        <item quantity="one">Vor %1$d Monaten</item>
-        <item quantity="other">Vor %1$d Monaten</item>
+        <item quantity="one">Vor <xliff:g id="months" example="6">%1$d</xliff:g> Monat</item>
+        <item quantity="other">Vor <xliff:g id="months" example="6">%1$d</xliff:g> Monaten</item>
     </plurals>
     <plurals name="time_ago_years">
-        <item quantity="one">Vor %1$d Jahren</item>
-        <item quantity="other">Vor %1$d Jahren</item>
+        <item quantity="one">Vor <xliff:g id="years" example="1">%1$d</xliff:g> Jahr</item>
+        <item quantity="other">Vor <xliff:g id="years" example="1">%1$d</xliff:g> Jahren</item>
     </plurals>
-    <string name="count_k_format">%1$sK</string>
-    <string name="count_m_format">%1$sMio</string>
-    <string name="count_b_format">%1$sMrd</string>
-    <string name="action_subscribe">Abonniere</string>
-    <string name="action_unsubscribe">De-Abonniere</string>
-    <string name="video_stat_format">%1$s Aufrufe | %2$s</string>
-    <string name="label_sponsorblock">SponsorBlock einschalten</string>
+    <string name="count_k_format"><xliff:g id="number" example="12.3">%1$s</xliff:g>T</string>
+    <string name="count_m_format"><xliff:g id="number" example="1.2">%1$s</xliff:g>Mio</string>
+    <string name="count_b_format"><xliff:g id="number" example="3.4">%1$s</xliff:g>Mrd</string>
+    <string name="action_subscribe">Abonnieren</string>
+    <string name="action_unsubscribe">Nicht mehr abonnieren\n</string>
+    <string name="video_stat_format"><xliff:g id="views" example="1M">%1$s</xliff:g> Aufrufe | <xliff:g id="time" example="3 days ago">%2$s</xliff:g></string>
+    <string name="label_sponsorblock">KI-Segment-Aktionen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="clear">Leeren</string>
     <string name="close">Schließen</string>
     <string name="delete">Löschen</string>
-    <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
-    <string name="ok">Ok</string>
+    <string name="no_app_found">Keine App kann diesen Link öffnen</string>
+    <string name="ok">OK</string>
     <string name="remove">Entfernen</string>
     <string name="settings">Einstellungen</string>
     <string name="share">Teilen</string>
+    <string name="empty_downloads">Bislang keine Downloads</string>
+    <string name="label_recommendations">Empfehlungen</string>
+    <string name="cc">CC</string>
+    <string name="empty_history">Bislang kein Sehverlauf</string>
+    <string name="download">Download</string>
+    <string name="download_options">Download-Optionen</string>
+    <string name="chapter">Kapitel</string>
+    <string name="resolution">Auflösung</string>
+    <string name="language">Sprache</string>
+    <string name="downloading">Download...</string>
+    <string name="recommendation_reason">Weshalb: <xliff:g id="reason" example="watched similar">%1$s</xliff:g></string>
+    <string name="empty_subscriptions">Bislang keine Abonnements</string>
+    <string name="playback_error">Anspielen gestoppt. Versuchen Sie es erneut.</string>
+    <string name="empty_videos">Bislang keine Videos</string>
+    <string name="empty_playlists">Bislang keine Playlists</string>
+    <string name="loading">Laden...</string>
+    <string name="ai_action_skip">Überspringen</string>
+    <string name="preset_discover_more">Mehr entdecken</string>
+    <string name="ai_action_off">Aus</string>
+    <string name="clear_history">Verlauf leeren</string>
+    <string name="action_delete_playlist">Playlist löschen</string>
+    <string name="ai_action_notify">Benachrichtigen</string>
+    <string name="add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="label_general">Allgemein</string>
+    <string name="action_unblock">Entblockieren</string>
+    <string name="action_unmute">Laut</string>
+    <string name="action_more_like_this">Mehr wie dieses</string>
+    <string name="label_your_channels">Ihre Kanäle</string>
+    <string name="label_rec_sources">Quellen</string>
+    <string name="label_pinned">Angeheftet</string>
+    <string name="are_you_sure_you_want_to_clear_all_watch">Den gesamten Verlauf leeren?</string>
+    <string name="action_block_channel">Kanal blockieren</string>
+    <string name="title_downloads">Downloads</string>
+    <string name="label_playlist_name">Playlist-Name</string>
+    <string name="adding_to_watch_later">Wird zu \"Später ansehen\" hinzufügt...</string>
+    <string name="playlist_watch_later">Später ansehen</string>
+    <string name="playlist_empty">Noch keine Videos in dieser Playlist</string>
+    <string name="label_source_subscription">Ihre Abonnements</string>
+    <string name="label_blocked_channels">Blockierte Kanäle</string>
+    <string name="title_create_playlist">Playlist erstellen</string>
+    <string name="new_playlist">Neue Playlist</string>
+    <string name="label_your_topics">Ihre Themen</string>
+    <string name="action_update">Update</string>
+    <string name="label_hide_paid">Bezahlte Videos verbergen</string>
+    <string name="action_not_interested">Nicht interessiert</string>
+    <string name="label_no_blocked_channels">Keine blockierten Kanäle</string>
+    <string name="create">Erstellen</string>
+    <string name="tv_section_channels">Kanäle</string>
+    <string name="label_quality">Qualität</string>
+    <string name="tv_action_details">Details</string>
+    <string name="tv_action_video_options">Mehr Optionen</string>
+    <string name="label_captions">Bildunterschriften</string>
+    <string name="label_speed">Geschwindigkeit</string>
+    <string name="tv_section_videos">Videos</string>
+    <string name="cast_install_prompt">MA Cast ist nicht installiert — App Store wird geöffnet</string>
+    <string name="tv_shelf_for_you">Für Sie empfohlen</string>
+    <string name="tv_shelf_continue">Weiter ansehen</string>
+    <string name="action_close">Schließen</string>
+    <string name="tv_action_resume">Fortsetzen</string>
+    <string name="tv_action_go_to_channel">Gehe zu Kanal</string>
+    <string name="cast_stop">TV-Cast stoppen</string>
+    <string name="label_captions_off">Aus</string>
+    <string name="tv_section_chapters">Kapitel</string>
+    <string name="home">Start</string>
+    <string name="play">Abspielen</string>
+    <string name="cast_failed">TV-Cast konnte nicht gestartet werden</string>
+    <string name="off">Aus</string>
+    <string name="video_quality_fps_codec"><xliff:g id="quality" example="1080p">%1$s</xliff:g> (<xliff:g id="fps" example="60">%2$d</xliff:g> fps) <xliff:g id="codec" example="avc">%3$s</xliff:g></string>
+    <string name="video_stat_paid_format">Bezahlt | <xliff:g id="time" example="3 days ago">%1$s</xliff:g></string>
+    <string name="empty_recommendations">Sehen Sie sich Videos an, um Empfehlungen zu erhalten</string>
+    <string name="video_info_paid_format"><xliff:g id="channel" example="Linus Tech Tips">%1$s</xliff:g> | Bezahlt | <xliff:g id="time" example="2 days ago">%2$s</xliff:g></string>
+    <string name="restore_unsupported_format">Nicht unterstütztes Backup-Format</string>
+    <string name="label_source_top_channel">Top-Kanäle</string>
+    <string name="label_default_page">Bei Start öffnen</string>
+    <string name="label_dial_fresh">Evergreen ↔ Frisch</string>
+    <string name="label_dial_discovery">Bekannt ↔ Entdeckung</string>
+    <string name="label_source_trending">Trends</string>
+    <string name="label_source_related">Mit Bezug zu Ihrem Verlauf</string>
+    <string name="label_source_search">Such-basiert</string>
+    <string name="loading_recent_subscriptions">Letzte Abonnements werden geladen</string>
+    <string name="selected_count"><xliff:g id="count" example="3">%1$s</xliff:g> ausgewählt</string>
+    <string name="label_dial_diverse">Fokussiert ↔ Divers</string>
+    <string name="label_rec_content_filters">Inhaltliche Filter</string>
+    <plurals name="playlist_video_count">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> Video</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> Videos\n</item>
+    </plurals>
+    <string name="label_hide_shorts">Shorts verbergen</string>
+    <string name="preset_balanced">Ausgewogen</string>
+    <string name="label_no_muted_keywords">Keine stummgeschalteten Schlüsselwörter</string>
+    <string name="label_muted_keywords">Stummgeschaltete Schlüsselwörter</string>
+    <string name="title_manage_interests">Interessen verwalten</string>
+    <string name="action_reset_algorithm">Algorithmus zurücksetzen</string>
+    <string name="preset_deep_dives">Deep Dives</string>
+    <string name="action_pin_channel">Kanal anheften</string>
+    <string name="label_hide_live">Live-Videos und Videos mit unbekannter Länge verbergen</string>
+    <string name="label_max_duration">Maximum-Länge (sek)</string>
+    <string name="label_min_duration">Minimum-Länge (sek)</string>
+    <string name="preset_mostly_subscriptions">Überwiegend Abonnements</string>
+    <string name="action_unpin">Nicht mehr anheften</string>
+    <string name="playback_tempo_value"><xliff:g id="value" example="1.5">%1$s</xliff:g>x</string>
+    <string name="label_clickbait">Clickbait-Filter</string>
+    <string name="ai_segment_notice">Gelabeltes Segment</string>
+    <string name="preset_custom">Benutzerdefiniert</string>
+    <string name="label_player">Player</string>
+    <string name="ai_skipped_segment">Übersprungenes Segment</string>
+    <string name="label_ai_sponsor">Werbeclips</string>
+    <string name="label_export_youpipe">Abonnements exportieren</string>
+    <string name="settings_data">Daten &amp; Sichern</string>
+    <string name="ai_show_honest_title">Vorgeschlagener Titel</string>
+    <string name="label_youtube_content">Youtube-Inhalt</string>
+    <string name="label_system_default">System-Standard</string>
+    <string name="label_restore_youpipe">Von YouPipe wiederherstellen</string>
+    <string name="label_import_youtube">Von Youtube importieren (Takeout)</string>
+    <string name="ai_show_original_title">Original-Titel</string>
+    <string name="action_pin">Anheften</string>
+    <string name="label_youtube_language">Inhalt-Sprache</string>
+    <string name="label_backup_restore">Sichern &amp; Wiederherstellen</string>
+    <string name="label_ai_sponsor_description">Werbung über Bildunterschriften erkennen (auf dem Gerät)</string>
+    <string name="label_import_newpipe">NewPipe-Abonnements importieren</string>
+    <string name="settings_general_content">Allgemein &amp; Inhalt</string>
+    <string name="search">Suchen</string>
+    <string name="tv_added_to_watch_later">Zu \"Später ansehen\" hinzugefügt.</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="saved">Gespeichert</string>
+    <string name="cast_update_prompt">MA Cast aktualisieren, um TV zu streamen</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="tv_playback_unavailable">Playback nicht verfügbar. Aktualisieren Sie Android System Webview.</string>
+    <string name="label_keep_controls_visible">Player-Kontrollen sichtbar halten</string>
+    <plurals name="tv_comment_likes">
+        <item quantity="one"><xliff:g id="count" example="1">%1$s</xliff:g> like</item>
+        <item quantity="other"><xliff:g id="count" example="1.2K">%1$s</xliff:g> likes</item>
+    </plurals>
+    <string name="settings_sponsorblock">Überspringen von Werbung &amp; Clickbait</string>
+    <string name="tv_search_hint">Videos, Kanäle oder Links suchen</string>
+    <string name="ai_no_captions_note">Keine Bildunterschrift — Überspringen von Werbung nicht verfügbar</string>
+    <string name="label_notification_style_progress_description">Schlanke Playback-Leiste statt eines Such-Schiebereglers verwenden</string>
+    <string name="cast_playing_on">Wird auf <xliff:g id="device_name" example="Living Room TV">%1$s</xliff:g> abgespielt</string>
+    <string name="label_keep_controls_visible_description">Player-Kontrollen nicht automatisch verbergen</string>
+    <string name="label_notification_style_progress">Fortschrittsbalken im Benachrichtigungsstil</string>
+    <plurals name="settings_sponsorblock_summary">
+        <item quantity="one"><xliff:g id="active_count" example="1">%1$d</xliff:g> von <xliff:g id="total_count" example="6">%2$d</xliff:g> aktiv</item>
+        <item quantity="other"><xliff:g id="active_count" example="4">%1$d</xliff:g> von <xliff:g id="total_count" example="6">%2$d</xliff:g> aktiv</item>
+    </plurals>
+    <string name="label_clickbait_description">Clickbait-Titel mit ehrlichen Titeln ersetzen (auf dem Gerät)</string>
+    <string name="label_no_topics">Bislang keine abgeleiteten Themen</string>
+    <string name="label_no_channels">Bislang keine abgeleiteten Kanäle</string>
+    <string name="cd_close_mini_player">Player schließen</string>
+    <string name="cd_lock_controls">Player-Kontrollen sperren</string>
+    <string name="cd_mini_player_play">Play</string>
+    <string name="cd_increase_speed">Playback-Geschwindigkeit erhöhen</string>
+    <string name="cd_decrease_speed">Playback-Geschwindigkeit verringern</string>
+    <string name="cd_open_video_player">Video-Player öffnen</string>
+    <string name="cd_mini_player_pause">Pause</string>
+    <string name="cd_unlock_controls">Player-Kontrollen entsperren</string>
+    <string name="cd_seek_bar">Video suchen</string>
 </resources>
