@@ -31,8 +31,8 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 kotlinxDatetime = "0.8.0"
 
-# Kotlin Multiplatform shared core (:library:everysync-core) versions live with the
-# crypto section below (ktor, sqldelight, jna).
+# Kotlin Multiplatform shared core (:library:everysync-core) desktop JNA version lives
+# with the crypto section below (jna).
 
 # AndroidX – core & lifecycle
 coreKtx = "1.19.1"
@@ -164,11 +164,8 @@ quickjs = "1.1.4"
 
 # Crypto, security & credential storage
 sqlcipherAndroid = "4.22.0"
-sqldelight = "2.4.1"
 # Desktop JNA binding to the e2ee Rust C ABI (Phase 1D)
 jna = "5.19.1"
-# Ktor client for KMP RelayTransport actuals (Phase 1C)
-ktor = "3.6.3"
 # Pinned at 0.101.x: the CDSI enclave identity is compiled into the
 # native library, and 0.86.5/0.92.0 carry a retired MRENCLAVE, so contact discovery requests
 # /v1/{stale}/discovery and the server answers 404. 0.101.x also matches the checked-out libsignal source,
@@ -403,17 +400,6 @@ quickjs-kt = { module = "io.github.dokar3:quickjs-kt", version.ref = "quickjs" }
 # Crypto, security & credential storage
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
-
-# Ktor client (KMP RelayTransport actuals, Phase 1C)
-ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
-ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
-ktor-client-websockets = { module = "io.ktor:ktor-client-websockets", version.ref = "ktor" }
-ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
-ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
-
-# SQLDelight (KMP caches; Room stays Android-only)
-sqldelight-driver-sqlcipher = { module = "app.cash.sqldelight:sqlcipher-driver", version.ref = "sqldelight" }
-sqldelight-coroutines = { module = "app.cash.sqldelight:coroutines-extensions", version.ref = "sqldelight" }
 libsignal-android = { module = "org.signal:libsignal-android", version.ref = "libsignalAndroid" }
 ringrtc-android = { module = "org.signal:ringrtc-android", version.ref = "ringrtcAndroid" }
 

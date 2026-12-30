@@ -155,12 +155,6 @@ adblock = { version = "0.13.3", default-features = false, features = ["embedded-
 # Imaging – image crate 0.25->moxcms/pxfm removed, use tiny jpeg-encoder/decoder (1 function per your rule)
 jpeg-decoder = { version = "0.3.2", default-features = false }
 jpeg-encoder = { version = "0.7.1", default-features = false }
-# AVIF still encoding (camera): ravif is the pure-Rust AV1/AVIF encoder (rav1e
-# under it). default-features off drops `asm` (needs nasm on x86 hosts and
-# prebuilt asm objects on device) and keeps `threading` (rayon, already in the
-# workspace). No C toolchain, no bindgen: libavif-sys/libaom rejected for that
-# reason. Offline at runtime, so no SUPPLY_CHAIN_RISKS.md fetch entry.
-ravif = { version = "0.13", default-features = false, features = ["threading"] }
 flate2 = "1.1.10"
 
 # Crypto / PQC (features preserved – no feature loss)
@@ -220,9 +214,6 @@ smallvec = "1.14.0"
 # No HTTP client crate anywhere: Rust reaches the network through library:network via
 # the flat-framed JNI bridge in library/jni-http, so no .so links its own TLS.
 # weather uses a pure-Rust sync `.om` decoder in weather/src/main/rust/src/om/ (no C/FFI).
-
-# Build.
-cc = { version = "1" }
 
 # Minimal platform
 chrono = { version = "0.4.39", default-features = false, features = ["clock", "std"] }

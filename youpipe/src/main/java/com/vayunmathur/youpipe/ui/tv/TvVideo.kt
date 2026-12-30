@@ -54,7 +54,7 @@ import kotlinx.coroutines.flow.first
  * **WebView degrade:** the headless `SharedWebViewRuntime` PO-token stack works on Google TV
  * but version-lags. When the system WebView is missing or too old, extraction fails every
  * load — instead of a silent stall, this screen probes once and shows the focused
- * `tv_playback_unavailable` message. quickjs and media3 are TV-safe.
+ * `tv_playback_unavailable` message. The native extractor and media3 are TV-safe.
  */
 @Composable
 fun TvVideoPage(
