@@ -5824,6 +5824,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "watch_tls"
+version = "0.1.0"
+dependencies = [
+ "aead 0.6.1",
+ "aes-gcm 0.11.1",
+ "chacha20poly1305 0.11.0",
+ "getrandom 0.4.4",
+ "hkdf 0.13.0",
+ "hmac 0.13.0",
+ "jni",
+ "jni_bridge",
+ "p256 0.14.0",
+ "sha2 0.11.3",
+ "subtle",
+ "x25519-dalek 3.0.0",
+]
+
+[[package]]
 name = "weather_om"
 version = "0.1.0"
 dependencies = [

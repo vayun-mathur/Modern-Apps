@@ -139,8 +139,6 @@ jsr305 = "3.0.2"
 zxing = "3.5.4"
 libphonenumber = "9.0.46"
 brotli = "0.1.2"
-# TLS for ADB wireless pairing (public library API for RFC 5705 key export).
-conscrypt = "2.8.0"
 # Standalone library from the AGP toolchain (com.android.tools.build), not the plugin —
 # :appstore uses it at runtime to verify APK source stamps.
 apksig = "9.4.1"
@@ -354,7 +352,6 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobufVersion" }
 # The protoc compiler binary. :communicate appends a platform classifier to this coordinate.
 protobuf-protoc = { module = "com.google.protobuf:protoc", version.ref = "protobufVersion" }
-conscryptAndroid = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
 google-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }

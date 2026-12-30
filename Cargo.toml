@@ -12,6 +12,7 @@ members = [
   "passwords/src/main/rust",
   "appstore/src/main/rust",
   "vpn/src/main/rust",
+  "watch/src/main/rust",
   "library/e2ee-p2p/src/main/rust",
   "library/e2ee-openpgp/src/main/rust",
   "library/jni-http/src/main/rust",

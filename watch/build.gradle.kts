@@ -20,15 +20,30 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addStaticSourceDirectory(
+            layout.buildDirectory.dir("rustJniLibs").get().asFile.absolutePath,
+        )
+    }
+}
+
+// Pure-Rust TLS 1.3 client + RFC 5705/8446 key exporter for wireless ADB bootstrap.
+// See watch/src/main/rust/.
+rustNativeLib("watch_tls", extraAbis = listOf(ABI_ARMV7))
+
+// Only WatchTlsNativeTest (matched by DEFAULT_NATIVE_TEST_PATTERNS) loads
+// libwatch_tls; keep all other unit tests batched in testDevUnitTest.
+rustNativeTests {
+    split = true
+}
+
 dependencies {
     // The single WearLinkNode lives in the conduit service; the shared
     // conduit protocol/router/host live in :library:wearlink.
     implementation(project(":library:wearlink"))
     // Bootstrap downloads the signed watch APKs from the first-party repo.
     implementation(project(":library:network"))
-    // ADB wireless pairing needs RFC 5705 TLS key export, which only the
-    // Conscrypt library exposes as a public API on Android.
-    implementation(libs.conscryptAndroid)
     implementation(libs.kotlinx.coroutines.android)
     // Periodic conduit sync trigger (ConduitSyncWorker, 15 min).
     implementation(libs.androidx.work.runtime.ktx)

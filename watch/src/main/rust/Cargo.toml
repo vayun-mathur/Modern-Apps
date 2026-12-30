@@ -1,0 +1,27 @@
+[package]
+name = "watch_tls"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+name = "watch_tls"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+aead.workspace = true
+aes-gcm.workspace = true
+chacha20poly1305.workspace = true
+getrandom.workspace = true
+hkdf.workspace = true
+hmac.workspace = true
+jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
+p256 = { workspace = true, features = ["ecdh", "ecdsa"] }
+sha2.workspace = true
+subtle.workspace = true
+x25519-dalek.workspace = true

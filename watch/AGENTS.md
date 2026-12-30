@@ -8,7 +8,7 @@
 - Deps: :library:wearlink, :library:network (bootstrap downloads only)
 - Face previews: `res/drawable/face_*_preview` (identical copies of the watch provider's own preview vectors, for the phone face list)
 - Metadata: metadata_data/watch.md (present)
-- Rust: no / screenshotTest: yes
+- Rust: yes (`watch/src/main/rust/`, `watch_tls`) / screenshotTest: yes
 
 ## Overview
 **Purpose:** Phone half of the Watch conduit — the sole phone<->watch
@@ -53,11 +53,11 @@ install", `BootstrapScreen` pairs via `AdbTls.pair`, automatically locates
 the watch's `_adb-tls-connect._tcp` port on that IP via
 `AdbDiscovery.findConnectPort`, connects via `AdbTls.connect` (STARTTLS),
 and runs `BootstrapRunner` immediately. `AdbTls`
-performs AOSP wireless pairing (TLSv1.3 via bundled Conscrypt with the
-identity certificate, RFC 5705 exported-key-material-bound SPAKE2 via
-`domain/bootstrap` `Spake2`/`PairingCipher`, encrypted PeerInfo exchange
-via `AdbPairing`) and opens a plain TCP socket that upgrades in place to
-TLSv1.3 when adbd requests `STLS`. `BootstrapRunner` downloads `:watch:wear`
+performs AOSP wireless pairing (pure-Rust TLSv1.3 via `platform/WatchTlsNative`
+and `src/main/rust/` `watch_tls` with the identity certificate, RFC 5705/8446
+exported-key-material-bound SPAKE2 via `domain/bootstrap` `Spake2`/`PairingCipher`,
+encrypted PeerInfo exchange via `AdbPairing`) and opens a plain TCP socket that
+upgrades in place to TLSv1.3 when adbd requests `STLS`. `BootstrapRunner` downloads `:watch:wear`
 and the watch App Store from `static.maproj.org/fdroid-watch/repo`
 (`FIRST_PARTY`), cross-checks the index hash against `entry.jar`, verifies
 each APK's hash and pinned release signer (`ApkSigningVerifier`), installs
@@ -147,11 +147,12 @@ if overlay access is absent) before entering setup or status.
 - com/vayunmathur/watch/service/MediaArtworkExtractor.kt
 - com/vayunmathur/watch/service/MediaSessionBridge.kt
 - com/vayunmathur/watch/service/WatchFacesBridge.kt — watchfaces conduit client (catalogue in, select/push ops out)
-### platform/ — boot restart, open-on-phone fallback + face previews
+### platform/ — boot restart, open-on-phone fallback, face previews + Rust TLS bridge
 - com/vayunmathur/watch/platform/BootReceiver.kt
 - com/vayunmathur/watch/platform/OpenOnPhoneNotifier.kt — tappable fallback notification for watch open-on-phone requests when overlay access is absent
 - com/vayunmathur/watch/platform/WatchRageshakeNotifier.kt — tappable phone notification when the paired watch relays a bug report over WearLink, opening `MainActivity` directly into the rageshake sheet
 - com/vayunmathur/watch/platform/FacePreviews.kt — own-face preview resource map + cached bitmap decoding
+- com/vayunmathur/watch/platform/WatchTlsNative.kt — guarded JNI wrapper for `libwatch_tls.so` (`src/main/rust/`, pure-Rust TLS 1.3 client + RFC 5705/8446 key exporter)
 ### domain/bootstrap/ — bare-watch ADB bootstrap (pure, spec formats)
 - com/vayunmathur/watch/domain/bootstrap/AdbProtocol.kt — ADB wire framing
 - com/vayunmathur/watch/domain/bootstrap/AdbClient.kt — connect/auth, shell, SYNC push, pm install
@@ -165,7 +166,7 @@ if overlay access is absent) before entering setup or status.
 - com/vayunmathur/watch/data/WatchPrefs.kt — single DataStore preferences owner (`watch_setup_complete`)
 ### platform/bootstrap/ — bootstrap Android glue
 - com/vayunmathur/watch/platform/bootstrap/AdbIdentityStore.kt — identity persistence in app-private files
-- com/vayunmathur/watch/platform/bootstrap/AdbTls.kt — pairing TLS + connect STARTTLS (`STLS`) sockets via bundled Conscrypt
+- com/vayunmathur/watch/platform/bootstrap/AdbTls.kt — pairing TLS + connect STARTTLS (`STLS`) sockets via `platform/WatchTlsNative`
 - com/vayunmathur/watch/platform/bootstrap/AdbDiscovery.kt — NSD/mDNS scan for wireless-debugging watches
 - com/vayunmathur/watch/platform/bootstrap/BootstrapRunner.kt — download → verify → install → grant/start orchestration
 ### ui/ — status, media, and face screens
