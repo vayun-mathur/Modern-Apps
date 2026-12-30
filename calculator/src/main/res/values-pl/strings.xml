@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="add_function">Dodaj funkcję</string>
     <string name="toggle_curve_visibility">Pokaż lub ukryj tę krzywą</string>
     <string name="feature_intersection">przecięcie</string>
@@ -34,4 +34,17 @@
     <string name="cancel">Anuluj</string>
     <string name="close">Zamknij</string>
     <string name="today">Dzisiaj</string>
+    <string name="currency_search_placeholder">Szukaj waluty, kraju lub kodu…</string>
+    <string name="graph">Wykres</string>
+    <string name="currency_yesterday">Wczoraj</string>
+    <string name="currency_rates_updated">Zaktualizowano kursy: <xliff:g id="updated_time" example="Today, 10:30 AM">%1$s</xliff:g></string>
+    <string name="mode_simple">Prosty</string>
+    <string name="graph_curve_shown">Widoczna</string>
+    <string name="graph_curve_hidden">Ukryta</string>
+    <string name="currency_no_matches">Brak pasujących walut</string>
+    <string name="key_state_active">Aktywny</string>
+    <string name="key_state_inactive">Nieaktywny</string>
+    <string name="graph_polar_mode">Współrzędne biegunowe, r równa się</string>
+    <string name="graph_cartesian_mode">Współrzędne kartezjańskie, y równa się</string>
+    <string name="mode_advanced">Zaawansowany</string>
 </resources>
