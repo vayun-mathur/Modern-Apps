@@ -68,33 +68,21 @@ c.commit(); c.close()
         assertFalse(partFile.exists())
     }
 
-    @Test fun prepareWithMatchingInstalledCatalogueReachesNativeOpen() = runTest {
+    @Test fun prepareWithMatchingInstalledCatalogueOpensAndSearches() = runTest {
         GeoDatabase.init(ctx)
         buildTinyCatalogue()
         writeAssetMetaAsInstalled()
-        // installedMeta == assetMeta, so prepare() opens the catalogue; the
-        // SQLCipher native open is the step that cannot run on a host JVM.
-        try {
-            GeoDatabase.prepare()
-            // A harness with a loadable SQLCipher would succeed here.
-            assertEquals(GeoDatabase.Status.Ready::class, GeoDatabase.status.value::class)
-            assertTrue(GeoDatabase.searchPlaces("Berlin", 5).isNotEmpty())
-        } catch (e: UnsatisfiedLinkError) {
-            assertTrue(e.message?.contains("sqlcipher", ignoreCase = true) == true, "unexpected $e")
-        }
+        GeoDatabase.prepare()
+        assertEquals(GeoDatabase.Status.Ready::class, GeoDatabase.status.value::class)
+        assertTrue(GeoDatabase.searchPlaces("Berlin", 5).isNotEmpty())
     }
 
-    @Test fun searchWithCataloguePresentReachesNativeOpen() = runTest {
+    @Test fun searchWithCataloguePresentReturnsRankedPlaces() = runTest {
         GeoDatabase.init(ctx)
         buildTinyCatalogue()
-        try {
-            val results = GeoDatabase.searchPlaces("Ber", 5)
-            // Device path: the FTS query returns Berlin/Bern/Berkeley.
-            assertTrue(results.map { it.name }.containsAll(listOf("Berlin", "Bern")))
-            assertEquals(52.52, results.first { it.name == "Berlin" }.latitude)
-        } catch (e: UnsatisfiedLinkError) {
-            assertTrue(e.message?.contains("sqlcipher", ignoreCase = true) == true, "unexpected $e")
-        }
+        val results = GeoDatabase.searchPlaces("Ber", 5)
+        assertTrue(results.map { it.name }.containsAll(listOf("Berlin", "Bern")))
+        assertEquals(52.52, results.first { it.name == "Berlin" }.latitude)
     }
 
     @Test fun prepareWithCorruptInstalledMetaFallsThroughToSpaceCheck() = runTest {

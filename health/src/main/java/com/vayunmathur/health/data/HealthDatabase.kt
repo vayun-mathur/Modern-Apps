@@ -13,7 +13,7 @@ const val DB_NAME = "passwords-db"
 
 /** Backup config shared by [com.vayunmathur.health.platform.AppBackupAgent]. */
 fun healthDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+    listOf(DB_NAME to DatabaseHelper(context).getPassphraseOrEmpty())
 
 @Database(
     entities = [

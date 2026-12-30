@@ -4,24 +4,25 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.vayunmathur.library.util.databases
+import kotlinx.coroutines.test.runTest
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
-import org.junit.runner.RunWith
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class BuildDatabaseTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @AfterTest fun tearDown() {
+    @AfterTest
+    fun tearDown() {
         databases.values.forEach { runCatching { it.close() } }
         databases.clear()
     }
@@ -59,7 +60,6 @@ class BuildDatabaseTest {
 
     @Test
     fun `explicit migrations win over the companion`() {
-        // An explicit (empty) list must not fall back to the companion's 1->2.
         val db = context.buildDatabase(TestDatabase::class.java, emptyList(), "pw", "explicit-db")
         assertSame(db, databases[TestDatabase::class])
     }
@@ -74,7 +74,7 @@ class BuildDatabaseTest {
     }
 
     @Test
-    fun `repository with defaults constructs without touching the keystore`() {
+    fun `repository with defaults constructs without touching the database`() {
         val repo = DefaultRepository(context)
         assertSame(context.applicationContext, repo.applicationContext)
         assertNull(databases[TestDatabase::class], "nothing is built until db is touched")
@@ -91,64 +91,68 @@ class BuildDatabaseTest {
 
     @Test
     fun `device protected storage builds against the device context`() {
-        val db = context.buildDatabase(
-            TestDatabase::class.java, null, "pw", "dps-db",
-            useDeviceProtectedStorage = true,
-        )
+        val db =
+            context.buildDatabase(
+                TestDatabase::class.java,
+                null,
+                "pw",
+                "dps-db",
+                useDeviceProtectedStorage = true,
+            )
         assertSame(db, databases[TestDatabase::class])
     }
 
     @Test
     fun `device protected build moves an existing database and prefs over`() {
-        // Seed the credential-protected side the way a pre-upgrade install
-        // would look: a database file and a populated secure_prefs there,
-        // nothing yet on the device-protected side.
         val credentialFile = context.getDatabasePath("dps-move-db")
         credentialFile.parentFile?.mkdirs()
-        credentialFile.writeBytes(ByteArray(8) { 1 })
-        context.getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
-            .edit().putString("k", "v").commit()
+        credentialFile.writeBytes("SQLite format 3\u0000".toByteArray(Charsets.UTF_8) + ByteArray(48))
+        context
+            .getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("k", "v")
+            .commit()
         val deviceContext = context.createDeviceProtectedStorageContext()
         try {
-            val db = context.buildDatabase(
-                TestDatabase::class.java, null, "pw", "dps-move-db",
-                useDeviceProtectedStorage = true,
-            )
+            val db =
+                context.buildDatabase(
+                    TestDatabase::class.java,
+                    null,
+                    "pw",
+                    "dps-move-db",
+                    useDeviceProtectedStorage = true,
+                )
             assertSame(db, databases[TestDatabase::class])
-            kotlin.test.assertTrue(
+            assertTrue(
                 deviceContext.getDatabasePath("dps-move-db").exists(),
                 "the database should have moved to device-protected storage",
             )
         } finally {
             credentialFile.delete()
             deviceContext.getDatabasePath("dps-move-db").delete()
-            context.getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
-                .edit().clear().commit()
+            context
+                .getSharedPreferences("secure_prefs", Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .commit()
         }
     }
 
     @Test
-    fun `reified overload with all defaults reaches for the keystore passphrase`() {
-        // No stored key yet, so building asks DatabaseHelper to generate one -
-        // which needs AndroidKeyStore, a platform service a host JVM does not
-        // have. On a device this is the default path every app takes.
-        kotlin.test.assertFailsWith<java.security.KeyStoreException> {
-            context.buildDatabase<TestDatabase>()
-        }
-        assertNull(databases[TestDatabase::class], "a failed build must not be cached")
+    fun `fresh database builds cleanly without requiring AndroidKeyStore`() {
+        val db = context.buildDatabase<TestDatabase>()
+        assertSame(db, databases[TestDatabase::class])
     }
 
     @Test
     fun `uncached build through defaults`() {
         val db = context.buildDatabaseUncached(TestDatabase::class.java, null, "pw", "uncached-defaults")
-        kotlin.test.assertNull(databases[TestDatabase::class])
+        assertNull(databases[TestDatabase::class])
         db.close()
     }
 
     @Test
     fun `reified overload with partially omitted arguments uses the defaults mask`() {
-        // Each call omits a different subset, exercising the synthetic
-        // $default constructor-mask branches of the reified wrapper.
         val a = context.buildDatabase<TestDatabase>(encryptionPassword = "pw", dbName = "mask-a-db")
         assertSame(a, databases[TestDatabase::class])
         databases.clear()
@@ -161,30 +165,34 @@ class BuildDatabaseTest {
 
     @Test
     fun `synthetic defaults method refuses direct invocation for the reified overload`() {
-        // The reified wrapper's $default synthetic exists only for the
-        // compiler: invoked directly it must refuse, because a reified
-        // type parameter has no runtime value. This is why those 40-odd
-        // instructions are unreachable from any test (see coverage note).
-        val method = Class.forName("com.vayunmathur.library.room.SqlCipherKt")
-            .getDeclaredMethod(
-                "buildDatabase\u0024default",
-                Context::class.java, List::class.java, String::class.java,
-                String::class.java, Boolean::class.javaPrimitiveType,
-                Int::class.javaPrimitiveType, Any::class.java,
-            )
+        val method =
+            Class
+                .forName("com.vayunmathur.library.room.SqlCipherKt")
+                .getDeclaredMethod(
+                    "buildDatabase\u0024default",
+                    Context::class.java,
+                    List::class.java,
+                    String::class.java,
+                    String::class.java,
+                    Boolean::class.javaPrimitiveType,
+                    Int::class.javaPrimitiveType,
+                    Any::class.java,
+                )
         method.isAccessible = true
-        val thrown = kotlin.test.assertFailsWith<java.lang.reflect.InvocationTargetException> {
-            method.invoke(null, context, null, "pw", "defaultmask-db", false, 1, null)
-        }
-        kotlin.test.assertTrue(thrown.cause is UnsupportedOperationException)
+        val thrown =
+            kotlin.test.assertFailsWith<java.lang.reflect.InvocationTargetException> {
+                method.invoke(null, context, null, "pw", "defaultmask-db", false, 1, null)
+            }
+        assertTrue(thrown.cause is UnsupportedOperationException)
     }
 
     @Test
-    fun `the dao is reachable without opening the database`() {
-        // Opening is deferred until first use: the generated DAO must already
-        // be handable-out here. (Actually opening needs the SQLCipher native
-        // library, which a host JVM does not have - see the task report.)
-        val repo = TestRepository(context, name = "dao-db")
-        kotlin.test.assertNotNull(repo.database.itemDao())
-    }
+    fun `repository can read and write rows via AndroidSQLiteDriver on Robolectric`() =
+        runTest {
+            val repo = TestRepository(context, name = "dao-rw-db")
+            assertNotNull(repo.database.itemDao())
+            repo.add("first")
+            repo.add("second")
+            assertEquals(listOf("first", "second"), repo.names())
+        }
 }

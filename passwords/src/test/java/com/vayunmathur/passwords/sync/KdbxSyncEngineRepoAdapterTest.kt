@@ -16,17 +16,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
- * The repository-backed [KdbxSyncEngine] constructor wraps the repository
- * in anonymous DAO adapters (the same shape [com.vayunmathur.passwords
- * .platform.buildGetCredentialResponse] uses). Each adapter method is a
- * delegation to the repository, so under Robolectric — where the SQLCipher
- * vault cannot open — every one surfaces [UnsatisfiedLinkError] from the
- * repository call it forwards to. Extracting the adapters from the engine
- * and invoking each method pins that none of them stubs, caches or
- * swallows the call.
+ * Verifies every anonymous DAO adapter constructed by the repository-backed
+ * [KdbxSyncEngine] constructor forwards reads, writes, and deletes through
+ * [PasswordRepository] against Robolectric's framework SQLite driver.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -50,42 +47,56 @@ class KdbxSyncEngineRepoAdapterTest {
         return field.get(engine()) as T
     }
 
-    @Test fun passwordDaoAdapterDelegatesEveryMethod() {
+    @Test fun passwordDaoAdapterDelegatesEveryMethod() = runBlocking {
         val dao = adapterField<PasswordDao>("passwordDao")
-        val password = Password(id = 1, name = "A", syncId = "s-1")
-        // Flow getters are cold: obtaining one does not open the vault, but
-        // the adapter must hand back the repository's flow.
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getAll() } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getById(1) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getBySyncId("s-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getUpdatedSince(0) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.upsertRaw(password) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.delete(password) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteBySyncId("s-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteAll() } }
+        dao.deleteAll()
+        val password = Password(id = 1, name = "A", syncId = "s-1", updatedAt = 100L)
+        dao.upsertRaw(password)
+        assertEquals("A", dao.getById(1)?.name)
+        assertEquals("A", dao.getBySyncId("s-1")?.name)
+        assertTrue(dao.getAll().any { it.syncId == "s-1" })
+        assertTrue(dao.getUpdatedSince(0).any { it.syncId == "s-1" })
+        dao.delete(password)
+        assertNull(dao.getBySyncId("s-1"))
+        dao.upsertRaw(password)
+        dao.deleteBySyncId("s-1")
+        assertNull(dao.getBySyncId("s-1"))
+        dao.deleteAll()
+        assertTrue(dao.getAll().isEmpty())
     }
 
-    @Test fun passkeyDaoAdapterDelegatesEveryMethod() {
+    @Test fun passkeyDaoAdapterDelegatesEveryMethod() = runBlocking {
         val dao = adapterField<PasskeyDao>("passkeyDao")
-        val passkey = Passkey(id = 2, rpId = "example.com", syncId = "pk-1")
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getAll() } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getByRpId("example.com") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getByCredentialId("cred") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getBySyncId("pk-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getUpdatedSince(0) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.upsertRaw(passkey) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.delete(passkey) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteBySyncId("pk-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteAll() } }
+        dao.deleteAll()
+        val passkey = Passkey(id = 2, rpId = "example.com", credentialId = "cred", syncId = "pk-1", updatedAt = 100L)
+        dao.upsertRaw(passkey)
+        assertTrue(dao.getAll().any { it.syncId == "pk-1" })
+        assertTrue(dao.getByRpId("example.com").any { it.syncId == "pk-1" })
+        assertEquals("pk-1", dao.getByCredentialId("cred")?.syncId)
+        assertEquals("pk-1", dao.getBySyncId("pk-1")?.syncId)
+        assertTrue(dao.getUpdatedSince(0).any { it.syncId == "pk-1" })
+        dao.delete(passkey)
+        assertNull(dao.getBySyncId("pk-1"))
+        dao.upsertRaw(passkey)
+        dao.deleteBySyncId("pk-1")
+        assertNull(dao.getBySyncId("pk-1"))
+        dao.deleteAll()
+        assertTrue(dao.getAll().isEmpty())
     }
 
-    @Test fun snapshotDaoAdapterDelegatesEveryMethod() {
+    @Test fun snapshotDaoAdapterDelegatesEveryMethod() = runBlocking {
         val dao = adapterField<SyncSnapshotDao>("snapshotDao")
+        dao.deleteAll()
         val snapshot = SyncSnapshot("s-1", SyncSnapshot.KIND_PASSWORD, "h", 1, 2, 3)
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.getAll() } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.upsert(snapshot) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteBySyncId("s-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteByKind(SyncSnapshot.KIND_PASSWORD) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { dao.deleteAll() } }
+        dao.upsert(snapshot)
+        assertTrue(dao.getAll().any { it.syncId == "s-1" })
+        dao.deleteBySyncId("s-1")
+        assertTrue(dao.getAll().isEmpty())
+        dao.upsert(snapshot)
+        dao.deleteByKind(SyncSnapshot.KIND_PASSWORD)
+        assertTrue(dao.getAll().isEmpty())
+        dao.upsert(snapshot)
+        dao.deleteAll()
+        assertTrue(dao.getAll().isEmpty())
     }
 }

@@ -16,15 +16,11 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.test.Test
-import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 /**
- * [KdbxBackupFormat] paths that reach the vault. The KDBX codec is native
- * and runs for real in these tests (it is the same Rust library the unit
- * tests for the sync codec use), so an import file carrying entries is
- * genuinely decoded and mapped through [EntryMapper] before the first
- * repository upsert — which is where the SQLCipher boundary (unavailable
- * under Robolectric) surfaces. Export likewise reads the vault first.
+ * [KdbxBackupFormat] paths that reach the real Room vault over Robolectric's
+ * framework SQLite driver and the native Rust KDBX codec.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -36,32 +32,36 @@ class KdbxBackupFormatVaultPathTest {
 
     private fun format() = KdbxBackupFormat(PasswordRepository.get(app))
 
-    @Test fun exportWithPasswordReadsVaultFirst() {
-        assertFailsWith<UnsatisfiedLinkError> {
-            runBlocking { format().export(app, "pw", ByteArrayOutputStream()) }
-        }
+    @Test fun exportWithPasswordReadsVaultAndWritesKdbx() = runBlocking {
+        val out = ByteArrayOutputStream()
+        format().export(app, "pw", out)
+        assertTrue(out.size() > 0, "expected non-empty KDBX export bytes")
     }
 
-    @Test fun importWithPasswordEntryReachesRepositoryUpsert() {
+    @Test fun importWithPasswordEntryPersistsIntoRepository() = runBlocking {
         val entry = EntryMapper.toFields(
             Password(name = "Mail", username = "alice", password = "secret", syncId = "pw-1"),
         )
         val bytes = NativeKdbxCodec.write("pw", listOf(entry))!!
-        assertFailsWith<UnsatisfiedLinkError> {
-            runBlocking { format().import(app, "pw", ByteArrayInputStream(bytes)) }
-        }
+        format().import(app, "pw", ByteArrayInputStream(bytes))
+        val passwords = PasswordRepository.get(app).getAllPasswords()
+        assertTrue(passwords.any { it.name == "Mail" && it.username == "alice" && it.password == "secret" })
     }
 
-    @Test fun importWithPasskeyEntryReachesRepositoryUpsert() {
+    @Test fun importWithPasskeyEntryPersistsIntoRepository() = runBlocking {
         val entry = EntryMapper.toFields(
             Passkey(
-                rpId = "example.com", rpName = "Example", credentialId = "cred-1",
-                userName = "alice", privateKeyBytes = byteArrayOf(1, 2, 3), syncId = "pk-1",
+                rpId = "example.com",
+                rpName = "Example",
+                credentialId = "cred-1",
+                userName = "alice",
+                privateKeyBytes = byteArrayOf(1, 2, 3),
+                syncId = "pk-1",
             ),
         )
         val bytes = NativeKdbxCodec.write("pw", listOf(entry))!!
-        assertFailsWith<UnsatisfiedLinkError> {
-            runBlocking { format().import(app, "pw", ByteArrayInputStream(bytes)) }
-        }
+        format().import(app, "pw", ByteArrayInputStream(bytes))
+        val passkeys = PasswordRepository.get(app).getAllPasskeys()
+        assertTrue(passkeys.any { it.credentialId == "cred-1" && it.rpId == "example.com" })
     }
 }

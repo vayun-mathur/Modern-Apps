@@ -29,5 +29,5 @@ class AppBackupAgent : BaseBackupAgent() {
     override val dbCodec = FindFamilyDbBackupCodec
 
     override val dbConfigs: List<Pair<String, String>>
-        get() = FindFamilyPlatformBackup.dbConfigs(DatabaseHelper(this).getPassphrase())
+        get() = FindFamilyPlatformBackup.dbConfigs(DatabaseHelper(this).getPassphraseOrEmpty())
 }

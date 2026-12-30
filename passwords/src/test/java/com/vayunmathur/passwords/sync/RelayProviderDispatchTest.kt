@@ -15,20 +15,14 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * [RelayPasswordProvider] dispatch beyond the inert routes.
- *
- * Valid routes reach the SQLCipher vault, whose native library is
- * unavailable under Robolectric: each CRUD verb therefore surfaces
- * [UnsatisfiedLinkError] from the DAO call it dispatches to. That pins the
- * routing (URI match, envelope decoding, sync-id extraction) as executing
- * before the vault is touched. The cursor builders and the content hash —
- * the exact bytes the relay merge hashes — are invoked directly and
- * asserted on their output.
+ * [RelayPasswordProvider] dispatch beyond the inert routes over Robolectric's
+ * framework SQLite driver, plus direct assertions on the cursor builders and
+ * content hash.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -56,49 +50,21 @@ class RelayProviderDispatchTest {
     // ---- CRUD dispatch reaches the vault ----
 
     @Test fun queryRoutesReachVault() {
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/passwords"), null, null, null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/passkeys"), null, null, null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/snapshots"), null, null, null, null)
-        }
-        // querySince takes `since` from the query parameter, then selectionArgs.
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/passwords/querySince?since=500"), null, null, null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/passkeys/querySince"), null, null, arrayOf("250"), null)
-        }
-        // A non-numeric since falls back to 0 and still dispatches.
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.query(uri("vault/v/passwords/querySince?since=abc"), null, null, null, null)
-        }
+        assertNotNull(provider.query(uri("vault/v/passwords"), null, null, null, null)).close()
+        assertNotNull(provider.query(uri("vault/v/passkeys"), null, null, null, null)).close()
+        assertNotNull(provider.query(uri("vault/v/snapshots"), null, null, null, null)).close()
+        assertNotNull(provider.query(uri("vault/v/passwords/querySince?since=500"), null, null, null, null)).close()
+        assertNotNull(provider.query(uri("vault/v/passkeys/querySince"), null, null, arrayOf("250"), null)).close()
+        assertNotNull(provider.query(uri("vault/v/passwords/querySince?since=abc"), null, null, null, null)).close()
     }
 
     @Test fun insertAndUpdateRoutesReachVault() {
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.insert(uri("vault/v/passwords"), envelope("pw-1"))
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.insert(uri("vault/v/passwords/upsertRaw"), envelope("pw-2"))
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.insert(uri("vault/v/passkeys"), envelope("pk-1", passkey = true))
-        }
-        // A deleted envelope still has to look the row up before deleting it.
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.insert(uri("vault/v/passkeys/upsertRaw"), envelope("pk-2", passkey = true, deleted = true))
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.update(uri("vault/v/passwords"), envelope("pw-3"), null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.update(uri("vault/v/passkeys/upsertRaw"), envelope("pk-3", passkey = true), null, null)
-        }
-        // Snapshot upserts carry their columns directly, not an envelope.
+        assertNotNull(provider.insert(uri("vault/v/passwords"), envelope("pw-1")))
+        assertNotNull(provider.insert(uri("vault/v/passwords/upsertRaw"), envelope("pw-2")))
+        assertNotNull(provider.insert(uri("vault/v/passkeys"), envelope("pk-1", passkey = true)))
+        assertNotNull(provider.insert(uri("vault/v/passkeys/upsertRaw"), envelope("pk-2", passkey = true, deleted = true)))
+        assertTrue(provider.update(uri("vault/v/passwords"), envelope("pw-3"), null, null) >= 0)
+        assertTrue(provider.update(uri("vault/v/passkeys/upsertRaw"), envelope("pk-3", passkey = true), null, null) >= 0)
         val snapshot = ContentValues().apply {
             put(RelayPasswordProvider.COL_SYNC_ID, "snap-1")
             put("kind", SyncSnapshot.KIND_PASSWORD)
@@ -106,39 +72,19 @@ class RelayProviderDispatchTest {
             put(RelayPasswordProvider.COL_UPDATED_AT, 99L)
             put("remoteModified", 55L)
         }
-        assertFailsWith<UnsatisfiedLinkError> { provider.insert(uri("vault/v/snapshots"), snapshot) }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.update(uri("vault/v/snapshots/upsertRaw"), snapshot, null, null)
-        }
+        assertNotNull(provider.insert(uri("vault/v/snapshots"), snapshot))
+        assertTrue(provider.update(uri("vault/v/snapshots/upsertRaw"), snapshot, null, null) >= 0)
     }
 
     @Test fun deleteRoutesReachVault() {
-        // Single delete by sync id.
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/passwords"), "syncId = ?", arrayOf("pw-1"))
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/passkeys"), "syncId = ?", arrayOf("pk-1"))
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/snapshots"), null, arrayOf("snap-1"))
-        }
-        // Purge routes and selection-less base deletes.
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/passwords/deleteByVault"), null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/passkeys/deleteByVault"), null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/snapshots/deleteByVault"), null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/passwords"), null, null)
-        }
-        assertFailsWith<UnsatisfiedLinkError> {
-            provider.delete(uri("vault/v/snapshots"), null, null)
-        }
+        assertTrue(provider.delete(uri("vault/v/passwords"), "syncId = ?", arrayOf("pw-1")) >= 0)
+        assertTrue(provider.delete(uri("vault/v/passkeys"), "syncId = ?", arrayOf("pk-1")) >= 0)
+        assertTrue(provider.delete(uri("vault/v/snapshots"), null, arrayOf("snap-1")) >= 0)
+        assertTrue(provider.delete(uri("vault/v/passwords/deleteByVault"), null, null) >= 0)
+        assertTrue(provider.delete(uri("vault/v/passkeys/deleteByVault"), null, null) >= 0)
+        assertTrue(provider.delete(uri("vault/v/snapshots/deleteByVault"), null, null) >= 0)
+        assertTrue(provider.delete(uri("vault/v/passwords"), null, null) >= 0)
+        assertTrue(provider.delete(uri("vault/v/snapshots"), null, null) >= 0)
     }
 
     // ---- Cursor builders + content hash (pure, asserted on output) ----

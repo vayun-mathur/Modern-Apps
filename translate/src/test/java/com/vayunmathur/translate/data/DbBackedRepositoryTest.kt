@@ -7,20 +7,16 @@ import kotlinx.coroutines.flow.first
 import org.junit.BeforeClass
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * [TranslateRepository] against a real Room database. The SQLCipher driver is
- * shadowed with plain SQLite on the JVM (see [PlainSqlCipherDriverShadow]);
- * the fake AndroidKeyStore provider supplies the database passphrase key that
- * Robolectric otherwise lacks. All DB calls go through [runDb]/[pollDb]
- * because `runBlocking` on Robolectric's paused main thread deadlocks Room.
+ * [TranslateRepository] against a real Room database on Robolectric's SQLite.
+ * All DB calls go through [runDb]/[pollDb] because `runBlocking` on
+ * Robolectric's paused main thread deadlocks Room.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [PlainSqlCipherDriverShadow::class])
 class DbBackedRepositoryTest {
     companion object {
         @BeforeClass

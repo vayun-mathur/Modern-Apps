@@ -72,21 +72,12 @@ class GeoDatabasePrepareShadowTest {
         )
     }
 
-    @Test fun prepareDecompressesRealAssetUntilNativeOpen() = runTest {
+    @Test fun prepareDecompressesRealAssetAndOpensReady() = runTest {
         ControllableStorageManagerShadow.allocatableBytes = Long.MAX_VALUE / 4
-        try {
-            val result = GeoDatabase.prepare()
-            // A harness with loadable SQLCipher completes the unpack here.
-            assertTrue(result.isSuccess)
-            assertTrue(GeoDatabase.status.value is GeoDatabase.Status.Ready)
-            assertTrue(dbFile.length() > 1_000_000L)
-            assertTrue(metaFile.exists())
-        } catch (e: UnsatisfiedLinkError) {
-            // The unpack itself (decompress + swap + meta write) ran; only
-            // the native open at the end of swapInDatabase cannot.
-            assertTrue(e.message?.contains("sqlcipher", ignoreCase = true) == true, "unexpected $e")
-            assertTrue(dbFile.length() > 1_000_000L, "decompressed db size=${dbFile.length()}")
-            assertTrue(metaFile.exists())
-        }
+        val result = GeoDatabase.prepare()
+        assertTrue(result.isSuccess)
+        assertTrue(GeoDatabase.status.value is GeoDatabase.Status.Ready)
+        assertTrue(dbFile.length() > 1_000_000L)
+        assertTrue(metaFile.exists())
     }
 }

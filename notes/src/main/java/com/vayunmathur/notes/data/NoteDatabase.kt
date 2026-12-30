@@ -19,7 +19,7 @@ const val DB_NAME = "notes-db"
 
 /** Backup config for the in-app backup buttons. */
 fun noteDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+    listOf(DB_NAME to DatabaseHelper(context).getPassphraseOrEmpty())
 
 /** Room DAO for note queries, including sync and tombstone access. */
 @Dao

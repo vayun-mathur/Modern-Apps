@@ -1,9 +1,9 @@
 package com.vayunmathur.weather.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.os.storage.StorageManager
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.room.loadSqlCipher
 import com.vayunmathur.weather.network.GeocodingResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +19,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import net.zetetic.database.sqlcipher.SQLiteDatabase
 import org.brotli.dec.BrotliInputStream
 import java.io.File
 import java.io.IOException
@@ -136,7 +135,8 @@ object GeoDatabase {
 
     fun init(context: Context) {
         appContext = context.applicationContext
-        loadSqlCipher()
+        verified = null
+        closeHandle()
         partDbFile.delete()
     }
 
@@ -183,43 +183,81 @@ object GeoDatabase {
                     .replace("%", "!%")
                     .replace("_", "!_") + "%"
             try {
-                db
-                    .rawQuery(
-                        """
-                        SELECT p.id, p.name, p.latitude, p.longitude,
-                            p.country_name, p.country_code, p.admin1, p.timezone
-                        FROM places_fts fts
-                        JOIN places p ON fts.rowid = p.rowid
-                        WHERE places_fts MATCH ?
-                        ORDER BY
-                            (p.name = ? OR p.asciiname = ?) DESC,
-                            (p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!') DESC,
-                            p.population DESC,
-                            bm25(places_fts)
-                        LIMIT ?
-                        """.trimIndent(),
-                        arrayOf(match, trimmed, trimmed, like, like, limit.toString()),
-                    ).use { cursor ->
-                        buildList {
-                            while (cursor.moveToNext()) {
-                                add(
-                                    GeocodingResult(
-                                        id = cursor.getLong(COL_ID),
-                                        name = cursor.getString(COL_NAME),
-                                        latitude = cursor.getDouble(COL_LATITUDE),
-                                        longitude = cursor.getDouble(COL_LONGITUDE),
-                                        country = cursor.getString(COL_COUNTRY)?.takeIf { it.isNotEmpty() },
-                                        countryCode = cursor.getString(COL_COUNTRY_CODE)?.takeIf { it.isNotEmpty() },
-                                        admin1 = cursor.getString(COL_ADMIN1)?.takeIf { it.isNotEmpty() },
-                                        timezone = cursor.getString(COL_TIMEZONE)?.takeIf { it.isNotEmpty() },
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                queryPlacesFts5(db, match, trimmed, like, limit)
             } catch (e: android.database.sqlite.SQLiteException) {
-                Log.error(TAG, "Place search failed", e)
-                emptyList()
+                Log.dev(TAG, "FTS5 unavailable for place search, falling back to LIKE", e)
+                queryPlacesLike(db, trimmed, like, limit)
+            }
+        }
+
+    private fun queryPlacesFts5(
+        db: SQLiteDatabase,
+        match: String,
+        trimmed: String,
+        like: String,
+        limit: Int,
+    ): List<GeocodingResult> =
+        db
+            .rawQuery(
+                """
+                SELECT p.id, p.name, p.latitude, p.longitude,
+                    p.country_name, p.country_code, p.admin1, p.timezone
+                FROM places_fts fts
+                JOIN places p ON fts.rowid = p.rowid
+                WHERE places_fts MATCH ?
+                ORDER BY
+                    (p.name = ? OR p.asciiname = ?) DESC,
+                    (p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!') DESC,
+                    p.population DESC,
+                    bm25(places_fts)
+                LIMIT ?
+                """.trimIndent(),
+                arrayOf(match, trimmed, trimmed, like, like, limit.toString()),
+            ).use(::readPlaceResults)
+
+    private fun queryPlacesLike(
+        db: SQLiteDatabase,
+        trimmed: String,
+        like: String,
+        limit: Int,
+    ): List<GeocodingResult> =
+        try {
+            val contains = "%$like"
+            db
+                .rawQuery(
+                    """
+                    SELECT p.id, p.name, p.latitude, p.longitude,
+                        p.country_name, p.country_code, p.admin1, p.timezone
+                    FROM places p
+                    WHERE p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!'
+                    ORDER BY
+                        (p.name = ? OR p.asciiname = ?) DESC,
+                        (p.name LIKE ? ESCAPE '!' OR p.asciiname LIKE ? ESCAPE '!') DESC,
+                        p.population DESC
+                    LIMIT ?
+                    """.trimIndent(),
+                    arrayOf(contains, contains, trimmed, trimmed, like, like, limit.toString()),
+                ).use(::readPlaceResults)
+        } catch (e: android.database.sqlite.SQLiteException) {
+            Log.error(TAG, "Place search fallback failed", e)
+            emptyList()
+        }
+
+    private fun readPlaceResults(cursor: android.database.Cursor): List<GeocodingResult> =
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    GeocodingResult(
+                        id = cursor.getLong(COL_ID),
+                        name = cursor.getString(COL_NAME),
+                        latitude = cursor.getDouble(COL_LATITUDE),
+                        longitude = cursor.getDouble(COL_LONGITUDE),
+                        country = cursor.getString(COL_COUNTRY)?.takeIf { it.isNotEmpty() },
+                        countryCode = cursor.getString(COL_COUNTRY_CODE)?.takeIf { it.isNotEmpty() },
+                        admin1 = cursor.getString(COL_ADMIN1)?.takeIf { it.isNotEmpty() },
+                        timezone = cursor.getString(COL_TIMEZONE)?.takeIf { it.isNotEmpty() },
+                    ),
+                )
             }
         }
 
@@ -364,15 +402,11 @@ object GeoDatabase {
             handle?.let { return it }
             if (!dbFile.exists()) return null
             return try {
-                // Empty passphrase => open as an ordinary unencrypted database. This is public
-                // reference data, deliberately separate from the SQLCipher-encrypted Room database.
                 SQLiteDatabase
                     .openDatabase(
                         dbFile.absolutePath,
-                        "",
                         null,
                         SQLiteDatabase.OPEN_READONLY,
-                        null,
                     ).also { handle = it }
             } catch (e: android.database.sqlite.SQLiteException) {
                 Log.error(TAG, "Failed to open the places catalogue", e)

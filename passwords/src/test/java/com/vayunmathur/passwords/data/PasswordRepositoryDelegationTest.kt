@@ -10,19 +10,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * [PasswordRepository] persistence delegation.
- *
- * Every repository method is a one-line delegation to a Room DAO over the
- * SQLCipher database. That database's native library is unavailable under
- * Robolectric, so each delegation surfaces [UnsatisfiedLinkError] when it
- * first opens the vault — which still proves the method reaches its DAO
- * (rather than, say, returning a stub or swallowing the call), and pins the
- * documented on-device-only boundary. [SnapshotStore] is exercised for real
- * against an in-memory [SyncSnapshotDao].
+ * [PasswordRepository] persistence delegation over Robolectric's framework
+ * SQLite driver, plus [SnapshotStore] CRUD against an in-memory [SyncSnapshotDao].
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -34,39 +27,48 @@ class PasswordRepositoryDelegationTest {
 
     private fun repo() = PasswordRepository.get(ctx)
 
-    @Test fun passwordReadsAndWritesDelegateToDao() {
+    @Test fun passwordReadsAndWritesDelegateToDao() = runBlocking {
         val repo = repo()
-        val password = Password(id = 1, name = "A", syncId = "s-1")
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getAllPasswords() } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasswordById(1) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasswordBySyncId("s-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasswordsUpdatedSince(0) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.upsertPassword(password) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.upsertPasswordRaw(password) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deletePassword(password) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deletePasswordBySyncId("s-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deleteAllPasswords() } }
+        repo.deleteAllPasswords()
+        val password = Password(id = 1, name = "A", syncId = "s-1", updatedAt = 100L)
+        repo.upsertPasswordRaw(password)
+        assertEquals("A", repo.getPasswordById(1)?.name)
+        assertEquals("A", repo.getPasswordBySyncId("s-1")?.name)
+        assertTrue(repo.getPasswordsUpdatedSince(0).any { it.syncId == "s-1" })
+        assertTrue(repo.getAllPasswords().any { it.syncId == "s-1" })
+        repo.upsertPassword(password.copy(name = "B"))
+        assertEquals("B", repo.getPasswordBySyncId("s-1")?.name)
+        repo.deletePassword(repo.getPasswordBySyncId("s-1")!!)
+        assertNull(repo.getPasswordBySyncId("s-1"))
+        repo.upsertPasswordRaw(password)
+        repo.deletePasswordBySyncId("s-1")
+        assertNull(repo.getPasswordBySyncId("s-1"))
+        repo.deleteAllPasswords()
+        assertTrue(repo.getAllPasswords().isEmpty())
     }
 
-    @Test fun passkeyReadsAndWritesDelegateToDao() {
+    @Test fun passkeyReadsAndWritesDelegateToDao() = runBlocking {
         val repo = repo()
-        val passkey = Passkey(id = 2, rpId = "example.com", syncId = "pk-1")
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getAllPasskeys() } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasskeyBySyncId("pk-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasskeysUpdatedSince(0) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasskeysByRpId("example.com") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.getPasskeyByCredentialId("cred") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.upsertPasskey(passkey) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.upsertPasskeyRaw(passkey) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deletePasskey(passkey) } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deletePasskeyBySyncId("pk-1") } }
-        assertFailsWith<UnsatisfiedLinkError> { runBlocking { repo.deleteAllPasskeys() } }
+        repo.deleteAllPasskeys()
+        val passkey = Passkey(id = 2, rpId = "example.com", credentialId = "cred", syncId = "pk-1", updatedAt = 100L)
+        repo.upsertPasskeyRaw(passkey)
+        assertEquals("pk-1", repo.getPasskeyBySyncId("pk-1")?.syncId)
+        assertTrue(repo.getPasskeysUpdatedSince(0).any { it.syncId == "pk-1" })
+        assertTrue(repo.getPasskeysByRpId("example.com").any { it.syncId == "pk-1" })
+        assertEquals("pk-1", repo.getPasskeyByCredentialId("cred")?.syncId)
+        assertTrue(repo.getAllPasskeys().any { it.syncId == "pk-1" })
+        repo.upsertPasskey(passkey.copy(rpName = "Example"))
+        repo.deletePasskey(repo.getPasskeyBySyncId("pk-1")!!)
+        assertNull(repo.getPasskeyBySyncId("pk-1"))
+        repo.upsertPasskeyRaw(passkey)
+        repo.deletePasskeyBySyncId("pk-1")
+        assertNull(repo.getPasskeyBySyncId("pk-1"))
+        repo.deleteAllPasskeys()
+        assertTrue(repo.getAllPasskeys().isEmpty())
     }
 
-    @Test fun transactionDelegatesToDatabase() {
-        assertFailsWith<UnsatisfiedLinkError> {
-            runBlocking { repo().withTransaction { "inside" } }
-        }
+    @Test fun transactionDelegatesToDatabase() = runBlocking {
+        assertEquals("inside", repo().withTransaction { "inside" })
     }
 
     // ---- SnapshotStore against an in-memory DAO (real behaviour) ----

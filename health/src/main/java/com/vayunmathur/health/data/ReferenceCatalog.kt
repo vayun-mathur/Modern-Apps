@@ -1,9 +1,9 @@
 package com.vayunmathur.health.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.os.storage.StorageManager
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.room.loadSqlCipher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -18,7 +18,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import net.zetetic.database.sqlcipher.SQLiteDatabase
 import org.brotli.dec.BrotliInputStream
 import java.io.File
 import java.io.IOException
@@ -175,7 +174,6 @@ object ReferenceCatalog {
 
     fun init(context: Context) {
         attachContext(context)
-        loadSqlCipher()
         partDbFile.delete()
         // A schema bump renames nothing, so the previous version's files linger. Clear them once
         // rather than leaving a few megabytes of dead database in filesDir forever.
@@ -221,9 +219,24 @@ object ReferenceCatalog {
                     while (cursor.moveToNext()) add(cursor.getString(0))
                 }
             }
-        } catch (e: android.database.sqlite.SQLiteException) {
-            Log.error(TAG, "Ingredient search failed", e)
-            emptyList()
+        } catch (_: android.database.sqlite.SQLiteException) {
+            likeQuery(query, listOf("m.name", "m.ingredient"))?.let { (where, args) ->
+                runCatching {
+                    db.rawQuery(
+                        """
+                        SELECT m.ingredient, COUNT(*) AS products
+                        FROM medications m
+                        WHERE $where
+                        GROUP BY m.ingredient
+                        ORDER BY products DESC, LENGTH(m.ingredient) ASC, m.ingredient ASC
+                        LIMIT 50
+                        """.trimIndent(),
+                        args,
+                    ).use { cursor ->
+                        buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+                    }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
         }
     }
 
@@ -263,9 +276,21 @@ object ReferenceCatalog {
                 """.trimIndent(),
                 arrayOf(match),
             ).use { cursor -> cursor.readMedications() }
-        } catch (e: android.database.sqlite.SQLiteException) {
-            Log.error(TAG, "Product search failed", e)
-            emptyList()
+        } catch (_: android.database.sqlite.SQLiteException) {
+            likeQuery(query, listOf("m.name", "m.ingredient"))?.let { (where, args) ->
+                runCatching {
+                    db.rawQuery(
+                        """
+                        SELECT m.rxcui, m.name, m.ingredient, m.strength, m.dose_form
+                        FROM medications m
+                        WHERE $where
+                        ORDER BY LENGTH(m.name) ASC, m.name ASC
+                        LIMIT 100
+                        """.trimIndent(),
+                        args,
+                    ).use { cursor -> cursor.readMedications() }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
         }
     }
 
@@ -296,9 +321,25 @@ object ReferenceCatalog {
                     }
                 }
             }
-        } catch (e: android.database.sqlite.SQLiteException) {
-            Log.error(TAG, "Allergen search failed", e)
-            emptyList()
+        } catch (_: android.database.sqlite.SQLiteException) {
+            likeQuery(query, listOf("i.name"))?.let { (where, args) ->
+                runCatching {
+                    db.rawQuery(
+                        """
+                        SELECT i.rxcui, i.name
+                        FROM ingredients i
+                        WHERE $where
+                        ORDER BY LENGTH(i.name) ASC, i.name ASC
+                        LIMIT 50
+                        """.trimIndent(),
+                        args,
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) add(Ingredient(cursor.getString(0), cursor.getString(1)))
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
         }
     }
 
@@ -344,9 +385,33 @@ object ReferenceCatalog {
                     }
                 }
             }
-        } catch (e: android.database.sqlite.SQLiteException) {
-            Log.error(TAG, "Lab search failed", e)
-            emptyList()
+        } catch (_: android.database.sqlite.SQLiteException) {
+            likeQuery(query, listOf("l.name", "l.code"))?.let { (where, args) ->
+                runCatching {
+                    db.rawQuery(
+                        """
+                        SELECT l.code, l.name, l.unit
+                        FROM labs l
+                        WHERE $where
+                        ORDER BY (l.rank = 0), l.rank ASC, LENGTH(l.name) ASC, l.code ASC
+                        LIMIT 100
+                        """.trimIndent(),
+                        args,
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) {
+                                add(
+                                    LabTest(
+                                        code = cursor.getString(0),
+                                        name = cursor.getString(1),
+                                        unit = if (cursor.isNull(2)) null else cursor.getString(2),
+                                    )
+                                )
+                            }
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
         }
     }
 
@@ -401,10 +466,36 @@ object ReferenceCatalog {
                     }
                 }
             }
-        } catch (e: android.database.sqlite.SQLiteException) {
-            Log.error(TAG, "Condition search failed", e)
-            emptyList()
+        } catch (_: android.database.sqlite.SQLiteException) {
+            likeQuery(query, listOf("c.description", "c.code"))?.let { (where, args) ->
+                runCatching {
+                    db.rawQuery(
+                        """
+                        SELECT c.code, c.description
+                        FROM conditions c
+                        WHERE $where
+                        ORDER BY LENGTH(c.description) ASC, c.code ASC
+                        LIMIT 100
+                        """.trimIndent(),
+                        args,
+                    ).use { cursor ->
+                        buildList {
+                            while (cursor.moveToNext()) add(Condition(cursor.getString(0), cursor.getString(1)))
+                        }
+                    }
+                }.getOrDefault(emptyList())
+            }.orEmpty()
         }
+    }
+
+    private fun likeQuery(raw: String, columns: List<String>): Pair<String, Array<String>>? {
+        val tokens = raw.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.take(5)
+        if (tokens.isEmpty()) return null
+        val clause = tokens.joinToString(" AND ") {
+            columns.joinToString(" OR ", "(", ")") { col -> "$col LIKE ?" }
+        }
+        val args = tokens.flatMap { t -> List(columns.size) { "%$t%" } }.toTypedArray()
+        return clause to args
     }
 
     private fun android.database.Cursor.readMedications(): List<Medication> = buildList {
@@ -473,7 +564,6 @@ object ReferenceCatalog {
 
         prepareMutex.withLock {
             verified?.let { return@withLock Result.success(it) }
-            loadSqlCipher()
 
             val asset = assetMeta()
                 ?: return@withLock fail("This build has no medical catalogue")
@@ -579,16 +669,11 @@ object ReferenceCatalog {
         synchronized(lock) {
             handle?.let { return it }
             if (!dbFile.exists()) return null
-            loadSqlCipher()
             return try {
-                // Empty passphrase => open as an ordinary unencrypted database. This is public
-                // reference data, deliberately separate from the SQLCipher-encrypted Room database.
                 SQLiteDatabase.openDatabase(
                     dbFile.absolutePath,
-                    "",
                     null,
                     SQLiteDatabase.OPEN_READONLY,
-                    null,
                 ).also { handle = it }
             } catch (e: android.database.sqlite.SQLiteException) {
                 Log.error(TAG, "Failed to open the medical catalogue", e)

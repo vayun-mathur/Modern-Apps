@@ -35,11 +35,12 @@ abstract class TestDatabase : RoomDatabase() {
     abstract fun itemDao(): TestItemDao
 
     companion object : DatabaseMigrations {
-        override val migrations = listOf(
-            Migration(1, 2) {
-                it.execSQL("ALTER TABLE TestItem ADD COLUMN note TEXT")
-            },
-        )
+        override val migrations =
+            listOf(
+                Migration(1, 2) {
+                    it.execSQL("ALTER TABLE TestItem ADD COLUMN note TEXT")
+                },
+            )
     }
 }
 
@@ -55,20 +56,20 @@ class TestRepository(
     password: String? = "repo-password",
     migrations: List<Migration>? = null,
 ) : RoomRepository<TestDatabase>(context, TestDatabase::class, name, password, false, migrations) {
-
     val database: TestDatabase get() = db
     val applicationContext: Context get() = appContext
 
     fun auxiliary(name: String): TestDatabase = openAuxiliary(name)
 
     suspend fun add(name: String): Long = db.itemDao().upsert(TestItem(name = name))
+
     suspend fun names(): List<String> = db.itemDao().all().map { it.name }
 }
 
 /** Repository with every default: default db name, passphrase from the keystore helper. */
-class DefaultRepository(context: Context) :
-    RoomRepository<TestDatabase>(context, TestDatabase::class) {
-
+class DefaultRepository(
+    context: Context,
+) : RoomRepository<TestDatabase>(context, TestDatabase::class) {
     val database: TestDatabase get() = db
     val applicationContext: Context get() = appContext
 }

@@ -9,8 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.database.sqlite.SQLiteDatabase
 import java.io.File
-import net.zetetic.database.sqlcipher.SQLiteDatabase as SqlCipherDb
 
 /**
  * Seeds tiny food/catalog databases into the app's filesDir, then drives
@@ -49,10 +49,9 @@ class FixtureJourneyTest {
 
     private fun createFixtures() {
         val dir = targetContext.filesDir
-        System.loadLibrary("sqlcipher")
         val foodFile = File(dir, "food.db")
         foodFile.delete()
-        SqlCipherDb.openOrCreateDatabase(foodFile.absolutePath, "", null, null).use { db ->
+        SQLiteDatabase.openOrCreateDatabase(foodFile, null).use { db ->
             db.execSQL(
                 "CREATE TABLE products (id INTEGER PRIMARY KEY, product_name TEXT, brands TEXT, nutrients BLOB, score INTEGER)",
             )
@@ -60,12 +59,14 @@ class FixtureJourneyTest {
                 "INSERT INTO products VALUES (1, 'Fixture Oat Milk', 'Fixture Farms', ?, 200)",
                 arrayOf(blob(mapOf(0 to (100L to 1), 40 to (250L to 0)))),
             )
-            db.execSQL(
-                "CREATE VIRTUAL TABLE products_fts USING fts5(product_name, brands, content='products', content_rowid='id', detail='none')",
-            )
-            db.execSQL(
-                "INSERT INTO products_fts(rowid, product_name, brands) SELECT id, product_name, brands FROM products",
-            )
+            runCatching {
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE products_fts USING fts5(product_name, brands, content='products', content_rowid='id', detail='none')",
+                )
+                db.execSQL(
+                    "INSERT INTO products_fts(rowid, product_name, brands) SELECT id, product_name, brands FROM products",
+                )
+            }
         }
         File(
             dir,
@@ -74,7 +75,7 @@ class FixtureJourneyTest {
 
         val catalogFile = File(dir, "catalog.db")
         catalogFile.delete()
-        SqlCipherDb.openOrCreateDatabase(catalogFile.absolutePath, "", null, null).use { db ->
+        SQLiteDatabase.openOrCreateDatabase(catalogFile, null).use { db ->
             db.execSQL(
                 "CREATE TABLE medications (rxcui TEXT, name TEXT, ingredient TEXT, strength TEXT, dose_form TEXT)",
             )
@@ -84,26 +85,34 @@ class FixtureJourneyTest {
             db.execSQL(
                 "INSERT INTO medications VALUES ('101', 'Fixturecillin 250 MG Oral Tablet', 'fixturecillin', '250 MG', 'Oral Tablet')",
             )
-            db.execSQL(
-                "CREATE VIRTUAL TABLE medications_fts USING fts5(name, ingredient, content='medications', detail='none')",
-            )
-            db.execSQL(
-                "INSERT INTO medications_fts(rowid, name, ingredient) SELECT rowid, name, ingredient FROM medications",
-            )
+            runCatching {
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE medications_fts USING fts5(name, ingredient, content='medications', detail='none')",
+                )
+                db.execSQL(
+                    "INSERT INTO medications_fts(rowid, name, ingredient) SELECT rowid, name, ingredient FROM medications",
+                )
+            }
             db.execSQL("CREATE TABLE ingredients (rxcui TEXT, name TEXT)")
             db.execSQL("INSERT INTO ingredients VALUES ('100', 'fixturecillin')")
-            db.execSQL("CREATE VIRTUAL TABLE ingredients_fts USING fts5(name, content='ingredients', detail='none')")
-            db.execSQL("INSERT INTO ingredients_fts(rowid, name) SELECT rowid, name FROM ingredients")
+            runCatching {
+                db.execSQL("CREATE VIRTUAL TABLE ingredients_fts USING fts5(name, content='ingredients', detail='none')")
+                db.execSQL("INSERT INTO ingredients_fts(rowid, name) SELECT rowid, name FROM ingredients")
+            }
             db.execSQL("CREATE TABLE labs (code TEXT, name TEXT, unit TEXT, rank INTEGER)")
             db.execSQL("INSERT INTO labs VALUES ('4548-4', 'Fixture A1c test', '%', 1)")
-            db.execSQL("CREATE VIRTUAL TABLE labs_fts USING fts5(name, content='labs', detail='none')")
-            db.execSQL("INSERT INTO labs_fts(rowid, name) SELECT rowid, name FROM labs")
+            runCatching {
+                db.execSQL("CREATE VIRTUAL TABLE labs_fts USING fts5(name, content='labs', detail='none')")
+                db.execSQL("INSERT INTO labs_fts(rowid, name) SELECT rowid, name FROM labs")
+            }
             db.execSQL("CREATE TABLE conditions (code TEXT, description TEXT)")
             db.execSQL("INSERT INTO conditions VALUES ('F99.9', 'Fixture condition syndrome')")
-            db.execSQL(
-                "CREATE VIRTUAL TABLE conditions_fts USING fts5(description, content='conditions', detail='none')",
-            )
-            db.execSQL("INSERT INTO conditions_fts(rowid, description) SELECT rowid, description FROM conditions")
+            runCatching {
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE conditions_fts USING fts5(description, content='conditions', detail='none')",
+                )
+                db.execSQL("INSERT INTO conditions_fts(rowid, description) SELECT rowid, description FROM conditions")
+            }
         }
         File(
             dir,

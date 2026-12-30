@@ -25,7 +25,7 @@ const val DB_NAME = "appstore-db"
  */
 fun appStoreDbConfigs(context: Context): List<Pair<String, String>> =
     if (context.getDatabasePath(DB_NAME).exists()) {
-        listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+        listOf(DB_NAME to DatabaseHelper(context).getPassphraseOrEmpty())
     } else {
         emptyList()
     }

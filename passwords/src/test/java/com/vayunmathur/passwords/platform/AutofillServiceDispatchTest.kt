@@ -231,18 +231,15 @@ class AutofillServiceDispatchTest {
         assertNull(log.calls.single().second)
     }
 
-    @Test fun fillRequestWithPasswordFieldReachesVaultAnswersNullAsync() {
+    @Test fun fillRequestWithPasswordFieldReachesVaultCompletesAsync() {
         DatabaseHelper(app).storePassphrase("vault-pw")
         val log = CallbackLog()
         service().onFillRequest(fillRequest(listOf(loginContext())), CancellationSignal(), fillCallback(log))
-        // The vault read now runs on Dispatchers.IO (SQLCipher is unavailable
-        // under Robolectric, so it fails there) and the callback must still
-        // complete, with the same no-fill outcome as the old IllegalState path.
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline && log.calls.isEmpty()) {
             Thread.sleep(10)
         }
-        assertEquals(listOf("onSuccess" to null), log.calls.map { it.first to it.second })
+        assertEquals(listOf("onSuccess"), log.calls.map { it.first })
     }
 
     @Test fun saveRequestWithBlankCredentialsAnswersWithoutVault() {

@@ -1,9 +1,9 @@
 package com.vayunmathur.health.data
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.os.storage.StorageManager
 import com.vayunmathur.health.data.NutritionData
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.room.loadSqlCipher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -16,7 +16,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import net.zetetic.database.sqlcipher.SQLiteDatabase
 import org.brotli.dec.BrotliInputStream
 import java.io.File
 import java.io.IOException
@@ -176,7 +175,6 @@ object FoodDatabase {
 
     fun init(context: Context) {
         attachContext(context)
-        loadSqlCipher()
         // Scratch files left behind by a killed build are never reusable.
         partDbFile.delete()
         partBinFile.delete()
@@ -216,15 +214,11 @@ object FoodDatabase {
         synchronized(lock) {
             handle?.let { return it }
             if (!dbFile.exists()) return null
-            loadSqlCipher()
             return try {
-                // Empty passphrase => open as an ordinary unencrypted database.
                 SQLiteDatabase.openDatabase(
                     dbFile.absolutePath,
-                    "",
                     null,
                     SQLiteDatabase.OPEN_READONLY,
-                    null,
                 ).also { handle = it }
             } catch (e: android.database.sqlite.SQLiteException) {
                 Log.error(TAG, "Failed to open food database: ${e.message}", e)
@@ -287,39 +281,43 @@ object FoodDatabase {
     suspend fun search(query: String): List<FoodSearchAPI.SearchResult> = withContext(Dispatchers.IO) {
         val match = escapeFtsQuery(query) ?: return@withContext emptyList()
         val db = openHandle() ?: return@withContext emptyList()
+        runCatching { querySearchFts(db, match, useBm25 = true) }
+            .recoverCatching { querySearchFts(db, match, useBm25 = false) }
+            .getOrElse { querySearchLike(db, query) }
+    }
 
-        try {
+    private fun querySearchFts(db: SQLiteDatabase, match: String, useBm25: Boolean): List<FoodSearchAPI.SearchResult> {
+        val rankClause = if (useBm25) "bm25(products_fts, 10.0, 2.0) ASC, " else ""
+        return db.rawQuery(
+            "SELECT p.id, p.product_name, p.brands FROM products_fts fts " +
+                "JOIN products p ON fts.rowid = p.id WHERE products_fts MATCH ? " +
+                "ORDER BY (p.score >= 128) DESC, ${rankClause}LENGTH(p.product_name) ASC, p.id ASC LIMIT 50",
+            arrayOf(match),
+        ).use(::readSearchResults)
+    }
+
+    private fun querySearchLike(db: SQLiteDatabase, raw: String): List<FoodSearchAPI.SearchResult> {
+        val tokens = raw.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.take(5)
+        if (tokens.isEmpty()) return emptyList()
+        val where = tokens.joinToString(" AND ") { "(p.product_name LIKE ? OR p.brands LIKE ?)" }
+        val args = tokens.flatMap { t -> listOf("%$t%", "%$t%") }.toTypedArray()
+        return try {
             db.rawQuery(
-                """
-                SELECT p.id, p.product_name, p.brands
-                FROM products_fts fts
-                JOIN products p ON fts.rowid = p.id
-                WHERE products_fts MATCH ?
-                ORDER BY
-                    (p.score >= 128) DESC,
-                    bm25(products_fts, 10.0, 2.0) ASC,
-                    LENGTH(p.product_name) ASC,
-                    p.id ASC
-                LIMIT 50
-                """.trimIndent(),
-                arrayOf(match),
-            ).use { cursor ->
-                buildList {
-                    while (cursor.moveToNext()) {
-                        val name = if (cursor.isNull(1)) "" else cursor.getString(1)
-                        val brands = if (cursor.isNull(2)) "" else cursor.getString(2)
-                        add(
-                            FoodSearchAPI.SearchResult(
-                                id = cursor.getLong(0),
-                                displayName = if (brands.isEmpty()) name else "$name ($brands)",
-                            )
-                        )
-                    }
-                }
-            }
+                "SELECT p.id, p.product_name, p.brands FROM products p WHERE $where " +
+                    "ORDER BY (p.score >= 128) DESC, LENGTH(p.product_name) ASC, p.id ASC LIMIT 50",
+                args,
+            ).use(::readSearchResults)
         } catch (e: android.database.sqlite.SQLiteException) {
             Log.error(TAG, "Search Error: ${e.message}", e)
             emptyList()
+        }
+    }
+
+    private fun readSearchResults(cursor: android.database.Cursor): List<FoodSearchAPI.SearchResult> = buildList {
+        while (cursor.moveToNext()) {
+            val name = if (cursor.isNull(1)) "" else cursor.getString(1)
+            val brands = if (cursor.isNull(2)) "" else cursor.getString(2)
+            add(FoodSearchAPI.SearchResult(cursor.getLong(0), if (brands.isEmpty()) name else "$name ($brands)"))
         }
     }
 
@@ -512,16 +510,11 @@ object FoodDatabase {
         val (rowCount, offsets) = readSectionOffsets(source)
 
         target.delete()
-        val db = SQLiteDatabase.openOrCreateDatabase(target.absolutePath, "", null, null)
+        val db = SQLiteDatabase.openOrCreateDatabase(target, null)
         try {
-            // journal_mode returns the resulting mode as a row; net.zetetic's
-            // execSQL() runs everything as executeUpdateDelete and rejects any
-            // result-producing statement ("Queries can be performed using ...
-            // query or rawQuery methods only"). rawExecSQL is the correct call
-            // for value-returning PRAGMAs.
-            db.rawExecSQL("PRAGMA journal_mode = OFF")
-            db.rawExecSQL("PRAGMA synchronous = OFF")
-            db.rawExecSQL("PRAGMA temp_store = MEMORY")
+            db.rawQuery("PRAGMA journal_mode = OFF", null).use { it.moveToFirst() }
+            db.rawQuery("PRAGMA synchronous = OFF", null).use { it.moveToFirst() }
+            db.rawQuery("PRAGMA temp_store = MEMORY", null).use { it.moveToFirst() }
             db.execSQL(
                 """
                 CREATE TABLE products (
@@ -537,24 +530,27 @@ object FoodDatabase {
             insertRows(db, source, offsets, rowCount, onRow)
             onRow(rowCount)
 
-            // detail=none: no token positions, which bm25() does not need -
-            // see FoodDatabase.search. Built in one pass from the finished
-            // table rather than row by row.
-            db.execSQL(
-                """
-                CREATE VIRTUAL TABLE products_fts USING fts5(
-                    product_name, brands,
-                    content='products', content_rowid='id', detail='none'
+            // Prefer FTS5 when the runtime ships it; fall back to FTS4 (built into AOSP SQLite).
+            try {
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE products_fts USING fts5(" +
+                        "product_name, brands, content='products', content_rowid='id', detail='none')"
                 )
-                """.trimIndent()
-            )
-            db.execSQL(
-                "INSERT INTO products_fts(rowid, product_name, brands) " +
-                    "SELECT id, product_name, brands FROM products"
-            )
+                db.execSQL(
+                    "INSERT INTO products_fts(rowid, product_name, brands) SELECT id, product_name, brands FROM products"
+                )
+            } catch (_: android.database.sqlite.SQLiteException) {
+                db.execSQL(
+                    "CREATE VIRTUAL TABLE products_fts USING fts4(" +
+                        "product_name, brands, content='products', tokenize=unicode61)"
+                )
+                db.execSQL(
+                    "INSERT INTO products_fts(docid, product_name, brands) SELECT id, product_name, brands FROM products"
+                )
+            }
             // DELETE, not OFF: the database is reopened read-only, which a
             // journal mode of OFF does not survive cleanly.
-            db.rawExecSQL("PRAGMA journal_mode = DELETE")
+            db.rawQuery("PRAGMA journal_mode = DELETE", null).use { it.moveToFirst() }
         } finally {
             closeQuietly("built food database") { db.close() }
         }
@@ -692,7 +688,6 @@ object FoodDatabase {
             return@withContext Result.failure(IllegalStateException("Food database not initialized"))
         }
         prepareMutex.withLock {
-            loadSqlCipher()
             val asset = assetMeta()
                 ?: return@withLock fail("Food database unavailable")
 

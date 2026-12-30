@@ -145,6 +145,22 @@ open class DatabaseHelper(val context: Context) {
     }
 
     /**
+     * Returns the stored Keystore passphrase when one exists (e.g., an upgraded
+     * install with a legacy SQLCipher database or backup), or `""` on fresh
+     * installs that never needed a Keystore passphrase.
+     */
+    fun getPassphraseOrEmpty(): String =
+        try {
+            if (isKeyGenerated()) getPassphrase() else ""
+        } catch (_: GeneralSecurityException) {
+            ""
+        } catch (_: IllegalStateException) {
+            ""
+        } catch (_: ProviderException) {
+            ""
+        }
+
+    /**
      * Wraps a 32-byte derived SQLCipher raw key with this helper's AndroidKeyStore
      * AES-GCM key and stores it alongside [saltHex] (32 lowercase hex chars) for [dbName].
      */

@@ -72,11 +72,12 @@ abstract class RoomRepository<DB : RoomDatabase>(
     protected fun openAuxiliary(
         name: String,
         useDeviceProtectedStorage: Boolean = false,
-    ): DB = appContext.buildDatabaseUncached(
-        dbClass.java,
-        migrations,
-        encryptionPassword,
-        name,
-        useDeviceProtectedStorage,
-    )
+    ): DB =
+        appContext.buildDatabaseUncached(
+            dbClass.java,
+            migrations,
+            encryptionPassword,
+            name,
+            useDeviceProtectedStorage,
+        )
 }

@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import com.vayunmathur.translate.Navigation
-import com.vayunmathur.translate.data.PlainSqlCipherDriverShadow
 import com.vayunmathur.translate.data.SharedImageCache
 import com.vayunmathur.translate.data.TranslateRepository
 import com.vayunmathur.translate.data.TranslationRecord
@@ -28,7 +27,6 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -36,12 +34,9 @@ import kotlin.test.assertTrue
 
 /**
  * The ViewModel-bound pages (text, history, and the full Navigation graph)
- * with the Room history database actually opening: the SQLCipher driver is
- * shadowed with plain SQLite (see [PlainSqlCipherDriverShadow]) and the
- * AndroidKeyStore is faked, so the whole binder layer runs on the JVM.
+ * with the Room history database actually opening on Robolectric's SQLite.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [PlainSqlCipherDriverShadow::class])
 class DbBackedPagesTest {
     @get:Rule
     val rule = createComposeRule()

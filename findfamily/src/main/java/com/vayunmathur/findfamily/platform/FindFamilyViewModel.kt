@@ -468,7 +468,7 @@ class FindFamilyViewModel(
     }
 
     /** SQLCipher passphrase for the DB backup buttons; read once, off the composables. */
-    val backupPassphrase: String by lazy { DatabaseHelper(ctx).getPassphrase() }
+    val backupPassphrase: String by lazy { DatabaseHelper(ctx).getPassphraseOrEmpty() }
 
     // ------------------------------------------------------------------
     // Networking-backed dialog actions

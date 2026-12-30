@@ -18,7 +18,7 @@ const val DB_NAME = "travel-db"
 
 /** Backup config shared by [com.vayunmathur.travel.platform.AppBackupAgent]. */
 fun travelDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+    listOf(DB_NAME to DatabaseHelper(context).getPassphraseOrEmpty())
 
 /** Contract for recent search dao. */
 @Dao

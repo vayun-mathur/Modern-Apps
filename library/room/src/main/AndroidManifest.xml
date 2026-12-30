@@ -1,11 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Merged automatically into apps depending on :library:room (SQLCipher):
-         authorizes mlock/munlock key pinning in :library:seccomp without adding
-         a Gradle dependency between :library:room and :library:seccomp. -->
-    <application>
-        <meta-data
-            android:name="com.vayunmathur.seccomp.ALLOW_MLOCK"
-            android:value="true" />
-    </application>
-</manifest>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

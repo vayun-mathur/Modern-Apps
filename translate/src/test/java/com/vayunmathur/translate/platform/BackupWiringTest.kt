@@ -10,7 +10,6 @@ import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.library.util.DbBackupCodec
 import com.vayunmathur.library.util.databases
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
-import com.vayunmathur.translate.data.PlainSqlCipherDriverShadow
 import com.vayunmathur.translate.data.TRANSLATE_DB_NAME
 import com.vayunmathur.translate.data.TranslateDatabase
 import com.vayunmathur.translate.data.TranslateRepository
@@ -24,7 +23,6 @@ import org.junit.BeforeClass
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
-import org.robolectric.annotation.Config
 import org.robolectric.shadows.BackupDataEntity
 import org.robolectric.shadows.BackupDataInputBuilder
 import org.robolectric.shadows.BackupDataOutputFactory
@@ -49,7 +47,6 @@ import kotlin.test.assertTrue
  * needs a device.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(shadows = [PlainSqlCipherDriverShadow::class])
 class BackupWiringTest {
     /** Host stand-in for the native codec (see class doc). */
     private object HostPlaintextCodec : DbBackupCodec {

@@ -3,94 +3,99 @@ package com.vayunmathur.library.room
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.library.util.databases
+import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SqlCipherTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Test
-    fun `loading the native library twice is safe even where it is absent`() {
-        // On a host JVM there is no Android sqlcipher .so: the loader logs and
-        // carries on rather than taking the process down, and a second call is
-        // a no-op either way.
-        loadSqlCipher()
-        loadSqlCipher()
+    @BeforeTest
+    fun setUp() {
+        FakeAndroidKeyStore.install()
+        DatabaseHelper(context).deleteKey()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        databases.values.forEach { runCatching { it.close() } }
+        databases.clear()
+        DatabaseHelper(context).deleteKey()
     }
 
     @Test
-    fun `encrypting a database that does not exist does nothing`() {
-        encryptExistingDatabase(context, "no-such-db-xyz", "pw")
-        assertFalse(context.getDatabasePath("no-such-db-xyz").exists())
-    }
-
-    @Test
-    fun `a file too short to hold a header is left alone`() {
-        val file = context.getDatabasePath("short-db")
-        file.parentFile?.mkdirs()
-        file.writeBytes(byteArrayOf(1, 2, 3))
+    fun `needsMigration returns false for missing, empty, plaintext, and directory paths`() {
+        val dir = File(context.cacheDir, "needs-mig-test").apply { mkdirs() }
         try {
-            encryptExistingDatabase(context, "short-db", "pw")
-            assertEquals(3L, file.length())
+            assertFalse(SqlCipherMigrator.needsMigration(File(dir, "missing.db")))
+            assertFalse(SqlCipherMigrator.needsMigration(File(dir, "empty.db").apply { writeBytes(ByteArray(0)) }))
+            assertFalse(
+                SqlCipherMigrator.needsMigration(
+                    File(dir, "plain.db").apply {
+                        writeBytes("SQLite format 3\u0000".toByteArray(Charsets.UTF_8) + ByteArray(64))
+                    },
+                ),
+            )
+            assertFalse(SqlCipherMigrator.needsMigration(File(dir, "subdir.db").apply { mkdir() }))
+            assertTrue(
+                SqlCipherMigrator.needsMigration(
+                    File(dir, "enc.db").apply { writeBytes(ByteArray(4096) { 0x33 }) },
+                ),
+            )
         } finally {
-            file.delete()
+            dir.deleteRecursively()
         }
     }
 
     @Test
-    fun `a file that is not plain sqlite is treated as already encrypted`() {
-        val file = context.getDatabasePath("cipher-db")
-        file.parentFile?.mkdirs()
-        // Long enough for a header, wrong magic: indistinguishable from ciphertext.
-        file.writeBytes(ByteArray(64) { (it * 31 + 7).toByte() })
-        try {
-            encryptExistingDatabase(context, "cipher-db", "pw")
-            assertEquals(64L, file.length())
-            assertTrue(file.exists())
-        } finally {
-            file.delete()
+    fun `buildDatabase auto-migrates a real SQLCipher v4 DB via cached raw key and clears cache`() {
+        val dbName = "auto-migrate-raw-key-db"
+        val dbFile = context.getDatabasePath(dbName)
+        dbFile.parentFile?.mkdirs()
+        SqlCipherMigrator.deleteWithSidecars(dbFile)
+        requireNotNull(javaClass.classLoader?.getResourceAsStream("sqlcipher_fixtures/raw_key.db")).use { input ->
+            dbFile.outputStream().use { input.copyTo(it) }
         }
-    }
-
-    @Test
-    fun `an unreadable database path is treated as encrypted, not an error`() {
-        val file = context.getDatabasePath("dir-db")
-        file.parentFile?.mkdirs()
-        // A directory where the file should be: reading its header is an
-        // IOException, which the code answers by assuming encryption.
-        assertTrue(file.mkdir())
         try {
-            encryptExistingDatabase(context, "dir-db", "pw")
-            assertTrue(file.isDirectory)
-        } finally {
-            file.delete()
-        }
-    }
+            val helper = DatabaseHelper(context)
+            helper.storePassphrase("raw-key-test-passphrase==")
+            val salt = ByteArray(16) { it.toByte() }
+            val rawKey = deriveSqlCipherV4Key("raw-key-test-passphrase==", salt)
+            helper.storeCachedRawKey(dbName, salt.toLowerHex(), rawKey)
 
-    @Test
-    fun `a header split across reads is not mistaken for plaintext`() {
-        val file = context.getDatabasePath("tiny-header-db")
-        file.parentFile?.mkdirs()
-        file.writeBytes("SQLite format 3\u0000".toByteArray(Charsets.UTF_8).copyOf(16))
-        try {
-            // Exactly one magic header: plaintext by the header rule, so the
-            // encryption attempt starts. Whether the host can run SQLCipher
-            // decides the rest; the contract asserted here is only that the
-            // original file is still present afterwards (success renames the
-            // encrypted copy over it, failure deletes the copy, never both).
-            runCatching { encryptExistingDatabase(context, "tiny-header-db", "pw") }
-            assertTrue(file.exists())
+            val db = context.buildDatabaseUncached(PlainDatabase::class.java, dbName = dbName)
+            db.close()
+
+            assertTrue(SqlCipherV4Decryptor.isPlaintextSqlite(dbFile))
+            assertNull(
+                helper.getCachedRawKey(dbName, salt.toLowerHex()),
+                "cached SQLCipher raw key should be cleared after successful migration",
+            )
+            android.database.sqlite.SQLiteDatabase
+                .openDatabase(
+                    dbFile.path,
+                    null,
+                    android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+                ).use { sqlite ->
+                    sqlite.rawQuery("SELECT COUNT(*) FROM vault", null).use { c ->
+                        assertTrue(c.moveToFirst())
+                        assertEquals(40L, c.getLong(0))
+                    }
+                }
         } finally {
-            file.delete()
-            File("${file.path}_temp").delete()
+            SqlCipherMigrator.deleteWithSidecars(dbFile)
         }
     }
 }

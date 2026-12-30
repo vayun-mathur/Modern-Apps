@@ -12,7 +12,7 @@ const val DB_NAME = "weather-db"
 
 /** Backup config shared by [com.vayunmathur.weather.platform.AppBackupAgent]. */
 fun weatherDbConfigs(context: Context): List<Pair<String, String>> =
-    listOf(DB_NAME to DatabaseHelper(context).getPassphrase())
+    listOf(DB_NAME to DatabaseHelper(context).getPassphraseOrEmpty())
 
 /** v2 adds [WeatherCache.airQualityJson] so air quality is cached alongside
  *  the forecast under one timestamp. The column is nullable; existing rows

@@ -1,93 +1,150 @@
 package com.vayunmathur.library.room
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import java.io.File
-import kotlin.test.Test
-import kotlin.test.assertFalse
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class SqlCipherDbCodecTest {
-
     private val context: Context get() = ApplicationProvider.getApplicationContext()
 
+    private fun copyFixture(
+        name: String,
+        dest: File,
+    ) {
+        dest.parentFile?.mkdirs()
+        requireNotNull(javaClass.classLoader?.getResourceAsStream("sqlcipher_fixtures/$name")) {
+            "Missing sqlcipher_fixtures/$name"
+        }.use { input -> dest.outputStream().use { input.copyTo(it) } }
+    }
+
     @Test
-    fun `export prepares the output file before the native open`() {
-        // The source exists, so export creates the parent dirs, replaces any
-        // stale output, and only then reaches for SQLCipher - which a host
-        // JVM cannot load. Assert the pre-native contract, not the failure.
-        val dbFile = context.getDatabasePath("export-source-db")
+    fun `export then import round-trips a plaintext SQLite database cleanly`() {
+        val dbFile = context.getDatabasePath("codec-roundtrip-db")
         dbFile.parentFile?.mkdirs()
-        dbFile.writeBytes(ByteArray(32) { 4 })
-        val output = File(context.cacheDir, "nested/deep/export.db")
-        output.parentFile?.mkdirs()
-        output.writeBytes(byteArrayOf(9, 9, 9))
+        SqlCipherMigrator.deleteWithSidecars(dbFile)
+        SQLiteDatabase.openOrCreateDatabase(dbFile, null).use { db ->
+            db.execSQL("CREATE TABLE Note (id INTEGER PRIMARY KEY, body TEXT)")
+            db.execSQL("INSERT INTO Note VALUES (1, 'hello-backup')")
+        }
+        val exported = File(context.cacheDir, "nested/deep/export.db")
         try {
-            runCatching {
-                SqlCipherDbCodec.exportDatabase(context, "export-source-db", "pw", output)
+            SqlCipherDbCodec.exportDatabase(context, "codec-roundtrip-db", "", exported)
+            assertTrue(exported.exists())
+            assertTrue(SqlCipherV4Decryptor.isPlaintextSqlite(exported))
+
+            // Overwrite live DB with a different row, then restore from backup.
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+                db.execSQL("DELETE FROM Note")
+                db.execSQL("INSERT INTO Note VALUES (2, 'overwritten')")
             }
-            kotlin.test.assertTrue(output.exists(), "export should have created the output file")
-            kotlin.test.assertEquals(0L, output.length(), "the stale output is replaced, not appended")
+            SqlCipherDbCodec.importDatabase(context, "codec-roundtrip-db", "", exported)
+
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT body FROM Note WHERE id = 1", null).use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals("hello-backup", c.getString(0))
+                }
+            }
         } finally {
-            dbFile.delete()
-            output.delete()
+            SqlCipherMigrator.deleteWithSidecars(dbFile)
+            exported.delete()
         }
     }
 
     @Test
-    fun `failed import leaves the old database files untouched`() {
-        // Temp-verify-swap: the replacement is built beside the live DB and
-        // only swapped in after verification. On this host the native layer
-        // cannot load (and a corrupt input would fail verification on a
-        // device), so the import must fail with the live set intact.
-        val dbFile = context.getDatabasePath("import-target-db")
-        dbFile.parentFile?.mkdirs()
-        dbFile.writeBytes(byteArrayOf(1))
-        val wal = File("${dbFile.path}-wal").apply { writeBytes(byteArrayOf(2)) }
-        val shm = File("${dbFile.path}-shm").apply { writeBytes(byteArrayOf(3)) }
-        val journal = File("${dbFile.path}-journal").apply { writeBytes(byteArrayOf(4)) }
-        val input = File(context.cacheDir, "import-plaintext.db")
-        input.writeBytes(ByteArray(32) { 5 })
+    fun `importDatabase transparently decrypts an older SQLCipher v4 encrypted backup`() {
+        val dbFile = context.getDatabasePath("codec-legacy-restore-db")
+        SqlCipherMigrator.deleteWithSidecars(dbFile)
+        val legacyBackup = File(context.cacheDir, "legacy-sqlcipher.db")
+        copyFixture("basic_passphrase.db", legacyBackup)
         try {
-            runCatching {
-                SqlCipherDbCodec.importDatabase(context, "import-target-db", "pw", input)
+            SqlCipherDbCodec.importDatabase(
+                context,
+                "codec-legacy-restore-db",
+                "correct-horse-battery-staple-42",
+                legacyBackup,
+            )
+            assertTrue(SqlCipherV4Decryptor.isPlaintextSqlite(dbFile))
+            SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT v FROM meta WHERE k = 'format'", null).use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals("sqlcipher-4.22.0", c.getString(0))
+                }
             }
-            kotlin.test.assertTrue(dbFile.exists())
-            kotlin.test.assertTrue(byteArrayOf(1).contentEquals(dbFile.readBytes()))
-            kotlin.test.assertTrue(byteArrayOf(2).contentEquals(wal.readBytes()))
-            kotlin.test.assertTrue(byteArrayOf(3).contentEquals(shm.readBytes()))
-            kotlin.test.assertTrue(byteArrayOf(4).contentEquals(journal.readBytes()))
-            // No temp import file is left behind in the databases directory.
-            val leftovers = dbFile.parentFile?.listFiles()
-                ?.filter { it.name.contains(".import-") || it.name.contains(".bak-") }
-                .orEmpty()
-            kotlin.test.assertTrue(leftovers.isEmpty(), "leftover swap files: $leftovers")
         } finally {
-            dbFile.delete(); wal.delete(); shm.delete(); journal.delete()
-            input.delete()
+            SqlCipherMigrator.deleteWithSidecars(dbFile)
+            legacyBackup.delete()
         }
     }
 
     @Test
-    fun `corrupt input leaves the live database untouched`() {
+    fun `exportDatabase transparently decrypts an unmigrated SQLCipher v4 live DB`() {
+        val dbFile = context.getDatabasePath("codec-unmigrated-export-db")
+        SqlCipherMigrator.deleteWithSidecars(dbFile)
+        copyFixture("basic_passphrase.db", dbFile)
+        val exported = File(context.cacheDir, "exported-from-legacy.db")
+        try {
+            SqlCipherDbCodec.exportDatabase(
+                context,
+                "codec-unmigrated-export-db",
+                "correct-horse-battery-staple-42",
+                exported,
+            )
+            assertTrue(SqlCipherV4Decryptor.isPlaintextSqlite(exported))
+            SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.rawQuery("SELECT COUNT(*) FROM items", null).use { c ->
+                    assertTrue(c.moveToFirst())
+                    assertEquals(60L, c.getLong(0))
+                }
+            }
+        } finally {
+            SqlCipherMigrator.deleteWithSidecars(dbFile)
+            exported.delete()
+        }
+    }
+
+    @Test
+    fun `corrupt input leaves the live database and sidecars untouched`() {
         val dbFile = context.getDatabasePath("corrupt-target-db")
         dbFile.parentFile?.mkdirs()
         val liveBytes = ByteArray(64) { 7 }
         dbFile.writeBytes(liveBytes)
+        val wal = File("${dbFile.path}-wal").apply { writeBytes(byteArrayOf(2)) }
+        val shm = File("${dbFile.path}-shm").apply { writeBytes(byteArrayOf(3)) }
+        val journal = File("${dbFile.path}-journal").apply { writeBytes(byteArrayOf(4)) }
         val input = File(context.cacheDir, "corrupt-plaintext.db")
-        input.writeBytes(ByteArray(64) { 0x55 }) // not a SQLite file at all
+        input.writeBytes(ByteArray(64) { 0x55 })
         try {
-            runCatching {
+            assertFailsWith<java.io.IOException> {
                 SqlCipherDbCodec.importDatabase(context, "corrupt-target-db", "pw", input)
             }
-            kotlin.test.assertTrue(dbFile.exists())
-            kotlin.test.assertTrue(liveBytes.contentEquals(dbFile.readBytes()))
+            assertContentEquals(liveBytes, dbFile.readBytes())
+            assertContentEquals(byteArrayOf(2), wal.readBytes())
+            assertContentEquals(byteArrayOf(3), shm.readBytes())
+            assertContentEquals(byteArrayOf(4), journal.readBytes())
+            val leftovers =
+                dbFile.parentFile
+                    ?.listFiles()
+                    ?.filter { it.name.contains(".import-") || it.name.contains(".bak-") }
+                    .orEmpty()
+            assertTrue(leftovers.isEmpty(), "leftover swap files: $leftovers")
         } finally {
             dbFile.delete()
+            wal.delete()
+            shm.delete()
+            journal.delete()
             input.delete()
         }
     }
@@ -100,11 +157,10 @@ class SqlCipherDbCodecTest {
         val input = File(context.cacheDir, "does-not-exist-plaintext.db")
         if (input.exists()) input.delete()
         try {
-            runCatching {
+            assertFailsWith<java.io.IOException> {
                 SqlCipherDbCodec.importDatabase(context, "missing-input-db", "pw", input)
             }
-            kotlin.test.assertTrue(dbFile.exists())
-            kotlin.test.assertTrue(byteArrayOf(8, 8, 8).contentEquals(dbFile.readBytes()))
+            assertContentEquals(byteArrayOf(8, 8, 8), dbFile.readBytes())
         } finally {
             dbFile.delete()
         }
@@ -120,33 +176,33 @@ class SqlCipherDbCodecTest {
     }
 
     @Test
-    fun `swapEncryptedIntoPlace rolls back live file when temp is missing`() {
-        val dir = File(context.cacheDir, "swap-enc-test").apply { mkdirs() }
+    fun `swapDatabaseIntoPlace rolls back live file when temp is missing`() {
+        val dir = File(context.cacheDir, "swap-rollback-test").apply { mkdirs() }
         val live = File(dir, "app.db").apply { writeBytes("plain-db".toByteArray()) }
         val wal = File("${live.path}-wal").apply { writeBytes("wal-bytes".toByteArray()) }
-        val missingTemp = File(dir, "app.db_temp").apply { delete() }
+        val missingTemp = File(dir, "app.db.tmp").apply { delete() }
         try {
-            kotlin.test.assertFailsWith<java.io.IOException> {
-                swapEncryptedIntoPlace(missingTemp, live)
+            assertFailsWith<java.io.IOException> {
+                SqlCipherMigrator.swapDatabaseIntoPlace(missingTemp, live)
             }
-            kotlin.test.assertTrue(live.exists(), "original database must be restored on failed swap")
-            kotlin.test.assertEquals("plain-db", live.readText())
-            kotlin.test.assertEquals("wal-bytes", wal.readText())
+            assertTrue(live.exists(), "original database must be restored on failed swap")
+            assertEquals("plain-db", live.readText())
+            assertEquals("wal-bytes", wal.readText())
         } finally {
             dir.deleteRecursively()
         }
     }
 
     @Test
-    fun `swapEncryptedIntoPlace replaces live file and removes stale sidecars`() {
-        val dir = File(context.cacheDir, "swap-enc-ok").apply { mkdirs() }
-        val live = File(dir, "app.db").apply { writeBytes("plain-db".toByteArray()) }
+    fun `swapDatabaseIntoPlace replaces live file and removes stale sidecars`() {
+        val dir = File(context.cacheDir, "swap-ok-test").apply { mkdirs() }
+        val live = File(dir, "app.db").apply { writeBytes("old-db".toByteArray()) }
         val wal = File("${live.path}-wal").apply { writeBytes("old-wal".toByteArray()) }
-        val temp = File(dir, "app.db_temp").apply { writeBytes("encrypted-db".toByteArray()) }
+        val temp = File(dir, "app.db.tmp").apply { writeBytes("migrated-db".toByteArray()) }
         try {
-            swapEncryptedIntoPlace(temp, live)
-            kotlin.test.assertEquals("encrypted-db", live.readText())
-            assertFalse(wal.exists(), "old plaintext WAL sidecar must be removed")
+            SqlCipherMigrator.swapDatabaseIntoPlace(temp, live)
+            assertEquals("migrated-db", live.readText())
+            assertFalse(wal.exists(), "old encrypted WAL sidecar must be removed")
             assertFalse(temp.exists(), "temp file must be moved into place")
         } finally {
             dir.deleteRecursively()
