@@ -1,33 +1,79 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-    <string name="nav_playlists">Playlisten</string>
-    <string name="nav_artists">Künstler*innen</string>
+    <string name="nav_playlists">Playlists</string>
+    <string name="nav_artists">Künstler</string>
     <string name="app_name">Musik</string>
-    <string name="go_to_source">Gehe zu %1$s</string>
+    <string name="go_to_source">Gehe zu <xliff:g id="source" example="All Songs">%1$s</xliff:g></string>
     <string name="unknown_title">Unbekannter Titel</string>
     <string name="unknown_artist">Unbekannter Künstler</string>
     <string name="no_lyrics_available">Kein Songtext verfügbar</string>
     <string name="label_album">Album</string>
-    <string name="album_info_format">%1$s\n%2$s • %3$s • %4$s</string>
+    <string name="album_info_format"><xliff:g id="artist" example="The Beatles">%1$s</xliff:g>\n<xliff:g id="year" example="1970">%2$s</xliff:g> • <xliff:g id="song_count" example="10 songs">%3$s</xliff:g> • <xliff:g id="duration" example="42:30">%4$s</xliff:g></string>
     <string name="label_artist">Künstler</string>
-    <string name="artist_info_format">%1$s • %2$s</string>
-    <string name="label_playlist">Wiedergabeliste</string>
+    <string name="artist_info_format"><xliff:g id="song_count" example="25 songs">%1$s</xliff:g> • <xliff:g id="duration" example="1h 42m">%2$s</xliff:g></string>
+    <string name="label_playlist">Playlist</string>
     <plurals name="num_songs_format">
-        <item quantity="one">%1$d Song</item>
-        <item quantity="other">%1$d Songs</item>
+        <item quantity="one"><xliff:g id="count" example="10">%1$d</xliff:g> Song</item>
+        <item quantity="other"><xliff:g id="count" example="10">%1$d</xliff:g> Songs</item>
     </plurals>
-    <string name="label_shuffle">Mischen</string>
+    <string name="label_shuffle">Zufallswiedergabe</string>
     <string name="label_songs">Songs</string>
     <string name="label_albums">Alben</string>
-    <string name="dialog_add_to_playlist">Zu Wiedergabeliste hinzufügen</string>
-    <string name="dialog_rename_playlist">Wiedergabeliste umbenennen</string>
-    <string name="new_playlist">Neue Wiedergabeliste</string>
-    <string name="grant_audio_permissions">Erlaube Audio Medien Berechtigung</string>
-    <string name="grant_storage_permissions">Erlaube Speicher Berechtigung</string>
+    <string name="dialog_add_to_playlist">Zu Playlist hinzufügen</string>
+    <string name="dialog_rename_playlist">Playlist umbenennen</string>
+    <string name="new_playlist">Neue Playlist</string>
+    <string name="grant_audio_permissions">Audio-Medien-Berechtigung gewähren</string>
+    <string name="grant_storage_permissions">Speicher-Berechtigung gewähren</string>
     <string name="content_desc_album_art">Album Cover</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>
-    <string name="ok">Ok</string>
+    <string name="ok">OK</string>
     <string name="rename">Umbenennen</string>
+    <string name="empty_albums_title">Bislang keine Alben</string>
+    <string name="empty_songs_message">Musik auf diesem Gerät erscheint hier</string>
+    <string name="empty_playlists_title">Bislang keine Playlists</string>
+    <string name="dialog_delete_playlist_confirm">\"<xliff:g id="playlist_name" example="My Mix">%1$s</xliff:g>\" löschen?</string>
+    <string name="empty_playlists_message">Erstellte Playlists erscheinen hier.</string>
+    <string name="dialog_create_playlist">Playlist erstellen</string>
+    <string name="empty_albums_message">Alben auf diesem Gerät erscheinen hier</string>
+    <string name="empty_artists_message">Künstler auf diesem Gerät erscheinen hier</string>
+    <string name="empty_songs_title">Bislang keine Songs</string>
+    <string name="dialog_delete_playlist">Playlist löschen</string>
+    <string name="empty_artists_title">Bislang keine Künstler</string>
+    <string name="playlist_name_hint">Playlist-Name</string>
+    <string name="create">Erstellen</string>
+    <string name="cast_connect_failed">Cast konnte nicht gestartet werden</string>
+    <string name="audio_preview_error">Audio kann nicht abgespielt werden</string>
+    <string name="audio_preview_default_title">Audio</string>
+    <string name="home">Start</string>
+    <string name="play">Abspielen</string>
+    <string name="label_queue">Schlange</string>
+    <string name="car_empty">Keine Elemente</string>
+    <string name="search">Suchen</string>
+    <string name="label_lyrics">Songtext</string>
+    <string name="cast_picker_unavailable">Cast-Auswahl nicht verfügbar</string>
+    <plurals name="car_item_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Element</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Elemente</item>
+    </plurals>
+    <string name="content_desc_album_art_grid">Album-Cover</string>
+    <string name="a11y_show_album_art">Album-Cover anzeigen</string>
+    <string name="a11y_seek_bar">Abspiel-Position</string>
+    <string name="a11y_show_lyrics">Songtext anzeigen</string>
+    <string name="a11y_seek_position"><xliff:g id="position" example="1:00">%1$s</xliff:g> von <xliff:g id="duration" example="4:00">%2$s</xliff:g></string>
+    <string name="a11y_repeat_one">Aktueller Song</string>
+    <string name="a11y_dismiss">Verwerfen</string>
+    <string name="a11y_open_now_playing">\"Wird jetzt abgespielt\" öffnen</string>
+    <string name="a11y_open_album">Album öffnen</string>
+    <string name="a11y_shuffle_on">An</string>
+    <string name="a11y_remove_from_playlist">Von Playlist entfernen</string>
+    <string name="a11y_cast_connecting">Verbindungsaufbau mit Cast-Gerät...</string>
+    <string name="a11y_open_artist">Künstler öffnen</string>
+    <string name="a11y_shuffle_off">Aus</string>
+    <string name="a11y_shuffle_all">Alle Songs mischen</string>
+    <string name="a11y_cast_connected_to">Wird auf <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g> wiedergegeben. Trennen</string>
+    <string name="a11y_cast_preparing">Song für <xliff:g id="receiver" example="Living Room TV">%1$s</xliff:g> wird vorbereitet. Trennen</string>
+    <string name="a11y_repeat_all">Alle Songs</string>
+    <string name="a11y_repeat_off">Aus</string>
 </resources>
