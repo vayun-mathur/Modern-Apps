@@ -1,8 +1,10 @@
 package com.vayunmathur.communicate.data.signal.e2e
 
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.message.PreKeySignalMessage
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.PreKeyUpload
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.parsePreKeyMessageHeader
+import com.vayunmathur.communicate.service.sessionRemoteRegistrationId
+import com.vayunmathur.communicate.service.signedPreKeyRecordPublicKey
 
 /**
  * Identity/store queries for [SignalE2E] (split for file length).
@@ -13,15 +15,16 @@ fun SignalE2E.callIdentityKey(aci: String): ByteArray? =
     storedIdentityKey(aci)?.let { rawPublicKeyBytes(it) }
 
 fun SignalE2E.storedIdentityKey(aci: String): ByteArray? =
-    try { protocolStore.getIdentity(signalAddress(aci))?.serialize() } catch (_: Exception) { null }
+    try { rawStore.getIdentity(aci) } catch (_: Exception) { null }
 
 /**
  * Record [identityKey] as the trusted identity for [aci] and archive existing sessions, so the next
  * message builds a session against the accepted key. Only call this once the user has verified it.
  */
 fun SignalE2E.acceptIdentity(aci: String, identityKey: ByteArray): Boolean = try {
-    val address = signalAddress(aci)
-    protocolStore.saveIdentity(address, IdentityKey(identityKey))
+    // Validate the serialized key in the isolated worker before persisting.
+    SignalCryptoClient.ecRawPublicKeyBytes(identityKey)
+    rawStore.saveIdentity(aci, identityKey)
     // Every device's session was built against the old key.
     deviceIdsWithSessions(aci).forEach { archiveSession(aci, it) }
     true
@@ -34,14 +37,15 @@ fun SignalE2E.acceptIdentity(aci: String, identityKey: ByteArray): Boolean = try
  * `destinationRegistrationId` does not match what the server holds is rejected as a stale device.
  */
 fun SignalE2E.remoteRegistrationId(aci: String, deviceId: Int): Int? = try {
-    protocolStore.loadSession(signalAddress(aci, deviceId)).remoteRegistrationId
+    val record = rawStore.loadSession(aci, deviceId)
+    if (record == null || record.isEmpty()) null else SignalCryptoClient.sessionRemoteRegistrationId(record)
 } catch (_: Throwable) {
     null
 }
 
 /** The sender's registration id, carried on every pre-key message. */
 fun SignalE2E.senderRegistrationId(ciphertext: ByteArray): Int? = try {
-    PreKeySignalMessage(ciphertext).registrationId
+    SignalCryptoClient.parsePreKeyMessageHeader(ciphertext).registrationId
 } catch (_: Throwable) {
     null
 }
@@ -50,8 +54,8 @@ fun SignalE2E.senderRegistrationId(ciphertext: ByteArray): Int? = try {
 fun SignalE2E.hasSignedPreKeyMatching(id: Int, publicKey: ByteArray?): Boolean {
     if (publicKey == null) return true
     return try {
-        val record = protocolStore.loadSignedPreKey(id)
-        record.keyPair.publicKey.serialize().contentEquals(publicKey)
+        val record = rawStore.loadSignedPreKey(id) ?: return false
+        SignalCryptoClient.signedPreKeyRecordPublicKey(record).contentEquals(publicKey)
     } catch (_: Throwable) {
         false
     }
@@ -62,6 +66,6 @@ fun SignalE2E.rotateSignedPreKeyNow(): PreKeyUpload.KeyEntity? = rotateSignedPre
 
 /** Devices of [aci] we already have a session with, always including device 1. */
 fun SignalE2E.deviceIdsWithSessions(aci: String): List<Int> {
-    val subDevices = try { protocolStore.getSubDeviceSessions(aci) } catch (_: Exception) { emptyList() }
+    val subDevices = try { rawStore.getSubDeviceSessions(aci) } catch (_: Exception) { emptyList() }
     return (listOf(1) + subDevices).distinct().sorted()
 }

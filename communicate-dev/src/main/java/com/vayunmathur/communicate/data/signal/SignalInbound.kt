@@ -5,8 +5,8 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.e2e.remoteRegistrationId
 import com.vayunmathur.communicate.data.signal.e2e.senderRegistrationId
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
-import org.signal.libsignal.protocol.message.DecryptionErrorMessage
-import org.signal.libsignal.protocol.message.PlaintextContent
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.buildDecryptionErrorPlaintext
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketMessage
 
@@ -198,13 +198,12 @@ private suspend fun SignalClient.sendRetryReceipt(env: SignalProtocol.SignalEnve
     val sender = env.sourceAci.takeIf { it.isNotEmpty() } ?: return
     if (env.content.isEmpty()) return
     try {
-        val errorMessage = DecryptionErrorMessage.forOriginalMessage(
-            env.content,
-            env.type.number,
-            env.timestamp,
-            env.sourceDevice,
+        val body = SignalCryptoClient.buildDecryptionErrorPlaintext(
+            originalContent = env.content,
+            envelopeType = env.type.number,
+            timestamp = env.timestamp,
+            senderDevice = env.sourceDevice,
         )
-        val body = PlaintextContent(errorMessage).serialize()
         // The server rejects a send whose destinationRegistrationId does not match the recipient's, so
         // this must be their real one. A pre-key message carries it; otherwise fall back to the session.
         // Deliberately read before anything touches the session, and the session is not archived here —
@@ -303,10 +302,8 @@ private suspend fun SignalClient.emitDecryptionError(env: SignalProtocol.SignalE
  * (`UNIDENTIFIED_SENDER_TRUST_ROOTS`), a list so the server can rotate; a certificate is accepted
  * if it validates against any of them.
  */
-private fun SignalClient.unidentifiedSenderTrustRoots(): List<org.signal.libsignal.protocol.ecc.ECPublicKey> =
-    TRUST_ROOTS_B64.map {
-        org.signal.libsignal.protocol.ecc.ECPublicKey(AndroidBase64.decode(it, AndroidBase64.NO_WRAP))
-    }
+private fun SignalClient.unidentifiedSenderTrustRoots(): List<ByteArray> =
+    TRUST_ROOTS_B64.map { AndroidBase64.decode(it, AndroidBase64.NO_WRAP) }
 
 /** The group conversation id a DataMessage belongs to, or empty when it is not a group message. */
 private fun SignalClient.groupIdFor(dm: SignalServiceProtos.DataMessage): String {
@@ -360,7 +357,7 @@ private suspend fun SignalClient.decryptEnvelope(env: SignalProtocol.SignalEnvel
         )
         when (env.type) {
             SignalServiceProtos.Envelope.Type.UNIDENTIFIED_SENDER -> {
-                val res = e.sealedSenderDecryptResult(
+                val res = e.sealedSenderDecryptResultBytes(
                     env.content,
                     unidentifiedSenderTrustRoots(),
                     env.serverTimestamp,

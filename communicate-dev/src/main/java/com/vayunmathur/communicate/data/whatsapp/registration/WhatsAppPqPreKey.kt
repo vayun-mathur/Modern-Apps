@@ -1,20 +1,14 @@
 package com.vayunmathur.communicate.data.whatsapp.registration
 
 import com.vayunmathur.communicate.data.whatsapp.e2e.RustWhatsAppCrypto
-import org.signal.libsignal.protocol.kem.KEMKeyPair
-import org.signal.libsignal.protocol.kem.KEMKeyType
+import com.vayunmathur.communicate.service.SignalCryptoClient
 
 /**
  * Post-quantum (Kyber1024 / ML-KEM) last-resort prekey for the registration `e_pq_*` bundle
  * (w2.md §2.1, Phase B 2d).
  *
- * Uses the bundled libsignal KEM API (`org.signal.libsignal.protocol.kem`) — already a dependency
- * (verified: `libsignal-client` 0.86.5 ships `KEMKeyPair`/`KEMKeyType.KYBER_1024`). The signature
- * is XEdDSA over `0x08 || pqPublicKey` using the curve25519 identity private key, mirroring the
- * classic signed-prekey convention (`WhatsAppE2E.signSignedPreKey` signs `0x05 || skeyPub`).
- *
- * `KEMPublicKey.serialize()` prepends a 1-byte type tag (`0x08` for Kyber1024); the wire
- * `e_pq_last_resort_val` is the raw 1568-byte public key, so the tag byte is stripped.
+ * Kyber-1024 key generation executes inside `SignalCryptoIsolatedService` via [SignalCryptoClient];
+ * the leading 1-byte type tag (`0x08`) is stripped for WhatsApp's 1568-byte wire format.
  */
 object WhatsAppPqPreKey {
 
@@ -40,7 +34,7 @@ object WhatsAppPqPreKey {
         return out
     }
 
-    /** Strip the leading libsignal type tag from a serialized [KEMPublicKey] blob. */
+    /** Strip the leading libsignal type tag from a serialized KEM public key blob. */
     private fun stripTypeTag(serialized: ByteArray): ByteArray =
         if (serialized.size == WhatsAppRegistrationConstants.PQ_KYBER1024_PUBLIC_LEN) {
             serialized
@@ -53,11 +47,10 @@ object WhatsAppPqPreKey {
      * @throws RuntimeException if native signing fails.
      */
     fun generate(identityPrivate32: ByteArray, keyId: Int): Generated {
-        val kp = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
-        val pub = stripTypeTag(kp.publicKey.serialize())
-        val secret = kp.secretKey.serialize()
+        val kp = SignalCryptoClient.generateKyber1024KeyPair()
+        val pub = stripTypeTag(kp.publicKey)
         val signature = RustWhatsAppCrypto.sign(identityPrivate32, signingInput(pub))
             ?: throw IllegalStateException("Rust sign returned null for PQ prekey")
-        return Generated(keyId = keyId, publicKey = pub, secretKey = secret, signature = signature)
+        return Generated(keyId = keyId, publicKey = pub, secretKey = kp.privateKey, signature = signature)
     }
 }

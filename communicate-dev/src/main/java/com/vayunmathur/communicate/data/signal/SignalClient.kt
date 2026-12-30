@@ -5,16 +5,14 @@ import android.content.Context
 import android.util.Base64 as AndroidBase64
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E
-import com.vayunmathur.communicate.data.signal.e2e.callIdentityKey
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.call.CallCapabilities
 import com.vayunmathur.communicate.data.call.InAppCallController
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallVideoController
-import com.vayunmathur.communicate.data.signal.call.IdentityKeyPairBytes
+import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
-import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.communicate.data.signal.call.accept
 import com.vayunmathur.communicate.data.signal.call.eglBaseForGroupCalls
@@ -25,24 +23,14 @@ import com.vayunmathur.communicate.data.signal.call.ringRtcCallManager
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
 import com.vayunmathur.communicate.data.signal.call.setScreenShareEnabled
 import com.vayunmathur.communicate.data.signal.call.setVideoEnabled
-import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
-import com.vayunmathur.communicate.data.signal.call.toContent
-import com.vayunmathur.communicate.data.signal.call.toRingRtc
 import com.vayunmathur.communicate.data.signal.transport.SignalAttachmentUpload
-import com.vayunmathur.communicate.data.signal.transport.SignalCallingApi
-import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
 import com.vayunmathur.communicate.data.signal.transport.SignalKeysApi
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
 import com.vayunmathur.communicate.data.signal.transport.SignalSocket
 import com.vayunmathur.communicate.data.signal.transport.SignalTrust
-import org.signal.libsignal.metadata.certificate.SenderCertificate
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.UntrustedIdentityException
-import org.signal.libsignal.protocol.message.DecryptionErrorMessage
-import org.signal.libsignal.protocol.message.PlaintextContent
-import org.signal.ringrtc.CallManager
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.SignalNetProcessClient
 import org.signal.storageservice.storage.protos.groups.GroupChange
-import org.webrtc.PeerConnection
 import com.vayunmathur.library.network.NetworkClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -153,8 +141,12 @@ object SignalClient {
 
     fun init(context: Context) {
         if (!initialized.compareAndSet(false, true)) return
-        appContext = context.applicationContext
-        val auth = SignalAuthData.load(context.applicationContext)
+        val appCtx = context.applicationContext
+        appContext = appCtx
+        SignalCryptoClient.init(appCtx)
+        SignalNetProcessClient.init(appCtx)
+        WebRtcProcessClient.init(appCtx)
+        val auth = SignalAuthData.load(appCtx)
         authData = auth
         try {
             val database = SignalDatabase.getDatabase(context.applicationContext)
@@ -375,7 +367,7 @@ object SignalClient {
     // ---- identity (profileKeyFrom/reportIdentityChange/pendingIdentityChange/safetyNumber/acceptIdentityChange): see
     // SignalIdentity.kt (split for file length) ----
 
-    internal data class SealedSenderAccess(val certificate: SenderCertificate, val accessKey: ByteArray)
+    internal data class SealedSenderAccess(val certificateBytes: ByteArray, val accessKey: ByteArray)
 
     // ---- sealed/PUT helpers continued: see SignalSendPipeline.kt (split for file length) ----
 
@@ -428,63 +420,14 @@ object SignalClient {
     // length) ----
 
     /**
-     * The RingRTC bridge. Created lazily because it loads native libraries and only matters once a call
-     * is actually placed or received.
+     * Direct in-process RingRTC bridge (used only on host JVM/Robolectric tests when
+     * [WebRtcProcessClient.useRemoteProcess] is false; on Android ART, calls run in `:webrtc`).
      */
     internal val callManager: SignalCallManager? by lazy {
         val ctx = appContext ?: return@lazy null
         SignalCallManager(
             appContext = ctx,
-            signaling = object : SignalCallSignaling {
-                override suspend fun sendCallMessage(
-                    aci: String,
-                    deviceId: Int?,
-                    message: SignalCallMessage,
-                    urgent: Boolean,
-                ): Boolean = sendContent(aci, message.toContent(deviceId), urgent = urgent)
-
-                override suspend fun identityKeys(aci: String): IdentityKeyPairBytes? {
-                    val e = e2e ?: return null
-                    // RingRTC binds the SRTP key derivation to both identity keys, so a call cannot be
-                    // set up before a session with this peer exists.
-                    // Raw 32-byte keys, matching official's WebRtcUtil.getPublicKeyBytes; the serialized
-                    // 33-byte form derives different SRTP keys than the peer.
-                    val remote = e.callIdentityKey(aci) ?: return null
-                    val local = e.ownIdentityPublicKey
-                    // Logged because a size or encoding mismatch here yields SRTP keys that differ from the
-                    // peer's, which looks like a connected call that never progresses.
-                    Log.status(
-                        TAG,
-                        "call identity keys for $aci:" +
-                            "local=${local.size}B(0x${"%02x".format(local.firstOrNull() ?: 0)}) " +
-                            "remote=${remote.size}B(0x${"%02x".format(remote.firstOrNull() ?: 0)})",
-                    )
-                    return IdentityKeyPairBytes(local = local, remote = remote)
-                }
-
-                override suspend fun iceServers(): List<PeerConnection.IceServer> =
-                    SignalCallingApi.fetchIceServers(basicAuthHeader(), signalTls())
-
-                override fun onRemoteVideo(enabled: Boolean) {
-                    InAppCallRegistry.onRemoteVideo(enabled)
-                }
-
-                override fun onRemoteScreenShare(enabled: Boolean) {
-                    InAppCallRegistry.onRemoteScreenShare(enabled)
-                }
-
-                override fun onCallStateChanged(
-                    aci: String,
-                    callId: Long,
-                    state: SignalCallManager.CallState,
-                    isVideo: Boolean,
-                ) {
-                    scope.launch {
-                        publishCallState(aci, state, isVideo)
-                        emitCallState(callId, state, isVideo)
-                    }
-                }
-            },
+            signaling = SignalRemoteCallBridge.buildSignalCallSignaling(),
             sslSocketFactory = { signalTls() },
         )
     }
@@ -493,26 +436,49 @@ object SignalClient {
 
     /** Video capability for the shared call screen. */
     internal val signalVideoController = object : InAppCallVideoController {
+        override fun usesCrossProcessSurface(): Boolean = WebRtcProcessClient.useRemoteProcess
+
         override fun setVideoEnabled(enabled: Boolean) {
-            callManager?.setVideoEnabled(enabled)
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.setVideoEnabled(enabled)
+            } else {
+                callManager?.setVideoEnabled(enabled)
+            }
         }
 
         override fun flipCamera() {
-            callManager?.flipCamera()
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.flipCamera()
+            } else {
+                callManager?.flipCamera()
+            }
         }
 
-        override fun eglContext(): org.webrtc.EglBase.Context? = callManager?.eglContext()
+        override fun eglContext(): org.webrtc.EglBase.Context? =
+            if (WebRtcProcessClient.useRemoteProcess) null else callManager?.eglContext()
 
         override fun attachLocalRenderer(sink: org.webrtc.VideoSink?) {
-            callManager?.localVideoSink?.attach(sink)
+            if (!WebRtcProcessClient.useRemoteProcess) callManager?.localVideoSink?.attach(sink)
         }
 
         override fun attachRemoteRenderer(sink: org.webrtc.VideoSink?) {
-            callManager?.remoteVideoSink?.attach(sink)
+            if (!WebRtcProcessClient.useRemoteProcess) callManager?.remoteVideoSink?.attach(sink)
+        }
+
+        override fun attachLocalSurface(surface: android.view.Surface?) {
+            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.attachLocalSurface(surface)
+        }
+
+        override fun attachRemoteSurface(surface: android.view.Surface?) {
+            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.attachRemoteSurface(surface)
         }
 
         override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) {
-            callManager?.setScreenShareEnabled(enabled, permission)
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.setScreenShareEnabled(enabled, permission)
+            } else {
+                callManager?.setScreenShareEnabled(enabled, permission)
+            }
         }
     }
 
@@ -524,21 +490,29 @@ object SignalClient {
                 Log.status(TAG, "answer with no pending call id; the caller will keep ringing")
                 return
             }
-            val accepted = callManager?.accept(id)
+            val accepted = if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.accept(id)
+            } else {
+                callManager?.accept(id)
+            }
             Log.status(TAG, "accepted call $id: $accepted")
         }
 
         override fun reject() {
-            callManager?.hangup()
+            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.hangup() else callManager?.hangup()
         }
 
         override fun hangup() {
-            callManager?.hangup()
+            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.hangup() else callManager?.hangup()
         }
 
         override fun setMuted(muted: Boolean) {
             // RingRTC's flag is "audio enabled", the inverse of muted.
-            callManager?.setAudioEnabled(!muted)
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.setAudioEnabled(!muted)
+            } else {
+                callManager?.setAudioEnabled(!muted)
+            }
         }
 
         override fun setSpeaker(on: Boolean) {
@@ -563,8 +537,8 @@ object SignalClient {
     // ---- Groups (refreshGroup): see SignalGroupOps.kt (split for file length) ----
 
     /**
-     * Group calling, created on demand. Shares the 1:1 manager's RingRTC instance and EGL context — RingRTC
-     * keeps one factory for all group calls, so a second instance would fight it for the audio device.
+     * Direct in-process group calling (used only on host JVM/Robolectric tests when
+     * [WebRtcProcessClient.useRemoteProcess] is false; on Android ART, calls run in `:webrtc`).
      */
     internal val groupCallManager: SignalGroupCallManager? by lazy {
         val manager = callManager ?: return@lazy null
@@ -574,36 +548,7 @@ object SignalClient {
             appContext = ctx,
             callManager = manager.ringRtcCallManager() ?: return@lazy null,
             eglBase = egl,
-            signaling = object : SignalGroupCallManager.Signaling {
-                override suspend fun membershipProof(groupId: ByteArray): ByteArray? =
-                    groupAuthorization(groupId)?.let { SignalGroupsApi.fetchMembershipProof(it, signalTls()) }
-
-                override suspend fun groupMembers(groupId: ByteArray): List<Pair<java.util.UUID, ByteArray>> {
-                    val conversation = conversationForGroupId(groupId) ?: return emptyList()
-                    val masterKey = conversation.groupMasterKey ?: return emptyList()
-                    val secretParams = org.signal.libsignal.zkgroup.groups.GroupSecretParams.deriveFromMasterKey(
-                        org.signal.libsignal.zkgroup.groups.GroupMasterKey(masterKey),
-                    )
-                    val acis = conversation.participants.split(",")
-                        .map { it.trim() }
-                        .filter { it.isNotEmpty() }
-                    return SignalGroupsApi.groupMemberInfo(secretParams, acis)
-                }
-
-                override fun onGroupCallStateChanged(groupId: ByteArray, joined: Boolean, participants: Int) {
-                    scope.launch {
-                        val conversationId = SignalProtocol.groupConversationId(groupId)
-                        InAppCallRegistry.onPhase(
-                            if (joined) InAppCallPhase.Active else InAppCallPhase.Connecting,
-                        )
-                        Log.status(TAG, "group call $conversationId joined=$joined participants=$participants")
-                    }
-                }
-
-                override fun onGroupCallEnded(groupId: ByteArray, reason: CallManager.CallEndReason?) {
-                    scope.launch { InAppCallRegistry.onEnded(reason?.toString()) }
-                }
-            },
+            signaling = SignalRemoteCallBridge.buildSignalGroupSignaling(),
         )
     }
 

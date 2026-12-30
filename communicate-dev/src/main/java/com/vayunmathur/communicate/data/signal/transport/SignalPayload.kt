@@ -9,7 +9,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import org.json.JSONObject
-import org.signal.libsignal.protocol.message.CiphertextMessage
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketMessage
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketRequestMessage
@@ -35,6 +34,8 @@ object SignalPayload {
 
     private const val PROTOCOL_POLLS = 8
     private const val PROTOCOL_REACTIONS = 4
+    private const val CIPHERTEXT_WHISPER_TYPE = 2
+    private const val CIPHERTEXT_PREKEY_TYPE = 3
 
     internal val secureRandom = SecureRandom()
 
@@ -60,9 +61,9 @@ object SignalPayload {
      * own envelope type and are marked with [SignalE2E.SEALED_SENDER_TYPE].
      */
     fun envelopeTypeFor(ciphertextMessageType: Int): Int = when (ciphertextMessageType) {
-        CiphertextMessage.PREKEY_TYPE ->
+        CIPHERTEXT_PREKEY_TYPE ->
             SignalServiceProtos.Envelope.Type.PREKEY_MESSAGE.number
-        CiphertextMessage.WHISPER_TYPE ->
+        CIPHERTEXT_WHISPER_TYPE ->
             SignalServiceProtos.Envelope.Type.DOUBLE_RATCHET.number
         SignalE2E.SEALED_SENDER_TYPE ->
             SignalServiceProtos.Envelope.Type.UNIDENTIFIED_SENDER.number

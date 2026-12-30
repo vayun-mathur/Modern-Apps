@@ -3,10 +3,10 @@ package com.vayunmathur.communicate.data.signal
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.e2e.acceptIdentity
 import com.vayunmathur.communicate.data.signal.e2e.storedIdentityKey
+import com.vayunmathur.communicate.service.SignalCryptoClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.signal.libsignal.protocol.IdentityKey
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 
 /**
@@ -163,9 +163,10 @@ private suspend fun SignalClient.verifyPniSignature(
     pniSignature: SignalServiceProtos.PniSignatureMessage,
 ): Boolean {
     val verified = try {
-        IdentityKey(pniIdentity).verifyAlternateIdentity(
-            IdentityKey(aciIdentity),
-            pniSignature.signature.toByteArray(),
+        SignalCryptoClient.verifyAlternateIdentity(
+            pniIdBytes = pniIdentity,
+            aciIdBytes = aciIdentity,
+            sig = pniSignature.signature.toByteArray(),
         )
     } catch (expected: Throwable) {
         Log.status(TAG, "PNI signature verification failed for $senderAci", expected)

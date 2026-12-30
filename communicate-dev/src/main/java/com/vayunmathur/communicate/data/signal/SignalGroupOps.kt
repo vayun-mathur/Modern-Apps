@@ -95,19 +95,17 @@ suspend fun SignalClient.setGroupName(conversationId: String, name: String): Boo
  */
 private suspend fun SignalClient.groupChange(
     masterKey: ByteArray,
-    build: (org.signal.libsignal.zkgroup.groups.GroupSecretParams) -> GroupChange.Actions?,
+    build: (ByteArray) -> GroupChange.Actions?,
 ): Boolean {
     val auth = authData ?: return false
     return try {
-        val secretParams = org.signal.libsignal.zkgroup.groups.GroupSecretParams.deriveFromMasterKey(
-            org.signal.libsignal.zkgroup.groups.GroupMasterKey(masterKey),
-        )
-        val actions = build(secretParams) ?: return false
+        val secretParamsBytes = SignalGroups.secretParamsFor(masterKey)
+        val actions = build(secretParamsBytes) ?: return false
         val credential = SignalGroupsApi
             .fetchCredentials(basicAuthHeader(), signalTls())
             .minByOrNull { kotlin.math.abs(it.redemptionTimeSeconds - System.currentTimeMillis() / MS_PER_SECOND) }
             ?: return false
-        val authorization = SignalGroupsApi.authorizationFor(auth, secretParams, credential) ?: return false
+        val authorization = SignalGroupsApi.authorizationFor(auth, secretParamsBytes, credential) ?: return false
         SignalGroupsApi.patchGroup(authorization, actions, signalTls())
     } catch (expected: CancellationException) {
         throw expected
@@ -239,17 +237,15 @@ private suspend fun SignalClient.fetchGroupState(
     auth: SignalAuthData,
     masterKey: ByteArray,
 ): SignalGroupsApi.GroupState? {
-    val secretParams = org.signal.libsignal.zkgroup.groups.GroupSecretParams.deriveFromMasterKey(
-        org.signal.libsignal.zkgroup.groups.GroupMasterKey(masterKey),
-    )
+    val secretParamsBytes = SignalGroups.secretParamsFor(masterKey)
     val credential = SignalGroupsApi
         .fetchCredentials(basicAuthHeader(), signalTls())
         // Credentials come a week at a time; the one for today is the only one the server accepts now.
         .minByOrNull { kotlin.math.abs(it.redemptionTimeSeconds - System.currentTimeMillis() / MS_PER_SECOND) }
         ?: return null
-    val authorization = SignalGroupsApi.authorizationFor(auth, secretParams, credential) ?: return null
+    val authorization = SignalGroupsApi.authorizationFor(auth, secretParamsBytes, credential) ?: return null
     val group = SignalGroupsApi.fetchGroup(authorization, signalTls()) ?: return null
-    return SignalGroupsApi.decryptGroup(secretParams, group)
+    return SignalGroupsApi.decryptGroup(secretParamsBytes, group)
 }
 
 /** The group authorization a calling request needs, derived from the group behind [groupId]. */
@@ -257,14 +253,12 @@ internal suspend fun SignalClient.groupAuthorization(groupId: ByteArray): String
     val auth = authData ?: return null
     val conversation = conversationForGroupId(groupId) ?: return null
     val masterKey = conversation.groupMasterKey ?: return null
-    val secretParams = org.signal.libsignal.zkgroup.groups.GroupSecretParams.deriveFromMasterKey(
-        org.signal.libsignal.zkgroup.groups.GroupMasterKey(masterKey),
-    )
+    val secretParamsBytes = SignalGroups.secretParamsFor(masterKey)
     val credential = SignalGroupsApi
         .fetchCredentials(basicAuthHeader(), signalTls())
         .minByOrNull { kotlin.math.abs(it.redemptionTimeSeconds - System.currentTimeMillis() / MS_PER_SECOND) }
         ?: return null
-    return SignalGroupsApi.authorizationFor(auth, secretParams, credential)
+    return SignalGroupsApi.authorizationFor(auth, secretParamsBytes, credential)
 }
 
 internal suspend fun SignalClient.conversationForGroupId(groupId: ByteArray) = try {

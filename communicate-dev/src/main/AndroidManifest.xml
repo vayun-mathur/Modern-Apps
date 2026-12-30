@@ -54,6 +54,16 @@
             tools:ignore="MissingClass"
             android:exported="false"
             android:foregroundServiceType="phoneCall|mediaProjection" />
+
+        <service
+            android:name="com.vayunmathur.communicate.service.SignalCryptoIsolatedService"
+            android:exported="false"
+            android:isolatedProcess="true" />
+
+        <service
+            android:name="com.vayunmathur.communicate.service.SignalNetProcessService"
+            android:exported="false"
+            android:process=":signal_net" />
     </application>
 
 </manifest>

@@ -322,7 +322,7 @@ private suspend fun SignalClient.encryptForTargets(
     for (deviceId in targets) {
         try {
             val enc = if (sealedSender != null) {
-                e.sealedSenderEncrypt(aci, deviceId, padded, sealedSender.certificate)
+                e.sealedSenderEncryptBytes(aci, deviceId, padded, sealedSender.certificateBytes)
             } else {
                 e.encryptDM(aci, deviceId, padded)
             }
@@ -364,7 +364,7 @@ private suspend fun SignalClient.sealedSenderFor(aci: String): SignalClient.Seal
         authHeader = basicAuthHeader(),
         sslSocketFactory = signalTls(),
     ) ?: return null
-    return SignalClient.SealedSenderAccess(certificate, accessKey)
+    return SignalClient.SealedSenderAccess(certificate.serialized, accessKey)
 }
 
 internal suspend fun SignalClient.putMessages(

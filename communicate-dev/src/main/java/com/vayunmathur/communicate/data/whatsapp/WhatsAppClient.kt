@@ -179,6 +179,7 @@ object WhatsAppClient {
     fun init(context: Context) {
         if (!initialized.compareAndSet(false, true)) return
         appContext = context.applicationContext as Application
+        com.vayunmathur.communicate.service.SignalCryptoClient.init(appContext)
         db = WhatsAppDatabase.getDatabase(appContext)
         WhatsAppCallManager.init(appContext, callBridge)
         Log.status(TAG, "init")

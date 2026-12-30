@@ -1,12 +1,15 @@
 package com.vayunmathur.communicate.data.whatsapp.call
 
 import android.content.Context
+import android.view.Surface
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.call.CallCapabilities
 import com.vayunmathur.communicate.data.call.InAppCallController
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallSystemBridge
+import com.vayunmathur.communicate.data.call.InAppCallVideoController
+import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,6 +44,7 @@ object WhatsAppCallBridge {
                             controller,
                             CallCapabilities.AudioAndVideo,
                         )
+                        InAppCallRegistry.videoController = videoController
                         InAppCallRegistry.onCallStarting(
                             line = CommunicateLine.WhatsApp,
                             peerId = state.peerJid,
@@ -57,6 +61,7 @@ object WhatsAppCallBridge {
                             controller,
                             CallCapabilities.AudioAndVideo,
                         )
+                        InAppCallRegistry.videoController = videoController
                         InAppCallRegistry.onCallStarting(
                             line = CommunicateLine.WhatsApp,
                             peerId = state.peerJid,
@@ -99,5 +104,17 @@ object WhatsAppCallBridge {
         override fun setMuted(muted: Boolean) = WhatsAppCallManager.setMuted(muted)
 
         override fun setSpeaker(on: Boolean) = WhatsAppCallManager.setSpeaker(on)
+    }
+
+    private val videoController = object : InAppCallVideoController {
+        override fun setVideoEnabled(enabled: Boolean) = WhatsAppCallManager.setVideoEnabled(enabled)
+        override fun flipCamera() = WhatsAppCallManager.switchCamera()
+        override fun eglContext(): org.webrtc.EglBase.Context? = null
+        override fun attachLocalRenderer(sink: org.webrtc.VideoSink?) = Unit
+        override fun attachRemoteRenderer(sink: org.webrtc.VideoSink?) = Unit
+        override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) = Unit
+        override fun usesCrossProcessSurface(): Boolean = WebRtcProcessClient.useRemoteProcess
+        override fun attachLocalSurface(surface: Surface?) = WhatsAppCallManager.attachLocalVideoSurface(surface)
+        override fun attachRemoteSurface(surface: Surface?) = WhatsAppCallManager.attachRemoteVideoSurface(surface)
     }
 }

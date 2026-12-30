@@ -1,6 +1,7 @@
 package com.vayunmathur.communicate.data.googlevoice.call
 
 import android.content.Context
+import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceClient
 import com.vayunmathur.communicate.data.googlevoice.GoogleVoiceSession
 import com.vayunmathur.library.log.Log
@@ -53,7 +54,7 @@ object GoogleVoiceCallManager {
     val state: StateFlow<CallState> = _state.asStateFlow()
 
     private var appContext: Context? = null
-    private var audio: WebRtcAudioSession? = null
+    private var audio: GoogleVoiceMediaLeg? = null
     private var sip: SipClient? = null
     private var gvNumber: String = ""
     private var remoteNumber: String = ""
@@ -70,7 +71,9 @@ object GoogleVoiceCallManager {
     var onIncomingCall: ((from: String) -> Unit)? = null
 
     fun init(context: Context) {
-        if (appContext == null) appContext = context.applicationContext
+        val ctx = context.applicationContext
+        if (appContext == null) appContext = ctx
+        WebRtcProcessClient.init(ctx)
     }
 
     fun placeCall(number: String) {
@@ -82,7 +85,7 @@ object GoogleVoiceCallManager {
                 val session = GoogleVoiceSession.get(ctx)
                 val info = GoogleVoiceClient.get(ctx).getSipRegisterInfo()
                 gvNumber = session.phoneNumber() ?: info.phoneNumber.orEmpty()
-                val a = WebRtcAudioSession(ctx).also { it.initialize() }
+                val a = createGoogleVoiceMediaLeg(ctx).also { it.initialize() }
                 audio = a
                 val offer = a.createOffer()
                 pendingInviteTarget = number
@@ -137,7 +140,7 @@ object GoogleVoiceCallManager {
         val ctx = appContext ?: return
         scope.launch {
             runCatching {
-                val a = audio ?: WebRtcAudioSession(ctx).also { it.initialize(); audio = it }
+                val a = audio ?: createGoogleVoiceMediaLeg(ctx).also { it.initialize(); audio = it }
                 val offer = pendingInviteSdp ?: return@launch
                 val answerSdp = a.createAnswer(offer)
                 sip?.answerInbound(answerSdp)

@@ -137,6 +137,7 @@ rustNativeTests {
             // Room/SQLCipher) fail when they share a batched Robolectric
             // sandbox with new neighbours; both pass isolated.
             "com.vayunmathur.communicate.data.Y2RepositoryRcsSendTest",
+            "com.vayunmathur.communicate.telephony.ProcessIsolationColdStartTest",
             "com.vayunmathur.communicate.ui.Y1RegistrationScreensTest",
         )
     )

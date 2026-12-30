@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
+import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.intents.DeepLink
 import com.vayunmathur.communicate.intents.DeepLinks
 import com.vayunmathur.communicate.ui.FormFactor
@@ -50,6 +51,7 @@ class MainActivity : MaActivity() {
         // Pin HTTP TLS to STANDARD (covers Google Voice, WhatsApp, and Signal roots);
         // carrier RCS file-transfer endpoints opt into system trust per request.
         NetworkClient.init(applicationContext, TrustBundle.STANDARD)
+        WebRtcProcessClient.init(applicationContext)
         pendingDeepLink = DeepLinks.parse(intent)
         // Wear companion sync over the Watch conduit client lives and dies
         // with this process (no system wakeup); the watch reads its cached

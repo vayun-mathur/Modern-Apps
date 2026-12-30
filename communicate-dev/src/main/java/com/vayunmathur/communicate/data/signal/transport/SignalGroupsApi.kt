@@ -3,18 +3,18 @@ package com.vayunmathur.communicate.data.signal.transport
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.SignalAuthData
 import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.zkBuildGroupAuth
+import com.vayunmathur.communicate.service.zkDecryptGroupBlob
+import com.vayunmathur.communicate.service.zkDecryptGroupUuid
+import com.vayunmathur.communicate.service.zkEncryptGroupBlob
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.zkgroup.ServerPublicParams
-import org.signal.libsignal.zkgroup.auth.AuthCredentialWithPniResponse
-import org.signal.libsignal.zkgroup.auth.ClientZkAuthOperations
-import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
 import org.signal.libsignal.zkgroup.groups.GroupSecretParams
-import org.signal.libsignal.zkgroup.groups.UuidCiphertext
 import org.signal.storageservice.storage.protos.groups.ExternalGroupCredential
 import org.signal.storageservice.storage.protos.groups.Group
 import org.signal.storageservice.storage.protos.groups.GroupAttributeBlob
@@ -119,26 +119,28 @@ object SignalGroupsApi {
      */
     fun authorizationFor(
         auth: SignalAuthData,
-        secretParams: GroupSecretParams,
+        secretParamsBytes: ByteArray,
         credential: DayCredential,
     ): String? = try {
-        val operations = ClientZkAuthOperations(ServerPublicParams(serverPublicParams()))
-        val aci = ServiceId.Aci.parseFromString(auth.aci)
-        val pni = ServiceId.Pni.parseFromString(auth.pni)
-        val withPni = operations.receiveAuthCredentialWithPniAsServiceId(
-            aci,
-            pni,
-            credential.redemptionTimeSeconds,
-            AuthCredentialWithPniResponse(credential.credential),
+        SignalCryptoClient.zkBuildGroupAuth(
+            serverPublicParams = serverPublicParams(),
+            secretParamsBytes = secretParamsBytes,
+            aci = auth.aci,
+            pni = auth.pni,
+            redemptionTimeSeconds = credential.redemptionTimeSeconds,
+            credentialBytes = credential.credential,
         )
-        val presentation = operations.createAuthCredentialPresentation(secretParams, withPni)
-        val username = secretParams.publicParams.serialize().toHex()
-        val password = presentation.serialize().toHex()
-        Base64.Default.encode("$username:$password".toByteArray(Charsets.UTF_8))
     } catch (expected: Throwable) {
         Log.status(TAG, "could not build a group authorization", expected)
         null
     }
+
+    /** Test-compatibility overload accepting [GroupSecretParams]. */
+    fun authorizationFor(
+        auth: SignalAuthData,
+        secretParams: GroupSecretParams,
+        credential: DayCredential,
+    ): String? = authorizationFor(auth, secretParams.serialize(), credential)
 
     /** Fetch and return the group's current server state, still encrypted. */
     suspend fun fetchGroup(
@@ -189,22 +191,20 @@ object SignalGroupsApi {
      * `UuidCiphertext` and the title is a `GroupAttributeBlob` inside an encrypted blob. That is the whole point
      * of GroupsV2 — the server routes the group without knowing who is in it.
      */
-    fun decryptGroup(secretParams: GroupSecretParams, group: Group): GroupState? = try {
-        val cipher = ClientZkGroupCipher(secretParams)
+    fun decryptGroup(secretParamsBytes: ByteArray, group: Group): GroupState? = try {
         val members = group.membersList.mapNotNull { member ->
             try {
                 // A member carrying a presentation has not been reduced to a plain userId yet; skip rather than
                 // guess, since its ACI is inside the presentation.
                 if (member.presentation != null && member.presentation.size() > 0) return@mapNotNull null
-                val serviceId = cipher.decrypt(UuidCiphertext(member.userId.toByteArray()))
-                (serviceId as? ServiceId.Aci)?.toString()
+                SignalCryptoClient.zkDecryptGroupUuid(secretParamsBytes, member.userId.toByteArray())
             } catch (expected: Throwable) {
                 Log.status(TAG, "skipping an undecryptable group member: ${expected.message}")
                 null
             }
         }
         val title = try {
-            val blobBytes = cipher.decryptBlob(group.title.toByteArray())
+            val blobBytes = SignalCryptoClient.zkDecryptGroupBlob(secretParamsBytes, group.title.toByteArray())
             GroupAttributeBlob.parseFrom(blobBytes).title.trim()
         } catch (expected: Throwable) {
             Log.status(TAG, "could not decrypt the group title: ${expected.message}")
@@ -220,6 +220,10 @@ object SignalGroupsApi {
         Log.status(TAG, "could not decrypt the group", expected)
         null
     }
+
+    /** Test-compatibility overload accepting [GroupSecretParams]. */
+    fun decryptGroup(secretParams: GroupSecretParams, group: Group): GroupState? =
+        decryptGroup(secretParams.serialize(), group)
 
     /**
      * Submit a group change.
@@ -259,9 +263,9 @@ object SignalGroupsApi {
     }
 
     /** A rename, as the server expects it: the title encrypted into a `GroupAttributeBlob`. */
-    fun titleChange(secretParams: GroupSecretParams, title: String, newRevision: Int): GroupChange.Actions? = try {
+    fun titleChange(secretParamsBytes: ByteArray, title: String, newRevision: Int): GroupChange.Actions? = try {
         val blob = GroupAttributeBlob.newBuilder().setTitle(title).build()
-        val encrypted = ClientZkGroupCipher(secretParams).encryptBlob(blob.toByteArray())
+        val encrypted = SignalCryptoClient.zkEncryptGroupBlob(secretParamsBytes, blob.toByteArray())
         GroupChange.Actions.newBuilder()
             .setVersion(newRevision)
             .setModifyTitle(
@@ -274,6 +278,10 @@ object SignalGroupsApi {
         null
     }
 
+    /** Test-compatibility overload accepting [GroupSecretParams]. */
+    fun titleChange(secretParams: GroupSecretParams, title: String, newRevision: Int): GroupChange.Actions? =
+        titleChange(secretParams.serialize(), title, newRevision)
+
     /**
      * Add members. Each is added as a full [Member] with its ACI encrypted, at the default role.
      *
@@ -281,16 +289,15 @@ object SignalGroupsApi {
      * them directly, which the server accepts only when permitted by the group's access control.
      */
     fun addMembersChange(
-        secretParams: GroupSecretParams,
+        secretParamsBytes: ByteArray,
         acis: List<String>,
         newRevision: Int,
     ): GroupChange.Actions? = try {
-        val cipher = ClientZkGroupCipher(secretParams)
         val builder = GroupChange.Actions.newBuilder().setVersion(newRevision)
         var added = 0
         acis.forEach { aci ->
-            val serviceId = runCatching { ServiceId.Aci.parseFromString(aci) }.getOrNull() ?: return@forEach
-            val userId = cipher.encrypt(serviceId).serialize()
+            val userId = runCatching { SignalCryptoClient.zkEncryptServiceId(secretParamsBytes, aci) }
+                .getOrNull() ?: return@forEach
             builder.addAddMembers(
                 GroupChange.Actions.AddMemberAction.newBuilder()
                     .setAdded(
@@ -306,6 +313,13 @@ object SignalGroupsApi {
         Log.status(TAG, "could not build an add-members change", expected)
         null
     }
+
+    /** Test-compatibility overload accepting [GroupSecretParams]. */
+    fun addMembersChange(
+        secretParams: GroupSecretParams,
+        acis: List<String>,
+        newRevision: Int,
+    ): GroupChange.Actions? = addMembersChange(secretParams.serialize(), acis, newRevision)
 
     /**
      * The membership proof RingRTC presents to the SFU (`GET /v2/groups/token`).
@@ -346,17 +360,18 @@ object SignalGroupsApi {
      * Encrypt each member's ACI for the SFU. RingRTC pairs the plain UUID with its ciphertext so it can match
      * SFU-reported participants back to people without the SFU knowing who they are.
      */
-    fun groupMemberInfo(secretParams: GroupSecretParams, acis: List<String>): List<Pair<java.util.UUID, ByteArray>> {
-        val cipher = ClientZkGroupCipher(secretParams)
-        return acis.mapNotNull { aci ->
+    fun groupMemberInfo(secretParamsBytes: ByteArray, acis: List<String>): List<Pair<java.util.UUID, ByteArray>> =
+        acis.mapNotNull { aci ->
             try {
-                val serviceId = ServiceId.Aci.parseFromString(aci)
-                java.util.UUID.fromString(aci) to cipher.encrypt(serviceId).serialize()
+                java.util.UUID.fromString(aci) to SignalCryptoClient.zkEncryptServiceId(secretParamsBytes, aci)
             } catch (_: Throwable) {
                 null
             }
         }
-    }
+
+    /** Test-compatibility overload accepting [GroupSecretParams]. */
+    fun groupMemberInfo(secretParams: GroupSecretParams, acis: List<String>): List<Pair<java.util.UUID, ByteArray>> =
+        groupMemberInfo(secretParams.serialize(), acis)
 
     /** Test seam: zkgroup server public params for a locally minted test server. */
     internal var serverPublicParamsForTest: ByteArray? = null

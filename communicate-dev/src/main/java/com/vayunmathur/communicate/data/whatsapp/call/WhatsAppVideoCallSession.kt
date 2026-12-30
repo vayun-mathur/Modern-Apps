@@ -1,6 +1,8 @@
 package com.vayunmathur.communicate.data.whatsapp.call
 
 import android.content.Context
+import android.view.Surface
+import com.vayunmathur.communicate.data.call.SurfaceVideoSink
 import org.webrtc.Camera2Enumerator
 import org.webrtc.CameraVideoCapturer
 import org.webrtc.MediaConstraints
@@ -26,6 +28,8 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
     private var surfaceHelper: SurfaceTextureHelper? = null
     private var localRenderer: SurfaceViewRenderer? = null
     private var remoteRenderer: SurfaceViewRenderer? = null
+    private var localSurfaceSink: SurfaceVideoSink? = null
+    private var remoteSurfaceSink: SurfaceVideoSink? = null
     private var remoteVideoTrack: VideoTrack? = null
 
     private companion object {
@@ -66,6 +70,40 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         remoteVideoTrack?.let { t -> remote?.let { t.addSink(it) } }
     }
 
+    /** Attach cross-process [Surface]s rendered inside `:webrtc` via [SurfaceVideoSink]. */
+    fun attachSurfaces(local: Surface?, remote: Surface?) {
+        attachLocalSurface(local)
+        attachRemoteSurface(remote)
+    }
+
+    fun attachLocalSurface(local: Surface?) {
+        localSurfaceSink?.let { old ->
+            runCatching { localVideoTrack?.removeSink(old) }
+            old.release()
+        }
+        localSurfaceSink = local?.let { surf ->
+            runCatching {
+                SurfaceVideoSink("wa_local", eglBase.eglBaseContext, surf, mirror = true).also { sink ->
+                    localVideoTrack?.addSink(sink)
+                }
+            }.onFailure { runCatching { surf.release() } }.getOrNull()
+        }
+    }
+
+    fun attachRemoteSurface(remote: Surface?) {
+        remoteSurfaceSink?.let { old ->
+            runCatching { remoteVideoTrack?.removeSink(old) }
+            old.release()
+        }
+        remoteSurfaceSink = remote?.let { surf ->
+            runCatching {
+                SurfaceVideoSink("wa_remote", eglBase.eglBaseContext, surf, mirror = false).also { sink ->
+                    remoteVideoTrack?.addSink(sink)
+                }
+            }.onFailure { runCatching { surf.release() } }.getOrNull()
+        }
+    }
+
     fun switchCamera() {
         runCatching { videoCapturer?.switchCamera(null) }
     }
@@ -89,6 +127,7 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         val track = receiver?.track() as? VideoTrack ?: return
         remoteVideoTrack = track
         remoteRenderer?.let { track.addSink(it) }
+        remoteSurfaceSink?.let { track.addSink(it) }
     }
 
     override fun close() {
@@ -98,6 +137,8 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         runCatching { surfaceHelper?.dispose() }
         runCatching { localRenderer?.release() }
         runCatching { remoteRenderer?.release() }
+        runCatching { localSurfaceSink?.release() }
+        runCatching { remoteSurfaceSink?.release() }
         videoCapturer = null
         videoSource = null
         localVideoTrack = null
@@ -105,6 +146,8 @@ class WhatsAppVideoCallSession(context: Context) : WhatsAppCallSession(context) 
         surfaceHelper = null
         localRenderer = null
         remoteRenderer = null
+        localSurfaceSink = null
+        remoteSurfaceSink = null
         super.close()
     }
 }

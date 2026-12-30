@@ -1,28 +1,21 @@
 package com.vayunmathur.communicate.data.signal.transport
 
+import com.vayunmathur.communicate.service.SignalNetProcessClient
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
+import javax.net.ssl.SSLSocketFactory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.signal.libsignal.net.CdsiInvalidTokenException
-import org.signal.libsignal.net.CdsiLookupRequest
-import org.signal.libsignal.net.Network
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.zkgroup.profiles.ProfileKey
-import java.util.Optional
-import javax.net.ssl.SSLSocketFactory
 
 /**
  * Contact discovery (CDSI), which is the only way to learn the ACI behind a phone number — Signal
  * addresses messages by ACI, and modern envelopes carry no E164, so without this a number from the
  * address book cannot be messaged at all.
  *
- * The hard part is not implemented here on purpose: CDSI runs inside an SGX enclave and the client must
- * complete remote attestation (DCAP quote verification against Intel's roots, TCB/endorsement checks)
- * and a Noise handshake bound to the attested key before the enclave will answer. libsignal does all of
- * that natively via [Network.cdsiLookup], so this class only handles credentials, request shaping and
- * the response.
+ * The native `libsignal` `Network.cdsiLookup` call (SGX DCAP attestation + Noise handshake over
+ * sockets) is isolated in `:signal_net` via [SignalNetProcessClient].
  */
 object SignalCdsi {
     /** Test seam: localhost base replacing the fixed chat host. */
@@ -43,12 +36,6 @@ object SignalCdsi {
         /** Continuation token to reuse next time, reducing rate-limit cost. */
         val token: ByteArray?,
     )
-
-    @Volatile private var network: Network? = null
-
-    private fun network(): Network = network ?: synchronized(this) {
-        network ?: Network(Network.Environment.PRODUCTION, SignalPayload.userAgent()).also { network = it }
-    }
 
     /** Enclave credentials from `GET /v2/directory/auth`, distinct from the account's own auth. */
     suspend fun fetchCredentials(authHeader: String, sslSocketFactory: SSLSocketFactory?): Credentials? {
@@ -124,28 +111,11 @@ object SignalCdsi {
         previousE164s: Set<String>,
         newE164s: Set<String>,
         token: ByteArray?,
-    ): LookupResult {
-        var issuedToken: ByteArray? = null
-        val request = CdsiLookupRequest(
-            previousE164s,
-            newE164s,
-            // Only needed when asserting ownership of service ids; a plain number lookup sends none.
-            emptyMap<ServiceId, ProfileKey>(),
-            Optional.ofNullable(token),
-        )
-        // libsignal performs attestation and the Noise handshake inside this call.
-        val response = network()
-            .cdsiLookup(credentials.username, credentials.password, request) { issued -> issuedToken = issued }
-            .get()
-
-        val discovered = response.entries().map { (e164, entry) ->
-            Discovered(
-                e164 = e164,
-                aci = entry.aci?.toServiceIdString(),
-                pni = entry.pni?.toServiceIdString(),
-            )
-        }
-        Log.status(TAG, "CDSI returned ${discovered.size} entries (permits used ${response.debugPermitsUsed})")
-        return LookupResult(discovered, issuedToken ?: token)
-    }
+    ): LookupResult = SignalNetProcessClient.cdsiLookup(
+        username = credentials.username,
+        password = credentials.password,
+        previousE164s = previousE164s,
+        newE164s = newE164s,
+        token = token,
+    )
 }

@@ -1,6 +1,8 @@
 package com.vayunmathur.communicate.data.whatsapp.call
 
 import android.content.Context
+import android.view.Surface
+import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
 import com.vayunmathur.communicate.data.whatsapp.padMessage
@@ -65,14 +67,16 @@ object WhatsAppCallManager {
     private var appContext: Context? = null
     private var bridge: Bridge? = null
 
-    private var session: WhatsAppCallSession? = null
+    private var session: WhatsAppMediaLeg? = null
     private var callKey: ByteArray? = null
     private var pendingRemoteSdp: String? = null
     private var callStartMs: Long = 0L
     private var activeCallJob: Job? = null
 
     fun init(context: Context, bridge: Bridge) {
-        if (appContext == null) appContext = context.applicationContext
+        val ctx = context.applicationContext
+        if (appContext == null) appContext = ctx
+        WebRtcProcessClient.init(ctx)
         this.bridge = bridge
     }
 
@@ -189,17 +193,30 @@ object WhatsAppCallManager {
 
     /** Flip the camera (video calls only). */
     fun switchCamera() {
-        (session as? WhatsAppVideoCallSession)?.switchCamera()
+        session?.switchCamera()
     }
 
     /** Enable/disable the local camera track (video calls only). */
     fun setVideoEnabled(enabled: Boolean) {
-        (session as? WhatsAppVideoCallSession)?.setVideoEnabled(enabled)
+        session?.setVideoEnabled(enabled)
     }
 
-    /** Attach UI renderers for a video call (no-op for audio). */
+    /** Attach UI renderers for a video call (no-op for audio or remote `:webrtc` sessions). */
     fun attachVideoRenderers(local: org.webrtc.SurfaceViewRenderer?, remote: org.webrtc.SurfaceViewRenderer?) {
-        (session as? WhatsAppVideoCallSession)?.attachRenderers(local, remote)
+        session?.attachRenderers(local, remote)
+    }
+
+    /** Attach cross-process [Surface]s for a WhatsApp video call running in `:webrtc`. */
+    fun attachVideoSurfaces(local: Surface?, remote: Surface?) {
+        session?.attachSurfaces(local, remote)
+    }
+
+    fun attachLocalVideoSurface(local: Surface?) {
+        session?.attachLocalSurface(local)
+    }
+
+    fun attachRemoteVideoSurface(remote: Surface?) {
+        session?.attachRemoteSurface(remote)
     }
 
     // ------------------------------------------------------------------ inbound
@@ -279,9 +296,8 @@ object WhatsAppCallManager {
 
     // ------------------------------------------------------------------ helpers
 
-    /** Overridable session factory (Phase E swaps in a video session). */
-    private fun newSession(ctx: Context, video: Boolean): WhatsAppCallSession =
-        if (video) WhatsAppVideoCallSession(ctx) else WhatsAppCallSession(ctx)
+    private fun newSession(ctx: Context, video: Boolean): WhatsAppMediaLeg =
+        createWhatsAppMediaLeg(ctx, video)
 
     private fun setActive(callId: String, video: Boolean) {
         callStartMs = System.currentTimeMillis()

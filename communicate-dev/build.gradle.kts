@@ -7,6 +7,7 @@ import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
+import org.gradle.api.tasks.testing.Test
 import org.gradle.process.ExecOperations
 
 plugins {
@@ -150,6 +151,7 @@ rustNativeTests {
             "com.vayunmathur.communicate.signal.SignalAuthAndServiceDataTest",
             "com.vayunmathur.communicate.signal.SignalCallAndTransportParseTest",
             "com.vayunmathur.communicate.signal.SignalCdsiTest",
+            "com.vayunmathur.communicate.signal.SignalCryptoIsolationTest",
             "com.vayunmathur.communicate.signal.SignalGroupsAndSyncTest",
             "com.vayunmathur.communicate.signal.SignalIdentitySignalPass3Test",
             "com.vayunmathur.communicate.signal.SignalInboundPollW1Test",
@@ -197,6 +199,7 @@ dependencies {
     implementation(project(":library:network"))
     implementation(project(":library:image"))
     implementation(project(":library:room"))
+    implementation(project(":library:seccomp"))
 
     // Room - E2E state + message/thread/reaction/poll caches for the three lines.
     implementRoom(libs)
@@ -215,4 +218,9 @@ dependencies {
     testImplementation(libs.kotlin.reflect)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
     testImplementation(project(":library:aosp-stubs"))
+}
+
+tasks.withType<Test>().configureEach {
+    // HttpUrlEngine sets custom HTTP methods (PATCH in GroupsV2 tests) via HttpURLConnection reflection.
+    jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
 }

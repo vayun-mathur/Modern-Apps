@@ -127,11 +127,8 @@ class RegistrationHttpClientSignalPass3Test {
         script("/v1/verification/session/sess9", 200, sessionJson(id = "sess9"))
         script("/v1/verification/session/sess9/code", 200, sessionJson(id = "sess9"))
         val result = client.submitCaptcha("+15550102030", "signalcaptcha://token-xyz")
-        // The JDK's HttpURLConnection (Robolectric host) rejects the PATCH
-        // verb that Android's libcore allows, so on the JVM this surfaces as
-        // the client's error result rather than reaching the fake server.
-        assertEquals("error", result.status)
-        assertTrue(result.reason!!.isNotBlank())
+        assertEquals("sent", result.status)
+        assertTrue(requests.any { it.first == "PATCH" && it.second.contains("/v1/verification/session/sess9") })
     }
 
     @Test fun verifyCodeRegistersAccount() = runBlocking {

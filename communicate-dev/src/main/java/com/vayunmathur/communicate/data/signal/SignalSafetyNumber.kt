@@ -1,22 +1,17 @@
 package com.vayunmathur.communicate.data.signal
 
+import com.vayunmathur.communicate.service.SignalCryptoClient
 import com.vayunmathur.library.log.Log
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.protocol.fingerprint.NumericFingerprintGenerator
 
 /**
  * Safety numbers — the 60-digit fingerprint over both parties' identity keys that users compare out of
  * band to detect a substituted key.
  *
- * Parameters match the official client so the numbers agree with what the other side sees:
- * `NumericFingerprintGenerator(5200)`, version 2, and each side identified by its ACI's 16 raw UUID
- * bytes. Any deviation produces a number that looks plausible but never matches.
+ * Parameters match the official client (`NumericFingerprintGenerator(5200)`, version 2, 16-byte raw
+ * ACI UUIDs) and execute inside `SignalCryptoIsolatedService` via [SignalCryptoClient].
  */
 object SignalSafetyNumber {
     private const val TAG = "SignalSafetyNumber"
-    private const val ITERATIONS = 5200
-    private const val VERSION = 2
     private const val SAFETY_GROUP = 5
 
     /**
@@ -32,15 +27,12 @@ object SignalSafetyNumber {
         remoteIdentityKey: ByteArray,
         warn: (String) -> Unit = { Log.status(TAG, it) },
     ): String? = try {
-        val generator = NumericFingerprintGenerator(ITERATIONS)
-        val fingerprint = generator.createFor(
-            VERSION,
-            aciBytes(localAci),
-            IdentityKey(localIdentityKey),
-            aciBytes(remoteAci),
-            IdentityKey(remoteIdentityKey),
+        SignalCryptoClient.computeSafetyNumber(
+            localAci = localAci,
+            localIdKey = localIdentityKey,
+            remoteAci = remoteAci,
+            remoteIdKey = remoteIdentityKey,
         )
-        fingerprint.displayableFingerprint.displayText
     } catch (expected: Throwable) {
         warn("could not compute a safety number: ${expected.message}")
         null
@@ -49,7 +41,4 @@ object SignalSafetyNumber {
     /** Group the 60 digits into 12 blocks of 5, the way both apps display them. */
     fun format(displayText: String): String =
         displayText.chunked(SAFETY_GROUP).joinToString(" ")
-
-    private fun aciBytes(aci: String): ByteArray =
-        ServiceId.Aci.parseFromString(aci).toServiceIdBinary()
 }

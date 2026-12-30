@@ -1,24 +1,25 @@
 package com.vayunmathur.communicate.data.signal
 
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.parseSenderCertificate
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import org.signal.libsignal.metadata.certificate.SenderCertificate
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 import javax.net.ssl.SSLSocketFactory
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * Sealed sender support: the delivery certificate that proves who we are to the *recipient* without
  * telling the server, and the unidentified-access key that authorises an unauthenticated send.
  *
- * The certificate comes from `GET /v1/certificate/delivery` and is cached until shortly before it
- * expires. The access key is derived from the recipient's profile key.
+ * Certificate parsing runs inside `SignalCryptoIsolatedService` via [SignalCryptoClient] and returns
+ * a pure-Kotlin [ParsedSenderCertificate].
  */
 @OptIn(ExperimentalEncodingApi::class)
 object SignalSealedSender {
@@ -37,6 +38,13 @@ object SignalSealedSender {
 
     private val json = Json { ignoreUnknownKeys = true }
 
+    /** Pure-Kotlin parsed sealed-sender delivery certificate (no native handles). */
+    data class ParsedSenderCertificate(
+        val serialized: ByteArray,
+        val expiration: Long,
+        val includesE164: Boolean,
+    )
+
     /**
      * The cached certificate, refetched when absent or within [EXPIRY_BUFFER_MS] of expiry. Returns
      * null when it cannot be obtained, which means "send identified instead".
@@ -46,11 +54,16 @@ object SignalSealedSender {
         authHeader: String,
         sslSocketFactory: SSLSocketFactory?,
         includeE164: Boolean = false,
-    ): SenderCertificate? {
+    ): ParsedSenderCertificate? {
         val cached = try { db.senderCertificateDao().get() } catch (_: Exception) { null }
         val now = System.currentTimeMillis()
         if (cached != null && cached.includesE164 == includeE164 && cached.expiration - EXPIRY_BUFFER_MS > now) {
-            val parsed = try { SenderCertificate(cached.record) } catch (_: Exception) { null }
+            val parsed = try {
+                val p = SignalCryptoClient.parseSenderCertificate(cached.record)
+                ParsedSenderCertificate(p.serialized, p.expiration, p.includesE164)
+            } catch (_: Throwable) {
+                null
+            }
             if (parsed != null) return parsed
         }
 
@@ -60,9 +73,7 @@ object SignalSealedSender {
                 SignalSenderCertificate(
                     record = fetched.serialized,
                     expiration = fetched.expiration,
-                    // Record what the certificate actually carries, not what we asked for, so the
-                    // freshness check above can't treat a mismatched certificate as a cache hit.
-                    includesE164 = fetched.senderE164.isPresent,
+                    includesE164 = fetched.includesE164,
                 ),
             )
         } catch (expected: Throwable) {
@@ -75,8 +86,7 @@ object SignalSealedSender {
         authHeader: String,
         sslSocketFactory: SSLSocketFactory?,
         includeE164: Boolean,
-    ): SenderCertificate? {
-        // Two variants; the no-E164 one is what you want unless the user shares their phone number.
+    ): ParsedSenderCertificate? {
         val path = if (includeE164) "/v1/certificate/delivery" else "/v1/certificate/delivery?includeE164=false"
         val resp = try {
             NetworkClient.execute(
@@ -100,7 +110,7 @@ object SignalSealedSender {
     internal fun parseCertificate(
         body: String,
         warn: (String) -> Unit = { Log.status(TAG, it) },
-    ): SenderCertificate? {
+    ): ParsedSenderCertificate? {
         val encoded = try {
             json.parseToJsonElement(body).jsonObject["certificate"]?.jsonPrimitive?.content
         } catch (_: Exception) {
@@ -111,7 +121,8 @@ object SignalSealedSender {
             return null
         }
         return try {
-            SenderCertificate(decodeBase64(encoded))
+            val parsed = SignalCryptoClient.parseSenderCertificate(decodeBase64(encoded))
+            ParsedSenderCertificate(parsed.serialized, parsed.expiration, parsed.includesE164)
         } catch (expected: Throwable) {
             warn("delivery certificate did not parse: ${expected.message}")
             null

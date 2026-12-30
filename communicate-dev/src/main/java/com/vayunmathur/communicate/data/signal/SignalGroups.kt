@@ -4,11 +4,11 @@ import android.util.Base64
 import com.vayunmathur.library.log.Log
 import com.google.protobuf.ByteString
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.deriveGroupSecretParams
+import com.vayunmathur.communicate.service.zkEncryptGroupBlob
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import com.vayunmathur.library.network.NetworkClient
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
-import org.signal.libsignal.zkgroup.groups.GroupMasterKey
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 import java.security.SecureRandom
 import javax.net.ssl.SSLSocketFactory
@@ -51,8 +51,8 @@ object SignalGroups {
     /** Generate a fresh 32-byte GroupMasterKey and derive its GroupSecretParams. */
     fun generateMasterKeyAndSecretParams(): Pair<ByteArray, ByteArray> {
         val masterKey = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val secretParams = GroupSecretParams.deriveFromMasterKey(GroupMasterKey(masterKey))
-        return masterKey to secretParams.serialize()
+        val params = SignalCryptoClient.deriveGroupSecretParams(masterKey)
+        return masterKey to params.secretParams
     }
 
     /**
@@ -67,10 +67,7 @@ object SignalGroups {
 
     /** The raw 32-byte `GroupIdentifier` for [masterKey]. */
     fun groupIdentifierBytes(masterKey: ByteArray): ByteArray =
-        GroupSecretParams.deriveFromMasterKey(GroupMasterKey(masterKey))
-            .publicParams
-            .groupIdentifier
-            .serialize()
+        SignalCryptoClient.deriveGroupSecretParams(masterKey).groupIdentifier
 
     fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
@@ -97,27 +94,24 @@ object SignalGroups {
         return b.build()
     }
 
-    /** [GroupSecretParams] bytes for a master key, for the blob and member ciphers. */
+    /** `GroupSecretParams` bytes for a master key, for the blob and member ciphers. */
     fun secretParamsFor(masterKey: ByteArray): ByteArray =
-        GroupSecretParams.deriveFromMasterKey(GroupMasterKey(masterKey)).serialize()
+        SignalCryptoClient.deriveGroupSecretParams(masterKey).secretParams
 
     /**
      * Encrypt a member's ACI as a `UuidCiphertext`. Returns null when [serviceId] is not a UUID, so the
      * caller can refuse rather than fall back to sending it in the clear.
      */
     fun encryptServiceId(secretParamsBytes: ByteArray, serviceId: String): ByteArray? = try {
-        val aci = ServiceId.Aci.parseFromString(serviceId)
-        ClientZkGroupCipher(GroupSecretParams(secretParamsBytes)).encrypt(aci).serialize()
+        SignalCryptoClient.zkEncryptServiceId(secretParamsBytes, serviceId)
     } catch (expected: Exception) {
         Log.status(TAG, "could not encrypt member id: ${expected.message}")
         null
     }
 
     /** Encrypt a GroupAttributeBlob (title/description/avatar/timer) under the group's secret params. */
-    fun encryptGroupBlob(secretParamsBytes: ByteArray, plaintext: ByteArray): ByteArray {
-        val cipher = ClientZkGroupCipher(GroupSecretParams(secretParamsBytes))
-        return cipher.encryptBlob(plaintext)
-    }
+    fun encryptGroupBlob(secretParamsBytes: ByteArray, plaintext: ByteArray): ByteArray =
+        SignalCryptoClient.zkEncryptGroupBlob(secretParamsBytes, plaintext)
 
     /**
      * Build wire-correct PUT /v2/groups/ request for group creation.

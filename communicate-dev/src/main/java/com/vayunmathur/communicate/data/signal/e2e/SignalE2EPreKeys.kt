@@ -1,28 +1,25 @@
 package com.vayunmathur.communicate.data.signal.e2e
 
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.ONE_TIME_PREKEY_BATCH
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.ONE_TIME_PREKEY_FLOOR
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.b64
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.Companion.signSignedPreKey
+import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.PreKeyUpload
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.buildKyberPreKeyRecord
+import com.vayunmathur.communicate.service.buildPreKeyRecord
+import com.vayunmathur.communicate.service.buildSignedPreKeyRecord
+import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.signal.libsignal.protocol.ecc.ECKeyPair
-import org.signal.libsignal.protocol.ecc.ECPrivateKey
-import org.signal.libsignal.protocol.ecc.ECPublicKey
-import org.signal.libsignal.protocol.kem.KEMKeyPair
-import org.signal.libsignal.protocol.kem.KEMKeyType
-import org.signal.libsignal.protocol.state.KyberPreKeyRecord
-import org.signal.libsignal.protocol.state.PreKeyRecord
-import org.signal.libsignal.protocol.state.SignedPreKeyRecord
-import com.vayunmathur.communicate.data.signal.e2e.SignalE2E.PreKeyUpload
 
 private const val X25519_POINT_LEN = 32
 
 /**
  * Pre-key lifecycle for [SignalE2E] (split for file length).
- * Internal functions on [SignalE2E]; behavior identical, call sites unchanged.
+ * Routes all key generation, signing, verification, and record serialization through
+ * [SignalCryptoClient] so `libsignal` never runs in the main process.
  */
 
 internal suspend fun SignalE2E.ensureLocalPreKeysSuspend(): PreKeyUpload {
@@ -41,7 +38,7 @@ internal fun SignalE2E.ensureLocalPreKeys(): PreKeyUpload =
  */
 internal fun SignalE2E.ensureSignedPreKey(): PreKeyUpload.KeyEntity? {
     val storedId = auth.signedPreKeyId
-    if (storedId != 0 && protocolStore.containsSignedPreKey(storedId)) return null
+    if (storedId != 0 && rawStore.containsSignedPreKey(storedId)) return null
     if (storedId != 0 && seedStoredSignedPreKey(storedId)) return null
     return rotateSignedPreKey()
 }
@@ -56,7 +53,6 @@ internal fun SignalE2E.seedStoredSignedPreKey(id: Int): Boolean {
         return false
     }
     return try {
-        val privateKey = ECPrivateKey(priv)
         val derivedPublic = RustSignalCrypto.publicFromPrivate(priv)
         if (derivedPublic == null) {
             Log.status(SignalE2E.TAG, "could not derive public half for signed pre-key $id; rotating")
@@ -65,25 +61,28 @@ internal fun SignalE2E.seedStoredSignedPreKey(id: Int): Boolean {
         // Compare the trailing 32B point bytes so 33B (0x05-prefixed) and 32B raw serializations align.
         if (!derivedPublic.takeLast(X25519_POINT_LEN).toByteArray()
                 .contentEquals(pub.takeLast(X25519_POINT_LEN).toByteArray())) {
-            // The server serves the public half; without the matching private half every inbound
-            // pre-key message fails in the key agreement rather than at lookup.
             Log.status(
                 SignalE2E.TAG,
-                "stored signed pre-key $id is inconsistent (private half derives a different public key); rotating")
+                "stored signed pre-key $id is inconsistent (private half derives a different public key); rotating",
+            )
             return false
         }
         val identityOk = signature.isNotEmpty() &&
-            protocolStore.identityKeyPair.publicKey.publicKey.verifySignature(pub, signature)
+            SignalCryptoClient.ecVerify(
+                pubBytes = ownIdentityPublicKeySerialized,
+                isRaw32 = false,
+                message = pub,
+                sig64 = signature,
+            )
         if (!identityOk) {
             Log.status(
                 SignalE2E.TAG,
-                "stored signed pre-key $id signature does not verify under our identity key; rotating")
+                "stored signed pre-key $id signature does not verify under our identity key; rotating",
+            )
             return false
         }
-        protocolStore.storeSignedPreKey(
-            id,
-            SignedPreKeyRecord(id, System.currentTimeMillis(), ECKeyPair(ECPublicKey(pub), privateKey), signature),
-        )
+        val record = SignalCryptoClient.buildSignedPreKeyRecord(id, System.currentTimeMillis(), pub, priv, signature)
+        rawStore.storeSignedPreKey(id, record)
         Log.status(SignalE2E.TAG, "seeded signed pre-key $id into the protocol store")
         true
     } catch (expected: Throwable) {
@@ -93,14 +92,18 @@ internal fun SignalE2E.seedStoredSignedPreKey(id: Int): Boolean {
 }
 
 internal fun SignalE2E.rotateSignedPreKey(): PreKeyUpload.KeyEntity? = try {
-    val keyPair = ECKeyPair.generate()
-    val publicKey = keyPair.publicKey.serialize()
+    val keyPair = SignalCryptoClient.generateEcKeyPair()
+    val publicKey = keyPair.publicKey
     val signature = signSignedPreKey(ownIdentityPrivate, publicKey)
     val id = auth.signedPreKeyId.takeIf { it != 0 }?.plus(1) ?: 1
-    protocolStore.storeSignedPreKey(
+    val record = SignalCryptoClient.buildSignedPreKeyRecord(
         id,
-        SignedPreKeyRecord(id, System.currentTimeMillis(), keyPair, signature),
+        System.currentTimeMillis(),
+        publicKey,
+        keyPair.privateKey,
+        signature,
     )
+    rawStore.storeSignedPreKey(id, record)
     Log.status(SignalE2E.TAG, "rotated signed pre-key to $id; needs registering")
     PreKeyUpload.KeyEntity(id, publicKey, signature)
 } catch (expected: Throwable) {
@@ -112,12 +115,18 @@ internal suspend fun SignalE2E.ensureLastResortKyberPreKeySuspend(): PreKeyUploa
     val existing = db.e2eKyberPreKeyDao().getAll()
     if (existing.any { it.lastResort }) return null
     return try {
-        val keyPair = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
-        val publicKey = keyPair.publicKey.serialize()
+        val keyPair = SignalCryptoClient.generateKyber1024KeyPair()
+        val publicKey = keyPair.publicKey
         val signature = signSignedPreKey(ownIdentityPrivate, publicKey)
         val id = (existing.maxOfOrNull { it.id } ?: 0) + 1
-        val record = KyberPreKeyRecord(id, System.currentTimeMillis(), keyPair, signature)
-        protocolStore.storeKyberPreKey(id, record, lastResort = true)
+        val record = SignalCryptoClient.buildKyberPreKeyRecord(
+            id,
+            System.currentTimeMillis(),
+            publicKey,
+            keyPair.privateKey,
+            signature,
+        )
+        rawStore.storeKyberPreKey(id, record, lastResort = true)
         Log.status(SignalE2E.TAG, "generated last-resort Kyber pre-key $id; needs registering")
         PreKeyUpload.KeyEntity(id, publicKey, signature)
     } catch (expected: CancellationException) {
@@ -135,10 +144,10 @@ internal suspend fun SignalE2E.ensureOneTimePreKeysSuspend(): List<PreKeyUpload.
     return (1..ONE_TIME_PREKEY_BATCH).mapNotNull { offset ->
         val id = maxId + offset
         try {
-            val keyPair = ECKeyPair.generate()
-            // Stored through the store so it lands as a libsignal record, not a bespoke blob.
-            protocolStore.storePreKey(id, PreKeyRecord(id, keyPair))
-            PreKeyUpload.KeyEntity(id, keyPair.publicKey.serialize())
+            val keyPair = SignalCryptoClient.generateEcKeyPair()
+            val record = SignalCryptoClient.buildPreKeyRecord(id, keyPair.publicKey, keyPair.privateKey)
+            rawStore.storePreKey(id, record)
+            PreKeyUpload.KeyEntity(id, keyPair.publicKey)
         } catch (expected: CancellationException) {
             throw expected
         } catch (expected: Throwable) {

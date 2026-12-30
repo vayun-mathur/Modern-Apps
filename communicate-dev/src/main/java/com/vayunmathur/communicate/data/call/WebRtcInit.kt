@@ -1,6 +1,8 @@
 package com.vayunmathur.communicate.data.call
 
+import android.app.Application
 import android.content.Context
+import android.os.Build
 import com.vayunmathur.library.log.Log
 import org.webrtc.NativeLibraryLoader
 import org.webrtc.PeerConnectionFactory
@@ -14,16 +16,37 @@ import java.util.concurrent.atomic.AtomicBoolean
  * loading `ringrtc` pulls the WebRTC natives in as a side effect, and `PeerConnectionFactory` must then
  * be initialized with a loader that does nothing.
  *
- * Getting this wrong compiles cleanly and fails at the first call with `UnsatisfiedLinkError`, which is
- * why it lives in one place instead of at each call site.
+ * On Android ART, `libringrtc.so` is strictly isolated to the `:webrtc` process (`WebRtcProcessService`);
+ * calling [ensureInitialized] from any other Android process fails closed with [IllegalStateException].
  */
 object WebRtcInit {
     private const val TAG = "WebRtcInit"
 
     private val initialized = AtomicBoolean(false)
 
-    /** Idempotent; safe to call before every call setup. */
+    /** True only on real Android ART (false on host JVM and Robolectric). */
+    val isAndroidArtRuntime: Boolean by lazy {
+        val vmName = System.getProperty("java.vm.name").orEmpty()
+        val fingerprint = runCatching { Build.FINGERPRINT }.getOrDefault("")
+        vmName.contains("Dalvik", ignoreCase = true) &&
+            !fingerprint.equals("robolectric", ignoreCase = true)
+    }
+
+    /** True once [ensureInitialized] has successfully loaded `libringrtc.so` in this process. */
+    fun isInitialized(): Boolean = initialized.get()
+
+    /** True when [processName] identifies the dedicated `:webrtc` worker process. */
+    fun isWebRtcProcessName(processName: String?): Boolean =
+        processName != null && processName.endsWith(":webrtc")
+
+    /** Idempotent; safe to call before every call setup inside `:webrtc` (or host JVM tests). */
     fun ensureInitialized(context: Context) {
+        if (isAndroidArtRuntime) {
+            val processName = runCatching { Application.getProcessName() }.getOrNull()
+            if (!isWebRtcProcessName(processName)) {
+                throw IllegalStateException("WebRtcInit may only run in the :webrtc process")
+            }
+        }
         if (!initialized.compareAndSet(false, true)) return
         try {
             // Brings in the WebRTC natives along with RingRTC's own.

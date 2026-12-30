@@ -1,5 +1,7 @@
 package com.vayunmathur.communicate.ui.call
 
+import android.view.Surface
+import android.view.SurfaceView
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +41,51 @@ internal fun SelfView(
     onRenderer: (SurfaceViewRenderer) -> Unit,
     onRelease: () -> Unit,
 ) {
+    SelfViewFrame(bounds = bounds) {
+        AndroidView(
+            factory = { context ->
+                SurfaceViewRenderer(context).apply {
+                    init(eglContext, null)
+                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+                    setMirror(true)
+                    // Both renderers are SurfaceViews, which the system composites as their own layers
+                    // rather than in Compose's draw order. Without this the full-screen remote view covers
+                    // the self-view the moment it appears — i.e. exactly when the call is answered.
+                    setZOrderMediaOverlay(true)
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            onRelease = { renderer ->
+                onRelease()
+                renderer.release()
+            },
+            update = onRenderer,
+        )
+    }
+}
+
+/** Cross-process self-view backed by a plain [SurfaceView] whose [Surface] renders in `:webrtc`. */
+@Composable
+internal fun SelfViewSurface(
+    bounds: DpSize,
+    onSurface: (Surface?) -> Unit,
+) {
+    SelfViewFrame(bounds = bounds) {
+        AndroidView(
+            factory = { context ->
+                SurfaceView(context).apply {
+                    setZOrderMediaOverlay(true)
+                    holder.addCallback(surfaceAttachmentCallback(onSurface))
+                }
+            },
+            modifier = Modifier.fillMaxSize(),
+            onRelease = { onSurface(null) },
+        )
+    }
+}
+
+@Composable
+private fun SelfViewFrame(bounds: DpSize, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     var scale by remember { mutableFloatStateOf(1f) }
     val width = (SELF_VIEW_WIDTH.dp * scale).coerceIn(SELF_VIEW_MIN.dp, bounds.width * 0.6f)
@@ -77,24 +124,6 @@ internal fun SelfView(
                 }
             },
     ) {
-        AndroidView(
-            factory = { context ->
-                SurfaceViewRenderer(context).apply {
-                    init(eglContext, null)
-                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    setMirror(true)
-                    // Both renderers are SurfaceViews, which the system composites as their own layers
-                    // rather than in Compose's draw order. Without this the full-screen remote view covers
-                    // the self-view the moment it appears — i.e. exactly when the call is answered.
-                    setZOrderMediaOverlay(true)
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            onRelease = { renderer ->
-                onRelease()
-                renderer.release()
-            },
-            update = onRenderer,
-        )
+        content()
     }
 }

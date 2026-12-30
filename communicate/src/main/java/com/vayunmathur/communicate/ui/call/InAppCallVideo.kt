@@ -1,5 +1,8 @@
 package com.vayunmathur.communicate.ui.call
 
+import android.view.Surface
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -12,14 +15,42 @@ import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 
 /**
- * Renders the call's video. Renderers share the decoder's EGL context and are detached on release, since a
- * renderer handed frames after release crashes the decoder thread.
+ * Renders the call's video.
+ *
+ * When the line runs in the isolated `:webrtc` process (`usesCrossProcessSurface()`), this renders
+ * plain [SurfaceView]s whose [Surface]s are parcelled over Binder to `:webrtc`'s `EglRenderer` —
+ * keeping EGL and `org.webrtc.*` completely out of the main app process. On host JVM / direct
+ * controllers, falls back to [SurfaceViewRenderer].
  */
 @Composable
 internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
     val controller = InAppCallRegistry.videoController ?: return
-    val eglContext = remember(controller) { controller.eglContext() } ?: return
+    if (controller.usesCrossProcessSurface()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            if (showRemote) {
+                AndroidView(
+                    factory = { context ->
+                        SurfaceView(context).apply {
+                            holder.addCallback(
+                                surfaceAttachmentCallback { surface -> controller.attachRemoteSurface(surface) },
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { controller.attachRemoteSurface(null) },
+                )
+            }
+            if (showLocal) {
+                SelfViewSurface(
+                    bounds = DpSize(maxWidth, maxHeight),
+                    onSurface = { surface -> controller.attachLocalSurface(surface) },
+                )
+            }
+        }
+        return
+    }
 
+    val eglContext = remember(controller) { controller.eglContext() } ?: return
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (showRemote) {
             AndroidView(
@@ -48,6 +79,19 @@ internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
         }
     }
 }
+
+internal fun surfaceAttachmentCallback(onSurface: (Surface?) -> Unit): SurfaceHolder.Callback =
+    object : SurfaceHolder.Callback {
+        override fun surfaceCreated(holder: SurfaceHolder) {
+            onSurface(holder.surface)
+        }
+
+        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+
+        override fun surfaceDestroyed(holder: SurfaceHolder) {
+            onSurface(null)
+        }
+    }
 
 internal const val SELF_VIEW_WIDTH = 108
 
