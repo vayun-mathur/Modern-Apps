@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="category_us">USA</string>
+    <string name="category_technology">Technologie</string>
+    <string name="reader_serif">Serif</string>
+    <string name="feed_search_empty">Keine passenden Artikel.</string>
+    <string name="feed_local_empty">Bislang keine Nachrichten aus <xliff:g id="location" example="Seattle">%1$s</xliff:g>.</string>
+    <string name="feed_local_with_location">Lokal · <xliff:g id="location" example="Seattle">%1$s</xliff:g></string>
+    <string name="app_name">News</string>
+    <string name="category_local">Lokal</string>
+    <string name="feed_local_no_location">Stellen Sie Ihren Ort ein, um örtliche Nachrichten zu erhalten.</string>
+    <string name="feed_select_story">Eine Geschichte zum Lesen auswählen.</string>
+    <string name="error_save_preference">Einstellungen konnten nicht gespeichert werden.</string>
+    <string name="time_just_now">Jetzt</string>
+    <string name="category_world">Welt</string>
+    <string name="feed_empty">Bislang keine Artikel. Zum Aktualisieren herunterziehen.</string>
+    <string name="feed_local_set_location">Ort einstellen</string>
+    <string name="category_science">Wissenschaft</string>
+    <string name="reader_sans">Sans</string>
+    <string name="feed_all_categories">Alle</string>
+    <string name="local_location_use_typed">\"<xliff:g id="place_name" example="Portland">%1$s</xliff:g>\" verwenden</string>
+    <string name="story_updated">aktualisiert <xliff:g id="updated_time" example="2h ago">%1$s</xliff:g></string>
+    <string name="local_location_clear">Tippen zum Leeren</string>
+    <string name="story_not_found">Geschichte nicht mehr verfügbar.</string>
+    <string name="story_timeline_label">Wie es sich entwickelt hat</string>
+    <string name="story_from">von <xliff:g id="source_name" example="BBC News">%1$s</xliff:g></string>
+    <string name="local_location_empty">Keine Orte verfügbar.</string>
+    <string name="saved_title">Für später gespeichert</string>
+    <string name="saved_empty">Keine gespeicherten Artikel</string>
+    <string name="story_summary_label">Zusammenfassung</string>
+    <plurals name="story_sources">
+        <item quantity="one"><xliff:g id="source_count" example="1">%d</xliff:g> Quelle</item>
+        <item quantity="other"><xliff:g id="source_count" example="5">%d</xliff:g> Quellen</item>
+    </plurals>
+    <string name="local_location_current">Aktuell: <xliff:g id="location" example="Seattle, WA">%1$s</xliff:g></string>
+    <string name="error_update_bookmark">Lesezeichen konnten nicht aktualisiert werden.</string>
+    <string name="curated_feed_edit_action">Bearbeiten</string>
+    <string name="saved_select_article">Einen gespeicherten Artikel zum Lesen auswählen.</string>
+    <string name="curated_feed_edit_button">Feed bearbeiten</string>
+    <string name="curated_feed_new_chip">Kuratiert</string>
+    <string name="curated_feed_edit_title">Kuratierten Feed bearbeiten</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="local_location_title">Ort für Lokalnachrichten</string>
+    <string name="search">Suchen</string>
+    <string name="curated_feed_create_title">Neuer kuratierter Feed</string>
+    <string name="reader_loading_failed">Dieser Artikel konnte nicht geladen werden.</string>
+    <string name="curated_feed_topics_label">Themen</string>
+    <string name="curated_feed_query_hint">AND, OR, NOT, (), und Felder wie source= oder topic= verwenden</string>
+    <string name="curated_feed_name_label">Feed-Name</string>
+    <string name="curated_feed_sources_label">Quellen im Feed</string>
+    <string name="curated_feed_query_label">Anfrage</string>
+    <string name="curated_feed_empty">Keine Geschichten passen zu diesem kuratierten Feed.</string>
+    <string name="curated_feed_save">Speichern</string>
+    <string name="curated_feed_delete_action">Feed löschen</string>
+    <string name="curated_feed_query_error">Ungültige Anfrage: <xliff:g id="reason" example="Missing closing parenthesis">%1$s</xliff:g></string>
+    <string name="curated_feed_operators_label">Operatoren &amp; Felder</string>
+    <string name="curated_feed_delete_title">Kuratierten Feed löschen?</string>
+    <string name="curated_feed_delete_message">\"<xliff:g id="feed_name" example="Tech Watch">%1$s</xliff:g>\" löschen? Gespeicherte Artikel bleiben hiervon unberührt.</string>
+    <string name="curated_feed_cancel">Abbrechen</string>
+    <string name="curated_feed_delete_confirm">Löschen</string>
+    <string name="feed_empty_languages">Bislang keine Geschichten in Ihren Geräte-Sprachen. Zum Aktualisieren herunterziehen.</string>
+    <string name="feed_refresh_failed">Aktualisierung fehlgeschlagen. Gespeicherter Feed wird angezeigt.</string>
+    <plurals name="curated_feed_matches">
+        <item quantity="one">passt zu <xliff:g id="story_count" example="1">%d</xliff:g> Geschichte\n</item>
+        <item quantity="other">passt zu <xliff:g id="story_count" example="12">%d</xliff:g> Geschichten</item>
+    </plurals>
+    <string name="reader_text_smaller">Kleinerer Text</string>
+    <string name="bookmark_remove">Aus gespeichert entfernen</string>
+    <string name="bookmark_save">Für später speichern</string>
+    <string name="reader_font_style">Schrift-Stil</string>
+    <string name="reader_text_larger">Größerer Text</string>
+</resources>
