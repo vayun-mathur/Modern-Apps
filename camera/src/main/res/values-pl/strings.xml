@@ -4,7 +4,7 @@
     <string name="ae_af_lock">BLOKADA AE/AF</string>
     <string name="night">Noc</string>
     <string name="settings_video_codec">Kodek wideo</string>
-    <string name="night_2">Noc %1$s%%</string>
+    <string name="night_2">Noc <xliff:g id="percent" example="50">%1$s</xliff:g>%%</string>
     <string name="qr_result">Kod QR</string>
     <string name="settings_aspect_ratio">Proporcje obrazu</string>
     <string name="settings_location">Lokalizacja</string>
@@ -47,10 +47,10 @@
     <string name="settings_edge_sharpening">Wyostrzanie krawędzi</string>
     <string name="settings_edge_sharpening_description">Wyostrza krawędzie na zdjęciach i filmach (wyłącz, aby uzyskać naturalny wygląd)</string>
     <plurals name="motion_duration">
-        <item quantity="one">%1$d sekunda</item>
-        <item quantity="few">%1$d sekundy</item>
-        <item quantity="many">%1$d sekund</item>
-        <item quantity="other">%1$d sekund</item>
+        <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sekunda</item>
+        <item quantity="few"><xliff:g id="seconds" example="3">%1$d</xliff:g> sekundy</item>
+        <item quantity="many"><xliff:g id="seconds" example="3">%1$d</xliff:g> sekund</item>
+        <item quantity="other"><xliff:g id="seconds" example="3">%1$d</xliff:g> sekund</item>
     </plurals>
     <string name="create_passkey">Utwórz klucz dostępu</string>
     <string name="sign_in_with_passkey">Zaloguj się za pomocą klucza dostępu</string>
@@ -58,4 +58,30 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="retry">Ponów</string>
     <string name="settings">Ustawienia</string>
+    <string name="setting_applies_after_recording">Zapisano — zacznie obowiązywać po tym nagraniu</string>
+    <string name="switch_blocked_while_recording">Najpierw zatrzymaj nagrywanie, aby przełączyć</string>
+    <string name="settings_photo_format">Format zdjęć</string>
+    <string name="photo_format_jpeg_label">JPEG</string>
+    <string name="lower_bitrate_low_storage">Niższa przepływność: mało miejsca w pamięci</string>
+    <string name="lower_bitrate_thermal">Niższa przepływność: urządzenie jest nagrzane</string>
+    <string name="photo_format_jpeg_description">Najbardziej zgodny</string>
+    <string name="photo_format_avif_label">AVIF</string>
+    <string name="settings_motion_photo_off">Wyłączone</string>
+    <string name="settings_motion_photo">Zdjęcie w ruchu</string>
+    <string name="photo_format_avif_description">Mniejsze pliki, wolniejszy zapis</string>
+    <string name="connect_to_wifi">Połącz z Wi-Fi</string>
+    <string name="settings_audio_input_device_unselected">Domyślne źródło systemowe podczas nagrywania</string>
+    <string name="settings_audio_input_device">Urządzenie wejściowe audio</string>
+    <string name="wifi_already_suggested">Sieć <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> została już zasugerowana</string>
+    <string name="wifi_connect_use_settings">Połącz z siecią <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g> w ustawieniach Wi-Fi</string>
+    <string name="wifi_connect_failed">Nie udało się połączyć z siecią <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g></string>
+    <string name="wifi_connect_suggested">Łączenie z siecią <xliff:g id="ssid" example="HomeNet">%1$s</xliff:g>…</string>
+    <string name="camera_recording_failed">Nagrywanie nie powiodło się — nic nie zapisano</string>
+    <string name="camera_bind_failed_title">Nie udało się uruchomić aparatu</string>
+    <string name="camera_bind_failed_message">Spróbuj ponownie lub zmień obiektyw albo tryb.</string>
+    <string name="camera_capture_failed">Nie udało się zrobić zdjęcia</string>
+    <string name="panorama_stitch_failed">Nie udało się połączyć panoramy</string>
+    <string name="camera_save_failed">Nie udało się zapisać zdjęcia</string>
+    <string name="a11y_invalid_capture_output">Nieprawidłowa lokalizacja docelowa zapisu</string>
+    <string name="a11y_zoom_level">Powiększenie <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
 </resources>
