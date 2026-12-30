@@ -13,7 +13,7 @@ _Install: ./install wallet (dev by default)._
 
 ## Overview
 **Purpose:** On-device wallet for Apple Wallet `.pkpass` files, offline loyalty/membership/gift cards, and scanned IATA Resolution 792 BCBP airline boarding passes with opt-in live flight status.
-**Network note:** Declares `INTERNET` solely for opt-in, user-triggered live flight status lookups on boarding passes through `network/Networking` (`NetworkClient` + `TrustBundle.STANDARD`). Never makes requests at startup; all passes, loyalty cards, IATA BCBP parsing, and airport/airline resolution work 100% offline with cached live flight status persisted in Room.
+**Network note:** Declares `INTERNET` solely for opt-in, user-triggered live flight status lookups on boarding passes through `network/Networking` (`NetworkClient` + `TrustBundle.FIRST_PARTY`, querying `api.maproj.org/api/travel/flight-status`). Never makes requests at startup; all passes, loyalty cards, IATA BCBP parsing, and airport/airline resolution work 100% offline with cached live flight status persisted in Room.
 **Key features:**
 - **`.pkpass` import:** ACTION_VIEW / ACTION_SEND (`application/vnd.apple.pkpass` + `octet-stream`) validated through `intents/LaunchIntentContract` and via the in-app file picker; bundles copy atomically into `files/passes/<prefix>_<sha256>.pkpass` with strict archive, entry-count, decompressed-size, and ZIP-slip guards. Trust is manifest-only (`VerifiedManifest` when `signature` exists and every `manifest.json` SHA-1 matches, otherwise `UnsignedOrInvalid`; Apple certificate chains are never verified).
 - **Loyalty, membership & gift cards (offline):** Create or edit via `Route.EditLoyaltyCard` (or pre-filled from the camera scanner) with store name, card/member number, 10 ZXing barcode formats (`QR`, `Aztec`, `PDF417`, `Code 128`, `Code 39`, `EAN-13`, `EAN-8`, `UPC-A`, `Codabar`, `ITF`) with format validation and live preview, 10 accent colours, category choice, optional balance/points, optional expiry date, and notes.
@@ -68,7 +68,7 @@ The build-logic app convention injects spatial XR manifest features (`required="
 - com/vayunmathur/wallet/data/PkPassFiles.kt
 - com/vayunmathur/wallet/data/WearWalletStore.kt
 ### network/ — opt-in live flight status
-- com/vayunmathur/wallet/network/Networking.kt — sole network entry point (`NetworkClient` + `TrustBundle.STANDARD`)
+- com/vayunmathur/wallet/network/Networking.kt — sole network entry point (`NetworkClient` + `TrustBundle.FIRST_PARTY`)
 ### platform/ — ViewModel, camera analyzer, brightness & form factor
 - com/vayunmathur/wallet/platform/WalletViewModel.kt, WalletPassOps.kt
 - com/vayunmathur/wallet/platform/WalletUiContract.kt

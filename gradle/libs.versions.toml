@@ -160,8 +160,7 @@ libsignalAndroid = "0.101.2"
 ringrtcAndroid = "2.72.1"
 # signalProtocolJava removed — WhatsApp X3DH now via Rust libwhatsapp_signal
 
-# XML
-kxml2 = "2.3.0"
+# Testing
 robolectric = "4.18.1"
 # Plain-JVM mocks for Android framework classes (Application, Context) in unit tests.
 mockito = "5.25.0"
@@ -363,9 +362,6 @@ apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 # Crypto, security & credential storage
 libsignal-android = { module = "org.signal:libsignal-android", version.ref = "libsignalAndroid" }
 ringrtc-android = { module = "org.signal:ringrtc-android", version.ref = "ringrtcAndroid" }
-
-# XML
-kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 
 # Testing
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

@@ -38,7 +38,6 @@ External requests from these apps occur only after the user enables an opt-in so
 | **`podcasts`** | `FIRST_PARTY` default (`useSystemTrust = true` for external URLs) | Playing/downloading episode media, fetching external chapters/artwork, or subscribing to a private RSS/Atom URL | User/publisher audio, chapter JSON, artwork, and private RSS/Atom feed hosts. |
 | **`news`** | `SYSTEM` | Opening an article to read its full body | Publisher article host fetched directly on device (`Networking.fetchText`). |
 | **`openassistant`** | `FIRST_PARTY` default (`useSystemTrust = true` for `web_read`) | Model/user calling `web_read` or `web_read_result` | Target public `http(s)` web page fetched on device (SSRF/LAN blocked, 5-hop validated redirects, 2 MiB cap). |
-| **`wallet`** | `STANDARD` | User-triggered live flight status refresh on a boarding pass | Fallback to `opensky-network.org/api/states/all` (route-bounded ADS-B query) when first-party flight-status returns no structured status. |
 | **`code`** | `SYSTEM` | User Git clone / fetch / pull / push | User-configured HTTPS/HTTP Git remotes (e.g., GitHub, GitLab, Codeberg, self-hosted) over `libcode_git.so` + `NativeHttpBridge`. |
 | **`backup`** | `SYSTEM` | Configuring and running a remote WebDAV backup | User-configured WebDAV server URL. |
 | **`euicc`** | `ESIM` | Scanning/installing an eSIM LPA activation code | Carrier SM-DP+ server (GSMA RSP2 ES9+) specified in the activation code. |
@@ -56,8 +55,6 @@ Outside Google (`com.android.*`, `androidx.*`, `com.google.*` — protobuf, ZXin
 - **Runtime Android libraries (`:communicate` and `:communicate-dev` only):**
   - **`org.signal:libsignal-android`** (`0.101.x`) — Signal protocol implementation and compiled-in CDSI enclave identity (`MRENCLAVE`). Resolved from `https://build-artifacts.signal.org/libraries/maven/` scoped to `includeGroup("org.signal")`. Runs in an `android:isolatedProcess="true"` service under `IsolatedWorker` seccomp (see `privacysecurity/attack-surface.md`).
   - **`org.signal:ringrtc-android`** (`2.72.x`) — Signal's native WebRTC calling engine for Signal call interoperability. Runs in a dedicated `android:process=":webrtc"` process.
-- **JVM library:**
-  - **`net.sf.kxml:kxml2`** (`2.3.0`) — pure-Java XML pull parser.
 - **Test-only and build-time-only tools (host JVM only):**
   - **`org.robolectric:robolectric`**, **`org.mockito:mockito-core`** — unit tests.
   - **`dev.detekt`**, **`org.jlleitschuh.gradle.ktlint`**, **`com.github.ben-manes.versions`** — Gradle build plugins.

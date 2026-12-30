@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
  * describe a substitution that happens anyway.
  *
  * To regenerate after changing the .docx: run [com.vayunmathur.office.data.odf.OoxmlImporter] over
- * it on the JVM (a real `org.xmlpull` implementation such as kxml2 must be on the classpath in
+ * it on the JVM (a real `org.xmlpull` implementation must be on the classpath in
  * place of android.jar's stubs) and re-emit, dropping defaults as above.
  */
 internal val SampleDocxBlocks: List<OdfContentBlock> = listOf(

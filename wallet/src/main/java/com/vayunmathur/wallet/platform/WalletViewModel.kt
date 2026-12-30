@@ -281,7 +281,7 @@ class WalletViewModel(
         _flightRefreshByPassId.update { it + (pass.id to FlightRefreshUiState(isRefreshing = true)) }
         viewModelScope.launch {
             val app = getApplication<Application>()
-            val nextState = ops.refreshFlightStatus(app, pass.id, leg, ensureCatalog(app))
+            val nextState = ops.refreshFlightStatus(app, pass.id, leg)
             _flightRefreshByPassId.update { it + (pass.id to nextState) }
         }
     }

@@ -153,7 +153,7 @@ class WalletLoyaltyAndQueryTest {
     }
 
     @Test
-    fun `parses structured live flight status, OpenSky ADS-B fallback, and corrupt cache`() {
+    fun `parses structured live flight status and corrupt cache`() {
         val structuredJson =
             """
             {
@@ -174,14 +174,6 @@ class WalletLoyaltyAndQueryTest {
         val encoded = FlightStatusParser.encode(parsed)
         assertEquals(parsed, FlightStatusParser.decode(encoded))
         assertNull(FlightStatusParser.decode("{corrupt"))
-
-        val openSkyJson =
-            """{"time":1786500000,"states":[["a1b2c3","UAL402  ","United States",1786500000,1786500000,-100.0,39.0,10972.8,false]]}"""
-        val callsigns = FlightStatusParser.candidateCallsigns("UA", "0402")
-        assertTrue("UAL402" in callsigns)
-        val live = assertNotNull(FlightStatusParser.parseOpenSkyStates(openSkyJson, "UA 402", callsigns, FIXED_NOW_MS))
-        assertEquals(FlightPhase.DEPARTED, live.phase)
-        assertEquals(36_000, live.altitudeFeet)
 
         assertNull(FlightStatusParser.parseStructuredStatus("""{"status":"unknown"}""", "UA 402", FIXED_NOW_MS))
     }

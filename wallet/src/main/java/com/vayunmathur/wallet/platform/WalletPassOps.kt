@@ -13,7 +13,6 @@ import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.data.PassBuilders
 import com.vayunmathur.wallet.data.PkPassFiles
 import com.vayunmathur.wallet.data.WalletRepository
-import com.vayunmathur.wallet.domain.AviationCatalog
 import com.vayunmathur.wallet.domain.BcbpLeg
 import com.vayunmathur.wallet.domain.LiveFlightResult
 import com.vayunmathur.wallet.domain.formatPassShareText
@@ -49,15 +48,12 @@ internal class WalletPassOps(
         app: Application,
         passId: String,
         leg: BcbpLeg,
-        catalog: AviationCatalog,
     ): FlightRefreshUiState {
         val result =
             withContext(ioDispatcher) {
                 Networking.fetchLiveFlightStatus(
                     context = app,
                     leg = leg,
-                    origin = catalog.airport(leg.originIata),
-                    destination = catalog.airport(leg.destinationIata),
                 )
             }
         return when (result) {
