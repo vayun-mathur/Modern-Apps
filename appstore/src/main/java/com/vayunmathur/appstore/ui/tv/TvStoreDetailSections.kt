@@ -278,9 +278,9 @@ private fun TvStoreDetailFacts(app: UnifiedApp, modifier: Modifier = Modifier) {
             TvStoreFact(stringResource(R.string.detail_rating_count), formatCount(app.ratingCount))
         }
         if (app.permissions.isNotEmpty()) {
-            TvStoreFact(
-                stringResource(R.string.detail_permissions),
-                app.permissions.joinToString("\n") { it.substringAfterLast('.') },
+            TvStorePermissionsSection(
+                permissions = app.permissions,
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
         app.author?.let { TvStoreFact(stringResource(R.string.tv_detail_author), it) }

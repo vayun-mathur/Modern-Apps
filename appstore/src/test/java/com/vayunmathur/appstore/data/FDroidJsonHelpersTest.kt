@@ -201,4 +201,26 @@ class FDroidJsonHelpersTest {
     fun `non-array features read as empty`() {
         assertTrue(readFeatureNamesV2(readerOf("{}")).isEmpty())
     }
+
+    // --- readPermissionNamesV2 ---
+
+    @Test
+    fun `permission objects keep names and skip maxSdkVersion or blanks`() {
+        val json = """[
+            {"name":"android.permission.INTERNET"},
+            {"name":"android.permission.WRITE_EXTERNAL_STORAGE","maxSdkVersion":28},
+            {},
+            {"name":""}
+        ]"""
+
+        assertEquals(
+            listOf("android.permission.INTERNET", "android.permission.WRITE_EXTERNAL_STORAGE"),
+            readPermissionNamesV2(readerOf(json)),
+        )
+    }
+
+    @Test
+    fun `non-array permissions read as empty`() {
+        assertTrue(readPermissionNamesV2(readerOf("{}")).isEmpty())
+    }
 }

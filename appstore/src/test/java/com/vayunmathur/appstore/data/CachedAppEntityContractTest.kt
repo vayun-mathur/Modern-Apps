@@ -50,6 +50,7 @@ class CachedAppEntityContractTest {
         requiredFeatures = "android.hardware.touchscreen",
         tvCompatible = true,
         splitFiles = "https://example.org/s.apk|10|ab",
+        permissions = "android.permission.INTERNET\nandroid.permission.CAMERA",
     )
 
     @Test

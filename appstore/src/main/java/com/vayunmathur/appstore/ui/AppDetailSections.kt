@@ -314,9 +314,9 @@ internal fun AppDetailDetails(app: UnifiedApp) {
             DetailRow(stringResource(R.string.detail_rating_count), formatCount(app.ratingCount))
         }
         if (app.permissions.isNotEmpty()) {
-            DetailRow(
-                stringResource(R.string.detail_permissions),
-                app.permissions.joinToString("\n") { it.substringAfterLast('.') },
+            AppPermissionsSection(
+                permissions = app.permissions,
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
     }

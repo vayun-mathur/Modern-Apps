@@ -297,6 +297,7 @@ object FDroidRepository {
         var requiredFeatures: List<String> = emptyList()
         var featuresPublished: Boolean = false
         var requiredSplitTypes: List<String> = emptyList()
+        var permissions: List<String> = emptyList()
         fun build(): VersionCandidate? {
             val name = fileName ?: return null
             return VersionCandidate(
@@ -313,6 +314,7 @@ object FDroidRepository {
                 requiredFeatures = requiredFeatures,
                 featuresPublished = featuresPublished,
                 requiredSplitTypes = requiredSplitTypes,
+                permissions = permissions,
             )
         }
     }
@@ -399,6 +401,7 @@ object FDroidRepository {
             addedTimestamp = b.added,
             lastUpdated = if (b.lastUpdated != 0L) b.lastUpdated else b.added,
             repoUrl = repoBase,
+            permissions = latest.permissions.distinct(),
             requiredFeatures = latest.requiredFeatures,
             tvCompatible = tvCompatible,
             containsSplit = latest.requiredSplitTypes.isNotEmpty() || splitFiles.isNotEmpty(),
@@ -580,6 +583,11 @@ object FDroidRepository {
                     v.requiredFeatures = readFeatureNamesV2(reader)
                     v.featuresPublished = true
                 }
+                // `<uses-permission>` / `<uses-permission-sdk-23>` entries, as
+                // `[{ "name": "android.permission.INTERNET" }, …]`.
+                "usesPermission", "usesPermissionSdk23" -> {
+                    v.permissions = v.permissions + readPermissionNamesV2(reader)
+                }
                 // signer.sha256 is the list of signing-certificate
                 // fingerprints this APK is expected to carry.
                 "signer" -> v.signers = readSignerShaV2(reader)
@@ -587,42 +595,6 @@ object FDroidRepository {
             }
         }
         reader.endObject()
-    }
-
-    private fun readTargetSdkV2(reader: JsonReader): Int? {
-        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
-            reader.skipValue()
-            return null
-        }
-        reader.beginObject()
-        var target: Int? = null
-        while (reader.hasNext()) {
-            if (reader.nextName() == "targetSdkVersion") {
-                target = nextIntOrNull(reader)
-            } else {
-                reader.skipValue()
-            }
-        }
-        reader.endObject()
-        return target
-    }
-
-    private fun readSignerShaV2(reader: JsonReader): List<String> {
-        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
-            reader.skipValue()
-            return emptyList()
-        }
-        reader.beginObject()
-        var signers: List<String> = emptyList()
-        while (reader.hasNext()) {
-            if (reader.nextName() == "sha256") {
-                signers = readStringArray(reader)
-            } else {
-                reader.skipValue()
-            }
-        }
-        reader.endObject()
-        return signers
     }
 
     // ---- Version selection ----
@@ -650,6 +622,7 @@ object FDroidRepository {
         /** True when the index carried a `features` field at all, even an empty one. */
         val featuresPublished: Boolean = false,
         val requiredSplitTypes: List<String> = emptyList(),
+        val permissions: List<String> = emptyList(),
     )
 
     /**

@@ -67,6 +67,10 @@ class TvStoreDetailBodyTest {
         assertTrue(exists("Body Author"))
         assertTrue(exists("GPL-3.0"))
         assertTrue(exists("com.example.body"))
+        assertTrue(exists("Accesses user data"))
+        assertTrue(exists("Camera"))
+        assertTrue(exists("Device & network"))
+        assertTrue(exists("Internet access"))
     }
 
     @Test

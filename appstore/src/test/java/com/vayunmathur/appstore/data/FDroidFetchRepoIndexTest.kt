@@ -75,7 +75,15 @@ class FDroidFetchRepoIndexTest {
                     "versionCode": 1,
                     "usesSdk": {"targetSdkVersion": 35},
                     "signer": {"sha256": ["$signerSha"]},
-                    "features": [{"name": "android.hardware.camera"}]
+                    "features": [{"name": "android.hardware.camera"}],
+                    "usesPermission": [
+                      {"name": "android.permission.CAMERA"},
+                      {"name": "android.permission.INTERNET", "maxSdkVersion": 35}
+                    ],
+                    "usesPermissionSdk23": [
+                      {"name": "android.permission.INTERNET"},
+                      {"name": "android.permission.WAKE_LOCK"}
+                    ]
                   },
                   "whatsNew": {"en-US": "First release"}
                 }
@@ -252,6 +260,14 @@ class FDroidFetchRepoIndexTest {
         assertEquals("$repoUrl/feature.png", alpha.featureGraphic)
         assertEquals(listOf("$repoUrl/shots/phone1.png"), alpha.screenshots)
         assertEquals(listOf("$repoUrl/shots/tv1.png"), alpha.tvScreenshots)
+        assertEquals(
+            listOf(
+                "android.permission.CAMERA",
+                "android.permission.INTERNET",
+                "android.permission.WAKE_LOCK",
+            ),
+            alpha.permissions,
+        )
 
         // A split-set release advertises its base and gathers the sibling
         // sharing its versionCode; a Dynamite-only package is dropped.

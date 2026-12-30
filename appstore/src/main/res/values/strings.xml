@@ -325,6 +325,256 @@
     <string name="detail_rating_count">Ratings</string>
     <!-- App detail section label for Android permissions the app requests. -->
     <string name="detail_permissions">Permissions</string>
+    <!-- Permission sensitivity badge: permissions that access personal data, sensors, or privileged system state. -->
+    <string name="perm_tier_user_data">Accesses user data</string>
+    <!-- Permission sensitivity badge: permissions for device hardware, networking, or background capabilities. -->
+    <string name="perm_tier_capability">Device &amp; network</string>
+    <!-- Permission sensitivity badge: mundane technical plumbing permissions that expose no user data. -->
+    <string name="perm_tier_no_user_data">No user data</string>
+    <!-- Permission sensitivity badge: unrecognized app- or library-defined permissions. -->
+    <string name="perm_tier_other">Other permissions</string>
+    <!-- Permission title for ACCESS_FINE_LOCATION. -->
+    <string name="perm_precise_location_title">Precise location</string>
+    <!-- Permission description for ACCESS_FINE_LOCATION. -->
+    <string name="perm_precise_location_desc">Read your exact GPS location.</string>
+    <!-- Permission title for ACCESS_COARSE_LOCATION. -->
+    <string name="perm_approximate_location_title">Approximate location</string>
+    <!-- Permission description for ACCESS_COARSE_LOCATION. -->
+    <string name="perm_approximate_location_desc">Estimate your general area from Wi-Fi or cell towers.</string>
+    <!-- Permission title for ACCESS_BACKGROUND_LOCATION. -->
+    <string name="perm_background_location_title">Background location</string>
+    <!-- Permission description for ACCESS_BACKGROUND_LOCATION. -->
+    <string name="perm_background_location_desc">Access your location even when the app isn\'t open.</string>
+    <!-- Permission title for ACCESS_MEDIA_LOCATION. -->
+    <string name="perm_media_location_title">Photo &amp; video location</string>
+    <!-- Permission description for ACCESS_MEDIA_LOCATION. -->
+    <string name="perm_media_location_desc">Read GPS location tags saved inside photos and videos.</string>
+    <!-- Permission title for CAMERA. -->
+    <string name="perm_camera_title">Camera</string>
+    <!-- Permission description for CAMERA. -->
+    <string name="perm_camera_desc">Take photos and record video.</string>
+    <!-- Permission title for RECORD_AUDIO. -->
+    <string name="perm_microphone_title">Microphone</string>
+    <!-- Permission description for RECORD_AUDIO. -->
+    <string name="perm_microphone_desc">Record audio using the microphone.</string>
+    <!-- Permission title for READ_CONTACTS. -->
+    <string name="perm_read_contacts_title">Read contacts</string>
+    <!-- Permission description for READ_CONTACTS. -->
+    <string name="perm_read_contacts_desc">Read names, numbers, and emails in your address book.</string>
+    <!-- Permission title for WRITE_CONTACTS. -->
+    <string name="perm_write_contacts_title">Modify contacts</string>
+    <!-- Permission description for WRITE_CONTACTS. -->
+    <string name="perm_write_contacts_desc">Add, edit, or delete entries in your address book.</string>
+    <!-- Permission title for GET_ACCOUNTS. -->
+    <string name="perm_accounts_title">Device accounts</string>
+    <!-- Permission description for GET_ACCOUNTS. -->
+    <string name="perm_accounts_desc">See accounts signed in on this device.</string>
+    <!-- Permission title for READ_CALL_LOG / WRITE_CALL_LOG. -->
+    <string name="perm_call_log_title">Call history</string>
+    <!-- Permission description for READ_CALL_LOG / WRITE_CALL_LOG. -->
+    <string name="perm_call_log_desc">Read or modify your recent call log.</string>
+    <!-- Permission title for READ_PHONE_STATE / READ_PHONE_NUMBERS. -->
+    <string name="perm_phone_state_title">Phone status &amp; number</string>
+    <!-- Permission description for READ_PHONE_STATE / READ_PHONE_NUMBERS. -->
+    <string name="perm_phone_state_desc">Read your phone number, network status, and active call state.</string>
+    <!-- Permission title for CALL_PHONE / ANSWER_PHONE_CALLS. -->
+    <string name="perm_phone_calls_title">Make &amp; answer calls</string>
+    <!-- Permission description for CALL_PHONE / ANSWER_PHONE_CALLS. -->
+    <string name="perm_phone_calls_desc">Place or answer phone calls without opening the dialer.</string>
+    <!-- Permission title for SMS/MMS permissions. -->
+    <string name="perm_sms_title">Text messages (SMS/MMS)</string>
+    <!-- Permission description for SMS/MMS permissions. -->
+    <string name="perm_sms_desc">Read, receive, or send SMS and MMS messages.</string>
+    <!-- Permission title for READ_CALENDAR / WRITE_CALENDAR. -->
+    <string name="perm_calendar_title">Calendar</string>
+    <!-- Permission description for READ_CALENDAR / WRITE_CALENDAR. -->
+    <string name="perm_calendar_desc">Read, create, or edit events on your calendar.</string>
+    <!-- Permission title for MANAGE_EXTERNAL_STORAGE. -->
+    <string name="perm_all_files_title">All files access</string>
+    <!-- Permission description for MANAGE_EXTERNAL_STORAGE. -->
+    <string name="perm_all_files_desc">Read and modify all files in shared device storage.</string>
+    <!-- Permission title for READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE. -->
+    <string name="perm_storage_title">Shared storage</string>
+    <!-- Permission description for READ_EXTERNAL_STORAGE / WRITE_EXTERNAL_STORAGE. -->
+    <string name="perm_storage_desc">Read or save files in shared device storage.</string>
+    <!-- Permission title for READ_MEDIA_IMAGES / READ_MEDIA_VIDEO. -->
+    <string name="perm_photos_videos_title">Photos &amp; videos</string>
+    <!-- Permission description for READ_MEDIA_IMAGES / READ_MEDIA_VIDEO. -->
+    <string name="perm_photos_videos_desc">View photos and videos stored on this device.</string>
+    <!-- Permission title for READ_MEDIA_AUDIO. -->
+    <string name="perm_audio_files_title">Music &amp; audio files</string>
+    <!-- Permission description for READ_MEDIA_AUDIO. -->
+    <string name="perm_audio_files_desc">Access music and audio files stored on this device.</string>
+    <!-- Permission title for BODY_SENSORS / BODY_SENSORS_BACKGROUND. -->
+    <string name="perm_body_sensors_title">Body sensors</string>
+    <!-- Permission description for BODY_SENSORS / BODY_SENSORS_BACKGROUND. -->
+    <string name="perm_body_sensors_desc">Read heart rate and other body sensor measurements.</string>
+    <!-- Permission title for ACTIVITY_RECOGNITION. -->
+    <string name="perm_activity_recognition_title">Physical activity</string>
+    <!-- Permission description for ACTIVITY_RECOGNITION. -->
+    <string name="perm_activity_recognition_desc">Detect walking, cycling, driving, and step count.</string>
+    <!-- Permission title for android.permission.health.* permissions. -->
+    <string name="perm_health_data_title">Health data</string>
+    <!-- Permission description for android.permission.health.* permissions. -->
+    <string name="perm_health_data_desc">Read or write personal health and fitness records.</string>
+    <!-- Permission title for BLUETOOTH_SCAN / NEARBY_WIFI_DEVICES. -->
+    <string name="perm_nearby_scan_title">Scan nearby devices</string>
+    <!-- Permission description for BLUETOOTH_SCAN / NEARBY_WIFI_DEVICES. -->
+    <string name="perm_nearby_scan_desc">Discover nearby Bluetooth or Wi-Fi devices, which can reveal location.</string>
+    <!-- Permission title for QUERY_ALL_PACKAGES. -->
+    <string name="perm_query_all_packages_title">See all installed apps</string>
+    <!-- Permission description for QUERY_ALL_PACKAGES. -->
+    <string name="perm_query_all_packages_desc">List every app installed on this device.</string>
+    <!-- Permission title for PACKAGE_USAGE_STATS. -->
+    <string name="perm_app_usage_title">App usage history</string>
+    <!-- Permission description for PACKAGE_USAGE_STATS. -->
+    <string name="perm_app_usage_desc">See which apps you use and for how long.</string>
+    <!-- Permission title for SYSTEM_ALERT_WINDOW. -->
+    <string name="perm_draw_over_apps_title">Display over other apps</string>
+    <!-- Permission description for SYSTEM_ALERT_WINDOW. -->
+    <string name="perm_draw_over_apps_desc">Draw floating windows on top of other apps.</string>
+    <!-- Permission title for REQUEST_INSTALL_PACKAGES / REQUEST_DELETE_PACKAGES. -->
+    <string name="perm_install_apps_title">Install or remove apps</string>
+    <!-- Permission description for REQUEST_INSTALL_PACKAGES / REQUEST_DELETE_PACKAGES. -->
+    <string name="perm_install_apps_desc">Prompt to install or uninstall other apps.</string>
+    <!-- Permission title for BIND_ACCESSIBILITY_SERVICE. -->
+    <string name="perm_accessibility_title">Accessibility service</string>
+    <!-- Permission description for BIND_ACCESSIBILITY_SERVICE. -->
+    <string name="perm_accessibility_desc">Read screen content and act on your behalf across apps.</string>
+    <!-- Permission title for BIND_NOTIFICATION_LISTENER_SERVICE. -->
+    <string name="perm_notification_access_title">Notification access</string>
+    <!-- Permission description for BIND_NOTIFICATION_LISTENER_SERVICE. -->
+    <string name="perm_notification_access_desc">Read and dismiss notifications from all apps.</string>
+    <!-- Permission title for BIND_DEVICE_ADMIN. -->
+    <string name="perm_device_admin_title">Device administrator</string>
+    <!-- Permission description for BIND_DEVICE_ADMIN. -->
+    <string name="perm_device_admin_desc">Manage device security policies such as lock or wipe.</string>
+    <!-- Permission title for WRITE_SETTINGS. -->
+    <string name="perm_modify_settings_title">Modify system settings</string>
+    <!-- Permission description for WRITE_SETTINGS. -->
+    <string name="perm_modify_settings_desc">Change system-wide settings such as brightness or ringtone.</string>
+    <!-- Permission title for READ_LOGS. -->
+    <string name="perm_read_logs_title">System logs</string>
+    <!-- Permission description for READ_LOGS. -->
+    <string name="perm_read_logs_desc">Read diagnostic logs that may include sensitive app activity.</string>
+    <!-- Permission title for com.google.android.gms.permission.AD_ID. -->
+    <string name="perm_ad_id_title">Advertising ID</string>
+    <!-- Permission description for com.google.android.gms.permission.AD_ID. -->
+    <string name="perm_ad_id_desc">Read the device advertising ID used for ad tracking.</string>
+    <!-- Permission title for INTERNET. -->
+    <string name="perm_internet_title">Internet access</string>
+    <!-- Permission description for INTERNET. -->
+    <string name="perm_internet_desc">Connect to the internet and send or receive network data.</string>
+    <!-- Permission title for BLUETOOTH / BLUETOOTH_CONNECT / BLUETOOTH_ADVERTISE / BLUETOOTH_ADMIN. -->
+    <string name="perm_bluetooth_title">Bluetooth</string>
+    <!-- Permission description for BLUETOOTH permissions. -->
+    <string name="perm_bluetooth_desc">Connect to paired Bluetooth devices or advertise over Bluetooth.</string>
+    <!-- Permission title for NFC. -->
+    <string name="perm_nfc_title">NFC</string>
+    <!-- Permission description for NFC. -->
+    <string name="perm_nfc_desc">Communicate with nearby NFC tags and tap-to-pay terminals.</string>
+    <!-- Permission title for POST_NOTIFICATIONS. -->
+    <string name="perm_notifications_title">Notifications</string>
+    <!-- Permission description for POST_NOTIFICATIONS. -->
+    <string name="perm_notifications_desc">Show notifications in the status bar.</string>
+    <!-- Permission title for CHANGE_WIFI_STATE / CHANGE_NETWORK_STATE / CHANGE_WIFI_MULTICAST_STATE. -->
+    <string name="perm_change_network_title">Change network state</string>
+    <!-- Permission description for CHANGE_WIFI_STATE / CHANGE_NETWORK_STATE / CHANGE_WIFI_MULTICAST_STATE. -->
+    <string name="perm_change_network_desc">Toggle Wi-Fi, switch networks, or join local multicast discovery.</string>
+    <!-- Permission title for BIND_VPN_SERVICE. -->
+    <string name="perm_vpn_title">VPN service</string>
+    <!-- Permission description for BIND_VPN_SERVICE. -->
+    <string name="perm_vpn_desc">Create a VPN tunnel to route device network traffic.</string>
+    <!-- Permission title for USE_FULL_SCREEN_INTENT. -->
+    <string name="perm_full_screen_intent_title">Full-screen alerts</string>
+    <!-- Permission description for USE_FULL_SCREEN_INTENT. -->
+    <string name="perm_full_screen_intent_desc">Show full-screen alerts for alarms or incoming calls.</string>
+    <!-- Permission title for SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM / SET_ALARM. -->
+    <string name="perm_exact_alarms_title">Alarms &amp; exact timers</string>
+    <!-- Permission description for SCHEDULE_EXACT_ALARM / USE_EXACT_ALARM / SET_ALARM. -->
+    <string name="perm_exact_alarms_desc">Schedule alarms or reminders to fire at an exact time.</string>
+    <!-- Permission title for RECEIVE_BOOT_COMPLETED. -->
+    <string name="perm_start_at_boot_title">Run at startup</string>
+    <!-- Permission description for RECEIVE_BOOT_COMPLETED. -->
+    <string name="perm_start_at_boot_desc">Start automatically after the device reboots.</string>
+    <!-- Permission title for FOREGROUND_SERVICE and FOREGROUND_SERVICE_*. -->
+    <string name="perm_foreground_service_title">Foreground service</string>
+    <!-- Permission description for FOREGROUND_SERVICE and FOREGROUND_SERVICE_*. -->
+    <string name="perm_foreground_service_desc">Keep running in the background while showing a notification.</string>
+    <!-- Permission title for REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. -->
+    <string name="perm_ignore_battery_title">Ignore battery optimization</string>
+    <!-- Permission description for REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. -->
+    <string name="perm_ignore_battery_desc">Ask to run without background battery restrictions.</string>
+    <!-- Permission title for MODIFY_AUDIO_SETTINGS. -->
+    <string name="perm_audio_settings_title">Audio settings</string>
+    <!-- Permission description for MODIFY_AUDIO_SETTINGS. -->
+    <string name="perm_audio_settings_desc">Adjust volume, speaker routing, or audio output settings.</string>
+    <!-- Permission title for READ_SYNC_SETTINGS / WRITE_SYNC_SETTINGS. -->
+    <string name="perm_sync_settings_title">Sync settings</string>
+    <!-- Permission description for READ_SYNC_SETTINGS / WRITE_SYNC_SETTINGS. -->
+    <string name="perm_sync_settings_desc">Check or toggle Android background account sync.</string>
+    <!-- Permission title for INSTALL_SHORTCUT. -->
+    <string name="perm_home_shortcuts_title">Home screen shortcuts</string>
+    <!-- Permission description for INSTALL_SHORTCUT. -->
+    <string name="perm_home_shortcuts_desc">Add app shortcuts to your home screen.</string>
+    <!-- Permission title for USE_BIOMETRIC / USE_FINGERPRINT. -->
+    <string name="perm_biometrics_title">Biometric unlock</string>
+    <!-- Permission description for USE_BIOMETRIC / USE_FINGERPRINT. -->
+    <string name="perm_biometrics_desc">Verify your identity with fingerprint or face unlock.</string>
+    <!-- Permission title for com.android.vending.BILLING. -->
+    <string name="perm_billing_title">In-app purchases</string>
+    <!-- Permission description for com.android.vending.BILLING. -->
+    <string name="perm_billing_desc">Process purchases and subscriptions through the billing service.</string>
+    <!-- Permission title for WAKE_LOCK (no user data). -->
+    <string name="perm_wake_lock_title">Keep device awake</string>
+    <!-- Permission description for WAKE_LOCK. -->
+    <string name="perm_wake_lock_desc">Prevent sleep while active — accesses no user data.</string>
+    <!-- Permission title for VIBRATE (no user data). -->
+    <string name="perm_vibrate_title">Vibrate</string>
+    <!-- Permission description for VIBRATE. -->
+    <string name="perm_vibrate_desc">Trigger device vibration for haptics or alerts — accesses no user data.</string>
+    <!-- Permission title for ACCESS_NETWORK_STATE (no user data). -->
+    <string name="perm_network_status_title">Network status</string>
+    <!-- Permission description for ACCESS_NETWORK_STATE. -->
+    <string name="perm_network_status_desc">Check whether online or on Wi-Fi — accesses no user data.</string>
+    <!-- Permission title for ACCESS_WIFI_STATE (no user data). -->
+    <string name="perm_wifi_status_title">Wi-Fi status</string>
+    <!-- Permission description for ACCESS_WIFI_STATE. -->
+    <string name="perm_wifi_status_desc">Check whether Wi-Fi is on or connected — accesses no user data.</string>
+    <!-- Permission title for FLASHLIGHT (no user data). -->
+    <string name="perm_flashlight_title">Flashlight</string>
+    <!-- Permission description for FLASHLIGHT. -->
+    <string name="perm_flashlight_desc">Turn the camera LED flash on or off — accesses no user data.</string>
+    <!-- Permission title for SET_WALLPAPER / SET_WALLPAPER_HINTS (no user data). -->
+    <string name="perm_wallpaper_title">Wallpaper</string>
+    <!-- Permission description for SET_WALLPAPER / SET_WALLPAPER_HINTS. -->
+    <string name="perm_wallpaper_desc">Change the home or lock screen wallpaper — accesses no user data.</string>
+    <!-- Permission title for REORDER_TASKS / KILL_BACKGROUND_PROCESSES / EXPAND_STATUS_BAR (no user data). -->
+    <string name="perm_task_management_title">Window &amp; status bar controls</string>
+    <!-- Permission description for REORDER_TASKS / KILL_BACKGROUND_PROCESSES / EXPAND_STATUS_BAR. -->
+    <string name="perm_task_management_desc">Adjust window order or expand the status bar — accesses no user data.</string>
+    <!-- Permission title for HIGH_SAMPLING_RATE_SENSORS (no user data). -->
+    <string name="perm_high_rate_sensors_title">High-rate motion sensors</string>
+    <!-- Permission description for HIGH_SAMPLING_RATE_SENSORS. -->
+    <string name="perm_high_rate_sensors_desc">Read motion sensors faster for games or VR — accesses no user data.</string>
+    <!-- Permission title for com.android.vending.CHECK_LICENSE (no user data). -->
+    <string name="perm_license_check_title">License verification</string>
+    <!-- Permission description for com.android.vending.CHECK_LICENSE. -->
+    <string name="perm_license_check_desc">Verify a Play purchase license — accesses no local user data.</string>
+    <!-- Permission title for *.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION (AndroidX plumbing, no user data). -->
+    <string name="perm_androidx_broadcast_title">Internal broadcast isolation</string>
+    <!-- Permission description for *.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. -->
+    <string name="perm_androidx_broadcast_desc">Standard AndroidX plumbing keeping internal broadcasts private — accesses no user data.</string>
+    <!-- Permission title for com.google.android.c2dm.permission.RECEIVE / *.C2D_MESSAGE. -->
+    <string name="perm_push_channel_title">Push notification channel</string>
+    <!-- Permission description for push delivery channel permissions. -->
+    <string name="perm_push_channel_desc">Receive push notification wakes — accesses no local user data.</string>
+    <!-- Permission title for BIND_GET_INSTALL_REFERRER_SERVICE (no personal data). -->
+    <string name="perm_install_referrer_title">Install referrer lookup</string>
+    <!-- Permission description for BIND_GET_INSTALL_REFERRER_SERVICE. -->
+    <string name="perm_install_referrer_desc">Check which store link launched the install — accesses no user data.</string>
+    <!-- Fallback description for unknown/custom app or library permissions. -->
+    <string name="perm_custom_desc">Custom app or library permission.</string>
     <!-- App detail info chip: the app contains advertising. -->
     <string name="chip_contains_ads">Contains ads</string>
     <!-- App detail/list badge: this build is a reproducible build. -->

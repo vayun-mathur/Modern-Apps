@@ -146,8 +146,37 @@ class AppDetailSectionsRichTest {
         }
         assertTrue(exists("com.example.sections"))
         assertTrue(exists("MIT"))
+        assertTrue(exists("Accesses user data"))
+        assertTrue(exists("Camera"))
+        assertTrue(exists("Take photos and record video."))
         assertTrue(exists("CAMERA"))
         rule.onNodeWithText("Website", substring = true).performClick()
         assertEquals("https://example.org", browsed)
+    }
+
+    @Test
+    fun `permissions section groups user data capability no user data and custom permissions`() {
+        val richPermissions =
+            listOf(
+                "android.permission.WAKE_LOCK",
+                "android.permission.INTERNET",
+                "android.permission.ACCESS_FINE_LOCATION",
+                "com.example.sections.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+                "com.example.sections.permission.PRIVATE_BRIDGE",
+            )
+        rule.setContent {
+            AppPermissionsSection(permissions = richPermissions)
+        }
+        assertTrue(exists("Accesses user data"))
+        assertTrue(exists("Precise location"))
+        assertTrue(exists("ACCESS_FINE_LOCATION"))
+        assertTrue(exists("Device & network"))
+        assertTrue(exists("Internet access"))
+        assertTrue(exists("No user data"))
+        assertTrue(exists("Internal broadcast isolation"))
+        assertTrue(exists("Keep device awake"))
+        assertTrue(exists("Other permissions"))
+        assertTrue(exists("Private bridge"))
+        assertTrue(exists("Custom app or library permission."))
     }
 }

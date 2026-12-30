@@ -89,6 +89,8 @@ data class CachedAppEntity(
     val tvCompatible: Boolean? = null,
     /** Split-set siblings, one per line as `fileName\turl\tsha256\tsize`. Null for monolithic APKs. */
     val splitFiles: String? = null,
+    /** Newline-joined Android manifest permission names declared by the listing. Null when none published. */
+    val permissions: String? = null,
 )
 
 /** URLs never contain a newline, so this survives values a comma would split apart. */
@@ -155,6 +157,7 @@ fun UnifiedApp.toEntity(): CachedAppEntity = CachedAppEntity(
     requiredFeatures = requiredFeatures.joinToString(",").ifBlank { null },
     tvCompatible = tvCompatible,
     splitFiles = splitFiles.packSplits(),
+    permissions = permissions.packList(),
 )
 
 fun CachedAppEntity.toUnifiedApp(): UnifiedApp {
@@ -197,6 +200,7 @@ fun CachedAppEntity.toUnifiedApp(): UnifiedApp {
         tvCompatible = tvCompatible,
         containsSplit = unpackedSplits.isNotEmpty(),
         splitFiles = unpackedSplits,
+        permissions = permissions.unpackList(),
     )
 }
 
@@ -390,7 +394,7 @@ interface CachedAppDao {
         CachedAppEntity::class,
         PinnedStampEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 /** Room database holding repositories, cached apps and trust records. */
@@ -496,7 +500,14 @@ abstract class AppDatabase : RoomDatabase() {
                     // in CachedAppEntity/RepoEntity; drop the retired allowlist table.
                     connection.execSQL("DROP TABLE IF EXISTS AccrescentTrustEntity")
                 }
-            }
+            },
+            object : Migration(10, 11) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    // Per-version manifest permissions (`usesPermission` / `usesPermissionSdk23`).
+                    // Nullable so existing cached rows stay usable and populate on the next sync.
+                    connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN permissions TEXT")
+                }
+            },
         )
     }
 }

@@ -323,7 +323,56 @@ private const val SCREENSHOT_TV = "tv"
  * or malformed array means "the index says nothing", which is an empty list — the
  * verdict then stays unknown rather than incompatible.
  */
-internal fun readFeatureNamesV2(reader: JsonReader): List<String> {
+internal fun readFeatureNamesV2(reader: JsonReader): List<String> =
+    readNamedObjectEntriesV2(reader)
+
+/**
+ * index-v2 per-version `usesPermission` / `usesPermissionSdk23`:
+ * `[ { "name": "android.permission.INTERNET" }, { "name": "…", "maxSdkVersion": 28 }, … ]`.
+ *
+ * Only the non-blank permission names are kept; optional attributes such as
+ * `maxSdkVersion` are skipped cleanly so the streaming reader stays aligned.
+ */
+internal fun readPermissionNamesV2(reader: JsonReader): List<String> =
+    readNamedObjectEntriesV2(reader)
+
+internal fun readTargetSdkV2(reader: JsonReader): Int? {
+    if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+        reader.skipValue()
+        return null
+    }
+    reader.beginObject()
+    var target: Int? = null
+    while (reader.hasNext()) {
+        if (reader.nextName() == "targetSdkVersion") {
+            target = nextIntOrNull(reader)
+        } else {
+            reader.skipValue()
+        }
+    }
+    reader.endObject()
+    return target
+}
+
+internal fun readSignerShaV2(reader: JsonReader): List<String> {
+    if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+        reader.skipValue()
+        return emptyList()
+    }
+    reader.beginObject()
+    var signers: List<String> = emptyList()
+    while (reader.hasNext()) {
+        if (reader.nextName() == "sha256") {
+            signers = readStringArray(reader)
+        } else {
+            reader.skipValue()
+        }
+    }
+    reader.endObject()
+    return signers
+}
+
+private fun readNamedObjectEntriesV2(reader: JsonReader): List<String> {
     if (reader.peek() != JsonToken.BEGIN_ARRAY) {
         reader.skipValue()
         return emptyList()

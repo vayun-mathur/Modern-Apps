@@ -47,6 +47,7 @@ class EntityRoundTripTest {
         tvCompatible = true,
         expectedSigners = listOf("aa".repeat(32)),
         apkSha256 = "bb".repeat(32),
+        permissions = listOf("android.permission.CAMERA", "android.permission.INTERNET"),
         repoUrl = "https://f-droid.org/repo",
     )
 
@@ -91,13 +92,21 @@ class EntityRoundTripTest {
     }
 
     @Test
-    fun `empty signer and feature lists store as null`() {
-        val entity = fullApp().copy(expectedSigners = emptyList(), requiredFeatures = emptyList()).toEntity()
+    fun `empty signer feature and permission lists store as null`() {
+        val entity =
+            fullApp()
+                .copy(
+                    expectedSigners = emptyList(),
+                    requiredFeatures = emptyList(),
+                    permissions = emptyList(),
+                ).toEntity()
 
         assertNull(entity.expectedSigners)
         assertNull(entity.requiredFeatures)
+        assertNull(entity.permissions)
         assertTrue(entity.toUnifiedApp().expectedSigners.isEmpty())
         assertTrue(entity.toUnifiedApp().requiredFeatures.isEmpty())
+        assertTrue(entity.toUnifiedApp().permissions.isEmpty())
     }
 
     // --- split packing ---
@@ -136,9 +145,9 @@ class EntityRoundTripTest {
     fun `migrations cover every version from the floor to the current one`() {
         val versions = AppDatabase.migrations.map { it.startVersion to it.endVersion }
 
-        assertEquals(7, versions.size)
+        assertEquals(8, versions.size)
         assertTrue(versions.contains(3 to 4))
-        assertTrue(versions.contains(9 to 10))
+        assertTrue(versions.contains(10 to 11))
         assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
         assertFalse(DB_NAME.isBlank())
     }

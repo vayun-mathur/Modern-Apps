@@ -770,6 +770,158 @@ class TranslatePreviews {
             }
         }
     }
+
+    @PreviewTest
+    @Preview(name = "119-permissions-user-data-a", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview119PermissionsUserDataA() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.ACCESS_FINE_LOCATION",
+                "android.permission.ACCESS_COARSE_LOCATION",
+                "android.permission.ACCESS_BACKGROUND_LOCATION",
+                "android.permission.ACCESS_MEDIA_LOCATION",
+                "android.permission.CAMERA",
+                "android.permission.RECORD_AUDIO",
+                "android.permission.READ_CONTACTS",
+                "android.permission.WRITE_CONTACTS",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "120-permissions-user-data-b", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview120PermissionsUserDataB() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.GET_ACCOUNTS",
+                "android.permission.READ_CALL_LOG",
+                "android.permission.READ_PHONE_STATE",
+                "android.permission.CALL_PHONE",
+                "android.permission.READ_SMS",
+                "android.permission.READ_CALENDAR",
+                "android.permission.MANAGE_EXTERNAL_STORAGE",
+                "android.permission.READ_EXTERNAL_STORAGE",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "121-permissions-user-data-c", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview121PermissionsUserDataC() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.READ_MEDIA_IMAGES",
+                "android.permission.READ_MEDIA_AUDIO",
+                "android.permission.BODY_SENSORS",
+                "android.permission.ACTIVITY_RECOGNITION",
+                "android.permission.health.READ_HEART_RATE",
+                "android.permission.BLUETOOTH_SCAN",
+                "android.permission.QUERY_ALL_PACKAGES",
+                "android.permission.PACKAGE_USAGE_STATS",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "122-permissions-user-data-d", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview122PermissionsUserDataD() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.SYSTEM_ALERT_WINDOW",
+                "android.permission.REQUEST_INSTALL_PACKAGES",
+                "android.permission.BIND_ACCESSIBILITY_SERVICE",
+                "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+                "android.permission.BIND_DEVICE_ADMIN",
+                "android.permission.WRITE_SETTINGS",
+                "android.permission.READ_LOGS",
+                "com.google.android.gms.permission.AD_ID",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "123-permissions-capability-a", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview123PermissionsCapabilityA() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.INTERNET",
+                "android.permission.BLUETOOTH_CONNECT",
+                "android.permission.NFC",
+                "android.permission.POST_NOTIFICATIONS",
+                "android.permission.CHANGE_WIFI_STATE",
+                "android.permission.BIND_VPN_SERVICE",
+                "android.permission.USE_FULL_SCREEN_INTENT",
+                "android.permission.SCHEDULE_EXACT_ALARM",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "124-permissions-capability-b", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview124PermissionsCapabilityB() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.RECEIVE_BOOT_COMPLETED",
+                "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+                "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+                "android.permission.MODIFY_AUDIO_SETTINGS",
+                "android.permission.READ_SYNC_SETTINGS",
+                "android.permission.INSTALL_SHORTCUT",
+                "android.permission.USE_BIOMETRIC",
+                "com.android.vending.BILLING",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "125-permissions-routine-a", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview125PermissionsRoutineA() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.WAKE_LOCK",
+                "android.permission.VIBRATE",
+                "android.permission.ACCESS_NETWORK_STATE",
+                "android.permission.ACCESS_WIFI_STATE",
+                "android.permission.FLASHLIGHT",
+                "android.permission.SET_WALLPAPER",
+                "android.permission.REORDER_TASKS",
+            ),
+        )
+    }
+
+    @PreviewTest
+    @Preview(name = "126-permissions-routine-b", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview126PermissionsRoutineB() {
+        PermissionsTranslatePreview(
+            listOf(
+                "android.permission.HIGH_SAMPLING_RATE_SENSORS",
+                "com.android.vending.CHECK_LICENSE",
+                "com.example.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+                "com.google.android.c2dm.permission.RECEIVE",
+                "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+                "com.example.app.permission.CUSTOM_SYNC",
+            ),
+        )
+    }
+}
+
+@Composable
+private fun PermissionsTranslatePreview(permissions: List<String>) {
+    DynamicTheme(darkTheme = true) {
+        AppScaffold(topBar = {}) { padding ->
+            Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+                AppPermissionsSection(permissions = permissions)
+            }
+        }
+    }
 }
 
 private val SAMPLE_CALC = UnifiedApp(
