@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.vayunmathur.camera.data.loadSettings
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 // Startup sequencing for CameraViewModel: synchronous startup-lens seed
@@ -29,7 +30,7 @@ internal fun CameraViewModel.runStartupSequence() {
     loadSettings()
     panoramaEngine.onSweepComplete = { finishPanoramaSweep() }
     viewModelScope.launch {
-        lastCaptureUriMutable.collect { uri -> galleryThumbnailMutable.value = loadThumbnail(uri) }
+        lastCaptureUriMutable.collectLatest { uri -> applyGalleryThumbnailForUri(uri) }
     }
     // Background enrichment AFTER first frame: CameraManager lens
     // enumeration (per-lens Characteristics reads) refines the seeded

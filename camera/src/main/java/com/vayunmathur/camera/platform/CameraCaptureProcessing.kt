@@ -186,6 +186,8 @@ internal fun CameraViewModel.writeCaptureExif(
         Log.status("CameraViewModel", "Failed to write EXIF for adjusted capture", e)
     } catch (e: SecurityException) {
         Log.status("CameraViewModel", "Failed to write EXIF for adjusted capture", e)
+    } catch (e: IllegalArgumentException) {
+        Log.status("CameraViewModel", "Failed to write EXIF for adjusted capture", e)
     }
 }
 
@@ -201,6 +203,8 @@ internal fun CameraViewModel.writeRawCaptureExif(
     } catch (e: IOException) {
         Log.status("CameraViewModel", "Failed to write EXIF for raw capture", e)
     } catch (e: SecurityException) {
+        Log.status("CameraViewModel", "Failed to write EXIF for raw capture", e)
+    } catch (e: IllegalArgumentException) {
         Log.status("CameraViewModel", "Failed to write EXIF for raw capture", e)
     }
 }
@@ -253,6 +257,8 @@ private fun CameraViewModel.writeExifAttributes(
         } catch (_: IOException) {
             null
         } catch (_: SecurityException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         }
     app.contentResolver.openFileDescriptor(uri, "rw")?.use { pfd ->

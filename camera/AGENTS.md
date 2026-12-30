@@ -124,6 +124,7 @@ for a direct open-on-phone broadcast.
 - com/vayunmathur/camera/platform/CameraViewModelTypes.kt
 - com/vayunmathur/camera/platform/BackCameraPolicy.kt — back-camera-only modes (PANORAMA/PHOTOSPHERE/SLOW_MO): entering one forces the back lens and the flip button is hidden inside one
 - com/vayunmathur/camera/platform/CameraStartup.kt
+- com/vayunmathur/camera/platform/GalleryThumbnailStore.kt — crash-proof SAF/MediaStore gallery thumbnail loader and privacy-safe 96x96 `cacheDir` thumbnail cache (`last_capture_thumb.jpg` + `last_capture_thumb.uri`), validating URI existence before serving cached thumbnails and clearing stale `lastCaptureUri` + cache when the underlying file vanishes
 - com/vayunmathur/camera/platform/CameraSessions.kt
 - com/vayunmathur/camera/platform/CaptureOrientation.kt — pushes the physical display rotation to live sessions
 - com/vayunmathur/camera/platform/CameraSingleCapture.kt

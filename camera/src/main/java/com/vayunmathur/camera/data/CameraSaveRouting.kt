@@ -9,6 +9,7 @@ import com.vayunmathur.camera.domain.StillFormatRouting
 import com.vayunmathur.camera.domain.still.PixelOrientation
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.GainMapFrame
+import com.vayunmathur.camera.platform.GalleryThumbnailStore
 import com.vayunmathur.camera.platform.requestedStillFormat
 import com.vayunmathur.camera.platform.still.StillBitmapProcessRequest
 import com.vayunmathur.camera.platform.still.StillPipeline
@@ -22,20 +23,27 @@ import java.util.concurrent.Executor
  * Saves re-encoded bytes to the current target via [StillPipeline.saveStill].
  * Runs blocking I/O on the calling thread — invoke from Dispatchers.IO.
  */
-internal fun CameraViewModel.saveStillBytes(displayName: String, bytes: ByteArray): Uri? =
-    saveStillBytes(displayName, bytes, StillFormatRouting.mimeType(StillFormat.JPEG))
+internal fun CameraViewModel.saveStillBytes(
+    displayName: String,
+    bytes: ByteArray,
+): Uri? = saveStillBytes(displayName, bytes, StillFormatRouting.mimeType(StillFormat.JPEG))
 
 /** Same as [saveStillBytes] for pre-encoded bytes in a specified container MIME type. */
-internal fun CameraViewModel.saveStillBytes(displayName: String, bytes: ByteArray, mimeType: String): Uri? =
+internal fun CameraViewModel.saveStillBytes(
+    displayName: String,
+    bytes: ByteArray,
+    mimeType: String,
+): Uri? =
     StillPipeline.saveStill(
         context = app,
-        request = StillSaveRequest(
-            displayName = displayName,
-            bytes = bytes,
-            mimeType = mimeType,
-            target = saveTargetMutable.value,
-            timestampMs = System.currentTimeMillis(),
-        ),
+        request =
+            StillSaveRequest(
+                displayName = displayName,
+                bytes = bytes,
+                mimeType = mimeType,
+                target = saveTargetMutable.value,
+                timestampMs = System.currentTimeMillis(),
+            ),
     )
 
 /** A saved processed still: where it landed and the container actually used. */
@@ -59,45 +67,55 @@ internal fun CameraViewModel.saveProcessedStill(
     mirrored: Boolean = false,
     gainMap: GainMapFrame? = null,
 ): SavedStill? {
-    val orientation = if (rotationDegrees == 0 && !mirrored) {
-        PixelOrientation.Upright
-    } else {
-        PixelOrientation.Sensor(rotationDegrees, mirrored)
-    }
-    val request = StillBitmapProcessRequest(
-        bitmap = bitmap,
-        orientation = orientation,
-        format = requestedStillFormat(),
-        meta = captureStillMeta(),
-        sourceJpeg = sourceJpeg,
-        gainMap = gainMap,
-    )
+    val orientation =
+        if (rotationDegrees == 0 && !mirrored) {
+            PixelOrientation.Upright
+        } else {
+            PixelOrientation.Sensor(rotationDegrees, mirrored)
+        }
+    val request =
+        StillBitmapProcessRequest(
+            bitmap = bitmap,
+            orientation = orientation,
+            format = requestedStillFormat(),
+            meta = captureStillMeta(),
+            sourceJpeg = sourceJpeg,
+            gainMap = gainMap,
+        )
     return StillPipeline.processAndSaveBitmap(this, request, fileStem = fileStem)
 }
 
 /** Saves a [bitmap] as JPEG to the active SAF tree or MediaStore default. */
-internal fun CameraViewModel.saveStillBitmap(displayName: String, bitmap: Bitmap): Uri? {
+internal fun CameraViewModel.saveStillBitmap(
+    displayName: String,
+    bitmap: Bitmap,
+): Uri? {
     val target = saveTargetMutable.value
     if (target is SaveTarget.SafTree) {
         val doc = SafDocuments.createImageDoc(app.contentResolver, target.treeUri, displayName)
         if (doc != null) {
             MediaStoreSaver.saveBitmapToUri(app.contentResolver, doc, bitmap)?.let {
                 scanSafDoc(doc)
+                GalleryThumbnailStore.writeCachedThumbnail(app.cacheDir, it, bitmap)
                 return it
             }
             runCatching { DocumentsContract.deleteDocument(app.contentResolver, doc) }
             Log.status("CameraViewModel", "SAF bitmap save failed for $displayName; using MediaStore")
         }
     }
-    return MediaStoreSaver.saveBitmap(
-        app.contentResolver,
-        MediaStoreSaver.imageValues(displayName),
-        bitmap,
-    )
+    return MediaStoreSaver
+        .saveBitmap(
+            app.contentResolver,
+            MediaStoreSaver.imageValues(displayName),
+            bitmap,
+        )?.also { GalleryThumbnailStore.writeCachedThumbnail(app.cacheDir, it, bitmap) }
 }
 
 /** Copies a staged video [file] to the current target. Invoke from Dispatchers.IO. */
-internal fun CameraViewModel.saveVideoStaged(displayName: String, file: File): Uri? {
+internal fun CameraViewModel.saveVideoStaged(
+    displayName: String,
+    file: File,
+): Uri? {
     val target = saveTargetMutable.value
     if (target is SaveTarget.SafTree) {
         val doc = SafDocuments.createVideoDoc(app.contentResolver, target.treeUri, "$displayName.mp4")
@@ -127,5 +145,4 @@ internal fun CameraViewModel.scanSafDoc(docUri: Uri) {
 }
 
 /** Executor helper shared by capture callbacks. */
-internal fun CameraViewModel.mainExecutor(): Executor =
-    ContextCompat.getMainExecutor(app)
+internal fun CameraViewModel.mainExecutor(): Executor = ContextCompat.getMainExecutor(app)

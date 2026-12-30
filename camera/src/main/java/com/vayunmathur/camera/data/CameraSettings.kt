@@ -3,24 +3,24 @@ package com.vayunmathur.camera.data
 import android.content.Context
 import android.location.LocationManager
 import android.net.Uri
-import com.vayunmathur.library.log.Log
 import androidx.core.net.toUri
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.launch
 import com.vayunmathur.camera.platform.AspectRatioOption
-import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.CodecSupport
 import com.vayunmathur.camera.platform.FlashMode
+import com.vayunmathur.camera.platform.GalleryThumbnailStore
 import com.vayunmathur.camera.platform.MotionPhotoDuration
 import com.vayunmathur.camera.platform.PhotoFormat
 import com.vayunmathur.camera.platform.TimerDuration
 import com.vayunmathur.camera.platform.VideoCodec
 import com.vayunmathur.camera.platform.applyManualControls
+import com.vayunmathur.camera.platform.camera2.AudioInputDeviceSelection
 import com.vayunmathur.camera.platform.clearMotionFrames
-import com.vayunmathur.camera.platform.currentCropAspectRatio
 import com.vayunmathur.camera.platform.registerLevelSensor
 import com.vayunmathur.camera.platform.unregisterLevelSensor
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.launch
 
 internal fun CameraViewModel.loadSettings() {
     loadCaptureSettings()
@@ -40,9 +40,12 @@ private fun CameraViewModel.loadCaptureSettings() {
         runCatching { aspectRatioMutable.value = AspectRatioOption.valueOf(it) }
     }
     ds.getString("camera_video_codec")?.let {
-        videoCodecMutable.value = try { VideoCodec.valueOf(it) } catch (_: Exception) {
-            CodecSupport.defaultVideoCodec
-        }
+        videoCodecMutable.value =
+            try {
+                VideoCodec.valueOf(it)
+            } catch (_: Exception) {
+                CodecSupport.defaultVideoCodec
+            }
     }
     ds.getString("camera_photo_format")?.let {
         runCatching { photoFormatMutable.value = PhotoFormat.valueOf(it) }
@@ -170,12 +173,13 @@ fun CameraViewModel.setAspectRatio(ratio: AspectRatioOption) {
 
 /** Cycles the aspect ratio 4:3 → 3:2 → 16:9 → 1:1 → 4:3 (top-bar icon). */
 fun CameraViewModel.cycleAspectRatio() {
-    val order = listOf(
-        AspectRatioOption.RATIO_4_3,
-        AspectRatioOption.RATIO_3_2,
-        AspectRatioOption.RATIO_16_9,
-        AspectRatioOption.RATIO_1_1
-    )
+    val order =
+        listOf(
+            AspectRatioOption.RATIO_4_3,
+            AspectRatioOption.RATIO_3_2,
+            AspectRatioOption.RATIO_16_9,
+            AspectRatioOption.RATIO_1_1,
+        )
     val next = order[(order.indexOf(aspectRatioMutable.value) + 1) % order.size]
     setAspectRatio(next)
 }
@@ -244,7 +248,23 @@ fun CameraViewModel.setShadows(value: Float) {
 
 internal fun CameraViewModel.setLastCaptureUri(uri: Uri?) {
     lastCaptureUriMutable.value = uri
+    if (uri == null) {
+        GalleryThumbnailStore.evictCache(app.cacheDir)
+    }
     viewModelScope.launch { ds.setString("camera_last_capture", uri?.toString() ?: "") }
+}
+
+/**
+ * Clears [staleUri] when it is still the active last-capture URI, removing both its persisted
+ * DataStore entry and any cached gallery thumbnail file in `cacheDir` (#1054).
+ */
+internal fun CameraViewModel.clearStaleLastCaptureUri(staleUri: Uri) {
+    GalleryThumbnailStore.evictCache(app.cacheDir)
+    if (lastCaptureUriMutable.value == staleUri) {
+        galleryThumbnailMutable.value = null
+        lastCaptureUriMutable.value = null
+        viewModelScope.launch { ds.setString("camera_last_capture", "") }
+    }
 }
 
 @android.annotation.SuppressLint("MissingPermission")

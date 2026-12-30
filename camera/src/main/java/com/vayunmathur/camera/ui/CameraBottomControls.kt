@@ -10,8 +10,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.camera.R
 import com.vayunmathur.camera.Route
+import com.vayunmathur.camera.data.clearStaleLastCaptureUri
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
+import com.vayunmathur.camera.platform.GalleryThumbnailStore
+import com.vayunmathur.camera.platform.UriExistence
 import com.vayunmathur.camera.platform.captureVideoSnapshot
 import com.vayunmathur.camera.platform.flipCamera
 import com.vayunmathur.camera.platform.startBurst
@@ -47,14 +50,24 @@ internal fun CameraBottomControls(
     // wrap the whole launch so a missing image never crashes the app.
     val onGallery: () -> Unit = {
         runCatching {
-            val uri =
-                state.lastCaptureUri?.takeIf {
-                    runCatching { context.contentResolver.getType(it) }.getOrNull() != null
+            val candidate = state.lastCaptureUri
+            val resolved =
+                candidate?.let { uri ->
+                    val existence = GalleryThumbnailStore.checkUriExistence(context.contentResolver, uri)
+                    if (existence == UriExistence.MISSING) {
+                        viewModel.clearStaleLastCaptureUri(uri)
+                        null
+                    } else {
+                        val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+                        if (mime != null) uri to mime else null
+                    }
                 }
+            val uri = resolved?.first
+            val mimeType = resolved?.second ?: "image/*"
             val baseIntent =
                 if (uri != null) {
                     Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(uri, context.contentResolver.getType(uri) ?: "image/*")
+                        setDataAndType(uri, mimeType)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         clipData = ClipData.newRawUri(null, uri)
                     }
@@ -72,7 +85,7 @@ internal fun CameraBottomControls(
                 val fallback =
                     if (uri != null) {
                         Intent(Intent.ACTION_VIEW).apply {
-                            setDataAndType(uri, context.contentResolver.getType(uri) ?: "image/*")
+                            setDataAndType(uri, mimeType)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                             clipData = ClipData.newRawUri(null, uri)
                         }

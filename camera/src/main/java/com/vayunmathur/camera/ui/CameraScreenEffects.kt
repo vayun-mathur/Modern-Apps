@@ -28,6 +28,7 @@ import com.vayunmathur.camera.platform.enableTorch
 import com.vayunmathur.camera.platform.onLuminance
 import com.vayunmathur.camera.platform.onSceneMotionSample
 import com.vayunmathur.camera.platform.onSessionBound
+import com.vayunmathur.camera.platform.refreshLastCaptureThumbnailOnResume
 import com.vayunmathur.camera.platform.refreshNightExtensionUsable
 import com.vayunmathur.camera.platform.registerLevelSensor
 import com.vayunmathur.camera.platform.setAnalysisSink
@@ -39,9 +40,8 @@ import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.awaitCancellation
 
 /**
- * All side-effects owned by [CameraScreen]: orientation tracking, one-shot VM sync,
- * analyzer selection, the PORTRAIT bokeh segmenter lifecycle, and unified session binding.
- * Behavior is identical to the previously inline effects; only the location moved.
+ * Side-effects owned by [CameraScreen]: orientation tracking, VM sync, analyzer selection,
+ * the PORTRAIT bokeh segmenter lifecycle, and unified session binding.
  */
 @Composable
 internal fun CameraScreenEffects(
@@ -59,9 +59,7 @@ internal fun CameraScreenEffects(
     val useCamera2NightPreview = state.useCamera2NightPreview
     val useCamera2SloMoPreview = state.useCamera2SloMoPreview
 
-    // Publish the foreground route so MainActivity's hardware shutter and
-    // WearCameraSync's remote ops work immediately on launch (SettingsPage
-    // overrides to "settings" while open and restores "camera" on dispose).
+    // Publish foreground route for hardware shutter and WearCameraSync (SettingsPage overrides to "settings").
     DisposableEffect(viewModel) {
         viewModel.foregroundRoute = "camera"
         onDispose {
@@ -76,10 +74,7 @@ internal fun CameraScreenEffects(
         viewModel.shutterEvents.collect { latestOnCapture() }
     }
 
-    // Tracks physical orientation to rotate the on-screen control icons, and
-    // feeds the same quadrant to capture orientation: the activity is
-    // portrait-locked, so this listener is the only live source of how the
-    // user holds the phone (the window display rotation is always 0).
+    // Tracks physical orientation for icon rotation and capture orientation (activity is portrait-locked).
     DisposableEffect(Unit) {
         val listener =
             object : OrientationEventListener(context) {
@@ -286,10 +281,11 @@ internal fun CameraScreenEffects(
             }
         }
     }
-    // Each STARTED entry re-arms bind failures so a latched failure never sticks across resume.
+    // Each STARTED entry re-arms bind failures and revalidates the last-capture URI.
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.clearBindFailuresOnResume()
+            viewModel.refreshLastCaptureThumbnailOnResume()
             awaitCancellation()
         }
     }
@@ -303,7 +299,10 @@ internal fun CameraScreenEffects(
     val bindRef = remember { arrayOf(bindSettingsRaw) }
     val bindSettings = resolveCaptureHeldValue(bindSettingsRaw, bindRef[0], captureInFlight)
     androidx.compose.runtime.SideEffect {
-        if (!captureInFlight) { zslRef[0] = zslCompatible; bindRef[0] = bindSettings }
+        if (!captureInFlight) {
+            zslRef[0] = zslCompatible
+            bindRef[0] = bindSettings
+        }
     }
     LaunchedEffect(
         cameraMode,

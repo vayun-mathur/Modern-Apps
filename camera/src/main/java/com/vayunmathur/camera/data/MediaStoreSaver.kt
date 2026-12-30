@@ -102,29 +102,12 @@ object MediaStoreSaver {
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok =
-            try {
-                resolver.openOutputStream(uri)?.use { os ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
-                } ?: false
-            } catch (e: java.io.FileNotFoundException) {
-                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-                false
-            } catch (e: java.io.IOException) {
-                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-                false
-            } catch (e: SecurityException) {
-                Log.status("MediaStoreSaver", "saveBitmap write failed for $uri", e)
-                false
+            writeToUri(resolver, uri, "saveBitmap write failed") { os ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
             }
         // A failed write must not leave a 0-byte ghost row that becomes the gallery thumbnail.
         if (!ok) {
-            try {
-                resolver.delete(uri, null, null)
-            } catch (e: SecurityException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete bitmap row $uri", e)
-            } catch (e: IllegalArgumentException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete bitmap row $uri", e)
-            }
+            deleteIncompleteRow(resolver, uri, "bitmap")
             return null
         }
         return uri
@@ -160,29 +143,12 @@ object MediaStoreSaver {
         }
         val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok =
-            try {
-                resolver.openOutputStream(uri)?.use { os ->
-                    os.write(bytes)
-                    true
-                } ?: false
-            } catch (e: java.io.FileNotFoundException) {
-                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-                false
-            } catch (e: java.io.IOException) {
-                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-                false
-            } catch (e: SecurityException) {
-                Log.status("MediaStoreSaver", "saveJpegBytes write failed for $uri", e)
-                false
+            writeToUri(resolver, uri, "saveJpegBytes write failed") { os ->
+                os.write(bytes)
+                true
             }
         if (!ok) {
-            try {
-                resolver.delete(uri, null, null)
-            } catch (e: SecurityException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete JPEG row $uri", e)
-            } catch (e: IllegalArgumentException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete JPEG row $uri", e)
-            }
+            deleteIncompleteRow(resolver, uri, "JPEG")
             return null
         }
         return uri
@@ -196,19 +162,8 @@ object MediaStoreSaver {
         quality: Int = 95,
     ): Uri? {
         val ok =
-            try {
-                resolver.openOutputStream(dest)?.use { os ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
-                } ?: false
-            } catch (e: java.io.FileNotFoundException) {
-                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-                false
-            } catch (e: java.io.IOException) {
-                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-                false
-            } catch (e: SecurityException) {
-                Log.status("MediaStoreSaver", "saveBitmapToUri failed for $dest", e)
-                false
+            writeToUri(resolver, dest, "saveBitmapToUri failed") { os ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, os)
             }
         return if (ok) dest else null
     }
@@ -220,20 +175,9 @@ object MediaStoreSaver {
         bytes: ByteArray,
     ): Uri? {
         val ok =
-            try {
-                resolver.openOutputStream(dest)?.use { os ->
-                    os.write(bytes)
-                    true
-                } ?: false
-            } catch (e: java.io.FileNotFoundException) {
-                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-                false
-            } catch (e: java.io.IOException) {
-                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-                false
-            } catch (e: SecurityException) {
-                Log.status("MediaStoreSaver", "saveJpegBytesToUri failed for $dest", e)
-                false
+            writeToUri(resolver, dest, "saveJpegBytesToUri failed") { os ->
+                os.write(bytes)
+                true
             }
         return if (ok) dest else null
     }
@@ -262,6 +206,9 @@ object MediaStoreSaver {
             } catch (e: SecurityException) {
                 Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
                 false
+            } catch (e: IllegalArgumentException) {
+                Log.status("MediaStoreSaver", "saveVideoFileToUri failed for $dest", e)
+                false
             }
         return if (ok) dest else null
     }
@@ -273,31 +220,50 @@ object MediaStoreSaver {
     ): Uri? {
         val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
         val ok =
-            try {
-                resolver.openOutputStream(uri)?.use { os ->
-                    file.inputStream().use { input -> input.copyTo(os) }
-                    true
-                } ?: false
-            } catch (e: java.io.FileNotFoundException) {
-                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-                false
-            } catch (e: java.io.IOException) {
-                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-                false
-            } catch (e: SecurityException) {
-                Log.status("MediaStoreSaver", "saveVideoFile write failed for $uri", e)
-                false
+            writeToUri(resolver, uri, "saveVideoFile write failed") { os ->
+                file.inputStream().use { input -> input.copyTo(os) }
+                true
             }
         if (!ok) {
-            try {
-                resolver.delete(uri, null, null)
-            } catch (e: SecurityException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete video row $uri", e)
-            } catch (e: IllegalArgumentException) {
-                Log.debug("MediaStoreSaver", "Failed to delete incomplete video row $uri", e)
-            }
+            deleteIncompleteRow(resolver, uri, "video")
             return null
         }
         return uri
+    }
+
+    private fun writeToUri(
+        resolver: ContentResolver,
+        uri: Uri,
+        errorPrefix: String,
+        writer: (java.io.OutputStream) -> Boolean,
+    ): Boolean =
+        try {
+            resolver.openOutputStream(uri)?.use(writer) ?: false
+        } catch (e: java.io.FileNotFoundException) {
+            Log.status("MediaStoreSaver", "$errorPrefix for $uri", e)
+            false
+        } catch (e: java.io.IOException) {
+            Log.status("MediaStoreSaver", "$errorPrefix for $uri", e)
+            false
+        } catch (e: SecurityException) {
+            Log.status("MediaStoreSaver", "$errorPrefix for $uri", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            Log.status("MediaStoreSaver", "$errorPrefix for $uri", e)
+            false
+        }
+
+    private fun deleteIncompleteRow(
+        resolver: ContentResolver,
+        uri: Uri,
+        kind: String,
+    ) {
+        try {
+            resolver.delete(uri, null, null)
+        } catch (e: SecurityException) {
+            Log.debug("MediaStoreSaver", "Failed to delete incomplete $kind row $uri", e)
+        } catch (e: IllegalArgumentException) {
+            Log.debug("MediaStoreSaver", "Failed to delete incomplete $kind row $uri", e)
+        }
     }
 }

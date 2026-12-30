@@ -1,20 +1,21 @@
 package com.vayunmathur.camera.platform
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
-import com.vayunmathur.library.log.Log
 import android.hardware.camera2.CameraManager
-import android.util.Size
+import android.net.Uri
+import androidx.lifecycle.viewModelScope
+import com.vayunmathur.camera.data.clearStaleLastCaptureUri
 import com.vayunmathur.camera.domain.LensFacing
 import com.vayunmathur.camera.platform.camera2.CharacteristicsFacade
 import com.vayunmathur.camera.platform.camera2.HighSpeedPlanner
+import com.vayunmathur.library.log.Log
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Minimum fps that counts as true high-frame-rate; gallery thumbnail size. */
+/** Minimum fps that counts as true high-frame-rate. */
 private const val HFR_MIN_FPS = 60
-private const val THUMBNAIL_SIDE_PX = 96
 
 /**
  * Probe whether the BACK lens supports true high-speed video. Runs once at startup.
@@ -28,12 +29,15 @@ internal suspend fun CameraViewModel.probeSloMoSupport(): Boolean {
     return withContext(Dispatchers.Default) {
         try {
             ensureLensesEnumerated()
-            val manager = app.getSystemService(CameraManager::class.java)
-                ?: return@withContext false
-            val lensId = CharacteristicsFacade.resolveCamera2Id(manager, LensFacing.BACK)
-                ?: return@withContext false
-            val facade = CharacteristicsFacade.tryFromCameraManager(manager, lensId)
-                ?: return@withContext false
+            val manager =
+                app.getSystemService(CameraManager::class.java)
+                    ?: return@withContext false
+            val lensId =
+                CharacteristicsFacade.resolveCamera2Id(manager, LensFacing.BACK)
+                    ?: return@withContext false
+            val facade =
+                CharacteristicsFacade.tryFromCameraManager(manager, lensId)
+                    ?: return@withContext false
             val selection = HighSpeedPlanner.select(facade.snapshot)
             selection != null && selection.captureFps >= HFR_MIN_FPS
         } catch (e: IllegalStateException) {
@@ -46,44 +50,79 @@ internal suspend fun CameraViewModel.probeSloMoSupport(): Boolean {
     }
 }
 
-internal suspend fun CameraViewModel.loadThumbnail(uri: Uri?): Bitmap? = uri?.let {
-    withContext(Dispatchers.IO) {
-        try {
-            app.contentResolver.loadThumbnail(it, Size(THUMBNAIL_SIDE_PX, THUMBNAIL_SIDE_PX), null)
-        } catch (e: java.io.IOException) {
-            // SAF document URIs may not support loadThumbnail — decode directly
-            // without buffering whole files (videos can be gigabytes -> OOM).
-            Log.status("CameraViewModel", "loadThumbnail failed; trying stream decode", e)
-            val mime = runCatching { app.contentResolver.getType(it) }.getOrNull()
-            if (mime != null && !mime.startsWith("image/")) return@withContext null
-            try {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                app.contentResolver.openInputStream(it)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, bounds)
-                }
-                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
-                val sample = sampleSizeFor(bounds.outWidth, bounds.outHeight, THUMBNAIL_SIDE_PX)
-                val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                app.contentResolver.openInputStream(it)?.use { stream ->
-                    BitmapFactory.decodeStream(stream, null, opts)
-                }
-            } catch (e2: java.io.IOException) {
-                Log.status("CameraViewModel", "Failed to load gallery thumbnail", e2)
-                null
-            } catch (e2: SecurityException) {
-                Log.status("CameraViewModel", "Failed to load gallery thumbnail", e2)
-                null
-            }
-        } catch (e: SecurityException) {
-            Log.status("CameraViewModel", "loadThumbnail failed", e)
+/**
+ * Loads the gallery thumbnail for [uri], serving the 96x96 disk cache when the underlying
+ * document still exists and clearing a stale persisted URI + cache when it vanished (#1054).
+ */
+internal suspend fun CameraViewModel.loadThumbnail(
+    uri: Uri?,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+): Bitmap? {
+    if (uri == null) return null
+    val result =
+        withContext(ioDispatcher) {
+            GalleryThumbnailStore.load(app.contentResolver, app.cacheDir, uri)
+        }
+    return when (result) {
+        is GalleryThumbnailResult.Loaded -> result.bitmap
+        GalleryThumbnailResult.Unreadable -> null
+        GalleryThumbnailResult.Stale -> {
+            clearStaleLastCaptureUri(uri)
             null
         }
     }
 }
 
-private fun sampleSizeFor(width: Int, height: Int, maxSide: Int): Int {
-    if (width <= 0 || height <= 0) return 1
-    var sample = 1
-    while ((width / sample) > maxSide * 2 || (height / sample) > maxSide * 2) sample *= 2
-    return sample
+/**
+ * Updates [CameraViewModel.galleryThumbnailMutable] for [uri] without letting a slow decode for
+ * an older capture overwrite a newer [CameraViewModel.lastCaptureUriMutable].
+ */
+internal suspend fun CameraViewModel.applyGalleryThumbnailForUri(
+    uri: Uri?,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) {
+    if (uri == null) {
+        galleryThumbnailMutable.value = null
+        return
+    }
+    when (
+        val result =
+            withContext(ioDispatcher) {
+                GalleryThumbnailStore.load(app.contentResolver, app.cacheDir, uri)
+            }
+    ) {
+        is GalleryThumbnailResult.Loaded -> {
+            if (lastCaptureUriMutable.value == uri) {
+                galleryThumbnailMutable.value = result.bitmap
+            }
+        }
+        GalleryThumbnailResult.Unreadable -> {
+            if (lastCaptureUriMutable.value == uri) {
+                galleryThumbnailMutable.value = null
+            }
+        }
+        GalleryThumbnailResult.Stale -> clearStaleLastCaptureUri(uri)
+    }
+}
+
+/**
+ * Revalidates the persisted last-capture URI on lifecycle resume (`STARTED`). If the photo was
+ * deleted outside the app (e.g. in a gallery or file manager), immediately evicts the cached
+ * thumbnail and clears [CameraViewModel.lastCaptureUri] so a deleted photo is never shown.
+ */
+internal fun CameraViewModel.refreshLastCaptureThumbnailOnResume(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
+    val uri = lastCaptureUriMutable.value ?: return
+    viewModelScope.launch {
+        if (galleryThumbnailMutable.value != null) {
+            val existence =
+                withContext(ioDispatcher) {
+                    GalleryThumbnailStore.checkUriExistence(app.contentResolver, uri)
+                }
+            if (existence == UriExistence.MISSING) {
+                clearStaleLastCaptureUri(uri)
+            }
+        } else {
+            applyGalleryThumbnailForUri(uri, ioDispatcher)
+        }
+    }
 }

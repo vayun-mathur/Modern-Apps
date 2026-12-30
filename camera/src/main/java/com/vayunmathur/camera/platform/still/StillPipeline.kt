@@ -40,6 +40,7 @@ import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
 import com.vayunmathur.camera.platform.EncodedStill
 import com.vayunmathur.camera.platform.GainMapFrame
+import com.vayunmathur.camera.platform.GalleryThumbnailStore
 import com.vayunmathur.camera.platform.StillEncoder
 import com.vayunmathur.camera.platform.StitchNative
 import com.vayunmathur.camera.platform.applyColorAdjustments
@@ -166,6 +167,7 @@ internal object StillPipeline {
             if (created.uri != null) {
                 MediaStoreSaver.saveJpegBytesToUri(resolver, created.uri, request.bytes)?.let { savedUri ->
                     safScanner(context, request.target.treeUri, savedUri)
+                    GalleryThumbnailStore.cacheFromBytes(context.cacheDir, savedUri, request.bytes)
                     Log.debug(
                         "StillSave",
                         "route=$routeName format=$formatName mime=${request.mimeType} " +
@@ -187,7 +189,8 @@ internal object StillPipeline {
                 dimensions = request.dimensions,
                 dateTakenMs = request.timestampMs,
             )
-        return MediaStoreSaver.saveJpegBytes(resolver, values, request.bytes)?.also {
+        return MediaStoreSaver.saveJpegBytes(resolver, values, request.bytes)?.also { savedUri ->
+            GalleryThumbnailStore.cacheFromBytes(context.cacheDir, savedUri, request.bytes)
             Log.debug("StillSave", "route=$routeName format=$formatName mime=${request.mimeType} sink=mediastore")
         }
     }
