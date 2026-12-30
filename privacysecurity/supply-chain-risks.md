@@ -71,7 +71,7 @@ Workspace `Cargo.lock` is audited with `deny.toml` (`cargo deny check advisories
 ### Bundled Third-Party Assets
 
 - **On-device ML weights** (`photos`, `camera`, `speech`, `translate`, `openassistant`, `games/chess`): Pinned by upstream revision and SHA-256 via `scripts/ml/fetch_*.py` and `scripts/ml/fetch_and_convert.sh` (provenance in each module's `src/main/assets/**/README.md`). `:speech` bundles **Supertonic 3** under an **OpenRAIL** use-restricted license.
-- **Android Auto GAL credential** (`auto/protocol/src/main/assets/gal/`): Embedded Google GAL leaf/key/root for head-unit projection interoperability (`GalCredential.kt`); expires `2026-12-09` and cannot be renewed.
+- **Android Auto GAL credential** (`auto/protocol/src/main/assets/gal/`): Embedded Google GAL leaf/key/root for head-unit projection interoperability (`GalCredential.kt`); expires `2027-03-31` and cannot be renewed.
 
 ---
 

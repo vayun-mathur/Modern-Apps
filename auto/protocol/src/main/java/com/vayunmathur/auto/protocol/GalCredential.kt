@@ -20,7 +20,7 @@ import javax.net.ssl.TrustManagerFactory
  * Head units authenticate the phone against a private `Google Automotive Link` root, so a
  * projection sender has to present a leaf signed by that root. The one we use is Google's
  * own, lifted out of the Android Auto APK; see `analysis/maauto/FINDINGS.md` and the entry
- * in `privacysecurity/supply-chain-risks.md`. **It expires 2026-12-09 and cannot be renewed by us.**
+ * in `privacysecurity/supply-chain-risks.md`. **It expires 2027-03-31 and cannot be renewed by us.**
  *
  * Two details are load-bearing and easy to get backwards:
  *

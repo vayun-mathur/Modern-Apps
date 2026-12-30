@@ -37,7 +37,7 @@ class GalCredentialTest {
 
         // Validate the cryptographic chain at the leaf's own notBefore instant so
         // this verifies the shipped files deterministically without flaking after
-        // the 2026-12-09 Google leaf expiry.
+        // the 2027-03-31 Google leaf expiry.
         val certPath = factory.generateCertPath(listOf(leaf))
         val params = PKIXParameters(setOf(TrustAnchor(root, null))).apply {
             isRevocationEnabled = false

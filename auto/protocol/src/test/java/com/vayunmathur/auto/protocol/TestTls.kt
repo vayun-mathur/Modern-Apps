@@ -19,7 +19,7 @@ object TestTls {
      *
      * Uses the test rotation fixture (`src/test/assets/gal-rotated`, valid
      * through 2027-09-12) so protocol handshake tests do not break on the
-     * wall clock after the shipped 2026-12-09 Google leaf expires. Shipped
+     * wall clock after the shipped 2027-03-31 Google leaf expires. Shipped
      * asset structure and chaining are verified directly in `GalCredentialTest`.
      */
     fun context(): SSLContext = GalCredential.create(

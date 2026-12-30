@@ -40,7 +40,7 @@ class GalCredentialRotationTest {
     }
 
     @Test
-    fun `rotated leaf expires roughly a year out, far past the 2026-12-09 shipped expiry`() {
+    fun `rotated leaf expires roughly a year out, far past the 2027-03-31 shipped expiry`() {
         // Measure from the leaf's own notBefore, not the wall clock: the
         // fixture's validity window is fixed (minted 2026-09-11 for ~1 year),
         // so a now-relative bound decays by a day every day and fails a year
@@ -58,7 +58,7 @@ class GalCredentialRotationTest {
         val shippedPem = File("src/main/assets/gal", "client-cert.pem").readText()
         assertTrue(
             GalCredential.notAfterMillis(rotatedPem) > GalCredential.notAfterMillis(shippedPem),
-            "rotated leaf must expire after the shipped 2026-12-09 leaf",
+            "rotated leaf must expire after the shipped 2027-03-31 leaf",
         )
         val shippedDays = GalCredential.daysRemaining(shippedPem, issuedAt)
         assertTrue(
