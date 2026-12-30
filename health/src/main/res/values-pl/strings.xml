@@ -84,11 +84,11 @@
     <string name="no_workouts">Brak zarejestrowanych treningów</string>
     <string name="view_full_breakdown">Zobacz pełne zestawienie</string>
     <string name="no_results_found">Nie znaleziono wyników</string>
-    <string name="original_1">Oryginał: <xliff:g id="original_name" example="Pomidor">%1$s</xliff:g></string>
+    <string name="original_1">Oryginał: <xliff:g id="original_name" example="Tomato">%1$s</xliff:g></string>
     <string name="saved_locally">Zapisane lokalnie</string>
     <string name="food_database">Baza produktów</string>
     <string name="food_database_absent">Przygotowywanie bazy produktów. Do tego czasu można znaleźć tylko wcześniej zapisane składniki.</string>
-    <string name="food_database_preparing">Przygotowywanie <xliff:g id="products_done" example="120 000">%1$s</xliff:g> z <xliff:g id="products_total" example="465 000">%2$s</xliff:g> produktów</string>
+    <string name="food_database_preparing">Przygotowywanie <xliff:g id="products_done" example="120,000">%1$s</xliff:g> z <xliff:g id="products_total" example="465,000">%2$s</xliff:g> produktów</string>
     <string name="food_database_retry">Spróbuj ponownie</string>
     <string name="food_database_attribution">Dane żywieniowe z Open Food Facts, ODbL v1.0</string>
     <string name="segments">Segmenty</string>
@@ -149,9 +149,9 @@
     <string name="no_matches">Brak wyników dla tego wyszukiwania</string>
     <string name="preparing_medication_catalog">Przygotowywanie listy leków…</string>
     <string name="medication_catalog_absent">Ta wersja aplikacji nie zawiera listy leków, więc możesz wpisać nazwę ręcznie.</string>
-    <string name="use_typed_name">Użyj „%1$s”</string>
+    <string name="use_typed_name">Użyj „<xliff:g id="typed_name" example="Ibuprofen">%1$s</xliff:g>”</string>
     <string name="cvx_retired">Wycofany kod</string>
-    <string name="date_range"><xliff:g example="1 marca 2026" id="start">%1$s</xliff:g> – <xliff:g example="4 kwietnia 2026" id="end">%2$s</xliff:g></string>
+    <string name="date_range"><xliff:g id="start" example="Mar 1 2026">%1$s</xliff:g> – <xliff:g id="end" example="Apr 4 2026">%2$s</xliff:g></string>
     <string name="channel_dose_reminder_name">Przypomnienia o dawce</string>
     <string name="channel_dose_reminder_description">Powiadamia, gdy nadejdzie pora przyjęcia leku.</string>
     <string name="channel_dose_ringing_name">Trwające przypomnienie</string>
@@ -254,7 +254,7 @@
     <string name="health_connect_update_subtitle">Aplikacja Health Connect na tym urządzeniu jest zbyt stara dla tej wersji aplikacji Zdrowie.</string>
     <string name="health_connect_update_action">Zaktualizuj Health Connect</string>
     <string name="health_connect_install_failed">Nie udało się otworzyć Sklepu Play. Zainstaluj lub zaktualizuj ręcznie aplikację „Health Connect” firmy Google, a następnie wróć tutaj.</string>
-    <string name="delete_record_confirm">Usunąć wpis: %1$s?</string>
+    <string name="delete_record_confirm">Usunąć wpis: <xliff:g id="record_name" example="Influenza vaccine">%1$s</xliff:g>?</string>
     <string name="answer_unknown">Brak odpowiedzi</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Dodaj</string>
@@ -262,4 +262,52 @@
     <string name="delete">Usuń</string>
     <string name="save">Zapisz</string>
     <string name="search">Szukaj</string>
+    <string name="today_filter_available">Dostępne</string>
+    <string name="unit_fl">p.</string>
+    <string name="today_filter_all">Wszystkie</string>
+    <string name="unit_cal">kcal</string>
+    <string name="sleep_stage_graph_summary">Wykres faz snu, od <xliff:g id="start_time" example="11:00 PM">%1$s</xliff:g> do <xliff:g id="end_time" example="7:00 AM">%2$s</xliff:g>. Czuwanie: <xliff:g id="awake_duration" example="25m">%3$s</xliff:g>, REM: <xliff:g id="rem_duration" example="1h 45m">%4$s</xliff:g>, sen płytki: <xliff:g id="core_duration" example="4h 20m">%5$s</xliff:g>, sen głęboki: <xliff:g id="deep_duration" example="1h 30m">%6$s</xliff:g></string>
+    <string name="today_no_activity">Brak aktywności dzisiaj</string>
+    <string name="label_active">Aktywne</string>
+    <string name="today_no_metrics_message">Przełącz na Wszystkie, aby wyświetlić wszystkie pomiary.</string>
+    <string name="today_no_metrics_title">Brak danych z dzisiaj</string>
+    <string name="conditions">Schorzenia</string>
+    <string name="meals_cal">Posiłki: <xliff:g id="meal_count" example="3">%1$s</xliff:g> · <xliff:g id="total_cal" example="850">%2$s</xliff:g> kcal</string>
+    <string name="phr_permission_body">Synchronizuj dokumentację medyczną z aplikacją Health Connect.</string>
+    <string name="phr_permission_action">Zezwól</string>
+    <string name="phr_permission_title">Dokumentacja medyczna w Health Connect</string>
+    <string name="field_planned_end">Planowana data zakończenia</string>
+    <string name="import_lab_pdf">Importuj wyniki badań do PDF</string>
+    <string name="section_dosage_timing">Pora dawkowania</string>
+    <string name="lab_import_new_test">Nowe badanie</string>
+    <string name="lab_import_review_title">Sprawdź wyniki badań</string>
+    <string name="lab_import_from_pdf">Import z PDF · strona <xliff:g id="page_number" example="2">%1$d</xliff:g></string>
+    <string name="lab_import_confirm">Dodaj wyniki</string>
+    <string name="lab_import_source_pdf">Źródłowy plik PDF</string>
+    <string name="lab_import_view_pdf">Wyświetl PDF</string>
+    <string name="lab_import_delete_pdf">Usuń PDF</string>
+    <string name="lab_import_working">Odczytywanie pliku PDF…</string>
+    <string name="section_nutrient_breakdown">Zestawienie składników odżywczych</string>
+    <string name="section_logged">Zapisane</string>
+    <string name="lab_import_remove">Usuń</string>
+    <string name="lab_import_pdf_gone">Źródłowy plik PDF jest niedostępny</string>
+    <string name="meal_fallback">Posiłek</string>
+    <string name="permissions_rationale_title">Uprawnienia usługi Health Connect</string>
+    <string name="smoking_never">Nigdy nie palił(a)</string>
+    <string name="section_sleep_stages">Fazy</string>
+    <string name="permissions_rationale_heading">Twoje dane zdrowotne pozostają na tym urządzeniu</string>
+    <string name="workout_fallback">Trening</string>
+    <string name="loading">Ładowanie…</string>
+    <string name="permissions_rationale_body">Aplikacja Zdrowie odczytuje i zapisuje dane dotyczące aktywności, ciała, snu, odżywiania oraz dokumentacji medycznej za pośrednictwem usługi Health Connect, dzięki czemu Twoje wpisy są zsynchronizowane na tym urządzeniu. Nie jest wymagane konto, a żadne dane zdrowotne nie są przesyłane do żadnej usługi w chmurze.</string>
+    <string name="phr_permission_unavailable">Nie udało się otworzyć uprawnień usługi Health Connect.</string>
+    <string name="permissions_rationale_close">Zamknij</string>
+    <string name="full_screen_intent_settings_unavailable">Nie udało się otworzyć ustawień alertów pełnoekranowych.</string>
+    <string name="picker_unavailable">Nie udało się otworzyć selektora plików.</string>
+    <string name="a11y_expanded">Rozwinięto</string>
+    <string name="a11y_disabled">Wyłączono</string>
+    <string name="a11y_bar_chart_summary">Wykres słupkowy z liczbą wpisów: <xliff:g id="count" example="7">%1$d</xliff:g>. Średnia: <xliff:g id="avg" example="8,200">%2$s</xliff:g>, maksimum: <xliff:g id="max" example="12,000">%3$s</xliff:g>, cel: <xliff:g id="goal" example="10,000">%4$s</xliff:g>.</string>
+    <string name="a11y_activity_rings_summary">Pierścienie aktywności: kroki: <xliff:g id="steps" example="8000">%1$d</xliff:g>, aktywne kalorie: <xliff:g id="calories" example="450">%2$d</xliff:g>, minuty uważności: <xliff:g id="mindfulness" example="15">%3$d</xliff:g></string>
+    <string name="a11y_enabled">Włączono</string>
+    <string name="a11y_collapsed">Zwinięto</string>
+    <string name="a11y_line_chart_summary">Wykres liniowy z liczbą wpisów: <xliff:g id="count" example="7">%1$d</xliff:g>. Średnia: <xliff:g id="avg" example="72">%2$s</xliff:g>, minimum: <xliff:g id="min" example="58">%3$s</xliff:g>, maksimum: <xliff:g id="max" example="112">%4$s</xliff:g>, cel: <xliff:g id="goal" example="70">%5$s</xliff:g>.</string>
 </resources>
