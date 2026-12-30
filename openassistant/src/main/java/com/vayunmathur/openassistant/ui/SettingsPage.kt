@@ -23,7 +23,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
 
     var userEdited by rememberSaveable { mutableStateOf(false) }
     var systemPrompt by rememberSaveable {
-        mutableStateOf(OpenAssistantPrefs.systemPromptSnapshot(context))
+        mutableStateOf(OpenAssistantPrefs.additionalPromptSnapshot(context))
     }
     // Live from the prefs store: the voice-interaction service persists the
     // detector state asynchronously, so the toggle's status line must follow
@@ -42,7 +42,7 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
         }
 
     LaunchedEffect(context) {
-        val persisted = OpenAssistantPrefs.systemPromptAwait(context)
+        val persisted = OpenAssistantPrefs.additionalPromptAwait(context)
         if (!userEdited) {
             systemPrompt = persisted
         }
@@ -68,8 +68,8 @@ fun SettingsPage(backStack: NavBackStack<Route>, viewModel: AssistantViewModel) 
 
             override fun resetSystemPrompt() {
                 userEdited = true
-                systemPrompt = OpenAssistantPrefs.defaultSystemPrompt
-                viewModel.saveSystemPrompt(OpenAssistantPrefs.defaultSystemPrompt)
+                systemPrompt = ""
+                viewModel.saveSystemPrompt("")
             }
 
             override fun setWakeWordEnabled(enabled: Boolean) {

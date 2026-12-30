@@ -100,10 +100,24 @@ class RepositoryAndSettingsBindingTest {
 
     @Test fun prefsFallbackAndRoundTrip() = runBlocking {
         OpenAssistantPrefs.setSystemPrompt(app, "   ")
+        assertEquals("", OpenAssistantPrefs.additionalPromptAwait(app))
         assertEquals(OpenAssistantPrefs.defaultSystemPrompt, OpenAssistantPrefs.systemPromptAwait(app))
+
+        // Legacy stored copy of the full built-in prompt normalizes to empty rather than duplicating it.
+        OpenAssistantPrefs.dataStore(app)
+            .setString(OpenAssistantPrefs.KEY_SYSTEM_PROMPT, OpenAssistantPrefs.defaultSystemPrompt)
+        assertEquals("", OpenAssistantPrefs.additionalPromptAwait(app))
+        assertEquals(OpenAssistantPrefs.defaultSystemPrompt, OpenAssistantPrefs.systemPromptAwait(app))
+
         OpenAssistantPrefs.setSystemPrompt(app, "custom concise prompt")
-        assertEquals("custom concise prompt", OpenAssistantPrefs.systemPromptAwait(app))
+        assertEquals("custom concise prompt", OpenAssistantPrefs.additionalPromptAwait(app))
+        assertEquals(
+            "${OpenAssistantPrefs.defaultSystemPrompt}\n\nAdditional user instructions:\ncustom concise prompt",
+            OpenAssistantPrefs.systemPromptAwait(app),
+        )
+
         OpenAssistantPrefs.resetSystemPrompt(app)
+        assertEquals("", OpenAssistantPrefs.additionalPromptAwait(app))
         assertEquals(OpenAssistantPrefs.defaultSystemPrompt, OpenAssistantPrefs.systemPromptAwait(app))
     }
 }

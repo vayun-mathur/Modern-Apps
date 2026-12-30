@@ -48,9 +48,13 @@
     <string name="memories">Memories</string>
     <!-- Empty state in Settings when no long-term memories have been saved yet -->
     <string name="no_memories_yet">No memories yet.</string>
-    <!-- Section header in Settings for the editable chat system prompt. Noun phrase -->
+    <!-- Section header in Settings for optional additional instructions appended to the built-in system prompt. Noun phrase -->
     <string name="system_prompt">System Prompt</string>
-    <!-- Button in Settings that restores the system prompt to its built-in default value -->
+    <!-- Settings: helper text under System Prompt explaining that user text is added on top of the locked built-in system prompt and tool instructions -->
+    <string name="system_prompt_additional_description">Added on top of the built-in system prompt and tool rules. Leave blank to use only the built-in prompt.</string>
+    <!-- Settings: placeholder inside the additional instructions text field when empty -->
+    <string name="system_prompt_additional_placeholder">Optional tone, style, or personal preferences&#8230;</string>
+    <!-- Button in Settings that clears any custom additional instructions back to the built-in default alone -->
     <string name="reset_to_default">Reset to default</string>
     <!-- Settings: section title for the DSP wake-word opt-in. "Wake word" here means the spoken activation phrase, not an alarm. -->
     <string name="wake_word_title">Wake word</string>
@@ -170,7 +174,6 @@
     <!-- Android Auto: minimal driving-safe voice states and actions (voice-only, never transcripts/answers) -->
     <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_tap_to_speak">Tap to speak</string>
-    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_listening">Listening&#8230;</string>
     <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_thinking">Thinking&#8230;</string>
@@ -184,7 +187,6 @@
     <string name="car_voice_error">Couldn\'t complete request</string>
     <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_action_speak">Speak</string>
-    <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_action_stop">Stop</string>
     <!-- STRING SCREENSHOT EXCEPTION: Android Auto car template text rendered on head unit -->
     <string name="car_voice_action_allow_mic">Allow microphone</string>

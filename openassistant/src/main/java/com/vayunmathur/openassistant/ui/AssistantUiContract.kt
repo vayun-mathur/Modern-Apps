@@ -57,7 +57,7 @@ interface ChatActions {
 /** Everything the settings screen draws. */
 data class SettingsUiState(
     val memories: List<Memory> = emptyList(),
-    /** The chat system prompt; editable, defaults to the built-in prompt. */
+    /** Optional additional user instructions appended on top of the built-in system prompt; empty by default. */
     val systemPrompt: String = "",
     /** Wake-word opt-in; the DSP listens only while this is on. */
     val wakeWordEnabled: Boolean = false,

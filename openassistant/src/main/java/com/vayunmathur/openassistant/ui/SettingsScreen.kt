@@ -25,7 +25,6 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.domain.WakeWordState
-import com.vayunmathur.openassistant.util.InferenceService
 
 /**
  * The memories screen, with no dependency on the ViewModel so it can be rendered from a
@@ -51,17 +50,28 @@ fun SettingsScreen(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 8.dp).semantics { heading() },
+                modifier = Modifier.padding(bottom = 4.dp).semantics { heading() },
+            )
+        }
+        item {
+            Text(
+                text = stringResource(R.string.system_prompt_additional_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
             )
         }
         item {
             OutlinedTextField(
                 value = state.systemPrompt,
                 onValueChange = { actions.setSystemPrompt(it) },
+                placeholder = {
+                    Text(stringResource(R.string.system_prompt_additional_placeholder))
+                },
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = systemPromptTitle },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                minLines = 5,
-                maxLines = 12,
+                minLines = 3,
+                maxLines = 10,
             )
         }
         item {
@@ -71,7 +81,7 @@ fun SettingsScreen(
             ) {
                 TextButton(
                     onClick = { actions.resetSystemPrompt() },
-                    enabled = state.systemPrompt != InferenceService.DEFAULT_SYSTEM_PROMPT,
+                    enabled = state.systemPrompt.isNotBlank(),
                 ) {
                     Text(
                         stringResource(R.string.reset_to_default),

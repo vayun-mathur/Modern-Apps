@@ -2,6 +2,7 @@ package com.vayunmathur.openassistant.data
 
 import android.content.Context
 import com.vayunmathur.library.util.DataStoreUtils
+import com.vayunmathur.openassistant.domain.SystemPromptComposer
 import com.vayunmathur.openassistant.util.DEFAULT_SYSTEM_PROMPT_TEXT
 
 /**
@@ -12,7 +13,7 @@ import com.vayunmathur.openassistant.util.DEFAULT_SYSTEM_PROMPT_TEXT
  * corruption) so corrupted or missing entries always recover cleanly to documented defaults.
  */
 object OpenAssistantPrefs {
-    /** DataStore key holding the user-editable chat system prompt. */
+    /** DataStore key holding optional additional user instructions appended to the built-in system prompt. */
     const val KEY_SYSTEM_PROMPT: String = "system_prompt"
 
     /** DataStore key holding the wake-word opt-in (default off). */
@@ -21,37 +22,69 @@ object OpenAssistantPrefs {
     /** DataStore key holding the last reported [com.vayunmathur.openassistant.domain.WakeWordState] name. */
     const val KEY_WAKE_WORD_STATE: String = "wake_word_state"
 
-    /** Default chat system prompt when unset, blank, or recovered from corruption. */
+    /** Built-in chat system prompt (always prepended; never editable or removable by users). */
     val defaultSystemPrompt: String
         get() = DEFAULT_SYSTEM_PROMPT_TEXT
 
     /** Shared [DataStoreUtils] handle for shared library gates such as model downloads. */
     fun dataStore(context: Context): DataStoreUtils = DataStoreUtils.getInstance(context.applicationContext)
 
-    /** Non-blocking snapshot of the system prompt, falling back to [defaultSystemPrompt]. */
-    fun systemPromptSnapshot(context: Context): String {
-        val stored = dataStore(context).getString(KEY_SYSTEM_PROMPT)
-        return if (stored.isNullOrBlank()) defaultSystemPrompt else stored
+    /**
+     * Non-blocking snapshot of the optional user-provided additional instructions (`""` by default).
+     * Legacy values equal to [defaultSystemPrompt] normalize to `""`.
+     */
+    fun additionalPromptSnapshot(context: Context): String =
+        SystemPromptComposer.normalizeAdditionalPrompt(
+            dataStore(context).getString(KEY_SYSTEM_PROMPT),
+            defaultSystemPrompt,
+        )
+
+    /**
+     * Suspending read of the optional user-provided additional instructions (`""` by default).
+     * Legacy values equal to [defaultSystemPrompt] normalize to `""`.
+     */
+    suspend fun additionalPromptAwait(context: Context): String =
+        SystemPromptComposer.normalizeAdditionalPrompt(
+            dataStore(context).getStringAwait(KEY_SYSTEM_PROMPT),
+            defaultSystemPrompt,
+        )
+
+    /** Persists optional additional user [instructions] appended on top of [defaultSystemPrompt]. */
+    suspend fun setAdditionalPrompt(
+        context: Context,
+        instructions: String,
+    ) {
+        val normalized = SystemPromptComposer.normalizeAdditionalPrompt(instructions, defaultSystemPrompt)
+        dataStore(context).setString(KEY_SYSTEM_PROMPT, normalized)
     }
 
-    /** Suspending read awaiting DataStore hydration; returns [defaultSystemPrompt] when unset or blank. */
-    suspend fun systemPromptAwait(context: Context): String {
-        val stored = dataStore(context).getStringAwait(KEY_SYSTEM_PROMPT)
-        return if (stored.isNullOrBlank()) defaultSystemPrompt else stored
+    /** Clears optional additional user instructions so only [defaultSystemPrompt] is used. */
+    suspend fun resetAdditionalPrompt(context: Context) {
+        dataStore(context).setString(KEY_SYSTEM_PROMPT, "")
     }
 
-    /** Persists a custom [prompt]. */
+    /** Non-blocking snapshot of the effective system prompt ([defaultSystemPrompt] + any additional instructions). */
+    fun systemPromptSnapshot(context: Context): String =
+        SystemPromptComposer.buildEffectiveSystemPrompt(
+            defaultSystemPrompt,
+            dataStore(context).getString(KEY_SYSTEM_PROMPT),
+        )
+
+    /** Suspending read of the effective system prompt ([defaultSystemPrompt] + any additional instructions). */
+    suspend fun systemPromptAwait(context: Context): String =
+        SystemPromptComposer.buildEffectiveSystemPrompt(
+            defaultSystemPrompt,
+            dataStore(context).getStringAwait(KEY_SYSTEM_PROMPT),
+        )
+
+    /** Persists optional additional user instructions [prompt] (appended on top of [defaultSystemPrompt]). */
     suspend fun setSystemPrompt(
         context: Context,
         prompt: String,
-    ) {
-        dataStore(context).setString(KEY_SYSTEM_PROMPT, prompt)
-    }
+    ) = setAdditionalPrompt(context, prompt)
 
-    /** Restores the persisted system prompt to [defaultSystemPrompt]. */
-    suspend fun resetSystemPrompt(context: Context) {
-        dataStore(context).setString(KEY_SYSTEM_PROMPT, defaultSystemPrompt)
-    }
+    /** Clears optional additional user instructions, restoring the built-in [defaultSystemPrompt] alone. */
+    suspend fun resetSystemPrompt(context: Context) = resetAdditionalPrompt(context)
 
     /** Non-blocking snapshot of the wake-word opt-in; defaults to off. */
     fun wakeWordEnabledSnapshot(context: Context): Boolean =

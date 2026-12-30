@@ -575,9 +575,10 @@ class InferenceServiceFakeEngineTest {
         val service = startService(fake)
         service.onStartCommand(standardIntent(14L, "prompt check"), 0, 1)
         await("request") { fake.lastRequest != null }
-        assertTrue(assertNotNull(fake.lastRequest).system.contains("CUSTOM PROMPT XYZ"))
-        assertTrue(assertNotNull(fake.lastRequest).system.contains("a2ui") ||
-            assertNotNull(fake.lastRequest).system.length > 20)
+        val system = assertNotNull(fake.lastRequest).system
+        assertTrue(system.startsWith(InferenceService.DEFAULT_SYSTEM_PROMPT))
+        assertTrue(system.contains("Additional user instructions:\nCUSTOM PROMPT XYZ"))
+        assertTrue(system.contains("a2ui") || system.length > InferenceService.DEFAULT_SYSTEM_PROMPT.length)
         kotlinx.coroutines.runBlocking {
             com.vayunmathur.library.util.DataStoreUtils.getInstance(ctx)
                 .setString(InferenceService.KEY_SYSTEM_PROMPT, "")
