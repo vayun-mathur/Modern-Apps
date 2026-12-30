@@ -27,6 +27,7 @@ import com.vayunmathur.openassistant.domain.JsonSchemaValidator
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.ReplyStreamBuffer
+import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import com.vayunmathur.openassistant.domain.TtftTiming
 import com.vayunmathur.openassistant.domain.TurnGate
 import com.vayunmathur.openassistant.domain.applyStreamChunks
@@ -399,7 +400,7 @@ class InferenceService : Service() {
         userMessageId: Long = -1L,
     ): List<HistoryTurn> =
         historyForCurrentTurn(
-            store.history(conversationId),
+            store.history(conversationId).filter { it.role != TOOL_ACTIVITY_ROLE },
             userMessageId,
             userText,
             { it.id },
@@ -647,14 +648,9 @@ class InferenceService : Service() {
             conversationId = conversationId,
         )
 
-        val aiMsgId = store.upsert(
-            DbMessage(
-                conversationId = conversationId,
-                text = "...",
-                role = "assistant",
-                timestamp = Clock.System.now().toEpochMilliseconds(),
-            ),
-        )
+        val (aiMsgId, aiTimestamp) =
+            store.insertAssistantPlaceholder(conversationId, Clock.System.now().toEpochMilliseconds())
+        val toolActivity = ToolActivityWriter(store, conversationId, aiTimestamp - 1L)
 
         val job = currentCoroutineContext()[Job]
         val stream = ReplyStreamBuffer()
@@ -669,7 +665,7 @@ class InferenceService : Service() {
             // Stop writer before writing a timeout error or deleting aiMsgId.
             try {
                 withTimeout(standardInferenceTimeoutMillis) {
-                    chat.chat(request, tools) { text ->
+                    chat.chat(request, tools, toolActivity::onStart, { name, _ -> toolActivity.onEnd(name) }) { text ->
                         if (halt || job?.isActive == false) {
                             false
                         } else {
@@ -696,21 +692,26 @@ class InferenceService : Service() {
             }
             return
         } catch (e: Exception) {
-            withContext(NonCancellable) { messageDao.deleteById(aiMsgId) }
+            withContext(NonCancellable) {
+                toolActivity.deleteIfPresent()
+                messageDao.deleteById(aiMsgId)
+            }
             throw e
         }
         flushTitle(conversationId)
-        handleInferenceResult(conversationId, aiMsgId, result)
+        handleInferenceResult(conversationId, aiMsgId, toolActivity, result)
     }
 
     private suspend fun handleInferenceResult(
         conversationId: Long,
         aiMsgId: Long,
+        toolActivity: ToolActivityWriter,
         result: ChatResult,
     ) {
         when (result) {
             is ChatResult.Reply -> if (result.halted || halt) {
                 halt = false
+                toolActivity.deleteIfPresent()
                 messageDao.deleteById(aiMsgId)
                 Log.status("InferenceService", "Standard inference halted successfully.")
             } else if (result.text.isNotBlank()) {
@@ -739,6 +740,7 @@ class InferenceService : Service() {
                 getString(R.string.error_prefix, "Message is too long"),
             )
             ChatResult.Unavailable -> {
+                toolActivity.deleteIfPresent()
                 messageDao.deleteById(aiMsgId)
                 failEngine()
             }

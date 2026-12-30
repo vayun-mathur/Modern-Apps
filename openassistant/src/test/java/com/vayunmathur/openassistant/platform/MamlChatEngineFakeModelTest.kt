@@ -130,17 +130,20 @@ class MamlChatEngineFakeModelTest {
                     }
                 })
             val e = engine(fake)
+            val events = mutableListOf<String>()
             val shown = mutableListOf<String>()
             val result =
-                e.chat(ChatRequest("sys", emptyList(), "what do you know?"), tools()) { text ->
+                e.chat(
+                    ChatRequest("sys", emptyList(), "what do you know?"),
+                    tools(),
+                    onToolStart = { events += "start:$it" },
+                    onToolEnd = { name, _ -> events += "end:$name" },
+                ) { text ->
                     shown += text
                     true
                 }
             assertEquals(ChatResult.Reply("you have no memories", halted = false), result)
-            // First visible feedback is the tool progress line, emitted when the
-            // tool starts — not after its round-trip plus another generation.
-            assertTrue(shown.isNotEmpty())
-            assertEquals(MamlChatEngine.toolProgressLabel("get_memories"), shown.first())
+            assertEquals(listOf("start:get_memories", "end:get_memories"), events)
             assertEquals("you have no memories", shown.last())
             e.close()
         }

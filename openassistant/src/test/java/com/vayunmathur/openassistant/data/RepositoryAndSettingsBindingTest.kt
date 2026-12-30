@@ -54,27 +54,25 @@ class RepositoryAndSettingsBindingTest {
         assertNotNull(repo.conversationDaoRef)
         assertNotNull(repo.messageDaoRef)
         assertNotNull(repo.memoryDaoRef)
-        // Suspending queries cannot open SQLCipher on the JVM: they must fail
-        // here (and work on device), proving the delegation reaches Room.
-        val attempts: List<() -> Unit> = listOf(
-            { runBlocking { repo.getConversation(1L) } },
-            { runBlocking { repo.getMessagesForConversation(1L) } },
-            { runBlocking { repo.getMessage(1L) } },
-            { runBlocking { repo.getAllMemories() } },
-            { runBlocking { repo.upsertConversation(Conversation("x")) } },
-            { runBlocking { repo.upsertMessage(Message(1L, "x", "user")) } },
-            { runBlocking { repo.upsertMemory(Memory("x")) } },
-            { runBlocking { repo.deleteConversation(Conversation("x", id = 1L)) } },
-            { runBlocking { repo.deleteMessage(Message(1L, "x", "user", id = 1L)) } },
-            { runBlocking { repo.deleteMemory(Memory("x", id = 1L)) } },
-            { runBlocking { repo.deleteMessageById(1L) } },
-            { runBlocking { repo.deleteMemoryById(1L) } },
-        )
-        var failures = 0
-        for (attempt in attempts) {
-            try { attempt() } catch (_: Throwable) { failures++ }
+        // Verify repository CRUD methods delegate cleanly to the Room DAOs.
+        runBlocking {
+            val convId = repo.upsertConversation(Conversation("delegation"))
+            val conv = assertNotNull(repo.getConversation(convId))
+            assertEquals("delegation", conv.title)
+
+            val msgId = repo.upsertMessage(Message(convId, "x", "user"))
+            assertEquals("x", repo.getMessage(msgId)?.text)
+            assertTrue(repo.getMessagesForConversation(convId).any { it.id == msgId })
+
+            val memId = repo.upsertMemory(Memory("likes coffee"))
+            assertTrue(repo.getAllMemories().any { it.id == memId })
+
+            repo.deleteMessage(Message(convId, "x", "user", id = msgId))
+            repo.deleteMessageById(msgId)
+            repo.deleteMemory(Memory("likes coffee", id = memId))
+            repo.deleteMemoryById(memId)
+            repo.deleteConversation(conv)
         }
-        assertTrue(failures > 0, "SQLCipher queries should not succeed on the host JVM")
     }
 
     @Test fun settingsPageEditsPromptDeletesMemoryAndResets() {

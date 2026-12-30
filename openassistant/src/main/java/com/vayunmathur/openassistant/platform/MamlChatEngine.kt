@@ -222,6 +222,8 @@ open class MamlChatEngine(
     open suspend fun chat(
         request: ChatRequest,
         tools: AssistantTools,
+        onToolStart: suspend (String) -> Unit = {},
+        onToolEnd: suspend (String, String) -> Unit = { _, _ -> },
         onText: (String) -> Boolean,
     ): ChatResult {
         val timing = TtftTiming { System.currentTimeMillis() }
@@ -335,13 +337,6 @@ open class MamlChatEngine(
                     }
                 },
                 executeTool = { call ->
-                    // Emit progress the moment a tool starts, not when its
-                    // whole round-trip returns: a web search can sit on
-                    // socket timeouts for most of a minute, and without this
-                    // the first visible feedback waited for the tool result
-                    // plus the next generation round. The next generated
-                    // token overwrites this with the cumulative reply text.
-                    onText(toolProgressLabel(call.name))
                     withContext(
                         Dispatchers.IO +
                             com.vayunmathur.openassistant.util.ConversationTitleRouter.contextElement(
@@ -355,6 +350,8 @@ open class MamlChatEngine(
                 },
                 renderToolResponse = Gemma4Handle::renderToolResponse,
                 pendingFor = { call -> tools.createPending(call) },
+                onToolStart = onToolStart,
+                onToolEnd = onToolEnd,
                 onVisible = onText,
             )
         Log.status(TAG, timing.summary())
@@ -740,15 +737,6 @@ open class MamlChatEngine(
     }
 
     internal companion object {
-        /** Short progress line shown while [toolName] executes, before its result streams back. */
-        internal fun toolProgressLabel(toolName: String): String =
-            when (toolName) {
-                "web_search" -> "Searching the web…"
-                "web_read", "web_read_result" -> "Reading a page…"
-                "get_memories" -> "Checking memory…"
-                else -> "Using a tool…"
-            }
-
         const val TAG = "MamlChatEngine"
 
         /** Throwaway user turn whose only job is to prefill the header at pre-warm. */

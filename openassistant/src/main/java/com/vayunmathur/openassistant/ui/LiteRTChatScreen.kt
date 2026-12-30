@@ -1,6 +1,5 @@
 package com.vayunmathur.openassistant.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,7 +12,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconMenu
 import com.vayunmathur.library.ui.IconSettings
 import com.vayunmathur.openassistant.R
+import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import com.vayunmathur.openassistant.domain.a2uiSurfaceId
 
 /**
@@ -119,21 +119,29 @@ fun ChatScreen(
             } else {
                 SelectionContainer {
                     // Only the latest A2UI surface stays interactive; older cards are inert scrollback.
-                    val latestA2uiMessageId = remember(state.messages) {
-                        state.messages.lastOrNull { it.a2ui != null }?.id
-                    }
+                    val latestA2uiMessageId =
+                        remember(state.messages) {
+                            state.messages.lastOrNull { it.a2ui != null }?.id
+                        }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        items(state.messages, key = { it.id }) {
-                            ChatBubble(
-                                it,
-                                state.surfaces[a2uiSurfaceId(it.id)],
-                                a2uiEnabled = it.id == latestA2uiMessageId,
-                            )
+                        itemsIndexed(state.messages, key = { _, msg -> msg.id }) { index, msg ->
+                            val topGap =
+                                when {
+                                    index == 0 -> 0.dp
+                                    state.messages[index - 1].role == TOOL_ACTIVITY_ROLE -> 2.dp
+                                    else -> 16.dp
+                                }
+                            Box(Modifier.padding(top = topGap)) {
+                                ChatBubble(
+                                    msg,
+                                    state.surfaces[a2uiSurfaceId(msg.id)],
+                                    a2uiEnabled = msg.id == latestA2uiMessageId,
+                                )
+                            }
                         }
                     }
                 }

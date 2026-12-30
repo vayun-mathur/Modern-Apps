@@ -171,4 +171,32 @@ class ToolLoopTest {
             assertEquals(0, executed)
             assertEquals(1, generator.continuations.size)
         }
+
+    @Test
+    fun invokesToolLifecycleCallbacksAroundExecutionOnly() =
+        runBlocking<Unit> {
+            val generator =
+                FakeGenerator(
+                    listOf(
+                        "<|tool_call>call:web_search{query:test}<tool_call|>",
+                        "<|tool_call>call:oops<tool_call|>",
+                        "Done.",
+                    ),
+                )
+            val events = mutableListOf<String>()
+            val outcome =
+                runToolLoop(
+                    generator,
+                    parse,
+                    { call ->
+                        events += "exec:${call.name}"
+                        "ok"
+                    },
+                    render,
+                    onToolStart = { name -> events += "start:$name" },
+                    onToolEnd = { name, result -> events += "end:$name=$result" },
+                ) { true }
+            assertIs<ToolLoopOutcome.Finished>(outcome)
+            assertEquals(listOf("start:web_search", "exec:web_search", "end:web_search=ok"), events)
+        }
 }

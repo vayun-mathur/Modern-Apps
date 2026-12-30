@@ -7,6 +7,8 @@ import com.vayunmathur.openassistant.data.ConversationDao
 import com.vayunmathur.openassistant.data.MessageDao
 import com.vayunmathur.openassistant.data.PendingToolCallEntity
 import com.vayunmathur.openassistant.domain.PendingToolCall
+import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
+import com.vayunmathur.openassistant.domain.ToolActivityTracker
 import com.vayunmathur.openassistant.domain.splitA2ui
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -37,6 +39,52 @@ internal class MessageStore(
     suspend fun updateMessage(id: Long, text: String, a2ui: String? = null) {
         val existing = messageDao.getById(id) ?: return
         upsert(existing.copy(text = text, a2ui = a2ui))
+    }
+
+    /** Deletes a message row by id. */
+    suspend fun deleteById(id: Long) = messageDao.deleteById(id)
+
+    /**
+     * Inserts the pending assistant placeholder guaranteed to sort strictly after existing rows,
+     * leaving timestamp `aiTimestamp - 1` free for an inline `tool_activity` row right above it.
+     */
+    suspend fun insertAssistantPlaceholder(
+        conversationId: Long,
+        nowMs: Long,
+    ): Pair<Long, Long> {
+        val latestTs = messageDao.getByConversation(conversationId).maxOfOrNull { it.timestamp } ?: 0L
+        val aiTimestamp = maxOf(nowMs, latestTs + 2L)
+        val id =
+            upsert(
+                DbMessage(
+                    conversationId = conversationId,
+                    text = "...",
+                    role = "assistant",
+                    timestamp = aiTimestamp,
+                ),
+            )
+        return id to aiTimestamp
+    }
+
+    /** Inserts or updates the inline tool-activity row positioned directly above the assistant turn. */
+    suspend fun upsertToolActivity(
+        conversationId: Long,
+        existingId: Long?,
+        timestamp: Long,
+        text: String,
+    ): Long {
+        if (existingId != null) {
+            updateMessage(existingId, text)
+            return existingId
+        }
+        return upsert(
+            DbMessage(
+                conversationId = conversationId,
+                text = text,
+                role = TOOL_ACTIVITY_ROLE,
+                timestamp = timestamp,
+            ),
+        )
     }
 
     /** Converts a persisted pending tool call back to its domain form. */
@@ -74,5 +122,28 @@ internal class MessageStore(
         if (oldConversation != null) {
             conversationDao.upsert(oldConversation.copy(title = title))
         }
+    }
+}
+
+/** Manages the live inline tool-activity message row for one assistant inference turn. */
+internal class ToolActivityWriter(
+    private val store: MessageStore,
+    private val conversationId: Long,
+    private val timestamp: Long,
+) {
+    private val tracker = ToolActivityTracker()
+    private var messageId: Long? = null
+
+    suspend fun onStart(toolName: String) {
+        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, tracker.onStart(toolName))
+    }
+
+    suspend fun onEnd(toolName: String) {
+        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, tracker.onEnd(toolName))
+    }
+
+    suspend fun deleteIfPresent() {
+        messageId?.let { store.deleteById(it) }
+        messageId = null
     }
 }

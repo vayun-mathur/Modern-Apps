@@ -3,6 +3,7 @@ package com.vayunmathur.openassistant.ui
 import android.content.ClipData
 import android.content.Intent
 import androidx.a2ui.engine.model.A2uiCoreSurfaceModel
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,6 +51,7 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.parseMarkdown
 import com.vayunmathur.openassistant.R
 import com.vayunmathur.openassistant.data.Message
+import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import kotlinx.coroutines.launch
 
 /**
@@ -62,6 +64,7 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
     val context = LocalContext.current
     val isUser = message.role == "user"
     val isTool = message.role == "tool"
+    val isToolActivity = message.role == TOOL_ACTIVITY_ROLE
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val messenger = rememberMessenger()
@@ -169,6 +172,34 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                     }
                 }
             }
+        } else if (isToolActivity) {
+            val lines =
+                remember(message.text) {
+                    message.text
+                        .lines()
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                }
+            if (lines.isNotEmpty()) {
+                Column(
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    lines.forEach { line ->
+                        val active = line.endsWith("…")
+                        Text(
+                            text = line,
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color =
+                                if (active) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                        )
+                    }
+                }
+            }
         } else if (message.text.isNotBlank()) {
             Text(
                 parseMarkdown(message.text, showMarkers = false),
@@ -176,10 +207,10 @@ fun ChatBubble(message: Message, surface: A2uiCoreSurfaceModel? = null, a2uiEnab
                 style = LocalTextStyle.current.copy(fontSize = 16.sp, lineHeight = 22.sp),
             )
         }
-        if (surface != null && !isUser) {
+        if (surface != null && !isUser && !isToolActivity) {
             A2uiSurfaceView(surface, Modifier.padding(vertical = 4.dp), enabled = a2uiEnabled)
         }
-        if (message.text.isNotBlank() && !isTool) {
+        if (message.text.isNotBlank() && !isTool && !isToolActivity) {
             IconButton(
                 onClick = {
                     scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("message", message.text))) }

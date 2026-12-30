@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.Message
+import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import com.vayunmathur.openassistant.ui.ChatActions
 import com.vayunmathur.openassistant.ui.ChatUiState
 import com.vayunmathur.openassistant.util.InferenceService
@@ -62,6 +64,17 @@ class ChatUiComposeTest {
         }
         composeRule.onNodeWithText("Opened Notes for you", substring = true).assertIsDisplayed()
         composeRule.onNodeWithText("Notes").assertIsDisplayed()
+    }
+
+    @Test fun toolActivityBubbleRendersCompactLabelsWithoutCopyButton() {
+        composeRule.setContent {
+            DynamicTheme {
+                ChatBubble(Message(1L, "Searched the internet\nReading webpage…", TOOL_ACTIVITY_ROLE, id = 8L))
+            }
+        }
+        composeRule.onNodeWithText("Searched the internet").assertIsDisplayed()
+        composeRule.onNodeWithText("Reading webpage…").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Copy message").assertDoesNotExist()
     }
 
     @Test fun chatInputTypingEnablesSend() {

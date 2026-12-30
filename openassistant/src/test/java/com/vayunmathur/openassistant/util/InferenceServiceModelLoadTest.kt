@@ -41,6 +41,8 @@ class InferenceServiceModelLoadTest {
         override suspend fun chat(
             request: ChatRequest,
             tools: AssistantTools,
+            onToolStart: suspend (String) -> Unit,
+            onToolEnd: suspend (String, String) -> Unit,
             onText: (String) -> Boolean,
         ): ChatResult = ChatResult.Unavailable
     }

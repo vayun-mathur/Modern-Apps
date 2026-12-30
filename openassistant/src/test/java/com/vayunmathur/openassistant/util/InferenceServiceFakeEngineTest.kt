@@ -105,6 +105,9 @@ class InferenceServiceFakeEngineTest {
 
     class FakeEngine(
         var chatBehavior: suspend (ChatRequest, (String) -> Boolean) -> ChatResult = { _, _ -> ChatResult.Reply("default reply", false) },
+        var chatWithToolsBehavior: (
+            suspend (ChatRequest, suspend (String) -> Unit, suspend (String, String) -> Unit, (String) -> Boolean) -> ChatResult
+        )? = null,
         var extractBehavior: (String, (String) -> Boolean) -> String? = { _, _ -> null },
         var loadBehavior: suspend () -> Boolean = { true },
         var closeAwaitBehavior: (suspend () -> Unit)? = null,
@@ -113,8 +116,16 @@ class InferenceServiceFakeEngineTest {
         var lastRequest: ChatRequest? = null
         override suspend fun load(): Boolean = loadBehavior()
         override suspend fun loadError(): String? = null
-        override suspend fun chat(request: ChatRequest, tools: AssistantTools, onText: (String) -> Boolean): ChatResult {
-            lastRequest = request; return chatBehavior(request, onText)
+        override suspend fun chat(
+            request: ChatRequest,
+            tools: AssistantTools,
+            onToolStart: suspend (String) -> Unit,
+            onToolEnd: suspend (String, String) -> Unit,
+            onText: (String) -> Boolean,
+        ): ChatResult {
+            lastRequest = request
+            return chatWithToolsBehavior?.invoke(request, onToolStart, onToolEnd, onText)
+                ?: chatBehavior(request, onText)
         }
         override suspend fun extract(system: String, userText: String, imagePaths: List<String>, onText: (String) -> Boolean): String? =
             extractBehavior(userText, onText)

@@ -84,7 +84,7 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/ui/OpenAssistantLoadingScreen.kt — stateless startup loading screen for `Route.Loading` (adaptive drawer, top app bar with drawer button and settings action, disabled composer bar, scaffold refresh indicator, clean empty body)
 - com/vayunmathur/openassistant/ui/LiteRTChatUi.kt
 - com/vayunmathur/openassistant/ui/LiteRTChatScreen.kt — chat list + composer, centered at `DesktopContentMaxWidth` on expanded screens while full-bleed on phones
-- com/vayunmathur/openassistant/ui/LiteRTChatBubble.kt
+- com/vayunmathur/openassistant/ui/LiteRTChatBubble.kt — chat message bubbles including compact inline bold `tool_activity` labels rendered directly above assistant replies without a card or copy action
 - com/vayunmathur/openassistant/ui/LiteRTChatInput.kt
 - com/vayunmathur/openassistant/ui/SettingsPage.kt
 - com/vayunmathur/openassistant/ui/A2uiSurfaceView.kt — Compose renderer for A2UI surfaces
@@ -95,7 +95,8 @@ This module is the single OpenAssistant APK for phones and watches: same `applic
 - com/vayunmathur/openassistant/domain/ToolCalls.kt — call parsing, markup stripping, arg coercion
 - com/vayunmathur/openassistant/domain/ToolCallNormalizer.kt — small-model tool-name aliasing (`web_read_article`, `get_food_cart`, `travel_get_trip_summaries`, `create_calen_event`, `get_calen_events`, etc.), conservative unique Levenshtein <= 2 typo recovery, and verbatim prompt-URL host recovery for `web_read`
 - com/vayunmathur/openassistant/domain/RuntimeContext.kt — one-line current-date, live-search, timeless direct-reply, and impossible-action/missing-app anti-hallucination context prefix injected once on the first user turn when `web_search` is active, keeping baked `gemma4_prefix.kv` unchanged
-- com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop recording `ExecutedToolCall(name, result)` on `ToolLoopOutcome.Finished`
+- com/vayunmathur/openassistant/domain/ToolLoop.kt — generate/call/respond loop invoking optional `onToolStart`/`onToolEnd` callbacks and recording `ExecutedToolCall(name, result)` on `ToolLoopOutcome.Finished`
+- com/vayunmathur/openassistant/domain/ToolActivityLabels.kt — curated in-progress/completed human labels for all 78 tools (with humanized non-`snake_case` fallback), `TOOL_ACTIVITY_ROLE` (`"tool_activity"`), and `ToolActivityTracker` for inline chat activity rows (excluded from model prompt history in `InferenceService`)
 - com/vayunmathur/openassistant/domain/ToolResultFallback.kt — pure user-facing fallback formatter used by `MamlChatEngine` when a post-tool generation round is blank or degenerate, avoiding tool-less regeneration that contradicts executed writes
 - com/vayunmathur/openassistant/domain/WavDecoder.kt
 - com/vayunmathur/openassistant/domain/JsonSchemaValidator.kt
