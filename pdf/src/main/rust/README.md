@@ -262,7 +262,7 @@ exhaustively over all 256 first bytes for the other families.
 ## Genuinely unsupported (documented, not silently skipped)
 
 Per-feature spec coverage, and the rationale for each deliberately-ignored
-feature: [SPEC_COVERAGE.md](SPEC_COVERAGE.md).
+feature: [docs/specs/pdf-spec-coverage.md](../../../../docs/specs/pdf-spec-coverage.md).
 
 ### An OCG listed in both `/ON` and `/OFF` renders as OFF
 

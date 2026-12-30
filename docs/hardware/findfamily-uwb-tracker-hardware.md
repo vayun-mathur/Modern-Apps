@@ -1,6 +1,6 @@
 # FindFamily Custom UWB Tracker — Hardware
 
-Companion to `FINDFAMILY_UWB_TRACKER_DESIGN.md`.
+Companion to `docs/hardware/findfamily-uwb-tracker-design.md`.
 
 > **The bench target is a Qorvo DWM3001CDK, not the custom board below.** The DWM3001C
 > module pairs a DW3110 with an **nRF52833**, whereas the BOM and pinmap in this document

@@ -22,7 +22,7 @@ androidComponents {
 }
 
 // Rust protocol crate (UKEY2, protobuf framing, secure messages, payload).
-// See share/src/main/rust/ and share/PROTOCOL_CONTRACT.md.
+// See share/src/main/rust/ and docs/specs/share-protocol-contract.md.
 rustNativeLib("share_nearby", "share")
 
 // Only the classes below actually load libshare_nearby: they call

@@ -464,7 +464,7 @@ impl Session {
         0
     }
 
-    /// Take the oldest received FILE chunk, encoded per `PROTOCOL_CONTRACT.md` §6.
+    /// Take the oldest received FILE chunk, encoded per `docs/specs/share-protocol-contract.md` §6.
     ///
     /// `None` once the queue is empty. BYTES payloads are Sharing frames handled
     /// in-process and never appear here.

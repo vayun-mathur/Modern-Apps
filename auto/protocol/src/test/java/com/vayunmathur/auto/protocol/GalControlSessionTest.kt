@@ -175,7 +175,7 @@ class GalControlSessionTest {
     fun `a discovery update hot-adds a service absent from the initial list`() {
         // The DHU offers services 1-7 with no input source; a later control-26
         // update may add service 8, which the driver's open loop then picks up
-        // without a reconnect (FINDINGS.md control table, id 26).
+        // without a reconnect (control message id 26).
         val session = session(GalCredential.serverEngine(context()))
         session.onMessage(
             GalMessage.Control.SERVICE_DISCOVERY_RESPONSE,

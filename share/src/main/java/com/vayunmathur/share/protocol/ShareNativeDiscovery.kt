@@ -148,7 +148,7 @@ internal object ShareNativeDiscovery {
     // Quick Share advertises a Nearby Connections BleAdvertisement under 0xFEF3, so
     // discovery must use the codec above. BetoCore's credential/D2D/payload FFI has no
     // Java callers in GMS 26.24.34 and it could not be determined whether betocore is
-    // live for Quick Share at all — see share/QUICK_SHARE_VERIFICATION.md.
+    // live for Quick Share at all — see docs/specs/share-protocol-contract.md.
     // ------------------------------------------------------------------
 
     external fun nativeBuildPresenceAdvert(deviceName: String): ByteArray?

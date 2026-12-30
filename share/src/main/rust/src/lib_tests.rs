@@ -1,5 +1,5 @@
 //! Tests for the pure helpers in `lib.rs`: the file-list JSON codec
-//! (PROTOCOL_CONTRACT.md §6) and the global session registry.
+//! (docs/specs/share-protocol-contract.md §6) and the global session registry.
 
 use super::{file_list_json, json_escape, parse_file_list_json, sessions, with_session};
 use crate::payload::FileMeta;

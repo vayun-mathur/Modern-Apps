@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *    (via [WebViewClient.shouldInterceptRequest]).
  *
  * Once both are present (and the cookie carries a SAPISID for SAPISIDHASH auth) we persist
- * them through [GoogleVoiceSession] and pop back. See `voice-documentation.md`.
+ * them through [GoogleVoiceSession] and pop back. See `docs/specs/communicate-voice.md`.
  */
 @Composable
 fun GoogleVoiceSignInScreen(onBack: () -> Unit, onSignedIn: () -> Unit) {

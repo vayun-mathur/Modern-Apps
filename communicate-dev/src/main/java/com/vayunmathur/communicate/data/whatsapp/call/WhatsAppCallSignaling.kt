@@ -14,7 +14,7 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol.Node
  * `<call>` action. This makes calling interoperate **client-to-client (our app ↔ our app)** but NOT
  * with official WhatsApp calling servers — an accepted, documented limitation of the dev scaffolding.
  *
- * Reference: whatsapp-documentation.md "Voice Calls And Video Calls" (SignalingXmppCallback
+ * Reference: docs/specs/communicate-whatsapp.md "Voice Calls And Video Calls" (SignalingXmppCallback
  * `sendCallStanza`, OutgoingSignalingHandler per-destination `enc` children) + signaling.md.
  */
 object WhatsAppCallSignaling {

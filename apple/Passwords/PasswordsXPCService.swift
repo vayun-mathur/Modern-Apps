@@ -2,7 +2,7 @@
 //
 // The autofill extension cannot assume direct store access, so the containing
 // Passwords app exposes this XPC service with EXACTLY the three IPC ops from
-// `../IPC_CONTRACT.md` (which map 1:1 to KMP `SyncSink`). The service does
+// `docs/specs/apple-ipc-contract.md` (which map 1:1 to KMP `SyncSink`). The service does
 // `NSFileCoordinator` internally; callers just call the three methods.
 //
 // Service name: `com.vayunmathur.everysync.envelope-ipc` (must match the

@@ -41,7 +41,7 @@ data class WifiLanServiceInfoFields(
  * Threading: all calls are synchronous and must be serialized per session handle.
  * Call from a single coroutine / background thread per session.
  *
- * Lifecycle (see share/PROTOCOL_CONTRACT.md for the full spec):
+ * Lifecycle (see docs/specs/share-protocol-contract.md for the full spec):
  * ```
  * handle = nativeInit(localName, localEndpointInfo, localEndpointId, isInitiator)
  * repeat { if ((bytes = socket.read()) != null) nativeFeedInbound(handle, bytes) }
@@ -99,8 +99,8 @@ internal object ShareNative {
     external fun nativeCloseFile(handle: Long): Int
 
     /**
-     * One received FILE chunk in the `PROTOCOL_CONTRACT.md` §6 record layout, or null
-     * when nothing is pending. Call in a loop after every [nativeFeedInbound]: each
+     * One received FILE chunk in the `docs/specs/share-protocol-contract.md` §6 record layout,
+     * or null when nothing is pending. Call in a loop after every [nativeFeedInbound]: each
      * call hands over one chunk and drops it, so a large file costs constant memory.
      */
     external fun nativeDrainReceived(handle: Long): ByteArray?

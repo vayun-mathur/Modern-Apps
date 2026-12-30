@@ -36,7 +36,7 @@ pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeClo
 // byte[] nativeDrainReceived(long handle) -> one received-chunk record, or null.
 //
 // Call after every `nativeFeedInbound` until it returns null. The record layout is
-// fixed by `PROTOCOL_CONTRACT.md` §6; each call hands over one FILE `PayloadChunk`
+// fixed by `docs/specs/share-protocol-contract.md` §6; each call hands over one FILE `PayloadChunk`
 // and drops it, so the session never accumulates a whole file.
 jni_fn! { Java_com_vayunmathur_share_protocol_ShareNative_nativeDrainReceived -> jbyteArray; (_cls: JClass<'l>, handle: jlong) |env| {
     Ok(match with_session(handle, None, Session::drain_received) {

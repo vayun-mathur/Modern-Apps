@@ -29,23 +29,22 @@ static lib for the 10 PQC cinterop functions. Swift never calls Rust directly
    cargo build --target aarch64-apple-ios-sim --release \
      --manifest-path library/e2ee-p2p/src/main/rust/Cargo.toml
    ```
-   NOTE: `IOS_PQC_NOTES.md` says `x86_64-apple-ios` for the simulator slice;
-   that target is Intel-only and wrong for Apple-Silicon simulators. This doc
-   uses `aarch64-apple-ios-sim` — the drift is recorded in
-   `../IPC_CONTRACT.md` appendix review notes (contract semantics unaffected;
-   only the build target triple changed).
-2. Generate the C header (consumed by `e2eePqc.def`):
+   NOTE: Use `aarch64-apple-ios-sim` (not the Intel-only `x86_64-apple-ios`
+   target) for Apple-Silicon simulators — see `docs/specs/apple-ipc-contract.md`
+   appendix review notes (contract semantics unaffected; only the build target
+   triple differs).
+2. Generate the C header (consumed by `apple/XCFramework/e2eePqc.def`):
    ```sh
    cbindgen --crate e2ee-p2p --output e2ee_pqc.h \
      --config library/e2ee-p2p/src/main/rust/cbindgen.toml
    ```
    (If no `cbindgen.toml` exists, create one pinning `language = "C"`,
    `usize_is_size_t = true`, and the `pqc_` export prefix. The reference
-   header `e2ee_pqc.reference.h` in this directory shows the expected 10-fn
+   header `apple/XCFramework/e2ee_pqc.reference.h` shows the expected 10-fn
    surface.)
 3. Place `e2ee_pqc.h` in `src/nativeInterop/cinterop/e2eePqc/` next to
-   `e2eePqc.def` (see `IOS_PQC_NOTES.md` for the canonical `.def` text —
-   copied verbatim into `e2eePqc.def` here).
+   `e2eePqc.def` (canonical `.def` text is checked in at
+   `apple/XCFramework/e2eePqc.def`).
 4. Build the XCFramework:
    ```sh
    ./gradlew :library:everysync-core:assembleEverysyncCoreXCFramework
@@ -66,7 +65,7 @@ static lib for the 10 PQC cinterop functions. Swift never calls Rust directly
    extension + the Share extension (all five link the SAME XCFramework —
    merge/match/TOTP stay single-sourced).
 6. Re-run relay conformance from the iOS simulator against Android + desktop
-   (see `../E2E_CHECKLIST.md`): register/getkey/append/pull, channel-name
+   (see `docs/specs/apple-e2e-checklist.md`): register/getkey/append/pull, channel-name
    assertions, `B64(AES_GCM)` record shape, double-wrapped
    roster/epoch/transfer envelopes, PQC-sealed invite to `inbox:<device>`,
    `everysync://join` parse, plus the three invariants (null-on-failed-pull

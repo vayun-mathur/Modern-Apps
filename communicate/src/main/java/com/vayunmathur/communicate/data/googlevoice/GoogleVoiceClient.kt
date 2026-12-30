@@ -10,7 +10,7 @@ import java.io.IOException
 class GoogleVoiceAuthException(message: String) : IOException(message)
 
 /**
- * Thin client over the documented Google Voice web RPCs (`voice-documentation.md`,
+ * Thin client over the documented Google Voice web RPCs (`docs/specs/communicate-voice.md`,
  * Reverse-Slice Summary + Second Capture). All requests are
  * `POST https://clients6.google.com/voice/v1/voiceclient/<path>?alt=protojson&key=<apiKey>`
  * with `application/json+protobuf` positional-array bodies and cookie + SAPISIDHASH auth.

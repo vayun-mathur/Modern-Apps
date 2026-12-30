@@ -41,7 +41,7 @@ Every released and planned app is listed here, with its subgroup:
 
 Though some apps may have exceptions, generally a 64-bit device running at least Android 12 is required.
 
-Many apps also ship dedicated **Wear OS**, **Android TV / Google TV**, and **Android XR** builds (plus Watch Face Format watch faces for Wear OS) — **Cast** serves as both the phone sender and the Android TV / Google TV receiver in a single app. See [`FORM_FACTORS.md`](FORM_FACTORS.md) for the full app × form-factor matrix. **Find Family** is also available on iOS via the [App Store](https://apps.apple.com/us/app/find-family-secure-private/id6760863634) (`apple/FindFamily/`).
+Many apps also ship dedicated **Wear OS**, **Android TV / Google TV**, and **Android XR** builds (plus Watch Face Format watch faces for Wear OS) — **Cast** serves as both the phone sender and the Android TV / Google TV receiver in a single app. See [`docs/architecture/form-factors.md`](docs/architecture/form-factors.md) for the full app × form-factor matrix. **Find Family** is also available on iOS via the [App Store](https://apps.apple.com/us/app/find-family-secure-private/id6760863634) (`apple/FindFamily/`).
 
 **THE RECOMMENDED INSTALLATION METHOD IS MA APP STORE.** It is the most secure way to download MA apps, and automatically selects the right phone, watch, TV, or XR build for your device.
 

@@ -1,4 +1,4 @@
-# cinterop .def against c_bridge.rs headers (verbatim per IOS_PQC_NOTES.md).
+# cinterop .def against c_bridge.rs headers (see docs/specs/apple-xcframework-build.md).
 #
 # Phase 3 creates this file at
 # `library/everysync-core/src/nativeInterop/cinterop/e2eePqc/e2eePqc.def`

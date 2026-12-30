@@ -44,7 +44,7 @@ data class FocusChange(
  * directly, and the video focus indication (0x8008 on the video channel) arrives via
  * `GalControlSession.onVideoFocusIndication`.
  *
- * Semantics, from the gearhead teardown (`FINDINGS.md`):
+ * Semantics, from the gearhead teardown:
  *
  * - `VIDEO_FOCUS_PROJECTED` gates both streaming and input.
  * - `VIDEO_FOCUS_PROJECTED_NO_INPUT_FOCUS` still streams ([shouldStreamVideo]) but input

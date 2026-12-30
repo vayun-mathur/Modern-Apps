@@ -14,7 +14,7 @@ import kotlin.random.Random
  * Minimal SIP-over-WebSocket client for Google Voice web calling.
  *
  * Google Voice web calls run SIP over `wss://web.voice.telephony.goog/websocket` with
- * DTLS-SRTP WebRTC media (see `voice-documentation.md` → "Voice Calling (SIP over WebSocket)").
+ * DTLS-SRTP WebRTC media (see `docs/specs/communicate-voice.md` → "Voice Calling (SIP over WebSocket)").
  * Outbound frames are readable SIP text; the registrar is `*.pbx.voice.sip.google.com`.
  *
  * This implements the observed lifecycle:

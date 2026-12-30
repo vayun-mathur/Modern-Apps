@@ -5,7 +5,7 @@
 // shared XCFramework. This target:
 // - runs `SyncDriver` cycles on a schedule (BGTask — see
 //   `../Shared/BackgroundSync.swift`),
-// - owns the App-Group envelope store (see `../IPC_CONTRACT.md`),
+// - owns the App-Group envelope store (see `docs/specs/apple-ipc-contract.md`),
 // - sinks todos / contacts / calendar into the system stores
 //   (Reminders via `EKReminder`, Contacts via `CNContactStore`, Calendar via
 //   `EKEvent`).
@@ -42,7 +42,7 @@ import EverysyncCore
 //                — contract: null remote ABORTS (never merges); `remoteOut`
 //                appends to the relay BEFORE persisting locally.
 // stores:      RelayStore shims over the envelope IPC (see
-//              `IPCRelayStore.swift` + `../XCFramework/IOS_ACTUALS_NOTES.md`)
+//              `IPCRelayStore.swift` + `docs/specs/apple-ios-actuals.md`)
 // cursors:     core.platform.RelayCursorStore
 // securestore: core.platform.SecureStore (Keychain actual)
 // transport:   core.network.IosRelayTransport
@@ -50,7 +50,7 @@ import EverysyncCore
 //              titleChannel / inboxChannel / blobChannel (`notes-blobs:<vault>`)
 // roles:       RelayRoles — passwords offer EDITOR only, never VIEWER
 // links:       RelayLinks.parseJoinLink / .shareLinkFor
-// pqc:         exactly 10 fns per IOS_PQC_NOTES.md (e2eePqc cinterop)
+// pqc:         exactly 10 fns via `e2eePqc` cinterop (see docs/specs/apple-xcframework-build.md)
 
 /// Sync hub: runs XCFramework `SyncDriver` cycles, owns the App-Group envelope
 /// store, and sinks todos/contacts/calendar into the system stores.

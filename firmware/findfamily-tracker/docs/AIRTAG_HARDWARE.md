@@ -1,6 +1,6 @@
 # FindFamily AirTag-Shaped UWB + BLE Tag — Hardware Design
 
-Companion to `FINDFAMILY_UWB_TRACKER_DESIGN.md` and `firmware/findfamily-tracker/`.
+Companion to `docs/hardware/findfamily-uwb-tracker-design.md` and `firmware/findfamily-tracker/`.
 
 Goal: fit a **Qorvo UWB (FiRa 802.15.4z ch 5/9)** + **Nordic BLE 5 MCU** tracker
 (crowd-finding BLE extended beacon + Android FiRa UWB precision finding + piezo

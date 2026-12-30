@@ -15,7 +15,7 @@
 // `PasswordKind.localDeletesAreAuthoritative == false`, so a healthy-read
 // absence IS a genuine local delete. `SyncSink.delete` removes the row;
 // merge-driven deletes always arrive as tombstone envelopes, never raw.
-// See `../IPC_CONTRACT.md`.
+// See `docs/specs/apple-ipc-contract.md`.
 
 import SwiftUI
 import BackgroundTasks
@@ -54,7 +54,7 @@ import EverysyncCore
 //              (read-only passwords still disclose every secret)
 // links:       RelayLinks.parseJoinLink / .shareLinkFor
 //              (`everysync://join/<vault>?owner=…&type=…`)
-// pqc:         exactly 10 fns per IOS_PQC_NOTES.md via `e2eePqc` cinterop.
+// pqc:         exactly 10 fns via `e2eePqc` cinterop (see docs/specs/apple-xcframework-build.md).
 //              Swift never calls Rust directly — only via the XCFramework.
 
 /// Vault list entry, projected from `RemotePassword` envelopes by the

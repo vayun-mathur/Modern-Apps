@@ -64,7 +64,7 @@ class NavStatusChannel(
     }
 
     /**
-     * Live-route seam (HANDOFF.md section 10, maps-dev): forwards one
+     * Live-route seam (maps-dev): forwards one
      * guidance snapshot -- `MapsGuidance.toNavStatus(snapshot)` -- as a turn
      * update while the route advances. Identical reposts are skipped (see
      * [lastPosted]); the grant-time inactive stub stays the no-guidance

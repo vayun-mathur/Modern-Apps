@@ -7,7 +7,7 @@
 //! socket) stays in Kotlin.
 //!
 //! Wire facts are recovered from the GMS 26.24.34 decompile; see
-//! `share/QUICK_SHARE_VERIFICATION.md` and the module docs in [`frame`].
+//! `docs/specs/share-protocol-contract.md` and the module docs in [`frame`].
 
 // The JNI entry points mirror the Java parameter names in `ShareNative.kt`, which are
 // camelCase by Kotlin convention. Renaming them here would only make the two sides
@@ -78,7 +78,7 @@ fn str_in(env: &Env, s: &JString) -> Option<String> {
 }
 
 // ---------------------------------------------------------------------------
-// JNI API — must match share/PROTOCOL_CONTRACT.md and ShareNative.kt.
+// JNI API — must match docs/specs/share-protocol-contract.md and ShareNative.kt.
 // Class: com.vayunmathur.share.protocol.ShareNative
 // Naming: Java_com_vayunmathur_share_protocol_ShareNative_<method>
 // ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ jni_fn! { Java_com_vayunmathur_share_protocol_ShareNative_nativeDrainOutbound ->
     })
 } }
 
-/// int nativeQueryState(long handle) -> State ordinal (see PROTOCOL_CONTRACT.md)
+/// int nativeQueryState(long handle) -> State ordinal (see docs/specs/share-protocol-contract.md)
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_share_protocol_ShareNative_nativeQueryState<'l>(
     _env: EnvUnowned<'l>,

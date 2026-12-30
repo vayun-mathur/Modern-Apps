@@ -12,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec
 
 /**
  * Reproduces WhatsApp's registration attestation, recovered as pure Java from the pinned APK
- * (see [WhatsAppRegistrationConstants] + communicate/whatsapp-documentation.md).
+ * (see [WhatsAppRegistrationConstants] + docs/specs/communicate-whatsapp.md).
  *
  * Three layers:
  *  - [computeToken]      → the `token` form field validated by `/v2/code` (gate for `bad_token`).

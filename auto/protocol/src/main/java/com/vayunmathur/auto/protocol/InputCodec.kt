@@ -57,9 +57,9 @@ data class InputEvents(
  * `GalConnection.send(channelId, type, payload)` -- always encrypted, never
  * CONTROL-flagged, like all service-channel traffic.
  *
- * Wire values, from the APK bytecode and descriptors rather than the decompiler
- * (HANDOFF.md section 9): `jar.a()` compares the raw ids, so 0x8001 is the
- * report and 0x8003 the binding response -- no `wub.o` off-by-one here.
+ * Wire values, from the APK bytecode and descriptors rather than the decompiler:
+ * `jar.a()` compares the raw ids, so 0x8001 is the report and 0x8003 the
+ * binding response -- no `wub.o` off-by-one here.
  */
 object InputCodec {
 
@@ -114,9 +114,9 @@ object InputCodec {
      * report missing its required timestamp. Null means "observed and
      * ignored", never an error -- the pump must survive whatever a head
      * unit sends. Route by channel id before calling: the 0x04 CONTROL
-     * frame flag does NOT mean "control channel" (HANDOFF.md section 9),
-     * and 0x8001 is aliased across services (media start, sensor request,
-     * messaging threads), so only ch8 traffic belongs here.
+     * frame flag does NOT mean "control channel", and 0x8001 is aliased across
+     * services (media start, sensor request, messaging threads), so only ch8
+     * traffic belongs here.
      */
     fun decodeInbound(type: Int, payload: ByteArray): InputEvents? {
         if (type != GalMessage.Input.REPORT) return null

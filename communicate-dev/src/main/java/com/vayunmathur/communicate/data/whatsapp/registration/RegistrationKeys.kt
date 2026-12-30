@@ -51,7 +51,7 @@ class RegistrationKeys private constructor(
 
             // Post-quantum last-resort prekey (Phase B 2d). DEFAULT OFF ([EMIT_PQ_LAST_RESORT]):
             // this e_pq_* bundle was added in `e7e120` AFTER the last live-verified registration
-            // (whatsapp-documentation.md §2 sent only the classic 7-field bundle) and was never
+            // (docs/specs/communicate-whatsapp.md §2 sent only the classic 7-field bundle) and was never
             // validated live; server PQ expectation is User-Agent-gated, so an unexpected/mismatched
             // e_pq_* can draw bad_param. When off, the fields stay empty and bundleFields omits
             // e_pq_* entirely (all-or-none), matching the verified param set. Best-effort even when

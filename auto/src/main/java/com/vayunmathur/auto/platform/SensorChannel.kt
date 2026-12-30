@@ -50,7 +50,7 @@ fun interface NightSource {
  * Route by channel id: 0x8004 is SensorError here but MediaAck on media
  * channels and ACTION on ch14, so only sensor-channel traffic belongs to
  * [SensorCodec]. The 0x04 CONTROL frame flag does NOT mean "control channel"
- * (HANDOFF.md section 9) and never enters this decision.
+ * and never enters this decision.
  *
  * Full live values (maps-dev): feed phone GPS / fused speed through
  * [postLiveEvents] -- see [SensorSnapshot.withEvents] -- and read [snapshot]
@@ -182,7 +182,7 @@ class SensorChannel(
     }
 
     /**
-     * Live-value seam (HANDOFF.md section 10, maps-dev): folds phone-side
+     * Live-value seam (maps-dev): folds phone-side
      * batches -- `MapsGuidance.toSensorEvents(snapshot)` for the current fix
      * -- into the same last-known snapshot the head-unit batches fold into.
      * Posts before the grant are dropped, never queued: the grant-time phone

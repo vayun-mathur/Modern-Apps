@@ -4,7 +4,7 @@
 // RawMessageInfo descriptors in the Android Auto APK (analysis/maauto/dump_protos.py) and are
 // exact. Message and field NAMES are not in the APK -- they follow the public aasdk/openauto
 // naming where it matches, and are plain descriptions elsewhere. See gal/control.proto for
-// the provenance note and auto/docs/FINDINGS.md for the endpoint teardown.
+// the provenance note.
 //
 // Direction: the head unit OWNS the input hardware, so it SENDS InputReport (0x8001) and
 // the phone only answers with KeyBindingRequest (0x8002, supported keycodes echoed back

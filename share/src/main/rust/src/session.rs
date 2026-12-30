@@ -128,14 +128,14 @@ struct ReceivedChunk {
     body: Vec<u8>,
 }
 
-/// Version byte of the [`Session::drain_received`] record — `PROTOCOL_CONTRACT.md` §6.
+/// Version byte of the [`Session::drain_received`] record — `docs/specs/share-protocol-contract.md` §6.
 pub const RECEIVED_RECORD_VERSION: u8 = 1;
 
 /// [`ReceivedChunk`] `flags` bit 0: this is the last chunk of its payload.
 pub const RECEIVED_FLAG_LAST: u8 = 1;
 
 /// Encode one received chunk in the self-describing layout of
-/// `PROTOCOL_CONTRACT.md` §6.
+/// `docs/specs/share-protocol-contract.md` §6.
 ///
 /// Big-endian and length-prefixed throughout, matching the wire framing convention,
 /// so the whole record can be pinned by a golden-byte test.

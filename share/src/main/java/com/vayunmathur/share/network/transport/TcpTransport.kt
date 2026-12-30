@@ -77,7 +77,7 @@ internal const val STREAM_CHUNK_SIZE = 64 * 1024
 
 /**
  * TCP transport pump that wires raw bytes to/from the Rust [ShareSession]
- * per PROTOCOL_CONTRACT.md §3 and §6.
+ * per docs/specs/share-protocol-contract.md §3 and §6.
  *
  * Kotlin owns: TCP listen/connect, raw socket I/O.
  * Rust owns: the 4-byte big-endian length prefix, protobuf, the D2D secure channel, and
@@ -461,7 +461,7 @@ class TcpTransport(
             while (true) {
                 val bytes = conn.session.drainOutbound() ?: break
                 // Rust already applied the 4-byte big-endian length prefix to each frame and
-                // concatenated them; write verbatim per PROTOCOL_CONTRACT.md §6.
+                // concatenated them; write verbatim per docs/specs/share-protocol-contract.md §6.
                 out.write(bytes)
                 out.flush()
             }

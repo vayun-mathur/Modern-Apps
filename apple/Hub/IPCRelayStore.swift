@@ -6,7 +6,7 @@
 // serializeForRemote`). On Apple the envelopes live in the App-Group SQLite
 // IPC store (shared with the Passwords/Notes shells), so this file documents
 // the exact adapter the Mac wires in Kotlin (see
-// `../XCFramework/IOS_ACTUALS_NOTES.md` for the Kotlin owner):
+// `docs/specs/apple-ios-actuals.md` for the Kotlin owner):
 //
 // - `listLocal(vaultId)` = `EnvelopeIPC.querySince(vaultId, table, since: -1)`
 //   mapped through `*Kind.fromJson(payloadJson)`. ANY throw (SQLite error,

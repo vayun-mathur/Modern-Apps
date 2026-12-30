@@ -6,8 +6,8 @@ Analysis artifacts:
 
 - Source HAR (capture 1, bootstrap + SMS): `C:\Users\Vayun\Downloads\voice.google.com.har`
 - Source HAR (capture 2, calling + folders + thread actions): `C:\Users\Vayun\Downloads\2voice.google.com.har`
-- Reference format: `C:\Users\Vayun\Documents\code\Modern-Apps\whatsapp-documentation.md`
-- Generated documentation: `C:\Users\Vayun\Documents\code\Modern-Apps\voice-documentation.md`
+- Reference format: `docs/specs/communicate-whatsapp.md`
+- Generated documentation: `docs/specs/communicate-voice.md`
 
 Important caveats:
 

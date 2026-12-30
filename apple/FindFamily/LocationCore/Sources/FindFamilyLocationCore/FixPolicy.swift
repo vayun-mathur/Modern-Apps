@@ -95,7 +95,7 @@ public struct BurstCaptureWindow: Sendable, Equatable {
 }
 
 /// Single source of truth for WGS84 bounds, null-island rejection, 100 m accuracy gating,
-/// staleness checks, and best-fix selection (matching Android `FixPolicy` and `docs/findfamily-spec.md`).
+/// staleness checks, and best-fix selection (matching Android `FixPolicy` and `docs/specs/findfamily-spec.md`).
 public enum FixPolicy {
     /// Mean Earth radius in meters (matches `library/findfamily-core` `NoShowPolicy`).
     public static let earthRadiusMeters: Double = 6_371_000.0

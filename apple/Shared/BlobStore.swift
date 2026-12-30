@@ -1,6 +1,6 @@
 // EverySync Apple shells — blob sidecar store.
 //
-// Note image bytes keyed by `fileName` (see IPC_CONTRACT.md + `NoteKind`):
+// Note image bytes keyed by `fileName` (see docs/specs/apple-ipc-contract.md + `NoteKind`):
 // envelopes carry only the name + `widthFraction`; bytes ride the blob
 // channel `notes-blobs:<vaultId>` and land here. Zero sync logic — pure file
 // I/O under the same App-Group container + `NSFileCoordinator` as

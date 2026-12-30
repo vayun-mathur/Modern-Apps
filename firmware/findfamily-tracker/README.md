@@ -12,8 +12,8 @@ location back to its owner. UWB precision finding is written but **not compiled*
 The wire formats here are not local decisions; they mirror the phone. See
 `findfamily/src/main/java/com/vayunmathur/findfamily/tracker/TrackerBle.kt` (the contract),
 `TrackerProtocol.kt` (epoch ids) and `TrackerUwbKeys.kt` (session material), plus
-`FINDFAMILY_UWB_TRACKER_DESIGN.md` and `FINDFAMILY_UWB_TRACKER_HARDWARE.md` at the repo
-root. Changing a format means changing it in both places at once.
+`docs/hardware/findfamily-uwb-tracker-design.md` and
+`docs/hardware/findfamily-uwb-tracker-hardware.md`. Changing a format means changing it in both places at once.
 
 > This directory is invisible to the repo's builds: `settings.gradle.kts` uses an explicit
 > `include()` list, `Cargo.toml` an explicit `members` list, and CI discovers modules by

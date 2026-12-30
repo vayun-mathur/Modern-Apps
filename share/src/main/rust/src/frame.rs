@@ -4,9 +4,8 @@
 //!
 //! Every constant, tag number and enum value below was recovered from the GMS
 //! 26.24.34 decompile under `C:\Users\Vayun\gms-analysis\jadx-out-stable\sources\`.
-//! `p000\xxxx.java` references are relative to that root.
-//! `share/QUICK_SHARE_VERIFICATION.md` records the recovery method and the
-//! two-sided citation for each claim.
+//! `p000\xxxx.java` references are relative to that root (see
+//! `docs/specs/share-protocol-contract.md` for the wire contract).
 //!
 //! Tags come from the protobuf-lite `mo127gY` info strings (field numbers), the Java
 //! field declarations (types and defaults) and the Kotlin mappers (semantic names) —

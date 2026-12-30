@@ -84,8 +84,7 @@ data class NavStatusUpdate(
  * plus the hooks sensors-dev consumes.
  *
  * Android-free like everything else in this module. The service-side wiring
- * (which owns the channels) is documented in `auto/docs/HANDOFF.md` §10;
- * this file only builds the payloads:
+ * owns the channels; this file only builds the payloads:
  *
  * - ch7 live values: [toSensorEvents] builds the `gal.SensorEvent` list a
  *   `SensorChannel` folds through `SensorSnapshot.withEvents`. Night is

@@ -2,7 +2,7 @@
 //
 // The KMP `SecureStore` interface (`platform/Platform.kt`: `getBytes /
 // `setBytes(onlyIfAbsent)` / `delete` / `getString` / `setString` / `getLong` /
-// `setLong`) is implemented in KOTLIN (`IOS_ACTUALS_NOTES.md`), not here.
+// `setLong`) is implemented in KOTLIN (`docs/specs/apple-ios-actuals.md`), not here.
 // This file documents the exact Keychain contract the Kotlin actual must
 // implement so all three apps + extensions agree on one layout.
 //

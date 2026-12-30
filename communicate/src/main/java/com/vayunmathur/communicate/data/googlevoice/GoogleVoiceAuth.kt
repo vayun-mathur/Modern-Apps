@@ -13,7 +13,7 @@ import java.security.MessageDigest
  * ```
  *
  * where `ts` is the current unix time in seconds and `origin` is `https://voice.google.com`.
- * See `voice-documentation.md` — the exact hash was not preserved in the HAR, but this is
+ * See `docs/specs/communicate-voice.md` — the exact hash was not preserved in the HAR, but this is
  * the well-known, stable construction Google uses for these endpoints.
  *
  * The functions here are pure so they can be unit-tested without a device/session.

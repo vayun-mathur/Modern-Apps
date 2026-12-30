@@ -28,7 +28,7 @@ import com.vayunmathur.library.log.Log
  *
  * Route by channel id: 0x8004 here would be a MediaAck, parsed by the shared
  * codec, never confused with the ch7 SensorError -- the 0x04 CONTROL frame
- * flag never enters routing (HANDOFF.md section 9).
+ * flag never enters routing.
  */
 class GuidanceChannel(
     private val service: Service,

@@ -1,14 +1,14 @@
 // EverySync Apple shells — shared envelope IPC store.
 //
 // Zero sync logic in Swift. This file implements ONLY the three IPC ops from
-// `apple/IPC_CONTRACT.md` over the App-Group shared container, with identical
+// `docs/specs/apple-ipc-contract.md` over the App-Group shared container, with identical
 // table / op / column semantics to the KMP `SyncSink` interface
 // (`querySince` / `upsertRaw` / `deleteByVault`; columns
 // `syncId / updatedAt / deleted / payloadJson / contentHash`).
 //
 // The hub is the only process that talks to the relay. Shells only touch this
 // store; the XCFramework (merge / transport / crypto) reads the same SQLite
-// files on the Kotlin side (see ../XCFramework/IOS_ACTUALS_NOTES.md).
+// files on the Kotlin side (see docs/specs/apple-ios-actuals.md).
 //
 // Loss-prevention rules honored here:
 // - A failed local read THROWS (never returns empty). Callers must abort the
@@ -25,7 +25,7 @@ import Foundation
 import SQLite3
 
 /// App-Group shared container identifier. The `<team>` placeholder from
-/// `IPC_CONTRACT.md` must be replaced with the real team prefix on the Mac
+/// `docs/specs/apple-ipc-contract.md` must be replaced with the real team prefix on the Mac
 /// (Xcode signing will fail otherwise). Single constant so all targets agree.
 public enum EverysyncGroup {
     public static let identifier = "group.com.vayunmathur.everysync.shared"
@@ -59,7 +59,7 @@ public struct EnvelopeRow: Equatable {
     }
 }
 
-/// IPC tables. Names map 1:1 to relay channels (see IPC_CONTRACT.md).
+/// IPC tables. Names map 1:1 to relay channels (see docs/specs/apple-ipc-contract.md).
 public enum EnvelopeTable: String, CaseIterable {
     case passwords  // `passwords:<vaultId>` — HARD delete
     case notes      // `notes:<vaultId>`     — SOFT delete (tombstones persist)
@@ -82,10 +82,10 @@ public enum EnvelopeIPCError: Error {
 /// - Location: `<group>/vault/<vaultId>/envelopes.sqlite` (one file per vault)
 ///   plus a `blobs/` sidecar dir (see `BlobStore.swift`).
 /// - Mode: WAL + `busy_timeout=5000` so the Kotlin `RelayStore` shims (core
-///   owner, same schema — see `../XCFramework/IOS_ACTUALS_NOTES.md`) can hold
+///   owner, same schema — see `docs/specs/apple-ios-actuals.md`) can hold
 ///   the same files open concurrently. All Swift access goes through
 ///   `NSFileCoordinator`; the Kotlin side relies on SQLite locking + WAL.
-/// - Schema version: v1 (see `../IPC_CONTRACT.md` appendix). Any column/table
+/// - Schema version: v1 (see `docs/specs/apple-ipc-contract.md` appendix). Any column/table
 ///   change must update the contract doc AND the Kotlin shim spec together.
 public final class EnvelopeIPC {
     private let fileManager = FileManager.default

@@ -1,7 +1,7 @@
 // EverySync Apple shells — background scheduling notes.
 //
 // The KMP `SyncScheduler` interface (`schedulePeriodic / cancel / syncNow`)
-// is implemented in KOTLIN (`IOS_ACTUALS_NOTES.md`), not here. This file is
+// is implemented in KOTLIN (`docs/specs/apple-ios-actuals.md`), not here. This file is
 // the Swift registration side: `BGTaskScheduler` handlers that wake the
 // XCFramework's `SyncDriver` cycles. Scheduling only — cycles run in Kotlin.
 //

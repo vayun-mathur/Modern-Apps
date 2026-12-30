@@ -12,11 +12,11 @@ explicit tombstones delete.
 ## 0. Build
 
 - [ ] `sh apple/XCFramework/build_xcframework.sh` succeeds (see
-      `XCFramework/BUILD_NOTES.md`); the XCFramework links into all five
+      `docs/specs/apple-xcframework-build.md`); the XCFramework links into all five
       targets (Passwords, Notes, Hub, Credential Provider, Share extension).
 - [ ] `./gradlew :library:everysync-core:compileKotlinIosArm64`
       `:library:everysync-core:compileKotlinIosSimulatorArm64` green (see
-      `XCFramework/IOS_ACTUALS_NOTES.md`).
+      `docs/specs/apple-ios-actuals.md`).
 - [ ] `xcodebuild` Passwords / Notes / Hub schemes build for simulator.
 
 ## 1. Permissions (fresh install per app)

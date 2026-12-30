@@ -34,7 +34,7 @@ private const val CONVERSATION_SNIPPET_CHARS = 80
 private const val MESSAGE_BODY_CHARS = 200
 private const val RESTAURANT_ADDRESS_CHARS = 60
 
-// Context-flood caps for existing read tools (docs/openassistant-intents-audit.md §3.1).
+// Context-flood caps for existing read tools (docs/audits/openassistant-intents-audit.md §3.1).
 // Every summarizer below states its max output size; dropped items are announced
 // with a "…and N more" line, never silently dropped.
 const val MAX_NOTES_SHOWN = 20 // 20 × (120 title + 300 excerpt) ≈ 8.6k chars max

@@ -1,6 +1,6 @@
 #!/bin/sh
 # EverySync XCFramework build (Phase 3, Mac only).
-# Wraps BUILD_NOTES.md steps 1-4. Fails fast; prints the manual fallback.
+# Wraps docs/specs/apple-xcframework-build.md steps 1-4. Fails fast; prints the manual fallback.
 # Usage (repo root): sh apple/XCFramework/build_xcframework.sh
 set -eu
 
@@ -19,7 +19,7 @@ fi
 cbindgen --crate e2ee-p2p --output "$INTEROP_DIR/e2ee_pqc.h" \
   --config library/e2ee-p2p/src/main/rust/cbindgen.toml
 
-echo "==> 3/4 cinterop .def already in $INTEROP_DIR/e2eePqc.def (verbatim from IOS_PQC_NOTES.md)"
+echo "==> 3/4 cinterop .def already in $INTEROP_DIR/e2eePqc.def (see apple/XCFramework/e2eePqc.def)"
 test -f "$INTEROP_DIR/e2eePqc.def"
 
 echo "==> 4/4 XCFramework via Gradle"

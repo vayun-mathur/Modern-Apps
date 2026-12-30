@@ -37,8 +37,8 @@ data class ScaledTouch(
  *
  * Route by channel id: 0x8001 is aliased across services (media start, sensor
  * request, messaging threads), so only ch8 traffic belongs to [InputCodec].
- * The 0x04 CONTROL frame flag does NOT mean "control channel" (HANDOFF.md
- * section 9) and never enters this decision.
+ * The 0x04 CONTROL frame flag does NOT mean "control channel" and never enters
+ * this decision.
  */
 class InputChannel(
     private val service: Service,

@@ -38,8 +38,8 @@ interface CallConnection {
  * Telecom bridge and in-app call UI both talk to. Singleton because a call outlives any one
  * screen and the self-managed [android.telecom.Connection].
  *
- * See `voice-documentation.md` → "Voice Calling (SIP over WebSocket)". Phase 5 is expected to
- * need on-device iteration (SDP/codec/ICE + SIP auth specifics).
+ * See `docs/specs/communicate-voice.md` → "Voice Calling (SIP over WebSocket)". Phase 5 is expected
+ * to need on-device iteration (SDP/codec/ICE + SIP auth specifics).
  */
 object GoogleVoiceCallManager {
 

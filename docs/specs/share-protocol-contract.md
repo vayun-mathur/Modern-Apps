@@ -57,7 +57,7 @@ TCP  ►─  int32be(len) ‖ body
 ```
 
 A Sharing `Frame` is **never** framed directly on the socket: it is always the body of a
-BYTES payload. See `share/QUICK_SHARE_VERIFICATION.md` for the citations.
+BYTES payload.
 
 ### Handshake phases
 
@@ -230,7 +230,7 @@ directly on `ShareNative` (no session handle); callers must tolerate `null`.
   write 0 so the plaintext name follows) and `deviceType` in bits 3..1. Names longer than 32
   bytes are truncated on a UTF-8 boundary, since the peer rejects a name that decodes to
   U+FFFD. The metadata key is 16 random bytes: Everyone mode never needs it to decrypt to
-  anything. Cited in full in `share/QUICK_SHARE_VERIFICATION.md`.
+  anything.
 - **`WifiLanServiceInfo`** (`nativeBuildWifiLanServiceInfo` / `nativeParseWifiLanServiceInfo`).
   The mDNS instance name, exactly 8 bytes:
   `(version << 5) | pcp` with `version = 1` and `pcp = 3`, then the 4 ASCII endpoint-id
@@ -310,15 +310,14 @@ Inside `share/src/main/rust/src/`:
   and the BLE `serviceIdHash`.
 - `endpoint_info.rs` — the Nearby Sharing endpoint-info blob and the `WifiLanServiceInfo`
   mDNS instance name, both build and parse, with golden-byte tests. These are what make a
-  device *listed*; see §6 and `share/QUICK_SHARE_VERIFICATION.md`.
+  device *listed*; see §6.
 - `presence.rs` — `np_adv` V0 unencrypted build/parse. **Retained but not on the Quick Share
   path**: Presence is a separate subsystem advertising under `0xFCF1`, BetoCore's
   credential/D2D/payload FFI has no Java callers in GMS 26.24.34, and whether betocore is
   live for Quick Share at all could not be determined. Discovery uses `ble_adv.rs`.
 
-Ground truth and the list of corrected defects live in
-`share/QUICK_SHARE_VERIFICATION.md`. There is no `nearby_clone` checkout and no `.proto`
-file anywhere in this claim chain — the tags come from the decompiled protobuf-lite schema.
+There is no `nearby_clone` checkout and no `.proto` file anywhere in this claim chain —
+the tags come from the decompiled protobuf-lite schema.
 
 ## 8. What appdev must implement
 

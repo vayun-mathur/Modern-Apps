@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * Drains [SignalClient.events] into Room ([SignalDatabase]) so the inbox survives restarts.
  * Mirrors [com.vayunmathur.communicate.data.whatsapp.WhatsAppEventProcessor].
  *
- * Grounded in share/SIGNAL_VERIFICATION.md P1 Receipts/typing/edits/reactions:
+ * Protocol event handling (P1 receipts/typing/edits/reactions):
  * - SignalService.proto Content oneof: dataMessage / receiptMessage / typingMessage / editMessage / callMessage /
  * syncMessage
  * - ReceiptMessage{Type DELIVERY/READ/VIEWED; repeated uint64 timestamp} -> markDelivered/markReadStatus per timestamp

@@ -13,7 +13,7 @@
 //! 26.24.34 (writeup §11.1), and whether betocore is live for Quick Share at all
 //! could not be determined (writeup §10.1). Treating `np_adv` as the Quick Share
 //! advertisement format was the original mistake this module documents; see
-//! `share/QUICK_SHARE_VERIFICATION.md`.
+//! `docs/specs/share-protocol-contract.md`.
 //!
 //! Wraps `np_adv`'s `AdvBuilder<UnencryptedEncoder>` for building service-data and
 //! `deserialize_advertisement` for parsing scanned bytes back into a display name

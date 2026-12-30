@@ -1,16 +1,16 @@
 // Google Automotive Link sensor channel (service 7, SENSOR_SOURCE): the car
 // streams readings, the phone subscribes.
 //
-// Direction (auto/docs/FINDINGS.md section 2, the `rvb` endpoint): phone ->
+// Direction (the `rvb` endpoint): phone ->
 // HU SensorRequest (0x8001, `xnu` {1 sensor_type, 2 min_update_period},
 // synchronous with a 2000 ms timeout, -1 unsubscribes); HU -> phone
 // SensorResponse (0x8002, `xnv`), SensorBatch (0x8003, `xnr`) and SensorError
 // (0x8004, `xns`). 0x8004 here is SensorError, NOT MediaAck: scope every
 // parse by channel id (VideoSinkChannel and InputChannel already do; the 0x04
-// CONTROL frame flag never enters routing -- HANDOFF.md section 9).
+// CONTROL frame flag never enters routing).
 //
 // Provenance: the 26 sensor-type names and their order come from the APK's
-// `xny` enum via the `rvb.j()` dumper (FINDINGS.md section 2), numbered
+// `xny` enum via the `rvb.j()` dumper, numbered
 // 1-based in that order. The `xnu` field numbers (1, 2) are from the
 // teardown; every other field number below is MA sender-defined -- the
 // teardown never recovered the `xnv`/`xnr`/`xns` layouts. Exact-bytes tests
@@ -31,7 +31,7 @@ package gal;
 option java_package = "com.vayunmathur.auto.protocol.gal";
 option java_multiple_files = true;
 
-// `xny`, in dumper order. Names are the FINDINGS.md names, not aasdk's.
+// `xny`, in dumper order (from the gearhead APK teardown, not aasdk).
 enum SensorType {
   LOCATION = 1;
   COMPASS = 2;

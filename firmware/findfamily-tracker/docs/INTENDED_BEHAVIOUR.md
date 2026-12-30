@@ -11,8 +11,8 @@ diffed against the implementation to find where the two disagree.
 
 | Tag | Source |
 |---|---|
-| **DESIGN** | `c:\Users\Vayun\Documents\code\Modern-Apps\FINDFAMILY_UWB_TRACKER_DESIGN.md` |
-| **HW** | `c:\Users\Vayun\Documents\code\Modern-Apps\FINDFAMILY_UWB_TRACKER_HARDWARE.md` |
+| **DESIGN** | `docs/hardware/findfamily-uwb-tracker-design.md` |
+| **HW** | `docs/hardware/findfamily-uwb-tracker-hardware.md` |
 | **PLAN** | `C:\Users\Vayun\.llms\plans\findfamily_tracker_firmware.plan.md` |
 | **QSDK** | Qorvo DW3/QM33 SDK at `C:\qorvo` (headers, vendor sample apps, vendor platform layer) |
 | **ZEPHYR** | nRF Connect SDK v3.4.0 at `C:\ncs\v3.4.0` (Zephyr headers, Kconfig, host stack) |

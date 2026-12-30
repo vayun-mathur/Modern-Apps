@@ -11,7 +11,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** One server entry from a `.mavpn` bundle manifest (`mavpn/1`). See `vpn/docs/MAVPN.md`. */
+/** One server entry from a `.mavpn` bundle manifest (`mavpn/1`). See `docs/specs/mavpn.md`. */
 data class MavpnServerEntry(
     val id: String,
     val country: String,

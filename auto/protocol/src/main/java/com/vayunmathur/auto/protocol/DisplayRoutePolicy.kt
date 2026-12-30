@@ -7,7 +7,7 @@ package com.vayunmathur.auto.protocol
  * that is why the DHU test works on a stock phone. Launching *other apps'* activities
  * onto the car display needs a trusted display (`ADD_TRUSTED_DISPLAY`), which arrives
  * with the `SYSTEM_AUTOMOTIVE_PROJECTION` role; input injection needs
- * `CREATE_VIRTUAL_DEVICE`, from the same role. See HANDOFF.md §8.
+ * `CREATE_VIRTUAL_DEVICE`, from the same role.
  */
 enum class DisplayRouteKind {
     /** `VIRTUAL_DISPLAY_FLAG_PRESENTATION` on a private display. No permission needed. */

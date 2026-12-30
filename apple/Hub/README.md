@@ -14,7 +14,7 @@ HubSync ──► EverysyncCore.xcframework ──► relay
    │ schedules        │ merge / TOTP / PQC /
    │ cycles only      │ transport / cursors
    ▼                  ▼
-App-Group envelope store ◄── Passwords / Notes shells (IPC, see ../IPC_CONTRACT.md)
+App-Group envelope store ◄── Passwords / Notes shells (IPC, see docs/specs/apple-ipc-contract.md)
    │
    ├──► EKReminder sink (todos) ──► Reminders app
    ├──► CNContact sink (contacts)
@@ -35,7 +35,7 @@ read and write envelopes through the IPC store; the hub pushes/pulls.
 | `core.provider.SyncDriver` + `core.platform.RelayCursorStore` | Sync cycles; cursor keys `relay_cursor:<type>:<vault>:<channel>`. |
 | `core.network.IosRelayTransport` | Ktor-Darwin + trust pinning (lands Phase 3; stub today). Channels via `recordChannel` (`passwords:`/`notes:`/`todos:` per vault), `members:`/`keys:`/`owner:`/`title:` per vault, `inbox:<deviceId>`, blobs `notes-blobs:<vaultId>`. |
 | `core.network.RelayRoles` / `RelayLinks` | Role checks and `everysync://join/…` + share-link parsing stay in Kotlin. Passwords vaults offer EDITOR only, never VIEWER. |
-| PQC cinterop (`IOS_PQC_NOTES.md`) | Same 10 fns as Passwords/Notes. |
+| PQC cinterop | Same 10 fns as Passwords/Notes. |
 
 ## Todos → Reminders sink (no Todo app)
 

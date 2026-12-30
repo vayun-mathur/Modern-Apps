@@ -24,7 +24,7 @@ enum class GvFolder(val id: Int) {
     All(FOLDER_ALL),
     Inbox(FOLDER_INBOX),
     // 3/4/5 map to calls/voicemail/spam-style folders; exact mapping is unproven from the
-    // wire (see voice-documentation.md "Folder Navigation Shape").
+    // wire (see docs/specs/communicate-voice.md "Folder Navigation Shape").
     Calls(FOLDER_CALLS),
     Voicemail(FOLDER_VOICEMAIL),
     Spam(FOLDER_SPAM),

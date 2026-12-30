@@ -117,8 +117,7 @@ object GalMessage {
      *
      * Like [Sensor], this channel aliases the 0x8000 range (STATUS shares its
      * value with the sensor request and others), so owners must scope every
-     * parse by channel id -- the 0x04 CONTROL frame flag never enters routing
-     * (HANDOFF.md section 9).
+     * parse by channel id -- the 0x04 CONTROL frame flag never enters routing.
      */
     object NavigationStatus {
         /** Phone -> HU: turn-guidance state (gal.NavigationStatus proto). */

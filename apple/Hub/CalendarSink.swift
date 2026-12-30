@@ -66,7 +66,7 @@ final class CalendarSink {
     //   - known minus fetched = genuine local deletes -> tombstone envelopes.
     //   - Windowed-fetch caveat: only keys whose events fall inside the window
     //     are eligible for delete detection (older events need a wider fetch —
-    //     document the window in E2E_CHECKLIST.md).
+    //     document the window in docs/specs/apple-e2e-checklist.md).
 
     /// Composite sync key (matches `CalendarKind.syncId` exactly).
     static func syncKey(uid: String, recurrenceId: String?) -> String {

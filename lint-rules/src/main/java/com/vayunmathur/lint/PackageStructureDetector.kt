@@ -95,7 +95,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                             append(suggestion)
                             append("`? ")
                         }
-                        append(" See docs/package-structure.md §2.")
+                        append(" See docs/architecture/package-structure.md §2.")
                         append(" (If this is a JNI FQN exception, add the `// PACKAGE STRUCTURE EXCEPTION (JNI)` marker comment to the file.)")
                     }
 
@@ -223,7 +223,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
          * violations. Helper-only files in `widget` are violations; widget
          * helpers nest inside the widget class or its file, and non-Glance
          * app helpers belong to their own canonical root.
-         * See docs/package-structure.md §3.2.
+         * See docs/architecture/package-structure.md §3.2.
          */
         private fun validateWidgetFile(node: UFile, packageName: String): String? {
             val ktFile = node.sourcePsi as? KtFile ?: return null
@@ -251,7 +251,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     "exactly one `MaWidget` subclass (with its receiver) at top level; " +
                     "helper-only files are forbidden — nest helpers inside the widget or move " +
                     "non-Glance app helpers to their canonical root. " +
-                    "See docs/package-structure.md §3.2."
+                    "See docs/architecture/package-structure.md §3.2."
             }
             val widgetName = widgetClasses.single().name
             val receiverClasses = topLevelClasses.filter { it.isReceiverClass() }
@@ -272,7 +272,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     "`$widgetName` but not its receiver in the same file. One widget, " +
                     "one file: every file in `widget` must declare exactly one " +
                     "`MaWidget` subclass together with its `MaWidgetReceiver` for " +
-                    "that widget at top level. See docs/package-structure.md §3.2."
+                    "that widget at top level. See docs/architecture/package-structure.md §3.2."
             }
             return null
         }
@@ -284,7 +284,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     "Widget code must be directly in the flat `widget` root; Glance is an " +
                     "implementation detail, not a package boundary. Move the file to " +
                     "`${packageName.substringBefore(".widget")}.widget`. " +
-                    "See docs/package-structure.md §3.2."
+                    "See docs/architecture/package-structure.md §3.2."
             }
             val banned = segments.drop(1).firstOrNull { it in BANNED_DESCENDANT_SEGMENTS }
             if (banned != null) {
@@ -292,7 +292,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     "root `$root`. Package segments name a responsibility, feature, provider, " +
                     "or protocol—not a generic bucket, class type, synonym, or UI toolkit. " +
                     "Move the file under the closest canonical responsibility in " +
-                    "docs/package-structure.md §2–§4."
+                    "docs/architecture/package-structure.md §2–§4."
             }
             return null
         }
@@ -321,7 +321,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                     "File `$fileName` in app root package `${node.packageName}` is not in the closed root-file allow-list. " +
                         "Allowed root files: [MainActivity.kt, Route.kt, Navigation.kt, *Application.kt]. " +
                         "Move `$fileName` to a canonical folder (e.g. screens → ui/, ViewModels → platform/, repositories → data/). " +
-                        "See plan §3.3, docs/package-structure.md §2."
+                        "See plan §3.3, docs/architecture/package-structure.md §2."
                 }
             }
         }
@@ -559,7 +559,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
         }
 
         private val BANNED_ALIAS_MAP: Map<String, String> = mapOf(
-            "util" to "domain/ or platform/ (see litmus test in docs/package-structure.md §2.1)",
+            "util" to "domain/ or platform/ (see litmus test in docs/architecture/package-structure.md §2.1)",
             "api" to "network/",
             "model" to "data/ (or data/model/ subpackage)",
             "viewmodel" to "platform/",
@@ -583,7 +583,8 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
             val mapped = BANNED_ALIAS_MAP[badSegment]
             return when {
                 mapped != null -> mapped
-                else -> "Move under one of [data|network|domain|platform|...] per docs/package-structure.md §2.3"
+                else -> "Move under one of [data|network|domain|platform|...] per " +
+                    "docs/architecture/package-structure.md §2.3"
             }
         }
 
@@ -606,7 +607,7 @@ class PackageStructureDetector : Detector(), SourceCodeScanner {
                 Application subclass)]. Any other root file, or a root file violating its content \
                 contract (e.g. Route inside MainActivity.kt, screens inside Navigation.kt, \
                 composables inside Route.kt), is also a violation. Re-nest the code under the \
-                closest canonical root per docs/package-structure.md §2.3, or amend the plan to \
+                closest canonical root per docs/architecture/package-structure.md §2.3, or amend the plan to \
                 add a new root. Shared library modules (com.vayunmathur.library*) are excluded \
                 from this check.
                 """.trimIndent(),

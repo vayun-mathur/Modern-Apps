@@ -2,7 +2,7 @@
 name = "share_nearby"
 version = "0.1.0"
 edition = "2021"
-description = "Nearby Share / Quick Share protocol (UKEY2, protobuf frames, secure messages, payload) without Play Services — Rust core exposed to Kotlin via JNI. See share/PROTOCOL_CONTRACT.md."
+description = "Nearby Share / Quick Share protocol (UKEY2, protobuf frames, secure messages, payload) without Play Services — Rust core exposed to Kotlin via JNI. See docs/specs/share-protocol-contract.md."
 license = "GPL-2.0-only"
 
 [lib]

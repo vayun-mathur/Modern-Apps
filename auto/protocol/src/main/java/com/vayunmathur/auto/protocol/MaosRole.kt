@@ -3,7 +3,7 @@ package com.vayunmathur.auto.protocol
 /**
  * The MAOS system-role integration, as pure policy + constants.
  *
- * Gearhead holds `android.app.role.SYSTEM_AUTOMOTIVE_PROJECTION` (FINDINGS.md §1):
+ * Gearhead holds `android.app.role.SYSTEM_AUTOMOTIVE_PROJECTION`:
  * exclusive, static, systemOnly, no user picker — a build-time assignment pinned via
  * a `roles.xml` `defaultHolders="config_systemAutomotiveProjection"` entry plus a
  * privapp-permissions allowlist for the ~58 permissions the role itself does not
@@ -29,7 +29,7 @@ object MaosRole {
 
     /**
      * What the role unlocks, so the UI can explain degraded state on stock phones.
-     * Each maps to the permission set the role carries (FINDINGS.md §1).
+     * Each maps to the permission set the role carries.
      */
     enum class Capability {
         /** Launch other apps' activities onto the car display (`ADD_TRUSTED_DISPLAY`). */

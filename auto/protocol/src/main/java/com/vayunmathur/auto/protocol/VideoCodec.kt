@@ -13,8 +13,8 @@ import com.vayunmathur.auto.protocol.gal.UpdateUiConfigRequest
  * `GalConnection.send(channelId, type, payload)` -- always encrypted, never
  * CONTROL-flagged, like all service-channel traffic.
  *
- * Wire values are raw (FINDINGS.md section 2, `jem` compares raw ids -- no
- * `wub.o` off-by-one on this channel).
+ * Wire values are raw (`jem` compares raw ids -- no `wub.o` off-by-one on this
+ * channel).
  */
 object VideoCodec {
 

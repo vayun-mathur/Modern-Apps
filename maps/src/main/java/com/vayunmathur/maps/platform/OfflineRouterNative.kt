@@ -3,7 +3,7 @@ package com.vayunmathur.maps.platform
 import com.vayunmathur.library.log.NativeLoader
 
 /**
- * The single guarded loader for `libofflinerouter.so` (docs/package-structure.md §4.4).
+ * The single guarded loader for `libofflinerouter.so` (docs/architecture/package-structure.md §4.4).
  *
  * [OfflineRouter][com.vayunmathur.maps.util.OfflineRouter] keeps the JNI-frozen
  * surface — native code resolves its members by class and name — but it must never

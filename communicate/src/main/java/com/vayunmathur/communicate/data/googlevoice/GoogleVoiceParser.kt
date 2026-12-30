@@ -16,7 +16,7 @@ import kotlinx.serialization.json.addJsonArray
  * names, so **every** array index / wire assumption is deliberately quarantined in this
  * one file. If Google shifts a slot, this is the only place that needs to change.
  *
- * The shapes here are reverse-engineered from `voice-documentation.md` (two HAR captures)
+ * The shapes here are reverse-engineered from `docs/specs/communicate-voice.md` (two HAR captures)
  * and are intentionally tolerant: parsing walks the tree heuristically (find the id-prefixed
  * records, then the phone / timestamp / text inside them) rather than hard-coding brittle
  * deep indices, because the captures preserved shape but not exact offsets. They must be

@@ -209,8 +209,8 @@ jni_fn! { Java_com_vayunmathur_share_protocol_ShareNativeDiscovery_nativeParseBl
 //
 // Presence is a separate subsystem advertising under `0xFCF1`. BetoCore's
 // credential / D2D / payload FFI has no Java callers in GMS 26.24.34, and whether
-// betocore is live for Quick Share at all could not be determined (writeup §11.1 /
-// §10.1 — see `share/QUICK_SHARE_VERIFICATION.md`). These entry points stay
+// betocore is live for Quick Share at all could not be determined (see
+// `docs/specs/share-protocol-contract.md`). These entry points stay
 // compiled and unit-tested so the work is not lost; discovery uses the `ble_adv`
 // codec above instead.
 // ---------------------------------------------------------------------------

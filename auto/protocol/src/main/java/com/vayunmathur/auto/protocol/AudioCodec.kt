@@ -99,7 +99,7 @@ data class WavPcm(val sampleRateHz: Int, val pcm: ByteArray) {
  * media setup from `onChannelOpened` and the audio sinks request focus before
  * starting the stream.
  *
- * Codec ground truth (FINDINGS.md media-sink table): sinks SEND 0x8000 setup,
+ * Codec ground truth (media-sink table): sinks SEND 0x8000 setup,
  * 0x8001 start, 0x8002 stop and bulk 0x0000/0x0001, and RECEIVE 0x8003 config,
  * 0x8004 ack and no-payload 0x800B. The car owns the microphone, so the phone
  * RECEIVES 0x8006 requests and bulk audio and SENDS 0x8004 acks.

@@ -10,7 +10,7 @@
 //   [nonce][ciphertext][tag] — the SAME bytes. Pass `combined` through
 //   verbatim; no re-framing.)
 // Key size: 256-bit (32B), from `AesGcm.newContentKey` (Kotlin side, backed
-// by `SecRandomCopyBytes` per `IOS_ACTUALS_NOTES.md`).
+// by `SecRandomCopyBytes` per `docs/specs/apple-ios-actuals.md`).
 //
 // Wiring: the Kotlin `AesGcm` actual calls these C functions via cinterop
 // (see `../XCFramework/e2eePqc.def` — same module as the 10 PQC fns).

@@ -165,8 +165,8 @@ class GalControlSession(
         GalMessage.Control.AUTH_COMPLETE -> onAuthComplete(payload)
         GalMessage.Control.SERVICE_DISCOVERY_RESPONSE -> onServiceDiscovery(payload)
         GalMessage.Control.CHANNEL_OPEN_RESPONSE -> onChannelOpen(payload, channelId)
-        // Hot-add/update of one service after the initial discovery (FINDINGS.md
-        // control table, id 26): merged into [services] so the driver's
+        // Hot-add/update of one service after the initial discovery (control
+        // message id 26): merged into [services] so the driver's
         // wire-order open loop picks it up without a reconnect. This is how an
         // input source that was absent from the initial 0x6 can still appear.
         GalMessage.Control.SERVICE_DISCOVERY_UPDATE -> onServiceDiscoveryUpdate(payload)
@@ -468,9 +468,9 @@ class GalControlSession(
 
     /**
      * The head unit says we framed badly: answer with the 2-byte 0xFFFF
-     * control frame and tear down, like gearhead's `rtr` (FINDINGS.md
-     * section 2). A framing error is fatal where a MessageError (0xff) is
-     * not -- the stream position itself is untrustworthy.
+     * control frame and tear down, like gearhead's `rtr`. A framing error is
+     * fatal where a MessageError (0xff) is not -- the stream position itself is
+     * untrustworthy.
      */
     private fun onFramingError(): List<OutboundMessage> {
         // The reply rides the normal control send path, so it matches the

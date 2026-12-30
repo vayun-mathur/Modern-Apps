@@ -1,4 +1,4 @@
-// File-list JSON (PROTOCOL_CONTRACT.md §6), part of `lib.rs` via `include!`.
+// File-list JSON (docs/specs/share-protocol-contract.md §6), part of `lib.rs` via `include!`.
 //
 // Split out of `lib.rs` to keep that file under the `rustFileLength` gate,
 // like `lib_part1.rs` / `lib_part2.rs`; shares `lib.rs` scope textually.
@@ -44,7 +44,7 @@ fn file_list_json(files: &[payload::FileMeta]) -> String {
 /// Parse the fixed `[{name,sizeBytes,mimeType}]` shape produced by `ShareSession`.
 ///
 /// Hand-rolled rather than adding `serde_json` to this crate: the shape is fixed by
-/// `PROTOCOL_CONTRACT.md` §6 and both sides of it live in this repository.
+/// `docs/specs/share-protocol-contract.md` §6 and both sides of it live in this repository.
 fn parse_file_list_json(text: &str) -> Option<Vec<payload::FileMeta>> {
     fn parse_str(s: &str) -> Option<(String, &str)> {
         let rest = s.trim_start().strip_prefix('"')?;

@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
  * DataStore-backed store for the Google Voice web session captured by the WebView
  * sign-in flow. Google Voice has no public API, so every authenticated RPC replays
  * the browser's cookies plus the sniffed web `apiKey`; this persists that material
- * (see `voice-documentation.md` "Authentication, Headers, And Request Conventions").
+ * (see `docs/specs/communicate-voice.md` "Authentication, Headers, And Request Conventions").
  *
  * The three secrets (cookie, SAPISID, apiKey) are sealed with the
  * AndroidKeyStore-backed [SecretSealer] (everysync `TokenStore` pattern) at

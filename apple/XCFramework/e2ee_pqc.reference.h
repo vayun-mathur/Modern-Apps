@@ -1,7 +1,7 @@
 /* EverySync — reference C header for the 10 bound PQC functions.
  *
  * Generated from `library/e2ee-p2p/src/main/rust/src/c_bridge.rs` via
- * cbindgen at Rust build time (see BUILD_NOTES.md step 2). This REFERENCE
+ * cbindgen at Rust build time (see docs/specs/apple-xcframework-build.md step 2). This REFERENCE
  * copy pins the exact signatures the Kotlin cinterop actual + the `.def`
  * bind — the live `e2ee_pqc.h` lands next to `e2eePqc.def` on the Mac.
  *

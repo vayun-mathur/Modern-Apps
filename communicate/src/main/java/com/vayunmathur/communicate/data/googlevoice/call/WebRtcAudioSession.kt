@@ -27,9 +27,10 @@ import kotlinx.coroutines.CompletableDeferred
  * WebRTC audio leg of a Google Voice call.
  *
  * Wraps a single [PeerConnection] carrying one Opus audio m-line (with PCMU/PCMA/G722/CN and
- * RFC 4733 `telephone-event` offered too, matching the SDP observed in `voice-documentation.md`
- * → "Media (WebRTC / SDP)"). SDP is exchanged as full offers/answers over SIP, so we gather
- * ICE fully before handing the SDP back (non-trickle) to keep the SIP body self-contained.
+ * RFC 4733 `telephone-event` offered too, matching the SDP observed in
+ * `docs/specs/communicate-voice.md` → "Media (WebRTC / SDP)"). SDP is exchanged as full
+ * offers/answers over SIP, so we gather ICE fully before handing the SDP back (non-trickle)
+ * to keep the SIP body self-contained.
  *
  * Exposes mute (sender track enabled), speaker routing (AudioManager), and DTMF via the
  * audio [RtpSender]'s [DtmfSender] (`insertDtmf`).

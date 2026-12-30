@@ -1,7 +1,7 @@
 //! Sharing-layer frame builders and payload chunking.
 //!
 //! Two nested layers, both verified against the GMS 26.24.34 decompile — see the
-//! module docs in [`crate::frame`] and `share/QUICK_SHARE_VERIFICATION.md`:
+//! module docs in [`crate::frame`] and `docs/specs/share-protocol-contract.md`:
 //!
 //! 1. **Sharing** (`p000\duvt.java` → `p000\duwk.java`): the sender announces
 //!    `FileMetadata[]` / `TextMetadata[]` in an `IntroductionFrame`; the receiver
@@ -156,7 +156,7 @@ pub fn build_connection_response(accept: bool) -> Vec<u8> {
 
 /// Build the mandatory `PAIRED_KEY_ENCRYPTION` frame as an all-decoy frame.
 ///
-/// The peer times out (~5 s, `share/QUICK_SHARE_VERIFICATION.md` §paired-key) if
+/// The peer times out (~5 s) if
 /// this never arrives, so it must be sent even though `:share` can never produce a
 /// real signature: contact certificates are minted server-side against a Google
 /// account (`nearbysharing-pa.googleapis.com`), which is out of reach here.

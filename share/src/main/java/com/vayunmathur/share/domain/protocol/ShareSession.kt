@@ -27,7 +27,7 @@ class ReceivedChunk(
     val body: ByteArray,
 )
 
-/** Transfer state — ordinal matches the Rust State enum (see PROTOCOL_CONTRACT.md §4). */
+/** Transfer state — ordinal matches the Rust State enum (see docs/specs/share-protocol-contract.md §4). */
 enum class ShareState(val code: Int) {
     Handshaking(0),
     AwaitingAccept(1),
@@ -170,7 +170,7 @@ class ShareSession @JvmOverloads constructor(
 }
 
 /**
- * Decode the received-chunk record of PROTOCOL_CONTRACT.md §6.
+ * Decode the received-chunk record of docs/specs/share-protocol-contract.md §6.
  *
  * ```
  * u8 version=1 | i64 payload_id | i64 offset | i64 total_size | u8 flags

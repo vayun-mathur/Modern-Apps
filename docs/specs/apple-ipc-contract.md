@@ -64,13 +64,13 @@ Reviewed against the Phase 3 Swift (`Shared/EnvelopeIPC.swift`,
 - Cursor keys in Keychain `SecureStore`, never in these tables; vault keys
   never appear here or in share links.
 - WAL + `busy_timeout=5000` so the Kotlin `RelayStore` shims (specified in
-  `Hub/IPCRelayStore.swift`, owned by `XCFramework/IOS_ACTUALS_NOTES.md`)
+  `apple/Hub/IPCRelayStore.swift`, owned by `docs/specs/apple-ios-actuals.md`)
   share the same files; schema v1.
 
-Build-note drift (NOT contract drift): `XCFramework/BUILD_NOTES.md` uses the
-`aarch64-apple-ios-sim` Rust target for Apple-Silicon simulators where
-`library/everysync-core/IOS_PQC_NOTES.md` says `x86_64-apple-ios`
-(Intel-only). Relay/channel/table semantics are unaffected.
+Build note: `docs/specs/apple-xcframework-build.md` uses the
+`aarch64-apple-ios-sim` Rust target for Apple-Silicon simulators (rather than
+the Intel-only `x86_64-apple-ios` triple). Relay/channel/table semantics are
+unaffected.
 
 ## Concurrency rules
 

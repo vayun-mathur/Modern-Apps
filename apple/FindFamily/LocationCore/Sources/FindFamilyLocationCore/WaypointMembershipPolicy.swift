@@ -116,7 +116,7 @@ public struct LocationChangeTimeInput: Sendable, Equatable {
 /// Pure policy for saved-place membership, specificity tie-breaking, 1.2x exit hysteresis,
 /// geocode reuse throttling, arrival auto-toggles, and entry/exit + low-battery alerts.
 ///
-/// Exact parity with Android `WaypointMembershipPolicy` (`57641ef42`) and `docs/findfamily-spec.md`.
+/// Exact parity with Android `WaypointMembershipPolicy` (`57641ef42`) and `docs/specs/findfamily-spec.md`.
 public enum WaypointMembershipPolicy {
     public static let unnamedLocation = "Unnamed Location"
     public static let unknownLocation = "Unknown Location"

@@ -14,7 +14,7 @@ NotesApp (SwiftUI, PencilKit canvas) ──► EverysyncCore.xcframework ──�
         │                                      │ merge, transport, cursors
         ▼                                      ▼
 Keychain (SecureStore)                  App-Group envelope IPC
-BGTaskScheduler periodic                (see ../IPC_CONTRACT.md)
+BGTaskScheduler periodic                (see docs/specs/apple-ipc-contract.md)
 Share extension                         Blob store (image bytes by fileName)
 ```
 
@@ -76,7 +76,7 @@ the name + `widthFraction`. Prefetch via `NoteKind.imageNames(blocksJson)`.
 
 Notes soft-delete: tombstone rows (`deleted=true`) persist locally and
 propagate. `NoteKind.localDeletesAreAuthoritative == true`.
-`SyncSink.delete` tombstones; never raw-deletes. See `../IPC_CONTRACT.md`.
+`SyncSink.delete` tombstones; never raw-deletes. See `docs/specs/apple-ipc-contract.md`.
 
 ## Share extension
 

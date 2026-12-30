@@ -433,9 +433,9 @@ class ProjectionService : Service() {
     private fun onGuidanceSnapshot(snapshot: NavSnapshot) {
         video?.wiring?.setNavSnapshot(snapshot)
         // ch7 live values: the fix folds into the same last-known
-        // snapshot the head-unit batches fold into (HANDOFF.md section
-        // 10); ch10 turn update as the route advances, deduped inside
-        // postUpdate so a stationary fix rate stays quiet.
+        // snapshot the head-unit batches fold into; ch10 turn update
+        // as the route advances, deduped inside postUpdate so a
+        // stationary fix rate stays quiet.
         sensors?.postLiveEvents(MapsGuidance.toSensorEvents(snapshot))
         navStatus?.postUpdate(MapsGuidance.toNavStatus(snapshot))
         // Car pixels follow the same snapshot: night restyles the nav card,

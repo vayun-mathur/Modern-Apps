@@ -27,7 +27,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Scripted live-relay pass for `LIVE_RELAY_CONFORMANCE.md` steps 1–7.
+ * Scripted live-relay conformance pass (steps 1–7).
  *
  * Runs the checklist with the JVM actuals ([JvmRelayTransport] + [JvmPqcCrypto]
  * + file-backed [JvmFileSecureStore] identity stores under fresh temp dirs) as

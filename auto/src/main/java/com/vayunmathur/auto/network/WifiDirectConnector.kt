@@ -33,7 +33,7 @@ import kotlin.concurrent.thread
  *
  * Order follows gearhead (`WirelessSetupSharedService` + `BT_START` → RFCOMM
  * handshake → TCP socket): the Bluetooth half is future work (companion-device
- * association driving the trigger per the FINDINGS.md phenotype checklist), and for
+ * association driving the trigger), and for
  * this first version the pairing screen's "Look for cars" tap stands in for the
  * association consent — the user pointing at a car is the disambiguation either way.
  * Everything from WiFi Direct group formation on is real: this owns group bring-up

@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * Proves a credential rotation is a PEM swap with zero code change.
  *
  * The `gal-rotated/` fixtures stand in for the next gearhead leaf: a fresh CA,
- * leaf and PKCS#8 key minted the same way (see `auto/docs/HANDOFF.md` §7).
+ * leaf and PKCS#8 key minted the same way.
  * Everything runs through [GalCredential.create] with fixture PEM strings —
  * exactly what a real rotation feeds it — and completes the same mutual-auth
  * handshake [GalCredentialTest] proves for the shipped credential.

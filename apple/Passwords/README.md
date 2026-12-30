@@ -14,7 +14,7 @@ PasswordsApp (SwiftUI) ──► EverysyncCore.xcframework ──► relay
         │                          │ transport / cursors
         ▼                          ▼
 Keychain (SecureStore)      App-Group envelope IPC
-BGTaskScheduler periodic    (see ../IPC_CONTRACT.md)
+BGTaskScheduler periodic    (see docs/specs/apple-ipc-contract.md)
 ASCredentialProvider ext.
 ```
 
@@ -31,7 +31,7 @@ ASCredentialProvider ext.
 | `core.network.IosRelayTransport` | Ktor-Darwin + trust pinning (lands Phase 3; stub today). Envelopes: `Base64(AES_GCM)` per item; invites PQC-sealed to `inbox:<deviceId>`. |
 | `core.network.RelayRoles` | Passwords vaults offer **EDITOR only — never VIEWER** (read-only passwords still disclose every secret). |
 | `core.network.RelayLinks` | `everysync://join/<vault>?owner=…&type=…` + `https://maproj.org/es/share#id=…&owner=…&type=…`. |
-| PQC cinterop (`IOS_PQC_NOTES.md`) | Exactly 10 fns: `pqc_kem_keygen/encaps/decaps`, `pqc_dsa_keygen/sign/verify`, `pqc_bundle_build/split`, `pqc_free/secure_zero` via `e2eePqc.def`. Never `identity_keygen`, `link_*`, `security_code`. |
+| PQC cinterop | Exactly 10 fns: `pqc_kem_keygen/encaps/decaps`, `pqc_dsa_keygen/sign/verify`, `pqc_bundle_build/split`, `pqc_free/secure_zero` via `e2eePqc.def`. Never `identity_keygen`, `link_*`, `security_code`. |
 
 ## Delete semantics — HARD delete
 
@@ -39,7 +39,7 @@ Passwords hard-delete: rows vanish locally; only the app-side snapshot
 remembers them. `PasswordKind.localDeletesAreAuthoritative == false`, so a
 healthy-read absence IS a genuine local delete. `SyncSink.delete` removes the
 row; merge-driven deletes always arrive as tombstone envelopes, never raw
-deletes. See `../IPC_CONTRACT.md`.
+deletes. See `docs/specs/apple-ipc-contract.md`.
 
 ## Credential Provider extension
 

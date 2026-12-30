@@ -15,7 +15,7 @@ package com.vayunmathur.communicate.data.whatsapp.registration
  * [WhatsAppProtocol.WA_VERSION]/[WA_VERSION_NAME].
  *
  * Evidence: p000X/C34029EuU.java (token), p000X/ES3.java (salt), p000X/ES4.java (server pubkey),
- * core/http/retry/RetryingHttpClient.java (ENC/H). See communicate/whatsapp-documentation.md.
+ * core/http/retry/RetryingHttpClient.java (ENC/H). See docs/specs/communicate-whatsapp.md.
  */
 object WhatsAppRegistrationConstants {
 

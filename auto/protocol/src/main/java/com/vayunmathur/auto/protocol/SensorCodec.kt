@@ -357,8 +357,8 @@ sealed interface InboundSensor {
  * `GalConnection.send(channelId, type, payload)` -- always encrypted, never
  * CONTROL-flagged, like all service-channel traffic.
  *
- * Direction ground truth (auto/docs/FINDINGS.md section 2, the `rvb`
- * endpoint): `xnu` request fields are (1 sensor_type, 2 min_update_period).
+ * Direction ground truth (the `rvb` endpoint): `xnu` request fields are
+ * (1 sensor_type, 2 min_update_period).
  * The `xnv` response is a bare status (`xow`: field 1 only, no type echo --
  * gearhead's `jcd.s` waits synchronously per subscribe, so answers need no
  * attribution; batched senders match FIFO in send order). Every other field
