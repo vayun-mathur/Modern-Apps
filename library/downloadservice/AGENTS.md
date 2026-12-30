@@ -13,7 +13,7 @@
 
 ## Overview
 **Purpose:** Foreground downloads for large assets/models (ML weights, offline DBs) — declares INTERNET itself so consumers don't have to. Used by speech/translate (models), networklocation (beacon DBs).
-**How to use:** `InitialDownloader`/`InitialModelDownloadChecker` for first-run gates (file lists live in the consumer's `platform/` or `data/`); `ModelDownloadWorker` for WorkManager-driven fetches; URLs in `ModelUrls`.
+**How to use:** `InitialDownloader`/`InitialModelDownloadChecker` for first-run gates (file lists live in the consumer's `platform/` or `data/`); `ModelDownloadWorker` for WorkManager-driven fetches; URLs in `ModelUrls`. When every requested file is already on disk at its expected size, the gate awaits `DataStoreUtils.snapshot()` (and hashes unverified files offline with SHA-256 on `Dispatchers.IO`) before showing `InitialDownloadScreen` or enqueuing `ModelDownloadWorker`; `InitialDownloadScreen` also cancels the unique work and exits immediately if all files become verified on disk regardless of `WorkInfo.State`.
 **Entry points:** `InitialDownloader.kt` → `ModelUrls.kt` → `ModelDownloadWorker.kt`.
 **Gotchas:** On-device paths are `/storage/emulated/0/Android/data/<pkg>/files/<fileName>` (`+.part` while downloading) — never hardcode, resolve per hosting app (libraries have no `applicationId`).
 

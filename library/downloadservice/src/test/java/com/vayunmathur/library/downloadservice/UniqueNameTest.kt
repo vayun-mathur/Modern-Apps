@@ -16,7 +16,6 @@ import kotlin.test.assertTrue
  * need a Context or are private, so they stay on-device; visibility is never widened for tests.
  */
 class UniqueNameTest {
-
     private fun spec(
         fileName: String,
         url: String = "https://data.maproj.org/models/$fileName",

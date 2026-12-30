@@ -19,10 +19,10 @@ import androidx.work.WorkerParameters
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.ensureNotificationChannel
+import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.CancellationException
 
 /**
  * Runs the model download outside any composition.
@@ -40,9 +40,10 @@ import kotlinx.coroutines.CancellationException
  * with a `Range` request — so a foreground promotion failure (or the platform
  * reclaiming the service) degrades to the old multi-run behaviour, not data loss.
  */
-class ModelDownloadWorker(context: Context, params: WorkerParameters) :
-    CoroutineWorker(context, params) {
-
+class ModelDownloadWorker(
+    context: Context,
+    params: WorkerParameters,
+) : CoroutineWorker(context, params) {
     // WorkManager contract (everysync pattern): return a Result, never throw.
     // Cancellation rethrows (runDownloadsCore keeps the `.part` for resume);
     // a thrown transient I/O error takes the same capped-retry path as a
@@ -97,23 +98,26 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
             id = CHANNEL_ID,
             name = applicationContext.getString(R.string.downloading),
             importance = NotificationManager.IMPORTANCE_LOW,
-            description = applicationContext.getString(
-                R.string.downloading_required_components_for_this
-            ),
+            description =
+                applicationContext.getString(
+                    R.string.downloading_required_components_for_this,
+                ),
         )
-        val launchIntent = applicationContext.packageManager
-            .getLaunchIntentForPackage(applicationContext.packageName)
-            ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
-        val builder = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(applicationContext.getString(R.string.downloading))
-            .setContentText(
-                specs.firstOrNull()?.description
-                    ?: applicationContext.getString(R.string.downloading_required_components_for_this)
-            )
-            .setProgress(0, 0, true)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
+        val launchIntent =
+            applicationContext.packageManager
+                .getLaunchIntentForPackage(applicationContext.packageName)
+                ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val builder =
+            NotificationCompat
+                .Builder(applicationContext, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(applicationContext.getString(R.string.downloading))
+                .setContentText(
+                    specs.firstOrNull()?.description
+                        ?: applicationContext.getString(R.string.downloading_required_components_for_this),
+                ).setProgress(0, 0, true)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
         if (launchIntent != null) {
             builder.setContentIntent(
                 PendingIntent.getActivity(
@@ -121,7 +125,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
                     NOTIFICATION_ID,
                     launchIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                )
+                ),
             )
         }
         // Typed promotion, unconditional (minSdk 31 > API 29 where the typed
@@ -174,12 +178,16 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
         private const val HEX_RADIX = 16
 
         /** Enqueues the download, keeping any run already in progress for the same [specs]. */
-        internal fun enqueue(context: Context, specs: List<DownloadSpec>) =
-            enqueue(context, specs, ExistingWorkPolicy.KEEP)
+        internal fun enqueue(
+            context: Context,
+            specs: List<DownloadSpec>,
+        ) = enqueue(context, specs, ExistingWorkPolicy.KEEP)
 
         /** Restarts the download after a failure, replacing the failed run. */
-        internal fun retry(context: Context, specs: List<DownloadSpec>) =
-            enqueue(context, specs, ExistingWorkPolicy.REPLACE)
+        internal fun retry(
+            context: Context,
+            specs: List<DownloadSpec>,
+        ) = enqueue(context, specs, ExistingWorkPolicy.REPLACE)
 
         /**
          * Enqueues a download that writes outside the app's external files dir, and optionally
@@ -197,15 +205,16 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
             replaceExisting: Boolean = false,
         ) = enqueue(
             context = context,
-            specs = models.map {
-                DownloadSpec(
-                    fileName = it.fileName,
-                    description = it.description,
-                    url = it.url,
-                    sha256 = it.sha256,
-                    expectedBytes = it.expectedBytes,
-                )
-            },
+            specs =
+                models.map {
+                    DownloadSpec(
+                        fileName = it.fileName,
+                        description = it.description,
+                        url = it.url,
+                        sha256 = it.sha256,
+                        expectedBytes = it.expectedBytes,
+                    )
+                },
             policy = if (replaceExisting) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP,
             targetDir = targetDir,
             requireUnmetered = requireUnmetered,
@@ -218,29 +227,32 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
             targetDir: File? = null,
             requireUnmetered: Boolean = false,
         ) {
-            val data = Data.Builder()
-                .putStringArray(KEY_URLS, specs.map { it.url }.toTypedArray())
-                .putStringArray(KEY_FILE_NAMES, specs.map { it.fileName }.toTypedArray())
-                .putStringArray(KEY_DESCRIPTIONS, specs.map { it.description }.toTypedArray())
-                .putStringArray(KEY_HASHES, specs.map { it.sha256 ?: NO_HASH }.toTypedArray())
-                .putLongArray(KEY_SIZES, specs.map { it.expectedBytes ?: NO_SIZE }.toLongArray())
-                .apply { targetDir?.let { putString(KEY_TARGET_DIR, it.absolutePath) } }
-                .putBoolean(KEY_UNMETERED, requireUnmetered)
-                .build()
+            val data =
+                Data
+                    .Builder()
+                    .putStringArray(KEY_URLS, specs.map { it.url }.toTypedArray())
+                    .putStringArray(KEY_FILE_NAMES, specs.map { it.fileName }.toTypedArray())
+                    .putStringArray(KEY_DESCRIPTIONS, specs.map { it.description }.toTypedArray())
+                    .putStringArray(KEY_HASHES, specs.map { it.sha256 ?: NO_HASH }.toTypedArray())
+                    .putLongArray(KEY_SIZES, specs.map { it.expectedBytes ?: NO_SIZE }.toLongArray())
+                    .apply { targetDir?.let { putString(KEY_TARGET_DIR, it.absolutePath) } }
+                    .putBoolean(KEY_UNMETERED, requireUnmetered)
+                    .build()
 
-            val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
-                .setInputData(data)
-                .setConstraints(
-                    Constraints.Builder()
-                        .setRequiredNetworkType(
-                            if (requireUnmetered) NetworkType.UNMETERED else NetworkType.CONNECTED
-                        )
-                        .build()
-                )
-                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
-                .build()
+            val request =
+                OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+                    .setInputData(data)
+                    .setConstraints(
+                        Constraints
+                            .Builder()
+                            .setRequiredNetworkType(
+                                if (requireUnmetered) NetworkType.UNMETERED else NetworkType.CONNECTED,
+                            ).build(),
+                    ).setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
+                    .build()
 
-            WorkManager.getInstance(context)
+            WorkManager
+                .getInstance(context)
                 .enqueueUniqueWork(uniqueName(specs), policy, request)
         }
 
@@ -251,10 +263,11 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) :
             val hashes = data.getStringArray(KEY_HASHES) ?: return emptyList()
             // Old enqueues predate sizes: default every entry to unknown.
             val sizes = data.getLongArray(KEY_SIZES)
-            val sizesMismatch = fileNames.size != urls.size ||
-                descriptions.size != urls.size ||
-                hashes.size != urls.size ||
-                (sizes != null && sizes.size != urls.size)
+            val sizesMismatch =
+                fileNames.size != urls.size ||
+                    descriptions.size != urls.size ||
+                    hashes.size != urls.size ||
+                    (sizes != null && sizes.size != urls.size)
             if (sizesMismatch) {
                 return emptyList()
             }

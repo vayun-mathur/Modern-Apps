@@ -245,7 +245,10 @@ impl Probe {
         unsafe {
             device
                 .begin_command_buffer(self.command_buffer, &vk::CommandBufferBeginInfo::default())
-                .map_err(|e| format!("begin: {e:?}"))?;
+                .map_err(|e| {
+                    context.note_vk_error(e);
+                    format!("begin: {e:?}")
+                })?;
             device.cmd_bind_pipeline(
                 self.command_buffer,
                 vk::PipelineBindPoint::COMPUTE,
@@ -267,25 +270,35 @@ impl Probe {
                 &quads.to_le_bytes(),
             );
             device.cmd_dispatch(self.command_buffer, GROUPS, 1, 1);
-            device.end_command_buffer(self.command_buffer).map_err(|e| format!("end: {e:?}"))?;
+            device.end_command_buffer(self.command_buffer).map_err(|e| {
+                context.note_vk_error(e);
+                format!("end: {e:?}")
+            })?;
         }
         let mut best = f64::MAX;
         for pass in 0..6 {
             let started = std::time::Instant::now();
             // SAFETY: the buffer is recorded and not in flight; the fence is waited on below.
             unsafe {
-                device.reset_fences(&[self.fence]).map_err(|e| format!("reset: {e:?}"))?;
+                device.reset_fences(&[self.fence]).map_err(|e| {
+                    context.note_vk_error(e);
+                    format!("reset: {e:?}")
+                })?;
                 let buffers = [self.command_buffer];
                 let submit = vk::SubmitInfo::default().command_buffers(&buffers);
                 let guard = context.lock_queue();
                 let sent = device
                     .queue_submit(context.queue, std::slice::from_ref(&submit), self.fence)
-                    .map_err(|e| format!("submit: {e:?}"));
+                    .map_err(|e| {
+                        context.note_vk_error(e);
+                        format!("submit: {e:?}")
+                    });
                 drop(guard);
                 sent?;
-                device
-                    .wait_for_fences(&[self.fence], true, 20_000_000_000)
-                    .map_err(|e| format!("wait: {e:?}"))?;
+                device.wait_for_fences(&[self.fence], true, 20_000_000_000).map_err(|e| {
+                    context.note_vk_error(e);
+                    format!("wait: {e:?}")
+                })?;
             }
             // The first pass pays for first-touch and any lazy allocation.
             if pass > 0 {

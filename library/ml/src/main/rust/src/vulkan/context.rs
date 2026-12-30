@@ -460,7 +460,9 @@ impl Drop for Context {
         // exclusive access to every queue on the device.
         unsafe {
             let guard = self.lock_queue();
-            let _ = self.device.device_wait_idle();
+            if let Err(e) = self.device.device_wait_idle() {
+                self.note_vk_error(e);
+            }
             drop(guard);
             // After the wait and before the device goes: every net that held these is already
             // dropped, because each holds an `Arc<Context>`.

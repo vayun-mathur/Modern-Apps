@@ -2,6 +2,14 @@ package com.vayunmathur.library.downloadservice
 
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
@@ -15,18 +23,13 @@ import java.nio.channels.FileChannel
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withContext
 import kotlin.coroutines.coroutineContext
 
 /** A single remote byte range `[offset, offset + length)` to fetch via HTTP `Range`. */
-data class ByteRange(val offset: Long, val length: Long) {
+data class ByteRange(
+    val offset: Long,
+    val length: Long,
+) {
     init {
         require(offset >= 0L) { "offset must be >= 0: $offset" }
         require(length > 0L) { "length must be > 0: $length" }
@@ -79,7 +82,9 @@ object ParallelRangeDownloader {
     private const val BITS_PER_MEGABIT = 1_000_000.0
 
     /** Thrown when the remote asset's strong validator changed mid-resume. */
-    internal class ValidatorChangedException(message: String) : IOException(message)
+    internal class ValidatorChangedException(
+        message: String,
+    ) : IOException(message)
 
     /** Sidecar bitmap file tracking completed chunks for [partFile]. */
     internal fun bitmapFile(partFile: File): File = File(partFile.parentFile, "${partFile.name}.chunks")
@@ -99,41 +104,44 @@ object ParallelRangeDownloader {
         concurrency: Int = parallelConnections,
         onProgress: (suspend (bytesDone: Long, totalBytes: Long, speedMbps: Double) -> Unit)? = null,
         onRange: suspend (index: Int, range: ByteRange, data: ByteArray) -> Unit,
-    ): String? = withContext(Dispatchers.IO) {
-        if (ranges.isEmpty()) return@withContext validator
-        val totalBytes = ranges.sumOf { it.length }
-        val completedBytes = AtomicLong(0L)
-        val queue = ConcurrentLinkedQueue<Pair<Int, ByteRange>>()
-        ranges.forEachIndexed { idx, r -> queue.add(idx to r) }
-        val observedValidator = AtomicReference(validator)
-        val speedMeter = AtomicSpeedMeter(totalBytes, onProgress)
+    ): String? =
+        withContext(Dispatchers.IO) {
+            if (ranges.isEmpty()) return@withContext validator
+            val totalBytes = ranges.sumOf { it.length }
+            val completedBytes = AtomicLong(0L)
+            val queue = ConcurrentLinkedQueue<Pair<Int, ByteRange>>()
+            ranges.forEachIndexed { idx, r -> queue.add(idx to r) }
+            val observedValidator = AtomicReference(validator)
+            val speedMeter = AtomicSpeedMeter(totalBytes, onProgress)
 
-        val workerCount = concurrency.coerceIn(1, ranges.size)
-        coroutineScope {
-            (0 until workerCount).map {
-                async(Dispatchers.IO) {
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val work = queue.poll() ?: break
-                        val (idx, range) = work
-                        val data = fetchSingleRangeWithRetry(
-                            url = url,
-                            range = range,
-                            expectedValidator = observedValidator.get(),
-                            onValidator = { v -> observedValidator.compareAndSet(null, v) },
-                            onBytes = { n ->
-                                val done = completedBytes.addAndGet(n.toLong())
-                                speedMeter.report(done)
-                            },
-                        )
-                        onRange(idx, range, data)
-                    }
-                }
-            }.awaitAll()
+            val workerCount = concurrency.coerceIn(1, ranges.size)
+            coroutineScope {
+                (0 until workerCount)
+                    .map {
+                        async(Dispatchers.IO) {
+                            while (true) {
+                                coroutineContext.ensureActive()
+                                val work = queue.poll() ?: break
+                                val (idx, range) = work
+                                val data =
+                                    fetchSingleRangeWithRetry(
+                                        url = url,
+                                        range = range,
+                                        expectedValidator = observedValidator.get(),
+                                        onValidator = { v -> observedValidator.compareAndSet(null, v) },
+                                        onBytes = { n ->
+                                            val done = completedBytes.addAndGet(n.toLong())
+                                            speedMeter.report(done)
+                                        },
+                                    )
+                                onRange(idx, range, data)
+                            }
+                        }
+                    }.awaitAll()
+            }
+            onProgress?.invoke(totalBytes, totalBytes, 0.0)
+            observedValidator.get()
         }
-        onProgress?.invoke(totalBytes, totalBytes, 0.0)
-        observedValidator.get()
-    }
 
     /**
      * Downloads a single large file at [spec.url] into [partFile] using parallel HTTP `Range`
@@ -257,10 +265,11 @@ object ParallelRangeDownloader {
 
         val doneBytes = AtomicLong(alreadyDone)
         val bitmapLock = Any()
-        val speedMeter = AtomicSpeedMeter(totalBytes) { bytes, total, mbps ->
-            ds.setDouble("progress_${spec.fileName}", (bytes.toDouble() / total).coerceIn(0.0, 1.0))
-            ds.setDouble("speed_${spec.fileName}", mbps.coerceAtLeast(0.0))
-        }
+        val speedMeter =
+            AtomicSpeedMeter(totalBytes) { bytes, total, mbps ->
+                ds.setDouble("progress_${spec.fileName}", (bytes.toDouble() / total).coerceIn(0.0, 1.0))
+                ds.setDouble("speed_${spec.fileName}", mbps.coerceAtLeast(0.0))
+            }
         ds.setDouble("progress_${spec.fileName}", (alreadyDone.toDouble() / totalBytes).coerceIn(0.0, 1.0))
 
         val totalWorkItems = pending.size + if (initialChunk0Stream != null) 1 else 0
@@ -269,51 +278,53 @@ object ParallelRangeDownloader {
             RandomAccessFile(partFile, "rw").use { raf ->
                 val channel = raf.channel
                 coroutineScope {
-                    (0 until workerCount).map { workerIdx ->
-                        async(Dispatchers.IO) {
-                            if (workerIdx == 0 && initialChunk0Stream != null) {
-                                val len0 = chunkLength(0, totalBytes, chunkSize)
-                                val ok = copyInitialChunk0(
-                                    input = initialChunk0Stream,
-                                    length = len0,
-                                    channel = channel,
-                                    onBytes = { n ->
-                                        val nowDone = doneBytes.addAndGet(n.toLong())
-                                        speedMeter.report(nowDone)
-                                    },
-                                )
-                                if (ok) {
+                    (0 until workerCount)
+                        .map { workerIdx ->
+                            async(Dispatchers.IO) {
+                                if (workerIdx == 0 && initialChunk0Stream != null) {
+                                    val len0 = chunkLength(0, totalBytes, chunkSize)
+                                    val ok =
+                                        copyInitialChunk0(
+                                            input = initialChunk0Stream,
+                                            length = len0,
+                                            channel = channel,
+                                            onBytes = { n ->
+                                                val nowDone = doneBytes.addAndGet(n.toLong())
+                                                speedMeter.report(nowDone)
+                                            },
+                                        )
+                                    if (ok) {
+                                        synchronized(bitmapLock) {
+                                            bitmap.markDone(0)
+                                            writeBitmap(bmpFile, bitmap)
+                                        }
+                                    } else {
+                                        pending.add(0)
+                                    }
+                                }
+                                while (true) {
+                                    coroutineContext.ensureActive()
+                                    val chunkIdx = pending.poll() ?: break
+                                    val offset = chunkIdx.toLong() * chunkSize
+                                    val len = chunkLength(chunkIdx, totalBytes, chunkSize)
+                                    val range = ByteRange(offset, len)
+                                    streamRangeToChannel(
+                                        url = spec.url,
+                                        range = range,
+                                        expectedValidator = bitmap.validator,
+                                        channel = channel,
+                                        onBytes = { n ->
+                                            val nowDone = doneBytes.addAndGet(n.toLong())
+                                            speedMeter.report(nowDone)
+                                        },
+                                    )
                                     synchronized(bitmapLock) {
-                                        bitmap.markDone(0)
+                                        bitmap.markDone(chunkIdx)
                                         writeBitmap(bmpFile, bitmap)
                                     }
-                                } else {
-                                    pending.add(0)
                                 }
                             }
-                            while (true) {
-                                coroutineContext.ensureActive()
-                                val chunkIdx = pending.poll() ?: break
-                                val offset = chunkIdx.toLong() * chunkSize
-                                val len = chunkLength(chunkIdx, totalBytes, chunkSize)
-                                val range = ByteRange(offset, len)
-                                streamRangeToChannel(
-                                    url = spec.url,
-                                    range = range,
-                                    expectedValidator = bitmap.validator,
-                                    channel = channel,
-                                    onBytes = { n ->
-                                        val nowDone = doneBytes.addAndGet(n.toLong())
-                                        speedMeter.report(nowDone)
-                                    },
-                                )
-                                synchronized(bitmapLock) {
-                                    bitmap.markDone(chunkIdx)
-                                    writeBitmap(bmpFile, bitmap)
-                                }
-                            }
-                        }
-                    }.awaitAll()
+                        }.awaitAll()
                 }
                 raf.fd.sync()
             }
@@ -501,12 +512,14 @@ object ParallelRangeDownloader {
         partFile: File,
     ): Boolean {
         if (existingBmp == null) return false
-        val shapeMatches = existingBmp.totalBytes == totalBytes &&
-            existingBmp.chunkSize == chunkSize &&
-            existingBmp.chunkCount == chunkCount
-        val validatorMatches = existingBmp.validator == null ||
-            validator == null ||
-            existingBmp.validator == validator
+        val shapeMatches =
+            existingBmp.totalBytes == totalBytes &&
+                existingBmp.chunkSize == chunkSize &&
+                existingBmp.chunkCount == chunkCount
+        val validatorMatches =
+            existingBmp.validator == null ||
+                validator == null ||
+                existingBmp.validator == validator
         return shapeMatches && validatorMatches && partFile.exists() && partFile.length() == totalBytes
     }
 
@@ -529,7 +542,11 @@ object ParallelRangeDownloader {
         }
     }
 
-    private data class RemoteProbe(val totalBytes: Long, val acceptsRanges: Boolean, val validator: String?)
+    private data class RemoteProbe(
+        val totalBytes: Long,
+        val acceptsRanges: Boolean,
+        val validator: String?,
+    )
 
     /**
      * Lightweight `HEAD` probe to discover `Content-Length`, `Accept-Ranges: bytes`, and strong
@@ -571,7 +588,12 @@ object ParallelRangeDownloader {
         return conn.getHeaderField("Last-Modified")?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    private fun writeFully(channel: FileChannel, buf: ByteArray, len: Int, filePos: Long) {
+    private fun writeFully(
+        channel: FileChannel,
+        buf: ByteArray,
+        len: Int,
+        filePos: Long,
+    ) {
         val bb = ByteBuffer.wrap(buf, 0, len)
         var pos = filePos
         while (bb.hasRemaining()) {
@@ -581,7 +603,11 @@ object ParallelRangeDownloader {
         }
     }
 
-    private fun chunkLength(index: Int, totalBytes: Long, chunkSize: Long): Long {
+    private fun chunkLength(
+        index: Int,
+        totalBytes: Long,
+        chunkSize: Long,
+    ): Long {
         val start = index.toLong() * chunkSize
         return minOf(chunkSize, totalBytes - start)
     }
@@ -593,8 +619,7 @@ object ParallelRangeDownloader {
         val validator: String?,
         private val bits: ByteArray,
     ) {
-        fun isDone(index: Int): Boolean =
-            (bits[index ushr BYTE_SHIFT].toInt() and (1 shl (index and BIT_MASK))) != 0
+        fun isDone(index: Int): Boolean = (bits[index ushr BYTE_SHIFT].toInt() and (1 shl (index and BIT_MASK))) != 0
 
         fun markDone(index: Int) {
             bits[index ushr BYTE_SHIFT] =
@@ -604,7 +629,10 @@ object ParallelRangeDownloader {
         fun rawBits(): ByteArray = bits
     }
 
-    private fun writeBitmap(file: File, bmp: ChunkBitmap) {
+    private fun writeBitmap(
+        file: File,
+        bmp: ChunkBitmap,
+    ) {
         val tmp = File(file.parentFile, "${file.name}.tmp")
         val valBytes = bmp.validator?.toByteArray(Charsets.UTF_8) ?: ByteArray(0)
         DataOutputStream(tmp.outputStream().buffered()).use { out ->
@@ -665,21 +693,22 @@ object ParallelRangeDownloader {
             val cb = onProgress ?: return
             val clamped = bytesDone.coerceIn(0L, totalBytes)
             val now = System.currentTimeMillis()
-            val mbps: Double? = synchronized(lock) {
-                if (now - lastPublishMs < PROGRESS_INTERVAL_MS) return
-                lastPublishMs = now
-                samples.addLast(now to clamped)
-                while (samples.size > 1 && now - samples.first().first > SPEED_WINDOW_MS) {
-                    samples.removeFirst()
+            val mbps: Double? =
+                synchronized(lock) {
+                    if (now - lastPublishMs < PROGRESS_INTERVAL_MS) return
+                    lastPublishMs = now
+                    samples.addLast(now to clamped)
+                    while (samples.size > 1 && now - samples.first().first > SPEED_WINDOW_MS) {
+                        samples.removeFirst()
+                    }
+                    val (oldT, oldB) = samples.first()
+                    val spanSec = (now - oldT) / 1_000.0
+                    if (spanSec >= MIN_SPEED_SPAN_SEC) {
+                        ((clamped - oldB).coerceAtLeast(0L) * BITS_PER_BYTE) / BITS_PER_MEGABIT / spanSec
+                    } else {
+                        0.0
+                    }
                 }
-                val (oldT, oldB) = samples.first()
-                val spanSec = (now - oldT) / 1_000.0
-                if (spanSec >= MIN_SPEED_SPAN_SEC) {
-                    ((clamped - oldB).coerceAtLeast(0L) * BITS_PER_BYTE) / BITS_PER_MEGABIT / spanSec
-                } else {
-                    0.0
-                }
-            }
             if (mbps != null) {
                 cb(clamped, totalBytes, mbps)
             }

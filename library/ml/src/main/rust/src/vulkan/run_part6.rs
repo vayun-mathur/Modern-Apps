@@ -90,7 +90,7 @@ impl Net {
             let device = &self.context.device;
             let mut submitted = [false, false];
             let mut written = 0u64;
-            let outcome = loop {
+            let mut outcome = loop {
                 if written >= total {
                     break Ok(());
                 }
@@ -178,7 +178,16 @@ impl Net {
             // Both sides may still hold in-flight copies; the staging buffers must outlive them.
             for (side, fence) in fences.iter().enumerate() {
                 if submitted[side] {
-                    let _ = device.wait_for_fences(std::slice::from_ref(fence), true, FENCE_TIMEOUT_NS);
+                    if let Err(e) = device.wait_for_fences(
+                        std::slice::from_ref(fence),
+                        true,
+                        FENCE_TIMEOUT_NS,
+                    ) {
+                        self.context.note_vk_error(e);
+                        if outcome.is_ok() {
+                            outcome = Err(format!("wait_for_fences {e:?}"));
+                        }
+                    }
                 }
                 device.destroy_fence(*fence, None);
             }

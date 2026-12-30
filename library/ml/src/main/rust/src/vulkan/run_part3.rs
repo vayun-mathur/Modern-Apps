@@ -435,7 +435,9 @@ impl Drop for Net {
         unsafe {
             let device = &self.context.device;
             let guard = self.context.lock_queue();
-            let _ = device.device_wait_idle();
+            if let Err(e) = device.device_wait_idle() {
+                self.context.note_vk_error(e);
+            }
             drop(guard);
             device.destroy_fence(self.fence, None);
             device.destroy_command_pool(self.command_pool, None);

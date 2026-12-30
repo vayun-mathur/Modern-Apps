@@ -11,7 +11,6 @@ import kotlin.test.assertTrue
  * Pure Kotlin with no Android dependency, so it runs on the plain host JVM.
  */
 class ModelUrlsTest {
-
     private val shaShape = Regex("[0-9a-f]{64}")
 
     private fun allUrls() = ModelUrls.GemmaMaml.FILES.map { it.url }
@@ -37,8 +36,12 @@ class ModelUrlsTest {
         assertEquals("${ModelUrls.MIRROR_BASE}gemma4/", ModelUrls.GemmaMaml.BASE)
         assertEquals(
             listOf(
-                "gemma4_text.maml", "gemma4_embed.maml", "gemma4_head.maml",
-                "gemma4_vision.maml", "gemma4_audio.maml", "gemma4_prefix.kv",
+                "gemma4_text.maml",
+                "gemma4_embed.maml",
+                "gemma4_head.maml",
+                "gemma4_vision.maml",
+                "gemma4_audio.maml",
+                "gemma4_prefix.kv",
                 "gemma4_tokenizer.spm1",
             ),
             ModelUrls.GemmaMaml.FILES.map { it.fileName.removePrefix("${ModelUrls.GemmaMaml.DIR}/") },
@@ -51,15 +54,16 @@ class ModelUrlsTest {
 
     @Test
     fun every_gemma_file_pins_an_exact_expected_size() {
-        val expected = mapOf(
-            "gemma4_text.maml" to 1_101_593_392L,
-            "gemma4_embed.maml" to 1_566_576_256L,
-            "gemma4_head.maml" to 403_703_360L,
-            "gemma4_vision.maml" to 97_815_200L,
-            "gemma4_audio.maml" to 173_999_072L,
-            "gemma4_prefix.kv" to 119_844_908L,
-            "gemma4_tokenizer.spm1" to 3_889_167L,
-        )
+        val expected =
+            mapOf(
+                "gemma4_text.maml" to 1_101_593_392L,
+                "gemma4_embed.maml" to 1_566_576_256L,
+                "gemma4_head.maml" to 403_703_360L,
+                "gemma4_vision.maml" to 97_815_200L,
+                "gemma4_audio.maml" to 173_999_072L,
+                "gemma4_prefix.kv" to 119_844_908L,
+                "gemma4_tokenizer.spm1" to 3_889_167L,
+            )
         for (item in ModelUrls.GemmaMaml.FILES) {
             val name = item.fileName.removePrefix("${ModelUrls.GemmaMaml.DIR}/")
             assertEquals(expected[name], item.expectedBytes, "$name size drifted from the mirror")

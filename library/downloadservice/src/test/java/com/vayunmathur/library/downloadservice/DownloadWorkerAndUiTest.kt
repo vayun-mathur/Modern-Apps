@@ -17,6 +17,9 @@ import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.sun.net.httpserver.HttpServer
 import com.vayunmathur.library.util.DataStoreUtils
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.runner.RunWith
 import java.io.File
 import java.net.InetSocketAddress
 import java.security.MessageDigest
@@ -24,13 +27,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.Rule
-import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DownloadWorkerAndUiTest {
-
     @get:Rule
     val composeRule = createComposeRule()
 
@@ -40,14 +39,19 @@ class DownloadWorkerAndUiTest {
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     private fun initWorkManager() {
-        val config = Configuration.Builder()
-            .setExecutor(SynchronousExecutor())
-            .setTaskExecutor(SynchronousExecutor())
-            .build()
+        val config =
+            Configuration
+                .Builder()
+                .setExecutor(SynchronousExecutor())
+                .setTaskExecutor(SynchronousExecutor())
+                .build()
         WorkManagerTestInitHelper.initializeTestWorkManager(context, config)
     }
 
-    private fun await(desc: String, condition: () -> Boolean) {
+    private fun await(
+        desc: String,
+        condition: () -> Boolean,
+    ) {
         val deadline = System.currentTimeMillis() + 10_000
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return
@@ -61,9 +65,10 @@ class DownloadWorkerAndUiTest {
     @Test
     fun enqueueKeepsOneRunAndRetryReplacesIt() {
         initWorkManager()
-        val specs = listOf(
-            DownloadSpec("w1.bin", "W1", "http://127.0.0.1:1/w1.bin"),
-        )
+        val specs =
+            listOf(
+                DownloadSpec("w1.bin", "W1", "http://127.0.0.1:1/w1.bin"),
+            )
         ModelDownloadWorker.enqueue(context, specs)
         val name = ModelDownloadWorker.uniqueName(specs)
         val wm = WorkManager.getInstance(context)
@@ -84,15 +89,26 @@ class DownloadWorkerAndUiTest {
     @Test
     fun enqueueToCarriesTargetDirModels() {
         initWorkManager()
-        val dir = kotlin.io.path.createTempDirectory("dl_wmto").toFile()
-        val models = listOf(
-            ModelDownloadItem("http://127.0.0.1:1/a.bin", "a.bin", "A", sha256 = "ab".repeat(32), expectedBytes = 3L),
-            ModelDownloadItem("http://127.0.0.1:1/b.bin", "sub/b.bin", "B"),
-        )
+        val dir =
+            kotlin.io.path
+                .createTempDirectory("dl_wmto")
+                .toFile()
+        val models =
+            listOf(
+                ModelDownloadItem(
+                    "http://127.0.0.1:1/a.bin",
+                    "a.bin",
+                    "A",
+                    sha256 = "ab".repeat(32),
+                    expectedBytes = 3L,
+                ),
+                ModelDownloadItem("http://127.0.0.1:1/b.bin", "sub/b.bin", "B"),
+            )
         ModelDownloadWorker.enqueueTo(context, models, dir, requireUnmetered = true, replaceExisting = true)
-        val specs = models.map {
-            DownloadSpec(it.fileName, it.description, it.url, it.sha256, it.expectedBytes)
-        }
+        val specs =
+            models.map {
+                DownloadSpec(it.fileName, it.description, it.url, it.sha256, it.expectedBytes)
+            }
         val name = ModelDownloadWorker.uniqueName(specs)
         val wm = WorkManager.getInstance(context)
         await("enqueueTo enqueued") {
@@ -106,105 +122,157 @@ class DownloadWorkerAndUiTest {
     private fun inputDataFor(
         specs: List<DownloadSpec>,
         targetDir: File? = null,
-    ): Data = Data.Builder()
-        .putStringArray("urls", specs.map { it.url }.toTypedArray())
-        .putStringArray("fileNames", specs.map { it.fileName }.toTypedArray())
-        .putStringArray("descriptions", specs.map { it.description }.toTypedArray())
-        .putStringArray("hashes", specs.map { it.sha256 ?: "" }.toTypedArray())
-        .putLongArray("sizes", specs.map { it.expectedBytes ?: -1L }.toLongArray())
-        .apply { targetDir?.let { putString("targetDir", it.absolutePath) } }
-        .putBoolean("unmetered", false)
-        .build()
+    ): Data =
+        Data
+            .Builder()
+            .putStringArray("urls", specs.map { it.url }.toTypedArray())
+            .putStringArray("fileNames", specs.map { it.fileName }.toTypedArray())
+            .putStringArray("descriptions", specs.map { it.description }.toTypedArray())
+            .putStringArray("hashes", specs.map { it.sha256 ?: "" }.toTypedArray())
+            .putLongArray("sizes", specs.map { it.expectedBytes ?: -1L }.toLongArray())
+            .apply { targetDir?.let { putString("targetDir", it.absolutePath) } }
+            .putBoolean("unmetered", false)
+            .build()
 
     @Test
-    fun doWorkSucceedsWhenDownloadCompletes() = runBlocking<Unit> {
-        val payload = "worker-payload".toByteArray()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/") { exchange ->
-            exchange.sendResponseHeaders(200, payload.size.toLong())
-            exchange.responseBody.use { it.write(payload) }
+    fun doWorkSucceedsWhenDownloadCompletes() =
+        runBlocking<Unit> {
+            val payload = "worker-payload".toByteArray()
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                exchange.sendResponseHeaders(200, payload.size.toLong())
+                exchange.responseBody.use { it.write(payload) }
+            }
+            server.start()
+            try {
+                val dir =
+                    kotlin.io.path
+                        .createTempDirectory("dl_worker")
+                        .toFile()
+                val spec =
+                    DownloadSpec(
+                        fileName = "w.bin",
+                        description = "W",
+                        url = "http://127.0.0.1:${server.address.port}/w.bin",
+                        sha256 = sha256(payload),
+                        expectedBytes = payload.size.toLong(),
+                    )
+                val worker =
+                    TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                        .setInputData(inputDataFor(listOf(spec), dir))
+                        .build()
+                assertEquals(
+                    androidx.work.ListenableWorker.Result
+                        .success(),
+                    worker.doWork(),
+                )
+                assertTrue(File(dir, "w.bin").readBytes().contentEquals(payload))
+            } finally {
+                server.stop(0)
+            }
         }
-        server.start()
-        try {
-            val dir = kotlin.io.path.createTempDirectory("dl_worker").toFile()
-            val spec = DownloadSpec(
-                fileName = "w.bin", description = "W",
-                url = "http://127.0.0.1:${server.address.port}/w.bin",
-                sha256 = sha256(payload), expectedBytes = payload.size.toLong(),
+
+    @Test
+    fun doWorkFailsOnEmptyOrMismatchedInput() =
+        runBlocking<Unit> {
+            val empty =
+                TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                    .setInputData(Data.EMPTY)
+                    .build()
+            assertEquals(
+                androidx.work.ListenableWorker.Result
+                    .failure(),
+                empty.doWork(),
             )
-            val worker = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-                .setInputData(inputDataFor(listOf(spec), dir))
-                .build()
-            assertEquals(androidx.work.ListenableWorker.Result.success(), worker.doWork())
-            assertTrue(File(dir, "w.bin").readBytes().contentEquals(payload))
-        } finally {
-            server.stop(0)
+
+            val mismatched =
+                Data
+                    .Builder()
+                    .putStringArray("urls", arrayOf("http://x/a"))
+                    .putStringArray("fileNames", arrayOf("a.bin", "b.bin"))
+                    .putStringArray("descriptions", arrayOf("A"))
+                    .putStringArray("hashes", arrayOf(""))
+                    .build()
+            val bad =
+                TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                    .setInputData(mismatched)
+                    .build()
+            assertEquals(
+                androidx.work.ListenableWorker.Result
+                    .failure(),
+                bad.doWork(),
+            )
         }
-    }
 
     @Test
-    fun doWorkFailsOnEmptyOrMismatchedInput() = runBlocking<Unit> {
-        val empty = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-            .setInputData(Data.EMPTY)
-            .build()
-        assertEquals(androidx.work.ListenableWorker.Result.failure(), empty.doWork())
-
-        val mismatched = Data.Builder()
-            .putStringArray("urls", arrayOf("http://x/a"))
-            .putStringArray("fileNames", arrayOf("a.bin", "b.bin"))
-            .putStringArray("descriptions", arrayOf("A"))
-            .putStringArray("hashes", arrayOf(""))
-            .build()
-        val bad = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-            .setInputData(mismatched)
-            .build()
-        assertEquals(androidx.work.ListenableWorker.Result.failure(), bad.doWork())
-    }
+    fun doWorkRetriesTransientFailureThenGivesUpAtAttemptCap() =
+        runBlocking<Unit> {
+            val spec = DownloadSpec("gone.bin", "Gone", "http://127.0.0.1:1/gone.bin")
+            val dir =
+                kotlin.io.path
+                    .createTempDirectory("dl_retry")
+                    .toFile()
+            val firstTry =
+                TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                    .setInputData(inputDataFor(listOf(spec), dir))
+                    .setRunAttemptCount(0)
+                    .build()
+            assertEquals(
+                androidx.work.ListenableWorker.Result
+                    .retry(),
+                firstTry.doWork(),
+            )
+            val lastTry =
+                TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                    .setInputData(inputDataFor(listOf(spec), dir))
+                    .setRunAttemptCount(5)
+                    .build()
+            assertEquals(
+                androidx.work.ListenableWorker.Result
+                    .failure(),
+                lastTry.doWork(),
+            )
+        }
 
     @Test
-    fun doWorkRetriesTransientFailureThenGivesUpAtAttemptCap() = runBlocking<Unit> {
-        val spec = DownloadSpec("gone.bin", "Gone", "http://127.0.0.1:1/gone.bin")
-        val dir = kotlin.io.path.createTempDirectory("dl_retry").toFile()
-        val firstTry = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-            .setInputData(inputDataFor(listOf(spec), dir))
-            .setRunAttemptCount(0)
-            .build()
-        assertEquals(androidx.work.ListenableWorker.Result.retry(), firstTry.doWork())
-        val lastTry = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-            .setInputData(inputDataFor(listOf(spec), dir))
-            .setRunAttemptCount(5)
-            .build()
-        assertEquals(androidx.work.ListenableWorker.Result.failure(), lastTry.doWork())
-    }
-
-    @Test
-    fun doWorkWithoutSizesDefaultsToUnknown() = runBlocking<Unit> {
-        // Old enqueues predate the sizes array: readSpecs must still accept them.
-        val payload = "legacy".toByteArray()
-        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/") { exchange ->
-            exchange.sendResponseHeaders(200, payload.size.toLong())
-            exchange.responseBody.use { it.write(payload) }
+    fun doWorkWithoutSizesDefaultsToUnknown() =
+        runBlocking<Unit> {
+            // Old enqueues predate the sizes array: readSpecs must still accept them.
+            val payload = "legacy".toByteArray()
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                exchange.sendResponseHeaders(200, payload.size.toLong())
+                exchange.responseBody.use { it.write(payload) }
+            }
+            server.start()
+            try {
+                val dir =
+                    kotlin.io.path
+                        .createTempDirectory("dl_legacy")
+                        .toFile()
+                val data =
+                    Data
+                        .Builder()
+                        .putStringArray("urls", arrayOf("http://127.0.0.1:${server.address.port}/l.bin"))
+                        .putStringArray("fileNames", arrayOf("l.bin"))
+                        .putStringArray("descriptions", arrayOf("L"))
+                        .putStringArray("hashes", arrayOf(sha256(payload)))
+                        .apply { putString("targetDir", dir.absolutePath) }
+                        .build()
+                val worker =
+                    TestListenableWorkerBuilder<ModelDownloadWorker>(context)
+                        .setInputData(data)
+                        .build()
+                assertEquals(
+                    androidx.work.ListenableWorker.Result
+                        .success(),
+                    worker.doWork(),
+                )
+                assertTrue(File(dir, "l.bin").isFile)
+            } finally {
+                server.stop(0)
+            }
         }
-        server.start()
-        try {
-            val dir = kotlin.io.path.createTempDirectory("dl_legacy").toFile()
-            val data = Data.Builder()
-                .putStringArray("urls", arrayOf("http://127.0.0.1:${server.address.port}/l.bin"))
-                .putStringArray("fileNames", arrayOf("l.bin"))
-                .putStringArray("descriptions", arrayOf("L"))
-                .putStringArray("hashes", arrayOf(sha256(payload)))
-                .apply { putString("targetDir", dir.absolutePath) }
-                .build()
-            val worker = TestListenableWorkerBuilder<ModelDownloadWorker>(context)
-                .setInputData(data)
-                .build()
-            assertEquals(androidx.work.ListenableWorker.Result.success(), worker.doWork())
-            assertTrue(File(dir, "l.bin").isFile)
-        } finally {
-            server.stop(0)
-        }
-    }
 
     // ---- ModelUrls on-disk helpers ----
 
@@ -222,7 +290,14 @@ class DownloadWorkerAndUiTest {
         }
         assertTrue(ModelUrls.GemmaMaml.isDownloaded(context))
         // Removing one file flips the flag back.
-        assertTrue(File(context.getExternalFilesDir(null), ModelUrls.GemmaMaml.FILES.first().fileName).delete())
+        assertTrue(
+            File(
+                context.getExternalFilesDir(null),
+                ModelUrls.GemmaMaml.FILES
+                    .first()
+                    .fileName,
+            ).delete(),
+        )
         assertEquals(false, ModelUrls.GemmaMaml.isDownloaded(context))
     }
 
@@ -280,9 +355,10 @@ class DownloadWorkerAndUiTest {
             MaterialTheme {
                 InitialDownloadChecker(
                     ds = ds,
-                    filesToDownload = listOf(
-                        Triple("http://127.0.0.1:1/gate-present.bin", "gate-present.bin", "Present"),
-                    ),
+                    filesToDownload =
+                        listOf(
+                            Triple("http://127.0.0.1:1/gate-present.bin", "gate-present.bin", "Present"),
+                        ),
                 ) {
                     androidx.compose.material3.Text("MAIN PAGE")
                 }
@@ -300,9 +376,10 @@ class DownloadWorkerAndUiTest {
             MaterialTheme {
                 InitialModelDownloadChecker(
                     ds = ds,
-                    models = listOf(
-                        ModelDownloadItem("http://127.0.0.1:1/absent.bin", "gate-absent.bin", "Absent Model"),
-                    ),
+                    models =
+                        listOf(
+                            ModelDownloadItem("http://127.0.0.1:1/absent.bin", "gate-absent.bin", "Absent Model"),
+                        ),
                 ) {
                     androidx.compose.material3.Text("MAIN PAGE")
                 }

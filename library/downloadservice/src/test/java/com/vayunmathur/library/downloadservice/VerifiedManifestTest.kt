@@ -17,7 +17,6 @@ import kotlin.test.assertTrue
  * with no Android dependency, so it runs on the plain host JVM.
  */
 class VerifiedManifestTest {
-
     private fun spec(
         fileName: String,
         sha256: String? = "aa".repeat(32),
@@ -31,7 +30,10 @@ class VerifiedManifestTest {
     )
 
     private fun staged(vararg names: String): File {
-        val dir = kotlin.io.path.createTempDirectory("manifest_gate").toFile()
+        val dir =
+            kotlin.io.path
+                .createTempDirectory("manifest_gate")
+                .toFile()
         for (name in names) {
             val file = File(dir, name)
             file.parentFile?.mkdirs()

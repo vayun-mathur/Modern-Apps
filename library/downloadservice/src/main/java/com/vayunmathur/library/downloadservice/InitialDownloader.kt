@@ -2,7 +2,6 @@ package com.vayunmathur.library.downloadservice
 
 import android.app.DownloadManager
 import android.content.Context
-import com.vayunmathur.library.log.Log
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,12 +27,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.res.stringResource
-import com.vayunmathur.library.downloadservice.R
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -43,12 +40,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.vayunmathur.library.downloadservice.R
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.DataStoreUtils
 import com.vayunmathur.library.util.round
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -75,8 +75,7 @@ internal data class DownloadSpec(
     val expectedBytes: Long? = null,
 )
 
-private fun Triple<String, String, String>.toSpec() =
-    DownloadSpec(fileName = second, description = third, url = first)
+private fun Triple<String, String, String>.toSpec() = DownloadSpec(fileName = second, description = third, url = first)
 
 private fun ModelDownloadItem.toSpec() =
     DownloadSpec(
@@ -91,7 +90,7 @@ private fun ModelDownloadItem.toSpec() =
 fun InitialDownloadChecker(
     ds: DataStoreUtils,
     filesToDownload: List<Triple<String, String, String>>,
-    mainPage: @Composable () -> Unit
+    mainPage: @Composable () -> Unit,
 ) = InitialDownloadCheckerSpecs(ds, filesToDownload.map { it.toSpec() }, mainPage)
 
 /**
@@ -104,44 +103,141 @@ fun InitialDownloadChecker(
 fun InitialModelDownloadChecker(
     ds: DataStoreUtils,
     models: List<ModelDownloadItem>,
-    mainPage: @Composable () -> Unit
+    mainPage: @Composable () -> Unit,
 ) = InitialDownloadCheckerSpecs(ds, models.map { it.toSpec() }, mainPage)
+
+internal enum class GateState {
+    Checking,
+    Ready,
+    NeedsDownload,
+}
 
 @Composable
 private fun InitialDownloadCheckerSpecs(
     ds: DataStoreUtils,
     specs: List<DownloadSpec>,
-    mainPage: @Composable () -> Unit
+    mainPage: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     // Gate on the actual presence of the requested files on disk rather than a
     // DataStore flag: if they are all already downloaded, go straight to the app;
     // otherwise show the download screen. This self-heals if a file is deleted or
     // the flag drifts out of sync with disk.
-    var filesPresent by remember(specs) {
-        mutableStateOf(allFilesPresent(context, ds, specs))
+    //
+    // On a cold start DataStoreUtils's synchronous mirror is empty until the file
+    // loads from disk, so when every file is already on disk at its expected size
+    // we await DataStore hydration (and, if a marker was cleared/upgraded, verify
+    // SHA-256 offline) before showing the download screen or enqueuing WorkManager.
+    var gateState by remember(specs) {
+        mutableStateOf(initialGateState(context.getExternalFilesDir(null), ds, specs))
     }
-    if (filesPresent) {
-        mainPage()
-    } else {
-        InitialDownloadScreen(ds, specs, onAllDownloaded = { filesPresent = true })
+    if (gateState == GateState.Checking) {
+        LaunchedEffect(specs) {
+            val satisfied = verifyFilesOffline(context.getExternalFilesDir(null), ds, specs)
+            gateState = if (satisfied) GateState.Ready else GateState.NeedsDownload
+        }
+    }
+    when (gateState) {
+        GateState.Ready -> mainPage()
+        GateState.Checking -> Surface(Modifier.fillMaxSize()) {}
+        GateState.NeedsDownload ->
+            InitialDownloadScreen(
+                ds,
+                specs,
+                onAllDownloaded = { gateState = GateState.Ready },
+            )
     }
 }
 
-private fun allFilesPresent(
+internal fun initialGateState(
+    dir: File?,
+    ds: DataStoreUtils,
+    specs: List<DownloadSpec>,
+): GateState {
+    val manifest = specsToManifest(specs)
+    return when {
+        manifestSatisfied(dir, ds, manifest) -> GateState.Ready
+        allFilesExistWithExpectedSize(dir, manifest) -> GateState.Checking
+        else -> GateState.NeedsDownload
+    }
+}
+
+internal fun allFilesExistWithExpectedSize(
+    dir: File?,
+    manifest: VerifiedManifest,
+): Boolean {
+    if (dir == null) return false
+    return manifest.entries.all { entry ->
+        val file = safeChildFile(dir, entry.fileName) ?: return@all false
+        file.isFile && (entry.expectedBytes == null || file.length() == entry.expectedBytes)
+    }
+}
+
+/**
+ * Offline-safe gate verification run when files are on disk at their expected sizes
+ * but the synchronous DataStore mirror has not confirmed their `verified_*` markers:
+ * 1. Awaits [DataStoreUtils.snapshot] so persisted markers load from disk (and hydrate
+ *    the synchronous mirror).
+ * 2. If any hash-pinned file still lacks a matching marker (e.g. DataStore was cleared
+ *    or upgraded from an older build), hashes it on [Dispatchers.IO] and writes its
+ *    `verified_*` marker on match.
+ *
+ * Returns true only when every spec is present on disk and verified, without touching
+ * the network or enqueuing WorkManager.
+ */
+internal suspend fun verifyFilesOffline(
+    dir: File?,
+    ds: DataStoreUtils,
+    specs: List<DownloadSpec>,
+): Boolean =
+    withContext(Dispatchers.IO) {
+        if (dir == null) return@withContext false
+        val manifest = specsToManifest(specs)
+        val snapshot = ds.snapshot()
+        if (manifestSatisfied(dir, snapshot::getString, manifest)) {
+            return@withContext true
+        }
+        val files =
+            specs.map { spec ->
+                val file = safeChildFile(dir, spec.fileName) ?: return@withContext false
+                if (!file.isFile || !sizeOk(file, spec.expectedBytes)) return@withContext false
+                spec to file
+            }
+        val ctx = coroutineContext
+        for ((spec, file) in files) {
+            ctx.ensureActive()
+            val want = spec.sha256 ?: continue
+            if (snapshot.getString("verified_${spec.fileName}") == want) continue
+            if (!checksumOk(file, want) { ctx.ensureActive() }) return@withContext false
+            ds.setDouble("progress_${spec.fileName}", 1.0)
+            ds.setDouble("speed_${spec.fileName}", 0.0)
+            markVerified(ds, spec)
+        }
+        true
+    }
+
+private suspend fun allFilesPresentAwait(
     context: Context,
     ds: DataStoreUtils,
     specs: List<DownloadSpec>,
-): Boolean {
-    val dir = context.getExternalFilesDir(null)
-    return manifestSatisfied(dir, ds, specsToManifest(specs))
-}
+): Boolean =
+    withContext(Dispatchers.IO) {
+        val snapshot = ds.snapshot()
+        manifestSatisfied(
+            context.getExternalFilesDir(null),
+            snapshot::getString,
+            specsToManifest(specs),
+        )
+    }
 
 /**
  * Resolves [relativeName] strictly inside [baseDir], rejecting absolute paths
  * and `..` traversal segments that would escape [baseDir].
  */
-internal fun safeChildFile(baseDir: File, relativeName: String): File? {
+internal fun safeChildFile(
+    baseDir: File,
+    relativeName: String,
+): File? {
     if (relativeName.isBlank()) return null
     val raw = File(relativeName)
     if (raw.isAbsolute) return null
@@ -165,7 +261,9 @@ internal fun safeChildFile(baseDir: File, relativeName: String): File? {
  * loop writes, so the gate never treats an unverified file as complete. Pure
  * and host-testable: [dir] stands in for the app's external files dir.
  */
-internal data class VerifiedManifest(val entries: List<VerifiedEntry>)
+internal data class VerifiedManifest(
+    val entries: List<VerifiedEntry>,
+)
 
 internal data class VerifiedEntry(
     val fileName: String,
@@ -212,14 +310,17 @@ internal fun manifestSatisfied(
 ): Boolean = manifestSatisfied(dir, ds::getString, manifest)
 
 /** Records that [spec]'s file on disk matches its currently-pinned SHA-256. */
-internal suspend fun markVerified(ds: DataStoreUtils, spec: DownloadSpec) {
+internal suspend fun markVerified(
+    ds: DataStoreUtils,
+    spec: DownloadSpec,
+) {
     val sha = spec.sha256 ?: return
     ds.setString("verified_${spec.fileName}", sha)
 }
 
 @Composable
 @Suppress("LongMethod")
-private fun InitialDownloadScreen(
+internal fun InitialDownloadScreen(
     ds: DataStoreUtils,
     specs: List<DownloadSpec>,
     onAllDownloaded: () -> Unit = {},
@@ -230,6 +331,13 @@ private fun InitialDownloadScreen(
     // LaunchedEffect, so leaving the screen (or a configuration change) cancelled a multi-hundred-MB
     // transfer. The screen only enqueues and observes now; `.part` files let a stopped run resume.
     val workName = remember(specs) { ModelDownloadWorker.uniqueName(specs) }
+    var completed by remember(specs) { mutableStateOf(false) }
+    val completeOnce: () -> Unit = {
+        if (!completed) {
+            completed = true
+            onAllDownloaded()
+        }
+    }
     LaunchedEffect(specs) { ModelDownloadWorker.enqueue(context, specs) }
 
     val workInfo by remember(workName) {
@@ -241,8 +349,26 @@ private fun InitialDownloadScreen(
         // SUCCEEDED means runDownloadsCore verified every file, so the gate below
         // passes; still re-check disk rather than trusting the worker result, so a
         // file deleted between the last byte and this frame re-shows the screen.
-        if (state == WorkInfo.State.SUCCEEDED && allFilesPresent(context, ds, specs)) {
-            onAllDownloaded()
+        if (state == WorkInfo.State.SUCCEEDED && allFilesPresentAwait(context, ds, specs)) {
+            completeOnce()
+        }
+    }
+
+    // Belt-and-suspenders: if every file is present and verified on disk while this
+    // screen is open (e.g. DataStore markers finish hydrating or another path completes
+    // the files while WorkManager stays ENQUEUED offline), cancel the unique job and
+    // proceed immediately regardless of WorkInfo.State.
+    LaunchedEffect(specs, workName) {
+        val hashPinned = specs.filter { it.sha256 != null }
+        if (hashPinned.isEmpty()) return@LaunchedEffect
+        val markerFlows = hashPinned.map { spec -> ds.stringFlow("verified_${spec.fileName}") }
+        combine(markerFlows) { markers ->
+            hashPinned.indices.all { i -> markers[i] == hashPinned[i].sha256 }
+        }.collect { allMarkersMatch ->
+            if (allMarkersMatch && allFilesPresentAwait(context, ds, specs)) {
+                WorkManager.getInstance(context).cancelUniqueWork(workName)
+                completeOnce()
+            }
         }
     }
 
@@ -251,7 +377,7 @@ private fun InitialDownloadScreen(
             Modifier
                 .padding(paddingValues)
                 .fillMaxSize()
-                .padding(24.dp)
+                .padding(24.dp),
         ) {
             Text(
                 text = stringResource(R.string.initializing_system),
@@ -305,7 +431,8 @@ private fun InitialDownloadScreen(
                     // read as complete. Unpinned files keep the old threshold.
                     val progress by ds.doubleFlow("progress_${spec.fileName}").collectAsState(0.0)
                     val speedMbps by ds.doubleFlow("speed_${spec.fileName}").collectAsState(0.0)
-                    val marker by ds.stringFlow("verified_${spec.fileName}")
+                    val marker by ds
+                        .stringFlow("verified_${spec.fileName}")
                         .collectAsState(initial = null as String?)
                     val verified = spec.sha256?.let { marker == it } ?: true
                     val isDone = progress >= 0.999 && verified
@@ -314,7 +441,7 @@ private fun InitialDownloadScreen(
                         label = spec.description,
                         progress = progress,
                         speedMbps = speedMbps,
-                        isDone = isDone
+                        isDone = isDone,
                     )
                 }
             }
@@ -380,41 +507,42 @@ internal suspend fun runDownloadsCore(
     ds: DataStoreUtils,
     specs: List<DownloadSpec>,
     targetDir: File? = null,
-): Boolean = withContext(Dispatchers.IO) {
-    val dir = targetDir ?: context.getExternalFilesDir(null)
-    if (dir == null) {
-        Log.error(TAG, "external files directory unavailable; cannot download models")
-        return@withContext false
-    }
-    var allDownloaded = true
-    for (spec in specs) {
-        val file = safeChildFile(dir, spec.fileName)
-        if (file == null) {
-            Log.error(TAG, "refusing invalid download path: ${spec.fileName}")
-            allDownloaded = false
-            continue
+): Boolean =
+    withContext(Dispatchers.IO) {
+        val dir = targetDir ?: context.getExternalFilesDir(null)
+        if (dir == null) {
+            Log.error(TAG, "external files directory unavailable; cannot download models")
+            return@withContext false
         }
-        // Sever any legacy DownloadManager claim on an already-present file before
-        // we treat it as a plain app file (one-time, guarded — see fn docs).
-        migrateLegacyDownload(context, ds, dir, spec)
-
-        // A file already on disk still has to prove itself: size first (cheap),
-        // then the pinned SHA when the verified marker does not match. A stale
-        // bundle from an older app version (different pinned hash) or a
-        // truncated one (wrong size) is deleted and re-downloaded below.
-        if (file.exists()) {
-            if (sizeOk(file, spec.expectedBytes) && checksumMatches(file, ds, spec)) {
-                ds.setDouble("progress_${spec.fileName}", 1.0)
+        var allDownloaded = true
+        for (spec in specs) {
+            val file = safeChildFile(dir, spec.fileName)
+            if (file == null) {
+                Log.error(TAG, "refusing invalid download path: ${spec.fileName}")
+                allDownloaded = false
                 continue
-            } else {
-                file.delete()
-                ds.setDouble("progress_${spec.fileName}", 0.0)
             }
+            // Sever any legacy DownloadManager claim on an already-present file before
+            // we treat it as a plain app file (one-time, guarded — see fn docs).
+            migrateLegacyDownload(context, ds, dir, spec)
+
+            // A file already on disk still has to prove itself: size first (cheap),
+            // then the pinned SHA when the verified marker does not match. A stale
+            // bundle from an older app version (different pinned hash) or a
+            // truncated one (wrong size) is deleted and re-downloaded below.
+            if (file.exists()) {
+                if (sizeOk(file, spec.expectedBytes) && checksumMatches(file, ds, spec)) {
+                    ds.setDouble("progress_${spec.fileName}", 1.0)
+                    continue
+                } else {
+                    file.delete()
+                    ds.setDouble("progress_${spec.fileName}", 0.0)
+                }
+            }
+            if (!downloadSpec(ds, dir, spec)) allDownloaded = false
         }
-        if (!downloadSpec(ds, dir, spec)) allDownloaded = false
+        allDownloaded
     }
-    allDownloaded
-}
 
 /**
  * True when [file] may be skipped without re-downloading: size matches when
@@ -430,14 +558,18 @@ internal suspend fun checksumMatches(
     spec: DownloadSpec,
 ): Boolean {
     val want = spec.sha256 ?: return true
-    if (ds.getString("verified_${spec.fileName}") == want) return true
-    if (!checksumOk(file, want)) return false
+    if (ds.getStringAwait("verified_${spec.fileName}") == want) return true
+    val ctx = coroutineContext
+    if (!checksumOk(file, want) { ctx.ensureActive() }) return false
     markVerified(ds, spec)
     return true
 }
 
 /** True when [file]'s size matches [expectedBytes], or when no size is pinned. */
-internal fun sizeOk(file: File, expectedBytes: Long?): Boolean {
+internal fun sizeOk(
+    file: File,
+    expectedBytes: Long?,
+): Boolean {
     if (expectedBytes == null) return true
     return file.isFile && file.length() == expectedBytes
 }
@@ -452,16 +584,18 @@ private suspend fun downloadSpec(
 
     repeat(MAX_ATTEMPTS) { attempt ->
         try {
-            val inlineSha = if (ParallelRangeDownloader.tryParallelDownload(ds, spec, partFile)) {
-                null
-            } else {
-                streamToPart(ds, spec, partFile)
-            }
-            val hashOk = if (inlineSha != null && spec.sha256 != null) {
-                inlineSha.equals(spec.sha256, ignoreCase = true)
-            } else {
-                checksumOk(partFile, spec.sha256)
-            }
+            val inlineSha =
+                if (ParallelRangeDownloader.tryParallelDownload(ds, spec, partFile)) {
+                    null
+                } else {
+                    streamToPart(ds, spec, partFile)
+                }
+            val hashOk =
+                if (inlineSha != null && spec.sha256 != null) {
+                    inlineSha.equals(spec.sha256, ignoreCase = true)
+                } else {
+                    checksumOk(partFile, spec.sha256)
+                }
             if (sizeOk(partFile, spec.expectedBytes) && hashOk) {
                 finalizeDownload(ds, spec, partFile, finalFile)
                 return true
@@ -532,49 +666,50 @@ private suspend fun streamToPart(
             ?: throw IOException("Unsupported URL scheme for ${spec.url}")
     val conn =
         rawConn.apply {
-        connectTimeout = CONNECT_TIMEOUT_MS
-        readTimeout = READ_TIMEOUT_MS
-        requestMethod = "GET"
-        if (startOffset > 0) {
-            setRequestProperty("Range", "bytes=$startOffset-")
-            if (!savedValidator.isNullOrEmpty()) {
-                setRequestProperty("If-Range", savedValidator)
+            connectTimeout = CONNECT_TIMEOUT_MS
+            readTimeout = READ_TIMEOUT_MS
+            requestMethod = "GET"
+            if (startOffset > 0) {
+                setRequestProperty("Range", "bytes=$startOffset-")
+                if (!savedValidator.isNullOrEmpty()) {
+                    setRequestProperty("If-Range", savedValidator)
+                }
             }
         }
-    }
     try {
         conn.connect()
         // Mirror MapTileCache.kt: treat 206 as a resume, 200 as a full restart
         // (the server ignored our Range or If-Range failed because the asset changed).
-        val append = when (val code = conn.responseCode) {
-            HttpURLConnection.HTTP_PARTIAL -> {
-                val rangeStart = parseContentRangeStart(conn.getHeaderField("Content-Range"))
-                if (rangeStart != null && rangeStart != startOffset) {
+        val append =
+            when (val code = conn.responseCode) {
+                HttpURLConnection.HTTP_PARTIAL -> {
+                    val rangeStart = parseContentRangeStart(conn.getHeaderField("Content-Range"))
+                    if (rangeStart != null && rangeStart != startOffset) {
+                        partFile.delete()
+                        ds.removeKeys(listOf(validatorKey(spec)))
+                        throw IOException(
+                            "Content-Range start $rangeStart != requested offset $startOffset for ${spec.url}",
+                        )
+                    }
+                    true
+                }
+                HttpURLConnection.HTTP_OK -> {
+                    startOffset = 0L
+                    false
+                }
+                HTTP_RANGE_NOT_SATISFIABLE -> {
+                    // The resume offset is at/past the end of the body. If the
+                    // partial already holds the whole body (and verifies), there
+                    // is nothing to stream: return so the caller finalizes it.
+                    // Otherwise it can never satisfy a Range request again, so
+                    // drop it and fail this attempt; the retry restarts clean.
+                    if (partAlreadyComplete(conn, spec, partFile)) return null
                     partFile.delete()
                     ds.removeKeys(listOf(validatorKey(spec)))
-                    throw IOException(
-                        "Content-Range start $rangeStart != requested offset $startOffset for ${spec.url}",
-                    )
+                    throw IOException("Range not satisfiable for ${spec.url}; partial discarded")
                 }
-                true
+                else -> throw IOException("Unexpected HTTP $code for ${spec.url}")
             }
-            HttpURLConnection.HTTP_OK -> {
-                startOffset = 0L
-                false
-            }
-            HTTP_RANGE_NOT_SATISFIABLE -> {
-                // The resume offset is at/past the end of the body. If the
-                // partial already holds the whole body (and verifies), there
-                // is nothing to stream: return so the caller finalizes it.
-                // Otherwise it can never satisfy a Range request again, so
-                // drop it and fail this attempt; the retry restarts clean.
-                if (partAlreadyComplete(conn, spec, partFile)) return null
-                partFile.delete()
-                ds.removeKeys(listOf(validatorKey(spec)))
-                throw IOException("Range not satisfiable for ${spec.url}; partial discarded")
-            }
-            else -> throw IOException("Unexpected HTTP $code for ${spec.url}")
-        }
         val validator = responseValidator(conn)
         validator?.let { ds.setString(validatorKey(spec), it) }
         // contentLengthLong is the *remaining* bytes; add the resume offset for the total.
@@ -583,8 +718,10 @@ private suspend fun streamToPart(
 
         // Unknown-size fresh transfers that turn out large on a byte-range server upgrade straight
         // to parallel ranged connections, reusing the already-open stream for chunk 0.
-        val acceptsRanges = conn.getHeaderField("Accept-Ranges")
-            ?.contains("bytes", ignoreCase = true) == true
+        val acceptsRanges =
+            conn
+                .getHeaderField("Accept-Ranges")
+                ?.contains("bytes", ignoreCase = true) == true
         val canUpgrade = !append && startOffset == 0L && acceptsRanges
         if (canUpgrade && total >= ParallelRangeDownloader.minParallelBytes) {
             if (
@@ -603,18 +740,21 @@ private suspend fun streamToPart(
 
         publishInitialProgress(ds, spec, total, startOffset)
 
-        val digest = if (!append && startOffset == 0L && spec.sha256 != null) {
-            MessageDigest.getInstance("SHA-256")
-        } else {
-            null
-        }
-        val bytesWritten = FileOutputStream(partFile, append).use { output ->
-            val written = conn.inputStream.use { input ->
-                copyStreamed(input, output, ds, spec, total, startOffset, digest)
+        val digest =
+            if (!append && startOffset == 0L && spec.sha256 != null) {
+                MessageDigest.getInstance("SHA-256")
+            } else {
+                null
             }
-            output.fd.sync()
-            written
-        }
+        val bytesWritten =
+            FileOutputStream(partFile, append).use { output ->
+                val written =
+                    conn.inputStream.use { input ->
+                        copyStreamed(input, output, ds, spec, total, startOffset, digest)
+                    }
+                output.fd.sync()
+                written
+            }
         if (remaining >= 0 && bytesWritten != remaining) {
             throw IOException(
                 "Truncated download for ${spec.url}: received $bytesWritten of $remaining bytes",
@@ -639,8 +779,12 @@ private fun partAlreadyComplete(
     spec: DownloadSpec,
     partFile: File,
 ): Boolean {
-    val rangeTotal = conn.getHeaderField("Content-Range")
-        ?.substringAfterLast('/')?.trim()?.toLongOrNull()
+    val rangeTotal =
+        conn
+            .getHeaderField("Content-Range")
+            ?.substringAfterLast('/')
+            ?.trim()
+            ?.toLongOrNull()
     if (rangeTotal != null && partFile.length() != rangeTotal) return false
     if (rangeTotal == null && spec.expectedBytes == null && spec.sha256 == null) return false
     return sizeOk(partFile, spec.expectedBytes) && checksumOk(partFile, spec.sha256)
@@ -651,12 +795,12 @@ private suspend fun publishInitialProgress(
     ds: DataStoreUtils,
     spec: DownloadSpec,
     total: Long,
-    startOffset: Long
+    startOffset: Long,
 ) {
     if (total > 0) {
         ds.setDouble(
             "progress_${spec.fileName}",
-            (startOffset.toDouble() / total).coerceIn(0.0, 1.0)
+            (startOffset.toDouble() / total).coerceIn(0.0, 1.0),
         )
     }
 }
@@ -691,7 +835,7 @@ private class ProgressTracker(
     private val ds: DataStoreUtils,
     private val spec: DownloadSpec,
     private val total: Long,
-    startOffset: Long
+    startOffset: Long,
 ) {
     private val samples = ArrayDeque<Pair<Long, Long>>()
     private var soFar = startOffset
@@ -710,7 +854,7 @@ private class ProgressTracker(
         if (total > 0) {
             ds.setDouble(
                 "progress_${spec.fileName}",
-                (soFar.toDouble() / total).coerceIn(0.0, 1.0)
+                (soFar.toDouble() / total).coerceIn(0.0, 1.0),
             )
         }
     }
@@ -746,11 +890,11 @@ private suspend fun finalizeDownload(
         partFile.delete()
     }
     ds.removeKeys(listOf(validatorKey(spec)))
+    ds.setDouble("progress_${spec.fileName}", 1.0)
+    ds.setDouble("speed_${spec.fileName}", 0.0)
     // The file was hash- (and size-) verified before this rename, so record it:
     // the launch gate trusts this marker instead of rehashing gigabytes.
     markVerified(ds, spec)
-    ds.setDouble("progress_${spec.fileName}", 1.0)
-    ds.setDouble("speed_${spec.fileName}", 0.0)
 }
 
 /**
@@ -807,13 +951,18 @@ private suspend fun migrateLegacyDownload(
  * True when [file] matches [expected] SHA-256. A null [expected] passes
  * unconditionally (integrity is opt-in until the mirror publishes checksums).
  */
-private fun checksumOk(file: File, expected: String?): Boolean {
+private fun checksumOk(
+    file: File,
+    expected: String?,
+    checkActive: () -> Unit = {},
+): Boolean {
     val exp = expected ?: return true
     if (!file.exists()) return false
     val md = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { ins ->
         val buf = ByteArray(1 shl 16)
         while (true) {
+            checkActive()
             val n = ins.read(buf)
             if (n < 0) break
             md.update(buf, 0, n)
@@ -828,31 +977,31 @@ fun FileProgressItem(
     label: String,
     progress: Double,
     speedMbps: Double,
-    isDone: Boolean
+    isDone: Boolean,
 ) {
     val animatedProgress by animateFloatAsState(
         targetValue = progress.toFloat(),
-        label = "smooth_progress"
+        label = "smooth_progress",
     )
 
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1.0f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
             )
 
             if (!isDone && progress > 0) {
                 Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = MaterialTheme.shapes.extraSmall
+                    shape = MaterialTheme.shapes.extraSmall,
                 ) {
                     Text(
                         text = stringResource(R.string.mbps, speedMbps.round(1).toString()),
@@ -860,7 +1009,7 @@ fun FileProgressItem(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
             }
@@ -897,7 +1046,7 @@ fun FileProgressItem(
             progress = { animatedProgress.coerceIn(0f, 1f) },
             modifier = Modifier.fillMaxWidth().height(6.dp),
             strokeCap = StrokeCap.Round,
-            color = if (isDone) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary
+            color = if (isDone) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
         )
     }
 }
