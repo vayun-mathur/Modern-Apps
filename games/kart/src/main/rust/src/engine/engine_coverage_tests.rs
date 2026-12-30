@@ -81,8 +81,8 @@ fn engine_global_lifecycle_inputs_and_standings() {
     assert_eq!(size, Some((1, 1)));
     tick_and_render();
 
-    // create_renderer with a null window fails cleanly and records size.
-    let ok = unsafe { create_renderer(std::ptr::null_mut(), 320, 240) };
+    // create_renderer with no window fails cleanly and records size.
+    let ok = create_renderer(None, 320, 240);
     assert!(!ok, "host renderer creation must fail cleanly");
     assert!(!has_renderer());
 

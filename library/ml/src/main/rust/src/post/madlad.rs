@@ -35,33 +35,8 @@ use super::sentencepiece::{Table, EOS};
 /// whether a slow translation is slow steps (shader throughput) or many steps (EOS never
 /// fires and the loop runs all 128). Remove once the step budget is known.
 fn profile(message: &str) {
-    #[cfg(target_os = "android")]
-    {
-        use std::ffi::CString;
-        let tag = CString::new("ModelRunner").unwrap_or_default();
-        let text = CString::new(message).unwrap_or_default();
-        unsafe {
-            ndk_sys_log(tag.as_ptr(), text.as_ptr());
-        }
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        let _ = message;
-    }
-}
-
-/// Minimal `__android_log_write` binding, so the post module need not depend on the bridge.
-#[cfg(target_os = "android")]
-unsafe fn ndk_sys_log(tag: *const std::os::raw::c_char, text: *const std::os::raw::c_char) {
-    unsafe extern "C" {
-        fn __android_log_write(
-            prio: std::os::raw::c_int,
-            tag: *const std::os::raw::c_char,
-            text: *const std::os::raw::c_char,
-        ) -> std::os::raw::c_int;
-    }
-    // 3 = ANDROID_LOG_DEBUG. `__android_log_write` never interprets `%` in `text`.
-    unsafe { __android_log_write(3, tag, text) };
+    // 3 = ANDROID_LOG_DEBUG (no-op on non-Android hosts).
+    crate::timing::log_android(3, message);
 }
 
 /// Decoder start token: `<unk>` (id 0), which is also `decoder_start_token_id`.

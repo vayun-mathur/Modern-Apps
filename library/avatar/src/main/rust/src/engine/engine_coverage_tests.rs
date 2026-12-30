@@ -61,7 +61,7 @@ fn bundled_mesh_and_trait_paths_via_create_renderer_failure() {
     // With no bundled mesh, create_renderer builds the procedural mesh,
     // sets surface size/orbit, then fails cleanly on the host (no window).
     set_config(id, r#"{"bodyHeight":0.5}"#, "wave");
-    let ok = unsafe { create_renderer(id, std::ptr::null_mut(), 640, 480) };
+    let ok = create_renderer(id, None, 640, 480);
     assert!(!ok, "host without a window must fail renderer creation");
     {
         let eng = engine().lock().expect("engine");
@@ -71,7 +71,7 @@ fn bundled_mesh_and_trait_paths_via_create_renderer_failure() {
     }
     // Bundled-mesh branch: corrupt bytes parse to a fallback, still fail cleanly.
     set_bundled_mesh(b"not a glb".to_vec());
-    let ok = unsafe { create_renderer(id, std::ptr::null_mut(), 0, 0) };
+    let ok = create_renderer(id, None, 0, 0);
     assert!(!ok);
     // Clear the bundled bytes for other tests (restore pristine engine state).
     if let Ok(mut eng) = engine().lock() {
@@ -83,7 +83,7 @@ fn bundled_mesh_and_trait_paths_via_create_renderer_failure() {
 
 #[test]
 fn try_vulkan_fails_cleanly_on_host() {
-    let r = unsafe { try_vulkan(std::ptr::null_mut(), 640, 480, 640, 480) };
+    let r = try_vulkan(None, 640, 480, 640, 480);
     assert!(r.is_err(), "host Vulkan attempt must fail cleanly: {:?}", r.map(|_| ()));
 }
 

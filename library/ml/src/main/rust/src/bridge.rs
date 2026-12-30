@@ -22,9 +22,9 @@
 //!
 //! # Handles
 //!
-//! A handle is a leaked `Box`, handed to Kotlin as an opaque `jlong`. `0` means failure,
-//! and every entry point tolerates it, so a device without fp16 compute degrades to "no
-//! bokeh" rather than to a crash.
+//! Each handle family lives in its own typed [`HandleTable`], handed to Kotlin as an opaque
+//! `jlong`. `0` means failure, and every entry point tolerates `0` or an already-destroyed id,
+//! so a device without fp16 compute degrades to "no bokeh" rather than to a crash.
 
 use std::fs::File;
 use std::os::fd::FromRawFd;
@@ -35,7 +35,9 @@ use jni::objects::{
 };
 use jni::sys::{jfloatArray, jint, jintArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
-use jni_bridge::{jni_destroy, jni_direct, jni_fn};
+use jni_bridge::{jni_direct, jni_fn};
+
+use crate::bridge_handles::HandleTable;
 
 use crate::kaldi_fbank::{self, KaldiFbank};
 use crate::nets::{
@@ -62,6 +64,35 @@ use crate::vulkan::context;
 use crate::vulkan::reshape::Reshaped;
 use crate::vulkan::run::{Net, StepParams};
 use crate::weights::{graph, Offsets, Streamed, Weights};
+
+static HANDLES: HandleTable<Handle> = HandleTable::new();
+static OCR_HANDLES: HandleTable<OcrHandle> = HandleTable::new();
+static SUPERTONIC_HANDLES: HandleTable<SupertonicHandle> = HandleTable::new();
+static NLLB_HANDLES: HandleTable<NllbHandle> = HandleTable::new();
+static TINYCLIP_HANDLES: HandleTable<TinyclipHandle> = HandleTable::new();
+static MAIA_HANDLES: HandleTable<MaiaHandle> = HandleTable::new();
+static NNFP_HANDLES: HandleTable<NnfpHandle> = HandleTable::new();
+static MUSIC_GATE_HANDLES: HandleTable<crate::gate::MusicGate> = HandleTable::new();
+static WHISPER_HANDLES: HandleTable<WhisperHandle> = HandleTable::new();
+static GEMMA4_HANDLES: HandleTable<Gemma4Handle> = HandleTable::new();
+static GEMMA4_VISION_HANDLES: HandleTable<Gemma4VisionHandle> = HandleTable::new();
+static GEMMA4_AUDIO_HANDLES: HandleTable<Gemma4AudioHandle> = HandleTable::new();
+static MADLAD_HANDLES: HandleTable<MadladHandle> = HandleTable::new();
+static SILERO_VAD_HANDLES: HandleTable<silero_vad::SileroVad> = HandleTable::new();
+static ZIPFORMER_HANDLES: HandleTable<ZipformerHandle> = HandleTable::new();
+static SPEAKER_EMBEDDER_HANDLES: HandleTable<SpeakerEmbedderHandle> = HandleTable::new();
+
+/// Adopt a detached native file descriptor from Kotlin into an owning [`File`].
+///
+/// Returns `None` for negative (unopened) descriptors.
+fn adopt_fd(fd: jint) -> Option<File> {
+    if fd < 0 {
+        return None;
+    }
+    // SAFETY: the caller detached the descriptor (`detachFd()`), so nothing else owns it,
+    // and `File` closes it on drop on every success and failure path.
+    Some(unsafe { File::from_raw_fd(fd) })
+}
 
 /// One segmenter. Handed to Kotlin as an opaque `jlong`.
 struct Handle {
@@ -122,7 +153,7 @@ Java_com_vayunmathur_library_ml_MlNative_createModnet -> jlong; (_class: JClass<
 
 fn open<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32, name: &str) -> jlong {
     match build(env, weights, graph_id) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => HANDLES.insert(handle),
         Err(e) => {
             log(&format!("{name} is unavailable: {e}"));
             0
@@ -156,29 +187,15 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
 
 jni_fn! { /// Run the network over `pixels` and return the mask as a `float[]`.
 ///
-/// Returns null on failure or on a `0` handle, which the Kotlin wrapper turns into "no
+/// Returns null on failure or on an invalid/zero handle, which the Kotlin wrapper turns into "no
 /// mask this frame" rather than an exception.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a value returned by one of the create functions and not yet
-/// destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_segment -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_segment -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
     let null = std::ptr::null_mut();
     if handle == 0 || width <= 0 || height <= 0 {
         return Ok(null);
     }
-    // SAFETY: the caller guarantees `handle` came from a create function and is live, and
-    // the Kotlin side serialises `segment` against `destroy` with a lock held across the
-    // whole call.
-    let state = unsafe { &mut *(handle as *mut Handle) };
-
-    let count = match env.get_array_length(&pixels) {
-        Ok(n) if n >= 0 => n as usize,
-        Ok(n) => {
-            log(&format!("a pixel array of length {n}"));
-            return Ok(null);
-        }
+    let count = match pixels.len(env) {
+        Ok(n) => n,
         Err(e) => {
             log(&format!("cannot size the pixel array: {e}"));
             return Ok(null);
@@ -189,17 +206,24 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_segment -> jfloatArray; (_class:
         log(&format!("{count} pixels for a {width}x{height} bitmap"));
         return Ok(null);
     }
-    state.pixels.resize(count, 0);
-    if let Err(e) = env.get_int_array_region(&pixels, 0, &mut state.pixels) {
-        log(&format!("cannot read the pixel array: {e}"));
-        return Ok(null);
-    }
-    let mask = match state.net.infer(&state.pixels, width as u32, height as u32) {
-        Ok(m) => m,
-        Err(e) => {
-            log(&format!("inference failed: {e}"));
-            return Ok(null);
+    let Some(mask) = HANDLES.with(handle, |state| {
+        state.pixels.resize(count, 0);
+        if let Err(e) = pixels.get_region(env, 0, &mut state.pixels) {
+            log(&format!("cannot read the pixel array: {e}"));
+            return None;
         }
+        match state.net.infer(&state.pixels, width as u32, height as u32) {
+            Ok(m) => Some(m),
+            Err(e) => {
+                log(&format!("inference failed: {e}"));
+                None
+            }
+        }
+    }) else {
+        return Ok(null);
+    };
+    let Some(mask) = mask else {
+        return Ok(null);
     };
     Ok(match new_float_array(env, &mask) {
         Ok(array) => array,
@@ -214,7 +238,6 @@ jni_fn! { /// Detect faces in `pixels` and return them flattened, fifteen floats
 ///
 /// The layout per face is `left, top, right, bottom, leftEyeX, leftEyeY, rightEyeX,
 /// rightEyeY, score, noseX, noseY, mouthLeftX, mouthLeftY, mouthRightX, mouthRightY`.
-/// Every coordinate
 /// Every coordinate is a fraction of the source bitmap, so it survives the caller
 /// resizing.
 ///
@@ -222,36 +245,35 @@ jni_fn! { /// Detect faces in `pixels` and return them flattened, fifteen floats
 /// JNI is `n` class lookups and `n` constructor calls, and the Kotlin side has to allocate
 /// its own data class anyway.
 ///
-/// Returns null on failure or on a `0` handle. An empty array means no faces, which is
+/// Returns null on failure or on an invalid/zero handle. An empty array means no faces, which is
 /// the common case and not an error.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a value returned by
-/// [`Java_com_vayunmathur_library_ml_MlNative_createScrfd`] and not yet destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_detectFaces -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_detectFaces -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
     let null = std::ptr::null_mut();
     if handle == 0 || width <= 0 || height <= 0 {
         return Ok(null);
     }
-    // SAFETY: as `segment` — the caller guarantees the handle is live and serialises this
-    // against `destroy`.
-    let state = unsafe { &mut *(handle as *mut Handle) };
-
-    if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
-        log(&e);
-        return Ok(null);
-    }
-    Ok(match detect(state, width as u32, height as u32) {
-        Ok(flat) => match new_float_array(env, &flat) {
-            Ok(array) => array,
+    let Some(result) = HANDLES.with(handle, |state| {
+        if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
+            log(&e);
+            return None;
+        }
+        match detect(state, width as u32, height as u32) {
+            Ok(flat) => Some(flat),
             Err(e) => {
-                log(&format!("cannot return the detections: {e}"));
-                null
+                log(&format!("face detection failed: {e}"));
+                None
             }
-        },
+        }
+    }) else {
+        return Ok(null);
+    };
+    let Some(flat) = result else {
+        return Ok(null);
+    };
+    Ok(match new_float_array(env, &flat) {
+        Ok(array) => array,
         Err(e) => {
-            log(&format!("face detection failed: {e}"));
+            log(&format!("cannot return the detections: {e}"));
             null
         }
     })
@@ -288,8 +310,6 @@ fn detect(state: &mut Handle, width: u32, height: u32) -> Result<Vec<f32>, Strin
     Ok(nms::flatten(&faces))
 }
 
-/// Both PP-OCRv5 networks
-
 /// Both PP-OCRv5 networks and the dictionary between them. A separate handle type from
 /// [`Handle`] because it owns two `Net`s, and separately destroyed for the same reason:
 /// one `destroy` that guessed which kind of pointer it had been given would be a
@@ -314,7 +334,7 @@ jni_fn! { /// `TextRecognizer`'s constructor: detection at a fixed square, recog
 /// Called only by the JVM, with a valid `env` and arrays it owns.
 Java_com_vayunmathur_library_ml_MlNative_createPpocr -> jlong; (_class: JClass<'l>, detection: JByteArray<'l>, recognition: JByteArray<'l>, keys: JString<'l>) |env| {
     Ok(match build_ocr(env, detection, recognition, keys) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => OCR_HANDLES.insert(handle),
         Err(e) => {
             log(&format!("ppocr is unavailable: {e}"));
             0

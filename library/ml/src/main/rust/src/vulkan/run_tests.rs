@@ -96,8 +96,84 @@ fn push_bytes_is_exactly_the_push_block() {
     let a = Push { weight: 1, ..Push::default() };
     let b = Push { weight: 2, ..Push::default() };
     assert_eq!(push_bytes(&a).len(), std::mem::size_of::<Push>());
+    assert_eq!(std::mem::size_of::<Push>(), 128);
     assert_ne!(push_bytes(&a), push_bytes(&b));
     assert_eq!(StepParams::default().prefix, 0);
+
+    // Every field must serialise at its exact `repr(C)` offset in little-endian order.
+    let sentinel = Push {
+        in0: 0x0102_0301,
+        in1: 0x0102_0302,
+        out: 0x0102_0303,
+        weight: 0x0102_0304,
+        bias: 0x0102_0305,
+        in_c: 0x0102_0306,
+        in_h: 0x0102_0307,
+        in_w: 0x0102_0308,
+        out_c: 0x0102_0309,
+        out_h: 0x0102_030a,
+        out_w: 0x0102_030b,
+        kh: 0x0102_030c,
+        kw: 0x0102_030d,
+        stride_h: 0x0102_030e,
+        stride_w: 0x0102_030f,
+        dil_h: 0x0102_0310,
+        dil_w: 0x0102_0311,
+        pad_t: 0x0102_0312,
+        pad_l: 0x0102_0313,
+        pad_edge: 0x0102_0314,
+        group: 0x0102_0315,
+        act: 0x0102_0316,
+        act_weight: 0x0102_0317,
+        param0_bits: 0x0102_0318,
+        param1_bits: 0x0102_0319,
+        count: 0x0102_031a,
+        dyn_keys: 0x0102_031b,
+        kv_heads: 0x0102_031c,
+        sliding: 0x0102_031d,
+        rope_axes: 0x0102_031e,
+        res: 0x0102_031f,
+        shift: 0x0102_0320,
+    };
+    let raw = push_bytes(&sentinel);
+    let checks: &[(usize, u32)] = &[
+        (std::mem::offset_of!(Push, in0), sentinel.in0),
+        (std::mem::offset_of!(Push, in1), sentinel.in1),
+        (std::mem::offset_of!(Push, out), sentinel.out),
+        (std::mem::offset_of!(Push, weight), sentinel.weight),
+        (std::mem::offset_of!(Push, bias), sentinel.bias),
+        (std::mem::offset_of!(Push, in_c), sentinel.in_c),
+        (std::mem::offset_of!(Push, in_h), sentinel.in_h),
+        (std::mem::offset_of!(Push, in_w), sentinel.in_w),
+        (std::mem::offset_of!(Push, out_c), sentinel.out_c),
+        (std::mem::offset_of!(Push, out_h), sentinel.out_h),
+        (std::mem::offset_of!(Push, out_w), sentinel.out_w),
+        (std::mem::offset_of!(Push, kh), sentinel.kh),
+        (std::mem::offset_of!(Push, kw), sentinel.kw),
+        (std::mem::offset_of!(Push, stride_h), sentinel.stride_h),
+        (std::mem::offset_of!(Push, stride_w), sentinel.stride_w),
+        (std::mem::offset_of!(Push, dil_h), sentinel.dil_h),
+        (std::mem::offset_of!(Push, dil_w), sentinel.dil_w),
+        (std::mem::offset_of!(Push, pad_t), sentinel.pad_t),
+        (std::mem::offset_of!(Push, pad_l), sentinel.pad_l),
+        (std::mem::offset_of!(Push, pad_edge), sentinel.pad_edge),
+        (std::mem::offset_of!(Push, group), sentinel.group),
+        (std::mem::offset_of!(Push, act), sentinel.act),
+        (std::mem::offset_of!(Push, act_weight), sentinel.act_weight),
+        (std::mem::offset_of!(Push, param0_bits), sentinel.param0_bits),
+        (std::mem::offset_of!(Push, param1_bits), sentinel.param1_bits),
+        (std::mem::offset_of!(Push, count), sentinel.count),
+        (std::mem::offset_of!(Push, dyn_keys), sentinel.dyn_keys),
+        (std::mem::offset_of!(Push, kv_heads), sentinel.kv_heads),
+        (std::mem::offset_of!(Push, sliding), sentinel.sliding),
+        (std::mem::offset_of!(Push, rope_axes), sentinel.rope_axes),
+        (std::mem::offset_of!(Push, res), sentinel.res),
+        (std::mem::offset_of!(Push, shift), sentinel.shift),
+    ];
+    for (idx, &(offset, expected)) in checks.iter().enumerate() {
+        assert_eq!(offset, idx * 4, "field {idx} offset");
+        assert_eq!(&raw[offset..offset + 4], &expected.to_le_bytes(), "field {idx} bytes");
+    }
 }
 
 /// An in-memory `Blob` over raw bytes, for the widening fill.
@@ -218,7 +294,7 @@ fn plan_ring_prefix_writes_folds_long_gkv1_tail_into_modular_slots() {
 fn the_step_params_block_matches_the_shader_layout() {
     assert_eq!(std::mem::size_of::<StepParams>(), 2 * 4, "two u32 fields, no padding");
     assert_eq!(std::mem::align_of::<StepParams>(), 4);
-    assert_eq!(StepParams::default().as_bytes().len(), std::mem::size_of::<StepParams>());
+    assert_eq!(StepParams::default().to_le_bytes().len(), std::mem::size_of::<StepParams>());
     assert!(
         (std::mem::size_of::<StepParams>() as vk::DeviceSize) <= StepParams::BYTES,
         "the allocation must cover the struct",
@@ -228,9 +304,9 @@ fn the_step_params_block_matches_the_shader_layout() {
 #[test]
 fn the_step_params_fields_are_in_the_declared_order() {
     let params = StepParams { prefix: 0x1111_1111, window_start: 0x2222_2222 };
-    let bytes = params.as_bytes();
-    assert_eq!(bytes.get(0..4), Some(&0x1111_1111u32.to_ne_bytes()[..]), "prefix first");
-    assert_eq!(bytes.get(4..8), Some(&0x2222_2222u32.to_ne_bytes()[..]), "window_start second");
+    let bytes = params.to_le_bytes();
+    assert_eq!(bytes.get(0..4), Some(&0x1111_1111u32.to_le_bytes()[..]), "prefix first");
+    assert_eq!(bytes.get(4..8), Some(&0x2222_2222u32.to_le_bytes()[..]), "window_start second");
 }
 
 #[test]

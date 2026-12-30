@@ -10,15 +10,10 @@
 /// non-whitespace characters plus a space, so a decoded line can contain neither a tab nor
 /// a newline, and `ctc::Dictionary::parse` rejects a file that broke that.
 ///
-/// Returns null on failure or on a `0` handle. An empty string means no text, which is not
-/// an error.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a value returned by
-/// [`Java_com_vayunmathur_library_ml_MlNative_createPpocr`] and not yet destroyed.
+/// Returns null on failure or on an invalid/zero handle. An empty string means no text, which is
+/// not an error.
 #[no_mangle]
-pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_recognizeText<'l>(
+pub extern "system" fn Java_com_vayunmathur_library_ml_MlNative_recognizeText<'l>(
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
     handle: jlong,
@@ -34,22 +29,23 @@ pub unsafe extern "system" fn Java_com_vayunmathur_library_ml_MlNative_recognize
         if handle == 0 || width <= 0 || height <= 0 {
             return Ok(null);
         }
-        // SAFETY: the caller guarantees the handle came from `createPpocr`;
-        // `OCR_LIFETIME` (held above) guarantees it is not destroyed concurrently.
-        let state = unsafe { &mut *(handle as *mut OcrHandle) };
-
-        if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
-            log(&e);
-            return Ok(null);
-        }
-        let lines = match read_text(state, width as u32, height as u32) {
-            Ok(lines) => lines,
-            Err(e) => {
-                log(&format!("OCR failed: {e}"));
-                return Ok(null);
+        let encoded = OCR_HANDLES.with(handle, |state| {
+            if let Err(e) = read_pixels(env, &pixels, width, height, &mut state.pixels) {
+                log(&e);
+                return None;
             }
+            match read_text(state, width as u32, height as u32) {
+                Ok(lines) => Some(encode(&lines)),
+                Err(e) => {
+                    log(&format!("OCR failed: {e}"));
+                    None
+                }
+            }
+        });
+        let Some(Some(text)) = encoded else {
+            return Ok(null);
         };
-        Ok(match env.new_string(encode(&lines)) {
+        Ok(match env.new_string(text) {
             Ok(text) => text.into_raw(),
             Err(e) => {
                 log(&format!("cannot return the text: {e}"));
@@ -104,14 +100,9 @@ fn encode(lines: &[Line]) -> String {
 
 jni_direct! { /// Free both networks and the dictionary.
 ///
-/// Separate from [`Java_com_vayunmathur_library_ml_MlNative_destroy`] because the handle is
-/// a different type; passing one to the other is undefined.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a value returned by
-/// [`Java_com_vayunmathur_library_ml_MlNative_createPpocr`], and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyOcr; (_class: JClass<'l>, handle: jlong) {
+/// Separate from [`Java_com_vayunmathur_library_ml_MlNative_destroy`] because the handle lives
+/// in its own typed table.
+Java_com_vayunmathur_library_ml_MlNative_destroyOcr; (_class: JClass<'l>, handle: jlong) {
     if handle == 0 {
         return;
     }
@@ -119,9 +110,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_destroyOcr; (_class: JClass<'l>,
     // waits for any in-flight pass to finish before the handle is freed
     // (issue #944). Each `Net`'s Drop waits for the device to go idle.
     let _lifetime = ocr_use_guard();
-    // SAFETY: the caller guarantees this came from `createPpocr` and has not been
-    // destroyed; the guard guarantees no pass is using it concurrently.
-    drop(unsafe { Box::from_raw(handle as *mut OcrHandle) });
+    OCR_HANDLES.remove(handle);
 } }
 
 /// A small deterministic-per-seed generator, seeded from the clock per utterance.

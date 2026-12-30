@@ -61,7 +61,6 @@ impl Gemma4Handle {
                 per_layer_row,
             )?);
         }
-        drop(reader);
         if self.fused() {
             return Ok((hidden, embedded));
         }

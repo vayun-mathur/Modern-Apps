@@ -192,7 +192,7 @@ impl Net {
                 self.pipelines.layout(),
                 vk::ShaderStageFlags::COMPUTE,
                 0,
-                push_bytes(&push),
+                &push_bytes(&push),
             );
             for _ in 0..Self::WARM_DISPATCHES {
                 device.cmd_dispatch(self.transfer, Self::WARM_ROWS, 1, 1);

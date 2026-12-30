@@ -9,15 +9,7 @@ impl Net {
         if self.poisoned {
             return Err("this network is unusable after an earlier failure".into());
         }
-        // SAFETY: the scratch buffer is exactly the fp16 elements the recorded copy
-        // regions move, and `u16` has no padding or invalid bit patterns.
-        let bytes = unsafe {
-            std::slice::from_raw_parts(
-                self.input_scratch.as_ptr().cast::<u8>(),
-                std::mem::size_of_val(self.input_scratch.as_slice()),
-            )
-        };
-        self.staging.write(bytes)?;
+        self.staging.write_f16(&self.input_scratch)?;
 
         let device = &self.context.device;
         // SAFETY: each chunk's fence is reset before its submit and waited on after it, so no
@@ -55,20 +47,20 @@ impl Net {
         self.staging.read_f16(&mut self.output_scratch)
     }
 
-    /// The mask's dimensions, which is what the Kotlin wrapper reports to its caller.
     /// Copy the current arena into `into`, which must be at least as large.
-    ///
-    /// # Safety
-    ///
-    /// `into` must be a live device-local buffer of at least `self.arena.size` bytes, and no
-    /// work may be in flight on this net.
-    unsafe fn copy_arena(&mut self, into: &Buffer) -> Result<(), String> {
+    fn copy_arena(&mut self, into: &Buffer) -> Result<(), String> {
         if self.arena.size == 0 {
             return Ok(());
         }
+        if into.size < self.arena.size {
+            return Err(format!(
+                "copy_arena target ({} bytes) is smaller than arena ({} bytes)",
+                into.size, self.arena.size
+            ));
+        }
         let device = &self.context.device;
-        // SAFETY: the caller guarantees `into` is live and large enough, and the command buffer
-        // is recorded and waited on entirely within this call.
+        // SAFETY: `into` is a live buffer checked to be at least `self.arena.size` bytes, and
+        // `self.transfer` is this net's exclusive transfer command buffer.
         unsafe {
             device
                 .begin_command_buffer(self.transfer, &vk::CommandBufferBeginInfo::default())
@@ -98,8 +90,8 @@ impl Net {
                 &[],
             );
             device.end_command_buffer(self.transfer).map_err(|e| format!("end: {e:?}"))?;
-            self.run_once()
         }
+        self.run_once()
     }
 
     /// Copy arena ranges out, as raw fp16 bytes, concatenated in the order given.
@@ -163,8 +155,8 @@ impl Net {
                 &[],
             );
             device.end_command_buffer(self.transfer).map_err(|e| format!("end: {e:?}"))?;
-            self.run_once()?;
         }
+        self.run_once()?;
         let mut halves = vec![0u16; (total / 2) as usize];
         self.staging.read_f16(&mut halves)?;
         let mut out = Vec::with_capacity(total as usize);
@@ -231,8 +223,8 @@ impl Net {
                 &[],
             );
             device.end_command_buffer(self.transfer).map_err(|e| format!("end: {e:?}"))?;
-            self.run_once()
         }
+        self.run_once()
     }
 
     /// Submit the one-shot transfer buffer and wait for it.
@@ -242,17 +234,15 @@ impl Net {
     /// copying the arena on a growth) costs a submit, not a ~400-dispatch record. The plan's
     /// first barrier, after its input copies, names TRANSFER_WRITE as a source, so it orders
     /// these writes before the plan's reads.
-    ///
-    /// # Safety
-    ///
-    /// `transfer` must be recorded and ended, and nothing may be in flight on this net.
-    unsafe fn run_once(&mut self) -> Result<(), String> {
+    fn run_once(&mut self) -> Result<(), String> {
         if self.poisoned {
             return Err("the GPU did not finish an earlier pass".to_string());
         }
         let device = &self.context.device;
         let submit =
             vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&self.transfer));
+        // SAFETY: `self.transfer` was just recorded and ended by the caller, `self.poisoned`
+        // prevents reuse after any wait failure/timeout, and `lock_queue` serialises submits.
         unsafe {
             device.reset_fences(&[self.fence]).map_err(|e| {
                 self.context.note_vk_error(e);
@@ -302,9 +292,7 @@ impl Net {
         let mut best = f64::MAX;
         for _ in 0..3 {
             let started = std::time::Instant::now();
-            // SAFETY: `scratch` is live, exactly the arena's size, and nothing is in flight -
-            // `copy_arena` waits on its own fence before returning.
-            unsafe { self.copy_arena(&scratch)? };
+            self.copy_arena(&scratch)?;
             best = best.min(started.elapsed().as_secs_f64());
         }
         // Read and written, so twice the buffer.
@@ -405,46 +393,40 @@ fn binding_elems(bindings: &[crate::nets::Binding]) -> usize {
 /// Twenty still bounds a genuine hang; it just no longer calls slow hardware broken.
 const FENCE_TIMEOUT_NS: u64 = 60_000_000_000;
 
-fn push_bytes(push: &crate::nets::Push) -> &[u8] {
-    // SAFETY: `Push` is `repr(C)` and entirely `u32`, so it has no padding and no
-    // uninitialised bytes; it is read as exactly its own size.
-    unsafe {
-        std::slice::from_raw_parts(
-            (push as *const crate::nets::Push).cast::<u8>(),
-            std::mem::size_of::<crate::nets::Push>(),
-        )
+fn push_bytes(push: &crate::nets::Push) -> [u8; std::mem::size_of::<crate::nets::Push>()] {
+    let crate::nets::Push {
+        in0, in1, out, weight, bias, in_c, in_h, in_w, out_c, out_h, out_w, kh, kw, stride_h,
+        stride_w, dil_h, dil_w, pad_t, pad_l, pad_edge, group, act, act_weight, param0_bits,
+        param1_bits, count, dyn_keys, kv_heads, sliding, rope_axes, res, shift,
+    } = *push;
+    let words: [u32; 32] = [
+        in0, in1, out, weight, bias, in_c, in_h, in_w, out_c, out_h, out_w, kh, kw, stride_h,
+        stride_w, dil_h, dil_w, pad_t, pad_l, pad_edge, group, act, act_weight, param0_bits,
+        param1_bits, count, dyn_keys, kv_heads, sliding, rope_axes, res, shift,
+    ];
+    let mut bytes = [0u8; std::mem::size_of::<crate::nets::Push>()];
+    for (slot, word) in bytes.chunks_exact_mut(4).zip(words) {
+        slot.copy_from_slice(&word.to_le_bytes());
     }
+    bytes
 }
 
 impl Drop for Net {
     fn drop(&mut self) {
-        // SAFETY: `vkDeviceWaitIdle` returns only once nothing on the device is pending, so
-        // after it everything below is safe to destroy — including the case where `infer`
-        // timed out and left a submission in flight, which is why `poisoned` only has to
-        // block further submits and not the teardown.
-        //
-        // The result is ignored because the only ways it fails are device loss and host
-        // OOM. After a lost device the spec explicitly permits destroying objects, and a
-        // host OOM here means the process is about to die anyway; in both cases leaking
-        // every handle instead would be worse.
-        //
-        // The lock is held across the wait because `vkDeviceWaitIdle` needs every queue on
-        // the device to itself. Destroying the pool frees the command buffer with it, and needs
-        // no lock because the pool is this net's alone. The three `Buffer` fields free
-        // themselves afterwards through their own Drop, which runs after this body.
+        // `vkDeviceWaitIdle` returns only once nothing on the device is pending, so after it
+        // everything below (and the `Buffer`/`Pipelines` fields dropped afterwards) is safe to
+        // destroy — including after an `infer` timeout. Errors (device loss / OOM) are ignored
+        // because the spec permits object destruction after device loss and leaking is worse.
+        let _ = self.context.wait_idle();
+        // SAFETY: the device is idle (waited above), and `fence`, `command_pool`, and `query_pool`
+        // belong exclusively to this `Net`. `Pipelines` and `Buffer` fields drop right after.
         unsafe {
             let device = &self.context.device;
-            let guard = self.context.lock_queue();
-            if let Err(e) = device.device_wait_idle() {
-                self.context.note_vk_error(e);
-            }
-            drop(guard);
             device.destroy_fence(self.fence, None);
             device.destroy_command_pool(self.command_pool, None);
             if self.query_pool != vk::QueryPool::null() {
                 device.destroy_query_pool(self.query_pool, None);
             }
-            self.pipelines.destroy(device);
         }
     }
 }

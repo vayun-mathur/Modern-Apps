@@ -9,7 +9,7 @@ use crate::mesh::KartVertex;
 use crate::pbr_atlas;
 use crate::split_screen::{ViewportPass, ViewportRect, MAX_SPLIT_PLAYERS, SPLIT_BG_COLOR};
 use crate::vulkan::buffers::{AllocatedBuffer, KartUbo, KartVkVertex};
-use crate::vulkan::context::VulkanContext;
+use crate::vulkan::context::{FrameSync, VulkanContext};
 use crate::vulkan::pipeline::Pipelines;
 use crate::vulkan::swapchain::Swapchain;
 use crate::vulkan::texture::AtlasTexture;
@@ -97,41 +97,7 @@ impl KartRenderer {
             dyn_size,
             vk::BufferUsageFlags::VERTEX_BUFFER,
         )?;
-        let pool_info = vk::CommandPoolCreateInfo::default()
-            .queue_family_index(ctx.queue_family_index)
-            .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        // SAFETY: `ctx.device` is a live Vulkan logical device on the render thread.
-        let (pool, cmd, fence, sem_acquire, sem_render) = unsafe {
-            let pool = ctx
-                .device
-                .create_command_pool(&pool_info, None)
-                .map_err(|e| format!("pool {e:?}"))?;
-            let alloc_info = vk::CommandBufferAllocateInfo::default()
-                .command_pool(pool)
-                .level(vk::CommandBufferLevel::PRIMARY)
-                .command_buffer_count(1);
-            let cmds = ctx
-                .device
-                .allocate_command_buffers(&alloc_info)
-                .map_err(|e| format!("cmd {e:?}"))?;
-            let cmd = cmds.first().copied().ok_or_else(|| "cmd: empty allocation".to_string())?;
-            let fence = ctx
-                .device
-                .create_fence(
-                    &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
-                    None,
-                )
-                .map_err(|e| format!("fence {e:?}"))?;
-            let sem_acquire = ctx
-                .device
-                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-                .map_err(|e| format!("sem {e:?}"))?;
-            let sem_render = ctx
-                .device
-                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-                .map_err(|e| format!("sem {e:?}"))?;
-            (pool, cmd, fence, sem_acquire, sem_render)
-        };
+        let sync = ctx.create_frame_sync()?;
         let width = swap.extent.width;
         let height = swap.extent.height;
         Ok(Self {
@@ -142,11 +108,11 @@ impl KartRenderer {
             track_buf,
             dyn_buf,
             ubo_bufs,
-            pool,
-            cmd,
-            fence,
-            sem_acquire,
-            sem_render,
+            pool: sync.pool,
+            cmd: sync.cmd,
+            fence: sync.fence,
+            sem_acquire: sync.sem_acquire,
+            sem_render: sync.sem_render,
             width,
             height,
             destroyed: false,
@@ -201,8 +167,20 @@ impl KartRenderer {
             return Ok(());
         }
         let device = &self.ctx.device;
-        // SAFETY: `self.fence` is a live fence on `device`; waiting ensures the previous frame's
-        // buffers and command buffer are idle before re-uploading or re-recording.
+        let sun_dir = normalize([0.35, -1.0, 0.45]);
+        let view_count = passes.len().min(self.ubo_bufs.len());
+        let n = dynamic.len().min(DYNAMIC_VERT_CAP);
+        let opq = opaque_count.min(n);
+        let alpha_n = n.saturating_sub(opq);
+        let dyn_bytes = crate::renderer::pack_vertices_le(dynamic.get(..n).unwrap_or(&[]));
+        let bg = if view_count > 1 { SPLIT_BG_COLOR } else { sky_color };
+        let clear = [
+            vk::ClearValue { color: vk::ClearColorValue { float32: [bg[0], bg[1], bg[2], 1.0] } },
+            vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } },
+        ];
+        // SAFETY: All swapchain, pipeline, buffer, descriptor, command-buffer, semaphore, and
+        // fence handles belong to `device`; waiting on `self.fence` first guarantees single-flight
+        // exclusive access before uploading UBO/vertex buffers and recording/submitting `self.cmd`.
         unsafe {
             device
                 .wait_for_fences(std::slice::from_ref(&self.fence), true, 1_000_000_000)
@@ -210,36 +188,21 @@ impl KartRenderer {
             device
                 .reset_fences(std::slice::from_ref(&self.fence))
                 .map_err(|e| format!("fence reset {e:?}"))?;
-        }
 
-        let sun_dir = normalize([0.35, -1.0, 0.45]);
-        let view_count = passes.len().min(self.ubo_bufs.len());
-        for (pass, ubo_buf) in passes.iter().zip(self.ubo_bufs.iter()).take(view_count) {
-            let ubo = KartUbo {
-                view_proj: pass.view_proj,
-                sun_dir,
-                time: pass.time,
-                cam_pos: pass.cam_pos,
-                underwater: pass.underwater,
-                sky_color,
-                fog_density: 0.0036,
-            };
-            ubo_buf.upload(device, &ubo.to_le_bytes());
-        }
-        let n = dynamic.len().min(DYNAMIC_VERT_CAP);
-        let opq = opaque_count.min(n);
-        let alpha_n = n.saturating_sub(opq);
-        let dyn_bytes = crate::renderer::pack_vertices_le(dynamic.get(..n).unwrap_or(&[]));
-        self.dyn_buf.upload(device, &dyn_bytes);
+            for (pass, ubo_buf) in passes.iter().zip(self.ubo_bufs.iter()).take(view_count) {
+                let ubo = KartUbo {
+                    view_proj: pass.view_proj,
+                    sun_dir,
+                    time: pass.time,
+                    cam_pos: pass.cam_pos,
+                    underwater: pass.underwater,
+                    sky_color,
+                    fog_density: 0.0036,
+                };
+                ubo_buf.upload(device, &ubo.to_le_bytes());
+            }
+            self.dyn_buf.upload(device, &dyn_bytes);
 
-        let bg = if view_count > 1 { SPLIT_BG_COLOR } else { sky_color };
-        let clear = [
-            vk::ClearValue { color: vk::ClearColorValue { float32: [bg[0], bg[1], bg[2], 1.0] } },
-            vk::ClearValue { depth_stencil: vk::ClearDepthStencilValue { depth: 1.0, stencil: 0 } },
-        ];
-        // SAFETY: All swapchain, pipeline, buffer, descriptor, command-buffer, semaphore, and
-        // fence handles belong to `device`, and the fence wait above guarantees exclusive use.
-        unsafe {
             let (img_idx, _) = self
                 .swap
                 .loader
@@ -400,17 +363,14 @@ impl KartRenderer {
             return;
         }
         self.destroyed = true;
+        self.ctx.destroy_frame_sync(&FrameSync {
+            pool: self.pool,
+            cmd: self.cmd,
+            fence: self.fence,
+            sem_acquire: self.sem_acquire,
+            sem_render: self.sem_render,
+        });
         let device = &self.ctx.device;
-        // SAFETY: `device` owns all synchronization and command-pool handles; `device_wait_idle`
-        // finishes all in-flight GPU work before freeing child resources, and `destroyed` guards
-        // against double-free.
-        unsafe {
-            let _ = device.device_wait_idle();
-            device.destroy_semaphore(self.sem_acquire, None);
-            device.destroy_semaphore(self.sem_render, None);
-            device.destroy_fence(self.fence, None);
-            device.destroy_command_pool(self.pool, None);
-        }
         for ubo in &mut self.ubo_bufs {
             ubo.destroy(device);
         }

@@ -157,30 +157,34 @@ const FORCED_RANGE: &str = "MODELRUNNER_MAX_STORAGE_RANGE";
 const FORCED_ALLOCATION: &str = "max_allocation";
 
 impl Limits {
-    /// Query them, applying [`FORCED_RANGE`] and [`FORCED_ALLOCATION`] if set to parseable
-    /// non-zero values.
+    /// Query them (along with the physical device's name), applying [`FORCED_RANGE`] and
+    /// [`FORCED_ALLOCATION`] if set to parseable non-zero values.
     fn query(
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
         queue_family_index: u32,
-    ) -> Limits {
+    ) -> (Limits, String) {
         let mut maintenance3 = vk::PhysicalDeviceMaintenance3Properties::default();
         let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut maintenance3);
-        // SAFETY: a plain property query on a device that was just enumerated. Maintenance3 is
-        // core in Vulkan 1.1, which is this runtime's floor, so the chained struct is filled in.
-        unsafe { instance.get_physical_device_properties2(physical_device, &mut properties) };
+        // SAFETY: plain read-only property queries on a physical device enumerated from `instance`.
+        // Maintenance3 is core in Vulkan 1.1, which is this runtime's floor.
+        let families = unsafe {
+            instance.get_physical_device_properties2(physical_device, &mut properties);
+            instance.get_physical_device_queue_family_properties(physical_device)
+        };
         let device = properties.properties.limits;
+        let device_name = properties
+            .properties
+            .device_name_as_c_str()
+            .map(|c| c.to_string_lossy().trim().to_owned())
+            .unwrap_or_default();
         let forced = std::env::var(FORCED_RANGE).ok().and_then(|v| v.parse::<u64>().ok());
         let forced_allocation =
             crate::knobs::get(FORCED_ALLOCATION).and_then(|v| v.parse::<u64>().ok());
         // Timestamp validity belongs to the specific queue family that submits work.
-        //
-        // SAFETY: a plain property query; the returned vec is owned.
-        let families =
-            unsafe { instance.get_physical_device_queue_family_properties(physical_device) };
         let timestamp_valid_bits =
             families.get(queue_family_index as usize).map_or(0, |f| f.timestamp_valid_bits);
-        Limits {
+        let limits = Limits {
             max_storage_buffer_range: forced
                 .filter(|&v| v > 0)
                 .unwrap_or_else(|| u64::from(device.max_storage_buffer_range)),
@@ -192,21 +196,14 @@ impl Limits {
                 }),
             timestamp_period: device.timestamp_period,
             timestamp_valid_bits,
-        }
+        };
+        (limits, device_name)
     }
 }
 
 impl Context {
     /// Bring up Vulkan with a compute queue and fp16 support, or explain why not.
     pub fn new() -> Result<Context, String> {
-        // SAFETY: every call below is a Vulkan entry point whose arguments are
-        // constructed here, and every early return destroys what it created.
-        unsafe { Self::create() }
-    }
-
-    unsafe fn create() -> Result<Context, String> {
-        let entry = Entry::load().map_err(|e| format!("no Vulkan loader: {e:?}"))?;
-
         let app_name = CString::new("modelrunner").map_err(|e| format!("{e}"))?;
         let app_info = vk::ApplicationInfo::default()
             .application_name(&app_name)
@@ -215,24 +212,35 @@ impl Context {
             // exclude devices that have the extension.
             .api_version(vk::make_api_version(0, 1, 1, 0));
 
-        let mut layers: Vec<*const c_char> = Vec::new();
-        if cfg!(debug_assertions) && Self::has_layer(&entry, VALIDATION_LAYER) {
-            layers.push(VALIDATION_LAYER.as_ptr());
-        }
-        // No instance extensions at all: there is no surface to create.
-        let create_info = vk::InstanceCreateInfo::default()
-            .application_info(&app_info)
-            .enabled_layer_names(&layers);
-        let instance = entry
-            .create_instance(&create_info, None)
-            .map_err(|e| format!("create_instance {e:?}"))?;
+        // SAFETY: `Entry::load` opens the platform Vulkan loader, layer enumeration is a
+        // read-only query on that entry, and `create_info` borrows live structs for the call.
+        let (entry, instance) = unsafe {
+            let entry = Entry::load().map_err(|e| format!("no Vulkan loader: {e:?}"))?;
+            let mut layers: Vec<*const c_char> = Vec::new();
+            if cfg!(debug_assertions)
+                && entry.enumerate_instance_layer_properties().is_ok_and(|all| {
+                    all.iter().any(|l| l.layer_name_as_c_str().ok() == Some(VALIDATION_LAYER))
+                })
+            {
+                layers.push(VALIDATION_LAYER.as_ptr());
+            }
+            // No instance extensions at all: there is no surface to create.
+            let create_info = vk::InstanceCreateInfo::default()
+                .application_info(&app_info)
+                .enabled_layer_names(&layers);
+            let instance = entry
+                .create_instance(&create_info, None)
+                .map_err(|e| format!("create_instance {e:?}"))?;
+            (entry, instance)
+        };
 
         let force_packed = crate::knobs::get("packed_fp16").as_deref() == Some("1");
         let chosen = Self::pick_device(&instance, force_packed);
         let (physical_device, queue_family_index, packed_fp16) = match chosen {
             Some(c) => c,
             None => {
-                instance.destroy_instance(None);
+                // SAFETY: `instance` was created above and has no live child objects.
+                unsafe { instance.destroy_instance(None) };
                 return Err("no Vulkan device offers a compute queue.".into());
             }
         };
@@ -267,16 +275,20 @@ impl Context {
                 device_info = device_info.push_next(&mut dot);
             }
         }
-        let device = match instance.create_device(physical_device, &device_info, None) {
-            Ok(d) => d,
-            Err(e) => {
-                instance.destroy_instance(None);
-                return Err(format!("create_device {e:?}"));
-            }
+        // SAFETY: `physical_device` belongs to `instance`, every requested extension/feature was
+        // verified on it above, and `instance` is destroyed if device creation fails.
+        let (device, queue) = unsafe {
+            let device = match instance.create_device(physical_device, &device_info, None) {
+                Ok(d) => d,
+                Err(e) => {
+                    instance.destroy_instance(None);
+                    return Err(format!("create_device {e:?}"));
+                }
+            };
+            let queue = device.get_device_queue(queue_family_index, 0);
+            (device, queue)
         };
-        let queue = device.get_device_queue(queue_family_index, 0);
-        let limits = Limits::query(&instance, physical_device, queue_family_index);
-        let device_name = Self::device_name(&instance, physical_device);
+        let (limits, device_name) = Limits::query(&instance, physical_device, queue_family_index);
         Ok(Context {
             entry,
             instance,
@@ -297,50 +309,55 @@ impl Context {
 
     /// Prefer a device with a compute queue and native fp16 (`packed_fp16 = false`), falling back
     /// to any Vulkan 1.1 compute queue with software-packed fp16 (`packed_fp16 = true`).
-    unsafe fn pick_device(
+    fn pick_device(
         instance: &ash::Instance,
         force_packed: bool,
     ) -> Option<(vk::PhysicalDevice, u32, bool)> {
-        let devices = instance.enumerate_physical_devices().ok()?;
-        let compute_family = |physical_device: vk::PhysicalDevice| {
+        // SAFETY: read-only enumeration queries against the live `instance`.
+        let candidates: Vec<(vk::PhysicalDevice, u32)> = unsafe {
             instance
-                .get_physical_device_queue_family_properties(physical_device)
-                .iter()
-                .position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE))
-                .map(|i| i as u32)
+                .enumerate_physical_devices()
+                .ok()?
+                .into_iter()
+                .filter_map(|physical_device| {
+                    let family = instance
+                        .get_physical_device_queue_family_properties(physical_device)
+                        .iter()
+                        .position(|f| f.queue_flags.contains(vk::QueueFlags::COMPUTE))
+                        .map(|i| i as u32)?;
+                    Some((physical_device, family))
+                })
+                .collect()
         };
         if !force_packed {
-            for &physical_device in &devices {
+            for &(physical_device, family) in &candidates {
                 if Self::supports_float16(instance, physical_device) {
-                    if let Some(family) = compute_family(physical_device) {
-                        return Some((physical_device, family, false));
-                    }
+                    return Some((physical_device, family, false));
                 }
             }
         }
-        for &physical_device in &devices {
-            if let Some(family) = compute_family(physical_device) {
-                return Some((physical_device, family, true));
-            }
-        }
-        None
+        candidates.first().map(|&(physical_device, family)| (physical_device, family, true))
+    }
+
+    fn enumerate_extensions(
+        instance: &ash::Instance,
+        physical_device: vk::PhysicalDevice,
+    ) -> Result<Vec<vk::ExtensionProperties>, vk::Result> {
+        // SAFETY: `physical_device` was enumerated from `instance` and outlives this query.
+        unsafe { instance.enumerate_device_extension_properties(physical_device) }
     }
 
     /// Whether both features can actually be enabled, asked before asking for them.
     ///
     /// Requesting a feature the device does not have is undefined behaviour rather than
     /// an error the driver returns, so this query is not optional.
-    unsafe fn supports_float16(
-        instance: &ash::Instance,
-        physical_device: vk::PhysicalDevice,
-    ) -> bool {
-        let extensions = match instance.enumerate_device_extension_properties(physical_device) {
-            Ok(e) => e,
-            Err(_) => return false,
-        };
-        let has_extension = extensions.iter().any(|e| {
-            CStr::from_ptr(e.extension_name.as_ptr()) == ash::khr::shader_float16_int8::NAME
-        });
+    fn supports_float16(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> bool {
+        let has_extension =
+            Self::enumerate_extensions(instance, physical_device).is_ok_and(|all| {
+                all.iter().any(|e| {
+                    e.extension_name_as_c_str().ok() == Some(ash::khr::shader_float16_int8::NAME)
+                })
+            });
         if !has_extension {
             return false;
         }
@@ -350,21 +367,19 @@ impl Context {
         let mut features = vk::PhysicalDeviceFeatures2::default()
             .push_next(&mut float16)
             .push_next(&mut storage16);
-        instance.get_physical_device_features2(physical_device, &mut features);
+        // SAFETY: read-only feature query on a live physical device with validly chained structs.
+        unsafe { instance.get_physical_device_features2(physical_device, &mut features) };
         float16.shader_float16 == vk::TRUE && storage16.storage_buffer16_bit_access == vk::TRUE
     }
 
     /// Whether `VK_KHR_shader_integer_dot_product` is present with its feature and packed 4x8
     /// signed dot products are hardware-accelerated. Emulated ones would be slower than fp32.
-    unsafe fn supports_int_dot(
-        instance: &ash::Instance,
-        physical_device: vk::PhysicalDevice,
-    ) -> bool {
+    fn supports_int_dot(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> bool {
         let has_extension =
-            instance.enumerate_device_extension_properties(physical_device).is_ok_and(|all| {
+            Self::enumerate_extensions(instance, physical_device).is_ok_and(|all| {
                 all.iter().any(|e| {
-                    CStr::from_ptr(e.extension_name.as_ptr())
-                        == ash::khr::shader_integer_dot_product::NAME
+                    e.extension_name_as_c_str().ok()
+                        == Some(ash::khr::shader_integer_dot_product::NAME)
                 })
             });
         if !has_extension {
@@ -372,19 +387,17 @@ impl Context {
         }
         let mut dot = vk::PhysicalDeviceShaderIntegerDotProductFeatures::default();
         let mut features = vk::PhysicalDeviceFeatures2::default().push_next(&mut dot);
-        instance.get_physical_device_features2(physical_device, &mut features);
         let mut fast = vk::PhysicalDeviceShaderIntegerDotProductProperties::default();
         let mut properties = vk::PhysicalDeviceProperties2::default().push_next(&mut fast);
-        instance.get_physical_device_properties2(physical_device, &mut properties);
+        // SAFETY: read-only feature/property queries on a live physical device with valid chains.
+        unsafe {
+            instance.get_physical_device_features2(physical_device, &mut features);
+            instance.get_physical_device_properties2(physical_device, &mut properties);
+        }
         dot.shader_integer_dot_product == vk::TRUE
             && fast.integer_dot_product4x8_bit_packed_signed_accelerated == vk::TRUE
             && fast.integer_dot_product_accumulating_saturating4x8_bit_packed_signed_accelerated
                 == vk::TRUE
-    }
-
-    unsafe fn device_name(instance: &ash::Instance, physical_device: vk::PhysicalDevice) -> String {
-        let props = instance.get_physical_device_properties(physical_device);
-        CStr::from_ptr(props.device_name.as_ptr()).to_string_lossy().trim().to_owned()
     }
 
     /// Whether the int8-dot int4 GEMM shader is currently active (true at startup when supported,
@@ -398,13 +411,6 @@ impl Context {
     pub fn disable_int_dot(&self) {
         self.int_dot_enabled.store(false, Ordering::Release);
         disable_int_dot_process_wide();
-    }
-
-    unsafe fn has_layer(entry: &Entry, wanted: &CStr) -> bool {
-        entry
-            .enumerate_instance_layer_properties()
-            .map(|layers| layers.iter().any(|l| CStr::from_ptr(l.layer_name.as_ptr()) == wanted))
-            .unwrap_or(false)
     }
 
     /// Take the lock that makes [`Context::queue`] safe to touch.
@@ -455,21 +461,15 @@ impl Context {
 
 impl Drop for Context {
     fn drop(&mut self) {
+        let _ = self.wait_idle();
+        // After the wait and before the device goes: every net that held these is already
+        // dropped, because each holds an `Arc<Context>`.
+        if let Some(shaders) = self.shaders.get_mut().unwrap_or_else(|e| e.into_inner()).take() {
+            shaders.destroy(&self.device);
+        }
         // SAFETY: everything the device owns is dropped before this, because every owner
-        // holds an `Arc<Context>`. The lock is taken because `vkDeviceWaitIdle` requires
-        // exclusive access to every queue on the device.
+        // holds an `Arc<Context>`, and `wait_idle()` returned above.
         unsafe {
-            let guard = self.lock_queue();
-            if let Err(e) = self.device.device_wait_idle() {
-                self.note_vk_error(e);
-            }
-            drop(guard);
-            // After the wait and before the device goes: every net that held these is already
-            // dropped, because each holds an `Arc<Context>`.
-            if let Some(shaders) = self.shaders.get_mut().unwrap_or_else(|e| e.into_inner()).take()
-            {
-                shaders.destroy(&self.device);
-            }
             self.device.destroy_device(None);
             self.instance.destroy_instance(None);
         }

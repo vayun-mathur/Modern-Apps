@@ -161,11 +161,9 @@ jni_fn! { /// Bring up Gemma 4 from its two `.maml`s and its tokenizer table. Re
         // Adopt every non-negative descriptor into an owning `File` BEFORE any early return:
         // the caller detached them, so returning early on one invalid fd without wrapping the
         // other valid ones would leak those descriptors for the life of the process.
-        // SAFETY: the caller detached each non-negative descriptor, so nothing else owns it,
-        // and `File` closes it on drop on every path.
-        let text = if text_fd >= 0 { Some(unsafe { File::from_raw_fd(text_fd) }) } else { None };
-        let embed = if embed_fd >= 0 { Some(unsafe { File::from_raw_fd(embed_fd) }) } else { None };
-        let head = if head_fd >= 0 { Some(unsafe { File::from_raw_fd(head_fd) }) } else { None };
+        let text = adopt_fd(text_fd);
+        let embed = adopt_fd(embed_fd);
+        let head = adopt_fd(head_fd);
         let (Some(text), Some(embed)) = (text, embed) else {
             let message = format!("gemma4 is unavailable: descriptors {text_fd} and {embed_fd}");
             set_gemma4_error(Some(message.clone()));
@@ -189,7 +187,7 @@ jni_fn! { /// Bring up Gemma 4 from its two `.maml`s and its tokenizer table. Re
         Ok(match built {
             Ok(handle) => {
                 set_gemma4_error(None);
-                Box::into_raw(Box::new(handle)) as jlong
+                GEMMA4_HANDLES.insert(handle)
             }
             Err(e) => {
                 set_gemma4_error(Some(e.clone()));
@@ -218,11 +216,7 @@ fn set_gemma4_error(message: Option<String>) {
 }
 
 jni_fn! { /// The last `createGemma4` failure message, or null on success. Consumes the stored message.
-///
-/// # Safety
-///
-/// Called only by the JVM.
-unsafe Java_com_vayunmathur_library_ml_MlNative_lastGemma4Error -> jstring; (_class: JClass<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_lastGemma4Error -> jstring; (_class: JClass<'l>) |env| {
         let message = gemma4_error_slot()
             .lock()
             .map(|mut slot| slot.take())
@@ -297,7 +291,6 @@ fn build_gemma4<'l>(
     let reader = weights.reader();
     let local = reader.fp16(gemma4::ROTARY_LOCAL, &[cfg.max_context, cfg.head_dim])?;
     let global = reader.fp16(gemma4::ROTARY_GLOBAL, &[cfg.max_context, cfg.global_head_dim])?;
-    drop(reader);
     let ctx = context::shared()?;
     let max_storage_range = ctx.limits.max_storage_buffer_range;
     let cache = cfg.tier_for_limits(budget, max_storage_range);
@@ -339,7 +332,7 @@ fn build_gemma4<'l>(
         gather_net,
         weights,
         embed,
-        head_file,
+        _head_file: head_file,
         tokenizer,
         local,
         global,
@@ -360,19 +353,15 @@ jni_fn! { /// Encode text to token ids, matching HuggingFace's `tokenizers` for 
 /// Passing them from Kotlin rather than hardcoding them here is deliberate: which markers a
 /// prompt may contain is a policy question, and a model that let a user's text spell a turn
 /// boundary would let them forge one.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_encodeGemma4 -> jintArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, specials: JObjectArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_encodeGemma4 -> jintArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, specials: JObjectArray<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &*(handle as *const Gemma4Handle) };
-        let encoded = match text.try_to_string(env) {
-            Ok(text) => encode_gemma4(env, handle, &text, &specials),
-            Err(e) => Err(format!("cannot read the prompt: {e}")),
+        let prompt = text.try_to_string(env).map_err(|e| format!("cannot read the prompt: {e}"));
+        let Some(encoded) = GEMMA4_HANDLES.with(handle, |handle| {
+            prompt.and_then(|text| encode_gemma4(env, handle, &text, &specials))
+        }) else {
+            return Ok(std::ptr::null_mut());
         };
         Ok(match encoded {
             Ok(ids) => match new_int_array(env, &ids) {

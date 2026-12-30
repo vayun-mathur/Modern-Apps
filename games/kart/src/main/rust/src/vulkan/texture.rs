@@ -24,6 +24,7 @@ impl AtlasTexture {
         if pixels.len() != EXPECTED {
             return Err(format!("atlas: expected {EXPECTED} bytes, got {}", pixels.len()));
         }
+        let row_bytes = ATLAS_SIZE * 4;
         let device = &ctx.device;
         let img_info = vk::ImageCreateInfo::default()
             .image_type(vk::ImageType::TYPE_2D)
@@ -37,9 +38,26 @@ impl AtlasTexture {
             .sharing_mode(vk::SharingMode::EXCLUSIVE)
             .initial_layout(vk::ImageLayout::PREINITIALIZED);
         let wanted = vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
-        // SAFETY: `ctx` is a live `VulkanContext`; image, memory allocation, and binding satisfy
-        // `mem_reqs` on `ctx.device`.
-        let (image, memory) = unsafe {
+        let subresource = vk::ImageSubresource {
+            aspect_mask: vk::ImageAspectFlags::COLOR,
+            mip_level: 0,
+            array_layer: 0,
+        };
+        let pool_info = vk::CommandPoolCreateInfo::default()
+            .queue_family_index(ctx.queue_family_index)
+            .flags(vk::CommandPoolCreateFlags::TRANSIENT);
+        let sampler_info = vk::SamplerCreateInfo::default()
+            .mag_filter(vk::Filter::LINEAR)
+            .min_filter(vk::Filter::LINEAR)
+            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE);
+
+        // SAFETY: `ctx` is a live `VulkanContext` on the render thread; `pixels` holds exact
+        // `ATLAS_SIZE * row_bytes` RGBA8 bytes, row copies honor `row_pitch >= row_bytes`, and
+        // the transient layout-barrier command buffer is waited on via `fence` before teardown.
+        unsafe {
+            // 1. Allocate and bind the linear host-visible RGBA8 image.
             let image =
                 device.create_image(&img_info, None).map_err(|e| format!("atlas img {e:?}"))?;
             let mem_reqs = device.get_image_memory_requirements(image);
@@ -62,40 +80,112 @@ impl AtlasTexture {
                 )
                 .map_err(|e| format!("atlas alloc {e:?}"))?;
             device.bind_image_memory(image, memory, 0).map_err(|e| format!("atlas bind {e:?}"))?;
-            (image, memory)
-        };
 
-        write_linear_image(device, image, memory, pixels)?;
-        transition_to_shader_read(ctx, image)?;
+            // 2. Copy pixel rows into the mapped linear image honoring driver `row_pitch`.
+            let layout = device.get_image_subresource_layout(image, subresource);
+            let row_pitch = layout.row_pitch as usize;
+            if row_pitch < row_bytes {
+                return Err(format!("atlas: row_pitch {row_pitch} < {row_bytes}"));
+            }
+            let base = device
+                .map_memory(memory, 0, layout.size, vk::MemoryMapFlags::empty())
+                .map_err(|e| format!("atlas map {e:?}"))?
+                .cast::<u8>();
+            let dst_base = base.add(layout.offset as usize);
+            for (row, src_row) in pixels.chunks_exact(row_bytes).take(ATLAS_SIZE).enumerate() {
+                std::ptr::copy_nonoverlapping(
+                    src_row.as_ptr(),
+                    dst_base.add(row * row_pitch),
+                    row_bytes,
+                );
+            }
+            device.unmap_memory(memory);
 
-        let view_info = vk::ImageViewCreateInfo::default()
-            .image(image)
-            .view_type(vk::ImageViewType::TYPE_2D)
-            .format(vk::Format::R8G8B8A8_UNORM)
-            .subresource_range(vk::ImageSubresourceRange {
-                aspect_mask: vk::ImageAspectFlags::COLOR,
-                base_mip_level: 0,
-                level_count: 1,
-                base_array_layer: 0,
-                layer_count: 1,
-            });
-        let sampler_info = vk::SamplerCreateInfo::default()
-            .mag_filter(vk::Filter::LINEAR)
-            .min_filter(vk::Filter::LINEAR)
-            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE);
-        // SAFETY: `image` is a valid bound image on `device` in `SHADER_READ_ONLY_OPTIMAL`.
-        let (view, sampler) = unsafe {
+            // 3. Transition PREINITIALIZED -> SHADER_READ_ONLY_OPTIMAL via a one-shot barrier.
+            let barrier = vk::ImageMemoryBarrier::default()
+                .old_layout(vk::ImageLayout::PREINITIALIZED)
+                .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+                .src_access_mask(vk::AccessFlags::HOST_WRITE)
+                .dst_access_mask(vk::AccessFlags::SHADER_READ)
+                .image(image)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                });
+            let pool = device
+                .create_command_pool(&pool_info, None)
+                .map_err(|e| format!("atlas pool {e:?}"))?;
+            let cmds = device
+                .allocate_command_buffers(
+                    &vk::CommandBufferAllocateInfo::default()
+                        .command_pool(pool)
+                        .level(vk::CommandBufferLevel::PRIMARY)
+                        .command_buffer_count(1),
+                )
+                .map_err(|e| format!("atlas cmd {e:?}"))?;
+            let Some(&cmd) = cmds.first() else {
+                device.destroy_command_pool(pool, None);
+                return Err("atlas: no command buffer".into());
+            };
+            device
+                .begin_command_buffer(
+                    cmd,
+                    &vk::CommandBufferBeginInfo::default()
+                        .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
+                )
+                .map_err(|e| format!("atlas begin {e:?}"))?;
+            device.cmd_pipeline_barrier(
+                cmd,
+                vk::PipelineStageFlags::HOST,
+                vk::PipelineStageFlags::FRAGMENT_SHADER,
+                vk::DependencyFlags::empty(),
+                &[],
+                &[],
+                std::slice::from_ref(&barrier),
+            );
+            device.end_command_buffer(cmd).map_err(|e| format!("atlas end {e:?}"))?;
+            let fence = device
+                .create_fence(&vk::FenceCreateInfo::default(), None)
+                .map_err(|e| format!("atlas fence {e:?}"))?;
+            device
+                .queue_submit(
+                    ctx.queue,
+                    std::slice::from_ref(
+                        &vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cmd)),
+                    ),
+                    fence,
+                )
+                .map_err(|e| format!("atlas submit {e:?}"))?;
+            device
+                .wait_for_fences(std::slice::from_ref(&fence), true, 1_000_000_000)
+                .map_err(|e| format!("atlas wait {e:?}"))?;
+            device.destroy_fence(fence, None);
+            device.free_command_buffers(pool, &[cmd]);
+            device.destroy_command_pool(pool, None);
+
+            // 4. Create the image view and linear clamped sampler.
+            let view_info = vk::ImageViewCreateInfo::default()
+                .image(image)
+                .view_type(vk::ImageViewType::TYPE_2D)
+                .format(vk::Format::R8G8B8A8_UNORM)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::COLOR,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                });
             let view = device
                 .create_image_view(&view_info, None)
                 .map_err(|e| format!("atlas view {e:?}"))?;
             let sampler = device
                 .create_sampler(&sampler_info, None)
                 .map_err(|e| format!("atlas sampler {e:?}"))?;
-            (view, sampler)
-        };
-        Ok(Self { image, memory, view, sampler })
+            Ok(Self { image, memory, view, sampler })
+        }
     }
 
     /// Free sampler, image view, image, and backing memory.
@@ -109,116 +199,4 @@ impl AtlasTexture {
             device.free_memory(self.memory, None);
         }
     }
-}
-
-fn write_linear_image(
-    device: &ash::Device,
-    image: vk::Image,
-    memory: vk::DeviceMemory,
-    pixels: &[u8],
-) -> Result<(), String> {
-    let row_bytes = ATLAS_SIZE * 4;
-    let subresource = vk::ImageSubresource {
-        aspect_mask: vk::ImageAspectFlags::COLOR,
-        mip_level: 0,
-        array_layer: 0,
-    };
-    // SAFETY: `image` is a live linear 2D color image bound to host-visible coherent `memory` on
-    // `device`; `pixels` has `ATLAS_SIZE * row_bytes` bytes and `row_pitch >= row_bytes`.
-    unsafe {
-        let layout = device.get_image_subresource_layout(image, subresource);
-        let row_pitch = layout.row_pitch as usize;
-        if row_pitch < row_bytes {
-            return Err(format!("atlas: row_pitch {row_pitch} < {row_bytes}"));
-        }
-        let base = device
-            .map_memory(memory, 0, layout.size, vk::MemoryMapFlags::empty())
-            .map_err(|e| format!("atlas map {e:?}"))?
-            .cast::<u8>();
-        let dst_base = base.add(layout.offset as usize);
-        for (row, src_row) in pixels.chunks_exact(row_bytes).take(ATLAS_SIZE).enumerate() {
-            std::ptr::copy_nonoverlapping(
-                src_row.as_ptr(),
-                dst_base.add(row * row_pitch),
-                row_bytes,
-            );
-        }
-        device.unmap_memory(memory);
-    }
-    Ok(())
-}
-
-fn transition_to_shader_read(ctx: &VulkanContext, image: vk::Image) -> Result<(), String> {
-    let device = &ctx.device;
-    let pool_info = vk::CommandPoolCreateInfo::default()
-        .queue_family_index(ctx.queue_family_index)
-        .flags(vk::CommandPoolCreateFlags::TRANSIENT);
-    let barrier = vk::ImageMemoryBarrier::default()
-        .old_layout(vk::ImageLayout::PREINITIALIZED)
-        .new_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-        .src_access_mask(vk::AccessFlags::HOST_WRITE)
-        .dst_access_mask(vk::AccessFlags::SHADER_READ)
-        .image(image)
-        .subresource_range(vk::ImageSubresourceRange {
-            aspect_mask: vk::ImageAspectFlags::COLOR,
-            base_mip_level: 0,
-            level_count: 1,
-            base_array_layer: 0,
-            layer_count: 1,
-        });
-    // SAFETY: `ctx` is a live `VulkanContext` on the render thread; the transient command buffer
-    // is waited on via `fence` before freeing the command buffer, pool, and fence.
-    unsafe {
-        let pool = device
-            .create_command_pool(&pool_info, None)
-            .map_err(|e| format!("atlas pool {e:?}"))?;
-        let cmds = device
-            .allocate_command_buffers(
-                &vk::CommandBufferAllocateInfo::default()
-                    .command_pool(pool)
-                    .level(vk::CommandBufferLevel::PRIMARY)
-                    .command_buffer_count(1),
-            )
-            .map_err(|e| format!("atlas cmd {e:?}"))?;
-        let Some(&cmd) = cmds.first() else {
-            device.destroy_command_pool(pool, None);
-            return Err("atlas: no command buffer".into());
-        };
-        device
-            .begin_command_buffer(
-                cmd,
-                &vk::CommandBufferBeginInfo::default()
-                    .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT),
-            )
-            .map_err(|e| format!("atlas begin {e:?}"))?;
-        device.cmd_pipeline_barrier(
-            cmd,
-            vk::PipelineStageFlags::HOST,
-            vk::PipelineStageFlags::FRAGMENT_SHADER,
-            vk::DependencyFlags::empty(),
-            &[],
-            &[],
-            std::slice::from_ref(&barrier),
-        );
-        device.end_command_buffer(cmd).map_err(|e| format!("atlas end {e:?}"))?;
-        let fence = device
-            .create_fence(&vk::FenceCreateInfo::default(), None)
-            .map_err(|e| format!("atlas fence {e:?}"))?;
-        device
-            .queue_submit(
-                ctx.queue,
-                std::slice::from_ref(
-                    &vk::SubmitInfo::default().command_buffers(std::slice::from_ref(&cmd)),
-                ),
-                fence,
-            )
-            .map_err(|e| format!("atlas submit {e:?}"))?;
-        device
-            .wait_for_fences(std::slice::from_ref(&fence), true, 1_000_000_000)
-            .map_err(|e| format!("atlas wait {e:?}"))?;
-        device.destroy_fence(fence, None);
-        device.free_command_buffers(pool, &[cmd]);
-        device.destroy_command_pool(pool, None);
-    }
-    Ok(())
 }

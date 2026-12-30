@@ -16,13 +16,8 @@ fn flatten_and_normalize_edge_cases() {
 
 #[test]
 fn gles_renderer_new_fails_cleanly_without_a_window_on_host() {
-    // SAFETY: passing null exercises the null-window rejection path.
-    let (r1, r2) = unsafe {
-        (
-            GlesRenderer::new(std::ptr::null_mut(), 640, 480),
-            GlesRenderer::new(std::ptr::null_mut(), 0, 0),
-        )
-    };
+    let r1 = GlesRenderer::new(None, 640, 480);
+    let r2 = GlesRenderer::new(None, 0, 0);
     assert!(r1.is_err(), "host without EGL/window must fail cleanly");
     assert!(r2.is_err());
 }

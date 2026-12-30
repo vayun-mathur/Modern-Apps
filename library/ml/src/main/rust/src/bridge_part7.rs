@@ -22,23 +22,23 @@ fn encode_gemma4<'l>(
 }
 
 jni_fn! { /// Text for a run of token ids, fusing byte pieces back into characters.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_decodeGemma4 -> jstring; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_decodeGemma4 -> jstring; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &*(handle as *const Gemma4Handle) };
-        let decoded = read_int_array(env, &tokens).and_then(|ids| {
-            let table = Table::parse_with(&handle.tokenizer, GEMMA)?;
-            // Negative ids cannot name a piece; dropping them keeps `decode`'s "one bad token loses a
-            // word, not the reply" behaviour rather than failing the whole call.
-            let ids: Vec<u32> = ids.into_iter().filter_map(|id| u32::try_from(id).ok()).collect();
-            Ok(table.decode(&ids))
-        });
+        let ids = read_int_array(env, &tokens);
+        let Some(decoded) = GEMMA4_HANDLES.with(handle, |handle| {
+            ids.and_then(|ids| {
+                let table = Table::parse_with(&handle.tokenizer, GEMMA)?;
+                // Negative ids cannot name a piece; dropping them keeps `decode`'s "one bad token
+                // loses a word, not the reply" behaviour rather than failing the whole call.
+                let ids: Vec<u32> =
+                    ids.into_iter().filter_map(|id| u32::try_from(id).ok()).collect();
+                Ok(table.decode(&ids))
+            })
+        }) else {
+            return Ok(std::ptr::null_mut());
+        };
         Ok(match decoded {
             Ok(text) => match env.new_string(&text) {
                 Ok(string) => string.into_raw(),
@@ -59,64 +59,58 @@ jni_fn! { /// Feed tokens into the cache without generating. Returns the new pos
 /// The prompt path: every token but the last only fills the KV cache, so its logits are computed
 /// and thrown away. Doing that here rather than one JNI call at a time keeps a 500-token prompt
 /// to one crossing instead of 500.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_pushGemma4 -> jint; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_pushGemma4 -> jint; (_class: JClass<'l>, handle: jlong, tokens: JIntArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live. It is
-        // `&mut` because a step advances the cache, and Kotlin serialises calls on one handle.
-        let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-        let pushed = read_int_array(env, &tokens).and_then(|ids| {
-            let mut owned = Vec::with_capacity(ids.len());
-            for token in ids {
-                owned.push(
-                    u32::try_from(token)
-                        .map_err(|_| format!("token {token} is not in the vocabulary"))?,
-                );
+        let ids = read_int_array(env, &tokens);
+        let Some(result) = GEMMA4_HANDLES.with(handle, |handle| {
+            let pushed = ids.and_then(|ids| {
+                let mut owned = Vec::with_capacity(ids.len());
+                for token in ids {
+                    owned.push(
+                        u32::try_from(token)
+                            .map_err(|_| format!("token {token} is not in the vocabulary"))?,
+                    );
+                }
+                handle.push(&owned)?;
+                Ok(handle.fed())
+            });
+            match pushed {
+                Ok(position) => jint::try_from(position).unwrap_or(-1),
+                Err(e) => {
+                    handle.record_decode_error(&e);
+                    log(&format!("gemma4 cannot take the prompt: {e}"));
+                    -1
+                }
             }
-            handle.push(&owned)?;
-            Ok(handle.fed())
-        });
-        Ok(match pushed {
-            Ok(position) => jint::try_from(position).unwrap_or(-1),
-            Err(e) => {
-                handle.record_decode_error(&e);
-                log(&format!("gemma4 cannot take the prompt: {e}"));
-                -1
-            }
-        })
+        }) else {
+            return Ok(-1);
+        };
+        Ok(result)
     } }
 
 jni_direct! { /// Feed one token and return the next, greedily. -1 on failure.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_stepGemma4 -> jint; (_class: JClass<'l>, handle: jlong, token: jint) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    let token = match u32::try_from(token) {
-        Ok(token) if token < handle.cfg.vocab => token,
-        _ => {
-            log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
-            return -1;
-        }
-    };
-    match handle.step_greedy(token) {
-        Ok(id) => jint::try_from(id).unwrap_or(-1),
-        Err(e) => {
-            handle.record_decode_error(&e);
-            log(&format!("gemma4 greedy step failed: {e}"));
-            -1
-        }
-    }
+Java_com_vayunmathur_library_ml_MlNative_stepGemma4 -> jint; (_class: JClass<'l>, handle: jlong, token: jint) {
+    GEMMA4_HANDLES
+        .with(handle, |handle| {
+            let token = match u32::try_from(token) {
+                Ok(token) if token < handle.cfg.vocab => token,
+                _ => {
+                    log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
+                    return -1;
+                }
+            };
+            match handle.step_greedy(token) {
+                Ok(id) => jint::try_from(id).unwrap_or(-1),
+                Err(e) => {
+                    handle.record_decode_error(&e);
+                    log(&format!("gemma4 greedy step failed: {e}"));
+                    -1
+                }
+            }
+        })
+        .unwrap_or(-1)
 } }
 
 jni_fn! { /// Feed one token and return its 262,144 logits for Kotlin-side sampling. Null on failure.
@@ -126,53 +120,49 @@ jni_fn! { /// Feed one token and return its 262,144 logits for Kotlin-side sampl
 /// unreduced so the caller can sample (top_k, top_p, temperature) with a seed it holds. Greedy
 /// decoding keeps calling `stepGemma4`: a 1 MB float array per token is the price of the
 /// flexibility, paid only when sampling is wanted.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_logitsGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_logitsGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-        let token = match u32::try_from(token) {
-            Ok(token) if token < handle.cfg.vocab => token,
-            _ => {
-                log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
-                return Ok(std::ptr::null_mut());
-            }
-        };
-        Ok(match handle.step(token, true).and_then(|logits| {
-            logits.ok_or_else(|| "a decode step returned no logits".to_string())
-        }) {
-            Ok(logits) => match new_float_array(env, &logits) {
-                Ok(array) => array,
-                Err(e) => {
-                    log(&format!("gemma4 cannot return its logits: {e}"));
-                    std::ptr::null_mut()
+        let Some(logits) = GEMMA4_HANDLES.with(handle, |handle| {
+            let token = match u32::try_from(token) {
+                Ok(token) if token < handle.cfg.vocab => token,
+                _ => {
+                    log(&format!("gemma4 was given token {token}, which is not in the vocabulary"));
+                    return None;
                 }
-            },
+            };
+            match handle
+                .step(token, true)
+                .and_then(|logits| logits.ok_or_else(|| "a decode step returned no logits".to_string()))
+            {
+                Ok(logits) => Some(logits),
+                Err(e) => {
+                    handle.record_decode_error(&e);
+                    log(&format!("gemma4 logits step failed: {e}"));
+                    None
+                }
+            }
+        }) else {
+            return Ok(std::ptr::null_mut());
+        };
+        let Some(logits) = logits else {
+            return Ok(std::ptr::null_mut());
+        };
+        Ok(match new_float_array(env, &logits) {
+            Ok(array) => array,
             Err(e) => {
-                handle.record_decode_error(&e);
-                log(&format!("gemma4 logits step failed: {e}"));
+                log(&format!("gemma4 cannot return its logits: {e}"));
                 std::ptr::null_mut()
             }
         })
     } }
 
 jni_direct! { /// Positions currently in the KV cache.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_positionGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &*(handle as *const Gemma4Handle) };
-    jint::try_from(handle.fed()).unwrap_or(-1)
+Java_com_vayunmathur_library_ml_MlNative_positionGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES
+        .with(handle, |handle| jint::try_from(handle.fed()).unwrap_or(-1))
+        .unwrap_or(-1)
 } }
 
 /// A weight source for the scaling probe: every tensor at offset zero.
@@ -222,11 +212,7 @@ jni_direct! { /// Compare a storage-buffer read against a texel-buffer read of t
 /// device sits near 5 GB/s, LiteRT needs about 15 to reach its published 89 ms a token, and its
 /// Android default is `SetPreferTextureWeights(true)`. If the texture unit is faster here, moving
 /// the weights is the whole job. If it is not, a 1.3 GB model simply costs what it costs.
-///
-/// # Safety
-///
-/// Called only by the JVM.
-unsafe Java_com_vayunmathur_library_ml_MlNative_imageProbeGemma4 -> jint; (_class: JClass<'l>) {
+Java_com_vayunmathur_library_ml_MlNative_imageProbeGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -250,11 +236,7 @@ jni_direct! { /// Log how a gemv's achieved bandwidth varies with the size of th
 /// If that curve holds here, the per-layer projections are slow because they are *small*, and
 /// merging the ones that share an input - q, k and v all read the same normed vector - is worth
 /// a converter change. If the curve is flat, size is not the story and merging buys nothing.
-///
-/// # Safety
-///
-/// Called only by the JVM.
-unsafe Java_com_vayunmathur_library_ml_MlNative_scalingGemma4 -> jint; (_class: JClass<'l>) {
+Java_com_vayunmathur_library_ml_MlNative_scalingGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -325,11 +307,7 @@ jni_direct! { /// Log what this GPU can do that the shaders are not yet using. R
 ///
 /// Whether either is worth adopting depends on what the device in hand actually reports, and
 /// guessing that from a vendor name has already cost this project several wrong turns.
-///
-/// # Safety
-///
-/// Called only by the JVM.
-unsafe Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4 -> jint; (_class: JClass<'l>) {
+Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4 -> jint; (_class: JClass<'l>) {
     let Ok(context) = context::shared() else {
         return -1;
     };
@@ -341,20 +319,9 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4 -> jint; (_cl
         "VK_KHR_zero_initialize_workgroup_memory",
         "VK_KHR_shader_subgroup_clustered",
     ];
-    // SAFETY: the physical device outlives the context, which is shared and alive here.
-    let found = unsafe {
-        context
-            .instance
-            .enumerate_device_extension_properties(context.physical_device)
-    };
-    let Ok(found) = found else {
+    let Ok(names) = context.device_extension_names() else {
         return -1;
     };
-    let names: Vec<String> = found
-        .iter()
-        .filter_map(|e| e.extension_name_as_c_str().ok())
-        .map(|c| c.to_string_lossy().into_owned())
-        .collect();
     for want in wanted {
         log(&format!(
             "gemma4 capability {want}: {}",
@@ -363,14 +330,7 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_capabilitiesGemma4 -> jint; (_cl
     }
     // Subgroup width decides whether a shared-memory reduction over 64 lanes can become a
     // `subgroupAdd`, which is the cheapest of the wins the strings point at.
-    let mut subgroup = ash::vk::PhysicalDeviceSubgroupProperties::default();
-    let mut props = ash::vk::PhysicalDeviceProperties2::default().push_next(&mut subgroup);
-    // SAFETY: as above.
-    unsafe {
-        context
-            .instance
-            .get_physical_device_properties2(context.physical_device, &mut props)
-    };
+    let subgroup = context.subgroup_properties();
     log(&format!(
         "gemma4 subgroup size {}, arithmetic {}",
         subgroup.subgroup_size,
@@ -394,57 +354,50 @@ jni_direct! { /// Time one decode pass and one head-free pass, and log both. Ret
 ///
 /// * bandwidth-bound -> the head-free pass is about **31% faster**
 /// * dispatch-bound  -> it is about **0.4% faster**, which is nothing
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    let Ok((hidden, per_layer)) = handle.gather(2) else {
-        return -1;
-    };
-    let local = handle.local[..handle.cfg.head_dim as usize].to_vec();
-    let global = handle.global[..handle.cfg.global_head_dim as usize].to_vec();
-    let decode_key = handle.pass(gemma4::Mode::DecodeStep, handle.context);
-    if let Ok(at) = handle.net.at(decode_key) {
-        match at.copy_bandwidth() {
-            Ok(rate) => log(&format!(
-                "gemma4 benchmark plain copy: {:.1} GB/s, the ceiling for every kernel",
-                rate / 1e9
-            )),
-            Err(why) => log(&format!("gemma4 benchmark copy failed: {why}")),
-        }
-    }
-    for (label, mode) in [
-        ("with head   ", gemma4::Mode::DecodeStep),
-        ("without head", gemma4::Mode::Prefill { tokens: 1 }),
-    ] {
-        let mut best = f64::MAX;
-        let key = handle.pass(mode, handle.context);
-        for _ in 0..3 {
-            handle.position = 0;
-            handle.high_water = 0;
-            let Ok(at) = handle.net.at(key) else { continue };
-            let _ = at.set_params(StepParams { prefix: 0, window_start: 0 });
-            let started = std::time::Instant::now();
-            let res = if handle.cfg.ple_dim > 0 {
-                at.infer_raw_many(&[&hidden, &per_layer, &local, &global])
-            } else {
-                at.infer_raw_many(&[&hidden, &local, &global])
-            };
-            if res.is_err() {
-                continue;
+Java_com_vayunmathur_library_ml_MlNative_benchmarkGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES.with(handle, |handle| {
+        let Ok((hidden, per_layer)) = handle.gather(2) else {
+            return;
+        };
+        let local = handle.local[..handle.cfg.head_dim as usize].to_vec();
+        let global = handle.global[..handle.cfg.global_head_dim as usize].to_vec();
+        let decode_key = handle.pass(gemma4::Mode::DecodeStep, handle.context);
+        if let Ok(at) = handle.net.at(decode_key) {
+            match at.copy_bandwidth() {
+                Ok(rate) => log(&format!(
+                    "gemma4 benchmark plain copy: {:.1} GB/s, the ceiling for every kernel",
+                    rate / 1e9
+                )),
+                Err(why) => log(&format!("gemma4 benchmark copy failed: {why}")),
             }
-            best = best.min(started.elapsed().as_secs_f64() * 1000.0);
         }
-        log(&format!("gemma4 benchmark {label}: {best:.0} ms"));
-    }
-    handle.position = 0;
-    handle.high_water = 0;
-    handle.pending.clear();
+        for (label, mode) in [
+            ("with head   ", gemma4::Mode::DecodeStep),
+            ("without head", gemma4::Mode::Prefill { tokens: 1 }),
+        ] {
+            let mut best = f64::MAX;
+            let key = handle.pass(mode, handle.context);
+            for _ in 0..3 {
+                handle.position = 0;
+                handle.high_water = 0;
+                let Ok(at) = handle.net.at(key) else { continue };
+                let _ = at.set_params(StepParams { prefix: 0, window_start: 0 });
+                let started = std::time::Instant::now();
+                let res = if handle.cfg.ple_dim > 0 {
+                    at.infer_raw_many(&[&hidden, &per_layer, &local, &global])
+                } else {
+                    at.infer_raw_many(&[&hidden, &local, &global])
+                };
+                if res.is_err() {
+                    continue;
+                }
+                best = best.min(started.elapsed().as_secs_f64() * 1000.0);
+            }
+            log(&format!("gemma4 benchmark {label}: {best:.0} ms"));
+        }
+        handle.position = 0;
+        handle.high_water = 0;
+        handle.pending.clear();
+    });
     -1
 } }

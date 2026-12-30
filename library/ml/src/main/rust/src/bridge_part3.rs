@@ -104,15 +104,12 @@ Java_com_vayunmathur_library_ml_MlNative_createNllb -> jlong; (_class: JClass<'l
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process. Every check below the adoption is therefore free to fail; nothing above it is.
-        if fd < 0 {
+        let Some(file) = adopt_fd(fd) else {
             log(&format!("nllb is unavailable: descriptor {fd} is not open"));
             return Ok(0);
-        }
-        // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it on
-        // drop — including on every failure path below.
-        let file = unsafe { File::from_raw_fd(fd) };
+        };
         Ok(match build_nllb(env, file, offset, length, &tokenizer) {
-            Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+            Ok(handle) => NLLB_HANDLES.insert(handle),
             Err(e) => {
                 log(&format!("nllb is unavailable: {e}"));
                 0
@@ -171,23 +168,19 @@ jni_fn! { /// Translate [`text`] from the language `source_token` names into the
 /// mean carrying Unicode tables the platform already has. See `post::sentencepiece`.
 ///
 /// Unlike small100 before it, BOTH tokens are required: the source token goes on the encoder source
-/// and the
-/// target token forced-BOSes the decoder. Backwards it produces fluent output in the wrong
+/// and the target token forced-BOSes the decoder. Backwards it produces fluent output in the wrong
 /// language rather than an error.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createNllb` that has not been destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_translateNllb -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, source_token: jint, target_token: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_translateNllb -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, source_token: jint, target_token: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createNllb` and is still live. It is
-        // `&mut` because a translation re-records the net, and Kotlin serialises calls on one handle.
-        let handle = unsafe { &mut *(handle as *mut NllbHandle) };
-        let translated = match text.try_to_string(env) {
-            Ok(text) => run_nllb(handle, &text, source_token, target_token),
-            Err(e) => Err(format!("cannot read the source text: {e}")),
+        let source_text = text
+            .try_to_string(env)
+            .map_err(|e| format!("cannot read the source text: {e}"));
+        let Some(translated) = NLLB_HANDLES.with(handle, |handle| {
+            source_text.and_then(|text| run_nllb(handle, &text, source_token, target_token))
+        }) else {
+            return Ok(std::ptr::null_mut());
         };
         Ok(match translated {
             Ok(out) => match env.new_string(&out) {
@@ -221,17 +214,12 @@ fn run_nllb(
     translate::translate(&mut nets, &table, source, target, text)
 }
 
-// SAFETY: the caller guarantees this handle came from `createNllb` and has not been
-// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-jni_destroy! { /// Free NLLB's net, its open weights file and its tokenizer table.
+jni_direct! { /// Free NLLB's net, its open weights file and its tokenizer table.
 ///
-/// Exactly once per non-zero handle from `createNllb`. When it is the last user of the shared
-/// `VkDevice`, the device goes away with it.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createNllb`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyNllb; (_class: JClass<'l>, handle: jlong): NllbHandle }
+/// When it is the last user of the shared `VkDevice`, the device goes away with it.
+Java_com_vayunmathur_library_ml_MlNative_destroyNllb; (_class: JClass<'l>, handle: jlong) {
+    NLLB_HANDLES.remove(handle);
+} }
 
 /// TinyCLIP, as `:photos` holds it. Handed to Kotlin as an opaque `jlong`.
 ///
@@ -283,17 +271,13 @@ jni_direct! { /// Bring up TinyCLIP from its one `.maml`. Returns 0 on failure.
 Java_com_vayunmathur_library_ml_MlNative_createTinyclip -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
     // The descriptor first, and adopted into an owning `File` before anything else may fail, as
     // the old `createSmall100` did: the caller detached it, so a path that returns without wrapping
-    // it
-    // leaks it for the life of the process.
-    if fd < 0 {
+    // it leaks it for the life of the process.
+    let Some(file) = adopt_fd(fd) else {
         log(&format!("tinyclip is unavailable: descriptor {fd} is not open"));
         return 0;
-    }
-    // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it on
-    // drop — including on every failure path below.
-    let file = unsafe { File::from_raw_fd(fd) };
+    };
     match build_tinyclip(file, offset, length) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => TINYCLIP_HANDLES.insert(handle),
         Err(e) => {
             log(&format!("tinyclip is unavailable: {e}"));
             0
@@ -330,21 +314,16 @@ jni_fn! { /// The 512-d image embedding for `pixels`, or null on failure.
 ///
 /// The vector is **not** L2-normalised here. `ClipEmbedder.l2Normalize` does it, on both towers'
 /// output and on nothing else, so the stored BLOB format is decided in one place.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createTinyclip` that has not been destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_tinyclipImage -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JFloatArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_tinyclipImage -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JFloatArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
         }
-        // SAFETY: the caller guarantees the handle came from `createTinyclip` and is still live. It is
-        // `&mut` because switching towers re-records the net, and Kotlin serialises calls on one handle.
-        let handle = unsafe { &mut *(handle as *mut TinyclipHandle) };
-        let embedded = match read_float_array(env, &pixels) {
-            Ok(values) => run_tinyclip_image(handle, &values),
-            Err(e) => Err(e),
+        let values = read_float_array(env, &pixels);
+        let Some(embedded) = TINYCLIP_HANDLES.with(handle, |handle| {
+            values.and_then(|values| run_tinyclip_image(handle, &values))
+        }) else {
+            return Ok(null);
         };
         Ok(match embedded.and_then(|values| new_float_array(env, &values)) {
             Ok(array) => array,

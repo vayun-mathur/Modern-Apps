@@ -13,9 +13,10 @@
 use crate::atlas::ATLAS_SIZE;
 use crate::avatar::MAX_BONES;
 use crate::gles::buffers::{self, MeshBuffer};
-use crate::gles::egl::Egl;
+use crate::gles::egl::{Egl, LOG_TAG};
 use crate::gles::shaders::{self, U_ALBEDO, U_BONES, U_CAM_POS, U_SUN_DIR, U_VIEW_PROJ};
 use crate::mesh::YuuVertex;
+use crate::vulkan::context::NativeWindow;
 use glow::HasContext as _;
 #[cfg(test)]
 mod renderer_tests;
@@ -63,23 +64,13 @@ pub struct GlesRenderer {
 impl GlesRenderer {
     /// Create from a live window at `width` x `height`. Fails cleanly (the
     /// caller logs and keeps the 2D fallback) rather than panicking.
-    ///
-    /// # Safety
-    /// `window` must be a live `ANativeWindow` adopted from the JNI surface
-    /// (the caller acquired it via `ANativeWindow_acquire`); ownership moves
-    /// to the engine, exactly as on the Vulkan path.
-    pub unsafe fn new(
-        window: *mut crate::vulkan::context::ANativeWindow,
-        width: u32,
-        height: u32,
-    ) -> Result<Self, String> {
-        // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-        let egl = unsafe { Egl::new(window)? };
+    pub fn new(window: Option<&NativeWindow>, width: u32, height: u32) -> Result<Self, String> {
+        let egl = Egl::new(window, LOG_TAG)?;
         // Validate the loader BEFORE the first real GL call: glow loads
         // lazily, so a null entry point only explodes inside the driver
         // (SIGSEGV in libGLES_mali, no EGL error). Fail to Err here and the
         // caller keeps the fallback instead of crashing.
-        for name in [
+        let gl = egl.load_gl_context(&[
             "glCreateShader",
             "glShaderSource",
             "glCompileShader",
@@ -93,15 +84,20 @@ impl GlesRenderer {
             "glViewport",
             "glClearColor",
             "glClear",
-        ] {
-            egl.require_proc(name)?;
-        }
-        // SAFETY: EGL ES 3.0 context is current on this thread and core entry points resolved.
-        let gl = unsafe { glow::Context::from_loader_function(|name| egl.proc_address(name)) };
+        ])?;
         let program = shaders::compile_program(&gl)?;
         crate::gles::egl::step_log("program compiled+linked");
-        // SAFETY: `gl` has a current EGL context on this thread and `program` is linked.
-        let (u_view_proj, u_sun_dir, u_cam_pos, u_bones, u_albedo) = unsafe {
+        // No uninitialized reads: allocate a skin-tone flat before the
+        // engine's first upload_atlas. UNPACK_ALIGNMENT 1 is a no-op
+        // safeguard (ATLAS_SIZE*4 rows are already 4-aligned).
+        let size = ATLAS_SIZE as i32;
+        let mut filled = vec![0u8; ATLAS_SIZE * ATLAS_SIZE * 4];
+        for o in filled.chunks_exact_mut(4) {
+            o.copy_from_slice(&[232, 181, 137, 255]);
+        }
+        // SAFETY: `gl` has a current EGL context on this thread, `program` is linked,
+        // and `filled` has exact size `ATLAS_SIZE * ATLAS_SIZE * 4` for `RGBA` / `UNSIGNED_BYTE`.
+        let (u_view_proj, u_sun_dir, u_cam_pos, u_bones, u_albedo, albedo_tex) = unsafe {
             let view = gl
                 .get_uniform_location(program, U_VIEW_PROJ)
                 .ok_or_else(|| format!("missing uniform {U_VIEW_PROJ}"))?;
@@ -118,20 +114,7 @@ impl GlesRenderer {
             let albedo = gl
                 .get_uniform_location(program, U_ALBEDO)
                 .ok_or_else(|| format!("missing uniform {U_ALBEDO}"))?;
-            (view, sun, cam, bones, albedo)
-        };
-        crate::gles::egl::step_log("uniforms located");
-        // No uninitialized reads: allocate a skin-tone flat before the
-        // engine's first upload_atlas. UNPACK_ALIGNMENT 1 is a no-op
-        // safeguard (ATLAS_SIZE*4 rows are already 4-aligned).
-        let size = ATLAS_SIZE as i32;
-        let mut filled = vec![0u8; ATLAS_SIZE * ATLAS_SIZE * 4];
-        for o in filled.chunks_exact_mut(4) {
-            o.copy_from_slice(&[232, 181, 137, 255]);
-        }
-        // SAFETY: `gl` has a current EGL context on this thread; `filled` has exact size
-        // `ATLAS_SIZE * ATLAS_SIZE * 4` for `RGBA` / `UNSIGNED_BYTE`.
-        let albedo_tex = unsafe {
+            crate::gles::egl::step_log("uniforms located");
             let tex = gl.create_texture().map_err(|e| format!("glGenTextures albedo: {e}"))?;
             gl.bind_texture(glow::TEXTURE_2D, Some(tex));
             gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
@@ -159,7 +142,7 @@ impl GlesRenderer {
                 Some(&filled),
             );
             gl.bind_texture(glow::TEXTURE_2D, None);
-            tex
+            (view, sun, cam, bones, albedo, tex)
         };
         crate::gles::egl::step_log("albedo texture created");
         let avatar = MeshBuffer::new(&gl)?;

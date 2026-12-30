@@ -27,15 +27,12 @@ jni_direct! { /// Bring up the audio tower from its `.maml`. Returns 0 on failur
 ///
 /// Called only by the JVM, with a descriptor the caller detached and nothing else holds.
 Java_com_vayunmathur_library_ml_MlNative_createGemma4Audio -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
-    if fd < 0 {
+    let Some(file) = adopt_fd(fd) else {
         log(&format!("the gemma4 audio tower is unavailable: descriptor {fd} is not open"));
         return 0;
-    }
-    // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it
-    // on drop including on every failure path below.
-    let file = unsafe { File::from_raw_fd(fd) };
+    };
     match build_gemma4_audio(file, offset, length) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => GEMMA4_AUDIO_HANDLES.insert(handle),
         Err(e) => {
             log(&format!("the gemma4 audio tower is unavailable: {e}"));
             0
@@ -80,20 +77,17 @@ jni_fn! { /// Encode one clip into soft tokens: `[n, 1536]` flattened, or null.
 /// does, so a batch stacks, and then spends a validity mask through the whole tower undoing it;
 /// this runtime records a plan per frame count and passes the clip at its true length. Measured
 /// bit-identical against the export over 68 configurations. See `nets::gemma4_audio::prepare`.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4Audio`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_encodeAudioGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, samples: JFloatArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_encodeAudioGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, samples: JFloatArray<'l>) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4Audio` and is still live.
-        // `&mut` because a new clip length re-records the net, and Kotlin serialises calls.
-        let handle = unsafe { &mut *(handle as *mut Gemma4AudioHandle) };
-        let encoded = read_float_array(env, &samples)
-            .and_then(|waveform| run_gemma4_audio(handle, &waveform));
+        let waveform = read_float_array(env, &samples);
+        let Some(encoded) = GEMMA4_AUDIO_HANDLES.with(handle, |handle| {
+            waveform.and_then(|waveform| run_gemma4_audio(handle, &waveform))
+        }) else {
+            return Ok(null);
+        };
         Ok(match encoded.and_then(|values| new_float_array(env, &values)) {
             Ok(array) => array,
             Err(e) => {
@@ -142,48 +136,46 @@ fn run_gemma4_audio(handle: &mut Gemma4AudioHandle, waveform: &[f32]) -> Result<
     Ok(transpose(&features, width, rows))
 }
 
-// SAFETY: the caller guarantees this runs once, after every other call on the handle.
-jni_destroy! { /// Release the audio tower.
-///
-/// # Safety
-///
-/// Called only by the JVM, once, with a handle from `createGemma4Audio` that nothing else uses.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Audio; (_class: JClass<'l>, handle: jlong): Gemma4AudioHandle }
+jni_direct! { /// Release the audio tower.
+Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Audio; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_AUDIO_HANDLES.remove(handle);
+} }
 
 jni_fn! { /// Feed one token and return its `k` most likely next tokens as `[logit, id, logit, id, ...]`,
 /// highest first, ties by lower id - the order a stable descending sort of the full logits gives,
 /// so sampling from these candidates draws exactly what sampling the full array would whenever
 /// `top_k <= k`. 2k floats cross the boundary instead of 262,144. Null on failure.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_topKGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint, k: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_topKGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, token: jint, k: jint) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-        let (Ok(token), Ok(k)) = (u32::try_from(token), usize::try_from(k)) else {
+        let (Ok(token_u32), Ok(k_usize)) = (u32::try_from(token), usize::try_from(k)) else {
             log(&format!("gemma4 top-k was given token {token}, k {k}"));
             return Ok(std::ptr::null_mut());
         };
-        if token >= handle.cfg.vocab || k == 0 {
-            log(&format!("gemma4 top-k was given token {token}, k {k}"));
-            return Ok(std::ptr::null_mut());
-        }
-        let picked = handle.step_top_k(token, k);
-        Ok(match picked {
-            Ok(pairs) => match new_float_array(env, &pairs) {
-                Ok(array) => array,
+        let Some(pairs) = GEMMA4_HANDLES.with(handle, |handle| {
+            if token_u32 >= handle.cfg.vocab || k_usize == 0 {
+                log(&format!("gemma4 top-k was given token {token}, k {k}"));
+                return None;
+            }
+            match handle.step_top_k(token_u32, k_usize) {
+                Ok(pairs) => Some(pairs),
                 Err(e) => {
-                    log(&format!("gemma4 cannot return its candidates: {e}"));
-                    std::ptr::null_mut()
+                    handle.record_decode_error(&e);
+                    log(&format!("gemma4 top-k step failed: {e}"));
+                    None
                 }
-            },
+            }
+        }) else {
+            return Ok(std::ptr::null_mut());
+        };
+        let Some(pairs) = pairs else {
+            return Ok(std::ptr::null_mut());
+        };
+        Ok(match new_float_array(env, &pairs) {
+            Ok(array) => array,
             Err(e) => {
-                handle.record_decode_error(&e);
-                log(&format!("gemma4 top-k step failed: {e}"));
+                log(&format!("gemma4 cannot return its candidates: {e}"));
                 std::ptr::null_mut()
             }
         })

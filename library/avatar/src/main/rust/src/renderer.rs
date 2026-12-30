@@ -7,6 +7,7 @@
 use crate::avatar::MAX_BONES;
 use crate::gles::renderer::GlesRenderer;
 use crate::mesh::YuuVertex;
+use crate::vulkan::context::NativeWindow;
 use crate::vulkan::renderer::YuuRenderer;
 #[cfg(test)]
 mod renderer_tests;
@@ -94,19 +95,14 @@ impl Renderer {
     }
 
     /// Vulkan-only attempt (used by [`crate::engine::try_vulkan`]).
-    ///
-    /// # Safety
-    /// `window` must be a live adopted `ANativeWindow`; ownership stays with
-    /// the engine (released on destroy), as on the kart path.
-    pub unsafe fn try_vulkan_only(
-        window: *mut crate::vulkan::context::ANativeWindow,
+    pub fn try_vulkan_only(
+        window: Option<&NativeWindow>,
         width: i32,
         height: i32,
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
-        // SAFETY: caller upholds `window` validity for the lifetime of this call.
-        unsafe { YuuRenderer::new(window, width, height, state_width, state_height) }
+        YuuRenderer::new(window, width, height, state_width, state_height)
             .map(|r| Self::Vulkan(Box::new(r)))
     }
 
@@ -114,26 +110,17 @@ impl Renderer {
     /// `libvulkan.so` loader stub with no driver behind it SIGSEGVs inside
     /// `create_instance` instead of returning an error), Vulkan-first on
     /// 64-bit. `Err` only when both backends fail.
-    ///
-    /// # Safety
-    /// `window` must be a live adopted `ANativeWindow`; ownership stays with
-    /// the engine (released on destroy), as on the Vulkan path.
-    pub unsafe fn select(
-        window: *mut crate::vulkan::context::ANativeWindow,
+    pub fn select(
+        window: Option<&NativeWindow>,
         width: i32,
         height: i32,
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
         let try_gles = || {
-            // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-            unsafe { GlesRenderer::new(window, state_width, state_height) }
-                .map(|r| Self::Gles(Box::new(r)))
+            GlesRenderer::new(window, state_width, state_height).map(|r| Self::Gles(Box::new(r)))
         };
-        let try_vk = || {
-            // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-            unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) }
-        };
+        let try_vk = || Self::try_vulkan_only(window, width, height, state_width, state_height);
         type TryBackend<'a> = (&'static str, &'a dyn Fn() -> Result<Renderer, String>);
         let gles: TryBackend<'_> = ("GLES", &try_gles);
         let vk: TryBackend<'_> = ("Vulkan", &try_vk);

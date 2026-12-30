@@ -101,12 +101,6 @@ impl Shaders {
     /// Build the shared descriptor-set and pipeline layouts. Individual compute pipelines compile
     /// lazily on first dispatch via [`Shaders::for_kind`].
     pub fn new(context: &Context) -> Result<Shaders, String> {
-        // SAFETY: every handle created below is destroyed by `Shaders::destroy`, or on the
-        // failure path here before returning.
-        unsafe { Self::create(context) }
-    }
-
-    unsafe fn create(context: &Context) -> Result<Shaders, String> {
         let device = &context.device;
         let bindings = [
             vk::DescriptorSetLayoutBinding::default()
@@ -139,29 +133,34 @@ impl Shaders {
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
-        let descriptor_layout = device
-            .create_descriptor_set_layout(
-                &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
-                None,
-            )
-            .map_err(|e| format!("create_descriptor_set_layout {e:?}"))?;
-
-        let mut cleanup = Cleanup::new(device);
-        cleanup.descriptor_layout = Some(descriptor_layout);
-
         let push_range = vk::PushConstantRange::default()
             .stage_flags(vk::ShaderStageFlags::COMPUTE)
             .offset(0)
             .size(std::mem::size_of::<Push>() as u32);
-        let layout = device
-            .create_pipeline_layout(
-                &vk::PipelineLayoutCreateInfo::default()
-                    .set_layouts(std::slice::from_ref(&descriptor_layout))
-                    .push_constant_ranges(std::slice::from_ref(&push_range)),
-                None,
-            )
-            .map_err(|e| format!("create_pipeline_layout {e:?}"))?;
-        cleanup.layout = Some(layout);
+        let mut cleanup = Cleanup::new(device);
+
+        // SAFETY: `device` is live, the layout structs borrow live slices for the calls, and
+        // `cleanup` destroys partial creations on error; `Shaders::destroy` frees both on teardown.
+        let (descriptor_layout, layout) = unsafe {
+            let descriptor_layout = device
+                .create_descriptor_set_layout(
+                    &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
+                    None,
+                )
+                .map_err(|e| format!("create_descriptor_set_layout {e:?}"))?;
+            cleanup.descriptor_layout = Some(descriptor_layout);
+
+            let layout = device
+                .create_pipeline_layout(
+                    &vk::PipelineLayoutCreateInfo::default()
+                        .set_layouts(std::slice::from_ref(&descriptor_layout))
+                        .push_constant_ranges(std::slice::from_ref(&push_range)),
+                    None,
+                )
+                .map_err(|e| format!("create_pipeline_layout {e:?}"))?;
+            cleanup.layout = Some(layout);
+            (descriptor_layout, layout)
+        };
 
         let slots =
             (0..SHADER_COUNT).map(|_| OnceLock::new()).collect::<Vec<_>>().into_boxed_slice();
@@ -191,8 +190,7 @@ impl Shaders {
     /// `conv_point_int4` pipeline.
     pub fn for_kind(&self, device: &ash::Device, kind: Kind) -> Result<vk::Pipeline, String> {
         let was_dot = self.int_dot.load(Ordering::Acquire);
-        let result =
-            self.resolve_with(kind, |name, spirv| unsafe { self.compile_one(device, name, spirv) });
+        let result = self.resolve_with(kind, |name, spirv| self.compile_one(device, name, spirv));
         if was_dot && !self.int_dot.load(Ordering::Acquire) {
             super::context::disable_int_dot_process_wide();
         }
@@ -233,7 +231,7 @@ impl Shaders {
     }
 
     /// Compile one SPIR-V module into a compute pipeline, lazily opening the on-disk pipeline cache.
-    unsafe fn compile_one(
+    fn compile_one(
         &self,
         device: &ash::Device,
         name: &str,
@@ -283,22 +281,26 @@ impl Shaders {
         }
     }
 
-    /// # Safety
+    /// Destroy all lazily compiled pipelines, the pipeline cache, and both layouts.
     ///
-    /// The device must be idle.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
-        for slot in self.slots.iter() {
-            if let Some(Ok(pipeline)) = slot.get() {
-                if *pipeline != vk::Pipeline::null() {
-                    device.destroy_pipeline(*pipeline, None);
-                }
-            }
-        }
+    /// Called only from `Context::drop` after `wait_idle()`.
+    pub(crate) fn destroy(&self, device: &ash::Device) {
         if let Some((cache, seed)) = self.cache.lock().unwrap_or_else(|e| e.into_inner()).take() {
             super::pipeline_cache::close(device, cache, &seed);
         }
-        device.destroy_pipeline_layout(self.layout, None);
-        device.destroy_descriptor_set_layout(self.descriptor_layout, None);
+        // SAFETY: `Context::drop` already waited for the device to go idle and every `Net`
+        // holding an `Arc<Context>` has already dropped, so nothing references these handles.
+        unsafe {
+            for slot in self.slots.iter() {
+                if let Some(Ok(pipeline)) = slot.get() {
+                    if *pipeline != vk::Pipeline::null() {
+                        device.destroy_pipeline(*pipeline, None);
+                    }
+                }
+            }
+            device.destroy_pipeline_layout(self.layout, None);
+            device.destroy_descriptor_set_layout(self.descriptor_layout, None);
+        }
     }
 }
 
@@ -307,38 +309,13 @@ pub(crate) fn format_pipeline_error(op: &str, name: &str, err: vk::Result) -> St
     format!("{op}({name}): {err:?}")
 }
 
-pub(crate) unsafe fn compute_pipeline(
+pub(crate) fn compute_pipeline(
     device: &ash::Device,
     layout: vk::PipelineLayout,
     cache: vk::PipelineCache,
     name: &str,
     spirv: &[u8],
 ) -> Result<vk::Pipeline, String> {
-    let module = shader_module(device, name, spirv)?;
-    let stage = vk::PipelineShaderStageCreateInfo::default()
-        .stage(vk::ShaderStageFlags::COMPUTE)
-        .module(module)
-        .name(c"main");
-    let info = vk::ComputePipelineCreateInfo::default().stage(stage).layout(layout);
-    let result = device
-        .create_compute_pipelines(cache, std::slice::from_ref(&info), None)
-        .map_err(|(_, e)| format_pipeline_error("create_compute_pipelines", name, e))
-        .and_then(|pipelines| {
-            pipelines
-                .first()
-                .copied()
-                .ok_or_else(|| format!("create_compute_pipelines({name}): returned nothing"))
-        });
-    // The module is only needed while the pipeline is being created.
-    device.destroy_shader_module(module, None);
-    result
-}
-
-unsafe fn shader_module(
-    device: &ash::Device,
-    name: &str,
-    spirv: &[u8],
-) -> Result<vk::ShaderModule, String> {
     if spirv.len() % 4 != 0 || spirv.len() < 20 {
         return Err(format!("shader {name}: {} bytes is not a SPIR-V module", spirv.len()));
     }
@@ -346,7 +323,28 @@ unsafe fn shader_module(
     for chunk in spirv.chunks_exact(4) {
         words.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
     }
-    device
-        .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&words), None)
-        .map_err(|e| format_pipeline_error("create_shader_module", name, e))
+    // SAFETY: `words` is a valid word-aligned SPIR-V slice, `layout`/`cache` belong to `device`,
+    // and the temporary shader module is destroyed immediately after pipeline creation.
+    unsafe {
+        let module = device
+            .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&words), None)
+            .map_err(|e| format_pipeline_error("create_shader_module", name, e))?;
+        let stage = vk::PipelineShaderStageCreateInfo::default()
+            .stage(vk::ShaderStageFlags::COMPUTE)
+            .module(module)
+            .name(c"main");
+        let info = vk::ComputePipelineCreateInfo::default().stage(stage).layout(layout);
+        let result = device
+            .create_compute_pipelines(cache, std::slice::from_ref(&info), None)
+            .map_err(|(_, e)| format_pipeline_error("create_compute_pipelines", name, e))
+            .and_then(|pipelines| {
+                pipelines
+                    .first()
+                    .copied()
+                    .ok_or_else(|| format!("create_compute_pipelines({name}): returned nothing"))
+            });
+        // The module is only needed while the pipeline is being created.
+        device.destroy_shader_module(module, None);
+        result
+    }
 }

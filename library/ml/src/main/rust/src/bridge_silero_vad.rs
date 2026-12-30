@@ -12,18 +12,16 @@ jni_direct! { /// Bring up Silero VAD v5 from its bundled `.maml` asset. Returns
 ///
 /// Called only by the JVM, with a descriptor nothing else holds.
 Java_com_vayunmathur_library_ml_MlNative_createSileroVad -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
-    if fd < 0 {
+    let Some(file) = adopt_fd(fd) else {
         log(&format!("silero_vad is unavailable: descriptor {fd}"));
         return 0;
-    }
-    // SAFETY: the caller detached `fd`, so nothing else owns it; `File` closes it on drop.
-    let file = unsafe { File::from_raw_fd(fd) };
+    };
     let built = match (u64::try_from(offset), u64::try_from(length)) {
         (Ok(at), Ok(len)) => build_silero_vad(file, at, len),
         _ => Err("silero_vad span is not a valid offset and length".to_string()),
     };
     match built {
-        Ok(vad) => Box::into_raw(Box::new(vad)) as jlong,
+        Ok(vad) => SILERO_VAD_HANDLES.insert(vad),
         Err(e) => {
             log(&format!("silero_vad is unavailable: {e}"));
             0
@@ -45,17 +43,17 @@ fn build_silero_vad(file: File, at: u64, len: u64) -> Result<silero_vad::SileroV
 
 jni_fn! { /// Step Silero VAD v5 over one 512-sample 16 kHz mono float32 frame and return speech
 /// probability in `[0.0, 1.0]`, or `-1.0` on failure / invalid handle / wrong frame length.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a live value from `createSileroVad`, serialised by Kotlin.
-unsafe Java_com_vayunmathur_library_ml_MlNative_sileroVadStep -> jni::sys::jfloat; (_class: JClass<'l>, handle: jlong, pcm: JFloatArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_sileroVadStep -> jni::sys::jfloat; (_class: JClass<'l>, handle: jlong, pcm: JFloatArray<'l>) |env| {
     if handle == 0 {
         return Ok(-1.0);
     }
-    // SAFETY: the caller guarantees `handle` came from `createSileroVad` and is live.
-    let vad = unsafe { &mut *(handle as *mut silero_vad::SileroVad) };
-    match read_float_array(env, &pcm).and_then(|samples| vad.step_frame(&samples)) {
+    let samples = read_float_array(env, &pcm);
+    let Some(result) = SILERO_VAD_HANDLES.with(handle, |vad| {
+        samples.and_then(|samples| vad.step_frame(&samples))
+    }) else {
+        return Ok(-1.0);
+    };
+    match result {
         Ok(prob) => Ok(prob),
         Err(e) => {
             log(&format!("silero_vad step failed: {e}"));
@@ -65,24 +63,11 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_sileroVadStep -> jni::sys::jfloa
 } }
 
 jni_direct! { /// Reset Silero VAD v5's 64-sample audio context and LSTM `(h, c)` state.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a live value from `createSileroVad`, serialised by Kotlin.
-unsafe Java_com_vayunmathur_library_ml_MlNative_resetSileroVad; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees `handle` came from `createSileroVad` and is live.
-    unsafe { &mut *(handle as *mut silero_vad::SileroVad) }.reset();
+Java_com_vayunmathur_library_ml_MlNative_resetSileroVad; (_class: JClass<'l>, handle: jlong) {
+    SILERO_VAD_HANDLES.with(handle, |vad| vad.reset());
 } }
 
-// SAFETY: the caller guarantees this handle came from `createSileroVad` and has not been destroyed.
-jni_destroy! { /// Free Silero VAD v5 weights and streaming state.
-///
-/// Exactly once per non-zero handle from `createSileroVad`.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createSileroVad`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroySileroVad; (_class: JClass<'l>, handle: jlong): silero_vad::SileroVad }
+jni_direct! { /// Free Silero VAD v5 weights and streaming state.
+Java_com_vayunmathur_library_ml_MlNative_destroySileroVad; (_class: JClass<'l>, handle: jlong) {
+    SILERO_VAD_HANDLES.remove(handle);
+} }

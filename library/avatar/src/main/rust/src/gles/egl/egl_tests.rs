@@ -40,6 +40,6 @@ fn context_attribs_request_es3() {
 
 #[test]
 fn egl_new_fails_cleanly_without_a_window_on_host() {
-    let r = unsafe { Egl::new(std::ptr::null_mut()) };
+    let r = Egl::new(None, LOG_TAG);
     assert!(r.is_err(), "host without EGL/window must fail cleanly");
 }

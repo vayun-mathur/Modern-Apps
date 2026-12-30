@@ -173,15 +173,17 @@ impl YuuRenderer {
             return;
         }
         self.destroyed = true;
+        self.ctx.destroy_frame_sync(&FrameSync {
+            pool: self.pool,
+            cmd: self.cmd,
+            fence: self.fence,
+            sem_acquire: self.sem_acquire,
+            sem_render: self.sem_render,
+        });
         let device = &self.ctx.device;
-        // SAFETY: `self.destroyed` guarantees teardown runs at most once; device is waited
-        // idle before destroying frame sync primitives, command pool, and albedo image handles.
+        // SAFETY: `self.destroyed` guarantees teardown runs at most once; `destroy_frame_sync`
+        // waited the device idle before destroying albedo image handles.
         unsafe {
-            let _ = device.device_wait_idle();
-            device.destroy_semaphore(self.sem_acquire, None);
-            device.destroy_semaphore(self.sem_render, None);
-            device.destroy_fence(self.fence, None);
-            device.destroy_command_pool(self.pool, None);
             device.destroy_sampler(self.albedo_sampler, None);
             device.destroy_image_view(self.albedo_view, None);
             device.destroy_image(self.albedo_image, None);

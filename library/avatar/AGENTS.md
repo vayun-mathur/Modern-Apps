@@ -42,7 +42,7 @@ _Install: dev by default (library, no launcher)._
 - src/main/rust/src/mesh.rs + `mesh_param.rs` / `mesh_procedural.rs` / `mesh_hair.rs` / `mesh_accessories.rs` / `mesh_outfit.rs` / `mesh_gltf.rs` / `mesh_attachments.rs`
 - src/main/rust/src/engine.rs + `engine_config.rs` / `engine_frame.rs` / `engine_lifecycle.rs` — per-surface lifecycle, turntable yaw/pitch, pose transitions, blink ticks
 - src/main/rust/src/lib.rs — JNI entry points
-- src/main/rust/src/vulkan/ + src/main/rust/src/gles/ + shaders/ — Vulkan & GLES backends with toon-rim shaders
+- src/main/rust/src/vulkan/ + src/main/rust/src/gles/ + shaders/ — Vulkan & GLES backends (via `library/gpu` / `gpu_support`) with toon-rim shaders
 
 ## Verify (this module only)
 ```

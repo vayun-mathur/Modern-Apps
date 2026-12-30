@@ -41,45 +41,50 @@ impl Net {
             Buffer::staging(&self.context, chunk as vk::DeviceSize)?,
         ];
         let mut buffer = vec![0u8; usize::try_from(chunk).map_err(|_| "a chunk overflowed")?];
-        let cb0 = self.allocate_command_buffer()?;
-        let cb1 = match self.allocate_command_buffer() {
-            Ok(cb) => cb,
-            Err(e) => {
-                // SAFETY: `cb0` was just allocated and never submitted.
-                unsafe { self.context.device.free_command_buffers(self.command_pool, &[cb0]) };
-                return Err(e);
-            }
-        };
-        let command_buffers = [cb0, cb1];
-        // One fence per side, so a side is waited on only when it is about to be reused.
-        // SAFETY: plain object creations on this net's device; both are destroyed below on
-        // every path, after their work has been waited on.
-        let fences = unsafe {
-            let first = match self
-                .context
-                .device
+        // One command buffer and fence per side, so a side is waited on only when it is about to
+        // be reused.
+        // SAFETY: allocated from this net's exclusive pool and device; both command buffers and
+        // both fences are freed on every exit path below after any submitted work finishes.
+        let (command_buffers, fences) = unsafe {
+            let device = &self.context.device;
+            let cb_info = vk::CommandBufferAllocateInfo::default()
+                .command_pool(self.command_pool)
+                .level(vk::CommandBufferLevel::PRIMARY)
+                .command_buffer_count(2);
+            let allocated = device
+                .allocate_command_buffers(&cb_info)
+                .map_err(|e| format!("allocate_command_buffers {e:?}"))?;
+            let command_buffers = match allocated.as_slice() {
+                &[cb0, cb1] => [cb0, cb1],
+                _ => {
+                    if !allocated.is_empty() {
+                        device.free_command_buffers(self.command_pool, &allocated);
+                    }
+                    return Err("allocate_command_buffers returned fewer than two buffers".into());
+                }
+            };
+            let first = match device
                 .create_fence(&vk::FenceCreateInfo::default(), None)
                 .map_err(|e| format!("create_fence {e:?}"))
             {
                 Ok(fence) => fence,
                 Err(e) => {
-                    self.context.device.free_command_buffers(self.command_pool, &command_buffers);
+                    device.free_command_buffers(self.command_pool, &command_buffers);
                     return Err(e);
                 }
             };
-            let second = self
-                .context
-                .device
+            let second = match device
                 .create_fence(&vk::FenceCreateInfo::default(), None)
-                .map_err(|e| format!("create_fence {e:?}"));
-            match second {
-                Ok(second) => [first, second],
+                .map_err(|e| format!("create_fence {e:?}"))
+            {
+                Ok(fence) => fence,
                 Err(e) => {
-                    self.context.device.destroy_fence(first, None);
-                    self.context.device.free_command_buffers(self.command_pool, &command_buffers);
+                    device.destroy_fence(first, None);
+                    device.free_command_buffers(self.command_pool, &command_buffers);
                     return Err(e);
                 }
-            }
+            };
+            (command_buffers, [first, second])
         };
         // SAFETY: both command buffers were just allocated from this device's pool and are
         // freed on every path below; each copy is bounds-checked by the loop, which never asks

@@ -1,0 +1,17 @@
+[package]
+name = "gpu_support"
+version = "0.1.0"
+edition = "2021"
+description = "Shared Android Vulkan + EGL/GLES3 GPU bootstrap helpers (window RAII, context, swapchain, buffers, EGL, GLES shader compiler)"
+license = "GPL-2.0-only"
+publish = false
+
+[lib]
+name = "gpu_support"
+# rlib only: linked into engine cdylibs, not a standalone shared library.
+crate-type = ["rlib"]
+
+[dependencies]
+ash = { workspace = true, default-features = false, features = ["loaded"] }
+glow = "0.13"
+khronos-egl = { version = "6", features = ["dynamic"] }

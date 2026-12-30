@@ -244,16 +244,12 @@ impl StepParams {
     /// and cannot silently overrun a buffer sized to an older layout.
     pub const BYTES: vk::DeviceSize = 256;
 
-    /// The struct as the bytes the buffer holds.
-    fn as_bytes(&self) -> &[u8] {
-        // SAFETY: `repr(C)` over two `u32`s has no padding and no invalid bit patterns, so every
-        // byte of it is initialised and readable as `u8`. The slice borrows `self`.
-        unsafe {
-            std::slice::from_raw_parts(
-                std::ptr::from_ref(self).cast::<u8>(),
-                std::mem::size_of::<StepParams>(),
-            )
-        }
+    /// The struct as the little-endian bytes the buffer holds.
+    fn to_le_bytes(self) -> [u8; 8] {
+        let mut out = [0u8; 8];
+        out[0..4].copy_from_slice(&self.prefix.to_le_bytes());
+        out[4..8].copy_from_slice(&self.window_start.to_le_bytes());
+        out
     }
 }
 

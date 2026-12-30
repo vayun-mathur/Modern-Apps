@@ -165,51 +165,18 @@ impl Buffer {
         }
     }
 
-    /// Copy `bytes` into a host-visible buffer.
-    ///
-    /// Only valid on a [`Buffer::staging`] buffer; a device-local one has no mappable
-    /// memory and the map will fail.
-    pub fn write(&self, bytes: &[u8]) -> Result<(), String> {
-        if bytes.len() as vk::DeviceSize > self.size {
-            return Err(format!("{} bytes into a {}-byte buffer", bytes.len(), self.size));
-        }
-        if bytes.is_empty() {
-            return Ok(());
-        }
-        // SAFETY: the range is bounds-checked above, the memory is HOST_COHERENT so no
-        // flush is needed, and the mapping is released before returning on both paths.
-        unsafe {
-            let mapped = self
-                .context
-                .device
-                .map_memory(
-                    self.memory,
-                    0,
-                    bytes.len() as vk::DeviceSize,
-                    vk::MemoryMapFlags::empty(),
-                )
-                .map_err(|e| {
-                    self.context.note_vk_error(e);
-                    format!("map_memory {e:?}")
-                })?;
-            std::ptr::copy_nonoverlapping(bytes.as_ptr(), mapped.cast::<u8>(), bytes.len());
-            self.context.device.unmap_memory(self.memory);
-        }
-        Ok(())
-    }
-
-    /// Read `out.len()` fp16 elements back out of a host-visible buffer.
-    pub fn read_f16(&self, out: &mut [u16]) -> Result<(), String> {
-        let bytes = std::mem::size_of_val(out) as vk::DeviceSize;
+    /// Map the leading `bytes` of a host-visible buffer, pass them to `f`, and unmap.
+    fn with_mapped(&self, bytes: vk::DeviceSize, f: impl FnOnce(&mut [u8])) -> Result<(), String> {
         if bytes > self.size {
-            return Err(format!("{bytes} bytes out of a {}-byte buffer", self.size));
+            return Err(format!("{bytes} bytes on a {}-byte buffer", self.size));
         }
-        if out.is_empty() {
+        if bytes == 0 {
             return Ok(());
         }
-        // SAFETY: as `write`. The mapped pointer is read as bytes and only then
-        // reassembled, rather than cast to `*const u16`, because the mapping's alignment
-        // is the driver's business and a misaligned `u16` read is undefined.
+        let len = usize::try_from(bytes).map_err(|_| format!("{bytes} bytes overflowed usize"))?;
+        // SAFETY: `bytes` is non-zero and bounds-checked against `self.size`, the memory is
+        // HOST_COHERENT so no flush/invalidate is needed, and the mapping is released before
+        // returning while `f` only borrows the byte slice for its duration.
         unsafe {
             let mapped = self
                 .context
@@ -219,13 +186,49 @@ impl Buffer {
                     self.context.note_vk_error(e);
                     format!("map_memory {e:?}")
                 })?;
-            let source = std::slice::from_raw_parts(mapped.cast::<u8>(), bytes as usize);
-            for (slot, chunk) in out.iter_mut().zip(source.chunks_exact(2)) {
-                *slot = u16::from_le_bytes([chunk[0], chunk[1]]);
-            }
+            let slice = std::slice::from_raw_parts_mut(mapped.cast::<u8>(), len);
+            f(slice);
             self.context.device.unmap_memory(self.memory);
         }
         Ok(())
+    }
+
+    /// Copy `bytes` into a host-visible buffer.
+    ///
+    /// Only valid on a [`Buffer::staging`] buffer; a device-local one has no mappable
+    /// memory and the map will fail.
+    pub fn write(&self, bytes: &[u8]) -> Result<(), String> {
+        let len = bytes.len() as vk::DeviceSize;
+        if len > self.size {
+            return Err(format!("{} bytes into a {}-byte buffer", bytes.len(), self.size));
+        }
+        self.with_mapped(len, |dst| dst.copy_from_slice(bytes))
+    }
+
+    /// Write `values.len()` fp16 elements into a host-visible buffer.
+    pub fn write_f16(&self, values: &[u16]) -> Result<(), String> {
+        let bytes = std::mem::size_of_val(values) as vk::DeviceSize;
+        if bytes > self.size {
+            return Err(format!("{bytes} bytes into a {}-byte buffer", self.size));
+        }
+        self.with_mapped(bytes, |dst| {
+            for (chunk, &value) in dst.chunks_exact_mut(2).zip(values) {
+                chunk.copy_from_slice(&value.to_le_bytes());
+            }
+        })
+    }
+
+    /// Read `out.len()` fp16 elements back out of a host-visible buffer.
+    pub fn read_f16(&self, out: &mut [u16]) -> Result<(), String> {
+        let bytes = std::mem::size_of_val(out) as vk::DeviceSize;
+        if bytes > self.size {
+            return Err(format!("{bytes} bytes out of a {}-byte buffer", self.size));
+        }
+        self.with_mapped(bytes, |src| {
+            for (slot, chunk) in out.iter_mut().zip(src.chunks_exact(2)) {
+                *slot = u16::from_le_bytes([chunk[0], chunk[1]]);
+            }
+        })
     }
 }
 

@@ -12,7 +12,7 @@
 //! [`Self::upload_track`], exactly like Vulkan.
 
 use crate::gles::buffers::{self, MeshBuffer};
-use crate::gles::egl::Egl;
+use crate::gles::egl::{Egl, LOG_TAG};
 use crate::gles::shaders::{
     self, U_ATLAS, U_CAM_POS, U_FOG_DENSITY, U_SKY_COLOR, U_SUN_DIR, U_TIME, U_UNDERWATER,
     U_VIEW_PROJ,
@@ -20,6 +20,7 @@ use crate::gles::shaders::{
 use crate::mesh::KartVertex;
 use crate::pbr_atlas::{self, ATLAS_SIZE};
 use crate::split_screen::{ViewportPass, ViewportRect, SPLIT_BG_COLOR};
+use crate::vulkan::context::NativeWindow;
 use glow::HasContext as _;
 
 /// Static track mesh budget: circuits with ramps/mag rails/zones/props stay comfortably under 192k verts.
@@ -76,23 +77,13 @@ pub struct GlesRenderer {
 impl GlesRenderer {
     /// Create from a live window at `width` x `height`. Fails cleanly (the
     /// caller logs and keeps the placeholder) rather than panicking.
-    ///
-    /// # Safety
-    /// `window` must be a live `ANativeWindow` adopted from the JNI surface
-    /// (the caller acquired it via `ANativeWindow_acquire`); ownership moves
-    /// to the engine, exactly as on the Vulkan path.
-    pub unsafe fn new(
-        window: *mut crate::vulkan::context::ANativeWindow,
-        width: u32,
-        height: u32,
-    ) -> Result<Self, String> {
-        // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
-        let egl = unsafe { Egl::new(window)? };
+    pub fn new(window: Option<&NativeWindow>, width: u32, height: u32) -> Result<Self, String> {
+        let egl = Egl::new(window, LOG_TAG)?;
         // Validate the loader BEFORE the first real GL call: glow loads
         // lazily, so a null entry point only explodes inside the driver
         // (SIGSEGV in libGLES_mali, no EGL error). Fail to Err here and the
         // caller keeps the placeholder instead of crashing.
-        for name in [
+        let gl = egl.load_gl_context(&[
             "glCreateShader",
             "glShaderSource",
             "glCompileShader",
@@ -116,13 +107,7 @@ impl GlesRenderer {
             "glActiveTexture",
             "glBlendFunc",
             "glDepthMask",
-        ] {
-            egl.require_proc(name)?;
-        }
-        // SAFETY: `egl` has an active ES 3.0 context on this thread and required entry points
-        // were verified non-null above.
-        let gl =
-            unsafe { glow::Context::from_loader_function(|name| egl.proc_address(name).cast()) };
+        ])?;
         let program = shaders::compile_program(&gl)?;
         crate::gles::egl::step_log("program compiled+linked");
         let pixels = pbr_atlas::generate_pbr_atlas();
@@ -341,19 +326,15 @@ impl GlesRenderer {
     /// Re-create the EGL surface at the new size on the same context (GL
     /// objects survive, so no re-upload). On failure the caller drops the
     /// renderer and the placeholder covers, as on Vulkan.
-    ///
-    /// # Safety
-    /// `window` must be the live adopted `ANativeWindow`; render thread only.
-    pub unsafe fn resize(
+    pub fn resize(
         &mut self,
-        window: *mut crate::vulkan::context::ANativeWindow,
+        window: Option<&NativeWindow>,
         width: u32,
         height: u32,
     ) -> Result<(), String> {
         self.width = width.max(1);
         self.height = height.max(1);
-        // SAFETY: Caller guarantees `window` is the live adopted `ANativeWindow`.
-        unsafe { self.egl.resize(window)? };
+        self.egl.resize(window)?;
         self.apply_state();
         Ok(())
     }

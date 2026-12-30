@@ -2052,6 +2052,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "gpu_support"
+version = "0.1.0"
+dependencies = [
+ "ash",
+ "glow",
+ "khronos-egl",
+]
+
+[[package]]
 name = "group"
 version = "0.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2771,6 +2780,7 @@ dependencies = [
  "ash",
  "glam",
  "glow",
+ "gpu_support",
  "jni",
  "jni_bridge",
  "khronos-egl",
@@ -6267,6 +6277,7 @@ dependencies = [
  "glam",
  "glow",
  "gltf",
+ "gpu_support",
  "jni",
  "jni_bridge",
  "khronos-egl",

@@ -126,15 +126,12 @@ Java_com_vayunmathur_library_ml_MlNative_createMadlad -> jlong; (_class: JClass<
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process. Every check below the adoption is therefore free to fail; nothing above it is.
-        if fd < 0 {
+        let Some(file) = adopt_fd(fd) else {
             log(&format!("madlad is unavailable: descriptor {fd} is not open"));
             return Ok(0);
-        }
-        // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it on
-        // drop — including on every failure path below.
-        let file = unsafe { File::from_raw_fd(fd) };
+        };
         Ok(match build_madlad(env, file, offset, length, &tokenizer) {
-            Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+            Ok(handle) => MADLAD_HANDLES.insert(handle),
             Err(e) => {
                 log(&format!("madlad is unavailable: {e}"));
                 0
@@ -189,20 +186,18 @@ jni_fn! { /// Translate [`text`] into the language `tag` names (e.g. `"<2en>"`),
 /// Unlike NLLB's `translateNllb`, ONE tag is required rather than two language tokens: the tag
 /// leads the encoder source and the decoder starts unforced from `<unk>`. Backwards it produces
 /// fluent output in the wrong language rather than an error.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createMadlad` that has not been destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_translateMadlad -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, tag: JString<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_translateMadlad -> jstring; (_class: JClass<'l>, handle: jlong, text: JString<'l>, tag: JString<'l>) |env| {
         if handle == 0 {
             return Ok(std::ptr::null_mut());
         }
-        // SAFETY: the caller guarantees the handle came from `createMadlad` and is still live. It is
-        // `&mut` because a decode step re-records the net, and Kotlin serialises calls on one handle.
-        let handle = unsafe { &mut *(handle as *mut MadladHandle) };
-        let translated = match (text.try_to_string(env), tag.try_to_string(env)) {
-            (Ok(text), Ok(tag)) => run_madlad(handle, &text, &tag),
+        let inputs = match (text.try_to_string(env), tag.try_to_string(env)) {
+            (Ok(text), Ok(tag)) => Ok((text, tag)),
             _ => Err("cannot read the source text or the target tag".into()),
+        };
+        let Some(translated) = MADLAD_HANDLES.with(handle, |handle| {
+            inputs.and_then(|(text, tag)| run_madlad(handle, &text, &tag))
+        }) else {
+            return Ok(std::ptr::null_mut());
         };
         Ok(match translated {
             Ok(out) => match env.new_string(&out) {
@@ -227,17 +222,12 @@ fn run_madlad(handle: &mut MadladHandle, text: &str, tag: &str) -> Result<String
     madlad_post::translate(&mut nets, &table, tag, text)
 }
 
-// SAFETY: the caller guarantees this handle came from `createMadlad` and has not been
-// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-jni_destroy! { /// Free MADLAD's net, its open weights file and its tokenizer table.
+jni_direct! { /// Free MADLAD's net, its open weights file and its tokenizer table.
 ///
-/// Exactly once per non-zero handle from `createMadlad`. When it is the last user of the shared
-/// `VkDevice`, the device goes away with it.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createMadlad`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyMadlad; (_class: JClass<'l>, handle: jlong): MadladHandle }
+/// When it is the last user of the shared `VkDevice`, the device goes away with it.
+Java_com_vayunmathur_library_ml_MlNative_destroyMadlad; (_class: JClass<'l>, handle: jlong) {
+    MADLAD_HANDLES.remove(handle);
+} }
 
 /// Recogniser batch sizes, largest first. A request's strips go through the largest that fits,
 /// then smaller ones, then the single-line net, so a 10-line page is two submits rather than ten

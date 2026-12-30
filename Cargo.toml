@@ -18,6 +18,7 @@ members = [
   "library/jni-http/src/main/rust",
   "library/jni-bridge/src/main/rust",
   "library/js-engine/src/main/rust",
+  "library/gpu/src/main/rust",
   "library/map/src/main/rust",
   "library/ml/src/main/rust",
   "library/seccomp/src/main/rust",

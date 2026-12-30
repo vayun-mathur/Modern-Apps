@@ -1,28 +1,15 @@
-//! Graphics pipeline: one unlit vertex-color pipeline for the whole world.
-//!
-//! The kart shader takes per-vertex colors and a single UBO
-//! (view-projection, sun, and camera), so one descriptor set with one
-//! uniform buffer is the entire layout: no samplers, no atlases.
+//! Graphics pipeline: opaque PBR + alpha-blended shadow/particle pipelines for the kart world.
 //!
 //! Culling is off: the shader's Vulkan Y flip inverts winding (the same
 //! fix as games/voxels, where BACK culled everything to black).
 use ash::vk;
-use std::ffi::CString;
 
 const KART_VERT_SPV: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/kart.vert.spv"));
 const KART_FRAG_SPV: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/kart.frag.spv"));
 
-/// Convert SPIR-V bytes to aligned words for `create_shader_module`.
-///
-/// `include_bytes!` is align-1; reinterpreting its bytes as `u32` is UB
-/// (misaligned word loads fault on ARM), so copy into an aligned `Vec`
-/// first. Trailing bytes of a non-multiple-of-4 input are dropped, as
-/// SPIR-V is always a whole number of words.
-pub fn spv_words(spv: &[u8]) -> Vec<u32> {
-    spv.chunks_exact(4).filter_map(|c| c.try_into().ok().map(u32::from_le_bytes)).collect()
-}
+pub use gpu_support::spv_words;
 
 #[cfg(test)]
 mod pipeline_tests;
@@ -80,9 +67,56 @@ impl Pipelines {
             .sampler(atlas_sampler)
             .image_view(atlas_view)
             .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
-        // SAFETY: `device`, `ubo_buffers`, `atlas_sampler`, and `atlas_view` are live Vulkan
-        // handles from the same `VulkanContext` that owns this renderer.
-        let (dsl, layout, pool, sets) = unsafe {
+        let vert_words = spv_words(KART_VERT_SPV);
+        let frag_words = spv_words(KART_FRAG_SPV);
+        let entry = c"main";
+        let binding = crate::vulkan::buffers::KartVkVertex::binding_description();
+        let attrs = crate::vulkan::buffers::KartVkVertex::attribute_descriptions();
+        let vi = vk::PipelineVertexInputStateCreateInfo::default()
+            .vertex_binding_descriptions(std::slice::from_ref(&binding))
+            .vertex_attribute_descriptions(&attrs);
+        let ia = vk::PipelineInputAssemblyStateCreateInfo::default()
+            .topology(vk::PrimitiveTopology::TRIANGLE_LIST);
+        let vp_state =
+            vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
+        let raster = vk::PipelineRasterizationStateCreateInfo::default()
+            .polygon_mode(vk::PolygonMode::FILL)
+            .cull_mode(vk::CullModeFlags::NONE)
+            .front_face(vk::FrontFace::COUNTER_CLOCKWISE)
+            .line_width(1.0);
+        let ms = vk::PipelineMultisampleStateCreateInfo::default()
+            .rasterization_samples(vk::SampleCountFlags::TYPE_1);
+        let ds_opaque = vk::PipelineDepthStencilStateCreateInfo::default()
+            .depth_test_enable(true)
+            .depth_write_enable(true)
+            .depth_compare_op(vk::CompareOp::LESS);
+        let ds_alpha = vk::PipelineDepthStencilStateCreateInfo::default()
+            .depth_test_enable(true)
+            .depth_write_enable(false)
+            .depth_compare_op(vk::CompareOp::LESS_OR_EQUAL);
+        let att_opaque = vk::PipelineColorBlendAttachmentState::default()
+            .color_write_mask(vk::ColorComponentFlags::RGBA)
+            .blend_enable(false);
+        let att_alpha = vk::PipelineColorBlendAttachmentState::default()
+            .color_write_mask(vk::ColorComponentFlags::RGBA)
+            .blend_enable(true)
+            .src_color_blend_factor(vk::BlendFactor::SRC_ALPHA)
+            .dst_color_blend_factor(vk::BlendFactor::ONE_MINUS_SRC_ALPHA)
+            .color_blend_op(vk::BlendOp::ADD)
+            .src_alpha_blend_factor(vk::BlendFactor::ONE)
+            .dst_alpha_blend_factor(vk::BlendFactor::ONE_MINUS_SRC_ALPHA)
+            .alpha_blend_op(vk::BlendOp::ADD);
+        let cb_opaque = vk::PipelineColorBlendStateCreateInfo::default()
+            .attachments(std::slice::from_ref(&att_opaque));
+        let cb_alpha = vk::PipelineColorBlendStateCreateInfo::default()
+            .attachments(std::slice::from_ref(&att_alpha));
+        let dyn_states = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
+        let dyn_state = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&dyn_states);
+
+        // SAFETY: `device`, `render_pass`, `ubo_buffers`, `atlas_sampler`, and `atlas_view`
+        // are live handles from the owning `VulkanContext`; SPIR-V word buffers are aligned and
+        // live across module creation, and both shader modules are destroyed right after pipeline creation.
+        unsafe {
             let dsl = device
                 .create_descriptor_set_layout(
                     &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
@@ -131,122 +165,76 @@ impl Pipelines {
                 ];
                 device.update_descriptor_sets(&writes, &[]);
             }
-            (dsl, layout, pool, sets)
-        };
-        let set = sets.first().copied().ok_or_else(|| "alloc returned 0 sets".to_string())?;
+            let set = sets.first().copied().ok_or_else(|| "alloc returned 0 sets".to_string())?;
 
-        let vert_mod = Self::create_module(device, KART_VERT_SPV)?;
-        let frag_mod = Self::create_module(device, KART_FRAG_SPV)?;
-        let entry = CString::new("main").map_err(|e| format!("entry {e}"))?;
-        let stages = [
-            vk::PipelineShaderStageCreateInfo::default()
-                .stage(vk::ShaderStageFlags::VERTEX)
-                .module(vert_mod)
-                .name(&entry),
-            vk::PipelineShaderStageCreateInfo::default()
-                .stage(vk::ShaderStageFlags::FRAGMENT)
-                .module(frag_mod)
-                .name(&entry),
-        ];
-        let binding = crate::vulkan::buffers::KartVkVertex::binding_description();
-        let attrs = crate::vulkan::buffers::KartVkVertex::attribute_descriptions();
-        let vi = vk::PipelineVertexInputStateCreateInfo::default()
-            .vertex_binding_descriptions(std::slice::from_ref(&binding))
-            .vertex_attribute_descriptions(&attrs);
-        let ia = vk::PipelineInputAssemblyStateCreateInfo::default()
-            .topology(vk::PrimitiveTopology::TRIANGLE_LIST);
-        let vp_state =
-            vk::PipelineViewportStateCreateInfo::default().viewport_count(1).scissor_count(1);
-        let raster = vk::PipelineRasterizationStateCreateInfo::default()
-            .polygon_mode(vk::PolygonMode::FILL)
-            .cull_mode(vk::CullModeFlags::NONE)
-            .front_face(vk::FrontFace::COUNTER_CLOCKWISE)
-            .line_width(1.0);
-        let ms = vk::PipelineMultisampleStateCreateInfo::default()
-            .rasterization_samples(vk::SampleCountFlags::TYPE_1);
-        let ds_opaque = vk::PipelineDepthStencilStateCreateInfo::default()
-            .depth_test_enable(true)
-            .depth_write_enable(true)
-            .depth_compare_op(vk::CompareOp::LESS);
-        let ds_alpha = vk::PipelineDepthStencilStateCreateInfo::default()
-            .depth_test_enable(true)
-            .depth_write_enable(false)
-            .depth_compare_op(vk::CompareOp::LESS_OR_EQUAL);
-        let att_opaque = vk::PipelineColorBlendAttachmentState::default()
-            .color_write_mask(vk::ColorComponentFlags::RGBA)
-            .blend_enable(false);
-        let att_alpha = vk::PipelineColorBlendAttachmentState::default()
-            .color_write_mask(vk::ColorComponentFlags::RGBA)
-            .blend_enable(true)
-            .src_color_blend_factor(vk::BlendFactor::SRC_ALPHA)
-            .dst_color_blend_factor(vk::BlendFactor::ONE_MINUS_SRC_ALPHA)
-            .color_blend_op(vk::BlendOp::ADD)
-            .src_alpha_blend_factor(vk::BlendFactor::ONE)
-            .dst_alpha_blend_factor(vk::BlendFactor::ONE_MINUS_SRC_ALPHA)
-            .alpha_blend_op(vk::BlendOp::ADD);
-        let cb_opaque = vk::PipelineColorBlendStateCreateInfo::default()
-            .attachments(std::slice::from_ref(&att_opaque));
-        let cb_alpha = vk::PipelineColorBlendStateCreateInfo::default()
-            .attachments(std::slice::from_ref(&att_alpha));
-        let dyn_states = [vk::DynamicState::VIEWPORT, vk::DynamicState::SCISSOR];
-        let dyn_state = vk::PipelineDynamicStateCreateInfo::default().dynamic_states(&dyn_states);
-
-        let pi_opaque = vk::GraphicsPipelineCreateInfo::default()
-            .stages(&stages)
-            .vertex_input_state(&vi)
-            .input_assembly_state(&ia)
-            .viewport_state(&vp_state)
-            .rasterization_state(&raster)
-            .multisample_state(&ms)
-            .depth_stencil_state(&ds_opaque)
-            .color_blend_state(&cb_opaque)
-            .dynamic_state(&dyn_state)
-            .layout(layout)
-            .render_pass(render_pass)
-            .subpass(0);
-        let pi_alpha = vk::GraphicsPipelineCreateInfo::default()
-            .stages(&stages)
-            .vertex_input_state(&vi)
-            .input_assembly_state(&ia)
-            .viewport_state(&vp_state)
-            .rasterization_state(&raster)
-            .multisample_state(&ms)
-            .depth_stencil_state(&ds_alpha)
-            .color_blend_state(&cb_alpha)
-            .dynamic_state(&dyn_state)
-            .layout(layout)
-            .render_pass(render_pass)
-            .subpass(0);
-        let infos = [pi_opaque, pi_alpha];
-        // SAFETY: `vert_mod`, `frag_mod`, `layout`, and `render_pass` are valid handles on
-        // `device`, and both shader modules are destroyed right after pipeline creation.
-        let pipes = unsafe {
+            let vert_mod = device
+                .create_shader_module(
+                    &vk::ShaderModuleCreateInfo::default().code(&vert_words),
+                    None,
+                )
+                .map_err(|e| format!("mod {e:?}"))?;
+            let frag_mod = device
+                .create_shader_module(
+                    &vk::ShaderModuleCreateInfo::default().code(&frag_words),
+                    None,
+                )
+                .map_err(|e| format!("mod {e:?}"))?;
+            let stages = [
+                vk::PipelineShaderStageCreateInfo::default()
+                    .stage(vk::ShaderStageFlags::VERTEX)
+                    .module(vert_mod)
+                    .name(entry),
+                vk::PipelineShaderStageCreateInfo::default()
+                    .stage(vk::ShaderStageFlags::FRAGMENT)
+                    .module(frag_mod)
+                    .name(entry),
+            ];
+            let pi_opaque = vk::GraphicsPipelineCreateInfo::default()
+                .stages(&stages)
+                .vertex_input_state(&vi)
+                .input_assembly_state(&ia)
+                .viewport_state(&vp_state)
+                .rasterization_state(&raster)
+                .multisample_state(&ms)
+                .depth_stencil_state(&ds_opaque)
+                .color_blend_state(&cb_opaque)
+                .dynamic_state(&dyn_state)
+                .layout(layout)
+                .render_pass(render_pass)
+                .subpass(0);
+            let pi_alpha = vk::GraphicsPipelineCreateInfo::default()
+                .stages(&stages)
+                .vertex_input_state(&vi)
+                .input_assembly_state(&ia)
+                .viewport_state(&vp_state)
+                .rasterization_state(&raster)
+                .multisample_state(&ms)
+                .depth_stencil_state(&ds_alpha)
+                .color_blend_state(&cb_alpha)
+                .dynamic_state(&dyn_state)
+                .layout(layout)
+                .render_pass(render_pass)
+                .subpass(0);
+            let infos = [pi_opaque, pi_alpha];
             let pipes = device
                 .create_graphics_pipelines(vk::PipelineCache::null(), &infos, None)
                 .map_err(|(_, e)| format!("pipe {e:?}"))?;
             device.destroy_shader_module(vert_mod, None);
             device.destroy_shader_module(frag_mod, None);
-            pipes
-        };
-        let pipeline = pipes.first().copied().ok_or_else(|| "missing opaque pipe".to_string())?;
-        let alpha_pipeline =
-            pipes.get(1).copied().ok_or_else(|| "missing alpha pipe".to_string())?;
-        Ok(Self {
-            layout,
-            pipeline,
-            alpha_pipeline,
-            descriptor_set_layout: dsl,
-            descriptor_pool: pool,
-            descriptor_set: set,
-            descriptor_sets: sets,
-        })
-    }
-
-    fn create_module(device: &ash::Device, spv: &[u8]) -> Result<vk::ShaderModule, String> {
-        let words = spv_words(spv);
-        let info = vk::ShaderModuleCreateInfo::default().code(&words);
-        // SAFETY: `words` holds valid aligned SPIR-V words for the duration of the call.
-        unsafe { device.create_shader_module(&info, None) }.map_err(|e| format!("mod {e:?}"))
+            let pipeline =
+                pipes.first().copied().ok_or_else(|| "missing opaque pipe".to_string())?;
+            let alpha_pipeline =
+                pipes.get(1).copied().ok_or_else(|| "missing alpha pipe".to_string())?;
+            Ok(Self {
+                layout,
+                pipeline,
+                alpha_pipeline,
+                descriptor_set_layout: dsl,
+                descriptor_pool: pool,
+                descriptor_set: set,
+                descriptor_sets: sets,
+            })
+        }
     }
 
     /// Free pipelines, layout, pool, set layout.

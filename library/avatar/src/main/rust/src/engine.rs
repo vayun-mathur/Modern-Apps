@@ -11,6 +11,7 @@ use crate::mesh::{assemble_pack, build_avatar_mesh, load_gltf_mesh, GltfPack, Yu
 use crate::pose::{is_blinking_at, preset_by_id, preset_poses, YuuPose};
 use crate::renderer::Renderer;
 use crate::traits::YuuTraits;
+use crate::vulkan::context::NativeWindow;
 use glam::Mat4;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -18,8 +19,10 @@ use std::time::Instant;
 
 /// Per-surface state: one renderer + thread + config behind one surface id.
 pub struct SurfaceState {
-    /// Active GPU backend, if the surface is live.
+    /// Active GPU backend, if the surface is live (declared before `window` so it drops first).
     pub renderer: Option<Renderer>,
+    /// Adopted Android window backing `renderer` (released after `renderer` teardown).
+    pub window: Option<NativeWindow>,
     /// Current trait mapping (from `YuuFaceConfig` JSON).
     pub traits: YuuTraits,
     /// Previous pose preset for smooth pose-to-pose interpolation.
@@ -76,6 +79,7 @@ impl SurfaceState {
         let now = Instant::now();
         Self {
             renderer: None,
+            window: None,
             traits: YuuTraits::default(),
             prev_pose: idle.clone(),
             pose: idle,
@@ -154,8 +158,9 @@ impl Default for Engine {
     }
 }
 
-// SAFETY: guarded by the mutex; each renderer (Vulkan/GLES handles) is only
-// touched on its own surface's render thread, same arrangement as games/kart.
+// SAFETY: guarded by the mutex; each renderer (Vulkan/GLES handles, including
+// `khronos_egl::Display` raw pointers inside `Egl`) is only touched on its own
+// surface's render thread, same arrangement as games/kart.
 unsafe impl Send for Engine {}
 
 static ENGINE: OnceLock<Mutex<Engine>> = OnceLock::new();

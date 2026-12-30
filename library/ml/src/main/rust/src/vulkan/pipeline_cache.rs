@@ -55,21 +55,22 @@ fn android_code_cache() -> Option<PathBuf> {
 }
 
 /// A pipeline cache seeded from disk, or an empty one when there is nothing usable to seed it.
-///
-/// # Safety
-///
-/// `device` must be live; the returned cache must be destroyed with it.
-pub(crate) unsafe fn open(device: &ash::Device) -> (vk::PipelineCache, Vec<u8>) {
+pub(crate) fn open(device: &ash::Device) -> (vk::PipelineCache, Vec<u8>) {
     let seed = path().and_then(|p| std::fs::read(p).ok()).unwrap_or_default();
     let info = vk::PipelineCacheCreateInfo::default().initial_data(&seed);
-    match device.create_pipeline_cache(&info, None) {
-        Ok(cache) => (cache, seed),
-        // A driver that rejects the seed outright rather than ignoring it: start empty.
-        Err(_) => match device.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None)
-        {
-            Ok(cache) => (cache, Vec::new()),
-            Err(_) => (vk::PipelineCache::null(), Vec::new()),
-        },
+    // SAFETY: `device` is live, `seed` outlives the create call, and `Shaders::destroy` calls
+    // `close` to destroy any non-null cache returned here.
+    unsafe {
+        match device.create_pipeline_cache(&info, None) {
+            Ok(cache) => (cache, seed),
+            // A driver that rejects the seed outright rather than ignoring it: start empty.
+            Err(_) => {
+                match device.create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None) {
+                    Ok(cache) => (cache, Vec::new()),
+                    Err(_) => (vk::PipelineCache::null(), Vec::new()),
+                }
+            }
+        }
     }
 }
 
@@ -77,15 +78,19 @@ pub(crate) unsafe fn open(device: &ash::Device) -> (vk::PipelineCache, Vec<u8>) 
 ///
 /// Written to a temporary name and renamed, so a process killed mid-write leaves the old file or
 /// none - never half of one for the next launch to hand the driver.
-///
-/// # Safety
-///
-/// `cache` must come from [`open`] on `device`, and no pipeline creation may be using it.
-pub(crate) unsafe fn close(device: &ash::Device, cache: vk::PipelineCache, seed: &[u8]) {
+pub(crate) fn close(device: &ash::Device, cache: vk::PipelineCache, seed: &[u8]) {
     if cache == vk::PipelineCache::null() {
         return;
     }
-    if let (Some(path), Ok(data)) = (path(), device.get_pipeline_cache_data(cache)) {
+    let target = path();
+    // SAFETY: `cache` came from `open` on `device` and no pipeline creation is using it
+    // (called only during `Shaders::destroy` after `Context::wait_idle`).
+    let data = unsafe {
+        let data = target.as_ref().and_then(|_| device.get_pipeline_cache_data(cache).ok());
+        device.destroy_pipeline_cache(cache, None);
+        data
+    };
+    if let (Some(path), Some(data)) = (target, data) {
         if !data.is_empty() && data != seed {
             let staging = path.with_extension("tmp");
             if std::fs::write(&staging, &data).is_ok() {
@@ -93,7 +98,6 @@ pub(crate) unsafe fn close(device: &ash::Device, cache: vk::PipelineCache, seed:
             }
         }
     }
-    device.destroy_pipeline_cache(cache, None);
 }
 
 #[cfg(test)]

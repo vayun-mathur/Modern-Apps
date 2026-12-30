@@ -63,7 +63,7 @@ impl YuuRenderer {
             device.bind_image_memory(image, memory, 0).map_err(|e| format!("albedo bind {e:?}"))?;
             // Write the texels through the mapped linear image, row by row:
             // LINEAR tiling may pad rows (row_pitch > width*4).
-            Self::write_linear_image(device, image, memory, pixels)?;
+            Self::write_linear_image(device, image, memory, pixels, false)?;
             // Transition to SHADER_READ_ONLY_OPTIMAL via a one-shot barrier.
             let pool_info = vk::CommandPoolCreateInfo::default()
                 .queue_family_index(ctx.queue_family_index)
@@ -169,6 +169,7 @@ impl YuuRenderer {
         image: vk::Image,
         memory: vk::DeviceMemory,
         pixels: &[u8],
+        wait_idle: bool,
     ) -> Result<(), String> {
         const EXPECTED: usize = ATLAS_SIZE * ATLAS_SIZE * 4;
         if pixels.len() != EXPECTED {
@@ -176,9 +177,13 @@ impl YuuRenderer {
         }
         let row_bytes = ATLAS_SIZE * 4;
         // SAFETY: `image` and `memory` are a live HOST_VISIBLE | HOST_COHERENT linear-tiled
-        // RGBA8 image on `device` not currently accessed by the GPU; `pixels` holds exact
-        // `ATLAS_SIZE * row_bytes` bytes and every row write stays inside the mapped subresource.
+        // RGBA8 image on `device` (waited idle when `wait_idle` is set, or freshly allocated
+        // otherwise); `pixels` holds exact `ATLAS_SIZE * row_bytes` bytes and every row write
+        // stays inside the mapped subresource.
         unsafe {
+            if wait_idle {
+                device.device_wait_idle().map_err(|e| format!("albedo idle {e:?}"))?;
+            }
             let layout = device.get_image_subresource_layout(
                 image,
                 vk::ImageSubresource {
@@ -234,8 +239,6 @@ impl YuuRenderer {
             return Err(format!("albedo: expected {EXPECTED} bytes, got {}", pixels.len()));
         }
         let device = &self.ctx.device;
-        // SAFETY: `device` is live and waiting idle guarantees no draw is sampling `albedo_image`.
-        unsafe { device.device_wait_idle() }.map_err(|e| format!("albedo idle {e:?}"))?;
-        Self::write_linear_image(device, self.albedo_image, self.albedo_memory, pixels)
+        Self::write_linear_image(device, self.albedo_image, self.albedo_memory, pixels, true)
     }
 }

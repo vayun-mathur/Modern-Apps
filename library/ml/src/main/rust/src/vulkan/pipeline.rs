@@ -211,6 +211,7 @@ pub struct Shaders {
 
 /// One net's descriptor sets, over the device-wide [`Shaders`].
 pub struct Pipelines {
+    context: Arc<Context>,
     shaders: Arc<Shaders>,
     /// One set per weights segment: arena at binding 0, that segment of the weights at 1 and 2.
     ///
@@ -258,63 +259,17 @@ impl Pipelines {
     /// Build the descriptor sets and point one per segment at `arena` and the weights
     /// buffer of that segment's block.
     pub fn new(
-        context: &Context,
+        context: &Arc<Context>,
         arena: vk::Buffer,
         arena_size: vk::DeviceSize,
         weights: &[vk::Buffer],
         params: vk::Buffer,
         segments: &[Segment],
     ) -> Result<Pipelines, String> {
-        let shaders = context.shaders()?;
-        // SAFETY: every handle created below is destroyed by `Pipelines::destroy`, or on
-        // the failure path here before returning.
-        unsafe { Self::create(context, shaders, arena, arena_size, weights, params, segments) }
-    }
-
-    unsafe fn create(
-        context: &Context,
-        shaders: Arc<Shaders>,
-        arena: vk::Buffer,
-        arena_size: vk::DeviceSize,
-        weights: &[vk::Buffer],
-        params: vk::Buffer,
-        segments: &[Segment],
-    ) -> Result<Pipelines, String> {
-        let device = &context.device;
         if segments.is_empty() {
             return Err("a net needs at least one weights segment".into());
         }
-        let descriptor_layout = shaders.descriptor_layout;
-        let mut cleanup = Cleanup::new(device);
-
         let count = u32::try_from(segments.len()).map_err(|_| "too many weights segments")?;
-        let pool_sizes = [vk::DescriptorPoolSize::default()
-            .ty(vk::DescriptorType::STORAGE_BUFFER)
-            .descriptor_count(BINDINGS * count)];
-        let descriptor_pool = device
-            .create_descriptor_pool(
-                &vk::DescriptorPoolCreateInfo::default().max_sets(count).pool_sizes(&pool_sizes),
-                None,
-            )
-            .map_err(|e| format!("create_descriptor_pool {e:?}"))?;
-        cleanup.descriptor_pool = Some(descriptor_pool);
-
-        let layouts = vec![descriptor_layout; segments.len()];
-        let descriptor_sets = device
-            .allocate_descriptor_sets(
-                &vk::DescriptorSetAllocateInfo::default()
-                    .descriptor_pool(descriptor_pool)
-                    .set_layouts(&layouts),
-            )
-            .map_err(|e| format!("allocate_descriptor_sets {e:?}"))?;
-        if descriptor_sets.len() != segments.len() {
-            return Err(format!(
-                "allocate_descriptor_sets returned {} sets for {} segments",
-                descriptor_sets.len(),
-                segments.len()
-            ));
-        }
-
         let arena_info =
             vk::DescriptorBufferInfo::default().buffer(arena).offset(0).range(arena_size);
         let params_info =
@@ -331,48 +286,88 @@ impl Pipelines {
                     .range(segment.len))
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let mut writes = Vec::with_capacity(segments.len() * BINDINGS as usize);
-        for (set, info) in descriptor_sets.iter().zip(&weight_infos) {
-            writes.push(
-                vk::WriteDescriptorSet::default()
-                    .dst_set(*set)
-                    .dst_binding(0)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .buffer_info(std::slice::from_ref(&arena_info)),
-            );
-            writes.push(
-                vk::WriteDescriptorSet::default()
-                    .dst_set(*set)
-                    .dst_binding(1)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .buffer_info(std::slice::from_ref(info)),
-            );
-            writes.push(
-                vk::WriteDescriptorSet::default()
-                    .dst_set(*set)
-                    .dst_binding(2)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .buffer_info(std::slice::from_ref(info)),
-            );
-            writes.push(
-                vk::WriteDescriptorSet::default()
-                    .dst_set(*set)
-                    .dst_binding(4)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .buffer_info(std::slice::from_ref(info)),
-            );
-            writes.push(
-                vk::WriteDescriptorSet::default()
-                    .dst_set(*set)
-                    .dst_binding(3)
-                    .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
-                    .buffer_info(std::slice::from_ref(&params_info)),
-            );
-        }
-        device.update_descriptor_sets(&writes, &[]);
+
+        let shaders = context.shaders()?;
+        let device = &context.device;
+        let descriptor_layout = shaders.descriptor_layout;
+        let mut cleanup = Cleanup::new(device);
+
+        let pool_sizes = [vk::DescriptorPoolSize::default()
+            .ty(vk::DescriptorType::STORAGE_BUFFER)
+            .descriptor_count(BINDINGS * count)];
+        let layouts = vec![descriptor_layout; segments.len()];
+        // SAFETY: `device` is kept alive by `context`, every buffer handle in `arena_info`,
+        // `params_info`, and `weight_infos` is live, and `cleanup` destroys the pool on any error.
+        let (descriptor_pool, descriptor_sets) = unsafe {
+            let descriptor_pool = device
+                .create_descriptor_pool(
+                    &vk::DescriptorPoolCreateInfo::default()
+                        .max_sets(count)
+                        .pool_sizes(&pool_sizes),
+                    None,
+                )
+                .map_err(|e| format!("create_descriptor_pool {e:?}"))?;
+            cleanup.descriptor_pool = Some(descriptor_pool);
+
+            let descriptor_sets = device
+                .allocate_descriptor_sets(
+                    &vk::DescriptorSetAllocateInfo::default()
+                        .descriptor_pool(descriptor_pool)
+                        .set_layouts(&layouts),
+                )
+                .map_err(|e| format!("allocate_descriptor_sets {e:?}"))?;
+            if descriptor_sets.len() != segments.len() {
+                return Err(format!(
+                    "allocate_descriptor_sets returned {} sets for {} segments",
+                    descriptor_sets.len(),
+                    segments.len()
+                ));
+            }
+
+            let mut writes = Vec::with_capacity(segments.len() * BINDINGS as usize);
+            for (set, info) in descriptor_sets.iter().zip(&weight_infos) {
+                writes.push(
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(*set)
+                        .dst_binding(0)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(std::slice::from_ref(&arena_info)),
+                );
+                writes.push(
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(*set)
+                        .dst_binding(1)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(std::slice::from_ref(info)),
+                );
+                writes.push(
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(*set)
+                        .dst_binding(2)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(std::slice::from_ref(info)),
+                );
+                writes.push(
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(*set)
+                        .dst_binding(4)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(std::slice::from_ref(info)),
+                );
+                writes.push(
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(*set)
+                        .dst_binding(3)
+                        .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                        .buffer_info(std::slice::from_ref(&params_info)),
+                );
+            }
+            device.update_descriptor_sets(&writes, &[]);
+            (descriptor_pool, descriptor_sets)
+        };
 
         cleanup.disarm();
-        Ok(Pipelines { shaders, descriptor_sets, descriptor_pool })
+        Ok(Pipelines { context: Arc::clone(context), shaders, descriptor_sets, descriptor_pool })
     }
 
     /// The pipeline layout every net binds through, owned by [`Shaders`].
@@ -401,14 +396,17 @@ impl Pipelines {
         }
         Ok(())
     }
+}
 
-    /// # Safety
-    ///
-    /// The device must be idle.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
-        // The sets are freed with their pool. The pipelines and both layouts belong to
-        // `Shaders`, which outlives every net through the `Arc` above.
-        device.destroy_descriptor_pool(self.descriptor_pool, None);
+impl Drop for Pipelines {
+    fn drop(&mut self) {
+        // SAFETY: `Net::drop` waits for the device to go idle before fields drop, and on early
+        // return from `Net::with_window` nothing was submitted using these sets. The sets are
+        // freed with their pool; pipelines and layouts belong to `Shaders`, which outlives every
+        // net through the `Arc` above.
+        unsafe {
+            self.context.device.destroy_descriptor_pool(self.descriptor_pool, None);
+        }
     }
 }
 

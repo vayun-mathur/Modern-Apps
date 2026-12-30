@@ -239,27 +239,11 @@ pub fn view_proj_with_frame(
     (rot_m * proj * view).to_cols_array_2d()
 }
 
-/// Write one `ANDROID_LOG_INFO` line to logcat on Android (no-op on host).
-#[cfg(target_os = "android")]
-pub(crate) fn android_log_info(tag: &str, line: &str) {
-    use std::ffi::CString;
-    use std::os::raw::{c_char, c_int};
-    extern "C" {
-        fn __android_log_print(prio: c_int, tag: *const c_char, fmt: *const c_char, ...) -> c_int;
-    }
-    if let (Ok(tag), Ok(line), Ok(fmt)) =
-        (CString::new(tag), CString::new(line), CString::new("%s"))
-    {
-        // SAFETY: `tag`, `fmt` (`"%s"`), and `line` are valid NUL-terminated C strings.
-        let _ = unsafe { __android_log_print(4, tag.as_ptr(), fmt.as_ptr(), line.as_ptr()) };
-    }
-}
-
 /// Log the winning GPU backend.
 pub(crate) fn log_backend(msg: &str) {
     #[cfg(target_os = "android")]
     {
-        android_log_info("kart_engine", &format!("backend: {msg}"));
+        gpu_support::android_log_info("kart_engine", &format!("backend: {msg}"));
     }
     #[cfg(not(target_os = "android"))]
     {

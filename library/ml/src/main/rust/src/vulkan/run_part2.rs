@@ -216,7 +216,7 @@ impl Net {
                                 self.pipelines.layout(),
                                 vk::ShaderStageFlags::COMPUTE,
                                 0,
-                                push_bytes(&push),
+                                &push_bytes(&push),
                             );
                             let groups = invocations.div_ceil(WORKGROUP);
                             lap!(2);
@@ -356,12 +356,8 @@ barrier+copy {:.1} ms; slowest {:?}; dispatch by kind: {}",
         Ok(())
     }
 
-    /// # Safety
-    ///
-    /// `buffer` must be inside a `begin`/`end` pair.
-    unsafe fn barrier(&self, buffer: vk::CommandBuffer) {
-        // SAFETY: as `barrier_over`, which this defers to for the whole arena.
-        unsafe { self.barrier_over(buffer, 0, vk::WHOLE_SIZE) }
+    fn barrier(&self, buffer: vk::CommandBuffer) {
+        self.barrier_over(buffer, 0, vk::WHOLE_SIZE);
     }
 
     /// [`Net::infer_raw`] for a plan with more than one input, one slice per binding.

@@ -1,24 +1,12 @@
 jni_direct! { /// Discard the front end's partial frame and the trunk's 230 ms of context.
-///
-/// # Safety
-///
-/// `handle` must be a live value from `createMusicGate`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_resetMusicGate; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees the handle came from `createMusicGate` and is live.
-    unsafe { &mut *(handle as *mut crate::gate::MusicGate) }.reset();
+Java_com_vayunmathur_library_ml_MlNative_resetMusicGate; (_class: JClass<'l>, handle: jlong) {
+    MUSIC_GATE_HANDLES.with(handle, |gate| gate.reset());
 } }
 
-// SAFETY: the caller guarantees this handle came from `createMusicGate` and has not
-// been destroyed.
-jni_destroy! { /// Free the gate. Idempotent on the Kotlin side, which nulls its handle first.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createMusicGate`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyMusicGate; (_class: JClass<'l>, handle: jlong): crate::gate::MusicGate }
+jni_direct! { /// Free the gate. Idempotent on the Kotlin side, which nulls its handle first.
+Java_com_vayunmathur_library_ml_MlNative_destroyMusicGate; (_class: JClass<'l>, handle: jlong) {
+    MUSIC_GATE_HANDLES.remove(handle);
+} }
 
 /// whisper-base, as `:speech` holds it. Handed to Kotlin as an opaque `jlong`.
 ///
@@ -124,13 +112,10 @@ Java_com_vayunmathur_library_ml_MlNative_createWhisper -> jlong; (_class: JClass
         // The descriptor first, and adopted into an owning `File` before anything else may fail: the
         // caller detached it, so a path that returns without wrapping it leaks it for the life of the
         // process.
-        if fd < 0 {
+        let Some(file) = adopt_fd(fd) else {
             log(&format!("whisper is unavailable: descriptor {fd} is not open"));
             return Ok(0);
-        }
-        // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it on
-        // drop — including on every failure path below.
-        let file = unsafe { File::from_raw_fd(fd) };
+        };
         let built = build_whisper(
             env,
             file,
@@ -142,7 +127,7 @@ Java_com_vayunmathur_library_ml_MlNative_createWhisper -> jlong; (_class: JClass
             &suppress_at_begin,
         );
         Ok(match built {
-            Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+            Ok(handle) => WHISPER_HANDLES.insert(handle),
             Err(e) => {
                 log(&format!("whisper is unavailable: {e}"));
                 0
@@ -176,7 +161,7 @@ fn build_whisper<'l>(
         return Err(format!("a file of {} tensors, not {}", weights.len(), whisper::TENSORS));
     }
 
-    let mut ids = |array: &JIntArray<'l>| -> Result<Vec<u32>, String> {
+    let ids = |array: &JIntArray<'l>| -> Result<Vec<u32>, String> {
         read_int_array(env, array)?
             .into_iter()
             .map(|id| u32::try_from(id).map_err(|_| format!("{id} is not a token")))
@@ -222,22 +207,17 @@ jni_fn! { /// Transcribe one log-mel window into token ids, or null on failure.
 ///
 /// The ids come back raw, including any special or timestamp token the model emitted:
 /// `WhisperTokenizer` is what skips those, and it is unchanged by this port.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createWhisper` that has not been destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_transcribeWhisper -> jintArray; (_class: JClass<'l>, handle: jlong, mel: JFloatArray<'l>, language: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_transcribeWhisper -> jintArray; (_class: JClass<'l>, handle: jlong, mel: JFloatArray<'l>, language: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
         }
-        // SAFETY: the caller guarantees the handle came from `createWhisper` and is still live. It is
-        // `&mut` because every step re-records the net, and Kotlin serialises calls on one handle.
-        let handle = unsafe { &mut *(handle as *mut WhisperHandle) };
         let wanted = if language < 0 { None } else { u32::try_from(language).ok() };
-        let ids = match read_float_array(env, &mel) {
-            Ok(values) => run_whisper(handle, &values, wanted),
-            Err(e) => Err(e),
+        let values = read_float_array(env, &mel);
+        let Some(ids) = WHISPER_HANDLES.with(handle, |handle| {
+            values.and_then(|values| run_whisper(handle, &values, wanted))
+        }) else {
+            return Ok(null);
         };
         Ok(match ids.and_then(|ids| new_int_array(env, &ids)) {
             Ok(array) => array,
@@ -263,23 +243,19 @@ fn run_whisper(
         .collect()
 }
 
-// SAFETY: the caller guarantees this handle came from `createWhisper` and has not been
-// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-jni_destroy! { /// Free whisper's net, its open weights file and both caches.
+jni_direct! { /// Free whisper's net, its open weights file and both caches.
 ///
-/// Exactly once per non-zero handle from `createWhisper`. When it is the last user of the shared
-/// `VkDevice`, the device goes away with it.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createWhisper`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyWhisper; (_class: JClass<'l>, handle: jlong): WhisperHandle }
+/// When it is the last user of the shared `VkDevice`, the device goes away with it.
+Java_com_vayunmathur_library_ml_MlNative_destroyWhisper; (_class: JClass<'l>, handle: jlong) {
+    WHISPER_HANDLES.remove(handle);
+} }
 
 fn new_int_array(env: &mut Env, values: &[i32]) -> Result<jintArray, String> {
     let array: JIntArray = env
         .new_int_array(values.len())
         .map_err(|e| format!("new_int_array: {e}"))?;
-    env.set_int_array_region(&array, 0, values)
+    array
+        .set_region(env, 0, values)
         .map_err(|e| format!("set_int_array_region: {e}"))?;
     Ok(array.into_raw())
 }
@@ -287,7 +263,8 @@ fn new_int_array(env: &mut Env, values: &[i32]) -> Result<jintArray, String> {
 fn read_float_array(env: &Env, array: &JFloatArray) -> Result<Vec<f32>, String> {
     let len = array.len(env).map_err(|e| format!("array length: {e}"))?;
     let mut out = vec![0.0f32; len];
-    env.get_float_array_region(array, 0, &mut out)
+    array
+        .get_region(env, 0, &mut out)
         .map_err(|e| format!("get_float_array_region: {e}"))?;
     Ok(out)
 }
@@ -295,7 +272,8 @@ fn read_float_array(env: &Env, array: &JFloatArray) -> Result<Vec<f32>, String> 
 fn read_int_array(env: &Env, array: &JIntArray) -> Result<Vec<i32>, String> {
     let len = array.len(env).map_err(|e| format!("array length: {e}"))?;
     let mut out = vec![0i32; len];
-    env.get_int_array_region(array, 0, &mut out)
+    array
+        .get_region(env, 0, &mut out)
         .map_err(|e| format!("get_int_array_region: {e}"))?;
     Ok(out)
 }
@@ -303,7 +281,8 @@ fn read_int_array(env: &Env, array: &JIntArray) -> Result<Vec<i32>, String> {
 fn read_short_array(env: &Env, array: &JShortArray) -> Result<Vec<i16>, String> {
     let len = array.len(env).map_err(|e| format!("array length: {e}"))?;
     let mut out = vec![0i16; len];
-    env.get_short_array_region(array, 0, &mut out)
+    array
+        .get_region(env, 0, &mut out)
         .map_err(|e| format!("get_short_array_region: {e}"))?;
     Ok(out)
 }
@@ -312,24 +291,15 @@ fn new_float_array(env: &mut Env, values: &[f32]) -> Result<jfloatArray, String>
     let array: JFloatArray = env
         .new_float_array(values.len())
         .map_err(|e| format!("new_float_array: {e}"))?;
-    env.set_float_array_region(&array, 0, values)
+    array
+        .set_region(env, 0, values)
         .map_err(|e| format!("set_float_array_region: {e}"))?;
     Ok(array.into_raw())
 }
 
 fn log(message: &str) {
-    #[link(name = "log")]
-    extern "C" {
-        fn __android_log_write(priority: i32, tag: *const u8, text: *const u8) -> i32;
-    }
-    const ERROR: i32 = 6;
-    let tag = b"ModelRunner\0";
-    let mut text: Vec<u8> = message.as_bytes().to_vec();
-    text.push(0);
-    // SAFETY: both pointers are to NUL-terminated buffers that outlive the call.
-    unsafe {
-        let _ = __android_log_write(ERROR, tag.as_ptr(), text.as_ptr());
-    }
+    // 6 = ANDROID_LOG_ERROR.
+    crate::timing::log_android(6, message);
 }
 
 
@@ -380,8 +350,8 @@ struct Gemma4Handle {
     weights: Streamed,
     /// The embedding table(s).
     embed: Streamed,
-    /// The standalone GPU head file. `None` on old downloads.
-    head_file: Option<Streamed>,
+    /// The standalone GPU head file, retained for the handle's lifetime (`None` on old downloads).
+    _head_file: Option<Streamed>,
     /// `scripts/ml/gemma4_tokenizer.py`'s table.
     tokenizer: Vec<u8>,
     /// Rotary angles for the sliding layers, `[max_context, head_dim]`, read once.

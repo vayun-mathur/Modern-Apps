@@ -8,6 +8,7 @@
 use crate::gles::renderer::GlesRenderer;
 use crate::mesh::KartVertex;
 use crate::split_screen::ViewportPass;
+use crate::vulkan::context::NativeWindow;
 use crate::vulkan::renderer::KartRenderer;
 #[cfg(test)]
 mod renderer_tests;
@@ -110,26 +111,17 @@ impl Renderer {
     /// `create_instance` instead of returning an error — no `Result` can
     /// catch that, so never touch the stub unless GLES itself fails),
     /// Vulkan-first on 64-bit. `Err` only when both backends fail.
-    ///
-    /// # Safety
-    /// `window` must be a live adopted `ANativeWindow`; ownership stays with
-    /// the engine (released on destroy), as on the Vulkan path.
-    pub unsafe fn select(
-        window: *mut crate::vulkan::context::ANativeWindow,
+    pub fn select(
+        window: Option<&NativeWindow>,
         width: i32,
         height: i32,
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
         let try_gles = || {
-            // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
-            unsafe { GlesRenderer::new(window, state_width, state_height) }
-                .map(|r| Self::Gles(Box::new(r)))
+            GlesRenderer::new(window, state_width, state_height).map(|r| Self::Gles(Box::new(r)))
         };
-        let try_vk = || {
-            // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
-            unsafe { crate::engine::try_vulkan(window, width, height, state_width, state_height) }
-        };
+        let try_vk = || crate::engine::try_vulkan(window, width, height, state_width, state_height);
         #[cfg(target_pointer_width = "32")]
         {
             match try_gles() {

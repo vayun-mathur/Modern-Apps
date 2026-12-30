@@ -82,26 +82,18 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
         let env_raw = env.as_raw() as *mut CVoid;
         let surf_raw = surface.as_raw() as *mut CVoid;
         // SAFETY: `env_raw` and `surf_raw` are live JNI handles for this native call;
-        // `ANativeWindow_fromSurface` returns either null or a live window handle that we
-        // acquire for the renderer's lifetime.
-        let window = unsafe {
-            let window = vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw);
-            if window.is_null() {
-                return;
-            }
-            vulkan::context::ANativeWindow_acquire(window);
-            window
+        // `NativeWindow::from_jni_surface` adopts the NDK reference and releases it on drop.
+        let Some(window) =
+            (unsafe { vulkan::context::NativeWindow::from_jni_surface(env_raw, surf_raw) })
+        else {
+            return;
         };
         // Rotation path: tear down this surface's previous renderer before
         // adopting the new window, so at most one thread runs per surface.
         engine::destroy_renderer(surface_id);
         let generation = engine::next_generation(surface_id);
-        // SAFETY: `window` is non-null and acquired above; on failure we release it immediately.
-        unsafe {
-            if !engine::create_renderer(surface_id, window, 1280, 720) {
-                vulkan::context::ANativeWindow_release(window);
-                return;
-            }
+        if !engine::create_renderer(surface_id, Some(window), 1280, 720) {
+            return;
         }
         std::thread::spawn(move || {
             let mut last = std::time::Instant::now();

@@ -11,7 +11,7 @@ use crate::physics::{DriveInput, RocketStart, SpeedClass};
 use crate::race::Race;
 use crate::renderer::Renderer;
 use crate::split_screen::{self, ViewportPass, MAX_SPLIT_PLAYERS};
-use crate::vulkan::context::{ANativeWindow, VulkanContext};
+use crate::vulkan::context::{NativeWindow, VulkanContext, APP_NAME};
 use crate::vulkan::renderer::KartRenderer;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -38,8 +38,8 @@ pub struct EngineState {
     pub track_count: usize,
     /// Pending human inputs by seat.
     pub pending: Vec<DriveInput>,
-    /// Live window handle (released on destroy).
-    pub window_ptr: Option<*mut ANativeWindow>,
+    /// Live window handle (released after `renderer` teardown).
+    pub window: Option<NativeWindow>,
     /// Surface width.
     pub width: u32,
     /// Surface height.
@@ -52,18 +52,15 @@ pub struct EngineState {
     pub running: bool,
 }
 
-// SAFETY: `EngineState` is only accessed through `ENGINE`'s global `Mutex`; renderer and
-// window handle operations stay serialized behind that lock.
+// SAFETY: `EngineState` is only accessed through `ENGINE`'s global `Mutex`; renderer
+// (including `khronos_egl::Display` raw pointers inside `Egl`) and window handle
+// operations stay serialized behind that lock.
 unsafe impl Send for EngineState {}
 
 impl EngineState {
-    /// Destroy any live renderer and release the adopted `ANativeWindow` once.
+    /// Release the adopted `NativeWindow` (caller tears down `renderer` first).
     fn release_window(&mut self) {
-        if let Some(win) = self.window_ptr.take() {
-            // SAFETY: `win` was adopted via `ANativeWindow_fromSurface` in `create_renderer`
-            // and is released exactly once after its renderer has been torn down.
-            unsafe { crate::vulkan::context::ANativeWindow_release(win) };
-        }
+        self.window = None;
     }
 }
 
@@ -261,10 +258,7 @@ pub fn standings_json() -> String {
 }
 
 /// Create the renderer for a live window.
-///
-/// # Safety
-/// `window` must be a live `ANativeWindow` adopted from the JNI surface; ownership moves here.
-pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i32) -> bool {
+pub fn create_renderer(window: Option<NativeWindow>, width: i32, height: i32) -> bool {
     with_engine(|state| {
         if let Some(mut old) = state.renderer.take() {
             old.destroy();
@@ -274,8 +268,7 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
         state.running = false;
         let w = width.max(1) as u32;
         let h = height.max(1) as u32;
-        // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
-        let mut renderer = match unsafe { Renderer::select(window, width, height, w, h) } {
+        let mut renderer = match Renderer::select(window.as_ref(), width, height, w, h) {
             Ok(r) => r,
             Err(e) => {
                 log_backend(&e);
@@ -287,7 +280,7 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
             state.track_count = mesh.len();
             renderer.upload_track(&mesh);
         }
-        state.window_ptr = Some(window);
+        state.window = window;
         state.width = w;
         state.height = h;
         state.renderer = Some(renderer);
@@ -299,18 +292,14 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
 }
 
 /// Try the Vulkan path, returning the error string on failure.
-///
-/// # Safety
-/// Same contract as [`create_renderer`].
-pub(crate) unsafe fn try_vulkan(
-    window: *mut ANativeWindow,
-    width: i32,
-    height: i32,
+pub(crate) fn try_vulkan(
+    window: Option<&NativeWindow>,
+    _width: i32,
+    _height: i32,
     state_width: u32,
     state_height: u32,
 ) -> Result<Renderer, String> {
-    // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
-    let ctx = match unsafe { VulkanContext::new(window, width, height) } {
+    let ctx = match VulkanContext::new(window, APP_NAME) {
         Ok(c) => c,
         Err(e) => return Err(format!("context: {e}")),
     };
@@ -329,14 +318,13 @@ pub fn resize_renderer(width: i32, height: i32) {
         state.width = width.max(1) as u32;
         state.height = height.max(1) as u32;
         if let Some(mut r) = state.renderer.take() {
-            let Some(window) = state.window_ptr else {
+            let Some(window) = state.window.as_ref() else {
                 r.destroy();
                 r.destroy_context();
                 return;
             };
             if let Renderer::Gles(g) = &mut r {
-                // SAFETY: `window` is the live adopted `ANativeWindow` stored in `state`.
-                if unsafe { g.resize(window, state.width, state.height) }.is_ok() {
+                if g.resize(Some(window), state.width, state.height).is_ok() {
                     state.renderer = Some(r);
                 } else {
                     r.destroy();
@@ -345,9 +333,8 @@ pub fn resize_renderer(width: i32, height: i32) {
             }
             r.destroy();
             r.destroy_context();
-            // SAFETY: `window` is the live adopted `ANativeWindow` stored in `state`.
             if let Ok(mut fresh) =
-                unsafe { try_vulkan(window, width, height, state.width, state.height) }
+                try_vulkan(Some(window), width, height, state.width, state.height)
             {
                 let mesh = match state.race.as_ref() {
                     Some(race) => mesh::build_track_mesh_for(&race.track),
@@ -461,7 +448,7 @@ pub fn ensure_engine() {
             renderer: None,
             track_count: 0,
             pending: Vec::new(),
-            window_ptr: None,
+            window: None,
             width: 0,
             height: 0,
             last_tick: Instant::now(),

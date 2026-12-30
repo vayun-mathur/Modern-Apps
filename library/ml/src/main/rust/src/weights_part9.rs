@@ -29,9 +29,7 @@ impl Mapping {
     /// address space too small for the file), in which case the caller keeps reading with pread.
     fn new(file: &File, offset: u64, len: u64) -> Option<Mapping> {
         use std::os::unix::io::AsRawFd;
-        // SAFETY: sysconf has no preconditions.
-        let page = u64::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).ok()?;
-        if page == 0 || len == 0 {
+        if len == 0 {
             return None;
         }
         // Verify the backing file covers `offset..offset + len` before mapping: on Unix, mapping
@@ -40,21 +38,35 @@ impl Mapping {
         if offset.checked_add(len)? > file_len {
             return None;
         }
-        let aligned = offset - offset % page;
-        let slack = usize::try_from(offset - aligned).ok()?;
-        let len = slack.checked_add(usize::try_from(len).ok()?)?;
-        let at = libc::off_t::try_from(aligned).ok()?;
-        // SAFETY: a fresh read-only private mapping of a descriptor this process owns; the kernel
-        // picks the address, so nothing existing is replaced. Checked against MAP_FAILED below.
-        let addr = unsafe {
-            libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ, libc::MAP_PRIVATE, file.as_raw_fd(), at)
+        let raw_len = usize::try_from(len).ok()?;
+        let fd = file.as_raw_fd();
+        // SAFETY: `sysconf(_SC_PAGESIZE)` has no preconditions; `mmap` creates a fresh read-only
+        // private mapping of a descriptor this process owns with the kernel choosing the address,
+        // checked against `MAP_FAILED` before `madvise` advises the mapped range.
+        let (addr, map_len, slack) = unsafe {
+            let page = u64::try_from(libc::sysconf(libc::_SC_PAGESIZE)).ok()?;
+            if page == 0 {
+                return None;
+            }
+            let aligned = offset - offset % page;
+            let slack = usize::try_from(offset - aligned).ok()?;
+            let map_len = slack.checked_add(raw_len)?;
+            let at = libc::off_t::try_from(aligned).ok()?;
+            let addr = libc::mmap(
+                std::ptr::null_mut(),
+                map_len,
+                libc::PROT_READ,
+                libc::MAP_PRIVATE,
+                fd,
+                at,
+            );
+            if addr == libc::MAP_FAILED {
+                return None;
+            }
+            libc::madvise(addr, map_len, libc::MADV_RANDOM);
+            (addr, map_len, slack)
         };
-        if addr == libc::MAP_FAILED {
-            return None;
-        }
-        // SAFETY: `addr..addr + len` is the mapping just created; advice cannot fault.
-        unsafe { libc::madvise(addr, len, libc::MADV_RANDOM) };
-        Some(Mapping { addr, len, slack })
+        Some(Mapping { addr, len: map_len, slack })
     }
 
     /// Copy `into.len()` bytes from data-section offset `offset`. The caller has bounds-checked

@@ -9,7 +9,7 @@
 use crate::atlas::ATLAS_SIZE;
 use crate::avatar::MAX_BONES;
 use crate::vulkan::buffers::{AllocatedBuffer, YuuUbo, YuuVkVertex};
-use crate::vulkan::context::VulkanContext;
+use crate::vulkan::context::{FrameSync, NativeWindow, VulkanContext, APP_NAME};
 use crate::vulkan::pipeline::Pipelines;
 use crate::vulkan::swapchain::Swapchain;
 use ash::vk;
@@ -64,12 +64,8 @@ impl YuuRenderer {
     /// Follows the `KartRenderer::new` sequence verbatim (context → swapchain
     /// → UBO → pipeline → vertex buffer → pool/cmd/fence/semaphores), plus
     /// the ATLAS_SIZE x ATLAS_SIZE skin-flat albedo bound to the sampler slot.
-    ///
-    /// # Safety
-    /// `window` must be a live adopted `ANativeWindow`; ownership stays with
-    /// the engine (released on destroy), as on the kart path.
-    pub unsafe fn new(
-        window: *mut crate::vulkan::context::ANativeWindow,
+    pub fn new(
+        window: Option<&NativeWindow>,
         width: i32,
         height: i32,
         state_width: u32,
@@ -80,9 +76,7 @@ impl YuuRenderer {
         // surfaceChanged arrives).
         let want_w = state_width.max(width.max(1) as u32).max(1);
         let want_h = state_height.max(height.max(1) as u32).max(1);
-        // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-        let ctx = unsafe { VulkanContext::new(window, want_w as i32, want_h as i32) }
-            .map_err(|e| format!("ctx {e:?}"))?;
+        let ctx = VulkanContext::new(window, APP_NAME).map_err(|e| format!("ctx {e:?}"))?;
         let swap = Swapchain::new(&ctx, want_w, want_h)?;
         let ubo_size = mem::size_of::<YuuUbo>() as u64;
         let ubo_buf = AllocatedBuffer::new(
@@ -104,41 +98,7 @@ impl YuuRenderer {
         let (albedo_image, albedo_memory, albedo_view, albedo_sampler) =
             Self::create_albedo(&ctx, [0xE8, 0xB4, 0x8A, 0xFF])?;
         pipes.bind_albedo(&ctx.device, albedo_sampler, albedo_view);
-        let pool_info = vk::CommandPoolCreateInfo::default()
-            .queue_family_index(ctx.queue_family_index)
-            .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        // SAFETY: `ctx.device` is a live logical device whose graphics queue family is
-        // `ctx.queue_family_index`; sync primitives and command pool live until `destroy`.
-        let (pool, cmd, fence, sem_acquire, sem_render) = unsafe {
-            let pool = ctx
-                .device
-                .create_command_pool(&pool_info, None)
-                .map_err(|e| format!("pool {e:?}"))?;
-            let alloc_info = vk::CommandBufferAllocateInfo::default()
-                .command_pool(pool)
-                .level(vk::CommandBufferLevel::PRIMARY)
-                .command_buffer_count(1);
-            let cmd = ctx
-                .device
-                .allocate_command_buffers(&alloc_info)
-                .map_err(|e| format!("cmd {e:?}"))?[0];
-            let fence = ctx
-                .device
-                .create_fence(
-                    &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
-                    None,
-                )
-                .map_err(|e| format!("fence {e:?}"))?;
-            let sem_acquire = ctx
-                .device
-                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-                .map_err(|e| format!("sem {e:?}"))?;
-            let sem_render = ctx
-                .device
-                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-                .map_err(|e| format!("sem {e:?}"))?;
-            (pool, cmd, fence, sem_acquire, sem_render)
-        };
+        let sync = ctx.create_frame_sync()?;
         let width = swap.extent.width;
         let height = swap.extent.height;
         Ok(Self {
@@ -151,11 +111,11 @@ impl YuuRenderer {
             albedo_memory,
             albedo_view,
             albedo_sampler,
-            pool,
-            cmd,
-            fence,
-            sem_acquire,
-            sem_render,
+            pool: sync.pool,
+            cmd: sync.cmd,
+            fence: sync.fence,
+            sem_acquire: sync.sem_acquire,
+            sem_render: sync.sem_render,
             width,
             height,
             destroyed: false,

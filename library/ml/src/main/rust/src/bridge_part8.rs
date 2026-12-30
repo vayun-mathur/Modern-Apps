@@ -11,23 +11,18 @@ jni_fn! { /// Load a baked prefix cache, so the fixed prompt is never prefilled 
 /// The caller must have the matching tokens and set its own reuse record to them, or the next
 /// turn will re-feed the prefix and undo the point. It must also be the *same* prefix: native
 /// checks only the size, because it has no way to know what tokens produced these numbers.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_class: JClass<'l>, handle: jlong, positions: jint, cache: JByteArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_class: JClass<'l>, handle: jlong, positions: jint, cache: JByteArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
         let Ok(positions) = u32::try_from(positions) else {
             return Ok(-1);
         };
-        let loaded = env
+        let bytes = env
             .convert_byte_array(&cache)
-            .map_err(|e| format!("cannot read the cache: {e}"))
-            .and_then(|bytes| {
+            .map_err(|e| format!("cannot read the cache: {e}"));
+        let Some(loaded) = GEMMA4_HANDLES.with(handle, |handle| {
+            bytes.and_then(|bytes| {
                 if positions > handle.context {
                     // A device on a small tier cannot hold the whole prefix. Refusing leaves it to
                     // prefill normally, which is slow and right, rather than loading a truncated
@@ -50,7 +45,10 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_clas
                 handle.high_water = positions;
                 handle.pending.clear();
                 Ok(positions)
-            });
+            })
+        }) else {
+            return Ok(-1);
+        };
         Ok(match loaded {
             Ok(positions) => {
                 log(&format!("gemma4 loaded a {positions}-position prefix cache"));
@@ -64,17 +62,10 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_loadPrefixGemma4 -> jint; (_clas
     } }
 
 jni_direct! { /// Positions the cache currently holds, or -1.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_capacityGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &*(handle as *const Gemma4Handle) };
-    jint::try_from(handle.context).unwrap_or(-1)
+Java_com_vayunmathur_library_ml_MlNative_capacityGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES
+        .with(handle, |handle| jint::try_from(handle.context).unwrap_or(-1))
+        .unwrap_or(-1)
 } }
 
 jni_direct! { /// Grow the cache so `needed` positions fit. Returns the new capacity, or -1.
@@ -83,26 +74,19 @@ jni_direct! { /// Grow the cache so `needed` positions fit. Returns the new capa
 /// across, so the caller must feed its whole prompt again afterwards. Returning the capacity
 /// rather than a boolean is deliberate - the caller needs the number to decide whether the
 /// prompt fits at all.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_growGemma4 -> jint; (_class: JClass<'l>, handle: jlong, needed: jint) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
+Java_com_vayunmathur_library_ml_MlNative_growGemma4 -> jint; (_class: JClass<'l>, handle: jlong, needed: jint) {
     let Ok(needed) = u32::try_from(needed) else {
         return -1;
     };
-    match handle.grow(needed) {
-        Ok(capacity) => jint::try_from(capacity).unwrap_or(-1),
-        Err(e) => {
-            log(&format!("gemma4 cannot grow: {e}"));
-            -1
-        }
-    }
+    GEMMA4_HANDLES
+        .with(handle, |handle| match handle.grow(needed) {
+            Ok(capacity) => jint::try_from(capacity).unwrap_or(-1),
+            Err(e) => {
+                log(&format!("gemma4 cannot grow: {e}"));
+                -1
+            }
+        })
+        .unwrap_or(-1)
 } }
 
 jni_direct! { /// Rewind the cache to `position`, keeping everything before it. Returns the new position, or -1.
@@ -123,44 +107,37 @@ jni_direct! { /// Rewind the cache to `position`, keeping everything before it. 
 /// are unreachable until something overwrites them. It is the caller's job to be sure the tokens
 /// below `position` really are unchanged - native cannot check that, and a wrong seek is a model
 /// answering a conversation that never happened.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JClass<'l>, handle: jlong, position: jint) {
-    if handle == 0 {
-        return -1;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    match u32::try_from(position) {
-        Ok(position) if position <= handle.position => {
-            if !handle.cfg.can_seek_ring(position, handle.high_water) {
-                log(&format!(
-                    "gemma4 cannot seek to {position} from high_water {}: sliding ring evicted",
-                    handle.high_water
-                ));
-                return -1;
+Java_com_vayunmathur_library_ml_MlNative_seekGemma4 -> jint; (_class: JClass<'l>, handle: jlong, position: jint) {
+    GEMMA4_HANDLES
+        .with(handle, |handle| match u32::try_from(position) {
+            Ok(position) if position <= handle.position => {
+                if !handle.cfg.can_seek_ring(position, handle.high_water) {
+                    log(&format!(
+                        "gemma4 cannot seek to {position} from high_water {}: sliding ring evicted",
+                        handle.high_water
+                    ));
+                    return -1;
+                }
+                handle.position = position;
+                handle.pending.clear();
+                jint::try_from(position).unwrap_or(-1)
             }
-            handle.position = position;
-            handle.pending.clear();
-            jint::try_from(position).unwrap_or(-1)
-        }
-        // Inside what was pushed but not yet run: keep that much of it.
-        Ok(position) if position <= handle.fed() => {
-            if !handle.cfg.can_seek_ring(handle.position, handle.high_water) {
-                return -1;
+            // Inside what was pushed but not yet run: keep that much of it.
+            Ok(position) if position <= handle.fed() => {
+                if !handle.cfg.can_seek_ring(handle.position, handle.high_water) {
+                    return -1;
+                }
+                handle.pending.truncate((position - handle.position) as usize);
+                jint::try_from(position).unwrap_or(-1)
             }
-            handle.pending.truncate((position - handle.position) as usize);
-            jint::try_from(position).unwrap_or(-1)
-        }
-        // Forward is refused: those rows were never written, so attending over them would read
-        // whatever the arena happened to hold.
-        _ => {
-            log(&format!("gemma4 cannot seek to {position} from {}", handle.position));
-            -1
-        }
-    }
+            // Forward is refused: those rows were never written, so attending over them would read
+            // whatever the arena happened to hold.
+            _ => {
+                log(&format!("gemma4 cannot seek to {position} from {}", handle.position));
+                -1
+            }
+        })
+        .unwrap_or(-1)
 } }
 
 jni_direct! { /// Start a new conversation on the same handle.
@@ -168,41 +145,29 @@ jni_direct! { /// Start a new conversation on the same handle.
 /// Only the position is reset. Attention reads `[window_start, prefix]`, so cache rows past the
 /// new prefix are never read again and overwriting them lazily costs nothing - clearing them
 /// would be a gigabyte of pointless writes between every turn.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_resetGemma4; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    handle.position = 0;
-    handle.high_water = 0;
-    handle.pending.clear();
+Java_com_vayunmathur_library_ml_MlNative_resetGemma4; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES.with(handle, |handle| {
+        handle.position = 0;
+        handle.high_water = 0;
+        handle.pending.clear();
+    });
 } }
 
 jni_fn! { /// Compact non-PII diagnostic summary for a live Gemma 4 handle: GPU name, `int_dot` state,
 /// and whether the last step hit non-finite hidden states or logits.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
-        if handle == 0 {
+Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_class: JClass<'l>, handle: jlong) |env| {
+        let Some(summary) = GEMMA4_HANDLES.with(handle, |handle| {
+            let ctx = handle.net.context();
+            format_gemma4_diag(
+                &ctx.device_name,
+                ctx.int_dot_enabled(),
+                handle.last_non_finite,
+                ctx.packed_fp16,
+                handle.last_decode_error.as_deref(),
+            )
+        }) else {
             return Ok(std::ptr::null_mut());
-        }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-        let handle = unsafe { &*(handle as *const Gemma4Handle) };
-        let ctx = handle.net.context();
-        let summary = format_gemma4_diag(
-            &ctx.device_name,
-            ctx.int_dot_enabled(),
-            handle.last_non_finite,
-            ctx.packed_fp16,
-            handle.last_decode_error.as_deref(),
-        );
+        };
         Ok(match env.new_string(&summary) {
             Ok(s) => s.into_raw(),
             Err(_) => std::ptr::null_mut(),
@@ -212,40 +177,32 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_gemma4Diagnostics -> jstring; (_
 jni_direct! { /// Disable `int8_dot` on the shared Vulkan context and re-record this Gemma 4 handle's
 /// pipelines so subsequent prefills fall back to portable `conv_point_int4`. Returns 1 on success,
 /// 0 on failure.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_disableIntDotGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return 0;
-    }
-    // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live.
-    let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-    handle.net.context().disable_int_dot();
-    handle.position = 0;
-    handle.high_water = 0;
-    handle.pending.clear();
-    handle.clear_step_diag();
-    match handle.net.invalidate_recordings() {
-        Ok(()) => {
-            log("gemma4 disabled int8_dot and invalidated cached recordings");
-            1
-        }
-        Err(e) => {
-            log(&format!("gemma4 failed to re-record after disabling int8_dot: {e}"));
-            0
-        }
-    }
+Java_com_vayunmathur_library_ml_MlNative_disableIntDotGemma4 -> jint; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES
+        .with(handle, |handle| {
+            handle.net.context().disable_int_dot();
+            handle.position = 0;
+            handle.high_water = 0;
+            handle.pending.clear();
+            handle.clear_step_diag();
+            match handle.net.invalidate_recordings() {
+                Ok(()) => {
+                    log("gemma4 disabled int8_dot and invalidated cached recordings");
+                    1
+                }
+                Err(e) => {
+                    log(&format!("gemma4 failed to re-record after disabling int8_dot: {e}"));
+                    0
+                }
+            }
+        })
+        .unwrap_or(0)
 } }
 
-// SAFETY: the caller guarantees this runs once, after every other call on the handle.
-jni_destroy! { /// Release the handle. Idempotent from Kotlin's side, which zeroes its field first.
-///
-/// # Safety
-///
-/// Called only by the JVM, once, with a handle from `createGemma4` that nothing else is using.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4; (_class: JClass<'l>, handle: jlong): Gemma4Handle }
+jni_direct! { /// Release the handle. Idempotent from Kotlin's side, which zeroes its field first.
+Java_com_vayunmathur_library_ml_MlNative_destroyGemma4; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_HANDLES.remove(handle);
+} }
 
 jni_fn! { /// Feed soft tokens - an encoder's output - into the decoder's cache.
 ///
@@ -256,31 +213,30 @@ jni_fn! { /// Feed soft tokens - an encoder's output - into the decoder's cache.
 /// This is the seam the vision tower attaches to. The decoder is text-only and gathers a row of
 /// the embedding table per token; an image has no token to gather, so its rows arrive here
 /// instead. See `Gemma4Handle::gather_soft` for why the per-layer half still comes from the table.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4 -> jint; (_class: JClass<'l>, handle: jlong, embeddings: JFloatArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_pushSoftGemma4 -> jint; (_class: JClass<'l>, handle: jlong, embeddings: JFloatArray<'l>) |env| {
         if handle == 0 {
             return Ok(-1);
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4` and is still live, and
-        // that no other call on it overlaps this one.
-        let handle = unsafe { &mut *(handle as *mut Gemma4Handle) };
-        let fed = read_float_array(env, &embeddings).and_then(|values| {
-            // Soft tokens follow whatever was pushed before them, so that goes in first.
-            handle.flush()?;
-            handle.prefill_soft(&values)?;
-            Ok((values.len() / handle.cfg.d_model as usize) as jint)
-        });
-        Ok(match fed {
-            Ok(count) => count,
-            Err(e) => {
-                handle.record_decode_error(&e);
-                log(&format!("gemma4 could not take soft tokens: {e}"));
-                -1
+        let values = read_float_array(env, &embeddings);
+        let Some(result) = GEMMA4_HANDLES.with(handle, |handle| {
+            let fed = values.and_then(|values| {
+                // Soft tokens follow whatever was pushed before them, so that goes in first.
+                handle.flush()?;
+                handle.prefill_soft(&values)?;
+                Ok((values.len() / handle.cfg.d_model as usize) as jint)
+            });
+            match fed {
+                Ok(count) => count,
+                Err(e) => {
+                    handle.record_decode_error(&e);
+                    log(&format!("gemma4 could not take soft tokens: {e}"));
+                    -1
+                }
             }
-        })
+        }) else {
+            return Ok(-1);
+        };
+        Ok(result)
     } }
 
 /// Gemma 4's vision tower, which is its own `.maml` and its own graph id.
@@ -303,15 +259,12 @@ jni_direct! { /// Bring up the vision tower from its `.maml`. Returns 0 on failu
 ///
 /// Called only by the JVM, with a descriptor the caller detached and nothing else holds.
 Java_com_vayunmathur_library_ml_MlNative_createGemma4Vision -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
-    if fd < 0 {
+    let Some(file) = adopt_fd(fd) else {
         log(&format!("the gemma4 vision tower is unavailable: descriptor {fd} is not open"));
         return 0;
-    }
-    // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it
-    // on drop including on every failure path below.
-    let file = unsafe { File::from_raw_fd(fd) };
+    };
     match build_gemma4_vision(file, offset, length) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => GEMMA4_VISION_HANDLES.insert(handle),
         Err(e) => {
             log(&format!("the gemma4 vision tower is unavailable: {e}"));
             0
@@ -388,20 +341,17 @@ jni_fn! { /// Encode one image into soft tokens: `[n, 1536]` flattened, or null.
 /// tower's output into the decoder's embeddings as it is, while text embeddings carry a
 /// `sqrt(hidden_size)` the converter folded into the table. Scaling these to match would be
 /// wrong in a way nothing downstream would flag.
-///
-/// # Safety
-///
-/// Called only by the JVM, with a live handle from `createGemma4Vision`.
-unsafe Java_com_vayunmathur_library_ml_MlNative_encodeImageGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
+Java_com_vayunmathur_library_ml_MlNative_encodeImageGemma4 -> jfloatArray; (_class: JClass<'l>, handle: jlong, pixels: JIntArray<'l>, width: jint, height: jint) |env| {
         let null = std::ptr::null_mut();
         if handle == 0 {
             return Ok(null);
         }
-        // SAFETY: the caller guarantees the handle came from `createGemma4Vision` and is still live.
-        // It is `&mut` because a new aspect ratio re-records the net, and Kotlin serialises calls.
-        let handle = unsafe { &mut *(handle as *mut Gemma4VisionHandle) };
-        let encoded = read_int_array(env, &pixels)
-            .and_then(|values| run_gemma4_vision(handle, &values, width, height));
+        let values = read_int_array(env, &pixels);
+        let Some(encoded) = GEMMA4_VISION_HANDLES.with(handle, |handle| {
+            values.and_then(|values| run_gemma4_vision(handle, &values, width, height))
+        }) else {
+            return Ok(null);
+        };
         Ok(match encoded.and_then(|values| new_float_array(env, &values)) {
             Ok(array) => array,
             Err(e) => {
@@ -441,10 +391,7 @@ fn run_gemma4_vision(
     Ok(transpose(&features, width, tokens))
 }
 
-// SAFETY: the caller guarantees this runs once, after every other call on the handle.
-jni_destroy! { /// Release the vision tower.
-///
-/// # Safety
-///
-/// Called only by the JVM, once, with a handle from `createGemma4Vision` that nothing else uses.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Vision; (_class: JClass<'l>, handle: jlong): Gemma4VisionHandle }
+jni_direct! { /// Release the vision tower.
+Java_com_vayunmathur_library_ml_MlNative_destroyGemma4Vision; (_class: JClass<'l>, handle: jlong) {
+    GEMMA4_VISION_HANDLES.remove(handle);
+} }

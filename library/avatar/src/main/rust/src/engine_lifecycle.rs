@@ -10,7 +10,9 @@ pub fn destroy_renderer(surface_id: i32) {
         if let Some(state) = eng.surfaces.get_mut(&surface_id) {
             if let Some(mut renderer) = state.renderer.take() {
                 renderer.destroy();
+                renderer.destroy_context();
             }
+            state.window = None;
             state.mesh_count = 0;
         }
     }
@@ -48,7 +50,9 @@ pub fn destroy_engine() {
         for state in eng.surfaces.values_mut() {
             if let Some(mut renderer) = state.renderer.take() {
                 renderer.destroy();
+                renderer.destroy_context();
             }
+            state.window = None;
             state.mesh_count = 0;
         }
         eng.surfaces.clear();

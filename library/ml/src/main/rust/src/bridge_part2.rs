@@ -33,7 +33,7 @@ jni_fn! { /// `SupertonicSynthesizer`'s constructor. Returns 0 on failure, havin
 /// Called only by the JVM, with a valid `env`, arrays it owns, and descriptors nothing else holds.
 Java_com_vayunmathur_library_ml_MlNative_createSupertonic -> jlong; (_class: JClass<'l>, fds: JIntArray<'l>, offsets: JLongArray<'l>, lengths: JLongArray<'l>, indexer: JByteArray<'l>, style: JByteArray<'l>) |env| {
         Ok(match build_supertonic(env, &fds, &offsets, &lengths, &indexer, &style) {
-            Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+            Ok(handle) => SUPERTONIC_HANDLES.insert(handle),
             Err(e) => {
                 log(&format!("supertonic is unavailable: {e}"));
                 0
@@ -58,23 +58,20 @@ fn build_supertonic<'l>(
     // caller detached them, so a path that returns without wrapping one leaks it for the life of
     // the process — and one of the four is a descriptor onto the APK itself. Every check below the
     // adoption loop is therefore free to fail; nothing above it is.
-    let opened = env
-        .get_array_length(fds)
-        .map_err(|e| format!("cannot size the descriptors: {e}"))? as usize;
+    let opened = fds
+        .len(env)
+        .map_err(|e| format!("cannot size the descriptors: {e}"))?;
     let mut raw = vec![0i32; opened];
-    env.get_int_array_region(fds, 0, &mut raw)
+    fds.get_region(env, 0, &mut raw)
         .map_err(|e| format!("cannot read the descriptors: {e}"))?;
     let mut files = Vec::with_capacity(opened);
     let mut unopened = None;
     for &fd in &raw {
-        if fd < 0 {
+        match adopt_fd(fd) {
+            Some(file) => files.push(file),
             // Recorded rather than returned on, so the descriptors after it are still adopted.
-            unopened = unopened.or(Some(fd));
-            continue;
+            None => unopened = unopened.or(Some(fd)),
         }
-        // SAFETY: the caller detached each descriptor, so nothing else owns it, and `File` closes
-        // it on drop.
-        files.push(unsafe { File::from_raw_fd(fd) });
     }
     if let Some(fd) = unopened {
         return Err(format!("descriptor {fd} is not open"));
@@ -86,17 +83,19 @@ fn build_supertonic<'l>(
     let mut at = vec![0i64; count];
     let mut len = vec![0i64; count];
     for (what, length) in [
-        ("asset offsets", env.get_array_length(offsets)),
-        ("asset lengths", env.get_array_length(lengths)),
+        ("asset offsets", offsets.len(env)),
+        ("asset lengths", lengths.len(env)),
     ] {
         let length = length.map_err(|e| format!("cannot size the {what}: {e}"))?;
-        if length as usize != count {
+        if length != count {
             return Err(format!("{length} {what} for {count} graphs"));
         }
     }
-    env.get_long_array_region(offsets, 0, &mut at)
+    offsets
+        .get_region(env, 0, &mut at)
         .map_err(|e| format!("cannot read the asset offsets: {e}"))?;
-    env.get_long_array_region(lengths, 0, &mut len)
+    lengths
+        .get_region(env, 0, &mut len)
         .map_err(|e| format!("cannot read the asset lengths: {e}"))?;
 
     let mut streams = Vec::with_capacity(count);
@@ -169,42 +168,32 @@ fn build_supertonic<'l>(
 }
 
 jni_fn! { /// Point an existing handle at another voice. Returns false on failure, having logged why.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a live value from
-/// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`].
-unsafe Java_com_vayunmathur_library_ml_MlNative_setSupertonicVoice -> bool; (_class: JClass<'l>, handle: jlong, style: JByteArray<'l>) |env| {
-        if handle == 0 {
+Java_com_vayunmathur_library_ml_MlNative_setSupertonicVoice -> bool; (_class: JClass<'l>, handle: jlong, style: JByteArray<'l>) |env| {
+        let Some(ok) = SUPERTONIC_HANDLES.with(handle, |state| {
+            let read = env
+                .convert_byte_array(&style)
+                .map_err(|e| format!("cannot read the voice: {e}"))
+                .and_then(|bytes| supertonic::Voice::read(&bytes));
+            match read {
+                Ok(voice) => {
+                    state.voice = voice;
+                    true
+                }
+                Err(e) => {
+                    log(&format!("cannot change voice: {e}"));
+                    false
+                }
+            }
+        }) else {
             return Ok(false);
-        }
-        // SAFETY: as `synthesizeSupertonic` — the caller guarantees the handle is live and serialises
-        // this against `destroySupertonic`.
-        let state = unsafe { &mut *(handle as *mut SupertonicHandle) };
-        let read = env
-            .convert_byte_array(&style)
-            .map_err(|e| format!("cannot read the voice: {e}"))
-            .and_then(|bytes| supertonic::Voice::read(&bytes));
-        Ok(match read {
-            Ok(voice) => {
-                state.voice = voice;
-                true
-            }
-            Err(e) => {
-                log(&format!("cannot change voice: {e}"));
-                false
-            }
-        })
-} }
+        };
+        Ok(ok)
+    } }
 
-// SAFETY: the caller guarantees this came from `createSupertonic` and has not been destroyed.
-jni_destroy! { /// Free the four networks and everything beside them.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a value from
-/// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`], and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroySupertonic; (_class: JClass<'l>, handle: jlong): SupertonicHandle }
+jni_direct! { /// Free the four networks and everything beside them.
+Java_com_vayunmathur_library_ml_MlNative_destroySupertonic; (_class: JClass<'l>, handle: jlong) {
+    SUPERTONIC_HANDLES.remove(handle);
+} }
 
 jni_fn! { /// Synthesise `text` in `language` and return the waveform, or null on failure.
 ///
@@ -219,19 +208,8 @@ jni_fn! { /// Synthesise `text` in `language` and return the waveform, or null o
 ///
 /// The samples are mono `-1..1` at 44,100 Hz. Two calls with the same text differ: flow matching
 /// starts from a sampled latent, which it is meant to.
-///
-/// # Safety
-///
-/// `handle` must be `0` or a live value from
-/// [`Java_com_vayunmathur_library_ml_MlNative_createSupertonic`].
-unsafe Java_com_vayunmathur_library_ml_MlNative_synthesizeSupertonic -> jfloatArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, language: JString<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_synthesizeSupertonic -> jfloatArray; (_class: JClass<'l>, handle: jlong, text: JString<'l>, language: JString<'l>) |env| {
         let null = std::ptr::null_mut();
-        if handle == 0 {
-            return Ok(null);
-        }
-        // SAFETY: as `segment` — the caller guarantees the handle is live and serialises this against
-        // `destroySupertonic`.
-        let state = unsafe { &mut *(handle as *mut SupertonicHandle) };
         let words: String = match text.try_to_string(env) {
             Ok(found) => found,
             Err(e) => {
@@ -246,7 +224,12 @@ unsafe Java_com_vayunmathur_library_ml_MlNative_synthesizeSupertonic -> jfloatAr
                 return Ok(null);
             }
         };
-        Ok(match speak_supertonic(state, &words, &code) {
+        let Some(samples) = SUPERTONIC_HANDLES.with(handle, |state| {
+            speak_supertonic(state, &words, &code)
+        }) else {
+            return Ok(null);
+        };
+        Ok(match samples {
             Ok(samples) => match new_float_array(env, &samples) {
                 Ok(array) => array,
                 Err(e) => {
@@ -314,66 +297,37 @@ fn read_pixels<'l>(
     height: jint,
     into: &mut Vec<i32>,
 ) -> Result<(), String> {
-    let count = match env.get_array_length(pixels) {
-        Ok(n) if n >= 0 => n as usize,
-        Ok(n) => return Err(format!("a pixel array of length {n}")),
-        Err(e) => return Err(format!("cannot size the pixel array: {e}")),
-    };
+    let count = pixels.len(env).map_err(|e| format!("cannot size the pixel array: {e}"))?;
     let expected = (width as usize).checked_mul(height as usize);
     if expected != Some(count) {
         return Err(format!("{count} pixels for a {width}x{height} bitmap"));
     }
     into.resize(count, 0);
-    env.get_int_array_region(pixels, 0, into)
-        .map_err(|e| format!("cannot read the pixel array: {e}"))
+    pixels.get_region(env, 0, into).map_err(|e| format!("cannot read the pixel array: {e}"))
 }
 
 jni_direct! { /// The mask's width, so Kotlin does not have to know either network's input size.
-///
-/// # Safety
-///
-/// As [`Java_com_vayunmathur_library_ml_MlNative_segment`].
-unsafe Java_com_vayunmathur_library_ml_MlNative_maskWidth -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return 0;
-    }
-    // SAFETY: as `segment`.
-    unsafe { &*(handle as *const Handle) }
-        .net
-        .output_size()
-        .map(|(width, _)| width as jint)
+Java_com_vayunmathur_library_ml_MlNative_maskWidth -> jint; (_class: JClass<'l>, handle: jlong) {
+    HANDLES
+        .with(handle, |state| state.net.output_size().map(|(width, _)| width as jint).unwrap_or(0))
         .unwrap_or(0)
 } }
 
 jni_direct! { /// The mask's height.
-///
-/// # Safety
-///
-/// As [`Java_com_vayunmathur_library_ml_MlNative_segment`].
-unsafe Java_com_vayunmathur_library_ml_MlNative_maskHeight -> jint; (_class: JClass<'l>, handle: jlong) {
-    if handle == 0 {
-        return 0;
-    }
-    // SAFETY: as `segment`.
-    unsafe { &*(handle as *const Handle) }
-        .net
-        .output_size()
-        .map(|(_, height)| height as jint)
+Java_com_vayunmathur_library_ml_MlNative_maskHeight -> jint; (_class: JClass<'l>, handle: jlong) {
+    HANDLES
+        .with(handle, |state| {
+            state.net.output_size().map(|(_, height)| height as jint).unwrap_or(0)
+        })
         .unwrap_or(0)
 } }
 
-// SAFETY: the caller guarantees this handle came from a create function and has not
-// been destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-jni_destroy! { /// Free everything the handle owns, waiting for the GPU to go idle first.
+jni_direct! { /// Free everything the handle owns, waiting for the GPU to go idle first.
 ///
-/// Must be called exactly once per non-zero handle. When it is the last segmenter, the
-/// shared `VkDevice` goes away with it.
-///
-/// # Safety
-///
-/// As [`Java_com_vayunmathur_library_ml_MlNative_segment`], and the handle must not be
-/// used again afterwards.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroy; (_class: JClass<'l>, handle: jlong): Handle }
+/// When it is the last segmenter, the shared `VkDevice` goes away with it.
+Java_com_vayunmathur_library_ml_MlNative_destroy; (_class: JClass<'l>, handle: jlong) {
+    HANDLES.remove(handle);
+} }
 
 /// `[rows, columns]` to `[columns, rows]`.
 ///

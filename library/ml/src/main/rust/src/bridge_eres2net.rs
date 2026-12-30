@@ -26,15 +26,12 @@ jni_direct! { /// Bring up 3D-Speaker ERes2Net from its bundled `.maml` asset. R
 ///
 /// Called only by the JVM, with a descriptor nothing else holds.
 Java_com_vayunmathur_library_ml_MlNative_createSpeakerEmbedder -> jlong; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
-    if fd < 0 {
+    let Some(file) = adopt_fd(fd) else {
         log(&format!("speaker embedder is unavailable: descriptor {fd} is not open"));
         return 0;
-    }
-    // SAFETY: the caller detached the descriptor, so nothing else owns it, and `File` closes it
-    // on drop including on every failure path below.
-    let file = unsafe { File::from_raw_fd(fd) };
+    };
     match build_speaker_embedder(file, offset, length) {
-        Ok(handle) => Box::into_raw(Box::new(handle)) as jlong,
+        Ok(handle) => SPEAKER_EMBEDDER_HANDLES.insert(handle),
         Err(e) => {
             log(&format!("speaker embedder is unavailable: {e}"));
             0
@@ -78,19 +75,17 @@ jni_fn! { /// Compute the 192-dim speaker embedding for 16 kHz mono float32 `pcm
 ///
 /// Clips longer than [`eres2net::MAX_SAMPLES`] (10 s) are truncated to their leading 10 s to bound
 /// arena memory. Returns the raw unnormalised embedding (matching `sherpa-onnx`).
-///
-/// # Safety
-///
-/// `handle` must be `0` or a live value from `createSpeakerEmbedder` that has not been destroyed.
-unsafe Java_com_vayunmathur_library_ml_MlNative_embedSpeaker -> jfloatArray; (_class: JClass<'l>, handle: jlong, pcm: JFloatArray<'l>) |env| {
+Java_com_vayunmathur_library_ml_MlNative_embedSpeaker -> jfloatArray; (_class: JClass<'l>, handle: jlong, pcm: JFloatArray<'l>) |env| {
     let null = std::ptr::null_mut();
     if handle == 0 {
         return Ok(null);
     }
-    // SAFETY: the caller guarantees the handle came from `createSpeakerEmbedder` and is still live;
-    // Kotlin serialises calls on one handle.
-    let handle = unsafe { &mut *(handle as *mut SpeakerEmbedderHandle) };
-    let emb = read_float_array(env, &pcm).and_then(|samples| run_speaker_embedder(handle, &samples));
+    let samples = read_float_array(env, &pcm);
+    let Some(emb) = SPEAKER_EMBEDDER_HANDLES.with(handle, |handle| {
+        samples.and_then(|samples| run_speaker_embedder(handle, &samples))
+    }) else {
+        return Ok(null);
+    };
     Ok(match emb.and_then(|values| new_float_array(env, &values)) {
         Ok(array) => array,
         Err(e) => {
@@ -121,13 +116,7 @@ fn run_speaker_embedder(
     handle.head.stats_pool_and_project(&trunk, eres2net::out_frames(count) as usize)
 }
 
-// SAFETY: the caller guarantees this handle came from `createSpeakerEmbedder` and has not been
-// destroyed. `Net`'s Drop waits for the device to go idle before freeing.
-jni_destroy! { /// Free the ERes2Net speaker embedder's Vulkan trunk, host head and fbank state.
-///
-/// Exactly once per non-zero handle from `createSpeakerEmbedder`.
-///
-/// # Safety
-///
-/// `handle` must be a non-zero value from `createSpeakerEmbedder`, and must not be used again.
-unsafe Java_com_vayunmathur_library_ml_MlNative_destroySpeakerEmbedder; (_class: JClass<'l>, handle: jlong): SpeakerEmbedderHandle }
+jni_direct! { /// Free the ERes2Net speaker embedder's Vulkan trunk, host head and fbank state.
+Java_com_vayunmathur_library_ml_MlNative_destroySpeakerEmbedder; (_class: JClass<'l>, handle: jlong) {
+    SPEAKER_EMBEDDER_HANDLES.remove(handle);
+} }

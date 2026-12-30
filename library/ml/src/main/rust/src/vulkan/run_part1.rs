@@ -126,14 +126,12 @@ impl Net {
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(context.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        // SAFETY: a plain object creation on a device this net holds an `Arc` to. If it fails,
-        // `pipelines` has no `Drop` impl so destroy its descriptor pool explicitly before returning.
+        // SAFETY: a plain object creation on a device this net holds an `Arc` to; on error,
+        // `pipelines` drops its descriptor pool via `Drop`.
         let command_pool = match unsafe { context.device.create_command_pool(&pool_info, None) } {
             Ok(pool) => pool,
             Err(e) => {
                 context.note_vk_error(e);
-                // SAFETY: nothing was submitted using `pipelines`.
-                unsafe { pipelines.destroy(&context.device) };
                 return Err(format!("create_command_pool {e:?}"));
             }
         };
@@ -208,7 +206,7 @@ impl Net {
     /// no barrier. It must not be called while a submit is in flight — `infer` blocks on its
     /// fence before returning, so holding `&mut self` is enough to guarantee that.
     pub fn set_params(&mut self, params: StepParams) -> Result<(), String> {
-        self.params.write(params.as_bytes())
+        self.params.write(&params.to_le_bytes())
     }
 
     /// Re-record this net at `plan`'s shapes, keeping the weights already uploaded.
@@ -264,21 +262,13 @@ impl Net {
         };
         timing!("rebuild-alloc {:.1} ms", staged.elapsed().as_secs_f64() * 1e3);
 
-        // SAFETY: a descriptor set may not be rewritten, and a bound buffer may not be freed,
-        // while a command buffer using either is pending. `submit` waits on its fence before
-        // returning and the check above rejects the one case where it did not, so nothing is in
-        // fact pending — but this costs one round trip per length change, not per inference, and
-        // it makes that reasoning unnecessary rather than load-bearing.
+        // A descriptor set may not be rewritten, and a bound buffer may not be freed, while a
+        // command buffer using either is pending. `submit` waits on its fence before returning and
+        // the check above rejects the one case where it did not, so nothing is in fact pending —
+        // but this costs one round trip per length change, not per inference, and it makes that
+        // reasoning unnecessary rather than load-bearing.
         let staged = std::time::Instant::now();
-        unsafe {
-            let guard = self.context.lock_queue();
-            let idle = self.context.device.device_wait_idle();
-            drop(guard);
-            idle.map_err(|e| {
-                self.context.note_vk_error(e);
-                format!("device_wait_idle {e:?}")
-            })?;
-        }
+        self.context.wait_idle()?;
         timing!("rebuild-idle {:.1} ms", staged.elapsed().as_secs_f64() * 1e3);
 
         // Past here nothing fails until `record`, so the net cannot be left describing one shape
@@ -306,9 +296,7 @@ impl Net {
             // still live.
             if self.pinned_seen {
                 let staged = std::time::Instant::now();
-                // SAFETY: both buffers are live and owned here, the copy is inside its own
-                // submit, and nothing else touches either until the fence is waited on.
-                unsafe { self.copy_arena(&arena)? };
+                self.copy_arena(&arena)?;
                 timing!("rebuild-copy {:.1} ms", staged.elapsed().as_secs_f64() * 1e3);
             }
             self.pipelines.rebind_arena(&self.context.device, arena.buffer, arena.size);
@@ -388,16 +376,7 @@ impl Net {
         if self.poisoned {
             return Err("this network is unusable after an earlier failure".into());
         }
-        // SAFETY: wait for the device to go idle before discarding and re-recording command buffers.
-        unsafe {
-            let guard = self.context.lock_queue();
-            let idle = self.context.device.device_wait_idle();
-            drop(guard);
-            idle.map_err(|e| {
-                self.context.note_vk_error(e);
-                format!("device_wait_idle {e:?}")
-            })?;
-        }
+        self.context.wait_idle()?;
         for (_, buffers) in self.recorded.drain(..) {
             self.spare.extend(buffers);
         }

@@ -40,6 +40,39 @@ impl Context {
             self.mark_device_lost();
         }
     }
+
+    /// Wait for every queue on this device to go idle, under [`Context::lock_queue`].
+    pub fn wait_idle(&self) -> Result<(), String> {
+        let guard = self.lock_queue();
+        // SAFETY: `lock_queue` serialises all queue submissions against `vkDeviceWaitIdle`,
+        // satisfying Vulkan's external-synchronisation rule for every queue on `self.device`.
+        let idle = unsafe { self.device.device_wait_idle() };
+        drop(guard);
+        idle.map_err(|e| {
+            self.note_vk_error(e);
+            format!("device_wait_idle {e:?}")
+        })
+    }
+
+    /// Names of all Vulkan extensions advertised by this context's physical device.
+    pub fn device_extension_names(&self) -> Result<Vec<String>, String> {
+        let found = Self::enumerate_extensions(&self.instance, self.physical_device)
+            .map_err(|e| format!("enumerate_device_extension_properties {e:?}"))?;
+        Ok(found
+            .iter()
+            .filter_map(|e| e.extension_name_as_c_str().ok())
+            .map(|c| c.to_string_lossy().into_owned())
+            .collect())
+    }
+
+    /// Query `VkPhysicalDeviceSubgroupProperties` for this context's physical device.
+    pub fn subgroup_properties(&self) -> vk::PhysicalDeviceSubgroupProperties<'static> {
+        let mut subgroup = vk::PhysicalDeviceSubgroupProperties::default();
+        let mut props = vk::PhysicalDeviceProperties2::default().push_next(&mut subgroup);
+        // SAFETY: read-only property query on the live physical device owned by `self`.
+        unsafe { self.instance.get_physical_device_properties2(self.physical_device, &mut props) };
+        subgroup
+    }
 }
 
 /// The process-wide context, if anything still holds a healthy one.

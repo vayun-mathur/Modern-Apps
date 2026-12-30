@@ -32,10 +32,31 @@ impl Net {
     /// barrier. Switching within one process makes the comparison interleavable and immune to
     /// that. See `analysis/maml_vs_litert.md`.
     ///
-    /// # Safety
-    ///
-    /// `buffer` must be inside a `begin`/`end` pair, and the range must be inside the arena.
-    unsafe fn barrier_over(&self, buffer: vk::CommandBuffer, offset: u64, size: u64) {
+    /// Emit one pipeline barrier into `buffer`, which must currently be recording inside `record`.
+    fn emit_barrier(
+        &self,
+        buffer: vk::CommandBuffer,
+        src_stage: vk::PipelineStageFlags,
+        dst_stage: vk::PipelineStageFlags,
+        memory: &[vk::MemoryBarrier<'_>],
+        buffers: &[vk::BufferMemoryBarrier<'_>],
+    ) {
+        // SAFETY: `buffer` is a primary command buffer being recorded by `Net::record`, and every
+        // buffer handle referenced in `buffers` is owned by `self` and outlives the recording.
+        unsafe {
+            self.context.device.cmd_pipeline_barrier(
+                buffer,
+                src_stage,
+                dst_stage,
+                vk::DependencyFlags::empty(),
+                memory,
+                buffers,
+                &[],
+            );
+        }
+    }
+
+    fn barrier_over(&self, buffer: vk::CommandBuffer, offset: u64, size: u64) {
         let formulation = Formulation::selected();
         if formulation == Formulation::None {
             return;
@@ -48,15 +69,7 @@ impl Net {
             let barrier = vk::MemoryBarrier::default()
                 .src_access_mask(src_access)
                 .dst_access_mask(dst_access);
-            self.context.device.cmd_pipeline_barrier(
-                buffer,
-                src_stage,
-                dst_stage,
-                vk::DependencyFlags::empty(),
-                std::slice::from_ref(&barrier),
-                &[],
-                &[],
-            );
+            self.emit_barrier(buffer, src_stage, dst_stage, std::slice::from_ref(&barrier), &[]);
             return;
         }
         let (offset, size) = if formulation == Formulation::Whole {
@@ -72,15 +85,7 @@ impl Net {
             .buffer(self.arena.buffer)
             .offset(offset)
             .size(size);
-        self.context.device.cmd_pipeline_barrier(
-            buffer,
-            src_stage,
-            dst_stage,
-            vk::DependencyFlags::empty(),
-            &[],
-            std::slice::from_ref(&barrier),
-            &[],
-        );
+        self.emit_barrier(buffer, src_stage, dst_stage, &[], std::slice::from_ref(&barrier));
     }
 
     /// A compute-only barrier over `offset .. offset + size` of the arena, in bytes.
@@ -89,13 +94,7 @@ impl Net {
     /// [`crate::nets::schedule`] proved no copy is involved, so naming only
     /// `COMPUTE_SHADER` with the shader accesses is sound — unlike [`Formulation::Narrow`],
     /// which dropped the transfer edge unconditionally and corrupted the upload/readback.
-    ///
-    /// # Safety
-    ///
-    /// `buffer` must be inside a `begin`/`end` pair, and the range must be inside the arena.
-    /// The caller must have established (via the schedule) that neither the pending ops nor
-    /// this one move data through `TRANSFER`.
-    unsafe fn barrier_compute(&self, buffer: vk::CommandBuffer, offset: u64, size: u64) {
+    fn barrier_compute(&self, buffer: vk::CommandBuffer, offset: u64, size: u64) {
         let barrier = vk::BufferMemoryBarrier::default()
             .src_access_mask(vk::AccessFlags::SHADER_WRITE)
             .dst_access_mask(vk::AccessFlags::SHADER_READ | vk::AccessFlags::SHADER_WRITE)
@@ -104,14 +103,12 @@ impl Net {
             .buffer(self.arena.buffer)
             .offset(offset)
             .size(size);
-        self.context.device.cmd_pipeline_barrier(
+        self.emit_barrier(
             buffer,
             vk::PipelineStageFlags::COMPUTE_SHADER,
             vk::PipelineStageFlags::COMPUTE_SHADER,
-            vk::DependencyFlags::empty(),
             &[],
             std::slice::from_ref(&barrier),
-            &[],
         );
     }
 

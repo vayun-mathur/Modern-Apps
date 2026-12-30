@@ -4,25 +4,9 @@
 // Split out of `engine.rs` so each file stays under the 500-line Rust limit.
 // Same module scope via `engine.rs` (`include!`), so item order is irrelevant.
 
-#[cfg(target_os = "android")]
 fn android_log(msg: &str) {
-    // Best-effort logcat line; failures are ignored (no UI impact).
-    let tag = std::ffi::CString::new("yuu_avatar").unwrap_or_default();
-    let text = std::ffi::CString::new(format!("backend: {msg}")).unwrap_or_default();
-    // __android_log_write(ANDROID_LOG_INFO=4, tag, text).
-    extern "C" {
-        fn __android_log_write(
-            prio: std::ffi::c_int,
-            tag: *const std::ffi::c_char,
-            text: *const std::ffi::c_char,
-        ) -> std::ffi::c_int;
-    }
-    // SAFETY: `tag` and `text` are live NUL-terminated `CString`s for the call.
-    let _ = unsafe { __android_log_write(4, tag.as_ptr(), text.as_ptr()) };
+    gpu_support::android_log_info("yuu_avatar", &format!("backend: {msg}"));
 }
-
-#[cfg(not(target_os = "android"))]
-fn android_log(_msg: &str) {}
 
 /// Preview camera: fixed-radius orbit looking at the upper body.
 ///
@@ -61,13 +45,9 @@ pub fn view_proj_for(
 /// Procedural surfaces get a mesh built from their own traits (decal UVs are
 /// trait-dependent); bundled-glb surfaces assemble base body + attachments
 /// from their own traits (attachments are trait-selected).
-///
-/// # Safety
-/// `window` must be a live adopted `ANativeWindow`; ownership stays with the
-/// engine (released on destroy), as on the kart path.
-pub unsafe fn create_renderer(
+pub fn create_renderer(
     surface_id: i32,
-    window: *mut crate::vulkan::context::ANativeWindow,
+    window: Option<NativeWindow>,
     width: i32,
     height: i32,
 ) -> bool {
@@ -120,13 +100,17 @@ pub unsafe fn create_renderer(
         state.auto_rotate = prefs.auto_rotate;
         state.mesh_dirty = false;
     }
-    // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-    let renderer = match unsafe { Renderer::select(window, width, height, w, h) } {
+    let renderer = match Renderer::select(window.as_ref(), width, height, w, h) {
         Ok(r) => r,
         Err(_) => return false,
     };
     if let Ok(mut eng) = engine().lock() {
         if let Some(state) = eng.surfaces.get_mut(&surface_id) {
+            if let Some(mut old) = state.renderer.take() {
+                old.destroy();
+                old.destroy_context();
+            }
+            state.window = window;
             state.renderer = Some(renderer);
             state.mesh_count = mesh.len();
         }
@@ -262,19 +246,14 @@ pub fn tick_surface(surface_id: i32) {
 }
 
 /// Try the Vulkan backend for `window`.
-///
-/// # Safety
-/// `window` must be a live adopted `ANativeWindow`; ownership stays with the
-/// engine (released on destroy), as on the kart path.
-pub unsafe fn try_vulkan(
-    window: *mut crate::vulkan::context::ANativeWindow,
+pub fn try_vulkan(
+    window: Option<&NativeWindow>,
     width: i32,
     height: i32,
     state_width: u32,
     state_height: u32,
 ) -> Result<Renderer, String> {
-    // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
-    unsafe { Renderer::try_vulkan_only(window, width, height, state_width, state_height) }
+    Renderer::try_vulkan_only(window, width, height, state_width, state_height)
 }
 
 #[cfg(test)]

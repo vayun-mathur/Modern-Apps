@@ -15,7 +15,7 @@ fn state_with_pending(n: usize) -> EngineState {
         renderer: None,
         track_count: 0,
         pending: (0..n).map(|_| DriveInput::default()).collect(),
-        window_ptr: None,
+        window: None,
         width: 0,
         height: 0,
         last_tick: Instant::now(),

@@ -48,26 +48,38 @@ macro_rules! timing {
     };
 }
 
-#[cfg(target_os = "android")]
-fn write(message: &str) {
-    #[link(name = "log")]
-    extern "C" {
-        fn __android_log_write(priority: i32, tag: *const u8, text: *const u8) -> i32;
+/// Write one line to Android logcat at `priority` (`ANDROID_LOG_*`), or to stderr on non-Android
+/// hosts when `priority >= 4` (`ANDROID_LOG_INFO` and above; `DEBUG` stays silent on host).
+pub(crate) fn log_android(priority: i32, message: &str) {
+    #[cfg(target_os = "android")]
+    {
+        #[link(name = "log")]
+        extern "C" {
+            fn __android_log_write(priority: i32, tag: *const u8, text: *const u8) -> i32;
+        }
+        let mut text: Vec<u8> =
+            message.as_bytes().iter().map(|&b| if b == 0 { b' ' } else { b }).collect();
+        text.push(0);
+        // SAFETY: both pointers are to NUL-terminated buffers that outlive the call, and
+        // `__android_log_write` never interprets format specifiers in `text`.
+        unsafe {
+            let _ =
+                __android_log_write(priority, c"ModelRunner".as_ptr().cast::<u8>(), text.as_ptr());
+        }
     }
-    /// `ANDROID_LOG_INFO`. Not `ERROR`, which is what the first cut of this used and which put a
-    /// per-utterance red line in every log this app touches.
-    const INFO: i32 = 4;
-    let mut text: Vec<u8> = message.as_bytes().to_vec();
-    text.push(0);
-    // SAFETY: both pointers are to NUL-terminated buffers that outlive the call.
-    unsafe {
-        let _ = __android_log_write(INFO, b"ModelRunner\0".as_ptr(), text.as_ptr());
+    #[cfg(not(target_os = "android"))]
+    {
+        if priority >= 4 {
+            eprintln!("{message}");
+        }
     }
 }
 
-#[cfg(not(target_os = "android"))]
 fn write(message: &str) {
-    eprintln!("{message}");
+    /// `ANDROID_LOG_INFO`. Not `ERROR`, which is what the first cut of this used and which put a
+    /// per-utterance red line in every log this app touches.
+    const INFO: i32 = 4;
+    log_android(INFO, message);
 }
 
 #[cfg(test)]

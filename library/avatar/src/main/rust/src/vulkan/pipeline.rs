@@ -16,17 +16,7 @@ const YUU_FRAG_SPV: &[u8] = include_bytes!(concat!(
     "/../../../build/spirv/yuu_avatar.frag.spv"
 ));
 
-/// Convert SPIR-V bytes to aligned words for `create_shader_module`.
-///
-/// `include_bytes!` is align-1; reinterpreting its bytes as `u32` is UB
-/// (misaligned word loads fault on ARM), so decode little-endian words into
-/// an aligned `Vec` safely. Trailing bytes of a non-multiple-of-4 input are
-/// dropped, as SPIR-V is always a whole number of words.
-pub fn spv_words(spv: &[u8]) -> Vec<u32> {
-    spv.chunks_exact(4)
-        .filter_map(|chunk| <[u8; 4]>::try_from(chunk).ok().map(u32::from_le_bytes))
-        .collect()
-}
+pub use gpu_support::spv_words;
 
 #[cfg(test)]
 mod pipeline_tests;
