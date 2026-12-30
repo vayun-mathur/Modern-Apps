@@ -48,10 +48,6 @@ internal fun AppStoreViewModel.setSearchImpl(query: String) {
             }
         searchResultsFlow.value = rank(local, trimmed)
 
-        // Accrescent search is client-side over the listings already cached from the home
-        // carousel (its API has no search RPC), so it adds no network round-trip here.
-        val accrescentResults =
-            if (AppSource.ACCRESCENT in enabled) accrescent.search(trimmed) else emptyList()
         // Play may refuse (429 Too Many Requests, issue #797): withApi records the refusal
         // on authState after cycling the account once, and the local half stays on screen.
         val remote = if (AppSource.PLAYSTORE in enabled) play.search(trimmed) else emptyList()
@@ -59,14 +55,14 @@ internal fun AppStoreViewModel.setSearchImpl(query: String) {
             ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
             .orEmpty()
         searchPlayErrorFlow.value = playError
-        searchResultsFlow.value = rank(merge(local, remote, accrescentResults), trimmed)
+        searchResultsFlow.value = rank(merge(local, remote), trimmed)
         isSearchingFlow.value = false
         hasSearchedFlow.value = true
     }
 }
 
 /**
- * Combine catalogue, Play and Accrescent hits, one row per package.
+ * Combine catalogue and Play hits, one row per package.
  *
  * Where several sources offer a package, [AppSource.PRIORITY] decides which row survives.
  * Sorting is stable, so each source's own relevance ordering is preserved within its

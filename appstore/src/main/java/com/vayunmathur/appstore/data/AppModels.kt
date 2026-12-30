@@ -24,12 +24,11 @@ enum class AppSource {
     IZZY,
 
     /**
-     * Accrescent (accrescent.app). Listings and per-device split download URLs come from
-     * Accrescent's gRPC API (appstore-api.accrescent.app); the trust anchor is a separate
-     * ed25519-signed allowlist (repo.accrescent.app/repodata) that records each app's expected
-     * signing certificate and minimum version code. Installs go through the store's ordinary
-     * verify-then-commit path with those values, plus the new min-version gate. See
-     * [com.vayunmathur.appstore.data.accrescent.AccrescentRepository].
+     * Accrescent, consumed from our pre-filtered, verified first-party mirror at
+     * `static.maproj.org/mirrors/accrescent/repo`. The mirror server verifies
+     * Accrescent's upstream allowlist and signing certificates before publishing
+     * a signed F-Droid v2 index (with split APKs where applicable) under our
+     * first-party release key. Off by default.
      */
     ACCRESCENT,
 
@@ -175,9 +174,9 @@ data class UnifiedApp(
      *
      * True when a TV signal is present (leanback `<uses-feature>`, a TV category, a
      * TV screenshot set); false when the listing positively declares itself
-     * phone-only; null when the source says nothing either way (notably Accrescent,
-     * whose server already decides per-device, and Play, whose phone-profile spoof
-     * means the server never saw a TV). A null is *not* a verdict — it means unknown,
+     * phone-only; null when the source says nothing either way (such as Play, whose
+     * phone-profile spoof means the server never saw a TV, or a mirror index without
+     * authoritative TV signals). A null is *not* a verdict — it means unknown,
      * and the filter treats it as compatible rather than hiding an app for lack of
      * metadata. The install gate ([com.vayunmathur.appstore.data.security.InstallVerifier])
      * re-checks the actual APK regardless.
@@ -255,12 +254,12 @@ data class RepoDescriptor(
  * ([FIRST_PARTY_FINGERPRINT]). Arbitrary third-party F-Droid-format repos are not supported
  * and cannot be added.
  *
- * [FDROID] and [IZZY] point to our pre-filtered, verified first-party mirrors: the mirror
- * server enforces developer-signing and upstream reproducibility-log filters before signing
- * and publishing each index, eliminating client-side connections to third-party F-Droid,
- * IzzyOnDroid, and Codeberg hosts while keeping on-device `entry.jar` signature pinning,
- * `index-v2.json` SHA-256 verification, APK SHA-256 + signing-certificate verification, and
- * `targetSdk` checks as defense-in-depth.
+ * [FDROID], [IZZY], and [ACCRESCENT] point to our pre-filtered, verified first-party mirrors:
+ * the mirror server enforces upstream developer-signing, reproducibility-log, and allowlist
+ * verification before signing and publishing each index, eliminating client-side connections
+ * to third-party F-Droid, IzzyOnDroid, Codeberg, and Accrescent hosts while keeping on-device
+ * `entry.jar` signature pinning, `index-v2.json` SHA-256 verification, APK SHA-256 +
+ * signing-certificate verification, and `targetSdk` checks as defense-in-depth.
  *
  * [PROPRIETARY] serves an explicit allowlist of free-but-proprietary apps fetched by the
  * server, pinning each version's developer signing key + APK hash in the signed index so
@@ -311,6 +310,16 @@ object DefaultRepos {
         trustBundle = TrustBundle.FIRST_PARTY,
         useSystemTrust = false,
         preFilteredReproducible = true,
+    )
+
+    val ACCRESCENT = RepoDescriptor(
+        url = "https://static.maproj.org/mirrors/accrescent/repo",
+        displayName = "Accrescent",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
+        source = AppSource.ACCRESCENT,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     /**
@@ -371,14 +380,15 @@ object DefaultRepos {
         preFilteredReproducible = false,
     )
 
-    val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES)
+    val ALL: List<RepoDescriptor> =
+        listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, ACCRESCENT, WATCH_FACES)
 
     /**
      * Offline repositories synced on Android TV / Google TV: [TV_VARIANTS]
      * (`fdroid-tv/repo`) takes the [AppSource.MODERN_APPS] slot and
      * [WATCH_FACES] is excluded.
      */
-    val ALL_TV: List<RepoDescriptor> = listOf(FDROID, TV_VARIANTS, PROPRIETARY, IZZY)
+    val ALL_TV: List<RepoDescriptor> = listOf(FDROID, TV_VARIANTS, PROPRIETARY, IZZY, ACCRESCENT)
 
     /** Offline catalog repositories for this device form factor. */
     fun forCatalog(isTv: Boolean): List<RepoDescriptor> = if (isTv) ALL_TV else ALL

@@ -24,8 +24,8 @@ data class PartitionedUpdates(
 
 /**
  * Compute each known package's highest-priority enabled [AppSource] across the
- * offline Room catalogue (`MODERN_APPS`, `PROPRIETARY`, `WATCH_FACES`, `FDROID`,
- * `IZZY`) and Accrescent's allowlist.
+ * offline Room catalogue (`MODERN_APPS`, `PROPRIETARY`, `WATCH_FACES`,
+ * `ACCRESCENT`, `FDROID`, `IZZY`).
  *
  * Used by phone, TV, and background update checks so lower-priority sources
  * never offer updates for a package that an enabled higher-priority source
@@ -33,15 +33,9 @@ data class PartitionedUpdates(
  */
 fun highestPriorityOwners(
     offlineIndex: Map<String, PackageIndexRow>,
-    accrescentPackages: Set<String>,
     enabled: Set<AppSource>,
 ): Map<String, AppSource> {
-    val owners = HashMap<String, AppSource>(offlineIndex.size + accrescentPackages.size)
-    if (AppSource.ACCRESCENT in enabled) {
-        for (pkg in accrescentPackages) {
-            owners[pkg] = AppSource.ACCRESCENT
-        }
-    }
+    val owners = HashMap<String, AppSource>(offlineIndex.size)
     for ((pkg, row) in offlineIndex) {
         val src = runCatching { AppSource.valueOf(row.source) }.getOrNull() ?: continue
         if (src !in enabled) continue
@@ -55,10 +49,7 @@ fun highestPriorityOwners(
 
 /**
  * Packages in [offlineIndex] whose enabled source strictly outranks [target]
- * in [AppSource.PRIORITY]. Used to skip redundant remote lookups only when a
- * higher-priority offline repo already owns the package (so e.g. Accrescent
- * still checks packages listed on F-Droid or IzzyOnDroid, while Modern Apps
- * and Proprietary still outrank Accrescent).
+ * in [AppSource.PRIORITY].
  */
 fun offlinePackagesOutranking(
     offlineIndex: Map<String, PackageIndexRow>,
@@ -71,23 +62,17 @@ fun offlinePackagesOutranking(
 
 /**
  * Highest-priority enabled [AppSource] vouching for [pkg] across the offline
- * catalogue, Accrescent's allowlist, and confirmed Play listings.
+ * catalogue and confirmed Play listings.
  */
 fun highestPrioritySource(
     pkg: String,
     offlineIndex: Map<String, PackageIndexRow>,
-    accrescentPackages: Set<String>,
     playPackages: Set<String>,
     enabled: Set<AppSource>,
 ): AppSource? {
     var best: AppSource? = offlineIndex[pkg]?.source
         ?.let { runCatching { AppSource.valueOf(it) }.getOrNull() }
         ?.takeIf { it in enabled }
-    if (AppSource.ACCRESCENT in enabled && pkg in accrescentPackages) {
-        if (best == null || AppSource.ACCRESCENT.priority < best.priority) {
-            best = AppSource.ACCRESCENT
-        }
-    }
     if (AppSource.PLAYSTORE in enabled && pkg in playPackages) {
         if (best == null || AppSource.PLAYSTORE.priority < best.priority) {
             best = AppSource.PLAYSTORE

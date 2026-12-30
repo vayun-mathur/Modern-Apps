@@ -55,14 +55,14 @@ class AppDatabaseMigrationTest {
     @Test
     fun `migration chain starts at the floor and pre-floor versions are destructive`() {
         assertEquals(
-            listOf(3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9),
+            listOf(3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10),
             AppDatabase.migrations.map { it.startVersion to it.endVersion },
         )
         assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
     }
 
     @Test
-    fun `a floor v3 database upgrades to the v9 shape`() {
+    fun `a floor v3 database upgrades to the v10 shape`() {
         val conn = openV3()
         runBlocking {
             for (migration in AppDatabase.migrations.sortedBy { it.startVersion }) {
@@ -71,7 +71,7 @@ class AppDatabaseMigrationTest {
         }
 
         assertTrue(tableExists(conn, "PinnedStampEntity"))
-        assertTrue(tableExists(conn, "AccrescentTrustEntity"))
+        assertFalse(tableExists(conn, "AccrescentTrustEntity"))
 
         val cached = columns(conn, "CachedAppEntity")
         assertTrue(

@@ -63,7 +63,7 @@ class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
         if (routedToWear) return
         // STANDARD covers opt-in Play Store (play.google.com / android.clients.google.com / auroraoss.com)
-        // and Accrescent without full system ~140 roots; all first-party static.maproj.org repos use
+        // without full system ~140 roots; all first-party static.maproj.org repos and mirrors use
         // TrustBundle.FIRST_PARTY directly.
         // Wear sync runs over the Watch conduit client: no Bluetooth
         // prompt here — prompting is the Watch app's job.

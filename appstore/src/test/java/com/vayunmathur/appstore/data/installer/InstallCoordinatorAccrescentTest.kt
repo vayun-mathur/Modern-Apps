@@ -1,5 +1,4 @@
 package com.vayunmathur.appstore.data.installer
-import com.vayunmathur.appstore.platform.reason
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
@@ -9,21 +8,13 @@ import android.content.pm.SigningInfo
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import app.accrescent.appstore.v1.AppDownloadInfo
-import app.accrescent.appstore.v1.GetAppDownloadInfoRequest
-import app.accrescent.appstore.v1.GetAppDownloadInfoResponse
-import app.accrescent.appstore.v1.SplitDownloadInfo
 import com.sun.net.httpserver.HttpServer
-import com.vayunmathur.appstore.data.AccrescentTrustEntity
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.DownloadCache
+import com.vayunmathur.appstore.data.SplitFile
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentApi
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
-import com.vayunmathur.appstore.data.accrescent.GrpcStatusCode
-import com.vayunmathur.appstore.data.accrescent.GrpcTestResponse
-import com.vayunmathur.appstore.data.accrescent.fakeGrpcTransport
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.VerificationResult
 import java.io.File
@@ -44,82 +35,56 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 
 /**
- * Accrescent installs through InstallCoordinator against a fake gRPC
- * service and a loopback split server: no trust anchor refuses before
- * any download, an incompatible device and an empty split list refuse
- * with their own reasons, a 404 split fails the row, and a split whose
- * archive signer matches the signed allowlist verifies and commits.
+ * Accrescent installs through [InstallCoordinator] via the F-Droid v2 mirror
+ * direct-URL path: a missing download URL refuses before downloading, a 404
+ * split fails the row, a signer mismatch rejects with Accrescent's signer
+ * origin, and a split-APK set whose archive signer and SHA-256 match the signed
+ * mirror index verifies and commits in one session.
  */
 @RunWith(RobolectricTestRunner::class)
 class InstallCoordinatorAccrescentTest {
 
-    private class FakeService(var splitUrl: String) {
-        fun handle(method: String, payload: ByteArray): GrpcTestResponse {
-            if (method != "GetAppDownloadInfo") {
-                return GrpcTestResponse.TrailersOnlyError(GrpcStatusCode.UNIMPLEMENTED, "unimplemented: $method")
-            }
-            val request = GetAppDownloadInfoRequest.parseFrom(payload)
-            if (request.appId == "app.incompatible") {
-                return GrpcTestResponse.ErrorInTrailers(GrpcStatusCode.FAILED_PRECONDITION, "no build")
-            }
-            if (request.appId == "app.empty") {
-                val empty = GetAppDownloadInfoResponse.newBuilder()
-                    .setAppDownloadInfo(AppDownloadInfo.getDefaultInstance())
-                    .build()
-                return GrpcTestResponse.Ok(empty.toByteArray())
-            }
-            val resp = GetAppDownloadInfoResponse.newBuilder()
-                .setAppDownloadInfo(
-                    AppDownloadInfo.newBuilder().addSplitDownloadInfo(
-                        SplitDownloadInfo.newBuilder().setUrl(splitUrl).setDownloadSize(0).build(),
-                    ),
-                ).build()
-            return GrpcTestResponse.Ok(resp.toByteArray())
-        }
-    }
-
     private lateinit var http: HttpServer
-    private lateinit var service: FakeService
     private lateinit var db: AppDatabase
     private lateinit var scope: CoroutineScope
     private lateinit var coordinator: InstallCoordinator
     private lateinit var context: Context
 
-    private val bytes = "accrescent-split-bytes".toByteArray()
+    private val baseBytes = "accrescent-mirror-base-bytes".toByteArray()
+    private val splitBytes = "accrescent-mirror-split-bytes!".toByteArray()
+
+    private fun sha256Hex(data: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(data)
+            .joinToString("") { "%02x".format(it) }
+
+    private fun certHash(): String {
+        val der = android.util.Base64.decode(CERT_A, android.util.Base64.DEFAULT)
+        return sha256Hex(der)
+    }
 
     @BeforeTest
     fun setUp() {
         context = ApplicationProvider.getApplicationContext()
         http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/base.apk") { exchange ->
+            exchange.sendResponseHeaders(200, baseBytes.size.toLong())
+            exchange.responseBody.use { it.write(baseBytes) }
+        }
         http.createContext("/split.apk") { exchange ->
-            exchange.sendResponseHeaders(200, bytes.size.toLong())
-            exchange.responseBody.use { it.write(bytes) }
+            exchange.sendResponseHeaders(200, splitBytes.size.toLong())
+            exchange.responseBody.use { it.write(splitBytes) }
         }
         http.start()
-
-        service = FakeService("http://127.0.0.1:${http.address.port}/split.apk")
-        val api = AccrescentApi(fakeGrpcTransport { method, payload -> service.handle(method, payload) })
 
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
         scope = CoroutineScope(Dispatchers.Unconfined)
-        // The repodata refresh must fail closed and leave the trust rows
-        // each test seeds: with live network it would succeed and replace
-        // them with the real allowlist, which does not vouch for the fake
-        // app ids below.
-        val failingFetcher = object :
-            com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(context) {
-            override suspend fun fetch():
-                Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
-                Result.failure(java.io.IOException("offline test double"))
-        }
         coordinator = InstallCoordinator(
             context = context,
             db = db,
             play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db, api, failingFetcher),
             scope = scope,
             ownSigningCertificates = { emptySet() },
         )
@@ -132,72 +97,17 @@ class InstallCoordinatorAccrescentTest {
         db.close()
     }
 
-    private fun app(id: String) = UnifiedApp(
-        packageName = id,
-        source = AppSource.ACCRESCENT,
-        name = id,
-    )
-
-    private fun certHash(): String {
-        val der = android.util.Base64.decode(CERT_A, android.util.Base64.DEFAULT)
-        return MessageDigest.getInstance("SHA-256").digest(der)
-            .joinToString("") { "%02x".format(it) }
-    }
-
-    private suspend fun trust(id: String) {
-        db.accrescentTrustDao().upsertAll(
-            listOf(AccrescentTrustEntity(id, certHash(), 1L)),
-        )
-    }
-
-    @Test
-    fun `no trust anchor refuses before downloading`() = runBlocking {
-        val outcome = coordinator.install(app("app.untrusted"))
-        assertFalse(outcome.started)
-        val reason = (outcome.verification as VerificationResult.Rejected).reason
-        assertTrue(reason.contains("does not vouch"), reason)
-        assertTrue(coordinator.stages.value["app.untrusted"] is InstallStage.Failed)
-    }
-
-    @Test
-    fun `incompatible device refuses with its reason`() = runBlocking {
-        trust("app.incompatible")
-        val outcome = coordinator.install(app("app.incompatible"))
-        assertFalse(outcome.started)
-        val reason = (outcome.verification as VerificationResult.Rejected).reason
-        assertTrue(reason.contains("no build for your device"), reason)
-    }
-
-    @Test
-    fun `empty split list refuses`() = runBlocking {
-        trust("app.empty")
-        val outcome = coordinator.install(app("app.empty"))
-        assertFalse(outcome.started)
-        val reason = (outcome.verification as VerificationResult.Rejected).reason
-        assertTrue(reason.contains("no files to download"), reason)
-    }
-
-    @Test
-    fun `a split that 404s fails the row`() = runBlocking {
-        trust("app.missing-file")
-        service.splitUrl = "http://127.0.0.1:${http.address.port}/nope.apk"
-        val outcome = coordinator.install(app("app.missing-file"))
-        assertFalse(outcome.started)
-        assertTrue(coordinator.stages.value["app.missing-file"] is InstallStage.Failed)
-    }
-
-    @Test
-    fun `a split matching the allowlist signer verifies and commits`() = runBlocking {
-        val pkg = "app.verified"
-        trust(pkg)
-        service.splitUrl = "http://127.0.0.1:${http.address.port}/split.apk"
-        val staged = File(context.cacheDir, DownloadCache.splitApkName(pkg, 0))
+    private fun signingInfo(): SigningInfo {
         val der = android.util.Base64.decode(CERT_A, android.util.Base64.DEFAULT)
         val signingInfo = SigningInfo()
         val setSignatures = Shadows.shadowOf(signingInfo).javaClass
             .getDeclaredMethod("setSignatures", Array<Signature>::class.java)
         setSignatures.isAccessible = true
         setSignatures.invoke(Shadows.shadowOf(signingInfo), arrayOf(Signature(der)))
+        return signingInfo
+    }
+
+    private fun registerArchive(pkg: String, staged: File) {
         val info = PackageInfo().apply {
             packageName = pkg
             @Suppress("DEPRECATION")
@@ -207,11 +117,82 @@ class InstallCoordinatorAccrescentTest {
                 sourceDir = staged.absolutePath
                 targetSdkVersion = 35
             }
-            this.signingInfo = signingInfo
+            this.signingInfo = signingInfo()
         }
-        Shadows.shadowOf(context.packageManager).addPackage(info)
+        val shadow = Shadows.shadowOf(context.packageManager)
+        val setter = shadow.javaClass.methods.first { it.name == "setPackageArchiveInfo" }
+        setter.invoke(shadow, staged.absolutePath, info)
+    }
 
-        val outcome = coordinator.install(app(pkg))
+    private fun mirrorApp(
+        id: String,
+        apkUrl: String? = "http://127.0.0.1:${http.address.port}/base.apk",
+        splitUrl: String? = "http://127.0.0.1:${http.address.port}/split.apk",
+        expectedSigners: List<String> = listOf(certHash()),
+        apkSha256: String? = sha256Hex(baseBytes),
+    ) = UnifiedApp(
+        packageName = id,
+        source = AppSource.ACCRESCENT,
+        name = id,
+        versionCode = 7L,
+        repoUrl = DefaultRepos.ACCRESCENT.url,
+        apkUrl = apkUrl,
+        sizeBytes = baseBytes.size.toLong(),
+        apkSha256 = apkSha256,
+        expectedSigners = expectedSigners,
+        containsSplit = splitUrl != null,
+        splitFiles = splitUrl?.let {
+            listOf(
+                SplitFile(
+                    fileName = "/$id-config.arm64_v8a.apk",
+                    url = it,
+                    sha256 = sha256Hex(splitBytes),
+                    size = splitBytes.size.toLong(),
+                ),
+            )
+        }.orEmpty(),
+    )
+
+    @Test
+    fun `missing download url refuses before downloading`() = runBlocking {
+        val outcome = coordinator.install(mirrorApp("app.nourl", apkUrl = null, splitUrl = null))
+        assertFalse(outcome.started)
+        val reason = (outcome.verification as VerificationResult.Rejected).reason
+        assertTrue(reason.contains("no download"), reason)
+        assertTrue(coordinator.stages.value["app.nourl"] is InstallStage.Failed)
+    }
+
+    @Test
+    fun `a split that 404s fails the row`() = runBlocking {
+        val outcome = coordinator.install(
+            mirrorApp(
+                "app.missing-file",
+                splitUrl = "http://127.0.0.1:${http.address.port}/nope.apk",
+            ),
+        )
+        assertFalse(outcome.started)
+        assertTrue(coordinator.stages.value["app.missing-file"] is InstallStage.Failed)
+    }
+
+    @Test
+    fun `signer mismatch rejects with Accrescent signer origin`() = runBlocking {
+        val pkg = "app.wrongsigner"
+        registerArchive(pkg, File(context.cacheDir, DownloadCache.apkName(pkg)))
+        registerArchive(pkg, File(context.cacheDir, DownloadCache.splitApkName(pkg, 0)))
+
+        val outcome = coordinator.install(mirrorApp(pkg, expectedSigners = listOf("00".repeat(32))))
+        assertFalse(outcome.started)
+        val reason = (outcome.verification as VerificationResult.Rejected).reason
+        assertTrue(reason.contains("Accrescent's signed app list"), reason)
+    }
+
+    @Test
+    fun `a split set matching the mirror index signer and hashes verifies and commits`() = runBlocking {
+        val pkg = "app.verified"
+        registerArchive(pkg, File(context.cacheDir, DownloadCache.apkName(pkg)))
+        registerArchive(pkg, File(context.cacheDir, DownloadCache.splitApkName(pkg, 0)))
+
+        val outcome = coordinator.install(mirrorApp(pkg))
         assertTrue(outcome.started, "install did not start: ${outcome.verification}")
         assertEquals(InstallStage.Installing, coordinator.stages.value[pkg])
     }

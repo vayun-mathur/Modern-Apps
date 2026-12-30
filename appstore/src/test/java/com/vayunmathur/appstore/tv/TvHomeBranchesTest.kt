@@ -10,7 +10,9 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.toEntity
 import kotlinx.coroutines.cancel
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -67,8 +69,7 @@ class TvHomeBranchesTest {
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
-        // Hermetic offline: Play dispensing fails and the Accrescent API
-        // is a dead channel, whatever network the test host has.
+        // Hermetic offline: Play dispensing fails, whatever network the test host has.
         val offlinePlay = com.vayunmathur.appstore.data.play.PlayRepository(
             app,
             object : com.vayunmathur.appstore.data.play.AnonymousAuthRepository() {
@@ -79,23 +80,9 @@ class TvHomeBranchesTest {
                     Result.failure(java.io.IOException("offline test double"))
             },
         )
-        val failingFetcher = object :
-            com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(app) {
-            override suspend fun fetch():
-                Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
-                Result.failure(java.io.IOException("offline test double"))
-        }
         // Not closed: the ViewModel scope keeps collecting DB flows; the
         // in-memory DB dies with the Robolectric sandbox.
-        vm = TvStoreViewModel(
-            app, db,
-            playOverride = offlinePlay,
-            accrescentOverride = com.vayunmathur.appstore.data.accrescent.AccrescentRepository(
-                app, db,
-                com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi(),
-                failingFetcher,
-            ),
-        )
+        vm = TvStoreViewModel(app, db, playOverride = offlinePlay)
         // Start every test after the init pass, not racing it: init
         // re-reads the enabled set, purges disabled sources' rows and
         // runs its own loadHome, and any of those landing after a test's
@@ -169,14 +156,18 @@ class TvHomeBranchesTest {
     }
 
     @Test
-    fun `accrescent listings flow becomes a home row`() {
-        vm.accrescentAppsFlow.value = listOf(
-            UnifiedApp(
-                packageName = "app.accrescent.example",
-                source = AppSource.ACCRESCENT,
-                name = "Accrescent App",
-            ),
-        )
+    fun `accrescent cached mirror row becomes a home row`() {
+        kotlinx.coroutines.runBlocking {
+            db.cachedAppDao().upsert(
+                UnifiedApp(
+                    packageName = "app.accrescent.example",
+                    source = AppSource.ACCRESCENT,
+                    name = "Accrescent App",
+                    repoUrl = DefaultRepos.ACCRESCENT.url,
+                    lastUpdated = 100L,
+                ).toEntity(),
+            )
+        }
         vm.enabledSourcesFlow.value = setOf(AppSource.ACCRESCENT)
         vm.loadHome()
         await("accrescent row") {

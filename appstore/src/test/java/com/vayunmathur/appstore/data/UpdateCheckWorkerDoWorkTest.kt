@@ -138,18 +138,23 @@ class UpdateCheckWorkerDoWorkTest {
     }
 
     @Test
-    fun `accrescent enabled checks the allowlist for installed packages`() = runBlocking {
+    fun `accrescent enabled checks cached mirror rows for installed packages`() = runBlocking {
         settings.setSourceEnabled(AppSource.ACCRESCENT, true)
         val db = AppStoreDatabaseRepository.get(ctx).database
-        db.accrescentTrustDao().upsertAll(
-            listOf(AccrescentTrustEntity(ctx.packageName, "ab".repeat(32), 1L)),
+        val installed = ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode
+        db.cachedAppDao().upsert(
+            UnifiedApp(
+                packageName = ctx.packageName,
+                source = AppSource.ACCRESCENT,
+                name = "This Store",
+                versionCode = installed + 1_000L,
+                repoUrl = DefaultRepos.ACCRESCENT.url,
+            ).toEntity(),
         )
-        try {
-            assertEquals(ListenableWorker.Result.success(), worker().doWork())
-            assertTrue(postedNotifications().isEmpty())
-        } finally {
-            db.accrescentTrustDao().clearAll()
-        }
+        Shadows.shadowOf(ctx as Application)
+            .grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        assertEquals(ListenableWorker.Result.success(), worker().doWork())
+        assertEquals(1, postedNotifications().size)
     }
 
     @Test

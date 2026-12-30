@@ -13,9 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Clearing a ViewModelStore clears both store ViewModels: their
- * onCleared releases the Accrescent gRPC channel, which must be a
- * safe no-op when no channel was ever opened (offline start).
+ * Clearing a ViewModelStore clears both store ViewModels without throwing.
  * Separate class so the store clear cannot race another test's jobs.
  */
 @RunWith(RobolectricTestRunner::class)

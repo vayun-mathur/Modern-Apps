@@ -11,13 +11,10 @@ import java.io.File
  *
  * The one Room file mixes two kinds of rows:
  *  - user/trust state that must survive a move: [RepoEntity] (the repos the
- *    user configured, with their index-signing fingerprints),
- *    [PinnedStampEntity] (trust-on-first-use source-stamp pins) and
- *    [AccrescentTrustEntity] (the ed25519-verified Accrescent allowlist
- *    cache; restoring it together with the `accrescent_repodata` DataStore
- *    timestamp keeps the anti-rollback floor and the allowlist it guards
- *    consistent). Verification semantics are untouched: restored pins and
- *    allowlist entries are consulted by exactly the same checks as before.
+ *    user configured, with their index-signing fingerprints) and
+ *    [PinnedStampEntity] (trust-on-first-use source-stamp pins). Verification
+ *    semantics are untouched: restored pins are consulted by the same checks
+ *    as before.
  *  - [CachedAppEntity]: the multi-megabyte catalogue index of every app in
  *    every enabled repo. It is re-derived from the (signed) repo indexes on
  *    the next sync, so carrying it would bloat the backup payload with

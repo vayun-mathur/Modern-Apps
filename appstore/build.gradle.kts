@@ -8,10 +8,6 @@ plugins {
     // instrumented test on a device. Same `:appstore:metadata` task name either way.
     id("common-conventions-preview-metadata")
     alias(libs.plugins.ksp)
-    // Protobuf-lite message codegen for the Accrescent app source (data/accrescent). The .proto
-    // schemas are vendored under src/main/proto (see the note there); unary gRPC-over-HTTP/2 runs
-    // in pure Kotlin on :library:network without gRPC stub codegen plugins.
-    alias(libs.plugins.protobuf)
 }
 
 launcherIcon {
@@ -38,36 +34,19 @@ android {
     }
 }
 
-androidComponents {
-    onVariants { variant ->
-        variant.sources.jniLibs?.addStaticSourceDirectory(
-            layout.buildDirectory.dir("rustJniLibs").get().asFile.absolutePath
-        )
-    }
-}
-
-// ed25519 verification of Accrescent's signify-signed repodata (Rust).
-// See appstore/src/main/rust/. extraAbis: the .so must also load on 32-bit Google TV.
-rustNativeLib("appstore_signify", "appstore-signify", extraAbis = listOf("armeabi-v7a"))
-
-// Only FingerprintNormalizeTest actually loads libappstore_signify: it calls
-// Signify.verify, which initialises SignifyNative. Every other Accrescent
-// test stubs AccrescentRepoDataFetcher.fetch(), so Signify never executes.
-// Quarantine it and the shared-JVM polluters below into
-// testDevUnitTestNative (forkEvery = 1); the remaining classes batch
-// 20-per-JVM in testDevUnitTest, which depends on the quarantine task so
-// the usual invocation still runs everything.
+// Quarantine shared-JVM polluters into testDevUnitTestNative (forkEvery = 1);
+// the remaining classes batch 20-per-JVM in testDevUnitTest, which depends on
+// the quarantine task so the usual invocation still runs everything.
 rustNativeTests {
-    nativeClasses.add("com.vayunmathur.appstore.data.security.FingerprintNormalizeTest")
-    // Shared-JVM polluters keep forkEvery = 1 in the same companion task:
+    // Shared-JVM polluters keep forkEvery = 1 in the companion task:
     // batching them at forkEvery = 20 hangs deterministically (a leaked
     // ViewModel's viewModelScope keeps collecting the process-wide
     // appstore-settings DataStore on the paused Robolectric main looper, so
     // a later class's main-thread runBlocking DataStore edit never resumes;
     // persisted DataStore state also leaks into classes expecting defaults).
     // Audit rule: any test instantiating AppStoreViewModel/TvStoreViewModel
-    // or a DataStore-backed repository (SettingsRepository, PlayRepository,
-    // AccrescentRepository) belongs here. All other classes batch.
+    // or a DataStore-backed repository (SettingsRepository, PlayRepository)
+    // belongs here. All other classes batch.
     isolatedClasses.addAll(
         listOf(
             "com.vayunmathur.appstore.data.CacheAndSettingsW5Test",
@@ -76,9 +55,6 @@ rustNativeTests {
             "com.vayunmathur.appstore.data.IzzyGateTest",
             "com.vayunmathur.appstore.data.SettingsRepositoryTest",
             "com.vayunmathur.appstore.data.UpdateCheckWorkerDoWorkTest",
-            "com.vayunmathur.appstore.data.accrescent.AccrescentFakeServerTest",
-            "com.vayunmathur.appstore.data.accrescent.AccrescentRepositoryOfflineTest",
-            "com.vayunmathur.appstore.data.accrescent.AccrescentRepositoryTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorAccrescentTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorDownloadTest",
             "com.vayunmathur.appstore.data.installer.InstallCoordinatorHappyPathTest",
@@ -162,31 +138,6 @@ dependencies {
     implementation(libs.apksig)
     // Pure-Kotlin Play DFE client over :library:network + JSON serialization for Play auth persistence
     implementation(libs.kotlinx.serialization.json)
-    // Wear OS sync (sync/WearSyncManager + sync/WearLinkBridge): capability
-    // discovery, catalog publish and APK streaming between this APK's phone
-    // and watch experiences (same applicationId and signing certificate).
-
-    // --- Accrescent app source -------------------------------------------------------
-    // Pure-Kotlin unary gRPC-over-HTTP/2 on :library:network's HTTP/2 engine with protobuf-lite
-    // messages compiled from appstore.proto + devicespec.proto.
-    implementation(libs.protobuf.javalite)
     testImplementation(libs.androidx.sqlite.bundled.jvm)
     testImplementation(libs.androidx.work.testing)
-    // ed25519 verification of Accrescent's signify-signed repodata allowlist runs in
-    // libappstore_signify.so (see rustNativeLib above), not Bouncy Castle.
-}
-
-protobuf {
-    protoc {
-        artifact = libs.protobuf.protoc.get().toString()
-    }
-    generateProtoTasks {
-        all().forEach { task ->
-            task.builtins {
-                // `create`, not `named` as in :youpipe:extractor: on the Android variant path the
-                // plugin does not pre-register the java builtin, so it has to be added here.
-                create("java") { option("lite") }
-            }
-        }
-    }
 }

@@ -70,7 +70,7 @@ class VariantRepository internal constructor(
         val ctx = appContext ?: return null
         return when {
             FormFactor.isWatch(ctx) -> Kind.WATCH
-            com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(ctx).isTv() -> Kind.TV
+            FormFactor.isTv(ctx) -> Kind.TV
             ctx.packageManager.hasSystemFeature(SPATIAL_FEATURE) -> Kind.SPATIAL
             else -> null
         }

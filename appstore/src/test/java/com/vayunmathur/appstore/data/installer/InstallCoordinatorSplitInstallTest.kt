@@ -14,7 +14,6 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SplitFile
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import java.io.File
 import java.net.InetSocketAddress
@@ -95,7 +94,6 @@ class InstallCoordinatorSplitInstallTest {
             context = context,
             db = db,
             play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db),
             scope = scope,
             ownSigningCertificates = { emptySet() },
         )

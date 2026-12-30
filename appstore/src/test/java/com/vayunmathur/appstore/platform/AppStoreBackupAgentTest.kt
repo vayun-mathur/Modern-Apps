@@ -55,10 +55,10 @@ class AppStoreBackupAgentTest {
     }
 
     @Test
-    fun agentWiringCarriesSettingsAndTrustTimestampButNoPrefsOrExtras() {
+    fun agentWiringCarriesSettingsButNoPrefsOrExtras() {
         val agent = attachedAgent()
         assertEquals(AppStoreDbBackupCodec, agent.dbCodec)
-        assertEquals(listOf("appstore-settings", "accrescent_repodata"), agent.datastoreNames)
+        assertEquals(listOf("appstore-settings"), agent.datastoreNames)
         assertTrue(agent.prefNames.isEmpty(), "no SharedPreferences file may ride the agent")
         assertTrue(agent.extraFiles.isEmpty(), "wear files are re-synced, never backed up")
         // No DB file has been created in this host context: the codec's
@@ -74,8 +74,6 @@ class AppStoreBackupAgentTest {
         val dsDir = File(ctx.filesDir, "datastore").apply { mkdirs() }
         val settings = File(dsDir, "appstore-settings.preferences_pb")
             .apply { writeBytes(byteArrayOf(1, 3, 5, 7)) }
-        val repodata = File(dsDir, "accrescent_repodata.preferences_pb")
-            .apply { writeBytes(byteArrayOf(2, 4, 6, 8, 10)) }
         // The Play credential must NOT be in the payload.
         val playAuth = File(dsDir, "play_auth.preferences_pb")
             .apply { writeBytes(byteArrayOf(99)) }
@@ -87,15 +85,14 @@ class AppStoreBackupAgentTest {
         assertEquals(1, entities.size)
         assertEquals("full_backup", entities.single().key())
 
-        settings.delete(); repodata.delete()
-        assertFalse(settings.exists()); assertFalse(repodata.exists())
+        settings.delete()
+        assertFalse(settings.exists())
 
         val restoreState = File(ctx.cacheDir, "appstore-restore-state.bin").apply { delete() }
         val input = BackupDataInputBuilder.newBuilder().addEntity(entities.single()).build()
         agent.onRestore(input, 1, pfd(restoreState))
 
         assertEquals(listOf<Byte>(1, 3, 5, 7), settings.readBytes().toList())
-        assertEquals(listOf<Byte>(2, 4, 6, 8, 10), repodata.readBytes().toList())
         // play_auth was untouched by the restore (it was never backed up;
         // the live file simply remains whatever the new device dispenses).
         assertEquals(listOf<Byte>(99), playAuth.readBytes().toList())
@@ -109,14 +106,10 @@ class AppStoreBackupAgentTest {
             db.execSQL("CREATE TABLE CachedAppEntity (packageName TEXT PRIMARY KEY, name TEXT)")
             db.execSQL("CREATE TABLE RepoEntity (url TEXT PRIMARY KEY, name TEXT)")
             db.execSQL("CREATE TABLE PinnedStampEntity (packageName TEXT PRIMARY KEY, stampSha256 TEXT)")
-            db.execSQL(
-                "CREATE TABLE AccrescentTrustEntity (appId TEXT PRIMARY KEY, signingCertHash TEXT)",
-            )
             db.execSQL("INSERT INTO CachedAppEntity VALUES ('com.example.a','A')")
             db.execSQL("INSERT INTO CachedAppEntity VALUES ('com.example.b','B')")
             db.execSQL("INSERT INTO RepoEntity VALUES ('https://example.test/repo','Example')")
             db.execSQL("INSERT INTO PinnedStampEntity VALUES ('com.example.a','stamp-sha')")
-            db.execSQL("INSERT INTO AccrescentTrustEntity VALUES ('com.example.a','cert-hash')")
         }
         AppStoreDbBackupCodec.stripCatalog(plain)
         SQLiteDatabase.openDatabase(plain.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
@@ -127,7 +120,6 @@ class AppStoreBackupAgentTest {
             assertEquals(0L, count("CachedAppEntity"), "catalogue is re-derivable: stripped")
             assertEquals(1L, count("RepoEntity"), "user repos survive")
             assertEquals(1L, count("PinnedStampEntity"), "TOFU pins survive")
-            assertEquals(1L, count("AccrescentTrustEntity"), "verified allowlist survives")
         }
         plain.delete()
     }

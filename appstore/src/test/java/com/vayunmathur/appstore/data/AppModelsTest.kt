@@ -117,11 +117,11 @@ class AppModelsTest {
     }
 
     @Test
-    fun `repo set covers the five offline sources`() {
+    fun `repo set covers the six offline sources`() {
         assertEquals(
             setOf(
                 AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
-                AppSource.WATCH_FACES,
+                AppSource.ACCRESCENT, AppSource.WATCH_FACES,
             ),
             DefaultRepos.ALL.map { it.source }.toSet(),
         )
@@ -132,7 +132,10 @@ class AppModelsTest {
         assertEquals(DefaultRepos.ALL_TV, DefaultRepos.forCatalog(isTv = true))
         assertEquals(DefaultRepos.ALL, DefaultRepos.forCatalog(isTv = false))
         assertEquals(
-            setOf(AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY),
+            setOf(
+                AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY,
+                AppSource.IZZY, AppSource.ACCRESCENT,
+            ),
             DefaultRepos.ALL_TV.map { it.source }.toSet(),
         )
         val tvModern = DefaultRepos.ALL_TV.single { it.source == AppSource.MODERN_APPS }
@@ -149,6 +152,7 @@ class AppModelsTest {
         assertEquals("https://static.maproj.org/watchfaces/repo", DefaultRepos.WATCH_FACES.url)
         assertEquals("https://static.maproj.org/mirrors/fdroid/repo", DefaultRepos.FDROID.url)
         assertEquals("https://static.maproj.org/mirrors/izzy/repo", DefaultRepos.IZZY.url)
+        assertEquals("https://static.maproj.org/mirrors/accrescent/repo", DefaultRepos.ACCRESCENT.url)
         val allRepos = DefaultRepos.ALL + listOf(
             DefaultRepos.WATCH_VARIANTS,
             DefaultRepos.SPATIAL_VARIANTS,
@@ -172,6 +176,7 @@ class AppModelsTest {
     fun `only pre-filtered mirror repos tag listings reproducible`() {
         assertTrue(DefaultRepos.FDROID.preFilteredReproducible)
         assertTrue(DefaultRepos.IZZY.preFilteredReproducible)
+        assertFalse(DefaultRepos.ACCRESCENT.preFilteredReproducible)
         assertFalse(DefaultRepos.MODERN_APPS.preFilteredReproducible)
         assertFalse(DefaultRepos.PROPRIETARY.preFilteredReproducible)
         assertFalse(DefaultRepos.WATCH_FACES.preFilteredReproducible)
@@ -193,7 +198,7 @@ class AppModelsTest {
     fun `a clean full sync reports no failure`() {
         val report = SyncReport(
             fdroidCount = 10, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
-            watchFacesCount = 34,
+            accrescentCount = 4, watchFacesCount = 34,
         )
 
         assertFalse(report.anyFailed)
@@ -204,7 +209,7 @@ class AppModelsTest {
     fun `a failed source counts unless it was skipped`() {
         val failed = SyncReport(
             fdroidCount = null, modernCount = 5, proprietaryCount = 2, izzyCount = 3,
-            watchFacesCount = 34,
+            accrescentCount = 4, watchFacesCount = 34,
         )
         assertTrue(failed.anyFailed)
 
@@ -216,8 +221,8 @@ class AppModelsTest {
     fun `all sources off reads as entirely skipped`() {
         val report = SyncReport(
             skipped = setOf(
-                AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.FDROID, AppSource.IZZY,
-                AppSource.WATCH_FACES,
+                AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.ACCRESCENT,
+                AppSource.FDROID, AppSource.IZZY, AppSource.WATCH_FACES,
             ),
         )
 
@@ -231,6 +236,7 @@ class AppModelsTest {
             fdroidCount = 10,
             modernCount = 5,
             proprietaryCount = 2,
+            accrescentCount = 4,
             watchFacesCount = 34,
             skipped = setOf(AppSource.IZZY),
         )

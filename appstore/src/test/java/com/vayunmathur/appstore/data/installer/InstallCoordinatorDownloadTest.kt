@@ -10,7 +10,6 @@ import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.SplitFile
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.VerificationResult
@@ -80,7 +79,6 @@ class InstallCoordinatorDownloadTest {
             context = context,
             db = db,
             play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db),
             scope = scope,
             ownSigningCertificates = { emptySet() },
         )

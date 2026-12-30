@@ -24,7 +24,7 @@ enum class TrustProfile {
     /** Google Play, via an anonymous account. */
     PLAY,
 
-    /** Accrescent, via its ed25519-signed allowlist plus its gRPC listing/download API. */
+    /** Accrescent, from our pre-filtered, verified first-party mirror on `static.maproj.org`. */
     ACCRESCENT,
 
     /** This store's own Play mirror, published in a signed F-Droid-format index. */
@@ -56,8 +56,9 @@ enum class TrustProfile {
             // only independently reproduced builds are published.
             AppSource.IZZY -> IZZY
             AppSource.PLAYSTORE -> PLAY
-            // Accrescent apps are signed by their developers, not by Accrescent; trust is the
-            // ed25519-signed allowlist that pins each app's signing certificate + min version.
+            // Pre-filtered first-party Accrescent mirror on static.maproj.org:
+            // apps are signed by their developers and verified against Accrescent's allowlist
+            // before publishing per-version signer keys + APK hashes in our signed index.
             AppSource.ACCRESCENT -> ACCRESCENT
             // Mirror apps are signed by their developers too; trust is this store's signed
             // index pinning each version's signing certificate + APK hash.

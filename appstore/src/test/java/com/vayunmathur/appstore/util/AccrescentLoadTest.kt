@@ -1,8 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.loadHome
-import com.vayunmathur.appstore.platform.loadAccrescent
-import com.vayunmathur.appstore.platform.accrescentUpdate
-import com.vayunmathur.appstore.platform.AppStoreViewModel
 
 import android.app.Application
 import androidx.room3.Room
@@ -10,70 +6,87 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.FDroidRepository
+import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.loadHome
+import java.io.IOException
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The phone ViewModel's Accrescent helpers offline: an update lookup
- * for a package answers null (the API cannot be reached, which the
- * caller reads as "no update"), and loadAccrescent is a no-op when
- * the source is disabled and fails soft when it is enabled.
+ * The phone ViewModel's Accrescent mirror path: when Accrescent is disabled
+ * loadHome leaves its row empty; when enabled it fills from the Room mirror
+ * cache and fails soft when offline with an empty cache.
  */
 @RunWith(RobolectricTestRunner::class)
 class AccrescentLoadTest {
 
+    private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
 
     @BeforeTest
     fun setUp() {
+        FDroidRepository.downloadOverride = { url, _ ->
+            throw IOException("offline test double for $url")
+        }
         val app = ApplicationProvider.getApplicationContext<Application>()
-        val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
-        // Not closed: the ViewModel scope keeps collecting DB flows; the
-        // in-memory DB dies with the Robolectric sandbox.
-        // Hermetic offline: offline Accrescent transport + failing repodata fetcher,
-        // whatever network the test host happens to have.
-        val failingFetcher = object :
-            com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(app) {
-            override suspend fun fetch():
-                Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
-                Result.failure(java.io.IOException("offline test double"))
-        }
-        vm = AppStoreViewModel(
-            app, db,
-            accrescentOverride = com.vayunmathur.appstore.data.accrescent.AccrescentRepository(
-                app, db,
-                com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi(),
-                failingFetcher,
-            ),
+        vm = AppStoreViewModel(app, db)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        FDroidRepository.downloadOverride = null
+    }
+
+    @Test
+    fun `loadHome with accrescent disabled leaves accrescent row empty`() = runBlocking {
+        db.cachedAppDao().upsert(
+            UnifiedApp(
+                packageName = "app.accrescent.sample",
+                source = AppSource.ACCRESCENT,
+                name = "Accrescent Sample",
+                repoUrl = DefaultRepos.ACCRESCENT.url,
+                lastUpdated = 100L,
+            ).toEntity(),
+        )
+        vm.loadHome(enabled = setOf(AppSource.MODERN_APPS))
+        assertTrue(vm.accrescentAppsFlow.value.isEmpty())
+    }
+
+    @Test
+    fun `loadHome with accrescent enabled loads cached mirror rows`() = runBlocking {
+        db.cachedAppDao().upsert(
+            UnifiedApp(
+                packageName = "app.accrescent.sample",
+                source = AppSource.ACCRESCENT,
+                name = "Accrescent Sample",
+                repoUrl = DefaultRepos.ACCRESCENT.url,
+                lastUpdated = 100L,
+            ).toEntity(),
+        )
+        vm.loadHome(enabled = setOf(AppSource.ACCRESCENT))
+        assertEquals(
+            listOf("app.accrescent.sample"),
+            vm.accrescentAppsFlow.value.map { it.packageName },
         )
     }
 
     @Test
-    fun `accrescentUpdate is null when the api cannot answer`() = runBlocking {
-        assertNull(vm.accrescentUpdate("app.does.not.exist", currentVersionCode = 1L))
-    }
-
-    @Test
-    fun `loadAccrescent with the source disabled touches nothing`() = runBlocking {
-        vm.loadAccrescent(enabled = setOf(AppSource.MODERN_APPS))
+    fun `loadHome with accrescent enabled fails soft offline on an empty cache`() = runBlocking {
+        vm.loadHome(enabled = setOf(AppSource.ACCRESCENT))
         assertTrue(vm.accrescentAppsFlow.value.isEmpty())
-        assertTrue(vm.accrescentPackagesFlow.value.isEmpty())
-    }
-
-    @Test
-    fun `loadAccrescent enabled fails soft offline`() = runBlocking {
-        vm.loadAccrescent(enabled = setOf(AppSource.ACCRESCENT))
-        // No allowlist, no listings: both flows keep their previous (empty) state.
-        assertTrue(vm.accrescentAppsFlow.value.isEmpty())
-        assertEquals(emptySet(), vm.accrescentPackagesFlow.value)
     }
 }

@@ -26,11 +26,10 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vayunmathur.appstore.MainActivity
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
-import com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
+import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.appstore.ui.tv.TvMainActivity
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
@@ -96,7 +95,6 @@ class UpdateCheckWorker(
         val catalog: CatalogRepository,
         val installedRepo: InstalledAppsRepository,
         val play: PlayRepository,
-        val accrescent: AccrescentRepository,
         val settings: SettingsRepository,
     )
 
@@ -112,27 +110,22 @@ class UpdateCheckWorker(
             catalog = CatalogRepository(context, db, scope),
             installedRepo = InstalledAppsRepository(context),
             play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db),
             settings = SettingsRepository(context, scope),
         )
-        try {
-            val isTv = DeviceAttributesProvider(context.applicationContext).isTv()
-            val enabled = env.settings.readEnabledSources().let {
-                if (isTv) it - AppSource.WATCH_FACES else it
-            }
-
-            // Drop disabled sources' cached rows before the index is read: the last sync
-            // may predate the toggle, and nothing else purges on this path (#845).
-            env.catalog.purgeDisabled(enabled)
-            env.catalog.sync(enabled)
-            env.installedRepo.refresh(loadIcons = false)
-            if (AppSource.PLAYSTORE in enabled) env.play.restore()
-
-            val updates = collectUpdates(env, enabled)
-            reportUpdates(env, updates)
-        } finally {
-            env.accrescent.shutdown()
+        val isTv = FormFactor.isTv(context.applicationContext)
+        val enabled = env.settings.readEnabledSources().let {
+            if (isTv) it - AppSource.WATCH_FACES else it
         }
+
+        // Drop disabled sources' cached rows before the index is read: the last sync
+        // may predate the toggle, and nothing else purges on this path (#845).
+        env.catalog.purgeDisabled(enabled)
+        env.catalog.sync(enabled)
+        env.installedRepo.refresh(loadIcons = false)
+        if (AppSource.PLAYSTORE in enabled) env.play.restore()
+
+        val updates = collectUpdates(env, enabled)
+        reportUpdates(env, updates)
     }
 
     private suspend fun collectUpdates(
@@ -144,21 +137,17 @@ class UpdateCheckWorker(
         val offlineOwned = index.filterValues { row ->
             runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
         }.keys
-        val higherThanAccrescent = offlinePackagesOutranking(index, AppSource.ACCRESCENT, enabled)
         val fromCatalog = env.catalog.updatesFor(installed)
-        val (accrescentOwned, fromAccrescent) = accrescentUpdates(env, enabled, installed, higherThanAccrescent)
-        val fromPlay = playUpdates(env, enabled, installed, offlineOwned + accrescentOwned)
-        val owners = highestPriorityOwners(index, accrescentOwned, enabled)
+        val fromPlay = playUpdates(env, enabled, installed, offlineOwned)
+        val owners = highestPriorityOwners(index, enabled)
 
         // The surviving row's source decides which download-and-verify path the update takes,
         // so it strictly obeys AppSource.PRIORITY ownership (a lower-priority source never
         // offers an update for a package listed by any enabled higher-priority source).
-        val isTv = com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
-            context.applicationContext
-        ).isTv()
-        return com.vayunmathur.appstore.data.AppProvider.filterTvCompatible(
+        val isTv = FormFactor.isTv(context.applicationContext)
+        return AppProvider.filterTvCompatible(
             isTv,
-            (fromCatalog + fromAccrescent + fromPlay)
+            (fromCatalog + fromPlay)
                 .filter { app ->
                     val owner = owners[app.packageName]
                     owner == null || app.source.priority <= owner.priority
@@ -187,37 +176,6 @@ class UpdateCheckWorker(
         return installed.mapNotNull { inst ->
             remote[inst.packageName]?.takeIf { it.versionCode > inst.versionCode }
         }
-    }
-
-    private suspend fun accrescentUpdates(
-        env: CheckEnv,
-        enabled: Set<AppSource>,
-        installed: List<InstalledInfo>,
-        offlineOwned: Set<String>,
-    ): Pair<Set<String>, List<UnifiedApp>> {
-        // Accrescent: refresh its signed allowlist, then ask its API for a newer build of each
-        // installed package it vouches for that is not owned by a higher-priority offline source.
-        if (AppSource.ACCRESCENT !in enabled) return emptySet<String>() to emptyList()
-        env.accrescent.refreshRepoData()
-        val accrescentIds = env.accrescent.appIds()
-        val updates = installed
-            .filter { it.packageName in accrescentIds && it.packageName !in offlineOwned }
-            .mapNotNull { inst ->
-                val update = try {
-                    env.accrescent.updateInfo(inst.packageName, inst.versionCode)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                } ?: return@mapNotNull null
-                val details = env.accrescent.details(inst.packageName) ?: UnifiedApp(
-                    packageName = inst.packageName,
-                    source = AppSource.ACCRESCENT,
-                    name = inst.packageName.substringAfterLast('.'),
-                )
-                details.copy(versionCode = update.versionCode, versionName = update.versionName)
-            }
-        return accrescentIds to updates
     }
 
     private suspend fun reportUpdates(env: CheckEnv, updates: List<UnifiedApp>) {
@@ -267,7 +225,6 @@ class UpdateCheckWorker(
             eligible,
             env.db,
             env.play,
-            env.accrescent,
             env.scope,
         )
     }
@@ -276,11 +233,11 @@ class UpdateCheckWorker(
      * Where an update notification lands: the TV entry on a TV, the phone pager elsewhere.
      *
      * "Am I a TV" is the same client-side fact the update streams filter on (see
-     * [DeviceAttributesProvider.isTv]), so a notification about a TV-compatible update never
+     * [FormFactor.isTv]), so a notification about a TV-compatible update never
      * drops the user onto the phone pager on a device with no touch.
      */
     private fun openActivity(): Class<out Activity> =
-        if (DeviceAttributesProvider(context.applicationContext).isTv()) TvMainActivity::class.java
+        if (FormFactor.isTv(context.applicationContext)) TvMainActivity::class.java
         else MainActivity::class.java
 
     /**
@@ -355,7 +312,6 @@ class UpdateCheckWorker(
         apps: List<UnifiedApp>,
         db: AppDatabase,
         play: PlayRepository,
-        accrescent: AccrescentRepository,
         scope: CoroutineScope,
     ) {
         try {
@@ -370,7 +326,6 @@ class UpdateCheckWorker(
             context = context,
             db = db,
             play = play,
-            accrescent = accrescent,
             scope = scope,
             ownSigningCertificates = { ApkCertificates.selfSigners(context) },
         )

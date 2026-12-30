@@ -35,10 +35,9 @@ data class InstallRequirement(
     /** Refuse to install if the APK carries no verifiable source stamp at all. */
     val requireStamp: Boolean = false,
     /**
-     * Minimum version code the base APK may declare, below which the install is rejected.
-     * Used by Accrescent, whose ed25519-signed repodata carries a per-app minimum version
-     * for rollback protection. Null (the default) means no floor, so every other source is
-     * unaffected — the gate is additive and defaults to a no-op.
+     * Minimum version code the base APK may declare, below which the install is rejected
+     * (rollback protection). Null (the default) means no floor, so installs without an
+     * explicit floor are unaffected — the gate is additive and defaults to a no-op.
      */
     val minVersionCode: Long? = null,
     /**

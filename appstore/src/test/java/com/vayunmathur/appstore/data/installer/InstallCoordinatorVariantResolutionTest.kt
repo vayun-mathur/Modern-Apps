@@ -10,7 +10,6 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.VerificationResult
 import java.nio.file.Files
@@ -79,7 +78,6 @@ class InstallCoordinatorVariantResolutionTest {
             context = ctx,
             db = db,
             play = PlayRepository(ctx),
-            accrescent = AccrescentRepository(ctx, db),
             scope = scope,
             variantRepository = variants,
             localKindOverride = { kind },

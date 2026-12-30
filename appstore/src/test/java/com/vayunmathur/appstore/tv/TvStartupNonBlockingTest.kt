@@ -12,10 +12,6 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
-import com.vayunmathur.appstore.data.accrescent.RepoData
-import com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi
 import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
@@ -98,23 +94,7 @@ class TvStartupNonBlockingTest {
                     }
                 },
             )
-        val failingFetcher =
-            object : AccrescentRepoDataFetcher(app) {
-                override suspend fun fetch(): Result<RepoData> = Result.failure(IOException("offline test double"))
-            }
-        vm =
-            TvStoreViewModel(
-                app,
-                db,
-                playOverride = blockingPlay,
-                accrescentOverride =
-                    AccrescentRepository(
-                        app,
-                        db,
-                        offlineAccrescentApi(),
-                        failingFetcher,
-                    ),
-            )
+        vm = TvStoreViewModel(app, db, playOverride = blockingPlay)
     }
 
     @AfterTest

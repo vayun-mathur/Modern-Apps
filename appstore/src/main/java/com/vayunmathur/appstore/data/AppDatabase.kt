@@ -229,49 +229,6 @@ interface PinnedStampDao {
     suspend fun deleteByPackage(pkg: String)
 }
 
-/**
- * One entry of Accrescent's ed25519-signed allowlist, cached in Room.
- *
- * This is the trust anchor for an Accrescent install: [signingCertHash] is the certificate the
- * app's APK must be signed with (lowercase-hex SHA-256 of the cert DER, the same encoding the
- * rest of the store uses), and [minVersionCode] is the oldest version that may be installed
- * (rollback protection). Populated only from a verified [com.vayunmathur.appstore.data.accrescent.RepoData];
- * see [com.vayunmathur.appstore.data.accrescent.AccrescentTrustStore].
- */
-@Entity
-data class AccrescentTrustEntity(
-    @PrimaryKey val appId: String,
-    val signingCertHash: String,
-    val minVersionCode: Long,
-)
-
-@Dao
-/** DAO for Accrescent trust records per app. */
-interface AccrescentTrustDao {
-    @Query("SELECT * FROM AccrescentTrustEntity WHERE appId = :appId LIMIT 1")
-    suspend fun byId(appId: String): AccrescentTrustEntity?
-
-    @Query("SELECT appId FROM AccrescentTrustEntity")
-    suspend fun allIds(): List<String>
-
-    @Query("DELETE FROM AccrescentTrustEntity")
-    suspend fun clearAll()
-
-    @Upsert
-    suspend fun upsertAll(entries: List<AccrescentTrustEntity>)
-
-    /**
-     * Replace the whole allowlist atomically. The signed repodata is authoritative in full —
-     * an app id it no longer lists must stop being trusted — so this clears first, in one
-     * transaction, rather than merging.
-     */
-    @androidx.room3.Transaction
-    suspend fun replaceAll(entries: List<AccrescentTrustEntity>) {
-        clearAll()
-        upsertAll(entries)
-    }
-}
-
 @Dao
 /** DAO for configured repository rows. */
 interface RepoDao {
@@ -432,9 +389,8 @@ interface CachedAppDao {
         RepoEntity::class,
         CachedAppEntity::class,
         PinnedStampEntity::class,
-        AccrescentTrustEntity::class,
     ],
-    version = 9,
+    version = 10,
     exportSchema = true
 )
 /** Room database holding repositories, cached apps and trust records. */
@@ -442,7 +398,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun repoDao(): RepoDao
     abstract fun cachedAppDao(): CachedAppDao
     abstract fun pinnedStampDao(): PinnedStampDao
-    abstract fun accrescentTrustDao(): AccrescentTrustDao
 
     /**
      * Defines database migrations for AppDatabase from the supported floor
@@ -533,6 +488,13 @@ abstract class AppDatabase : RoomDatabase() {
                     // Drop them so no split-less row survives; the next sync repopulates.
                     connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN splitFiles TEXT")
                     connection.execSQL("DELETE FROM CachedAppEntity")
+                }
+            },
+            object : Migration(9, 10) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    // Accrescent is consumed through the signed first-party F-Droid v2 mirror
+                    // in CachedAppEntity/RepoEntity; drop the retired allowlist table.
+                    connection.execSQL("DROP TABLE IF EXISTS AccrescentTrustEntity")
                 }
             }
         )

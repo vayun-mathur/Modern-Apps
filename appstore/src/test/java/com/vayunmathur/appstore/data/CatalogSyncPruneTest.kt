@@ -122,8 +122,8 @@ class CatalogSyncPruneTest {
         // run reports failure rather than a partial success.
         assertEquals(
             listOf(
-                SyncStep.IZZY, SyncStep.FDROID, SyncStep.PROPRIETARY, SyncStep.MODERN_APPS,
-                SyncStep.WATCH_FACES,
+                SyncStep.IZZY, SyncStep.FDROID, SyncStep.ACCRESCENT, SyncStep.PROPRIETARY,
+                SyncStep.MODERN_APPS, SyncStep.WATCH_FACES,
             ),
             steps,
         )

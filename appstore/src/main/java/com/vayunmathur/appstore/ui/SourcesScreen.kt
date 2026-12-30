@@ -19,7 +19,6 @@ import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.ModernAppsRepo
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepo
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
@@ -120,7 +119,7 @@ private fun sourceSubtitle(source: AppSource): String = when (source) {
     AppSource.MODERN_APPS -> ModernAppsRepo.PROJECT_URL
     AppSource.PROPRIETARY -> DefaultRepos.PROPRIETARY.url
     AppSource.WATCH_FACES -> stringResource(R.string.source_watch_faces_summary)
-    AppSource.ACCRESCENT -> AccrescentRepo.REPOSITORY_URL
+    AppSource.ACCRESCENT -> DefaultRepos.ACCRESCENT.url
     AppSource.FDROID -> DefaultRepos.FDROID.url
     AppSource.IZZY -> DefaultRepos.IZZY.url
     AppSource.PLAYSTORE -> "play.google.com"

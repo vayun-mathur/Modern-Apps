@@ -2,7 +2,6 @@ package com.vayunmathur.appstore.platform
 
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.UnifiedApp
 import kotlinx.coroutines.launch
 
@@ -19,16 +18,13 @@ import kotlinx.coroutines.launch
  * The previous listing is dropped synchronously, before the fetch starts, so
  * a new destination never renders the app the last one loaded.
  *
- * Resolution order mirrors what a tap used to do: the catalogue row wins
- * whenever there is one, even for a package Play also lists. It is the row an
- * install would actually use — it carries the signer and hash an authenticated
- * index published — so showing the Play listing here would describe a download
- * this store is not going to make. Only F-Droid and Modern Apps rows are ever
- * cached, so this never replaces one Play listing with another. Next,
- * Accrescent's signed allowlist decides whether its full listing is fetched,
- * then Play fills in a listing for anything it hosts. A package none of them
- * knows (e.g. a `market://` link) settles as a Play shell named by its last
- * segment while Play is asked, and stays that shell if Play cannot answer.
+ * Resolution order: the catalogue row wins whenever there is one, even for a
+ * package Play also lists. It is the row an install would actually use — it
+ * carries the signer and hash an authenticated index published — so showing
+ * the Play listing here would describe a download this store is not going to
+ * make. Next, Play fills in a listing for anything it hosts. A package none of
+ * them knows (e.g. a `market://` link) settles as a Play shell named by its
+ * last segment while Play is asked, and stays that shell if Play cannot answer.
  */
 fun AppStoreViewModel.loadDetail(packageName: String) {
     detailJob?.cancel()
@@ -43,25 +39,6 @@ fun AppStoreViewModel.loadDetail(packageName: String) {
                         enabled,
                         wearSync.watchConnected.value,
                     )
-            }
-            // First-party offline rows (Modern Apps / Proprietary / Watch Faces)
-            // outrank Accrescent; Accrescent outranks F-Droid / Izzy (#1004).
-            if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
-                detailAppFlow.value = cached
-                return@launch
-            }
-            // Accrescent listings from the home carousel are shells (no version
-            // code, no signer yet); fetch the full listing before the page settles.
-            if (AppSource.ACCRESCENT in enabled &&
-                (packageName in accrescentPackagesFlow.value || accrescent.entryFor(packageName) != null)
-            ) {
-                val details = accrescent.details(packageName)
-                detailAppFlow.value = details ?: UnifiedApp(
-                    packageName = packageName,
-                    source = AppSource.ACCRESCENT,
-                    name = packageName.substringAfterLast('.'),
-                )
-                return@launch
             }
             if (cached != null) {
                 detailAppFlow.value = cached

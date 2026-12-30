@@ -84,6 +84,7 @@ class SourcesPageTest {
         // display (further down when a status line is showing): scroll it
         // into view, then require it to actually be displayed.
         rule.onNodeWithText("F-Droid", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("https://static.maproj.org/mirrors/accrescent/repo", substring = true).assertExists()
         rule.onNodeWithText("https://static.maproj.org/mirrors/fdroid/repo", substring = true).assertExists()
         rule.onNodeWithText("https://static.maproj.org/mirrors/izzy/repo", substring = true).assertExists()
         // Below the scroll fold on the Robolectric display; existence is what matters.

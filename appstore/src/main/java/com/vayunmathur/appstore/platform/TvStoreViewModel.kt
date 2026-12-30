@@ -13,14 +13,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.CatalogRepository
 import com.vayunmathur.appstore.data.InstalledAppsRepository
 import com.vayunmathur.appstore.data.PlayStoreLinks
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallStage
@@ -55,22 +53,19 @@ import kotlinx.coroutines.launch
 class TvStoreViewModel(
     internal val context: Application,
     db: AppDatabase,
-    // Test seams: offline tests inject repositories whose network calls
-    // fail deterministically; production uses the defaults.
+    // Test seam: offline tests inject a Play repository whose network calls
+    // fail deterministically; production uses the default.
     playOverride: PlayRepository? = null,
-    accrescentOverride: AccrescentRepository? = null,
 ) : ViewModel() {
 
     internal val catalog = CatalogRepository(context, db, viewModelScope, isTvDevice = { true })
     internal val play = playOverride ?: PlayRepository(context)
-    internal val accrescent = accrescentOverride ?: AccrescentRepository(context, db)
     internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
     internal val installer = InstallCoordinator(
         context = context,
         db = db,
         play = play,
-        accrescent = accrescent,
         scope = viewModelScope,
         variantRepository = VariantRepository(context),
         localKindOverride = { VariantRepository.Kind.TV },
@@ -110,13 +105,9 @@ class TvStoreViewModel(
     // --- Updates hub state ----------------------------------------------------------
     internal val catalogUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val playUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
-    internal val accrescentUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val isCheckingUpdatesFlow = MutableStateFlow(false)
     internal val lastUpdateCheckFlow = MutableStateFlow(0L)
     internal var updateAllJob: Job? = null
-
-    // --- Accrescent home row --------------------------------------------------------
-    internal val accrescentAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
     // --- Library (installed apps) state ---------------------------------------------
     internal val libraryFilterFlow = MutableStateFlow(SourceFilter.ALL)
@@ -126,8 +117,6 @@ class TvStoreViewModel(
     val hasLoadedLibrary: StateFlow<Boolean> = hasLoadedLibraryFlow.asStateFlow()
     /** Installed packages Play confirmed it hosts; tells a Play app from a sideload. */
     internal val playInstalledPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
-    /** Installed packages Accrescent's signed allowlist vouches for. */
-    internal val accrescentPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
     /** Full Play clusters by section id, so Browse can list a whole cluster, not the slice. */
     internal val playFullClustersFlow = MutableStateFlow<Map<String, List<UnifiedApp>>>(emptyMap())
 
@@ -195,11 +184,9 @@ class TvStoreViewModel(
         combine(
             catalogUpdatesFlow,
             playUpdatesFlow,
-            accrescentUpdatesFlow,
             catalog.packageIndex,
-            accrescentPackagesFlow,
-        ) { catalogUpdates, playUpdates, accrescentUpdates, index, accIds ->
-            Triple(Triple(catalogUpdates, playUpdates, accrescentUpdates), index, accIds)
+        ) { catalogUpdates, playUpdates, index ->
+            Triple(catalogUpdates, playUpdates, index)
         },
         combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
             Triple(installed, icons, stages)
@@ -208,13 +195,12 @@ class TvStoreViewModel(
             Triple(checking, checkedAt, message)
         },
         enabledSourcesFlow,
-    ) { (rawUpdates, index, accIds), installedTriple, statusTriple, enabled ->
-        val (catalogUpdates, playUpdates, accrescentUpdates) = rawUpdates
+    ) { (catalogUpdates, playUpdates, index), installedTriple, statusTriple, enabled ->
         val (installed, icons, stages) = installedTriple
         val (checking, checkedAt, message) = statusTriple
-        val owners = highestPriorityOwners(index, accIds, enabled)
+        val owners = highestPriorityOwners(index, enabled)
         val partitioned = partitionUpdates(
-            pending = catalogUpdates + accrescentUpdates + playUpdates,
+            pending = catalogUpdates + playUpdates,
             installed = installed.associateBy { it.packageName },
             enabled = enabled,
             ownPackage = context.packageName,
@@ -274,10 +260,9 @@ class TvStoreViewModel(
         combine(
             libraryFilterFlow,
             playInstalledPackagesFlow,
-            accrescentPackagesFlow,
             enabledSourcesFlow,
-        ) { filter, playPackages, accrescentPackages, enabled ->
-            TvLibraryInputs(filter, playPackages, accrescentPackages, enabled)
+        ) { filter, playPackages, enabled ->
+            TvLibraryInputs(filter, playPackages, enabled)
         },
         hasLoadedLibraryFlow,
     ) { index, installed, icons, inputs, hasLoaded ->
@@ -285,7 +270,6 @@ class TvStoreViewModel(
             com.vayunmathur.appstore.data.highestPrioritySource(
                 pkg = pkg,
                 offlineIndex = index,
-                accrescentPackages = inputs.accrescentPackages,
                 playPackages = inputs.playPackages,
                 enabled = inputs.enabled - AppSource.WATCH_FACES,
             )
@@ -319,7 +303,6 @@ class TvStoreViewModel(
 
     init {
         viewModelScope.launch { initializeStore() }
-        viewModelScope.launch { loadAccrescent(settings.readEnabledSources() - AppSource.WATCH_FACES) }
         viewModelScope.launch {
             combine(catalog.packageIndex, installedRepo.updatable) { _, _ -> Unit }
                 .collect {
@@ -412,7 +395,7 @@ class TvStoreViewModel(
             return section?.let { catalog.allByCategory(it.title).ifEmpty { it.apps } } ?: emptyList()
         }
         val source = section?.source
-        if (source != null && source != AppSource.PLAYSTORE && source != AppSource.ACCRESCENT) {
+        if (source != null && source != AppSource.PLAYSTORE) {
             return catalog.allBySource(source)
         }
         return browseAppsBySectionId(section, sectionId)
@@ -425,7 +408,7 @@ class TvStoreViewModel(
             "proprietary-recent" -> catalog.allBySource(AppSource.PROPRIETARY)
             "fdroid-recent" -> catalog.allBySource(AppSource.FDROID)
             "izzy-recent" -> catalog.allBySource(AppSource.IZZY)
-            "accrescent" -> accrescent.allListings()
+            "accrescent" -> catalog.allBySource(AppSource.ACCRESCENT)
             else -> playFullClustersFlow.value[sectionId] ?: section?.apps ?: emptyList()
         }
 
@@ -459,21 +442,6 @@ class TvStoreViewModel(
             try {
                 val enabled = enabledSourcesFlow.value
                 val cached = catalog.byPackage(packageName)
-                if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
-                    detailAppFlow.value = cached
-                    return@launch
-                }
-                if (AppSource.ACCRESCENT in enabled &&
-                    (packageName in accrescentPackagesFlow.value || accrescent.entryFor(packageName) != null)
-                ) {
-                    val details = accrescent.details(packageName)
-                    detailAppFlow.value = details ?: UnifiedApp(
-                        packageName = packageName,
-                        source = AppSource.ACCRESCENT,
-                        name = packageName.substringAfterLast('.'),
-                    )
-                    return@launch
-                }
                 if (cached != null) {
                     detailAppFlow.value = cached
                     return@launch
@@ -526,7 +494,6 @@ class TvStoreViewModel(
             catalog.purgeDisabled(next)
             categoriesFlow.value = catalog.categories()
             loadHome()
-            loadAccrescent(next)
         }
     }
 
@@ -544,14 +511,11 @@ class TvStoreViewModel(
                 playUpdatesFlow.value = emptyList()
                 playInstalledPackagesFlow.value = emptySet()
             }
-            AppSource.ACCRESCENT -> {
-                accrescentAppsFlow.value = emptyList()
-                accrescentPackagesFlow.value = emptySet()
-                accrescentUpdatesFlow.value = emptyList()
-            }
             // The offline sources have no in-memory rows of their own: browse, search and the
             // update check all read the Room cache that purgeDisabled just emptied.
-            else -> Unit
+            else -> {
+                sectionsFlow.value = sectionsFlow.value.filter { it.source != source }
+            }
         }
     }
 
@@ -659,10 +623,6 @@ class TvStoreViewModel(
     /** Clear a failed install's stage so the detail screen offers install again. */
     fun dismissInstallFailure(packageName: String) =
         installer.dismissFailure(packageName)
-
-    override fun onCleared() {
-        accrescent.shutdown()
-    }
 
     internal companion object {
         private const val TV_TAG = "TvStoreViewModel"

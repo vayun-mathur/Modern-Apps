@@ -30,7 +30,6 @@ import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.data.WatchFaces
 import com.vayunmathur.appstore.data.highestPriorityOwners
 import com.vayunmathur.appstore.data.partitionUpdates
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallFailureBatch
@@ -70,20 +69,18 @@ import kotlinx.coroutines.withContext
 class AppStoreViewModel(
     internal val context: Application,
     db: AppDatabase,
-    // Test seams: offline tests inject repositories whose network calls
-    // fail deterministically; production uses the defaults.
+    // Test seam: offline tests inject a Play repository whose network calls
+    // fail deterministically; production uses the default.
     playOverride: PlayRepository? = null,
-    accrescentOverride: AccrescentRepository? = null,
     internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel(), HomeActions, SearchActions, AppDetailActions, LibraryActions {
 
     internal val catalog = CatalogRepository(context, db, viewModelScope)
     internal val play = playOverride ?: PlayRepository(context)
-    internal val accrescent = accrescentOverride ?: AccrescentRepository(context, db)
     internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
     internal val installer =
-        InstallCoordinator(context, db, play, accrescent, viewModelScope) { ownSigningCertificates }
+        InstallCoordinator(context, db, play, viewModelScope) { ownSigningCertificates }
 
     /** Phone side of the Wear OS sync; degrades to "no watch" when unavailable. */
     internal val wearSync = WearSyncManager.get(context)
@@ -139,14 +136,8 @@ class AppStoreViewModel(
     internal val izzyRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val watchFacesRecentFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
-    /** Accrescent listings for the home carousel, from the gRPC listing API. */
+    /** Accrescent listings for the home carousel, from the synced first-party mirror. */
     internal val accrescentAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
-
-    /**
-     * App ids Accrescent's signed allowlist vouches for. Drives library attribution for an
-     * installed Accrescent app. Empty until the first repodata refresh populates it.
-     */
-    internal val accrescentPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
 
     internal val categoriesFlow = MutableStateFlow<List<String>>(emptyList())
     internal val selectedCategoryFlow =
@@ -173,7 +164,6 @@ class AppStoreViewModel(
 
     internal val catalogUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val playUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
-    internal val accrescentUpdatesFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
 
     internal val hasLoadedFlow = MutableStateFlow(false)
 
@@ -226,20 +216,15 @@ class AppStoreViewModel(
         }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     val partitionedUpdates: StateFlow<PartitionedUpdates> = combine(
-        combine(
-            catalogUpdatesFlow,
-            playUpdatesFlow,
-            accrescentUpdatesFlow,
-        ) { catalogUpdates, playUpdates, accrescentUpdates ->
-            Triple(catalogUpdates, playUpdates, accrescentUpdates)
-        },
-        combine(catalog.packageIndex, accrescentPackagesFlow) { index, accIds -> index to accIds },
+        catalogUpdatesFlow,
+        playUpdatesFlow,
+        catalog.packageIndex,
         installedRepo.apps,
         enabledSources,
-    ) { (catalogUpdates, playUpdates, accrescentUpdates), (index, accIds), installed, enabled ->
-        val owners = highestPriorityOwners(index, accIds, enabled)
+    ) { catalogUpdates, playUpdates, index, installed, enabled ->
+        val owners = highestPriorityOwners(index, enabled)
         partitionUpdates(
-            pending = catalogUpdates + accrescentUpdates + playUpdates,
+            pending = catalogUpdates + playUpdates,
             installed = installed.associateBy { it.packageName },
             enabled = enabled,
             ownPackage = context.packageName,
@@ -403,10 +388,9 @@ class AppStoreViewModel(
         combine(
             catalog.packageIndex,
             playInstalledPackagesFlow,
-            accrescentPackagesFlow,
             enabledSources,
-        ) { index, playPackages, accrescentPackages, enabled ->
-            LibraryInputs(index, playPackages, accrescentPackages, enabled)
+        ) { index, playPackages, enabled ->
+            LibraryInputs(index, playPackages, enabled)
         },
         combine(
             isCheckingUpdatesFlow,
@@ -421,20 +405,18 @@ class AppStoreViewModel(
         },
     ) { partitioned, rows, inputs, status, (filter, watchConnected) ->
         // Source attribution, highest priority first:
-        //  1. Whatever the offline catalogue (Modern Apps / Proprietary / F-Droid / Izzy) recorded.
-        //  2. Accrescent, for packages its signed allowlist vouches for.
-        //  3. Play, but only for packages Play confirmed it hosts (see playInstalledPackagesFlow).
+        //  1. Whatever the offline catalogue (Modern Apps / Proprietary / Watch Faces / Accrescent / F-Droid / Izzy) recorded.
+        //  2. Play, but only for packages Play confirmed it hosts (see playInstalledPackagesFlow).
         // A package no source vouches for — sideloaded, or from a store we don't track — is
         // left out entirely rather than mislabelled as Play.
         //
         // Every branch is gated on the source still being enabled (issue #845): the Room
         // cache can still hold a disabled offline source's rows on a cold start before
-        // purgeDisabled runs, and the Play/Accrescent snapshots are in-memory.
+        // purgeDisabled runs, and the Play snapshot is in-memory.
         fun sourceOf(pkg: String): AppSource? =
             com.vayunmathur.appstore.data.highestPrioritySource(
                 pkg = pkg,
                 offlineIndex = inputs.index,
-                accrescentPackages = inputs.accrescentPackages,
                 playPackages = inputs.playPackages,
                 enabled = inputs.enabled,
             )
@@ -477,7 +459,6 @@ class AppStoreViewModel(
         wearSync.acquire()
         observeWearCatalog()
         viewModelScope.launch { initializeStore() }
-        viewModelScope.launch { loadAccrescent(settings.readEnabledSources()) }
         viewModelScope.launch {
             // Recompute catalogue-side updates whenever either half changes. The Play
             // half needs a network call and is driven by checkForUpdates() instead.
@@ -515,14 +496,11 @@ class AppStoreViewModel(
     }
 
     override fun onCleared() {
-        // Release the Accrescent gRPC channel (and its okhttp connection pool)
-        // and our lease on the shared Wear conduit client.
-        accrescent.shutdown()
+        // Release our lease on the shared Wear conduit client.
         wearSync.release()
     }
 
-    // (initializeStore/refreshPlayInstalledPackages live in AppStoreHomeOps.kt;
-    // loadAccrescent/accrescentUpdate live in AppStoreUpdateOps.kt.)
+    // (initializeStore/refreshPlayInstalledPackages live in AppStoreHomeOps.kt.)
 
     // --- Home ---------------------------------------------------------------------
     // Implementations live in AppStoreHomeOps.kt.
@@ -558,7 +536,6 @@ class AppStoreViewModel(
             if (!enabled) forgetSourceImpl(source)
             categoriesFlow.value = catalog.categories()
             loadHome(next)
-            loadAccrescent(next)
         }
     }
 
@@ -679,7 +656,6 @@ class AppStoreViewModel(
     private data class LibraryInputs(
         val index: Map<String, com.vayunmathur.appstore.data.PackageIndexRow> = emptyMap(),
         val playPackages: Set<String> = emptySet(),
-        val accrescentPackages: Set<String> = emptySet(),
         val enabled: Set<AppSource> = emptySet(),
     )
 

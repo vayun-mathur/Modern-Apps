@@ -1,11 +1,6 @@
 package com.vayunmathur.appstore.data
 
 import android.util.Base64
-import app.accrescent.appstore.v1.GetAppPackageInfoResponse
-import app.accrescent.appstore.v1.PackageInfo
-import com.vayunmathur.appstore.data.accrescent.GrpcHttp2Client
-import com.vayunmathur.appstore.data.accrescent.GrpcStatusCode
-import com.vayunmathur.appstore.data.accrescent.GrpcStatusException
 import com.vayunmathur.appstore.data.play.PlayItemDecoder
 import com.vayunmathur.appstore.data.play.PlayProtoCodec
 import com.vayunmathur.appstore.data.play.ProtoReader
@@ -13,20 +8,15 @@ import com.vayunmathur.appstore.data.play.ProtoWire
 import com.vayunmathur.appstore.data.play.ProtoWriter
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.fail
 
 /**
  * Deterministic Jazzer/libFuzzer-style fuzz harness and security regression suite for `:appstore`'s
- * Play protobuf wire/codec/item decoders ([ProtoReader], [PlayProtoCodec], [PlayItemDecoder]) and
- * Accrescent gRPC-over-HTTP/2 LPM/gzip deframer ([GrpcHttp2Client]).
+ * Play protobuf wire/codec/item decoders ([ProtoReader], [PlayProtoCodec], [PlayItemDecoder]).
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayAndGrpcFuzzTest {
@@ -44,16 +34,8 @@ class PlayAndGrpcFuzzTest {
     }
 
     @Test
-    fun fuzzGrpcLpmAndGzipDeframer() {
-        val seeds = buildGrpcSeeds()
-        seeds.forEach(::fuzzOneGrpcDeframer)
-        val rng = Random(SEED_GRPC)
-        repeat(fuzzIters) { fuzzOneGrpcDeframer(mutate(seeds, rng)) }
-    }
-
-    @Test
     fun fuzzCombinedEntryPoint() {
-        val seeds = buildPlaySeeds() + buildGrpcSeeds()
+        val seeds = buildPlaySeeds()
         val rng = Random(SEED_COMBINED)
         val combinedIters = (fuzzIters / COMBINED_DIVISOR).coerceAtLeast(MIN_COMBINED_ITERS)
         repeat(combinedIters) { fuzzOne(mutate(seeds, rng)) }
@@ -69,16 +51,6 @@ class PlayAndGrpcFuzzTest {
         assertFailsWith<IOException> { PlayProtoCodec.decodeTocResponse(deepPreFetch) }
         assertFailsWith<IOException> { PlayProtoCodec.decodeBuyResponse(deepPreFetch) }
         assertFailsWith<IOException> { PlayProtoCodec.decodeUploadDeviceConfigResponse(deepPreFetch) }
-    }
-
-    @Test
-    fun regressionGzipDecompressionBombRejectedWithResourceExhausted() {
-        val bombFrame = buildGzipBombLpmFrame(uncompressedBytes = 64 * 1024 * 1024)
-        val ex =
-            assertFailsWith<GrpcStatusException> {
-                GrpcHttp2Client.decodeLpm(bombFrame, grpcEncoding = "gzip")
-            }
-        assertEquals(GrpcStatusCode.RESOURCE_EXHAUSTED, ex.code)
     }
 
     @Test
@@ -107,9 +79,7 @@ class PlayAndGrpcFuzzTest {
         private const val COMBINED_DIVISOR = 5
         private const val MIN_COMBINED_ITERS = 500
         private const val MAX_MUTATED_BYTES = 4_096
-        private const val ROUND_TRIP_CAP_BYTES = 64 * 1024
         private const val SEED_PLAY = 0x5EED_A995L
-        private const val SEED_GRPC = 0x5EED_A996L
         private const val SEED_COMBINED = 0x5EED_A997L
 
         private val INTERESTING_BYTES = hex("000102080a0b0c0d0e0f121a1f7f808bfeff")
@@ -124,11 +94,10 @@ class PlayAndGrpcFuzzTest {
                 hex("1f8b0800"),
             )
 
-        /** Jazzer/libFuzzer-style entry point exercising both Play protobuf and gRPC deframer targets. */
+        /** Jazzer/libFuzzer-style entry point exercising the Play protobuf targets. */
         @JvmStatic
         fun fuzzOne(data: ByteArray) {
             fuzzOnePlayProto(data)
-            fuzzOneGrpcDeframer(data)
         }
 
         /** Jazzer/libFuzzer-style entry point for [ProtoReader], [PlayProtoCodec], and [PlayItemDecoder]. */
@@ -165,26 +134,6 @@ class PlayAndGrpcFuzzTest {
 
             noThrow("decodeServerError", data) { PlayProtoCodec.decodeServerError(data) }
             noThrow("parseInstalls", data) { PlayItemDecoder.parseInstalls(String(data, Charsets.UTF_8)) }
-        }
-
-        /** Jazzer/libFuzzer-style entry point for [GrpcHttp2Client]'s LPM and gzip deframer. */
-        @JvmStatic
-        fun fuzzOneGrpcDeframer(data: ByteArray) {
-            for (encoding in listOf(null, "gzip", "identity", "GZIP", "snappy")) {
-                allowOnly<GrpcStatusException>("decodeLpm($encoding)", data) {
-                    GrpcHttp2Client.decodeLpm(data, grpcEncoding = encoding)
-                }
-            }
-            val asText = String(data, Charsets.UTF_8)
-            noThrow("percentDecodeUtf8", data) { GrpcHttp2Client.percentDecodeUtf8(asText) }
-            noThrow("isGrpcContentType", data) { GrpcHttp2Client.isGrpcContentType(asText) }
-
-            if (data.size <= ROUND_TRIP_CAP_BYTES) {
-                noThrow("encodeLpm/decodeLpm round-trip", data) {
-                    val framed = GrpcHttp2Client.encodeLpm(data)
-                    assertContentEquals(data, GrpcHttp2Client.decodeLpm(framed, grpcEncoding = null))
-                }
-            }
         }
 
         private inline fun <reified E : Throwable> allowOnly(
@@ -520,66 +469,6 @@ class PlayAndGrpcFuzzTest {
                 current = proto { writeMessage(3) { writeBytes(2, inner) } }
             }
             return current
-        }
-
-        private fun buildGrpcSeeds(): List<ByteArray> {
-            val sampleProto =
-                GetAppPackageInfoResponse
-                    .newBuilder()
-                    .setPackageInfo(PackageInfo.newBuilder().setVersionCode(77L).setVersionName("2.1"))
-                    .build()
-                    .toByteArray()
-            return buildList {
-                add(ByteArray(0))
-                (
-                    "00,000000,00000000,00 01000001,00 7fffffff,00 80000000,01 ffffffff," +
-                        "00 0000000a 0102,00 00000001 010203,02 00000000,7f 00000001 42,ff 00000000"
-                ).split(",").mapTo(this, ::hex)
-                add(GrpcHttp2Client.encodeLpm(ByteArray(0)))
-                add(GrpcHttp2Client.encodeLpm(sampleProto))
-                add(wrapLpm(flag = 1, payload = gzipBytes(ByteArray(0))))
-                add(wrapLpm(flag = 1, payload = gzipBytes(sampleProto)))
-                add(wrapLpm(flag = 1, payload = ByteArray(0)))
-                add(wrapLpm(flag = 1, payload = hex("000102")))
-                add(wrapLpm(flag = 1, payload = hex("1f8b08")))
-                add(wrapLpm(flag = 1, payload = hex("1f8b08 00000000 000000 ff")))
-                add(buildGzipBombLpmFrame(uncompressedBytes = 20 * 1024 * 1024))
-            }
-        }
-
-        private fun buildGzipBombLpmFrame(uncompressedBytes: Int): ByteArray {
-            val out = ByteArrayOutputStream()
-            val zeros = ByteArray(64 * 1024)
-            GZIPOutputStream(out).use { gz ->
-                var remaining = uncompressedBytes
-                while (remaining > 0) {
-                    val chunk = minOf(remaining, zeros.size)
-                    gz.write(zeros, 0, chunk)
-                    remaining -= chunk
-                }
-            }
-            return wrapLpm(flag = 1, payload = out.toByteArray())
-        }
-
-        private fun gzipBytes(raw: ByteArray): ByteArray {
-            val out = ByteArrayOutputStream()
-            GZIPOutputStream(out).use { it.write(raw) }
-            return out.toByteArray()
-        }
-
-        private fun wrapLpm(
-            flag: Int,
-            payload: ByteArray,
-        ): ByteArray {
-            val len = payload.size
-            val frame = ByteArray(5 + len)
-            frame[0] = flag.toByte()
-            frame[1] = ((len ushr 24) and 0xFF).toByte()
-            frame[2] = ((len ushr 16) and 0xFF).toByte()
-            frame[3] = ((len ushr 8) and 0xFF).toByte()
-            frame[4] = (len and 0xFF).toByte()
-            System.arraycopy(payload, 0, frame, 5, len)
-            return frame
         }
     }
 }

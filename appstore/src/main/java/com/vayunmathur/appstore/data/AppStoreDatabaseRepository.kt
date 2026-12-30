@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * Single DB-owning repository for the appstore module. Feature repositories
- * ([CatalogRepository], [AccrescentRepository], [com.vayunmathur.appstore.data.installer.InstallCoordinator])
+ * ([CatalogRepository], [com.vayunmathur.appstore.data.installer.InstallCoordinator])
  * keep taking an [AppDatabase] via their constructor — this class is the only
  * place that builds it, so the two entry points (MainActivity + UpdateCheckWorker)
  * share one instance.

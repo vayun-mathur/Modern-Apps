@@ -157,13 +157,20 @@ class TvActionIntentsTest {
         vm.playUpdatesFlow.value = listOf(
             UnifiedApp("com.example.play", AppSource.PLAYSTORE, "Play App"),
         )
-        vm.accrescentAppsFlow.value = listOf(
-            UnifiedApp("com.example.acc", AppSource.ACCRESCENT, "Acc App"),
+        vm.sectionsFlow.value = listOf(
+            com.vayunmathur.appstore.platform.TvSection(
+                id = "accrescent",
+                title = "On Accrescent",
+                source = AppSource.ACCRESCENT,
+                apps = listOf(UnifiedApp("com.example.acc", AppSource.ACCRESCENT, "Acc App")),
+            ),
         )
         vm.setSourceEnabled(AppSource.PLAYSTORE, false)
         await("play contributions forgotten") { vm.playUpdatesFlow.value.isEmpty() }
         vm.setSourceEnabled(AppSource.ACCRESCENT, false)
-        await("accrescent contributions forgotten") { vm.accrescentAppsFlow.value.isEmpty() }
+        await("accrescent contributions forgotten") {
+            vm.sectionsFlow.value.none { it.source == AppSource.ACCRESCENT }
+        }
         vm.setSourceEnabled(AppSource.FDROID, true)
         await("fdroid enabled") { AppSource.FDROID in vm.enabledSourcesFlow.value }
         vm.setSourceEnabled(AppSource.FDROID, false)

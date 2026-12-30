@@ -4,9 +4,8 @@
 
     database  appstore-db (+ -wal/-shm/-journal)
               Room, SQLCipher-encrypted. RepoEntity (user-configured repos
-              with index-signing fingerprints), PinnedStampEntity (TOFU
-              source-stamp pins) and AccrescentTrustEntity (verified
-              allowlist cache) are user/trust state; CachedAppEntity (the
+              with index-signing fingerprints) and PinnedStampEntity (TOFU
+              source-stamp pins) are user/trust state; CachedAppEntity (the
               full catalogue index of every enabled repo, multi-megabyte)
               is re-derived from the signed repo indexes on the next sync.
               The raw file must never be copied: its passphrase is wrapped
@@ -17,11 +16,9 @@
               AppStoreDbBackupCodec (catalogue stripped), and re-encrypts
               under the new device's passphrase on restore.
     file      datastore/appstore-settings.preferences_pb
-              User settings (auto-install opt-in, disabled sources).
-              Portable protobuf; carried by the agent and allowed here.
-    file      datastore/accrescent_repodata.preferences_pb
-              Anti-rollback timestamp floor for Accrescent's signed
-              repodata. Portable; guards the restored allowlist.
+              User settings (auto-install opt-in, disabled sources, synced
+              index hashes). Portable protobuf; carried by the agent and
+              allowed here.
     file      datastore/play_auth.preferences_pb
               Live anonymous-Play session credential bound to the old
               device's gsfId/device profile. Never carried; re-dispensed.
@@ -49,7 +46,7 @@
   backup here and the <cloud-backup> section below is NOT consulted.
   Cloud content is exactly AppBackupAgent's payload: the catalogue-
   stripped DB (plaintext in-payload, re-encrypted on restore) plus the
-  appstore-settings and accrescent_repodata DataStores. The rules below
+  appstore-settings DataStore. The rules below
   govern <device-transfer>, and are the correct fallback control for
   both channels if the backupAgent is ever removed: on neither channel
   may the raw encrypted DB, its KeyStore-wrapped passphrase, the Play

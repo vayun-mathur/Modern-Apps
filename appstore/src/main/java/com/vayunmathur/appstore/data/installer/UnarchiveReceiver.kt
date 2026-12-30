@@ -6,12 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.CatalogRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.domain.UnarchiveRequest
@@ -105,11 +103,10 @@ class UnarchiveReceiver : BroadcastReceiver() {
         val scope = CoroutineScope(SupervisorJob())
         val db = AppStoreDatabaseRepository.get(context).database
         val catalog = CatalogRepository(context, db, scope)
-        val accrescent = AccrescentRepository(context, db)
         val play = PlayRepository(context)
         try {
             val enabled = SettingsRepository(context, scope).readEnabledSources()
-            val app = resolveApp(catalog, accrescent, play, enabled, request.packageName)
+            val app = resolveApp(catalog, play, enabled, request.packageName)
             if (app == null) {
                 Log.status(TAG, "No enabled source offers ${request.packageName} to restore")
                 AppArchiving.reportUnarchivalStatus(
@@ -122,7 +119,7 @@ class UnarchiveReceiver : BroadcastReceiver() {
             AppArchiving.reportUnarchivalStatus(
                 context, request.unarchiveId, PackageInstaller.UNARCHIVAL_OK,
             )
-            val coordinator = InstallCoordinator(context, db, play, accrescent, scope) {
+            val coordinator = InstallCoordinator(context, db, play, scope) {
                 ApkCertificates.selfSigners(context)
             }
             val outcome = coordinator.install(app, unarchiveId = request.unarchiveId)
@@ -136,37 +133,24 @@ class UnarchiveReceiver : BroadcastReceiver() {
             throw e
         } catch (expected: Exception) {
             // A restore must fail as a reported status, never as a crashed
-            // receiver: IOException, gRPC and Room failures all land here.
+            // receiver: IOException and Room failures all land here.
             Log.error(TAG, "Restore of ${request.packageName} failed", expected)
             AppArchiving.reportUnarchivalStatus(
                 context, request.unarchiveId, PackageInstaller.UNARCHIVAL_GENERIC_ERROR,
             )
         } finally {
             scope.cancel()
-            accrescent.shutdown()
         }
     }
 
     /** Detail-page resolution order, restricted to enabled sources. */
     private suspend fun resolveApp(
         catalog: CatalogRepository,
-        accrescent: AccrescentRepository,
         play: PlayRepository,
         enabled: Set<AppSource>,
         packageName: String,
     ): UnifiedApp? {
-        val cached = catalog.byPackage(packageName)?.takeIf { it.source in enabled }
-        if (cached != null && cached.source.priority < AppSource.ACCRESCENT.priority) {
-            return cached
-        }
-        if (AppSource.ACCRESCENT in enabled && accrescent.entryFor(packageName) != null) {
-            return accrescent.details(packageName) ?: UnifiedApp(
-                packageName = packageName,
-                source = AppSource.ACCRESCENT,
-                name = packageName.substringAfterLast('.'),
-            )
-        }
-        if (cached != null) return cached
+        catalog.byPackage(packageName)?.takeIf { it.source in enabled }?.let { return it }
         if (AppSource.PLAYSTORE in enabled) {
             play.details(packageName)?.let { return it }
         }

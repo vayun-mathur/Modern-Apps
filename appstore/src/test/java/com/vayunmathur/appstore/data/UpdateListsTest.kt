@@ -147,11 +147,11 @@ class UpdateListsTest {
         )
         val owners = highestPriorityOwners(
             offlineIndex = mapOf(
-                "shared.app" to PackageIndexRow("shared.app", AppSource.FDROID.name, 10L),
+                "shared.app" to PackageIndexRow("shared.app", AppSource.ACCRESCENT.name, 10L),
                 "fdroid.only" to PackageIndexRow("fdroid.only", AppSource.FDROID.name, 10L),
+                "acc.app" to PackageIndexRow("acc.app", AppSource.ACCRESCENT.name, 10L),
                 "ma.app" to PackageIndexRow("ma.app", AppSource.MODERN_APPS.name, 10L),
             ),
-            accrescentPackages = setOf("shared.app", "acc.app", "ma.app"),
             enabled = allEnabled,
         )
         // Accrescent outranks F-Droid (#1004); Modern Apps still outranks Accrescent.
@@ -195,7 +195,7 @@ class UpdateListsTest {
             AppSource.PLAYSTORE,
         )
         val offlineIndex = mapOf(
-            "passchain" to PackageIndexRow("passchain", AppSource.FDROID.name, 10L),
+            "passchain" to PackageIndexRow("passchain", AppSource.ACCRESCENT.name, 10L),
             "izzy.app" to PackageIndexRow("izzy.app", AppSource.IZZY.name, 10L),
             "own.app" to PackageIndexRow("own.app", AppSource.MODERN_APPS.name, 10L),
             "prop.app" to PackageIndexRow("prop.app", AppSource.PROPRIETARY.name, 10L),
@@ -208,7 +208,6 @@ class UpdateListsTest {
             highestPrioritySource(
                 pkg = "passchain",
                 offlineIndex = offlineIndex,
-                accrescentPackages = setOf("passchain"),
                 playPackages = setOf("passchain"),
                 enabled = allEnabled,
             ),
@@ -218,23 +217,21 @@ class UpdateListsTest {
             highestPrioritySource(
                 pkg = "own.app",
                 offlineIndex = offlineIndex,
-                accrescentPackages = setOf("own.app"),
                 playPackages = emptySet(),
                 enabled = allEnabled,
             ),
         )
         assertEquals(
-            AppSource.FDROID,
+            AppSource.PLAYSTORE,
             highestPrioritySource(
                 pkg = "passchain",
                 offlineIndex = offlineIndex,
-                accrescentPackages = setOf("passchain"),
                 playPackages = setOf("passchain"),
                 enabled = allEnabled - AppSource.ACCRESCENT,
             ),
         )
 
-        val owners = highestPriorityOwners(offlineIndex, setOf("passchain"), allEnabled)
+        val owners = highestPriorityOwners(offlineIndex, allEnabled)
         val updates = partitionUpdates(
             pending = listOf(
                 app("passchain", AppSource.FDROID, versionCode = 12L),
@@ -256,7 +253,6 @@ class UpdateListsTest {
             offlineIndex = mapOf(
                 "fdroid.app" to PackageIndexRow("fdroid.app", AppSource.FDROID.name, 10L),
             ),
-            accrescentPackages = emptySet(),
             enabled = withoutFdroid,
         )
         val result = partitionUpdates(

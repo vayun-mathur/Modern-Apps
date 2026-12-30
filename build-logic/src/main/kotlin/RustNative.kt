@@ -1347,6 +1347,10 @@ fun Project.wireRustHostLibsForUnitTests() {
                         (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 3)
                     maxHeapSize = "1g"
                 }
+                // Pure-Kotlin modules with DataStore/ViewModel shared-JVM
+                // polluters can still declare isolatedClasses to keep them on
+                // forkEvery = 1 without penalizing the rest of the suite.
+                splitNativeLoadingTests(self)
             }
             return@afterEvaluate
         }

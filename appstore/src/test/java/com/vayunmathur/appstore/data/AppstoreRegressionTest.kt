@@ -5,7 +5,6 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallResult
@@ -161,7 +160,6 @@ class AppstoreRegressionTest {
                 context = app,
                 db = db,
                 play = PlayRepository(app),
-                accrescent = AccrescentRepository(app, db),
                 scope = scope,
                 ownSigningCertificates = { emptySet() },
             )

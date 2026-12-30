@@ -1,7 +1,4 @@
 package com.vayunmathur.appstore.tv
-import com.vayunmathur.appstore.data.FDroidRepository
-import com.vayunmathur.appstore.data.SettingsRepository
-import com.vayunmathur.appstore.platform.TvStoreViewModel
 
 import android.app.Application
 import androidx.room3.Room
@@ -9,18 +6,31 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.FDroidRepository
+import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
+import com.vayunmathur.appstore.data.play.PlayAuthData
+import com.vayunmathur.appstore.data.play.PlayRepository
+import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.TvStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
+import java.io.IOException
+import java.util.Properties
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
  * TV loadHome with Play and Accrescent enabled: the Accrescent row
- * comes from the cached listings flow, and Play (unanswerable offline)
+ * comes from the cached Room mirror catalogue, and Play (unanswerable offline)
  * contributes no cluster or top-chart row, without blocking the rest.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -30,20 +40,12 @@ class TvLoadHomePlayAccrescentTest {
 
     @BeforeTest
     fun setUp() {
-        // Hermetic offline: catalogue downloads fail, so the ViewModel's
-        // first-run sync fails closed instead of importing the real
-        // catalogue, whatever network the test host happens to have.
-        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = { url, _ ->
-            throw java.io.IOException("offline test double for $url")
+        FDroidRepository.downloadOverride = { url, _ ->
+            throw IOException("offline test double for $url")
         }
         val app = ApplicationProvider.getApplicationContext<Application>()
-        // The ViewModel's init reloads the enabled set from settings and
-        // would overwrite the flow set below (a race that made this test
-        // depend on coroutine timing): persist the same set first.
-        kotlinx.coroutines.runBlocking {
-            val settings = com.vayunmathur.appstore.data.SettingsRepository(
-                app, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO),
-            )
+        runBlocking {
+            val settings = SettingsRepository(app, CoroutineScope(Dispatchers.IO))
             settings.setSourceEnabled(AppSource.PLAYSTORE, true)
             settings.setSourceEnabled(AppSource.ACCRESCENT, true)
             settings.setSourceEnabled(AppSource.MODERN_APPS, true)
@@ -55,44 +57,35 @@ class TvLoadHomePlayAccrescentTest {
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
-        // Hermetic offline: Play dispensing fails and the Accrescent API
-        // is a dead channel, whatever network the test host has.
-        val offlinePlay = com.vayunmathur.appstore.data.play.PlayRepository(
+        runBlocking {
+            db.cachedAppDao().upsert(
+                UnifiedApp(
+                    packageName = "com.example.acc",
+                    source = AppSource.ACCRESCENT,
+                    name = "Acc App",
+                    repoUrl = DefaultRepos.ACCRESCENT.url,
+                    lastUpdated = 100L,
+                ).toEntity(),
+            )
+        }
+        val offlinePlay = PlayRepository(
             app,
-            object : com.vayunmathur.appstore.data.play.AnonymousAuthRepository() {
+            object : AnonymousAuthRepository() {
                 override suspend fun ensureAuthData(
-                    deviceProps: java.util.Properties,
+                    deviceProps: Properties,
                     dispenserUrls: List<String>,
-                ): Result<com.vayunmathur.appstore.data.play.PlayAuthData> =
-                    Result.failure(java.io.IOException("offline test double"))
+                ): Result<PlayAuthData> = Result.failure(IOException("offline test double"))
             },
         )
-        val failingFetcher = object :
-            com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(app) {
-            override suspend fun fetch():
-                Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
-                Result.failure(java.io.IOException("offline test double"))
-        }
-        vm = TvStoreViewModel(
-            app, db,
-            playOverride = offlinePlay,
-            accrescentOverride = com.vayunmathur.appstore.data.accrescent.AccrescentRepository(
-                app, db,
-                com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi(),
-                failingFetcher,
-            ),
-        )
+        vm = TvStoreViewModel(app, db, playOverride = offlinePlay)
         vm.enabledSourcesFlow.value = setOf(
             AppSource.PLAYSTORE, AppSource.ACCRESCENT, AppSource.MODERN_APPS,
-        )
-        vm.accrescentAppsFlow.value = listOf(
-            UnifiedApp("com.example.acc", AppSource.ACCRESCENT, "Acc App"),
         )
     }
 
     @AfterTest
     fun tearDown() {
-        com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = null
+        FDroidRepository.downloadOverride = null
     }
 
     @Test

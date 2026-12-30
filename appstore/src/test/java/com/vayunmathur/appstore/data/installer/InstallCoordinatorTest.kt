@@ -8,7 +8,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.VerificationResult
 import kotlin.test.AfterTest
@@ -50,7 +49,6 @@ class InstallCoordinatorTest {
             context = ctx,
             db = db,
             play = PlayRepository(ctx),
-            accrescent = AccrescentRepository(ctx, db),
             scope = scope,
             ownSigningCertificates = { setOf("ab".repeat(32)) },
         )
@@ -97,16 +95,17 @@ class InstallCoordinatorTest {
     }
 
     @Test
-    fun `an accrescent app with no trust anchor is refused before downloading`() = runTest {
+    fun `an accrescent mirror listing with no download url is refused before downloading`() = runTest {
         val app = UnifiedApp(
             packageName = "com.example.unvouched",
             source = AppSource.ACCRESCENT,
             name = "Unvouched",
+            apkUrl = null,
         )
         val outcome = coordinator.install(app)
         assertFalse(outcome.started)
         val rejected = outcome.verification as VerificationResult.Rejected
-        assertTrue(rejected.reason.contains("does not vouch"), rejected.reason)
+        assertTrue(rejected.reason.contains("no download"), rejected.reason)
         assertIs<InstallStage.Failed>(coordinator.stages.value["com.example.unvouched"])
     }
 }

@@ -16,7 +16,6 @@ import androidx.tv.material3.Text
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.ModernAppsRepo
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepo
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvSwitchRow
@@ -111,7 +110,7 @@ private val SOURCES_IN_ORDER: List<TvSourceRow> = AppSource.PRIORITY
             AppSource.ACCRESCENT -> TvSourceRow(
                 source,
                 R.string.source_chip_accrescent,
-                AccrescentRepo.REPOSITORY_URL,
+                DefaultRepos.ACCRESCENT.url,
             )
             AppSource.FDROID -> TvSourceRow(
                 source,

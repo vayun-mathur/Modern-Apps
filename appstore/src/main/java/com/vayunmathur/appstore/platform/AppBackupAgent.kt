@@ -12,12 +12,10 @@ import com.vayunmathur.library.util.BaseBackupAgent
  * Carries, in portable form:
  *  - the Room DB via [AppStoreDbBackupCodec] (plaintext inside the payload,
  *    re-encrypted under the new device's key on restore by
- *    [SqlCipherDbCodec]) with the re-derivable catalogue stripped — repos,
- *    source-stamp pins and the Accrescent allowlist survive;
+ *    [SqlCipherDbCodec]) with the re-derivable catalogue stripped — repos and
+ *    source-stamp pins survive;
  *  - the `appstore-settings` DataStore (auto-install choice, disabled
- *    sources);
- *  - the `accrescent_repodata` DataStore (the signed-repodata anti-rollback
- *    timestamp floor guarding the restored allowlist).
+ *    sources, synced index hashes).
  *
  * Deliberately absent:
  *  - `play_auth`: a live anonymous-Play session credential bound to the old
@@ -43,5 +41,5 @@ class AppBackupAgent : BaseBackupAgent() {
     override val dbConfigs: List<Pair<String, String>>
         get() = appStoreDbConfigs(this)
 
-    override val datastoreNames: List<String> = listOf("appstore-settings", "accrescent_repodata")
+    override val datastoreNames: List<String> = listOf("appstore-settings")
 }

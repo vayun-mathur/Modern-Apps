@@ -14,12 +14,11 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.WatchCatalogFilter
 import com.vayunmathur.appstore.data.resolveTrustSocketFactory
-import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
-import com.vayunmathur.appstore.data.accrescent.IncompatibleDeviceException
 import com.vayunmathur.appstore.data.play.CertUtil
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.VerificationResult
+import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
@@ -73,7 +72,6 @@ class InstallCoordinator internal constructor(
     private val context: Context,
     private val db: AppDatabase,
     private val play: PlayRepository,
-    private val accrescent: AccrescentRepository,
     scope: CoroutineScope,
     private val variantRepository: VariantRepository,
     private val localKindOverride: (() -> VariantRepository.Kind?)?,
@@ -85,14 +83,12 @@ class InstallCoordinator internal constructor(
         context: Context,
         db: AppDatabase,
         play: PlayRepository,
-        accrescent: AccrescentRepository,
         scope: CoroutineScope,
         ownSigningCertificates: () -> Set<String>,
     ) : this(
         context = context,
         db = db,
         play = play,
-        accrescent = accrescent,
         scope = scope,
         variantRepository = VariantRepository(context),
         localKindOverride = null,
@@ -108,22 +104,17 @@ class InstallCoordinator internal constructor(
      * without a reboot, and every install consults it for the TV-compat gate.
      */
     private val isTv: Boolean by lazy {
-        isTvOverride?.invoke()
-            ?: com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
-                context.applicationContext,
-            ).isTv()
+        isTvOverride?.invoke() ?: FormFactor.isTv(context.applicationContext)
     }
 
     /**
      * The reason [app] must not install on this TV, or null when it may proceed.
      *
-     * Null on phones unconditionally, and null for Accrescent everywhere: its server
-     * already decides per-device, so a client-side refusal would second-guess the
-     * authority. Everything else defers to the same verdict the catalogue filter uses.
+     * Null on phones unconditionally; on TV defers to the same verdict the
+     * catalogue filter uses.
      */
     private fun tvRefusal(app: UnifiedApp): String? {
         if (!isTv) return null
-        if (app.source == AppSource.ACCRESCENT) return null
         if (app.tvCompatible == false) {
             return "this app is not marked TV-compatible, so it is hidden on TV"
         }
@@ -266,7 +257,6 @@ class InstallCoordinator internal constructor(
             }
             val outcome = when (effectiveApp.source) {
                 AppSource.PLAYSTORE -> installFromPlay(effectiveApp, unarchiveId)
-                AppSource.ACCRESCENT -> installFromAccrescent(effectiveApp, unarchiveId)
                 else -> installFromUrl(effectiveApp, unarchiveId)
             }
             record(app.packageName, outcome.verification)
@@ -292,8 +282,7 @@ class InstallCoordinator internal constructor(
             // but purchase() throws — fail the row instead of crashing the tap.
             failInstall(app.packageName, e)
         } catch (e: Exception) {
-            // Accrescent gRPC (GrpcStatusException), dispenser AuthError, Room, etc.
-            // A tap on Update must never crash the store (issue #812).
+            // Dispenser AuthError, Room, etc. A tap on Update must never crash the store (issue #812).
             failInstall(app.packageName, e)
         }
     }
@@ -490,87 +479,6 @@ class InstallCoordinator internal constructor(
             conn.disconnect()
         }
     }
-
-    // --- Accrescent ----------------------------------------------------------------
-
-    /**
-     * Install an Accrescent app: verified signed-list trust anchor + per-device split URLs.
-     *
-     * Fail closed at every step. The signing certificate and minimum version come only from
-     * the ed25519-signed allowlist ([AccrescentRepository.refreshRepoData] +
-     * [AccrescentRepository.entryFor]); if the list doesn't vouch for this app id, or the
-     * refresh fails and nothing is cached, the install is refused before anything downloads.
-     * The gRPC API supplies only the split URLs, which are then checked against that anchor by
-     * [InstallVerifier] (correct signer + version code >= minimum). Accrescent publishes no
-     * per-file hashes, so there is no `expectedSha256` — signature + min-version is the guarantee.
-     */
-    private suspend fun installFromAccrescent(app: UnifiedApp, unarchiveId: Int? = null): SessionInstaller.Outcome =
-        withContext(Dispatchers.IO) {
-            // Refresh the signed allowlist (best effort — a cached, previously-verified copy is
-            // fine), then read this app's trust anchor. No anchor, no install.
-            accrescent.refreshRepoData()
-            val trust = accrescent.entryFor(app.packageName)
-                ?: return@withContext SessionInstaller.Outcome(
-                    false,
-                    VerificationResult.Rejected("Accrescent's signed app list does not vouch for this app"),
-                )
-
-            val splits = try {
-                accrescent.downloadInfo(app.packageName)
-            } catch (expected: IncompatibleDeviceException) {
-                Log.status(TAG, "no Accrescent build for ${app.packageName}", expected)
-                return@withContext SessionInstaller.Outcome(
-                    false, VerificationResult.Rejected("this app has no build for your device")
-                )
-            }
-            if (splits.isEmpty()) {
-                return@withContext SessionInstaller.Outcome(
-                    false, VerificationResult.Rejected("Accrescent returned no files to download")
-                )
-            }
-
-            val totalSize = splits.sumOf { it.size }.takeIf { it > 0 } ?: -1L
-            var downloadedBytes = 0L
-            try {
-                val files = splits.mapIndexed { index, split ->
-                    val file = File(
-                        context.cacheDir,
-                        DownloadCache.splitApkName(app.packageName, index),
-                    )
-                    val start = downloadedBytes
-                    download(split.url, file, split.size) { fileFraction ->
-                        if (totalSize > 0) {
-                            val overall = (start + fileFraction * split.size) / totalSize
-                            stage(app.packageName, InstallStage.Downloading(overall.coerceIn(0f, 1f)))
-                        }
-                    }
-                    downloadedBytes += file.length()
-                    file
-                }
-
-                val requirement = InstallRequirement(
-                    expectedPackage = app.packageName,
-                    requiredSigners = setOf(trust.signingCertHash),
-                    expectedSha256 = emptyMap(),
-                    minVersionCode = trust.minVersionCode,
-                    signerOrigin = "Accrescent's signed app list",
-                    // Server is the authority for Accrescent: it already picks splits per-device,
-                    // so a client-side leanback refusal would second-guess it (mirrors the
-                    // tvRefusal() exemption); every other source keeps the TV-compatibility
-                    // requirement from isTv.
-                    requireTvCompatible = false,
-                )
-
-                stage(app.packageName, InstallStage.Verifying)
-                sessionInstaller.installSplits(
-                    app.packageName, files, requirement, files.sumOf { it.length() }, unarchiveId
-                )
-            } finally {
-                // Same deal as the direct path: the session owns its copy once
-                // committed, and leftovers are what grew the cache (#871).
-                DownloadCache.deleteStagedApks(context.cacheDir, app.packageName)
-            }
-        }
 
     // --- Play ----------------------------------------------------------------------
 
@@ -782,6 +690,7 @@ internal fun urlInstallRequirement(
         requiredSigners = app.expectedSigners.toSet(),
         expectedSha256 = expectedSha256ByFile(app),
         signerOrigin = when (app.source) {
+            AppSource.ACCRESCENT -> "Accrescent's signed app list"
             AppSource.IZZY -> "IzzyOnDroid's signed app list"
             else -> "F-Droid's signed app list"
         },

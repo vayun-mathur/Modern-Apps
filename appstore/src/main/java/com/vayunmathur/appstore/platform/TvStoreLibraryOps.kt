@@ -7,26 +7,8 @@ import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.platform.SourceFilter
 import kotlinx.coroutines.launch
 
-// ---- Library + Accrescent attribution ----
+// ---- Library ----
 // Moved from TvStoreViewModel.kt (FileLength split); behavior identical.
-
-// --- Accrescent home row ------------------------------------------------------------
-/**
- * Refresh Accrescent's signed allowlist and its home listings. Fail soft like the
- * phone's `loadAccrescent`: a network blip leaves the previous rows in place rather
- * than emptying them.
- */
-internal suspend fun TvStoreViewModel.loadAccrescent(enabled: Set<AppSource> = enabledSourcesFlow.value) {
-    if (AppSource.ACCRESCENT !in enabled) return
-    accrescent.refreshRepoData()
-    // The same response tells us which packages Accrescent vouches for, which the
-    // library uses for attribution. Fail soft like the phone: a blip keeps the
-    // previous answer rather than emptying the library.
-    val ids = accrescent.appIds()
-    if (ids.isNotEmpty()) accrescentPackagesFlow.value = ids
-    val page = accrescent.listApps()
-    if (page.apps.isNotEmpty()) accrescentAppsFlow.value = page.apps
-}
 
 internal fun TvStoreViewModel.setLibraryFilter(filter: SourceFilter) {
     libraryFilterFlow.value = filter

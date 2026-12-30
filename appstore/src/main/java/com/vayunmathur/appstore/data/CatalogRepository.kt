@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
 /** Which source a sync run is currently working on, for a progress line. */
-enum class SyncStep { FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES }
+enum class SyncStep { FDROID, MODERN_APPS, PROPRIETARY, IZZY, ACCRESCENT, WATCH_FACES }
 
 /** What one sync run managed to do, per source. */
 data class SyncReport(
@@ -25,6 +25,8 @@ data class SyncReport(
     val proprietaryCount: Int? = null,
     /** How many Izzy apps passed the reproducible-build gate this sync. */
     val izzyCount: Int? = null,
+    /** How many Accrescent apps the Accrescent mirror published this sync. */
+    val accrescentCount: Int? = null,
     /** How many watch faces the Watch Faces repo published this sync. */
     val watchFacesCount: Int? = null,
     /** Sources the user has switched off, which this run skipped rather than attempted. */
@@ -35,6 +37,7 @@ data class SyncReport(
             (AppSource.MODERN_APPS !in skipped && modernCount == null) ||
             (AppSource.PROPRIETARY !in skipped && proprietaryCount == null) ||
             (AppSource.IZZY !in skipped && izzyCount == null) ||
+            (AppSource.ACCRESCENT !in skipped && accrescentCount == null) ||
             (AppSource.WATCH_FACES !in skipped && watchFacesCount == null)
 
     /** True when every offline source is switched off, so there was nothing to sync. */
@@ -64,13 +67,11 @@ class CatalogRepository(
      * Whether this device is a TV — the only thing that may limit catalogue
      * results to TV-compatible apps and switch [AppSource.MODERN_APPS] to
      * [DefaultRepos.TV_VARIANTS]. Defaults to the device's leanback / TV mode
-     * (see [com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider.isTv]);
+     * (see [com.vayunmathur.appstore.platform.FormFactor.isTv]);
      * tests fake it to pin the TV and phone behaviours.
      */
     private val isTvDevice: () -> Boolean = {
-        com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider(
-            context.applicationContext,
-        ).isTv()
+        com.vayunmathur.appstore.platform.FormFactor.isTv(context.applicationContext)
     },
 ) {
     private val appContext = context.applicationContext
@@ -306,8 +307,8 @@ class CatalogRepository(
                 }
         }
 
-        // Apply DB writes strictly in precedence order (IZZY -> FDROID -> PROPRIETARY ->
-        // MODERN_APPS -> WATCH_FACES). Packages already owned by higher-priority enabled
+        // Apply DB writes strictly in precedence order (IZZY -> FDROID -> ACCRESCENT ->
+        // PROPRIETARY -> MODERN_APPS -> WATCH_FACES). Packages already owned by higher-priority enabled
         // repos that are not rewriting their rows this run (unchanged, empty, or failed)
         // are protected so a lower-priority repo updating never clobbers them.
         val counts = mutableMapOf<SyncStep, Int?>()
@@ -340,6 +341,7 @@ class CatalogRepository(
             modernCount = counts[SyncStep.MODERN_APPS],
             proprietaryCount = counts[SyncStep.PROPRIETARY],
             izzyCount = counts[SyncStep.IZZY],
+            accrescentCount = counts[SyncStep.ACCRESCENT],
             watchFacesCount = counts[SyncStep.WATCH_FACES],
             skipped = DefaultRepos.ALL.mapNotNullTo(mutableSetOf()) {
                 it.source.takeIf { source -> source !in syncedSources }
@@ -413,6 +415,7 @@ class CatalogRepository(
         val SYNC_ORDER: List<Pair<SyncStep, AppSource>> = listOf(
             SyncStep.IZZY to AppSource.IZZY,
             SyncStep.FDROID to AppSource.FDROID,
+            SyncStep.ACCRESCENT to AppSource.ACCRESCENT,
             SyncStep.PROPRIETARY to AppSource.PROPRIETARY,
             SyncStep.MODERN_APPS to AppSource.MODERN_APPS,
             SyncStep.WATCH_FACES to AppSource.WATCH_FACES,

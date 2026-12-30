@@ -21,10 +21,12 @@ import kotlinx.coroutines.yield
 private val TV_OFFLINE_SOURCES = setOf(
     DefaultRepos.FDROID.source, DefaultRepos.MODERN_APPS.source,
     DefaultRepos.PROPRIETARY.source, DefaultRepos.IZZY.source,
+    DefaultRepos.ACCRESCENT.source,
 )
 
 private val TV_OFFLINE_CATALOG_SOURCES = listOf(
     AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
+    AppSource.ACCRESCENT,
 )
 
 /**
@@ -104,12 +106,7 @@ internal suspend fun TvStoreViewModel.initializeStore() {
 internal suspend fun TvStoreViewModel.syncIfNeverSyncedImpl() {
     val enabled = enabledSourcesFlow.value - AppSource.WATCH_FACES
     if (enabled.intersect(TV_OFFLINE_SOURCES).isEmpty()) return
-    if (hasOfflineCatalogue()) {
-        // The offline gate stays quiet, but Accrescent is network-backed: refresh its
-        // allowlist + listings on every cold start that reaches this far, same as the phone.
-        loadAccrescent(enabled)
-        return
-    }
+    if (hasOfflineCatalogue()) return
     runFirstSync(enabled, manageLoading = true)
 }
 
@@ -135,6 +132,7 @@ private suspend fun TvStoreViewModel.runFirstSync(
 private fun tvSyncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.FDROID -> R.string.sync_step_fdroid
     SyncStep.IZZY -> R.string.sync_step_izzy
+    SyncStep.ACCRESCENT -> R.string.sync_in_progress
     SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
     SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
@@ -143,7 +141,7 @@ private fun tvSyncStepStringRes(step: SyncStep): Int = when (step) {
 internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
     val counts = listOf(
         report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
-        report.watchFacesCount,
+        report.accrescentCount, report.watchFacesCount,
     )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
@@ -158,7 +156,9 @@ internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: S
             context.getString(R.string.sync_failed_izzy)
         report.proprietaryCount == null && AppSource.PROPRIETARY in enabled ->
             context.getString(R.string.sync_failed_proprietary)
-        else -> context.getString(R.string.sync_failed_modern_apps)
+        report.modernCount == null && AppSource.MODERN_APPS in enabled ->
+            context.getString(R.string.sync_failed_modern_apps)
+        else -> context.getString(R.string.sync_failed_all)
     }
 }
 
@@ -222,7 +222,7 @@ private suspend fun TvStoreViewModel.showCategoryHome(category: String) {
     )
 }
 
-/** Local-only TV home rows (Room + in-memory Accrescent snapshot): zero network work. */
+/** Local-only TV home rows (Room catalogue): zero network work. */
 private suspend fun TvStoreViewModel.buildLocalTvHomeSections(
     enabled: Set<AppSource>,
 ): List<TvSection> = coroutineScope {
@@ -231,7 +231,6 @@ private suspend fun TvStoreViewModel.buildLocalTvHomeSections(
     buildList {
         modernJob.await()?.let { add(it) }
         addAll(offlineJob.await())
-        accrescentHomeSection(enabled)?.let { add(it) }
     }
 }
 
@@ -245,7 +244,6 @@ private suspend fun TvStoreViewModel.buildTvHomeSections(
         modernJob.await()?.let { add(it) }
         addAll(offlineJob.await())
         addAll(playJob.await())
-        accrescentHomeSection(enabled)?.let { add(it) }
     }
 }
 
@@ -300,19 +298,6 @@ private suspend fun TvStoreViewModel.playHomeSections(enabled: Set<AppSource>): 
             title = cluster.title,
             source = AppSource.PLAYSTORE,
             apps = cluster.apps.take(TvStoreViewModel.ROW_LIMIT),
-        )
-    }
-}
-
-private fun TvStoreViewModel.accrescentHomeSection(enabled: Set<AppSource>): TvSection? {
-    if (AppSource.ACCRESCENT !in enabled) return null
-    return accrescentAppsFlow.value.take(TvStoreViewModel.ROW_LIMIT).takeIf { it.isNotEmpty() }?.let {
-        TvSection(
-            id = "accrescent",
-            title = context.getString(R.string.section_accrescent),
-            subtitle = context.getString(R.string.section_accrescent_subtitle),
-            source = AppSource.ACCRESCENT,
-            apps = it,
         )
     }
 }

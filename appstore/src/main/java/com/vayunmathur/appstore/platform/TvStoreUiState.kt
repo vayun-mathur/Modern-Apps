@@ -60,7 +60,6 @@ data class TvLibraryUiState(
 internal data class TvLibraryInputs(
     val filter: SourceFilter = SourceFilter.ALL,
     val playPackages: Set<String> = emptySet(),
-    val accrescentPackages: Set<String> = emptySet(),
     val enabled: Set<AppSource> = emptySet(),
 )
 
@@ -71,7 +70,7 @@ data class TvDetailUiState(
     val stage: InstallStage? = null,
     val installedIcon: Drawable? = null,
     val verification: VerificationResult? = null,
-    /** True while richer Play/Accrescent details are being fetched over the network. */
+    /** True while richer Play details are being fetched over the network. */
     val isLoadingDetails: Boolean = false,
 ) {
     val isInstalled: Boolean get() = installedInfo != null

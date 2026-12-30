@@ -2,9 +2,7 @@ package com.vayunmathur.appstore.data.security
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -61,38 +59,5 @@ class FingerprintNormalizeTest {
     @Test
     fun `abbreviation shows the first eight bytes`() {
         assertEquals("E3:B0:C4:42:98:FC:1C:14", ApkCertificates.abbreviate(hex))
-    }
-
-    // --- Signify framing ---
-
-    @Test
-    fun `garbage keys and signatures fail closed`() {
-        assertFalse(Signify.verify(ByteArray(4), "not-base64!!", "also-not-base64!!"))
-        assertFalse(Signify.verify(ByteArray(4), "", ""))
-    }
-
-    @Test
-    fun `a short key blob fails closed`() {
-        val short = android.util.Base64.encodeToString(ByteArray(8), android.util.Base64.NO_WRAP)
-
-        assertFalse(Signify.verify("msg".toByteArray(), short, short))
-    }
-
-    @Test
-    fun `a comment-only signature file fails closed`() {
-        val key = android.util.Base64.encodeToString(ByteArray(42), android.util.Base64.NO_WRAP)
-
-        assertFalse(Signify.verify("msg".toByteArray(), "untrusted comment: sign\n", key))
-    }
-
-    @Test
-    fun `a well-framed but wrong signature fails verification`() {
-        // 74 zero bytes: parses as a signature blob, but ed25519 rejects it.
-        val zeros74 = android.util.Base64.encodeToString(ByteArray(74), android.util.Base64.NO_WRAP)
-        val zeros42 = android.util.Base64.encodeToString(ByteArray(42), android.util.Base64.NO_WRAP)
-        val withComment = "untrusted comment: verify with signify\n$zeros74\n"
-
-        assertFalse(Signify.verify("hello".toByteArray(), withComment, zeros42))
-        assertTrue(Signify.verify("hello".toByteArray(), withComment, zeros42) == false)
     }
 }

@@ -20,7 +20,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.appstore.data.RestrictedPackages
 import com.vayunmathur.appstore.data.TvIncompatiblePackages
-import com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider
+import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -182,7 +182,7 @@ class InstallStatusReceiver : BroadcastReceiver() {
         // suppress updates, so the receiver passes the device form factor along.
         if (status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE) {
             TvIncompatiblePackages.recordIfIncompatible(
-                context, pkg, DeviceAttributesProvider(context).isTv()
+                context, pkg, FormFactor.isTv(context)
             )
         }
         val reason = failureReason(context, status, message)

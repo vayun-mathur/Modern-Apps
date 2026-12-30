@@ -21,7 +21,7 @@ import org.robolectric.RobolectricTestRunner
  * Automatic TV limiting: whether catalogue results are limited to
  * TV-compatible apps depends only on the device being a TV, never on a
  * filter the user picks. The device signal is faked here; on a real device
- * it is the leanback feature set (DeviceAttributesProvider.isTv).
+ * it is the leanback feature set (FormFactor.isTv).
  */
 @RunWith(RobolectricTestRunner::class)
 class CatalogTvLimitTest {

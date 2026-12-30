@@ -2,6 +2,7 @@ package com.vayunmathur.appstore.platform
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 
 /**
  * Runtime form-factor detection for the single merged App Store APK.
@@ -22,4 +23,19 @@ object FormFactor {
 
     /** Pure core of [isWatch], split out so unit tests need no Android runtime. */
     fun isWatch(hasWatchSystemFeature: Boolean): Boolean = hasWatchSystemFeature
+
+    /**
+     * True on Android TV / Google TV: either [PackageManager.FEATURE_LEANBACK]
+     * or [Configuration.UI_MODE_TYPE_TELEVISION] is present (including TV
+     * devices and emulators that also report [PackageManager.FEATURE_TOUCHSCREEN]).
+     */
+    fun isTv(context: Context): Boolean = try {
+        val pm = context.packageManager
+        val uiModeType = context.resources?.configuration?.uiMode
+            ?.and(Configuration.UI_MODE_TYPE_MASK)
+        pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            uiModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    } catch (_: Exception) {
+        false
+    }
 }

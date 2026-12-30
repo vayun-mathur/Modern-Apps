@@ -145,21 +145,24 @@ internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource
     val modern = recentAsync(AppSource.MODERN_APPS)
     val fdroid = recentAsync(AppSource.FDROID)
     val izzy = recentAsync(AppSource.IZZY)
+    val accrescent = recentAsync(AppSource.ACCRESCENT)
     val proprietary = recentAsync(AppSource.PROPRIETARY)
     val watchFaces = recentAsync(AppSource.WATCH_FACES)
 
     val modernList = modern.await()
     val fdroidList = fdroid.await()
     val izzyList = izzy.await()
+    val accrescentList = accrescent.await()
     val proprietaryList = proprietary.await()
     val watchFacesList = watchFaces.await()
 
     modernRecentFlow.value = modernList
     fdroidRecentFlow.value = fdroidList
     izzyRecentFlow.value = izzyList
+    accrescentAppsFlow.value = accrescentList
     proprietaryRecentFlow.value = proprietaryList
     watchFacesRecentFlow.value = watchFacesList
-    recentlyUpdatedFlow.value = modernList + proprietaryList + fdroidList + izzyList
+    recentlyUpdatedFlow.value = modernList + proprietaryList + accrescentList + fdroidList + izzyList
 }
 
 internal suspend fun AppStoreViewModel.loadPlayHomeSections() {
@@ -321,6 +324,7 @@ internal fun AppStoreViewModel.syncIfNeverSynced(enabled: Set<AppSource>) {
     val missingEnabledOffline =
         (AppSource.MODERN_APPS in enabled && modernRecentFlow.value.isEmpty()) ||
         (AppSource.PROPRIETARY in enabled && proprietaryRecentFlow.value.isEmpty()) ||
+        (AppSource.ACCRESCENT in enabled && accrescentAppsFlow.value.isEmpty()) ||
         (AppSource.FDROID in enabled && fdroidRecentFlow.value.isEmpty()) ||
         (AppSource.IZZY in enabled && izzyRecentFlow.value.isEmpty())
     if (!missingEnabledOffline) return
@@ -371,7 +375,7 @@ fun AppStoreViewModel.loadBrowse(sectionId: String) {
             sectionId == "izzy-recent" ->
                 catalog.allBySource(AppSource.IZZY)
             sectionId == "accrescent" ->
-                accrescent.allListings()
+                catalog.allBySource(AppSource.ACCRESCENT)
             sectionId == "watch-faces" ->
                 // Same gate as the home row: a Browse entry restored after
                 // the watch disconnected (or the source was switched off)
@@ -439,7 +443,6 @@ fun AppStoreViewModel.syncSources() {
 
         categoriesFlow.value = catalog.categories()
         loadHome(enabled)
-        loadAccrescent(enabled)
         installedRepo.refresh()
         wearSync.refreshWatchVariants(forceRefresh = true)
     }
@@ -448,6 +451,7 @@ fun AppStoreViewModel.syncSources() {
 private fun syncStepStringRes(step: SyncStep): Int = when (step) {
     SyncStep.FDROID -> R.string.sync_step_fdroid
     SyncStep.IZZY -> R.string.sync_step_izzy
+    SyncStep.ACCRESCENT -> R.string.sync_in_progress
     SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
     SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
     SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
@@ -456,7 +460,7 @@ private fun syncStepStringRes(step: SyncStep): Int = when (step) {
 internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
     val counts = listOf(
         report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
-        report.watchFacesCount,
+        report.accrescentCount, report.watchFacesCount,
     )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
@@ -471,7 +475,9 @@ internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Se
             context.getString(R.string.sync_failed_izzy)
         report.proprietaryCount == null && AppSource.PROPRIETARY in enabled ->
             context.getString(R.string.sync_failed_proprietary)
-        else -> context.getString(R.string.sync_failed_modern_apps)
+        report.modernCount == null && AppSource.MODERN_APPS in enabled ->
+            context.getString(R.string.sync_failed_modern_apps)
+        else -> context.getString(R.string.sync_failed_all)
     }
 }
 
@@ -486,8 +492,6 @@ internal fun AppStoreViewModel.forgetSourceImpl(source: AppSource) {
         }
         AppSource.ACCRESCENT -> {
             accrescentAppsFlow.value = emptyList()
-            accrescentPackagesFlow.value = emptySet()
-            accrescentUpdatesFlow.value = emptyList()
         }
         // The offline sources have no in-memory rows of their own: browse, search and the
         // update check all read the Room cache that purgeDisabled just emptied.

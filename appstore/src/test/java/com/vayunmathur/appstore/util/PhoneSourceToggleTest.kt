@@ -134,19 +134,14 @@ class PhoneSourceToggleTest {
     }
 
     @Test
-    fun `turning accrescent off forgets its rows and updates`() {
+    fun `turning accrescent off forgets its rows`() {
         vm.accrescentAppsFlow.value = listOf(
             UnifiedApp("com.example.a", AppSource.ACCRESCENT, "A"),
         )
-        vm.accrescentUpdatesFlow.value = listOf(
-            UnifiedApp("com.example.a", AppSource.ACCRESCENT, "A"),
-        )
-        vm.accrescentPackagesFlow.value = setOf("com.example.a")
         vm.setSourceEnabled(AppSource.ACCRESCENT, false)
         await("accrescent forgotten") {
             vm.accrescentAppsFlow.value.isEmpty() &&
-                vm.accrescentUpdatesFlow.value.isEmpty() &&
-                vm.accrescentPackagesFlow.value.isEmpty()
+                AppSource.ACCRESCENT !in vm.enabledSources.value
         }
     }
 

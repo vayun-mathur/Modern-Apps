@@ -1,17 +1,27 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.AppStoreViewModel
 
 import android.app.Application
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import com.vayunmathur.appstore.data.AccrescentTrustEntity
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.DefaultRepos
+import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
+import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
+import com.vayunmathur.appstore.data.play.PlayAuthData
+import com.vayunmathur.appstore.data.play.PlayRepository
+import com.vayunmathur.appstore.data.toEntity
+import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
+import java.io.IOException
+import java.util.Properties
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,10 +30,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The phone update check's Accrescent branch: with Accrescent enabled
- * and its signed allowlist vouching for an installed package, the check
- * asks for that package's update info (unreachable offline, so no
- * update materialises), records the attribution set, and settles.
+ * The phone update check's Accrescent mirror branch: with Accrescent enabled
+ * and a cached mirror row for an installed package, the check attributes the
+ * package to Accrescent, surfaces any newer version, and settles cleanly.
  */
 @RunWith(RobolectricTestRunner::class)
 class PhoneCheckAccrescentTest {
@@ -33,60 +42,55 @@ class PhoneCheckAccrescentTest {
 
     @BeforeTest
     fun setUp() {
+        FDroidRepository.downloadOverride = { url, _ ->
+            throw IOException("offline test double for $url")
+        }
         val app = ApplicationProvider.getApplicationContext<Application>()
         ownPackage = app.packageName
         val db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
+        val installedVc = app.packageManager.getPackageInfo(ownPackage, 0).longVersionCode
         runBlocking {
-            db.accrescentTrustDao().upsertAll(
-                listOf(AccrescentTrustEntity(ownPackage, "ab".repeat(32), 1L)),
+            db.cachedAppDao().upsert(
+                UnifiedApp(
+                    packageName = ownPackage,
+                    source = AppSource.ACCRESCENT,
+                    name = "This Store",
+                    versionCode = installedVc + 10L,
+                    repoUrl = DefaultRepos.ACCRESCENT.url,
+                ).toEntity(),
             )
             val settings = SettingsRepository(app, CoroutineScope(Dispatchers.IO))
             settings.setSourceEnabled(AppSource.ACCRESCENT, true)
             settings.setSourceEnabled(AppSource.PLAYSTORE, true)
         }
-        // Hermetic offline: Play dispensing fails, the Accrescent API is
-        // a dead channel and its repodata refresh fails, so the seeded
-        // allowlist above survives — whatever network the test host has.
-        val offlinePlay = com.vayunmathur.appstore.data.play.PlayRepository(
+        val offlinePlay = PlayRepository(
             app,
-            object : com.vayunmathur.appstore.data.play.AnonymousAuthRepository() {
+            object : AnonymousAuthRepository() {
                 override suspend fun ensureAuthData(
-                    deviceProps: java.util.Properties,
+                    deviceProps: Properties,
                     dispenserUrls: List<String>,
-                ): Result<com.vayunmathur.appstore.data.play.PlayAuthData> =
-                    Result.failure(java.io.IOException("offline test double"))
+                ): Result<PlayAuthData> = Result.failure(IOException("offline test double"))
             },
         )
-        val failingFetcher = object :
-            com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(app) {
-            override suspend fun fetch():
-                Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
-                Result.failure(java.io.IOException("offline test double"))
-        }
-        vm = AppStoreViewModel(
-            app, db,
-            playOverride = offlinePlay,
-            accrescentOverride = com.vayunmathur.appstore.data.accrescent.AccrescentRepository(
-                app, db,
-                com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi(),
-                failingFetcher,
-            ),
-        )
+        vm = AppStoreViewModel(app, db, playOverride = offlinePlay)
+    }
+
+    @AfterTest
+    fun tearDown() {
+        FDroidRepository.downloadOverride = null
     }
 
     @Test
-    fun `check with accrescent enabled consults the allowlist and settles`() {
+    fun `check with accrescent enabled surfaces mirror update and settles`() {
         vm.checkForUpdates()
         pumpUntil("check settled") {
             !vm.library.value.isChecking && vm.library.value.lastCheckedAt > 0L
         }
-        assertTrue(
-            ownPackage in vm.accrescentPackagesFlow.value,
-            "attribution was ${vm.accrescentPackagesFlow.value}",
-        )
-        assertTrue(vm.accrescentUpdatesFlow.value.none { it.packageName == ownPackage })
+        val update = vm.updates.value.firstOrNull { it.packageName == ownPackage }
+        assertTrue(update != null, "updates were ${vm.updates.value}")
+        assertEquals(AppSource.ACCRESCENT, update.source)
     }
 }

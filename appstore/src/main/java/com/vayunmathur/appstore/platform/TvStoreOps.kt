@@ -14,7 +14,6 @@ import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.appstore.domain.SearchRanking
 import com.vayunmathur.library.util.AppMessages
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -68,6 +67,12 @@ private val OFFLINE_ROWS = listOf(
         R.string.section_proprietary_recent_subtitle,
     ),
     OfflineRow(
+        AppSource.ACCRESCENT,
+        "accrescent",
+        R.string.section_accrescent,
+        R.string.section_accrescent_subtitle,
+    ),
+    OfflineRow(
         AppSource.FDROID,
         "fdroid-recent",
         R.string.section_fdroid_recent,
@@ -82,9 +87,9 @@ private val OFFLINE_ROWS = listOf(
 )
 
 /**
- * Two-wave search: the on-disk catalogues answer instantly, then Accrescent's cached
- * listings and Play's reply merge in. Mirrors the phone's `setSearchImpl`: the local
- * half is published first so the user never waits on the network to see something.
+ * Two-wave search: the on-disk catalogues answer instantly, then Play's reply
+ * merges in. Mirrors the phone's `setSearchImpl`: the local half is published
+ * first so the user never waits on the network to see something.
  */
 internal fun TvStoreViewModel.setSearchImpl(query: String) {
     queryFlow.value = query
@@ -106,10 +111,6 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
             val local = catalog.searchLocal(trimmed).filter { it.source in enabled }
             searchResultsFlow.value = SearchRanking.rank(local, trimmed) { it.searchCandidate() }
 
-            // Accrescent has no search RPC: client-side over the listings already cached
-            // from the home carousel, so no extra network round-trip.
-            val accrescentResults =
-                if (AppSource.ACCRESCENT in enabled) accrescent.search(trimmed) else emptyList()
             // Play may refuse (429): the auth state records the refusal and the local half
             // stays on screen — surfaced above the list, never as a silent gap.
             val remote = if (AppSource.PLAYSTORE in enabled) play.search(trimmed) else emptyList()
@@ -117,7 +118,7 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
                 ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
                 .orEmpty()
             searchResultsFlow.value = SearchRanking.rank(
-                (local + remote + accrescentResults)
+                (local + remote)
                     .sortedBy { it.source.priority }
                     .distinctBy { it.packageName },
                 trimmed,
@@ -133,8 +134,7 @@ internal fun TvStoreViewModel.setSearchImpl(query: String) {
  * Recheck every enabled source for newer builds of installed packages. Mirrors the
  * phone's refresh + `checkForUpdatesImpl`: re-download the offline catalogues (so new
  * versions and new index data - e.g. TV verdicts - arrive without waiting for the 12h
- * worker), then Play only for packages no offline source lists, then Accrescent's
- * allowlist refresh and per-package update info.
+ * worker), then Play only for packages no offline source lists.
  */
 internal fun TvStoreViewModel.checkForUpdatesImpl() {
     if (isCheckingUpdatesFlow.value) return
@@ -156,31 +156,11 @@ internal fun TvStoreViewModel.checkForUpdatesImpl() {
             val offlineOwned = index.filterValues { row ->
                 runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
             }.keys
-            val higherThanAccrescent = com.vayunmathur.appstore.data.offlinePackagesOutranking(
-                index,
-                AppSource.ACCRESCENT,
-                enabled,
-            )
             val installed = installedRepo.updatable.value
-
-            val accrescentOwned: Set<String>
-            if (AppSource.ACCRESCENT in enabled) {
-                accrescent.refreshRepoData()
-                val accrescentIds = accrescent.appIds()
-                if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
-                accrescentOwned = accrescentPackagesFlow.value
-                accrescentUpdatesFlow.value = installed
-                    .filter { it.packageName in accrescentOwned && it.packageName !in higherThanAccrescent }
-                    .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
-            } else {
-                accrescentOwned = emptySet()
-                accrescentUpdatesFlow.value = emptyList()
-                accrescentPackagesFlow.value = emptySet()
-            }
 
             if (AppSource.PLAYSTORE in enabled) {
                 val playCandidates = installed
-                    .filter { it.packageName !in offlineOwned && it.packageName !in accrescentOwned }
+                    .filter { it.packageName !in offlineOwned }
                     .map { it.packageName }
                 // Fail soft: a refused/failed lookup (null) keeps the previous Play
                 // rows rather than wiping valid updates. Only an answered lookup
@@ -279,30 +259,6 @@ internal fun TvStoreViewModel.updateAllImpl() {
         )
         installedRepo.refresh()
     }
-}
-
-/**
- * The available Accrescent update for [packageName] as an installable listing, or null
- * when there is none. Same shape as the phone's helper: the version code is the
- * update's, so the updates filter keeps it only while genuinely newer.
- */
-private suspend fun TvStoreViewModel.accrescentUpdate(
-    packageName: String,
-    currentVersionCode: Long,
-): UnifiedApp? {
-    val update = try {
-        accrescent.updateInfo(packageName, currentVersionCode)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    } ?: return null
-    val details = accrescent.details(packageName) ?: UnifiedApp(
-        packageName = packageName,
-        source = AppSource.ACCRESCENT,
-        name = packageName.substringAfterLast('.'),
-    )
-    return details.copy(versionCode = update.versionCode, versionName = update.versionName)
 }
 
 private const val SEARCH_DEBOUNCE_MS = 350L

@@ -41,7 +41,7 @@ Workspace `Cargo.toml` sets `unsafe_code = "deny"` and `unsafe_op_in_unsafe_fn =
 
 In-tree Kotlin and Rust engines remain exposed to protocol state-machine bugs, request smuggling, SSRF, algorithmic DoS, decompression bombs, and WebView bridge flaws:
 
-- **HTTP/2, HPACK, unary gRPC & Play DFE (`:library:network`, `:appstore`):** `PooledHttpEngine` (RFC 9113 HTTP/2 multiplexing, RFC 7541 HPACK header/Huffman decoding, TLS ALPN pooling, `RedirectCredentialPolicy`), `:appstore`'s `GrpcHttp2Client` (gzip deframing, HTTP/2 trailer `grpc-status`), and `:appstore`'s Play DFE protobuf client.
+- **HTTP/2, HPACK & Play DFE (`:library:network`, `:appstore`):** `PooledHttpEngine` (RFC 9113 HTTP/2 multiplexing and trailers, RFC 7541 HPACK header/Huffman decoding, TLS ALPN pooling, `RedirectCredentialPolicy`) and `:appstore`'s pure-Kotlin Play DFE protobuf client.
 - **TLS 1.3 (`:watch` `watch_tls`):** Sans-I/O RFC 8446 TLS 1.3 client (`HelloRetryRequest`, mutual client certs, RFC 5705/8446 `export_keying_material`) handling local LAN wireless ADB pairing traffic.
 - **JS plugin sandbox (`:uniflix` `uniflix_js` + `JsPluginEngine`):** Executes untrusted user-installed JS plugins/addons under wall-clock, call-stack, and 128 MiB heap caps with SSRF/private-IP and redirect-downgrade checks; exposed to interpreter DoS, sandbox logic flaws, and SSRF bypasses.
 - **Git & Smart HTTP v1 (`:code` `code_git`):** Parses untrusted remote Git packfiles, objects, refs, and Smart HTTP v1 responses routed via `library/jni-http` and `NativeHttpBridge`.

@@ -10,7 +10,6 @@ members = [
   "networklocation/src/main/rust",
   "euicc/src/main/rust",
   "passwords/src/main/rust",
-  "appstore/src/main/rust",
   "vpn/src/main/rust",
   "watch/src/main/rust",
   "library/e2ee-p2p/src/main/rust",

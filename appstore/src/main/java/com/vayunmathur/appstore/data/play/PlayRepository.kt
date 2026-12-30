@@ -9,9 +9,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.DeviceAttributesProvider
 import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.domain.SearchRanking
+import com.vayunmathur.appstore.platform.FormFactor
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -72,7 +72,7 @@ open class PlayRepository(
             isLenient = true
         }
 
-    private val isTv: Boolean by lazy { DeviceAttributesProvider(context).isTv() }
+    private val isTv: Boolean by lazy { FormFactor.isTv(context) }
 
     private fun List<UnifiedApp>.filterTv(): List<UnifiedApp> = AppProvider.filterTvCompatible(isTv, this)
 

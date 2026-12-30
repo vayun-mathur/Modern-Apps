@@ -9,7 +9,6 @@ import com.vayunmathur.appstore.data.installer.InstallFailureBatch
 import com.vayunmathur.appstore.data.installer.SessionInstaller
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.util.AppMessages
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -40,34 +39,11 @@ internal fun AppStoreViewModel.checkForUpdatesImpl() {
             val offlineOwned = index.filterValues { row ->
                 runCatching { AppSource.valueOf(row.source) }.getOrNull()?.let { it in enabled } == true
             }.keys
-            val higherThanAccrescent = com.vayunmathur.appstore.data.offlinePackagesOutranking(
-                index,
-                AppSource.ACCRESCENT,
-                enabled,
-            )
             val installed = installedRepo.updatable.value
-
-            // Strict AppSource.PRIORITY order: Accrescent outranks F-Droid/Izzy and Play,
-            // so only offline repos higher than Accrescent (Modern Apps / Proprietary /
-            // Watch Faces) exclude a package from Accrescent update checks (#1004).
-            val accrescentOwned: Set<String>
-            if (AppSource.ACCRESCENT in enabled) {
-                accrescent.refreshRepoData()
-                val accrescentIds = accrescent.appIds()
-                if (accrescentIds.isNotEmpty()) accrescentPackagesFlow.value = accrescentIds
-                accrescentOwned = accrescentPackagesFlow.value
-                accrescentUpdatesFlow.value = installed
-                    .filter { it.packageName in accrescentOwned && it.packageName !in higherThanAccrescent }
-                    .mapNotNull { inst -> accrescentUpdate(inst.packageName, inst.versionCode) }
-            } else {
-                accrescentOwned = emptySet()
-                accrescentUpdatesFlow.value = emptyList()
-                accrescentPackagesFlow.value = emptySet()
-            }
 
             if (AppSource.PLAYSTORE in enabled) {
                 val playCandidates = installed
-                    .filter { it.packageName !in offlineOwned && it.packageName !in accrescentOwned }
+                    .filter { it.packageName !in offlineOwned }
                     .map { it.packageName }
 
                 // Fail soft: a refused/failed lookup (null) keeps the previous Play rows
@@ -199,38 +175,4 @@ internal fun AppStoreViewModel.reason(verification: VerificationResult): String 
     is VerificationResult.Rejected -> verification.reason
     is VerificationResult.Unverified -> verification.reason
     is VerificationResult.Verified -> context.getString(R.string.install_failure_unknown)
-}
-
-/**
- * The available Accrescent update for [packageName] as an installable listing, or null when
- * there is none. The version code is the update's, so the [updates] filter keeps it only
- * while it is genuinely newer than what is installed.
- */
-internal suspend fun AppStoreViewModel.accrescentUpdate(packageName: String, currentVersionCode: Long): UnifiedApp? {
-    val update = try {
-        accrescent.updateInfo(packageName, currentVersionCode)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    } ?: return null
-    val details = accrescent.details(packageName) ?: UnifiedApp(
-        packageName = packageName,
-        source = AppSource.ACCRESCENT,
-        name = packageName.substringAfterLast('.'),
-    )
-    return details.copy(versionCode = update.versionCode, versionName = update.versionName)
-}
-
-/**
- * Refresh Accrescent's signed allowlist and its home listings. Both fail soft: a network
- * blip leaves the previous rows and attribution set in place rather than emptying them.
- */
-internal suspend fun AppStoreViewModel.loadAccrescent(enabled: Set<AppSource> = enabledSources.value) {
-    if (AppSource.ACCRESCENT !in enabled) return
-    accrescent.refreshRepoData()
-    val ids = accrescent.appIds()
-    if (ids.isNotEmpty()) accrescentPackagesFlow.value = ids
-    val page = accrescent.listApps()
-    if (page.apps.isNotEmpty()) accrescentAppsFlow.value = page.apps.take(AppStoreViewModel.CAROUSEL_LIMIT)
 }
