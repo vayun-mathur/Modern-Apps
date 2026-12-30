@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="no_recordings">Nie ma jeszcze nagrań</string>
+    <string name="app_name">Dyktafon</string>
+    <string name="no_matching_recordings">Brak pasujących nagrań</string>
+    <string name="start_recording">Rozpocznij nagrywanie</string>
+    <string name="no_recordings_hint">Dotknij przycisku nagrywania, aby rozpocząć</string>
+    <string name="recording">Nagrywanie…</string>
+    <string name="stop_recording">Zatrzymaj nagrywanie</string>
+    <string name="select_recording_prompt">Wybierz nagranie do odtworzenia lub rozpocznij nowe</string>
+    <string name="microphone_permission_needed">Wymagane uprawnienie do mikrofonu</string>
+    <string name="recording_failed">Nagrywanie nie powiodło się</string>
+    <string name="recording_saved">Zapisano nagranie</string>
+    <string name="recording_interrupted">Poprzednie nagranie zostało przerwane</string>
+    <string name="delete">Usuń</string>
+    <string name="storage_error">Nie można zaktualizować nagrania</string>
+    <string name="share_recording">Udostępnij nagranie</string>
+    <string name="share_failed">Nie można udostępnić nagrania</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="playback_state_playing">Odtwarzanie</string>
+    <string name="playback_failed">Odtwarzanie nie powiodło się</string>
+    <string name="playback_state_paused">Wstrzymano</string>
+    <string name="recording_not_found">Nie znaleziono nagrania</string>
+    <string name="save">Zapisz</string>
+    <string name="recording_title">Tytuł</string>
+    <string name="playback_position_state"><xliff:g id="position" example="01:15">%1$s</xliff:g> z <xliff:g id="duration" example="03:40">%2$s</xliff:g></string>
+    <string name="rename_recording">Zmień nazwę nagrania</string>
+    <string name="cancel">Anuluj</string>
+    <string name="delete_recording">Usuń nagranie</string>
+    <string name="delete_recording_message">Usunąć nagranie „<xliff:g id="recording_title" example="Meeting notes">%1$s</xliff:g>” i jego plik audio?</string>
+    <string name="transcribe">Transkrybuj</string>
+    <string name="transcribing">Transkrybowanie...</string>
+    <string name="retranscribe">Transkrybuj ponownie</string>
+    <string name="transcript_playback_hint">Transkrybowanie na urządzeniu…</string>
+    <string name="transcript">Transkrypcja</string>
+    <string name="transcript_unavailable">Rozpoznawanie mowy na urządzeniu jest niedostępne</string>
+    <string name="transcript_empty_hint">Brak transkrypcji</string>
+    <string name="transcript_no_speech">Nie rozpoznano mowy</string>
+    <string name="transcript_saved">Zapisano transkrypcję</string>
+    <string name="speech_recognition_error">Rozpoznawanie mowy nie powiodło się</string>
+    <string name="search">Szukaj</string>
+    <string name="recognizer_busy">Mechanizm rozpoznawania mowy jest zajęty</string>
+    <string name="playback_position">Pozycja odtwarzania</string>
+    <string name="pause_recording">Wstrzymaj odtwarzanie</string>
+    <string name="play_recording">Odtwórz nagranie</string>
+    <string name="open_recording">Otwórz nagranie</string>
+    <string name="total_duration_description">Całkowity czas trwania: <xliff:g id="duration" example="03:40">%1$s</xliff:g></string>
+    <string name="elapsed_time_description">Czas trwania: <xliff:g id="elapsed" example="01:15">%1$s</xliff:g></string>
+</resources>
