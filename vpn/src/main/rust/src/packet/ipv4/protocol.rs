@@ -12,14 +12,39 @@
 
 use std::fmt::Debug;
 
-use zerocopy::{FromBytes, Immutable, IntoBytes, KnownLayout, Unaligned};
+use crate::packet::DecodeError;
 
 /// Type of the `protocol`/`next_header` fields of IPv4 and IPv6.
 ///
 /// The value indicates what is stored in the IP packet.
 #[repr(transparent)]
-#[derive(Clone, Copy, PartialEq, Eq, Immutable, Unaligned, FromBytes, IntoBytes, KnownLayout)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct IpNextProtocol(u8);
+
+impl IpNextProtocol {
+    /// Construct from a raw protocol number byte.
+    pub const fn from_u8(v: u8) -> Self {
+        Self(v)
+    }
+
+    /// Return the raw protocol number byte.
+    pub const fn as_u8(self) -> u8 {
+        self.0
+    }
+
+    /// View this protocol number as a 1-byte slice.
+    pub fn as_bytes(&self) -> &[u8] {
+        std::slice::from_ref(&self.0)
+    }
+
+    /// Parse a single-byte slice into an [`IpNextProtocol`].
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, DecodeError> {
+        match bytes {
+            [b] => Ok(Self(*b)),
+            _ => Err(DecodeError::InvalidSourceSize),
+        }
+    }
+}
 
 include!("protocol_part1.rs");
 include!("protocol_part2.rs");

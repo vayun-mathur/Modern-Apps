@@ -2,7 +2,7 @@
 
 Parses PDFs entirely in Rust with [`lopdf`] (no pdfium / no system PDF stack)
 and reduces each page to plain drawing primitives — text runs (with accurate
-advance), filled/stroked polygons, raster images (JPEG, JPEG2000 via openjp2,
+advance), filled/stroked polygons, raster images (JPEG, JPEG2000 via hayro-jpeg2000,
 JBIG2 via hayro-jbig2, CCITTFax G3/G4 via the `fax` crate), clipping with bezier
 retention, axial/radial and mesh shadings, tiling/shading patterns (for both
 fills and strokes), Type 3 fonts, transparency groups, and ExtGState soft masks —

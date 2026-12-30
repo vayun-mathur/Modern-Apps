@@ -25,15 +25,6 @@ rand.workspace = true
 rand_core.workspace = true
 getrandom.workspace = true
 bytes.workspace = true
-parking_lot.workspace = true
-zerocopy = { workspace = true, features = ["derive", "std"] }
-constant_time_eq.workspace = true
-typed-builder.workspace = true
-bitfield-struct.workspace = true
-either.workspace = true
+subtle.workspace = true
 libc.workspace = true
-hex.workspace = true
-duplicate.workspace = true
-eyre.workspace = true
-tracing = { workspace = true, default-features = false, features = ["std"] }
 thiserror.workspace = true

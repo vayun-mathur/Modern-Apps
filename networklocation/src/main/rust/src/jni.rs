@@ -99,6 +99,42 @@ fn estimate_lat_lon(beacons: &[f64]) -> Option<[f64; 3]> {
     Some([lat, lon, accuracy])
 }
 
+/// `estimatePosition(beacons)`. `beacons` is interleaved
+/// `[lat0,lon0,acc0,lat1,lon1,acc1,...]` (degrees, degrees, metres); returns a
+/// 3-element `[lat, lon, accuracyMeters]` array, or null when there are no
+/// usable beacons / on error.
+#[no_mangle]
+pub extern "system" fn Java_com_vayunmathur_networklocation_NetworkLocationNative_estimatePosition<
+    'l,
+>(
+    mut env: EnvUnowned<'l>,
+    _class: JClass<'l>,
+    beacons: JDoubleArray<'l>,
+) -> jdoubleArray {
+    env.with_env(|env| -> jni::errors::Result<jdoubleArray> {
+        let len = beacons.len(env).unwrap_or(0);
+        let mut buf = vec![0f64; len];
+        if beacons.get_region(env, 0, &mut buf).is_err() {
+            return Ok(std::ptr::null_mut());
+        }
+
+        let result = match estimate_lat_lon(&buf) {
+            Some(r) => r,
+            None => return Ok(std::ptr::null_mut()),
+        };
+
+        let out = match env.new_double_array(result.len()) {
+            Ok(a) => a,
+            Err(_) => return Ok(std::ptr::null_mut()),
+        };
+        if out.set_region(env, 0, &result).is_err() {
+            return Ok(std::ptr::null_mut());
+        }
+        Ok(out.into_raw())
+    })
+    .resolve::<jni::errors::LogErrorAndDefault>()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -183,40 +219,4 @@ mod tests {
         assert!((lon - -74.0060).abs() < 0.001);
         assert!(acc.is_finite());
     }
-}
-
-/// `estimatePosition(beacons)`. `beacons` is interleaved
-/// `[lat0,lon0,acc0,lat1,lon1,acc1,...]` (degrees, degrees, metres); returns a
-/// 3-element `[lat, lon, accuracyMeters]` array, or null when there are no
-/// usable beacons / on error.
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_networklocation_NetworkLocationNative_estimatePosition<
-    'l,
->(
-    mut env: EnvUnowned<'l>,
-    _class: JClass<'l>,
-    beacons: JDoubleArray<'l>,
-) -> jdoubleArray {
-    env.with_env(|env| -> jni::errors::Result<jdoubleArray> {
-        let len = beacons.len(env).unwrap_or(0);
-        let mut buf = vec![0f64; len];
-        if beacons.get_region(env, 0, &mut buf).is_err() {
-            return Ok(std::ptr::null_mut());
-        }
-
-        let result = match estimate_lat_lon(&buf) {
-            Some(r) => r,
-            None => return Ok(std::ptr::null_mut()),
-        };
-
-        let out = match env.new_double_array(result.len()) {
-            Ok(a) => a,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        if out.set_region(env, 0, &result).is_err() {
-            return Ok(std::ptr::null_mut());
-        }
-        Ok(out.into_raw())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
 }

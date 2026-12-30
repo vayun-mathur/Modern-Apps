@@ -158,9 +158,9 @@ fn encrypt_to_key_without_encryption_subkey_fails() {
         .can_certify(false)
         .primary_user_id("signonly <s@maemail.org>".to_string())
         .passphrase(Some("pw12345678".to_string()))
-        .preferred_symmetric_algorithms(smallvec::smallvec![SymmetricKeyAlgorithm::AES256])
-        .preferred_hash_algorithms(smallvec::smallvec![HashAlgorithm::Sha512])
-        .preferred_compression_algorithms(smallvec::smallvec![])
+        .preferred_symmetric_algorithms(std::iter::once(SymmetricKeyAlgorithm::AES256).collect())
+        .preferred_hash_algorithms(std::iter::once(HashAlgorithm::Sha512).collect())
+        .preferred_compression_algorithms(std::iter::empty().collect())
         .subkeys(vec![]);
     let secret = params.build().expect("params").generate(rng).expect("sign-only keygen");
     let public = secret.to_public_key();

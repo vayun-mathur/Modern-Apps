@@ -8,7 +8,6 @@ use core::f64;
 use std::ops::{Div, Sub};
 
 use crate::{measurement::Measurement, position::Position};
-use itertools::Itertools;
 
 /**
  * Multilateration using an algorithm based on Expectation-Maximization.
@@ -86,7 +85,7 @@ pub fn multilateration(
                     position.x.real && position.y.real && position.z.real
                 })
                 .map(|measurement| measurement.0)
-                .collect_vec();
+                .collect::<Vec<_>>();
 
             if !measurements_with_no_latent_variables.is_empty() {
                 measurements_to_work_on = Some(measurements_with_no_latent_variables);
@@ -94,7 +93,7 @@ pub fn multilateration(
         }
 
         let measurements_to_work_on = match measurements_to_work_on {
-            None => measurements.iter().enumerate().map(|measurement| measurement.0).collect_vec(),
+            None => (0..measurements.len()).collect::<Vec<_>>(),
             Some(measurements) => measurements,
         };
 

@@ -20,5 +20,3 @@ pgp.workspace = true
 rand08.workspace = true
 # Base64 framing for PGP/MIME armor output (workspace pin, betocore line).
 base64.workspace = true
-# smallvec! for rPGP key-preference lists (workspace pin, betocore line).
-smallvec.workspace = true

@@ -14,7 +14,9 @@ use crate::crypto::aead::{Aad, LessSafeKey, Nonce, UnboundKey, CHACHA20_POLY1305
 use crate::noise::errors::WireGuardError;
 use crate::noise::index_table::{Index, IndexTable};
 use crate::noise::session::Session;
-use crate::packet::{Packet, WgCookieReply, WgHandshakeBase, WgHandshakeInit, WgHandshakeResp};
+use crate::packet::{
+    EncryptedWithTag, Packet, WgCookieReply, WgHandshakeBase, WgHandshakeInit, WgHandshakeResp,
+};
 use crate::sleepyinstant::Instant;
 use crate::x25519;
 use aead::{Aead, Payload};
@@ -22,10 +24,9 @@ use blake2::digest::consts::{U16, U24};
 use blake2::digest::{FixedOutput, KeyInit};
 use blake2::{Blake2s256, Blake2sMac, Digest};
 use chacha20poly1305::XChaCha20Poly1305;
-use constant_time_eq::constant_time_eq_n;
 use std::convert::TryInto;
 use std::time::{Duration, SystemTime};
-use zerocopy::IntoBytes;
+use subtle::ConstantTimeEq;
 
 pub(crate) const LABEL_MAC1: &[u8; 8] = b"mac1----";
 pub(crate) const LABEL_COOKIE: &[u8; 8] = b"cookie--";
@@ -352,7 +353,7 @@ pub fn parse_handshake_anon(
     static_public: &x25519::PublicKey,
     packet: &WgHandshakeInit,
 ) -> Result<HalfHandshake, WireGuardError> {
-    let peer_index = packet.sender_idx.get();
+    let peer_index = packet.sender_idx;
     // initiator.chaining_key = HASH(CONSTRUCTION)
     let mut chaining_key = INITIAL_CHAIN_KEY;
     // initiator.hash = HASH(HASH(initiator.chaining_key || IDENTIFIER) || responder.static_public)
@@ -375,13 +376,8 @@ pub fn parse_handshake_anon(
 
     let mut peer_static_public = [0u8; KEY_LEN];
     // msg.encrypted_static = AEAD(key, 0, initiator.static_public, initiator.hash)
-    aead_chacha20_open(
-        &mut peer_static_public,
-        &key,
-        0,
-        packet.encrypted_static.as_bytes(),
-        &hash,
-    )?;
+    let enc_static = packet.encrypted_static.to_bytes();
+    aead_chacha20_open(&mut peer_static_public, &key, 0, &enc_static, &hash)?;
 
     Ok(HalfHandshake { peer_index, peer_static_public })
 }

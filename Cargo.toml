@@ -203,13 +203,11 @@ ttf-parser = { version = "0.25.1", default-features = false, features = ["std", 
 fax = "0.3.0"
 hayro = "0.8.0"
 hayro-jbig2 = { version = "0.3.0", default-features = false, features = ["std"] }
-openjp2 = "0.6.1"
+hayro-jpeg2000 = { version = "0.4.1", default-features = false, features = ["std"] }
 lopdf = { version = "0.45", default-features = false, features = ["serde"] }
 libc = "0.2.190"
 indexmap = { version = "2.14.2" }
-hashbrown = "0.14.5"
 byteorder = "1.5.0"
-smallvec = "1.14.0"
 
 # No HTTP client crate anywhere: Rust reaches the network through library:network via
 # the flat-framed JNI bridge in library/jni-http, so no .so links its own TLS.
@@ -221,7 +219,6 @@ iana-time-zone = "0.1.64"
 crossbeam-utils = "0.8.21"
 crossbeam-epoch = "0.9.18"
 crossbeam-deque = "0.8.6"
-either = "1.19.0"
 rayon = "1.11.0"
 rayon-core = "1.13.0"
 # nalgebra removed – camera now uses its own src/linalg.rs (see camera Cargo.toml)
@@ -285,14 +282,6 @@ num-bigint = "0.5.1"
 bytes = "1.12.1"
 hex-literal = "1.1.0"
 prost = "0.14"
-parking_lot = "0.12.5"
-zerocopy = { version = "0.8.63", features = ["derive", "std"] }
-constant_time_eq = "0.6.1"
-typed-builder = "0.23.2"
-bitfield-struct = "0.13.0"
-duplicate = "2.0.1"
-eyre = "0.6.14"
-tracing = { version = "0.1.44", default-features = false, features = ["std"] }
 ruzstd = "0.9"
 diff = "0.1.13"
 ab_glyph = "0.2.32"

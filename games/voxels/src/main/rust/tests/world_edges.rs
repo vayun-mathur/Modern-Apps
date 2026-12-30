@@ -151,12 +151,10 @@ fn save_player_rejects_non_finite_state_without_wiping_existing_save() {
     let _ = std::fs::remove_dir_all(&dir);
     let base = dir.to_string_lossy().into_owned();
 
-    let mut good = PlayerSave::default();
-    good.x = 42.0;
+    let good = PlayerSave { x: 42.0, ..Default::default() };
     save_player(&base, &good).unwrap();
 
-    let mut bad = PlayerSave::default();
-    bad.x = f32::NAN;
+    let bad = PlayerSave { x: f32::NAN, ..Default::default() };
     assert!(save_player(&base, &bad).is_err(), "non-finite player save must fail");
 
     let loaded = load_player(&base).expect("previous good player.json must survive");

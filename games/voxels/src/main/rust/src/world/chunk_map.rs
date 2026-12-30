@@ -2,7 +2,7 @@ use super::block::{Block, Id};
 use super::chunk::{Chunk, ChunkPos, CHUNK_HEIGHT, CHUNK_SIZE};
 use super::generator::TerrainGen;
 use super::save;
-use hashbrown::HashMap;
+use std::collections::HashMap;
 
 pub struct ChunkMap {
     chunks: HashMap<ChunkPos, Chunk>,

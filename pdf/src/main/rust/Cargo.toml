@@ -22,8 +22,7 @@ jpeg-decoder.workspace = true
 fax.workspace = true
 flate2.workspace = true
 hayro-jbig2 = { workspace = true, default-features = false, features = ["std"] }
-
-openjp2.workspace = true
+hayro-jpeg2000 = { workspace = true, default-features = false, features = ["std"] }
 md-5.workspace = true
 aes.workspace = true
 sha2 = { workspace = true, features = ["oid"] }
@@ -58,6 +57,7 @@ der.workspace = true
 #   cargo tree -p pdf_render --edges normal --target aarch64-linux-android
 # which does not mention hayro. See the module header of
 # `src/reference_diff_tests.rs` for the full argument and the caveat that
-# `hayro-jbig2` is a SHARED component (also a normal dependency above), so JBIG2
-# is deliberately outside the differential corpus.
+# `hayro-jbig2` and `hayro-jpeg2000` are SHARED components (also normal
+# dependencies above), so JBIG2 and JPEG2000 are deliberately outside the
+# differential corpus.
 hayro.workspace = true

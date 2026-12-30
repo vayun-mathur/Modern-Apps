@@ -15,7 +15,6 @@ use chacha20poly1305::XChaCha20Poly1305;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
-use zerocopy::IntoBytes;
 
 fn tunn_pair() -> (Tunn, Tunn) {
     let a_priv = x25519::StaticSecret::from([11u8; 32]);
@@ -50,17 +49,17 @@ fn establish(a: &mut Tunn, b: &mut Tunn) {
 }
 fn valid_init(pubkey: &x25519::PublicKey) -> WgHandshakeInit {
     let mut init = WgHandshakeInit::new();
-    init.sender_idx.set(77);
+    init.sender_idx = 77;
     let mac1_key = b2s_hash(LABEL_MAC1, pubkey.as_bytes());
-    *init.mac1_mut() = b2s_keyed_mac_16(&mac1_key, init.until_mac1());
+    let wire = init.to_bytes();
+    *init.mac1_mut() = b2s_keyed_mac_16(&mac1_key, &wire[..WgHandshakeInit::MAC1_OFF]);
     init
 }
 fn decrypt_cookie(pubkey: &x25519::PublicKey, reply: &WgCookieReply, mac1: &[u8; 16]) -> [u8; 16] {
     let key = b2s_hash(LABEL_COOKIE, pubkey.as_bytes());
     let cipher = <XChaCha20Poly1305 as aead::KeyInit>::new_from_slice(&key).unwrap();
-    let pt = cipher
-        .decrypt(&reply.nonce.into(), Payload { aad: mac1, msg: reply.encrypted_cookie.as_bytes() })
-        .unwrap();
+    let enc = reply.encrypted_cookie.to_bytes();
+    let pt = cipher.decrypt(&reply.nonce.into(), Payload { aad: mac1, msg: &enc }).unwrap();
     pt.try_into().unwrap()
 }
 
@@ -72,14 +71,16 @@ fn rate_limiter_valid_mac_not_under_load_and_v6() {
     rl.try_reset_count();
     let init = valid_init(&pub_);
     let addr6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 51820);
-    let res = rl.verify_packet(addr6, Packet::from_bytes(BytesMut::from(init.as_bytes())));
+    let res = rl.verify_packet(addr6, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])));
     assert!(matches!(res, Ok(WgKind::HandshakeInit(_))));
     // HandshakeResp with valid mac1 also passes.
     let mut resp = crate::packet::WgHandshakeResp::new(5, 6, [1u8; 32]);
     let mac1_key = b2s_hash(LABEL_MAC1, pub_.as_bytes());
-    *resp.mac1_mut() = b2s_keyed_mac_16(&mac1_key, resp.until_mac1());
+    let resp_wire = resp.to_bytes();
+    *resp.mac1_mut() =
+        b2s_keyed_mac_16(&mac1_key, &resp_wire[..crate::packet::WgHandshakeResp::MAC1_OFF]);
     let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 1);
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(resp.as_bytes())));
+    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&resp.to_bytes()[..])));
     assert!(matches!(res, Ok(WgKind::HandshakeResp(_))));
 }
 
@@ -92,8 +93,9 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     let init = valid_init(&pub_);
     let mac1 = *init.mac1();
     // No valid mac2 yet -> cookie reply challenge.
-    let err =
-        rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init.as_bytes()))).unwrap_err();
+    let err = rl
+        .verify_packet(addr, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])))
+        .unwrap_err();
     let pkt = match err {
         TunnResult::WriteToNetwork(k) => {
             let p: Packet = k.into();
@@ -103,26 +105,28 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     };
     assert_eq!(pkt.len(), WgCookieReply::LEN);
     let reply = match pkt.try_into_wg().unwrap() {
-        WgKind::CookieReply(r) => r,
+        WgKind::CookieReply(r) => r.parse().unwrap(),
         o => panic!("expected CookieReply, got {o:?}"),
     };
     let cookie = decrypt_cookie(&pub_, &reply, &mac1);
     // Retry with correct mac2 -> accepted even under load.
     let mut init2 = valid_init(&pub_);
     assert_eq!(*init2.mac1(), mac1);
-    *init2.mac2_mut() = b2s_keyed_mac_16_2(&cookie, init2.until_mac1(), init2.mac1());
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init2.as_bytes())));
+    let wire2 = init2.to_bytes();
+    *init2.mac2_mut() =
+        b2s_keyed_mac_16_2(&cookie, &wire2[..WgHandshakeInit::MAC1_OFF], init2.mac1());
+    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&init2.to_bytes()[..])));
     assert!(matches!(res, Ok(WgKind::HandshakeInit(_))));
     // A second challenge has a different nonce (nonce counter advances).
     let err2 = rl
-        .verify_packet(addr, Packet::from_bytes(BytesMut::from(valid_init(&pub_).as_bytes())))
+        .verify_packet(addr, Packet::from_bytes(BytesMut::from(&valid_init(&pub_).to_bytes()[..])))
         .unwrap_err();
     let pkt2: Packet = match err2 {
         TunnResult::WriteToNetwork(k) => k.into(),
         o => panic!("{o:?}"),
     };
     let reply2 = match pkt2.try_into_wg().unwrap() {
-        WgKind::CookieReply(r) => r,
+        WgKind::CookieReply(r) => r.parse().unwrap(),
         o => panic!("{o:?}"),
     };
     assert_ne!(reply.nonce, reply2.nonce);
@@ -142,7 +146,7 @@ fn tunn_error_paths_and_queued_packets() {
     ));
     // Cookie reply with no outstanding handshake -> UnexpectedPacket.
     let cookie = WgCookieReply::new();
-    let wg = Packet::from_bytes(BytesMut::from(cookie.as_bytes())).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(BytesMut::from(&cookie.to_bytes()[..])).try_into_wg().unwrap();
     assert!(matches!(
         a.handle_incoming_packet(wg),
         TunnResult::Err(WireGuardError::UnexpectedPacket)

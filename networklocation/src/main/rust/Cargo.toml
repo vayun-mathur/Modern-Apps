@@ -15,7 +15,6 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 jni.workspace = true
 log.workspace = true
-itertools.workspace = true
 # Runtime geocoder search reads geocoder.geodb and only ever DECOMPRESSES zstd blocks, so we
 # use the pure-Rust decoder (no NDK C toolchain needed to cross-compile for Android).
 ruzstd.workspace = true

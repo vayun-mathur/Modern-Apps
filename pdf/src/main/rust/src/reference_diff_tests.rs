@@ -41,22 +41,22 @@
 //!   scraped from the `pdf.js` and PDFBox suites — i.e. calibrated against two
 //!   *further* independent implementations.
 //!
-//! ## The one shared component — and why it does not compromise the result
+//! ## Shared codec components — and why they do not compromise the result
 //!
-//! `hayro-jbig2` is already a NORMAL dependency of this crate (`Cargo.toml`),
-//! and `hayro` pulls it too. JBIG2 decoding is therefore NOT independently
-//! verified by this module, and JBIG2 is deliberately absent from the corpus
-//! below. Everything else — the object model, the content-stream interpreter,
-//! colour spaces, functions, shadings, image decoding, the rasteriser — is
-//! disjoint between the two.
+//! `hayro-jbig2` and `hayro-jpeg2000` are NORMAL dependencies of this crate
+//! (`Cargo.toml`), and `hayro` pulls them too. JBIG2 and JPEG2000 decoding are
+//! therefore NOT independently verified by this module, and both codecs are
+//! deliberately absent from the corpus below. Everything else — the object model,
+//! the content-stream interpreter, colour spaces, functions, shadings, other
+//! image decoding, the rasteriser — is disjoint between the two.
 //!
 //! ## Proof that the dev-dependency cannot reach the shipped `cdylib`
 //!
 //! Three independent checks, all reproducible:
 //!
 //! 1. `cargo tree -p pdf_render --edges normal --target aarch64-linux-android`
-//!    lists `hayro-jbig2` under `pdf_render` and does NOT list `hayro`,
-//!    `hayro-interpret`, `hayro-syntax` or `vello_cpu` anywhere.
+//!    lists `hayro-jbig2` and `hayro-jpeg2000` under `pdf_render` and does NOT
+//!    list `hayro`, `hayro-interpret`, `hayro-syntax` or `vello_cpu` anywhere.
 //! 2. Adding the entry changed the workspace `Cargo.lock` by **437 insertions
 //!    and 0 deletions**. Zero deletions is the load-bearing half: no existing
 //!    package's resolved version moved, so the graph reachable from the

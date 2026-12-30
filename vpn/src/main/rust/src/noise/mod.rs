@@ -202,7 +202,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
         match packet {
             WgKind::HandshakeInit(p) => self.handle_handshake_init(p),
             WgKind::HandshakeResp(p) => self.handle_handshake_response(p),
-            WgKind::CookieReply(p) => self.handle_cookie_reply(&p),
+            WgKind::CookieReply(p) => self.handle_cookie_reply(p),
             WgKind::Data(p) => self.handle_data(p),
         }
         .unwrap_or_else(TunnResult::from)
@@ -228,11 +228,13 @@ impl<R: rand::Rng + Send> Tunn<R> {
         &mut self,
         p: Packet<WgHandshakeResp>,
     ) -> Result<TunnResult, WireGuardError> {
-        let session = self.handshake.receive_handshake_response(&p)?;
+        let resp = p.parse().map_err(|_| WireGuardError::InvalidPacket)?;
+        let session = self.handshake.receive_handshake_response(&resp)?;
         self.rx_bytes += p.as_bytes().len();
         let mut p = p.into_bytes();
         p.truncate(0);
-        let keepalive_packet = session.format_packet_data(p).expect("fresh session counter usable");
+        let keepalive_packet =
+            session.format_packet_data(p).map_err(|_| WireGuardError::ConnectionExpired)?;
         let slot = self.next_session_slot();
         self.put_session(slot, session);
         self.timer_tick(TimerName::TimeLastPacketReceived);
@@ -242,8 +244,12 @@ impl<R: rand::Rng + Send> Tunn<R> {
         Ok(TunnResult::WriteToNetwork(keepalive_packet.into()))
     }
 
-    fn handle_cookie_reply(&mut self, p: &WgCookieReply) -> Result<TunnResult, WireGuardError> {
-        self.handshake.receive_cookie_reply(p)?;
+    fn handle_cookie_reply(
+        &mut self,
+        p: Packet<WgCookieReply>,
+    ) -> Result<TunnResult, WireGuardError> {
+        let cookie = p.parse().map_err(|_| WireGuardError::InvalidPacket)?;
+        self.handshake.receive_cookie_reply(&cookie)?;
         self.timer_tick(TimerName::TimeCookieReceived);
         Ok(TunnResult::Done)
     }
@@ -283,7 +289,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
         &mut self,
         packet: Packet<WgData>,
     ) -> Result<Packet, WireGuardError> {
-        let r_idx = packet.header.receiver_idx.get();
+        let r_idx = packet.receiver_idx();
         let (slot, session) = self
             .sessions
             .iter()
@@ -335,9 +341,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
     /// Returns `None` without losing the packet when no session is established or the
     /// active session's counter is exhausted (preventing re-queue spin loops).
     pub fn pop_queued_packet(&mut self, tun_mtu: Option<&mut MtuWatcher>) -> Option<WgKind> {
-        if self.sessions[self.current % N_SESSIONS].is_none() {
-            return None;
-        }
+        self.sessions[self.current % N_SESSIONS].as_ref()?;
         let mut packet = self.dequeue_packet()?;
         if let Some(tun_mtu) = tun_mtu {
             packet = pad_to_x16(packet, tun_mtu);
@@ -395,7 +399,7 @@ impl<R: rand::Rng + Send> Tunn<R> {
 }
 
 fn pad_to_x16(mut packet: Packet, tun_mtu: &mut MtuWatcher) -> Packet {
-    if packet.len().is_multiple_of(16) {
+    if packet.len() % 16 == 0 {
         return packet;
     }
     let padded_len = {

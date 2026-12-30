@@ -1,8 +1,7 @@
-use parking_lot::Mutex;
 use rand::rngs::StdRng;
 use rand::SeedableRng;
 use std::collections::HashSet;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 pub struct IndexTable<Rng = StdRng>(Arc<Mutex<(Rng, HashSet<u32>)>>);
 
@@ -19,7 +18,7 @@ pub struct Index<Rng = StdRng> {
 
 impl<Rng: rand::Rng> IndexTable<Rng> {
     pub fn new_index(&self) -> Index<Rng> {
-        let mut g = self.0.lock();
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
         loop {
             let idx = Self::next_id(&mut g.0);
             if g.1.insert(idx) {
@@ -34,7 +33,7 @@ impl<Rng: rand::Rng> IndexTable<Rng> {
         IndexTable(Arc::new(Mutex::new((rng, HashSet::new()))))
     }
     pub fn in_use(&self, value: u32) -> bool {
-        self.0.lock().1.contains(&value)
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).1.contains(&value)
     }
 }
 
@@ -46,7 +45,7 @@ impl<Rng: SeedableRng + rand::Rng> IndexTable<Rng> {
 
 impl<Rng> IndexTable<Rng> {
     fn free_index(&self, index: u32) {
-        self.0.lock().1.remove(&index);
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).1.remove(&index);
     }
 }
 

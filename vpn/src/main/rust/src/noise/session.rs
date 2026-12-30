@@ -17,9 +17,8 @@ use crate::{
     packet::{Packet, WgData, WgDataHeader, WgKind},
 };
 use bytes::{Buf, BytesMut};
-use parking_lot::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use zerocopy::FromBytes;
+use std::sync::Mutex;
 
 /// The maximum number of transport data messages that may be sent or received under a single
 /// session key, per section 6.2 of the [whitepaper](https://www.wireguard.com/papers/wireguard.pdf)
@@ -149,7 +148,7 @@ impl ReceivingKeyCounterValidator {
             }
         } else {
             let mut i = self.next;
-            while !i.is_multiple_of(WORD_SIZE) && i < counter {
+            while i % WORD_SIZE != 0 && i < counter {
                 // Clear until i aligned to word size
                 self.clear_bit(i);
                 i += 1;
@@ -192,13 +191,15 @@ impl Session {
 
     /// Returns true if receiving counter is good to use
     fn receiving_counter_quick_check(&self, counter: u64) -> Result<(), WireGuardError> {
-        let counter_validator = self.receiving_key_counter.lock();
+        let counter_validator =
+            self.receiving_key_counter.lock().unwrap_or_else(|e| e.into_inner());
         counter_validator.will_accept(counter)
     }
 
-    /// Returns true if receiving counter is good to use, and marks it as used {
+    /// Returns true if receiving counter is good to use, and marks it as used
     fn receiving_counter_mark(&self, counter: u64) -> Result<(), WireGuardError> {
-        let mut counter_validator = self.receiving_key_counter.lock();
+        let mut counter_validator =
+            self.receiving_key_counter.lock().unwrap_or_else(|e| e.into_inner());
         let ret = counter_validator.mark_did_receive(counter);
         if ret.is_ok() {
             counter_validator.receive_cnt += 1;
@@ -227,46 +228,42 @@ impl Session {
         let sending_key_counter = self.sending_key_counter.fetch_add(1, Ordering::Relaxed);
 
         let len = WgData::OVERHEAD + packet.len();
+        let mut buf = BytesMut::zeroed(len);
 
-        // Prepare a buffer to hold our the WgData packet and our encapsulated payload.
-        // TODO: we can remove this allocation by pre-allocating some extra
-        // space at the beginning of `packet`s allocation, and using that.
-        let mut buf = Packet::from_bytes(BytesMut::zeroed(len));
-
-        let data = WgData::mut_from_bytes(buf.buf_mut())
-            .expect("buffer size is at least WgData::OVERHEAD");
-
-        // Initialize wireguard header.
-        data.header = WgDataHeader::new()
+        let header = WgDataHeader::new()
             .with_receiver_idx(self.sending_index)
             .with_counter(sending_key_counter);
+        if header.write_to(&mut buf).is_err() {
+            return Err(packet);
+        }
 
-        // Copy inner packet into place.
-        debug_assert_eq!(packet.len(), data.encrypted_encapsulated_packet_mut().len());
-        data.encrypted_encapsulated_packet_mut().copy_from_slice(&packet);
+        let payload_end = WgDataHeader::LEN + packet.len();
+        let Some(payload_slot) = buf.get_mut(WgDataHeader::LEN..payload_end) else {
+            return Err(packet);
+        };
+        payload_slot.copy_from_slice(&packet);
 
         let mut nonce = [0u8; 12];
         nonce[4..12].copy_from_slice(&sending_key_counter.to_le_bytes());
 
         // Encrypt the inner packet+padding in-place.
-        let tag = self
-            .sender
-            .seal_in_place_separate_tag(
-                Nonce::assume_unique_for_key(nonce),
-                Aad::from(&[]),
-                data.encrypted_encapsulated_packet_mut(),
-            )
-            .expect("encryption must succeed");
-
-        data.tag_mut().copy_from_slice(tag.as_ref());
-
-        // this won't panic since we've correctly initialized a WgData packet
-        let packet = buf.try_into_wg().expect("is a wireguard packet");
-        let WgKind::Data(packet) = packet else {
-            unreachable!("is a wireguard data packet");
+        let Ok(tag) = self.sender.seal_in_place_separate_tag(
+            Nonce::assume_unique_for_key(nonce),
+            Aad::from(&[]),
+            payload_slot,
+        ) else {
+            return Err(packet);
         };
 
-        Ok(packet)
+        let Some(tag_slot) = buf.get_mut(payload_end..len) else {
+            return Err(packet);
+        };
+        tag_slot.copy_from_slice(tag.as_ref());
+
+        match Packet::from_bytes(buf).try_into_wg() {
+            Ok(WgKind::Data(data_pkt)) => Ok(data_pkt),
+            _ => Err(packet),
+        }
     }
 
     /// Decapsulate `packet` and return the decrypted data.
@@ -274,11 +271,11 @@ impl Session {
         &self,
         mut packet: Packet<WgData>,
     ) -> Result<Packet, WireGuardError> {
-        if packet.header.receiver_idx.get() != self.receiving_index.value() {
+        if packet.receiver_idx() != self.receiving_index.value() {
             return Err(WireGuardError::WrongIndex);
         }
 
-        let counter = packet.header.counter.get();
+        let counter = packet.counter();
 
         if counter >= REJECT_AFTER_MESSAGES {
             return Err(WireGuardError::ConnectionExpired);
@@ -289,7 +286,7 @@ impl Session {
         self.receiving_counter_quick_check(counter)?;
 
         let mut nonce = [0u8; 12];
-        nonce[4..12].copy_from_slice(&packet.header.counter.to_bytes());
+        nonce[4..12].copy_from_slice(&counter.to_le_bytes());
 
         // decrypt the data in-place
         let decrypted_len = self
@@ -297,7 +294,7 @@ impl Session {
             .open_in_place(
                 Nonce::assume_unique_for_key(nonce),
                 Aad::from(&[]),
-                &mut packet.encrypted_encapsulated_packet_and_tag,
+                packet.encrypted_encapsulated_packet_and_tag_mut(),
             )
             .map_err(|_| WireGuardError::InvalidAeadTag)?
             .len();
@@ -315,7 +312,8 @@ impl Session {
 
     /// Returns the estimated downstream packet loss for this session
     pub(super) fn current_packet_cnt(&self) -> (u64, u64) {
-        let counter_validator = self.receiving_key_counter.lock();
+        let counter_validator =
+            self.receiving_key_counter.lock().unwrap_or_else(|e| e.into_inner());
         (counter_validator.next, counter_validator.receive_cnt)
     }
 }
@@ -334,10 +332,15 @@ mod tests {
     /// Craft a (cryptographically invalid) `WgData` packet with a chosen receiver index and
     /// counter, for exercising the receive-path checks that run before decryption.
     fn make_data_packet(receiver_idx: u32, counter: u64) -> Packet<WgData> {
-        let mut buf = Packet::from_bytes(BytesMut::zeroed(WgData::OVERHEAD));
-        let data = WgData::mut_from_bytes(buf.buf_mut()).expect("buffer is WgData::OVERHEAD");
-        data.header = WgDataHeader::new().with_receiver_idx(receiver_idx).with_counter(counter);
-        let WgKind::Data(packet) = buf.try_into_wg().expect("is a wireguard packet") else {
+        let mut buf = BytesMut::zeroed(WgData::OVERHEAD);
+        WgDataHeader::new()
+            .with_receiver_idx(receiver_idx)
+            .with_counter(counter)
+            .write_to(&mut buf)
+            .expect("buffer is WgData::OVERHEAD");
+        let WgKind::Data(packet) =
+            Packet::from_bytes(buf).try_into_wg().expect("is a wireguard packet")
+        else {
             unreachable!("is a wireguard data packet");
         };
         packet

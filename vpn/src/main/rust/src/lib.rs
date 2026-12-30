@@ -12,10 +12,9 @@ use jni::objects::{JByteArray, JClass, JString};
 use jni::sys::{jbyteArray, jlong, jstring};
 use jni::{Env, EnvUnowned};
 use jni_bridge::jni_fn;
-use parking_lot::Mutex;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 type Handle = u64;
 struct Entry {
@@ -25,8 +24,53 @@ struct Entry {
 }
 static TUNNELS: OnceLock<Mutex<HashMap<Handle, Entry>>> = OnceLock::new();
 static NEXT: AtomicU64 = AtomicU64::new(1);
-fn reg() -> &'static Mutex<HashMap<Handle, Entry>> {
-    TUNNELS.get_or_init(|| Mutex::new(HashMap::new()))
+fn lock_reg() -> MutexGuard<'static, HashMap<Handle, Entry>> {
+    TUNNELS.get_or_init(|| Mutex::new(HashMap::new())).lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn hex_nibble(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+pub(crate) fn hex_decode(s: &str) -> Option<Vec<u8>> {
+    let bytes = s.as_bytes();
+    if bytes.len() % 2 != 0 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(bytes.len() / 2);
+    for pair in bytes.chunks_exact(2) {
+        let hi = hex_nibble(*pair.first()?)?;
+        let lo = hex_nibble(*pair.get(1)?)?;
+        out.push((hi << 4) | lo);
+    }
+    Some(out)
+}
+
+#[cfg(test)]
+pub(crate) fn hex_encode(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    out
+}
+
+#[cfg(test)]
+pub(crate) fn hex_encode_upper(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX[(b >> 4) as usize] as char);
+        out.push(HEX[(b & 0x0f) as usize] as char);
+    }
+    out
 }
 
 fn decode_key(s: &str) -> Option<[u8; 32]> {
@@ -38,7 +82,7 @@ fn decode_key(s: &str) -> Option<[u8; 32]> {
         use base64::Engine;
         base64::engine::general_purpose::STANDARD.decode(format!("{clean}=")).ok()?
     } else if clean.len() == 64 {
-        hex::decode(clean).ok()?
+        hex_decode(clean)?
     } else {
         use base64::Engine;
         base64::engine::general_purpose::STANDARD
@@ -139,7 +183,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_newTunnel -> jlong; (_class: J
     ));
     let tunn = noise::Tunn::new(sec, pubk, psk, ka, table.clone(), rl.clone());
     let h = NEXT.fetch_add(1, Ordering::Relaxed);
-    reg().lock().insert(h, Entry { tunn, _table: table, _rl: rl });
+    lock_reg().insert(h, Entry { tunn, _table: table, _rl: rl });
     Ok(h as jlong)
 } }
 
@@ -150,7 +194,7 @@ pub extern "system" fn Java_com_vayunmathur_vpn_util_VpnNative_freeTunnel<'l>(
     handle: jlong,
 ) {
     if let Some(h) = valid_handle(handle) {
-        reg().lock().remove(&h);
+        lock_reg().remove(&h);
     }
 }
 
@@ -159,7 +203,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_formatHandshakeInit -> jbyteAr
     let Some(h) = valid_handle(handle) else {
         return Ok(null);
     };
-    let mut guard = reg().lock();
+    let mut guard = lock_reg();
     let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
@@ -180,7 +224,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed 
         Ok(b) => b,
         Err(_) => return Ok(null),
     };
-    let mut guard = reg().lock();
+    let mut guard = lock_reg();
     let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
@@ -216,7 +260,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_drainQueuedPacket -> jbyteArra
     let Some(h) = valid_handle(handle) else {
         return Ok(null);
     };
-    let mut guard = reg().lock();
+    let mut guard = lock_reg();
     let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
@@ -238,7 +282,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_encapsulate -> jbyteArray; (_c
         Ok(b) => b,
         Err(_) => return Ok(null),
     };
-    let mut guard = reg().lock();
+    let mut guard = lock_reg();
     let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
@@ -257,7 +301,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_tickTimersDetailed -> jbyteArr
     let Some(h) = valid_handle(handle) else {
         return Ok(null);
     };
-    let mut guard = reg().lock();
+    let mut guard = lock_reg();
     let e = match guard.get_mut(&h) {
         Some(x) => x,
         None => return Ok(null),
@@ -277,7 +321,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_getStats -> jstring; (_class: 
     let Some(h) = valid_handle(handle) else {
         return Ok(std::ptr::null_mut());
     };
-    let guard = reg().lock();
+    let guard = lock_reg();
     let e = match guard.get(&h) {
         Some(x) => x,
         None => return Ok(std::ptr::null_mut()),
@@ -303,7 +347,7 @@ mod tests {
         let key = [0xABu8; 32];
         let b64 = crate::b64e(&key);
         assert_eq!(decode_key(&b64), Some(key));
-        assert_eq!(decode_key(&hex::encode(key)), Some(key));
+        assert_eq!(decode_key(&crate::hex_encode(&key)), Some(key));
         // whitespace trimmed
         assert_eq!(decode_key(&format!("  {b64}  ")), Some(key));
     }
@@ -315,7 +359,7 @@ mod tests {
         // valid base64 but wrong length (16 bytes)
         assert_eq!(decode_key(&crate::b64e(&[0u8; 16])), None);
         // 32-byte hex of wrong length
-        assert_eq!(decode_key(&hex::encode([0u8; 31])), None);
+        assert_eq!(decode_key(&crate::hex_encode(&[0u8; 31])), None);
     }
 
     #[test]
@@ -323,7 +367,7 @@ mod tests {
         assert_eq!(crate::b64e(&[0u8; 32]).len(), 44);
         assert_eq!(decode_key(&crate::b64e(&[0u8; 32])), Some([0u8; 32]));
         assert_eq!(decode_key("===="), None);
-        assert_eq!(decode_key(&hex::encode_upper([7u8; 32])), Some([7u8; 32]));
+        assert_eq!(decode_key(&crate::hex_encode_upper(&[7u8; 32])), Some([7u8; 32]));
         use rand::Rng;
         let mut rng = crate::os_rng();
         let a = rng.next_u64();

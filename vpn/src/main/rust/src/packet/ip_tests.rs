@@ -1,10 +1,8 @@
-//! Tests for generic IP decoding (`Packet::try_into_ip` / `try_into_ipvx`, `Ip::source/destination`).
+//! Tests for generic IP decoding (`Packet::try_into_ip` / `try_into_ipvx`, `IpRef::source/destination`).
 #![cfg(test)]
 use super::*;
 use bytes::BytesMut;
-use either::Either;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use zerocopy::IntoBytes;
 
 fn v4_packet() -> Vec<u8> {
     let h = Ipv4Header::new_for_length(
@@ -13,7 +11,7 @@ fn v4_packet() -> Vec<u8> {
         IpNextProtocol::Udp,
         3,
     );
-    let mut v = h.as_bytes().to_vec();
+    let mut v = h.to_bytes().to_vec();
     v.extend_from_slice(&[1, 2, 3]);
     v
 }
@@ -21,14 +19,14 @@ fn v4_packet() -> Vec<u8> {
 fn v6_packet() -> Vec<u8> {
     let mut h = Ipv6Header {
         version_traffic_flow: Ipv6VersionTrafficFlow::new().with_version(6),
-        payload_length: 3.into(),
+        payload_length: 3,
         next_header: IpNextProtocol::Tcp,
         hop_limit: 64,
-        source_address: u128::from(Ipv6Addr::LOCALHOST).into(),
-        destination_address: u128::from(Ipv6Addr::LOCALHOST).into(),
+        source_address: u128::from(Ipv6Addr::LOCALHOST),
+        destination_address: u128::from(Ipv6Addr::LOCALHOST),
     };
     h.set_version(6);
-    let mut v = h.as_bytes().to_vec();
+    let mut v = h.to_bytes().to_vec();
     v.extend_from_slice(&[4, 5, 6]);
     v
 }
@@ -60,17 +58,17 @@ fn try_into_ipvx_rejects_bad_version() {
 #[test]
 fn ip_source_destination_v4_v6_and_bad() {
     let bytes = v4_packet();
-    let ip: &Ip = IpDecoder::UNCHECKED.decode_ref(&bytes).unwrap();
+    let ip = IpDecoder::UNCHECKED.decode_ref(&bytes[..]).unwrap();
     assert_eq!(ip.source(), Some(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))));
     assert_eq!(ip.destination(), Some(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 2))));
 
     let bytes = v6_packet();
-    let ip: &Ip = IpDecoder::UNCHECKED.decode_ref(&bytes).unwrap();
+    let ip = IpDecoder::UNCHECKED.decode_ref(&bytes[..]).unwrap();
     assert_eq!(ip.source(), Some(IpAddr::V6(Ipv6Addr::LOCALHOST)));
 
     let mut bad = v4_packet();
     bad[0] = 0x95;
-    let ip: &Ip = IpDecoder::UNCHECKED.decode_ref(&bad).unwrap();
+    let ip = IpDecoder::UNCHECKED.decode_ref(&bad[..]).unwrap();
     assert_eq!(ip.source(), None);
     assert_eq!(ip.destination(), None);
 }
@@ -80,14 +78,13 @@ fn ip_decoder_check_all_rejects_short_v6() {
     // CHECK_ALL with version=true demands 40 bytes for v6.
     let bytes = v6_packet()[..20].to_vec();
     assert!(matches!(
-        Decoder::<[u8], Ip>::decode_ref(&IpDecoder::CHECK_ALL, &bytes),
+        Decoder::<[u8], Ip>::decode_ref(&IpDecoder::CHECK_ALL, &bytes[..]),
         Err(DecodeError::InvalidValue("length"))
     ));
 }
 
 #[test]
 fn packet_into_payload_strips_headers() {
-    // IPv4 -> payload
     let p = Packet::from_bytes(BytesMut::from(&v4_packet()[..]));
     let ip = p.try_into_ipvx().unwrap();
     let Either::Left(v4) = ip else { panic!("v4") };

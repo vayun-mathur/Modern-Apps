@@ -5,13 +5,12 @@ use super::index_table::IndexTable;
 use super::rate_limiter::RateLimiter;
 use super::session::Session;
 use super::{TunnResult, WireGuardError};
-use crate::packet::{Packet, WgData, WgHandshakeInit, WgKind};
+use crate::packet::{Packet, PacketKind, WgData, WgHandshakeInit, WgKind};
 use crate::x25519;
 use bytes::BytesMut;
 use rand::{rngs::StdRng, SeedableRng};
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-use zerocopy::{FromBytes, IntoBytes};
 
 #[test]
 fn index_table_unique_and_free_on_drop() {
@@ -38,7 +37,7 @@ fn b2s_hash_known_vector_and_properties() {
     // Blake2s-256("") known digest.
     let empty = b2s_hash(&[], &[]);
     assert_eq!(
-        hex::encode(empty),
+        crate::hex_encode(&empty),
         "69217a3079908094e11121d042354a7c1f55b6482ca1a51e1b250dfd1ed0eef9"
     );
     assert_eq!(b2s_hash(b"a", b"b"), b2s_hash(b"ab", &[]));
@@ -81,7 +80,7 @@ fn rate_limiter_passthrough_data_and_rejects_bad_mac() {
 
     // Handshake init with zero MAC1 is rejected.
     let init = WgHandshakeInit::new();
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(init.as_bytes())));
+    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])));
     assert!(matches!(res, Err(TunnResult::Err(WireGuardError::InvalidMac))));
 
     // Non-WireGuard garbage is InvalidPacket.
@@ -123,7 +122,7 @@ fn session_wrong_receiver_index_rejected() {
     let enc = a.format_packet_data(Packet::from_bytes(BytesMut::from(&b"x"[..]))).expect("format");
     // b2 has a different receiving index (different seeded table value may collide
     // only with negligible probability; assert on error kind if index differs).
-    if enc.header.receiver_idx.get() != b2.receiving_index.value() {
+    if enc.receiver_idx() != b2.receiving_index.value() {
         assert!(matches!(b2.receive_packet_data(enc), Err(WireGuardError::WrongIndex)));
     }
 }
@@ -142,5 +141,5 @@ fn session_tampered_ciphertext_rejected() {
         _ => unreachable!(),
     };
     assert!(matches!(b.receive_packet_data(enc), Err(WireGuardError::InvalidAeadTag)));
-    let _ = WgData::mut_from_bytes;
+    let _ = WgData::try_mut_from_bytes;
 }

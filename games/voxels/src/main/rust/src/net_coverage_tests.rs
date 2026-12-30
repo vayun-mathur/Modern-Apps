@@ -294,8 +294,7 @@ fn client_inventory_sync_clamps_out_of_range_selected_slot() {
         let _serial = crate::engine::GLOBAL_ENGINE_TEST.lock();
         let dir = temp("inv_clamp");
         let mut state = new_state(dir.clone(), 1, 1);
-        let mut inv = crate::inventory::Inventory::default();
-        inv.selected = 999;
+        let inv = crate::inventory::Inventory { selected: 999, ..Default::default() };
         set_role(ROLE_CLIENT);
         assert!(push_inbound_json(
             &serde_json::to_string(&NetMsg::InventorySync { inv: inv.to_json() }).unwrap()

@@ -11,7 +11,6 @@
 use std::ops::{Add, Div};
 
 use crate::multilateration::multilateration;
-use itertools::Itertools;
 use measurement::Measurement;
 use position::Position;
 
@@ -43,6 +42,39 @@ struct Candidate {
     position: Position,
 }
 
+struct Combinations<'a, T> {
+    items: &'a [T],
+    indices: Vec<usize>,
+    first: bool,
+}
+
+fn combinations<T>(items: &[T], k: usize) -> Combinations<'_, T> {
+    let valid = k <= items.len();
+    Combinations { items, indices: if valid { (0..k).collect() } else { Vec::new() }, first: valid }
+}
+
+impl<'a, T> Iterator for Combinations<'a, T> {
+    type Item = Vec<&'a T>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.first {
+            self.first = false;
+            return Some(self.indices.iter().map(|&i| &self.items[i]).collect());
+        }
+        let k = self.indices.len();
+        if k == 0 {
+            return None;
+        }
+        let n = self.items.len();
+        let pos = (0..k).rev().find(|&i| self.indices[i] != i + n - k)?;
+        self.indices[pos] += 1;
+        for j in (pos + 1)..k {
+            self.indices[j] = self.indices[j - 1] + 1;
+        }
+        Some(self.indices.iter().map(|&i| &self.items[i]).collect())
+    }
+}
+
 /**
  * Estimate a position using robust methods.
  */
@@ -62,32 +94,29 @@ pub fn estimate_position(measurements: &[Measurement]) -> Option<EstimatedPositi
     let mut candidates: Vec<Candidate> = vec![];
 
     let mut measurements_indices: Vec<usize> = (0..measurements.len()).collect();
-    measurements_indices = measurements_indices
-        .iter()
-        .sorted_by(|m1, m2| {
-            let m1 = measurements[**m1];
-            let m1_standard_deviation = (m1.position.x.six_sigma_squared
-                + m1.position.y.six_sigma_squared
-                + m1.position.z.six_sigma_squared)
-                .sqrt();
-            let m2 = measurements[**m2];
-            let m2_standard_deviation = (m2.position.x.six_sigma_squared
-                + m2.position.y.six_sigma_squared
-                + m2.position.z.six_sigma_squared)
-                .sqrt();
+    measurements_indices.sort_by(|&m1, &m2| {
+        let m1 = measurements[m1];
+        let m1_standard_deviation = (m1.position.x.six_sigma_squared
+            + m1.position.y.six_sigma_squared
+            + m1.position.z.six_sigma_squared)
+            .sqrt();
+        let m2 = measurements[m2];
+        let m2_standard_deviation = (m2.position.x.six_sigma_squared
+            + m2.position.y.six_sigma_squared
+            + m2.position.z.six_sigma_squared)
+            .sqrt();
 
-            m1_standard_deviation.total_cmp(&m2_standard_deviation)
-        })
-        .take(max_measurements_for_combos)
-        .cloned()
-        .collect();
+        m1_standard_deviation.total_cmp(&m2_standard_deviation)
+    });
+    measurements_indices.truncate(max_measurements_for_combos);
     let top_measurements_indices = &measurements_indices[0..max_measurements_for_combos];
 
-    for combo in top_measurements_indices.iter().combinations(sample_size) {
+    for combo in combinations(top_measurements_indices, sample_size) {
         let mut sample: Vec<Measurement> =
             combo.iter().map(|index| measurements[**index]).collect();
 
-        let initial_guess = Position::average(&sample.iter().map(|m| m.position).collect_vec());
+        let initial_guess =
+            Position::average(&sample.iter().map(|m| m.position).collect::<Vec<_>>());
 
         let candidate_position = multilateration(&mut sample, Some(initial_guess), 50);
 
@@ -153,7 +182,7 @@ pub fn estimate_position(measurements: &[Measurement]) -> Option<EstimatedPositi
                     .inliers_indices
                     .iter()
                     .map(|index| measurements[*index])
-                    .collect_vec(),
+                    .collect::<Vec<_>>(),
                 Some(best_candidate.position),
                 1000.div(best_candidate.inliers_indices.len()).max(3),
             );
@@ -283,7 +312,7 @@ mod tests {
 
         info!(
             "\nreal position: {:#?},\naverage delta: {:#?},\nratio of success: {}/{iterations}",
-            Position::average(&results.iter().map(|p| p.0).collect_vec()),
+            Position::average(&results.iter().map(|p| p.0).collect::<Vec<_>>()),
             average_delta,
             success_results_deltas_count,
         );
@@ -364,7 +393,7 @@ mod tests {
 
         info!(
             "\nreal position: {:#?},\naverage delta: {:#?},\nratio of success: {}/{iterations}",
-            Position::average(&results.iter().map(|p| p.0).collect_vec()),
+            Position::average(&results.iter().map(|p| p.0).collect::<Vec<_>>()),
             average_delta,
             success_results_deltas_count,
         );
@@ -431,5 +460,27 @@ mod solver_tests {
         assert_eq!(est.inliers_size, 3);
         assert!(est.position.x.value.abs() < 10.0, "x {}", est.position.x.value);
         assert!(est.position.y.value.abs() < 10.0, "y {}", est.position.y.value);
+    }
+
+    #[test]
+    fn combinations_matches_lexicographical_order_and_edge_cases() {
+        let items = [10, 20, 30, 40];
+        let pairs: Vec<Vec<i32>> =
+            combinations(&items, 2).map(|c| c.into_iter().copied().collect()).collect();
+        assert_eq!(
+            pairs,
+            vec![
+                vec![10, 20],
+                vec![10, 30],
+                vec![10, 40],
+                vec![20, 30],
+                vec![20, 40],
+                vec![30, 40]
+            ]
+        );
+        let empty: Vec<Vec<&i32>> = combinations(&items, 0).collect();
+        assert_eq!(empty, vec![Vec::<&i32>::new()]);
+        assert_eq!(combinations(&items, 4).count(), 1);
+        assert_eq!(combinations(&items, 5).count(), 0);
     }
 }

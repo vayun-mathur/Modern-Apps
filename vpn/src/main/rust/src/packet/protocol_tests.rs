@@ -1,7 +1,6 @@
 //! Tests for `IpNextProtocol` Debug names (protocol_part2.rs is one big match).
 #![cfg(test)]
 use super::*;
-use zerocopy::{FromBytes, IntoBytes};
 
 #[test]
 fn ip_next_protocol_debug_names_all() {
@@ -165,7 +164,7 @@ fn expected_byte(p: &IpNextProtocol) -> u8 {
 fn ip_next_protocol_debug_unknown() {
     for b in [143u8, 200, 255] {
         let bytes = [b];
-        let p = IpNextProtocol::ref_from_bytes(&bytes).unwrap();
+        let p = IpNextProtocol::from_bytes(&bytes).unwrap();
         assert_eq!(format!("{:?}", p), "Unknown");
     }
     // Well-known values keep their numeric encoding.

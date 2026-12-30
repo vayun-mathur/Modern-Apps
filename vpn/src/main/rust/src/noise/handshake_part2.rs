@@ -133,15 +133,15 @@ mod tests {
         ));
         // Anonymous parse of A's initiation recovers A's static public key.
         let init_pkt = a.format_handshake_initiation();
-        let init_ref = <WgHandshakeInit as zerocopy::FromBytes>::ref_from_bytes(init_pkt.as_bytes()).unwrap();
-        let half = parse_handshake_anon(&b.params.static_private, &b.params.static_public, init_ref).unwrap();
+        let init_ref = init_pkt.parse().unwrap();
+        let half = parse_handshake_anon(&b.params.static_private, &b.params.static_public, &init_ref).unwrap();
         assert_eq!(half.peer_static_public, a_pub.to_bytes());
-        assert_eq!(half.peer_index, init_ref.sender_idx.get());
+        assert_eq!(half.peer_index, init_ref.sender_idx);
         // Cookie reply with the wrong receiver index is rejected.
         let mac1 = a.cookies.last_mac1.expect("mac1 stored");
         let cookie_key = b2s_hash(LABEL_COOKIE, b_pub.as_bytes());
         let mut reply = WgCookieReply::new();
-        reply.receiver_idx.set(0xFFFF_FFFF);
+        reply.receiver_idx = 0xFFFF_FFFF;
         let cipher = <chacha20poly1305::XChaCha20Poly1305 as aead::KeyInit>::new_from_slice(&cookie_key).unwrap();
         reply.encrypted_cookie.encrypted = [3u8; 16];
         let tag = {
@@ -155,11 +155,10 @@ mod tests {
         reply.encrypted_cookie.tag = tag.into();
         assert!(matches!(a.receive_cookie_reply(&reply), Err(WireGuardError::WrongIndex)));
         // Correct index stores the cookie; clear_cookie removes it.
-        reply.receiver_idx.set(a.cookies.index);
         // Re-encrypt for the (unchanged) nonce/mac1: cookie plaintext was altered
         // in place above, so rebuild cleanly.
         let mut reply = WgCookieReply::new();
-        reply.receiver_idx.set(a.cookies.index);
+        reply.receiver_idx = a.cookies.index;
         reply.encrypted_cookie.encrypted = [3u8; 16];
         let tag = {
             use aead::AeadInOut;

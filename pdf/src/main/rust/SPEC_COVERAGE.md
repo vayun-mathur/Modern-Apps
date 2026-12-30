@@ -211,7 +211,7 @@ Array-of-functions is supported everywhere a `/Function` may be an array.
 
 All ten filters are recognised, with abbreviations: `ASCIIHexDecode`, `ASCII85Decode`,
 `LZWDecode`, `FlateDecode` (both with `/Predictor`), `RunLengthDecode`, `CCITTFaxDecode`,
-`DCTDecode`, `JPXDecode` (decoded in-process via the `openjp2` port, not passed through),
+`DCTDecode`, `JPXDecode` (decoded in-process via `hayro-jpeg2000`, not passed through),
 `JBIG2Decode`, `Crypt`.
 
 Font types: Type1, MMType1, TrueType, Type3, and Type0 over CIDFontType0/CIDFontType2 are

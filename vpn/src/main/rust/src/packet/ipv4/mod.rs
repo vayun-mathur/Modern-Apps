@@ -9,34 +9,245 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-use bitfield_struct::bitfield;
-use duplicate::duplicate_item;
-use eyre::{bail, eyre};
-use std::{fmt::Debug, net::Ipv4Addr};
-use zerocopy::{big_endian, FromBytes, Immutable, IntoBytes, KnownLayout, TryFromBytes, Unaligned};
+use std::fmt;
+use std::marker::PhantomData;
 
+mod header;
 mod protocol;
+pub use header::*;
 pub use protocol::*;
 
-use crate::packet::{DecodeError, Decoder, PseudoHeaderV4, Tcp, TcpDecoder, Udp, UdpDecoder};
+use crate::packet::util::write_slice;
+use crate::packet::{
+    ByteView, ByteViewMut, DecodeError, Decoder, PacketError, PacketKind, PseudoHeaderV4, Tcp,
+    TcpDecoder, TcpMut, TcpRef, Udp, UdpDecoder, UdpMut, UdpRef,
+};
 
-use super::util::size_must_be;
+/// Marker type for an IPv4 packet (`header` + `payload`).
+pub struct Ipv4<Payload: ?Sized = [u8]>(PhantomData<Payload>);
 
-/// An IPv4 packet.
-///
-/// This is a dynamically sized [`zerocopy`] type which allows for cheap conversions.
-/// The generic payload allows you to compose packet types like `Ipv4<Udp<WgData>>`.
-///
-/// Use [`Ipv4Decoder`] and [`Ipv4PayloadDecoder`] for parsing into these packet types from
-/// byte slices and such. You can also use [`FromBytes`] and [`IntoBytes`] if you want minimal
-/// validation [Read more](crate::packet).
-#[repr(C)]
-#[derive(Debug, FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable, PartialEq, Eq)]
-pub struct Ipv4<Payload: ?Sized = [u8]> {
-    /// IPv4 header.
-    pub header: Ipv4Header,
-    /// IPv4 payload.
-    pub payload: Payload,
+impl Ipv4 {
+    /// Maximum possible length of an IPv4 packet.
+    pub const MAX_LEN: usize = 65535;
+}
+
+/// Immutable borrowed view over an IPv4 packet.
+pub struct Ipv4Ref<'a, Payload: ?Sized = [u8]> {
+    bytes: &'a [u8],
+    _payload: PhantomData<Payload>,
+}
+
+impl<P: ?Sized> Clone for Ipv4Ref<'_, P> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<P: ?Sized> Copy for Ipv4Ref<'_, P> {}
+
+/// Mutable borrowed view over an IPv4 packet.
+pub struct Ipv4Mut<'a, Payload: ?Sized = [u8]> {
+    bytes: &'a mut [u8],
+    _payload: PhantomData<Payload>,
+}
+
+impl<'a, P: ?Sized> ByteView<'a> for Ipv4Ref<'a, P> {
+    #[inline]
+    fn as_bytes_ref(self) -> &'a [u8] {
+        self.bytes
+    }
+}
+
+impl<'a, P: ?Sized> ByteViewMut<'a> for Ipv4Mut<'a, P> {
+    #[inline]
+    fn as_bytes(&self) -> &[u8] {
+        self.bytes
+    }
+
+    #[inline]
+    fn into_bytes_mut(self) -> &'a mut [u8] {
+        self.bytes
+    }
+}
+
+impl<P: PacketKind + ?Sized> PacketKind for Ipv4<P> {
+    type Ref<'a> = Ipv4Ref<'a, P>;
+    type Mut<'a> = Ipv4Mut<'a, P>;
+    const MIN_LEN: usize = Ipv4Header::LEN + P::MIN_LEN;
+
+    fn try_ref_from_bytes(bytes: &[u8]) -> Result<Ipv4Ref<'_, P>, DecodeError> {
+        if bytes.len() < Self::MIN_LEN {
+            return Err(DecodeError::InvalidSourceSize);
+        }
+        Ok(Ipv4Ref { bytes, _payload: PhantomData })
+    }
+
+    fn try_mut_from_bytes(bytes: &mut [u8]) -> Result<Ipv4Mut<'_, P>, DecodeError> {
+        if bytes.len() < Self::MIN_LEN {
+            return Err(DecodeError::InvalidSourceSize);
+        }
+        Ok(Ipv4Mut { bytes, _payload: PhantomData })
+    }
+}
+
+impl<'a, P: ?Sized> Ipv4Ref<'a, P> {
+    /// Return the full wire bytes of this IPv4 packet.
+    pub fn as_bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
+    /// Decode the 20-byte IPv4 header.
+    pub fn header(&self) -> Ipv4Header {
+        Ipv4Header::from_bytes(self.bytes).unwrap_or_default()
+    }
+
+    /// Return the bytes immediately following the fixed 20-byte IPv4 header.
+    pub fn payload_bytes(&self) -> &'a [u8] {
+        self.bytes.get(Ipv4Header::LEN..).unwrap_or(&[])
+    }
+}
+
+impl<'a> Ipv4Ref<'a, Udp> {
+    /// View the UDP payload.
+    pub fn payload(&self) -> UdpRef<'a> {
+        Udp::<[u8]>::try_ref_from_bytes(self.payload_bytes())
+            .unwrap_or_else(|_| UdpRef::from_unchecked_empty())
+    }
+}
+
+impl<'a> Ipv4Ref<'a, Tcp> {
+    /// View the TCP payload.
+    pub fn payload(&self) -> TcpRef<'a> {
+        Tcp::<[u8]>::try_ref_from_bytes(self.payload_bytes())
+            .unwrap_or_else(|_| TcpRef::from_unchecked_empty())
+    }
+}
+
+impl<P: ?Sized> Ipv4Mut<'_, P> {
+    /// Borrow an immutable view of this IPv4 packet.
+    pub fn as_ref_view(&self) -> Ipv4Ref<'_, P> {
+        Ipv4Ref { bytes: self.bytes, _payload: PhantomData }
+    }
+
+    /// Decode the 20-byte IPv4 header.
+    pub fn header(&self) -> Ipv4Header {
+        Ipv4Header::from_bytes(self.bytes).unwrap_or_default()
+    }
+
+    /// Overwrite the 20-byte IPv4 header in place.
+    pub fn set_header(&mut self, header: &Ipv4Header) {
+        let _ = header.write_to(self.bytes);
+    }
+
+    /// Update [`Ipv4Header::total_len`] according to the total byte length of this packet.
+    pub fn try_update_ip_len(&mut self) -> Result<(), PacketError> {
+        let total_len: u16 = self.bytes.len().try_into().map_err(|_| PacketError::Ipv4TooLarge)?;
+        let _ = write_slice(self.bytes, 2, &total_len.to_be_bytes());
+        Ok(())
+    }
+}
+
+impl Ipv4Mut<'_, Udp> {
+    /// Mutably view the UDP payload.
+    pub fn payload_mut(&mut self) -> UdpMut<'_> {
+        let payload = self.bytes.get_mut(Ipv4Header::LEN..).unwrap_or(&mut []);
+        Udp::<[u8]>::try_mut_from_bytes(payload).unwrap_or_else(|_| UdpMut::from_unchecked_empty())
+    }
+}
+
+impl Ipv4Mut<'_, Tcp> {
+    /// Mutably view the TCP payload.
+    pub fn payload_mut(&mut self) -> TcpMut<'_> {
+        let payload = self.bytes.get_mut(Ipv4Header::LEN..).unwrap_or(&mut []);
+        Tcp::<[u8]>::try_mut_from_bytes(payload).unwrap_or_else(|_| TcpMut::from_unchecked_empty())
+    }
+}
+
+impl<P: ?Sized> fmt::Debug for Ipv4Ref<'_, P> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Ipv4")
+            .field("header", &self.header())
+            .field("payload_len", &self.payload_bytes().len())
+            .finish()
+    }
+}
+
+/// Marker type for IPv4 header options followed by payload `T`.
+pub struct Ipv4Options<T: ?Sized = [u8]>(PhantomData<T>);
+
+/// Immutable borrowed view over IPv4 options and payload.
+pub struct Ipv4OptionsRef<'a, T: ?Sized = [u8]> {
+    bytes: &'a [u8],
+    _payload: PhantomData<T>,
+}
+
+impl<T: ?Sized> Clone for Ipv4OptionsRef<'_, T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: ?Sized> Copy for Ipv4OptionsRef<'_, T> {}
+
+/// Mutable borrowed view over IPv4 options and payload.
+pub struct Ipv4OptionsMut<'a, T: ?Sized = [u8]> {
+    bytes: &'a mut [u8],
+    _payload: PhantomData<T>,
+}
+
+impl<'a, T: ?Sized> ByteView<'a> for Ipv4OptionsRef<'a, T> {
+    #[inline]
+    fn as_bytes_ref(self) -> &'a [u8] {
+        self.bytes
+    }
+}
+
+impl<'a, T: ?Sized> ByteViewMut<'a> for Ipv4OptionsMut<'a, T> {
+    #[inline]
+    fn as_bytes(&self) -> &[u8] {
+        self.bytes
+    }
+
+    #[inline]
+    fn into_bytes_mut(self) -> &'a mut [u8] {
+        self.bytes
+    }
+}
+
+impl<T: PacketKind + ?Sized> PacketKind for Ipv4Options<T> {
+    type Ref<'a> = Ipv4OptionsRef<'a, T>;
+    type Mut<'a> = Ipv4OptionsMut<'a, T>;
+    const MIN_LEN: usize = T::MIN_LEN;
+
+    fn try_ref_from_bytes(bytes: &[u8]) -> Result<Ipv4OptionsRef<'_, T>, DecodeError> {
+        if bytes.len() < Self::MIN_LEN {
+            return Err(DecodeError::InvalidSourceSize);
+        }
+        Ok(Ipv4OptionsRef { bytes, _payload: PhantomData })
+    }
+
+    fn try_mut_from_bytes(bytes: &mut [u8]) -> Result<Ipv4OptionsMut<'_, T>, DecodeError> {
+        if bytes.len() < Self::MIN_LEN {
+            return Err(DecodeError::InvalidSourceSize);
+        }
+        Ok(Ipv4OptionsMut { bytes, _payload: PhantomData })
+    }
+}
+
+impl<'a, P: PacketKind + ?Sized> Ipv4Ref<'a, Ipv4Options<P>> {
+    fn options_and_payload_bytes(&self) -> Result<(&'a [u8], &'a [u8]), PacketError> {
+        let header_len = usize::from(self.header().ihl()) * size_of::<u32>();
+        let Some(options_len) = header_len.checked_sub(Ipv4Header::LEN) else {
+            return Err(PacketError::InvalidIhl);
+        };
+        self.payload_bytes().split_at_checked(options_len).ok_or(PacketError::IhlLargerThanHeader)
+    }
+
+    /// Get the payload of this IPv4 packet after skipping any IPv4 header options.
+    pub fn payload(&self) -> Result<P::Ref<'a>, PacketError> {
+        let (_, payload_bytes) = self.options_and_payload_bytes()?;
+        Ok(P::try_ref_from_bytes(payload_bytes)?)
+    }
 }
 
 /// A [`Decoder`] from an [`Ipv4`] with [`Ipv4Options`] into an [`Ipv4`] without options.
@@ -66,19 +277,13 @@ impl Ipv4Decoder {
         Self { version: false, ihl: false, checksum: false, length: false, truncate: false };
 }
 
-/// Decode a byte slice into an [`Ipv4`] packet.
-///
-/// Since [`Ipv4::header`] only represents the non-optional part of the header,
-/// the [`Ipv4::payload`] field here will be an [`Ipv4Options`], but it may or may actually not
-/// contain any options.
 impl Decoder<[u8], Ipv4<Ipv4Options<[u8]>>> for Ipv4Decoder {
     fn validate(&self, bytes: &[u8]) -> Result<usize, DecodeError> {
-        let ipv4: &Ipv4 = Ipv4::try_ref_from_bytes(bytes)?;
-
+        let ipv4 = Ipv4::<[u8]>::try_ref_from_bytes(bytes)?;
         let len = validate_ipv4(self, ipv4)?;
 
         if self.ihl {
-            let ihl = usize::from(ipv4.header.ihl());
+            let ihl = usize::from(ipv4.header().ihl());
             if ihl < 5 || ihl * size_of::<u32>() > bytes.len() {
                 return Err(DecodeError::InvalidValue("IHL"));
             }
@@ -88,12 +293,9 @@ impl Decoder<[u8], Ipv4<Ipv4Options<[u8]>>> for Ipv4Decoder {
     }
 }
 
-/// Decode an `Ipv4<Ipv4Options>` into an `Ipv4<[u8]>`.
-///
-/// This will fail if the IPv4 header contains optional fields.
 impl Decoder<Ipv4<Ipv4Options<[u8]>>, Ipv4<[u8]>> for Ipv4AssumeNoOptions {
-    fn validate(&self, ipv4: &Ipv4<Ipv4Options<[u8]>>) -> Result<usize, DecodeError> {
-        if ipv4.header.ihl() == 5 {
+    fn validate(&self, ipv4: Ipv4Ref<'_, Ipv4Options<[u8]>>) -> Result<usize, DecodeError> {
+        if ipv4.header().ihl() == 5 {
             Ok(ipv4.as_bytes().len())
         } else {
             Err(DecodeError::InvalidValue("IHL"))
@@ -101,42 +303,35 @@ impl Decoder<Ipv4<Ipv4Options<[u8]>>, Ipv4<[u8]>> for Ipv4AssumeNoOptions {
     }
 }
 
-/// Decode a byte slice into an [`Ipv4`] packet (without optional header fields).
-///
-/// *Note*: If you want to support IPv4 options,
-/// use the [`Decoder`] implementation for `Ipv4<Ipv4Options>`.
 impl Decoder<[u8], Ipv4<[u8]>> for Ipv4Decoder {
     fn validate(&self, bytes: &[u8]) -> Result<usize, DecodeError> {
-        let ipv4: &Ipv4 = Ipv4::try_ref_from_bytes(bytes)?;
-
+        let ipv4 = Ipv4::<[u8]>::try_ref_from_bytes(bytes)?;
         let len = validate_ipv4(self, ipv4)?;
 
-        if self.ihl {
-            let ihl = usize::from(ipv4.header.ihl());
-            if ihl != 5 {
-                return Err(DecodeError::InvalidValue("IHL"));
-            }
+        if self.ihl && usize::from(ipv4.header().ihl()) != 5 {
+            return Err(DecodeError::InvalidValue("IHL"));
         }
 
         Ok(len)
     }
 }
 
-fn validate_ipv4(d: &Ipv4Decoder, ipv4: &Ipv4) -> Result<usize, DecodeError> {
+fn validate_ipv4(d: &Ipv4Decoder, ipv4: Ipv4Ref<'_>) -> Result<usize, DecodeError> {
     let buf_len = ipv4.as_bytes().len();
+    let hdr = ipv4.header();
 
-    if d.version && ipv4.header.version() != 4 {
+    if d.version && hdr.version() != 4 {
         return Err(DecodeError::InvalidValue("version"));
     }
 
     if d.checksum {
-        let expected_csum = ipv4.header.compute_checksum();
-        if ipv4.header.header_checksum.get() != expected_csum {
+        let expected_csum = hdr.compute_checksum();
+        if hdr.header_checksum != expected_csum {
             return Err(DecodeError::InvalidValue("checksum"));
         }
     }
 
-    let total_len = usize::from(ipv4.header.total_len.get());
+    let total_len = usize::from(hdr.total_len);
     if (d.length || d.truncate) && (total_len > buf_len || total_len < Ipv4Header::LEN) {
         return Err(DecodeError::InvalidValue("total_len"));
     }
@@ -144,285 +339,94 @@ fn validate_ipv4(d: &Ipv4Decoder, ipv4: &Ipv4) -> Result<usize, DecodeError> {
     Ok(if d.truncate { total_len } else { buf_len })
 }
 
-/// A [`Decoder`] for [`Ipv4::payload`] into a transport protocol like [`Udp`].
+/// A [`Decoder`] for [`Ipv4`] payload into a transport protocol like [`Udp`] or [`Tcp`].
 pub struct Ipv4PayloadDecoder<Inner> {
     /// Assert that [`IpNextProtocol`] matches the payload.
     pub ip_next_protocol: bool,
     /// Assert that the IP packet is not a fragment.
     pub dont_fragment: bool,
-    /// Decoder for the inner transport protocol
+    /// Decoder for the inner transport protocol.
     pub inner: Inner,
 }
 
-#[duplicate_item(
-    Inner;
-    [UdpDecoder];
-    [TcpDecoder];
-)]
-impl Ipv4PayloadDecoder<Inner> {
-    /// Validate as *much* as possible about the decoded payload.
-    pub const CHECK_ALL: Self =
-        Self { ip_next_protocol: true, dont_fragment: true, inner: Inner::CHECK_ALL };
+macro_rules! impl_ipv4_payload_decoder_consts {
+    ($($inner:ty),+ $(,)?) => {
+        $(
+            impl Ipv4PayloadDecoder<$inner> {
+                /// Validate as *much* as possible about the decoded payload.
+                pub const CHECK_ALL: Self = Self {
+                    ip_next_protocol: true,
+                    dont_fragment: true,
+                    inner: <$inner>::CHECK_ALL,
+                };
 
-    /// Validate as *little* as possible about the decoded payload.
-    pub const UNCHECKED: Self =
-        Self { ip_next_protocol: false, dont_fragment: false, inner: Inner::UNCHECKED };
+                /// Validate as *little* as possible about the decoded payload.
+                pub const UNCHECKED: Self = Self {
+                    ip_next_protocol: false,
+                    dont_fragment: false,
+                    inner: <$inner>::UNCHECKED,
+                };
+            }
+        )+
+    };
 }
 
-/// Decode the [`Ipv4::payload`] into [`Udp`].
+impl_ipv4_payload_decoder_consts!(UdpDecoder, TcpDecoder);
+
 impl Decoder<Ipv4<[u8]>, Ipv4<Udp>> for Ipv4PayloadDecoder<UdpDecoder> {
-    fn validate(&self, ipv4: &Ipv4<[u8]>) -> Result<usize, DecodeError> {
-        if self.ip_next_protocol && ipv4.header.next_protocol() != IpNextProtocol::Udp {
+    fn validate(&self, ipv4: Ipv4Ref<'_, [u8]>) -> Result<usize, DecodeError> {
+        let hdr = ipv4.header();
+        if self.ip_next_protocol && hdr.next_protocol() != IpNextProtocol::Udp {
             return Err(DecodeError::InvalidValue("protocol"));
         }
 
-        if self.dont_fragment
-            && (ipv4.header.fragment_offset() != 0 || ipv4.header.more_fragments())
-        {
+        if self.dont_fragment && (hdr.fragment_offset() != 0 || hdr.more_fragments()) {
             return Err(DecodeError::InvalidValue("fragment_offset / more_fragments"));
         }
 
+        let payload = ipv4.payload_bytes();
         if self.inner.checksum {
-            let udp = Udp::<[u8]>::try_ref_from_bytes(&ipv4.payload)?;
-
-            // In IPV4, the UDP checksum field is optional; 0 indicates "no checksum"
-            if udp.header.checksum.get() != 0 {
-                let header = PseudoHeaderV4::from_udp(
-                    ipv4.header.source_address,
-                    ipv4.header.destination_address,
-                    udp,
-                );
-                let expected_csum = crate::packet::util::checksum_udp_with_skip(header, udp);
-                if expected_csum != udp.header.checksum.get() {
+            let udp = Udp::<[u8]>::try_ref_from_bytes(payload)?;
+            if udp.header().checksum != 0 {
+                let pseudo =
+                    PseudoHeaderV4::from_udp(hdr.source_address, hdr.destination_address, udp);
+                let expected_csum = crate::packet::util::checksum_udp_with_skip(pseudo, udp);
+                if expected_csum != udp.header().checksum {
                     return Err(DecodeError::InvalidValue("UDP checksum"));
                 }
             }
         }
 
-        let len = self.inner.validate(&ipv4.payload)?;
+        let len = self.inner.validate(payload)?;
         Ok(len + Ipv4Header::LEN)
     }
 }
 
-/// Decode the [`Ipv4::payload`] into [`Tcp`].
 impl Decoder<Ipv4<[u8]>, Ipv4<Tcp>> for Ipv4PayloadDecoder<TcpDecoder> {
-    fn validate(&self, ipv4: &Ipv4<[u8]>) -> Result<usize, DecodeError> {
-        if self.ip_next_protocol && ipv4.header.next_protocol() != IpNextProtocol::Tcp {
+    fn validate(&self, ipv4: Ipv4Ref<'_, [u8]>) -> Result<usize, DecodeError> {
+        let hdr = ipv4.header();
+        if self.ip_next_protocol && hdr.next_protocol() != IpNextProtocol::Tcp {
             return Err(DecodeError::InvalidValue("protocol"));
         }
 
-        if self.dont_fragment
-            && (ipv4.header.fragment_offset() != 0 || ipv4.header.more_fragments())
-        {
+        if self.dont_fragment && (hdr.fragment_offset() != 0 || hdr.more_fragments()) {
             return Err(DecodeError::InvalidValue("fragment_offset / more_fragments"));
         }
 
+        let payload = ipv4.payload_bytes();
         if self.inner.checksum {
-            let tcp = Tcp::<[u8]>::try_ref_from_bytes(&ipv4.payload)?;
-
-            let header = PseudoHeaderV4::from_tcp(
-                ipv4.header.source_address,
-                ipv4.header.destination_address,
-                tcp,
-            );
-            let expected_csum = crate::packet::util::checksum_tcp_with_skip(header, tcp);
-            if expected_csum != tcp.header.checksum.get() {
+            let tcp = Tcp::<[u8]>::try_ref_from_bytes(payload)?;
+            let pseudo = PseudoHeaderV4::from_tcp(hdr.source_address, hdr.destination_address, tcp);
+            let expected_csum = crate::packet::util::checksum_tcp_with_skip(pseudo, tcp);
+            if expected_csum != tcp.header().checksum {
                 return Err(DecodeError::InvalidValue("TCP checksum"));
             }
         }
 
-        let len = self.inner.validate(&ipv4.payload)?;
+        let len = self.inner.validate(payload)?;
         Ok(len + Ipv4Header::LEN)
     }
 }
 
-/// IPv4 options and payload.
-#[repr(C)]
-#[derive(FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable)]
-pub struct Ipv4Options<T: ?Sized = [u8]> {
-    _pd: std::marker::PhantomData<T>,
-    options_and_payload: [u8],
-}
-
-/// A bitfield struct containing the IPv4 fields `version` and `ihl`.
-#[bitfield(u8)]
-#[derive(FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable, PartialEq, Eq)]
-pub struct Ipv4VersionIhl {
-    /// IPv4 `ihl` field (Internet Header Length).
-    ///
-    /// This determines the length of the IPv4 header as the number of 32-bit (or 4-byte)
-    /// blocks, including optional fields. The minimum value is `5`, which implies no
-    /// optional fields.
-    #[bits(4)]
-    pub ihl: u8,
-
-    /// IPv4 `version` field. This must be `4`.
-    #[bits(4)]
-    pub version: u8,
-}
-
-/// A bitfield struct containing the IPv4 fields `dscp` and `ecn`.
-#[bitfield(u8)]
-#[derive(FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable, PartialEq, Eq)]
-pub struct Ipv4DscpEcn {
-    #[bits(2)]
-    pub ecn: u8,
-    #[bits(6)]
-    pub dscp: u8,
-}
-
-/// A bitfield struct containing the IPv4 bitflags and the `fragment_offset` field.
-#[bitfield(u16, order = Msb, repr = big_endian::U16, from = big_endian::U16::new, into = big_endian::U16::get)]
-#[derive(FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable, PartialEq, Eq)]
-pub struct Ipv4FlagsFragmentOffset {
-    _reserved: bool,
-    /// IPv4 `dont_fragment` flag.
-    pub dont_fragment: bool,
-    /// IPv4 `more_fragments` flag.
-    pub more_fragments: bool,
-    /// IPv4 `fragment_offset` field.
-    #[bits(13)]
-    pub fragment_offset: u16,
-}
-
-/// An IPv4 header.
-#[repr(C, packed)]
-#[derive(Clone, Copy, FromBytes, IntoBytes, KnownLayout, Unaligned, Immutable, PartialEq, Eq)]
-pub struct Ipv4Header {
-    /// IPv4 `version`, and `ihl` fields.
-    pub version_and_ihl: Ipv4VersionIhl,
-    /// IPv4 `dscp`, and `ecn` fields.
-    pub dscp_and_ecn: Ipv4DscpEcn,
-    /// Length of the IPv4 packet, including headers.
-    pub total_len: big_endian::U16,
-    /// IPv4 `identification`. This is used for fragmentation.
-    pub identification: big_endian::U16,
-    /// IPv4 bitflags, and `fragment_offset` fields.
-    pub flags_and_fragment_offset: Ipv4FlagsFragmentOffset,
-    /// Maximum number of hops for the IPv4 packet.
-    pub time_to_live: u8,
-    /// Protocol of the IPv4 payload.
-    pub protocol: IpNextProtocol,
-    /// Checksum of the IPv4 header.
-    pub header_checksum: big_endian::U16,
-    /// IPv4 source address. Use [`Ipv4Header::source`].
-    pub source_address: big_endian::U32,
-    /// IPv4 destination address. Use [`Ipv4Header::destination`].
-    pub destination_address: big_endian::U32,
-}
-
-impl Ipv4Header {
-    /// Construct an IPv4 header with the reasonable defaults.
-    ///
-    /// `payload` field is used to set the `total_len` field.
-    pub const fn new(
-        source: Ipv4Addr,
-        destination: Ipv4Addr,
-        protocol: IpNextProtocol,
-        payload: &[u8],
-    ) -> Self {
-        Self::new_for_length(source, destination, protocol, payload.len() as u16)
-    }
-
-    /// Construct an IPv4 header with the reasonable defaults.
-    ///
-    /// `payload_len` is used to set the `total_len` field.
-    /// The checksum is initialized to `0`.
-    pub const fn new_for_length(
-        source: Ipv4Addr,
-        destination: Ipv4Addr,
-        protocol: IpNextProtocol,
-        payload_len: u16,
-    ) -> Self {
-        let header_len = size_of::<Ipv4Header>() as u16;
-        let total_len = header_len + payload_len;
-
-        Self {
-            protocol,
-
-            version_and_ihl: Ipv4VersionIhl::new().with_version(4).with_ihl(5),
-            dscp_and_ecn: Ipv4DscpEcn::new(),
-            total_len: big_endian::U16::new(total_len),
-            identification: big_endian::U16::ZERO,
-            flags_and_fragment_offset: Ipv4FlagsFragmentOffset::new(),
-            time_to_live: 64, // default TTL in linux
-            source_address: big_endian::U32::from_bytes(source.octets()),
-            destination_address: big_endian::U32::from_bytes(destination.octets()),
-
-            // TODO:
-            header_checksum: big_endian::U16::ZERO,
-        }
-    }
-}
-
-impl Ipv4Header {
-    /// Length of an [`Ipv4Header`], in bytes.
-    pub const LEN: usize = size_must_be::<Ipv4Header>(20);
-
-    /// Get IP version. Must be `4` for a valid IPv4 header.
-    pub const fn version(&self) -> u8 {
-        self.version_and_ihl.version()
-    }
-
-    /// Get [`ihl`](Ipv4VersionIhl::ihl)
-    pub const fn ihl(&self) -> u8 {
-        self.version_and_ihl.ihl()
-    }
-
-    /// Get [`source_address`](Ipv4Header::source_address).
-    pub const fn source(&self) -> Ipv4Addr {
-        let bits = self.source_address.get();
-        Ipv4Addr::from_bits(bits)
-    }
-
-    /// Get [`destination_address`](Ipv4Header::destination_address).
-    pub const fn destination(&self) -> Ipv4Addr {
-        let bits = self.destination_address.get();
-        Ipv4Addr::from_bits(bits)
-    }
-
-    /// Get [`protocol`](Ipv4Header::protocol).
-    pub const fn next_protocol(&self) -> IpNextProtocol {
-        self.protocol
-    }
-
-    /// Get [`dscp`](Ipv4DscpEcn::dscp).
-    pub const fn dscp(&self) -> u8 {
-        self.dscp_and_ecn.dscp()
-    }
-
-    /// Get [`ecn`](Ipv4DscpEcn::ecn).
-    pub const fn ecn(&self) -> u8 {
-        self.dscp_and_ecn.ecn()
-    }
-
-    /// Get [`dont_fragment`](Ipv4FlagsFragmentOffset::dont_fragment).
-    pub const fn dont_fragment(&self) -> bool {
-        self.flags_and_fragment_offset.dont_fragment()
-    }
-
-    /// Get [`more_fragments`](Ipv4FlagsFragmentOffset::more_fragments).
-    pub const fn more_fragments(&self) -> bool {
-        self.flags_and_fragment_offset.more_fragments()
-    }
-
-    /// Get [`fragment_offset`](Ipv4FlagsFragmentOffset::fragment_offset).
-    ///
-    /// This is the offset of IP fragment payload relative to the start of payload of the original
-    /// packet. Note that the value returned is in units of 8 bytes.
-    pub const fn fragment_offset(&self) -> u16 {
-        self.flags_and_fragment_offset.fragment_offset()
-    }
-
-    /// Compute expected header checksum.
-    pub fn compute_checksum(&self) -> u16 {
-        crate::packet::util::checksum_ipv4_with_skip(self.as_bytes())
-    }
-}
-
-impl Ipv4 {
-    /// Maximum possible length of an IPv4 packet.
-    pub const MAX_LEN: usize = 65535;
-}
-
+#[cfg(test)]
 include!("mod_part1.rs");

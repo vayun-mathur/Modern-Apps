@@ -6,13 +6,13 @@ use crate::sleepyinstant::Instant;
 use aead::{AeadInOut, KeyInit};
 use chacha20poly1305::aead::inout::InOutBuf;
 use chacha20poly1305::{Key, XChaCha20Poly1305};
-use constant_time_eq::constant_time_eq;
-use parking_lot::Mutex;
 use rand::rngs::SysRng;
 use std::collections::HashMap;
 use std::net::{IpAddr, SocketAddr};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::time::Duration;
+use subtle::ConstantTimeEq;
 
 const COOKIE_REFRESH: u64 = 128;
 const COOKIE_SIZE: usize = 16;
@@ -62,7 +62,7 @@ impl RateLimiter {
 
     pub fn try_reset_count(&self) {
         let current_time = Instant::now();
-        let mut ip_counts = self.ip_counts.lock();
+        let mut ip_counts = self.ip_counts.lock().unwrap_or_else(|e| e.into_inner());
         if current_time.duration_since(ip_counts.last_reset) >= RESET_PERIOD {
             ip_counts.counts.clear();
             ip_counts.last_reset = current_time;
@@ -86,7 +86,7 @@ impl RateLimiter {
     }
 
     fn is_under_load(&self, src_addr: IpAddr) -> bool {
-        let mut ip_counts = self.ip_counts.lock();
+        let mut ip_counts = self.ip_counts.lock().unwrap_or_else(|e| e.into_inner());
         let count = ip_counts.counts.entry(src_addr).or_insert(0);
         *count += 1;
         *count > self.limit
@@ -99,19 +99,18 @@ impl RateLimiter {
         mac1: &[u8],
     ) -> WgCookieReply {
         let mut rep = WgCookieReply::new();
-        rep.receiver_idx.set(idx);
+        rep.receiver_idx = idx;
         rep.nonce = self.nonce();
         let cipher = XChaCha20Poly1305::new(&self.cookie_key);
         let iv = chacha20poly1305::XNonce::from(rep.nonce);
         rep.encrypted_cookie.encrypted = cookie;
-        let tag = cipher
-            .encrypt_inout_detached(
-                &iv,
-                mac1,
-                InOutBuf::from(&mut rep.encrypted_cookie.encrypted[..]),
-            )
-            .expect("wg_cookie_reply size ok");
-        rep.encrypted_cookie.tag = tag.into();
+        if let Ok(tag) = cipher.encrypt_inout_detached(
+            &iv,
+            mac1,
+            InOutBuf::from(&mut rep.encrypted_cookie.encrypted[..]),
+        ) {
+            rep.encrypted_cookie.tag = tag.into();
+        }
         rep
     }
 
@@ -142,13 +141,13 @@ impl RateLimiter {
         let mac1 = handshake.mac1();
         let mac2 = handshake.mac2();
         let computed_mac1 = b2s_keyed_mac_16(&self.mac1_key, handshake.until_mac1());
-        if !constant_time_eq(&computed_mac1, mac1) {
+        if !bool::from(computed_mac1.as_slice().ct_eq(mac1)) {
             return Err(TunnResult::Err(WireGuardError::InvalidMac));
         }
         if self.is_under_load(src_addr.ip()) {
             let cookie = self.current_cookie(src_addr);
             let computed_mac2 = b2s_keyed_mac_16_2(&cookie, handshake.until_mac1(), mac1);
-            if !constant_time_eq(&computed_mac2, mac2) {
+            if !bool::from(computed_mac2.as_slice().ct_eq(mac2)) {
                 let crep = self.format_cookie_reply(sender_idx, cookie, mac1);
                 let pkt = handshake.overwrite_with(&crep);
                 return Err(TunnResult::WriteToNetwork(pkt.into()));
