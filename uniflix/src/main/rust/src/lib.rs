@@ -22,6 +22,7 @@ pub mod host;
 mod jni_api;
 pub mod lexer;
 mod lexer_lit;
+pub mod ordered_map;
 pub mod parser;
 mod parser_expr;
 mod parser_pat;

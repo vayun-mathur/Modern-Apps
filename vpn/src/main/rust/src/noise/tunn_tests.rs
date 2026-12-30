@@ -7,7 +7,6 @@ use crate::noise::index_table::IndexTable;
 use crate::packet::{Packet, WgKind};
 use crate::tun::MtuWatcher;
 use crate::x25519;
-use bytes::BytesMut;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -85,14 +84,14 @@ fn tunn_timer_params_default_ranges() {
 #[test]
 fn pad_to_x16_behaviour() {
     let mut mtu = MtuWatcher::new(1280);
-    let p = Packet::from_bytes(BytesMut::zeroed(10));
+    let p = Packet::from_bytes(vec![0u8; 10]);
     assert_eq!(pad_to_x16(p, &mut mtu).len(), 16);
-    let p = Packet::from_bytes(BytesMut::zeroed(16));
+    let p = Packet::from_bytes(vec![0u8; 16]);
     assert_eq!(pad_to_x16(p, &mut mtu).len(), 16);
-    let p = Packet::from_bytes(BytesMut::zeroed(17));
+    let p = Packet::from_bytes(vec![0u8; 17]);
     assert_eq!(pad_to_x16(p, &mut mtu).len(), 32);
     // Content preserved, padding zeroed.
-    let mut b = BytesMut::zeroed(10);
+    let mut b = vec![0u8; 10];
     b[0] = 0xAB;
     let out = pad_to_x16(Packet::from_bytes(b), &mut mtu);
     assert_eq!(out.as_bytes()[0], 0xAB);
@@ -110,7 +109,7 @@ fn full_handshake_and_data_roundtrip() {
     assert!(a.format_handshake_initiation(false).is_none());
 
     // B consumes init -> handshake response to network.
-    let wg = Packet::from_bytes(BytesMut::from(init.as_bytes())).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(init.as_bytes().to_vec()).try_into_wg().unwrap();
     let resp = match b.handle_incoming_packet(wg) {
         TunnResult::WriteToNetwork(k) => k,
         other => panic!("expected WriteToNetwork, got {other:?}"),
@@ -132,7 +131,7 @@ fn full_handshake_and_data_roundtrip() {
     }
 
     // Now A encapsulates an IP payload; B decapsulates it identically.
-    let payload = Packet::from_bytes(BytesMut::from(&b"hello wireguard"[..]));
+    let payload = Packet::from_bytes(b"hello wireguard".to_vec());
     let mut mtu = MtuWatcher::new(1280);
     let enc = a.handle_outgoing_packet(payload, Some(&mut mtu)).expect("encapsulated");
     let wg = wg_packet_of(enc).try_into_wg().unwrap();
@@ -155,7 +154,7 @@ fn full_handshake_and_data_roundtrip() {
 #[test]
 fn tunn_encapsulate_without_session_queues_and_initiates() {
     let (mut a, _b) = make_tunn_pair();
-    let payload = Packet::from_bytes(BytesMut::from(&[1u8, 2, 3][..]));
+    let payload = Packet::from_bytes(vec![1u8, 2, 3]);
     let out = a.handle_outgoing_packet(payload, None).expect("handshake initiation");
     // No session yet, so we get a handshake initiation (148 bytes).
     let p: Packet = wg_packet_of(out);
@@ -167,13 +166,13 @@ fn tunn_encapsulate_without_session_queues_and_initiates() {
 fn tunn_reset_clears_sessions() {
     let (mut a, mut b) = make_tunn_pair();
     let init = a.format_handshake_initiation(false).unwrap();
-    let wg = Packet::from_bytes(BytesMut::from(init.as_bytes())).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(init.as_bytes().to_vec()).try_into_wg().unwrap();
     let _ = b.handle_incoming_packet(wg);
     a.reset();
     assert!(!a.is_expired());
     // After reset, encapsulate falls back to handshake initiation again.
     let out = a
-        .handle_outgoing_packet(Packet::from_bytes(BytesMut::from(&[9u8][..])), None)
+        .handle_outgoing_packet(Packet::from_bytes(vec![9u8]), None)
         .expect("initiation after reset");
     let p: Packet = wg_packet_of(out);
     assert_eq!(p.as_bytes()[0], 1);
@@ -185,10 +184,10 @@ fn get_queued_packets_does_not_spin_without_session_and_drains_after_handshake()
     let mut mtu = MtuWatcher::new(1280);
     // Queue two packets before any session is established.
     let init = a
-        .handle_outgoing_packet(Packet::from_bytes(BytesMut::from(&b"first"[..])), Some(&mut mtu))
+        .handle_outgoing_packet(Packet::from_bytes(b"first".to_vec()), Some(&mut mtu))
         .expect("first packet initiates handshake");
     assert!(a
-        .handle_outgoing_packet(Packet::from_bytes(BytesMut::from(&b"second"[..])), Some(&mut mtu))
+        .handle_outgoing_packet(Packet::from_bytes(b"second".to_vec()), Some(&mut mtu))
         .is_none());
 
     // Calling get_queued_packets / pop_queued_packet with no session must return empty immediately

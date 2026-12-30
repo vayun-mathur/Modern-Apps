@@ -14,8 +14,6 @@
 use std::fmt::{self, Debug};
 use std::marker::PhantomData;
 
-use bytes::BytesMut;
-
 use crate::packet::util::{read_array, read_u32_le, read_u64_le, read_u8, write_slice};
 use crate::packet::{
     ByteView, ByteViewMut, DecodeError, Packet, PacketError, PacketKind, ToPacketBytes,

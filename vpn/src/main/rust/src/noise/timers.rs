@@ -4,7 +4,6 @@ use super::errors::WireGuardError;
 use crate::noise::Tunn;
 use crate::packet::WgKind;
 use crate::sleepyinstant::Instant;
-use bytes::BytesMut;
 use std::ops::{Index, IndexMut, RangeInclusive};
 use std::time::Duration;
 
@@ -292,8 +291,9 @@ impl<R: rand::Rng + Send> Tunn<R> {
             return Ok(self.format_handshake_initiation(true).map(Into::into));
         }
         if keepalive_required {
-            return Ok(self
-                .handle_outgoing_packet(crate::packet::Packet::from_bytes(BytesMut::new()), None));
+            return Ok(
+                self.handle_outgoing_packet(crate::packet::Packet::from_bytes(Vec::new()), None)
+            );
         }
         Ok(None)
     }

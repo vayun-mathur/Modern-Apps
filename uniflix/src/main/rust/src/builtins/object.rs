@@ -3,11 +3,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
-
 use crate::error::{JsError, JsResult};
 use crate::eval::Runtime;
 use crate::eval_call::enumerable_keys;
+use crate::ordered_map::OrderedMap;
 use crate::value::{same_value_zero, FnKind, JsFunction, JsMap, JsSet, JsValue};
 
 /// Dispatches `Object.<method>` and `Object.prototype.<method>`.
@@ -143,7 +142,7 @@ pub fn call_function_method(
                 name: bound_name,
                 kind: FnKind::Bound { target: Rc::clone(fn_rc), this_arg, bound_args },
                 is_async: fn_rc.borrow().is_async,
-                props: IndexMap::new(),
+                props: OrderedMap::new(),
             };
             Ok(JsValue::Function(Rc::new(RefCell::new(bound_fn))))
         }

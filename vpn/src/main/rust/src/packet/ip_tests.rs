@@ -1,7 +1,6 @@
 //! Tests for generic IP decoding (`Packet::try_into_ip` / `try_into_ipvx`, `IpRef::source/destination`).
 #![cfg(test)]
 use super::*;
-use bytes::BytesMut;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 fn v4_packet() -> Vec<u8> {
@@ -33,17 +32,17 @@ fn v6_packet() -> Vec<u8> {
 
 #[test]
 fn try_into_ipvx_routes_v4_and_v6() {
-    let p = Packet::from_bytes(BytesMut::from(&v4_packet()[..]));
+    let p = Packet::from_bytes(v4_packet());
     assert!(matches!(p.try_into_ipvx().unwrap(), Either::Left(_)));
-    let p = Packet::from_bytes(BytesMut::from(&v6_packet()[..]));
+    let p = Packet::from_bytes(v6_packet());
     assert!(matches!(p.try_into_ipvx().unwrap(), Either::Right(_)));
 }
 
 #[test]
 fn try_into_ip_rejects_tiny() {
-    let p = Packet::from_bytes(BytesMut::from(&[0x45u8][..]));
+    let p = Packet::from_bytes(vec![0x45u8]);
     assert!(p.try_into_ip().is_err());
-    let p = Packet::from_bytes(BytesMut::new());
+    let p = Packet::from_bytes(Vec::new());
     assert!(p.try_into_ip().is_err());
 }
 
@@ -51,7 +50,7 @@ fn try_into_ip_rejects_tiny() {
 fn try_into_ipvx_rejects_bad_version() {
     let mut b = v4_packet();
     b[0] = 0x75; // version 7
-    let p = Packet::from_bytes(BytesMut::from(&b[..]));
+    let p = Packet::from_bytes(b);
     assert!(p.try_into_ipvx().is_err());
 }
 
@@ -85,7 +84,7 @@ fn ip_decoder_check_all_rejects_short_v6() {
 
 #[test]
 fn packet_into_payload_strips_headers() {
-    let p = Packet::from_bytes(BytesMut::from(&v4_packet()[..]));
+    let p = Packet::from_bytes(v4_packet());
     let ip = p.try_into_ipvx().unwrap();
     let Either::Left(v4) = ip else { panic!("v4") };
     let payload: Packet<[u8]> = v4.into_payload();

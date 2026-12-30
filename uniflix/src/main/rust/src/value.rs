@@ -3,13 +3,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
 use regex::Regex;
 
 use crate::ast::{Param, Stmt};
 use crate::budget::MemTracker;
 use crate::env::Env;
 use crate::error::JsResult;
+use crate::ordered_map::OrderedMap;
 
 pub use crate::value_ops::{
     abstract_eq, format_date_iso, format_number, format_number_radix, same_value_zero,
@@ -259,7 +259,7 @@ pub struct JsRegExp {
 #[derive(Debug)]
 pub struct JsObject {
     /// Own properties in insertion order.
-    pub props: IndexMap<String, JsValue>,
+    pub props: OrderedMap<String, JsValue>,
     /// Optional built-in class tag (e.g. `"Error"`, `"TypeError"`).
     pub class_name: Option<String>,
     tracker: Option<MemTracker>,
@@ -280,7 +280,7 @@ impl JsObject {
         let base = 64;
         tracker.try_alloc(base)?;
         Ok(Self {
-            props: IndexMap::new(),
+            props: OrderedMap::new(),
             class_name: None,
             tracker: Some(tracker.clone()),
             tracked_bytes: base,
@@ -322,7 +322,7 @@ pub struct JsArray {
     /// Dense indexed elements.
     pub elems: Vec<JsValue>,
     /// Extra named properties (e.g. `index`, `input`).
-    pub props: IndexMap<String, JsValue>,
+    pub props: OrderedMap<String, JsValue>,
     tracker: Option<MemTracker>,
     tracked_bytes: usize,
 }
@@ -342,7 +342,7 @@ impl JsArray {
         tracker.try_alloc(cost)?;
         Ok(Self {
             elems,
-            props: IndexMap::new(),
+            props: OrderedMap::new(),
             tracker: Some(tracker.clone()),
             tracked_bytes: cost,
         })
@@ -413,7 +413,7 @@ pub struct JsFunction {
     /// True for `async function` / `async () => ...`.
     pub is_async: bool,
     /// Own properties attached to the function object.
-    pub props: IndexMap<String, JsValue>,
+    pub props: OrderedMap<String, JsValue>,
 }
 
 impl JsFunction {
@@ -424,7 +424,7 @@ impl JsFunction {
             name: name.clone(),
             kind: FnKind::Native(name),
             is_async: false,
-            props: IndexMap::new(),
+            props: OrderedMap::new(),
         }
     }
 }

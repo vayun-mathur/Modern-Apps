@@ -3,14 +3,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
-
 use crate::ast::{ForEachLeft, ForInit, Pattern, Stmt, VarKind};
 use crate::budget::{Budget, CancelToken};
 use crate::builtins;
 use crate::env::{self, Env, EnvFrame};
 use crate::error::{JsError, JsResult};
 use crate::host::HostCallback;
+use crate::ordered_map::OrderedMap;
 use crate::parser::parse_program;
 use crate::value::{
     ClosureBody, FnKind, JsArray, JsClosure, JsFunction, JsObject, JsString, JsValue,
@@ -135,7 +134,7 @@ impl<'h> Runtime<'h> {
                         bound_this: None,
                     }),
                     is_async: *is_async,
-                    props: IndexMap::new(),
+                    props: OrderedMap::new(),
                 };
                 env::declare_var(env, name, JsValue::Function(Rc::new(RefCell::new(func))));
             }

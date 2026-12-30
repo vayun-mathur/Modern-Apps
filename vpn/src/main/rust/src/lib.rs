@@ -229,7 +229,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_consumeIncomingPacketDetailed 
         Some(x) => x,
         None => return Ok(null),
     };
-    let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
+    let pkt = packet::Packet::from_bytes(slice);
     let wg = match pkt.try_into_wg() {
         Ok(p) => p,
         Err(_) => return Ok(null),
@@ -287,7 +287,7 @@ jni_fn! { Java_com_vayunmathur_vpn_util_VpnNative_encapsulate -> jbyteArray; (_c
         Some(x) => x,
         None => return Ok(null),
     };
-    let pkt = packet::Packet::from_bytes(bytes::BytesMut::from(&slice[..]));
+    let pkt = packet::Packet::from_bytes(slice);
     let mut mtu = tun::MtuWatcher::new(1280);
     let Some(kind) = e.tunn.handle_outgoing_packet(pkt, Some(&mut mtu)) else {
         return Ok(null);

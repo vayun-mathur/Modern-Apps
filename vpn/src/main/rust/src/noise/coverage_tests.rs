@@ -10,7 +10,6 @@ use crate::packet::{Packet, WgCookieReply, WgHandshakeBase, WgHandshakeInit, WgK
 use crate::tun::MtuWatcher;
 use crate::x25519;
 use aead::{Aead, Payload};
-use bytes::BytesMut;
 use chacha20poly1305::XChaCha20Poly1305;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
@@ -29,7 +28,7 @@ fn tunn_pair() -> (Tunn, Tunn) {
 }
 fn establish(a: &mut Tunn, b: &mut Tunn) {
     let init = a.format_handshake_initiation(false).unwrap();
-    let wg = Packet::from_bytes(BytesMut::from(init.as_bytes())).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(init.as_bytes().to_vec()).try_into_wg().unwrap();
     let resp = match b.handle_incoming_packet(wg) {
         TunnResult::WriteToNetwork(k) => k,
         o => panic!("resp {o:?}"),
@@ -71,7 +70,7 @@ fn rate_limiter_valid_mac_not_under_load_and_v6() {
     rl.try_reset_count();
     let init = valid_init(&pub_);
     let addr6 = SocketAddr::new(IpAddr::V6(Ipv6Addr::LOCALHOST), 51820);
-    let res = rl.verify_packet(addr6, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])));
+    let res = rl.verify_packet(addr6, Packet::from_bytes(init.to_bytes().to_vec()));
     assert!(matches!(res, Ok(WgKind::HandshakeInit(_))));
     // HandshakeResp with valid mac1 also passes.
     let mut resp = crate::packet::WgHandshakeResp::new(5, 6, [1u8; 32]);
@@ -80,7 +79,7 @@ fn rate_limiter_valid_mac_not_under_load_and_v6() {
     *resp.mac1_mut() =
         b2s_keyed_mac_16(&mac1_key, &resp_wire[..crate::packet::WgHandshakeResp::MAC1_OFF]);
     let addr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 1);
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&resp.to_bytes()[..])));
+    let res = rl.verify_packet(addr, Packet::from_bytes(resp.to_bytes().to_vec()));
     assert!(matches!(res, Ok(WgKind::HandshakeResp(_))));
 }
 
@@ -93,9 +92,7 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     let init = valid_init(&pub_);
     let mac1 = *init.mac1();
     // No valid mac2 yet -> cookie reply challenge.
-    let err = rl
-        .verify_packet(addr, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])))
-        .unwrap_err();
+    let err = rl.verify_packet(addr, Packet::from_bytes(init.to_bytes().to_vec())).unwrap_err();
     let pkt = match err {
         TunnResult::WriteToNetwork(k) => {
             let p: Packet = k.into();
@@ -115,11 +112,11 @@ fn rate_limiter_under_load_cookie_challenge_then_accept() {
     let wire2 = init2.to_bytes();
     *init2.mac2_mut() =
         b2s_keyed_mac_16_2(&cookie, &wire2[..WgHandshakeInit::MAC1_OFF], init2.mac1());
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&init2.to_bytes()[..])));
+    let res = rl.verify_packet(addr, Packet::from_bytes(init2.to_bytes().to_vec()));
     assert!(matches!(res, Ok(WgKind::HandshakeInit(_))));
     // A second challenge has a different nonce (nonce counter advances).
     let err2 = rl
-        .verify_packet(addr, Packet::from_bytes(BytesMut::from(&valid_init(&pub_).to_bytes()[..])))
+        .verify_packet(addr, Packet::from_bytes(valid_init(&pub_).to_bytes().to_vec()))
         .unwrap_err();
     let pkt2: Packet = match err2 {
         TunnResult::WriteToNetwork(k) => k.into(),
@@ -139,20 +136,20 @@ fn tunn_error_paths_and_queued_packets() {
     let mut data = [0u8; 32];
     data[0] = 4;
     data[4..8].copy_from_slice(&12345u32.to_le_bytes());
-    let wg = Packet::from_bytes(BytesMut::from(&data[..])).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(data.to_vec()).try_into_wg().unwrap();
     assert!(matches!(
         a.handle_incoming_packet(wg),
         TunnResult::Err(WireGuardError::NoCurrentSession)
     ));
     // Cookie reply with no outstanding handshake -> UnexpectedPacket.
     let cookie = WgCookieReply::new();
-    let wg = Packet::from_bytes(BytesMut::from(&cookie.to_bytes()[..])).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(cookie.to_bytes().to_vec()).try_into_wg().unwrap();
     assert!(matches!(
         a.handle_incoming_packet(wg),
         TunnResult::Err(WireGuardError::UnexpectedPacket)
     ));
     // Queue a packet before the session exists, then drain after handshake.
-    let payload = Packet::from_bytes(BytesMut::from(&b"queued-data!"[..]));
+    let payload = Packet::from_bytes(b"queued-data!".to_vec());
     let init = a.handle_outgoing_packet(payload, None).expect("initiation");
     // Drive the handshake manually from that initiation.
     let init_pkt: Packet = init.into();
@@ -185,10 +182,10 @@ fn tunn_replay_init_and_wrong_peer_rejected() {
     let (mut a, mut b) = tunn_pair();
     let init = a.format_handshake_initiation(false).unwrap();
     let raw = init.as_bytes().to_vec();
-    let wg = Packet::from_bytes(BytesMut::from(&raw[..])).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(raw.clone()).try_into_wg().unwrap();
     assert!(matches!(b.handle_incoming_packet(wg), TunnResult::WriteToNetwork(_)));
     // Replay of the identical initiation: timestamp not after last -> rejected.
-    let wg = Packet::from_bytes(BytesMut::from(&raw[..])).try_into_wg().unwrap();
+    let wg = Packet::from_bytes(raw).try_into_wg().unwrap();
     assert!(matches!(
         b.handle_incoming_packet(wg),
         TunnResult::Err(WireGuardError::WrongTai64nTimestamp)

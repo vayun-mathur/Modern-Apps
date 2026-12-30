@@ -45,6 +45,8 @@ mod shading;
 mod type1;
 mod type3;
 
+mod doc_registry;
+pub(crate) use doc_registry::DocRegistry;
 mod registry;
 pub(crate) use registry::*;
 mod fdopen;

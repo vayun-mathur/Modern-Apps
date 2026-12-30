@@ -3,8 +3,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use chrono::{Datelike, TimeZone, Timelike, Utc};
-
+use crate::builtins::date_util::{parse_date_string, UtcDateTime};
 use crate::error::{JsError, JsResult};
 use crate::eval::Runtime;
 use crate::value::{
@@ -274,25 +273,6 @@ pub fn construct_date(args: &[JsValue]) -> JsResult<JsValue> {
     Ok(JsValue::Date(ms))
 }
 
-fn parse_date_string(s: &str) -> f64 {
-    let trimmed = s.trim();
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(trimmed) {
-        return dt.timestamp_millis() as f64;
-    }
-    if let Ok(dt) = chrono::DateTime::parse_from_rfc2822(trimmed) {
-        return dt.timestamp_millis() as f64;
-    }
-    if let Ok(nd) = chrono::NaiveDate::parse_from_str(trimmed, "%Y-%m-%d") {
-        if let Some(ndt) = nd.and_hms_opt(0, 0, 0) {
-            return Utc.from_utc_datetime(&ndt).timestamp_millis() as f64;
-        }
-    }
-    if let Ok(ndt) = chrono::NaiveDateTime::parse_from_str(trimmed, "%Y-%m-%d %H:%M:%S") {
-        return Utc.from_utc_datetime(&ndt).timestamp_millis() as f64;
-    }
-    f64::NAN
-}
-
 fn date_from_parts(args: &[JsValue]) -> f64 {
     let y = args.first().map_or(0.0, JsValue::to_number);
     let m = args.get(1).map_or(0.0, JsValue::to_number);
@@ -304,19 +284,19 @@ fn date_from_parts(args: &[JsValue]) -> f64 {
     if !y.is_finite() || !m.is_finite() || !d.is_finite() {
         return f64::NAN;
     }
-    let year = if (0.0..=99.0).contains(&y) { 1900 + y as i32 } else { y as i32 };
+    let year = if (0.0..=99.0).contains(&y) { 1900 + y as i64 } else { y as i64 };
     let month = (m as i32 + 1).clamp(1, 12) as u32;
     let day = (d as i32).clamp(1, 31) as u32;
-    Utc.with_ymd_and_hms(
+    let dt = UtcDateTime {
         year,
         month,
         day,
-        (h as i32).clamp(0, 23) as u32,
-        (min as i32).clamp(0, 59) as u32,
-        (sec as i32).clamp(0, 59) as u32,
-    )
-    .single()
-    .map_or(f64::NAN, |dt| dt.timestamp_millis() as f64 + ms)
+        hour: (h as i32).clamp(0, 23) as u32,
+        minute: (min as i32).clamp(0, 59) as u32,
+        second: (sec as i32).clamp(0, 59) as u32,
+        millis: 0,
+    };
+    dt.to_timestamp_millis().map_or(f64::NAN, |base| base as f64 + ms)
 }
 
 /// Dispatches `Date.<static>` and `Date.prototype.<method>`.
@@ -353,20 +333,17 @@ pub fn call_date(
                     if !ms.is_finite() {
                         return Ok(JsValue::Number(f64::NAN));
                     }
-                    let Some(dt) = chrono::DateTime::from_timestamp_millis(ms.trunc() as i64)
-                    else {
+                    let Some(dt) = UtcDateTime::from_timestamp_millis(ms.trunc() as i64) else {
                         return Ok(JsValue::Number(f64::NAN));
                     };
                     let val = match method {
-                        "prototype.getUTCFullYear" | "prototype.getFullYear" => {
-                            f64::from(dt.year())
-                        }
-                        "prototype.getUTCMonth" => f64::from(dt.month0()),
-                        "prototype.getUTCDate" => f64::from(dt.day()),
-                        "prototype.getUTCHours" => f64::from(dt.hour()),
-                        "prototype.getUTCMinutes" => f64::from(dt.minute()),
-                        "prototype.getUTCSeconds" => f64::from(dt.second()),
-                        "prototype.getUTCMilliseconds" => f64::from(dt.timestamp_subsec_millis()),
+                        "prototype.getUTCFullYear" | "prototype.getFullYear" => dt.year as f64,
+                        "prototype.getUTCMonth" => f64::from(dt.month - 1),
+                        "prototype.getUTCDate" => f64::from(dt.day),
+                        "prototype.getUTCHours" => f64::from(dt.hour),
+                        "prototype.getUTCMinutes" => f64::from(dt.minute),
+                        "prototype.getUTCSeconds" => f64::from(dt.second),
+                        "prototype.getUTCMilliseconds" => f64::from(dt.millis),
                         _ => {
                             return Err(JsError::runtime(format!(
                                 "TypeError: Date.{method} is not a function"

@@ -103,7 +103,7 @@ impl PacketKind for WgHandshakeInit {
 impl ToPacketBytes for WgHandshakeInit {
     type Kind = Self;
 
-    fn write_packet_bytes(&self, out: &mut BytesMut) {
+    fn write_packet_bytes(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.to_bytes());
     }
 }
@@ -252,7 +252,7 @@ impl PacketKind for WgHandshakeResp {
 impl ToPacketBytes for WgHandshakeResp {
     type Kind = Self;
 
-    fn write_packet_bytes(&self, out: &mut BytesMut) {
+    fn write_packet_bytes(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.to_bytes());
     }
 }
@@ -367,7 +367,7 @@ impl PacketKind for WgCookieReply {
 impl ToPacketBytes for WgCookieReply {
     type Kind = Self;
 
-    fn write_packet_bytes(&self, out: &mut BytesMut) {
+    fn write_packet_bytes(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.to_bytes());
     }
 }

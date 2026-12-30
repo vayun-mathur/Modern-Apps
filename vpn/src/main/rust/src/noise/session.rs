@@ -16,7 +16,6 @@ use crate::{
     noise::index_table::Index,
     packet::{Packet, WgData, WgDataHeader, WgKind},
 };
-use bytes::{Buf, BytesMut};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 
@@ -228,7 +227,7 @@ impl Session {
         let sending_key_counter = self.sending_key_counter.fetch_add(1, Ordering::Relaxed);
 
         let len = WgData::OVERHEAD + packet.len();
-        let mut buf = BytesMut::zeroed(len);
+        let mut buf = vec![0u8; len];
 
         let header = WgDataHeader::new()
             .with_receiver_idx(self.sending_index)
@@ -302,7 +301,8 @@ impl Session {
         // shift the packet buffer slice onto the decrypted data
         let mut packet = packet.into_bytes();
         let buf = packet.buf_mut();
-        buf.advance(WgDataHeader::LEN);
+        let n = WgDataHeader::LEN.min(buf.len());
+        let _ = buf.drain(..n);
         buf.truncate(decrypted_len);
 
         // After decryption is done, check counter again, and mark as received
@@ -332,7 +332,7 @@ mod tests {
     /// Craft a (cryptographically invalid) `WgData` packet with a chosen receiver index and
     /// counter, for exercising the receive-path checks that run before decryption.
     fn make_data_packet(receiver_idx: u32, counter: u64) -> Packet<WgData> {
-        let mut buf = BytesMut::zeroed(WgData::OVERHEAD);
+        let mut buf = vec![0u8; WgData::OVERHEAD];
         WgDataHeader::new()
             .with_receiver_idx(receiver_idx)
             .with_counter(counter)
@@ -371,10 +371,10 @@ mod tests {
         let session = test_session();
 
         session.set_sending_key_counter(REJECT_AFTER_MESSAGES - 1);
-        assert!(session.format_packet_data(Packet::from_bytes(BytesMut::zeroed(8))).is_ok());
+        assert!(session.format_packet_data(Packet::from_bytes(vec![0u8; 8])).is_ok());
 
         // The counter has now reached the limit, so no further packet may be encapsulated.
-        assert!(session.format_packet_data(Packet::from_bytes(BytesMut::zeroed(8))).is_err());
+        assert!(session.format_packet_data(Packet::from_bytes(vec![0u8; 8])).is_err());
     }
 
     #[test]

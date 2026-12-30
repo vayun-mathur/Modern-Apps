@@ -1,8 +1,7 @@
 use crate::*;
-use indexmap::IndexMap;
 
 // Document registry - bounded TRUE LRU to avoid long-running leak.
-// Uses IndexMap to preserve insertion/access order for true LRU semantics.
+// Uses DocRegistry to preserve insertion/access order for true LRU semantics.
 //
 // Lock ordering policy (documented to avoid deadlock):
 //   - Always acquire `registry()` lock BEFORE `index_cache()` lock when both are needed.
@@ -33,9 +32,9 @@ const MAX_RAW_NESTING: u32 = 200;
 /// Stack for the document-parse worker (see [`load_mem_on_big_stack`]).
 const OPEN_STACK_BYTES: usize = 32 * 1024 * 1024;
 
-pub(crate) fn registry() -> &'static Mutex<IndexMap<i64, Document>> {
-    static REG: OnceLock<Mutex<IndexMap<i64, Document>>> = OnceLock::new();
-    REG.get_or_init(|| Mutex::new(IndexMap::new()))
+pub(crate) fn registry() -> &'static Mutex<DocRegistry> {
+    static REG: OnceLock<Mutex<DocRegistry>> = OnceLock::new();
+    REG.get_or_init(|| Mutex::new(DocRegistry::new()))
 }
 
 pub(crate) fn next_handle() -> i64 {

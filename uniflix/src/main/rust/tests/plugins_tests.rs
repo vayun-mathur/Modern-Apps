@@ -1,6 +1,7 @@
 //! Real-plugin parse, load, `servers()`, and mocked `resolve()` tests for all 4 `UniFlix` plugins.
 
 use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use base64::Engine as _;
 use uniflix_js::error::JsResult;
@@ -89,7 +90,8 @@ fn disneyplus_real_plugin_resolves_with_mocked_ufetch() {
             _ => Ok(HostReturn::Null),
         },
     };
-    let future_exp = (chrono::Utc::now().timestamp_millis() + 3_600_000).to_string();
+    let now_ms = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0u128, |d| d.as_millis());
+    let future_exp = (now_ms + 3_600_000).to_string();
     let cfg = serde_json::json!({"accessToken": "tok-1", "expiresAt": future_exp}).to_string();
     let args =
         serde_json::json!({"tmdb": 277834, "type": "movie", "title": "Moana", "config": cfg})
@@ -223,7 +225,7 @@ fn max_real_plugin_resolves_and_runs_pure_js_hmac() {
 #[test]
 fn netflix_real_plugin_probe_validates_stored_master_token() {
     let src = read_plugin("netflix.js");
-    let exp = chrono::Utc::now().timestamp() + 3600;
+    let exp = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0u64, |d| d.as_secs()) + 3600;
     let td = serde_json::json!({
         "expiration": exp,
         "renewalwindow": exp - 600,

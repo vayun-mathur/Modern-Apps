@@ -1,5 +1,4 @@
 use crate::packet::Packet;
-use bytes::BytesMut;
 #[derive(Clone)]
 pub struct PacketBufPool<const N: usize = 4096>;
 impl<const N: usize> PacketBufPool<N> {
@@ -10,7 +9,7 @@ impl<const N: usize> PacketBufPool<N> {
         Self
     }
     pub fn get(&self) -> Packet<[u8]> {
-        Packet::from_bytes(BytesMut::zeroed(N))
+        Packet::from_bytes(vec![0u8; N])
     }
     pub fn capacity(&self) -> usize {
         0

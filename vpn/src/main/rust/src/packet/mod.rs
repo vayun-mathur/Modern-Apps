@@ -1,7 +1,6 @@
 // VPN core packet — trimmed version of gotatun packet/mod.rs.
 // Owned safe Packet<T> wrapper plus IP/WG trait glue.
 
-use bytes::{Buf, BytesMut};
 use std::{
     fmt::{self, Debug},
     marker::PhantomData,
@@ -58,8 +57,15 @@ pub struct Packet<Kind: ?Sized = [u8]> {
 }
 
 pub(crate) struct PacketInner {
-    pub(crate) buf: BytesMut,
+    pub(crate) buf: Vec<u8>,
     _return_to_pool: Option<ReturnToPool>,
+}
+
+impl PacketInner {
+    pub(crate) fn advance(&mut self, cnt: usize) {
+        let n = cnt.min(self.buf.len());
+        let _ = self.buf.drain(..n);
+    }
 }
 
 impl<T: ?Sized> Packet<T> {
@@ -109,7 +115,7 @@ impl<T: PacketKind + ?Sized> Packet<T> {
 impl Packet<[u8]> {
     /// Construct a typed `Packet` by copying the serialized wire bytes of `payload`.
     pub fn copy_from<T: ToPacketBytes + ?Sized>(payload: &T) -> Packet<T::Kind> {
-        let mut buf = BytesMut::new();
+        let mut buf = Vec::new();
         payload.write_packet_bytes(&mut buf);
         Packet { inner: PacketInner { buf, _return_to_pool: None }, _kind: PhantomData }
     }
@@ -229,22 +235,19 @@ impl From<Packet<WgCookieReply>> for Packet<[u8]> {
 
 impl Default for Packet<[u8]> {
     fn default() -> Self {
-        Self {
-            inner: PacketInner { buf: BytesMut::default(), _return_to_pool: None },
-            _kind: PhantomData,
-        }
+        Self { inner: PacketInner { buf: Vec::new(), _return_to_pool: None }, _kind: PhantomData }
     }
 }
 
 impl Packet<[u8]> {
-    pub fn new_from_pool(return_to_pool: ReturnToPool, bytes: BytesMut) -> Self {
+    pub fn new_from_pool(return_to_pool: ReturnToPool, bytes: Vec<u8>) -> Self {
         Self {
             inner: PacketInner { buf: bytes, _return_to_pool: Some(return_to_pool) },
             _kind: PhantomData::<[u8]>,
         }
     }
 
-    pub fn from_bytes(bytes: BytesMut) -> Self {
+    pub fn from_bytes(bytes: Vec<u8>) -> Self {
         Self {
             inner: PacketInner { buf: bytes, _return_to_pool: None },
             _kind: PhantomData::<[u8]>,
@@ -255,7 +258,7 @@ impl Packet<[u8]> {
         self.inner.buf.truncate(new_len);
     }
 
-    pub fn buf_mut(&mut self) -> &mut BytesMut {
+    pub fn buf_mut(&mut self) -> &mut Vec<u8> {
         &mut self.inner.buf
     }
 
@@ -296,21 +299,21 @@ impl Packet<Ip> {
 
 impl<T: PacketKind + ?Sized> Packet<Ipv4<T>> {
     pub fn into_payload(mut self) -> Packet<T> {
-        self.inner.buf.advance(Ipv4Header::LEN);
+        self.inner.advance(Ipv4Header::LEN);
         self.cast::<T>()
     }
 }
 
 impl<T: PacketKind + ?Sized> Packet<Ipv6<T>> {
     pub fn into_payload(mut self) -> Packet<T> {
-        self.inner.buf.advance(Ipv6Header::LEN);
+        self.inner.advance(Ipv6Header::LEN);
         self.cast::<T>()
     }
 }
 
 impl<T: PacketKind + ?Sized> Packet<Udp<T>> {
     pub fn into_payload(mut self) -> Packet<T> {
-        self.inner.buf.advance(UdpHeader::LEN);
+        self.inner.advance(UdpHeader::LEN);
         self.cast::<T>()
     }
 }

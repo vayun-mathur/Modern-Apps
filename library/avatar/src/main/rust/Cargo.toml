@@ -17,7 +17,11 @@ glam = { workspace = true, features = ["serde"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 # glTF 2.0 base-mesh loading (rigged upper-body avatar + skin weights).
-gltf = "1.4"
+# `default-features = false` drops the `import` feature (and its transitive
+# `image`/`moxcms`/`pxfm`/`zune-jpeg`/`bytemuck`/`png`/`flate2`/`base64`/
+# `urlencoding` deps) because `GltfPack` only reads mesh geometry buffers, not
+# images.
+gltf = { version = "1.4", default-features = false, features = ["utils", "names"] }
 # GLES fallback for Vulkan-less devices (ONN 4K box, Mali-G31, armeabi-v7a):
 # glow 0.13 loads GL symbols via eglGetProcAddress; khronos-egl 6 provides the
 # EGL display/surface/context wrappers. `dynamic` (dlopen at runtime) — NOT

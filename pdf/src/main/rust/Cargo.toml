@@ -26,7 +26,6 @@ hayro-jpeg2000 = { workspace = true, default-features = false, features = ["std"
 md-5.workspace = true
 aes.workspace = true
 sha2 = { workspace = true, features = ["oid"] }
-indexmap.workspace = true
 getrandom.workspace = true
 memmap2.workspace = true
 brotli-decompressor = { version = "5.0.0", default-features = false, features = ["std"] }

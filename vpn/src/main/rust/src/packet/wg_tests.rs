@@ -1,10 +1,9 @@
 //! Tests for WireGuard packet framing (`Packet::try_into_wg`, header builders).
 #![cfg(test)]
 use super::*;
-use bytes::BytesMut;
 
 fn pkt(bytes: &[u8]) -> Packet {
-    Packet::from_bytes(BytesMut::from(bytes))
+    Packet::from_bytes(bytes.to_vec())
 }
 
 #[test]

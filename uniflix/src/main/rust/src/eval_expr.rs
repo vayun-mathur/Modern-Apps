@@ -3,8 +3,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
-
 use crate::ast::{
     ArrayElem, ArrowBody, CallArg, Expr, MemberProp, ObjectProp, PropKey, UnaryOp, UpdateOp,
 };
@@ -12,6 +10,7 @@ use crate::builtins;
 use crate::env::{self, Env};
 use crate::error::{JsError, JsResult};
 use crate::eval::{Flow, Runtime};
+use crate::ordered_map::OrderedMap;
 use crate::value::{to_int32, ClosureBody, FnKind, JsClosure, JsFunction, JsValue};
 
 impl Runtime<'_> {
@@ -136,7 +135,7 @@ impl Runtime<'_> {
                         bound_this: None,
                     }),
                     is_async: *is_async,
-                    props: IndexMap::new(),
+                    props: OrderedMap::new(),
                 };
                 Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
             }
@@ -156,7 +155,7 @@ impl Runtime<'_> {
                         bound_this: Some(this_val.clone()),
                     }),
                     is_async: *is_async,
-                    props: IndexMap::new(),
+                    props: OrderedMap::new(),
                 };
                 Ok(Flow::Normal(JsValue::Function(Rc::new(RefCell::new(func)))))
             }

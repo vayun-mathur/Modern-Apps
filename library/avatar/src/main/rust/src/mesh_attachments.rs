@@ -49,6 +49,61 @@ fn classify_attachment(name: &str) -> Option<(AttachmentKind, usize)> {
     }
 }
 
+/// Decode one RFC 4648 base64 sextet (`A-Z`, `a-z`, `0-9`, `+`, `/`).
+fn b64_val(b: u8) -> Option<u8> {
+    match b {
+        b'A'..=b'Z' => Some(b - b'A'),
+        b'a'..=b'z' => Some(b - b'a' + 26),
+        b'0'..=b'9' => Some(b - b'0' + 52),
+        b'+' => Some(62),
+        b'/' => Some(63),
+        _ => None,
+    }
+}
+
+/// Pure-safe-Rust RFC 4648 base64 decoder for embedded glTF `data:` URIs.
+fn decode_base64(input: &str) -> Option<Vec<u8>> {
+    let bytes = input.as_bytes();
+    let mut chunks = bytes.chunks_exact(4);
+    if !chunks.remainder().is_empty() {
+        return None;
+    }
+    let mut out = Vec::with_capacity(chunks.len() * 3);
+    while let Some(chunk) = chunks.next() {
+        let &[c0, c1, c2, c3] = chunk else {
+            return None;
+        };
+        let v0 = b64_val(c0)?;
+        let v1 = b64_val(c1)?;
+        out.push((v0 << 2) | (v1 >> 4));
+        match (c2, c3) {
+            (b'=', b'=') => return chunks.next().is_none().then_some(out),
+            (_, b'=') => {
+                let v2 = b64_val(c2)?;
+                out.push((v1 << 4) | (v2 >> 2));
+                return chunks.next().is_none().then_some(out);
+            }
+            _ => {
+                let v2 = b64_val(c2)?;
+                let v3 = b64_val(c3)?;
+                out.push((v1 << 4) | (v2 >> 2));
+                out.push((v2 << 6) | v3);
+            }
+        }
+    }
+    Some(out)
+}
+
+/// Decode a `data:[<mediatype>];base64,<payload>` URI into raw buffer bytes.
+fn decode_data_uri(uri: &str) -> Option<Vec<u8>> {
+    let rest = uri.strip_prefix("data:")?;
+    let (meta, payload) = rest.split_once(',')?;
+    if !meta.ends_with(";base64") {
+        return None;
+    }
+    decode_base64(payload)
+}
+
 /// Parsed packed GLB: every mesh primitive with its attachment tag.
 ///
 /// Parse once per bundled asset ([`GltfPack::parse`]); assemble per surface
@@ -62,7 +117,18 @@ impl GltfPack {
     /// ancestor's) attachment name. `None` on corrupt input — the caller falls
     /// back to the procedural mesh.
     pub fn parse(bytes: &[u8]) -> Option<Self> {
-        let (doc, buffers, _) = gltf::import_slice(bytes).ok()?;
+        let gltf::Gltf { document: doc, mut blob } = gltf::Gltf::from_slice(bytes).ok()?;
+        let mut buffers: Vec<Vec<u8>> = Vec::new();
+        for buf in doc.buffers() {
+            let data = match buf.source() {
+                gltf::buffer::Source::Bin => blob.take()?,
+                gltf::buffer::Source::Uri(uri) => decode_data_uri(uri)?,
+            };
+            if data.len() < buf.length() {
+                return None;
+            }
+            buffers.push(data);
+        }
         let remap = skin_remap(&doc);
         // Mesh index -> first owning node index.
         let mut owner: HashMap<usize, usize> = HashMap::new();
@@ -75,12 +141,14 @@ impl GltfPack {
             if ni >= names.len() {
                 names.resize(ni + 1, None);
             }
-            names[ni] = node.name().map(str::to_string);
+            if let Some(slot) = names.get_mut(ni) {
+                *slot = node.name().map(str::to_string);
+            }
             if let Some(m) = node.mesh() {
-                owner.entry(m.index()).or_insert(ni);
+                let _ = owner.entry(m.index()).or_insert(ni);
             }
             for child in node.children() {
-                parent.insert(child.index(), ni);
+                let _ = parent.insert(child.index(), ni);
             }
         }
         let mut prims = Vec::new();
@@ -90,10 +158,8 @@ impl GltfPack {
             let tag = owner.get(&mesh.index()).copied().and_then(|start| {
                 let mut ni = start;
                 for _ in 0..64 {
-                    if let Some(tag) = names
-                        .get(ni)
-                        .and_then(|n| n.as_deref())
-                        .and_then(classify_attachment)
+                    if let Some(tag) =
+                        names.get(ni).and_then(|n| n.as_deref()).and_then(classify_attachment)
                     {
                         return Some(tag);
                     }
@@ -287,5 +353,114 @@ mod pack_tests {
     fn corrupt_pack_parses_to_none() {
         assert!(GltfPack::parse(b"not a glb").is_none());
         assert!(GltfPack::parse(&[]).is_none());
+    }
+
+    /// Standard RFC 4648 base64 encoder for building in-test `.gltf` data URIs.
+    fn encode_base64(input: &[u8]) -> String {
+        const TABLE: &[u8; 64] =
+            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+        let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
+        let push_idx = |dst: &mut String, idx: u8| {
+            if let Some(&ch) = TABLE.get(idx as usize) {
+                dst.push(ch as char);
+            }
+        };
+        for chunk in input.chunks(3) {
+            let (b0, b1, b2) = match *chunk {
+                [b0, b1, b2] => (b0, Some(b1), Some(b2)),
+                [b0, b1] => (b0, Some(b1), None),
+                [b0] => (b0, None, None),
+                _ => continue,
+            };
+            push_idx(&mut out, b0 >> 2);
+            push_idx(&mut out, ((b0 & 0x03) << 4) | (b1.unwrap_or(0) >> 4));
+            match b1 {
+                Some(v1) => push_idx(&mut out, ((v1 & 0x0f) << 2) | (b2.unwrap_or(0) >> 6)),
+                None => out.push('='),
+            }
+            match b2 {
+                Some(v2) => push_idx(&mut out, v2 & 0x3f),
+                None => out.push('='),
+            }
+        }
+        out
+    }
+
+    fn build_uri_gltf_json(byte_length: usize, uri: &str) -> String {
+        [
+            r#"{"asset":{"version":"2.0"},"scene":0,"#,
+            r#""scenes":[{"nodes":[0,1]}],"#,
+            r#""nodes":[{"name":"body","mesh":0},{"name":"hair_03","mesh":1}],"#,
+            r#""meshes":[{"primitives":[{"attributes":{"POSITION":0}}]},"#,
+            r#"{"primitives":[{"attributes":{"POSITION":1}}]}],"#,
+            &format!(r#""buffers":[{{"byteLength":{byte_length},"uri":"{uri}"}}],"#),
+            r#""bufferViews":["#,
+            r#"{"buffer":0,"byteOffset":0,"byteLength":36},"#,
+            r#"{"buffer":0,"byteOffset":36,"byteLength":36}],"#,
+            r#""accessors":["#,
+            r#"{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","#,
+            r#""min":[0.0,0.0,0.0],"max":[1.0,1.0,0.0]},"#,
+            r#"{"bufferView":1,"componentType":5126,"count":3,"type":"VEC3","#,
+            r#""min":[0.0,2.0,0.0],"max":[1.0,3.0,0.0]}]}"#,
+        ]
+        .concat()
+    }
+
+    #[test]
+    fn data_uri_gltf_json_parses() {
+        let mut bin = Vec::new();
+        for tri in [
+            [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+            [0.0, 2.0, 0.0, 1.0, 2.0, 0.0, 0.0, 3.0, 0.0],
+        ] {
+            for v in tri {
+                bin.extend_from_slice(&v.to_le_bytes());
+            }
+        }
+        let b64 = encode_base64(&bin);
+        for prefix in ["data:application/octet-stream;base64,", "data:;base64,"] {
+            let uri = format!("{prefix}{b64}");
+            let gltf_json = build_uri_gltf_json(bin.len(), &uri);
+            let pack = GltfPack::parse(gltf_json.as_bytes());
+            assert!(pack.is_some(), "embedded data-URI glTF should parse ({prefix})");
+            if let Some(pack) = pack {
+                assert_eq!(pack.prims.len(), 2);
+                assert_eq!(pack.prims.first().map(|p| p.attach), Some(None));
+                assert_eq!(
+                    pack.prims.get(1).map(|p| p.attach),
+                    Some(Some((AttachmentKind::Hair, 3)))
+                );
+                let traits = YuuTraits { hair_style: 3, ..Default::default() };
+                let verts = assemble_pack(&pack, &traits);
+                assert_eq!(verts.as_ref().map(Vec::len), Some(6));
+            }
+        }
+        // External file URI and truncated buffer must fail cleanly.
+        assert!(GltfPack::parse(build_uri_gltf_json(bin.len(), "ext.bin").as_bytes()).is_none());
+        let short_uri = format!("data:;base64,{b64}");
+        assert!(
+            GltfPack::parse(build_uri_gltf_json(bin.len() + 1, &short_uri).as_bytes()).is_none()
+        );
+    }
+
+    #[test]
+    fn decode_base64_and_data_uri_edge_cases() {
+        for (enc, expected) in [
+            ("", b"".as_slice()),
+            ("Zg==", b"f"),
+            ("Zm8=", b"fo"),
+            ("Zm9v", b"foo"),
+            ("Zm9vYg==", b"foob"),
+            ("Zm9vYmE=", b"fooba"),
+            ("Zm9vYmFy", b"foobar"),
+        ] {
+            assert_eq!(decode_base64(enc).as_deref(), Some(expected));
+        }
+        for bad in ["A", "AB", "ABC", "Zg=A", "Z==A", "====", "Zg==AAAA", "Zm9!"] {
+            assert_eq!(decode_base64(bad), None, "bad base64 {bad:?}");
+        }
+        assert!(decode_data_uri("ext.bin").is_none());
+        assert!(decode_data_uri("data:text/plain,hello").is_none());
+        assert_eq!(decode_data_uri("data:;base64,Zm9v").as_deref(), Some(b"foo".as_slice()));
     }
 }

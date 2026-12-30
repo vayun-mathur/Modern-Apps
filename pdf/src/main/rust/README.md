@@ -227,7 +227,7 @@ disturb:
   indirect reference *resolved* — not by resource name, so two
   pages both binding `/F1` to different font objects stay distinct, and not by
   the `Document`'s address, which is not an identity: `Document`s are held by
-  value in the registry's `IndexMap`, so one can be replaced at the address
+  value in the registry's `DocRegistry`, so one can be replaced at the address
   another just vacated and a scope spanning both would serve the first
   document's fonts for the second. Resolving through the references also catches
   two font dicts that are byte-identical but whose `/Widths 7 0 R` names

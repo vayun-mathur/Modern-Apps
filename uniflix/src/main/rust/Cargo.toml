@@ -15,8 +15,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 base64.workspace = true
-chrono.workspace = true
-indexmap.workspace = true
 jni.workspace = true
 jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 regex.workspace = true

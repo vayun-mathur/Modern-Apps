@@ -28,12 +28,12 @@ fn skin_remap(doc: &gltf::Document) -> Vec<f32> {
     let mut remap = vec![0.0f32; 256];
     if let Some(skin) = doc.skins().next() {
         for (slot, node) in skin.joints().enumerate() {
-            if slot >= remap.len() {
+            let Some(dst) = remap.get_mut(slot) else {
                 break;
-            }
+            };
             if let Some(name) = node.name() {
                 if let Some(jj) = joint_by_name(name) {
-                    remap[slot] = jj as u32 as f32;
+                    *dst = jj as u32 as f32;
                 }
             }
         }
@@ -49,13 +49,11 @@ fn skin_remap(doc: &gltf::Document) -> Vec<f32> {
 /// references verts that don't exist, so bail instead of clamping (which
 /// would smear the last vertex across the mesh).
 fn read_primitive(
-    buffers: &[gltf::buffer::Data],
+    buffers: &[Vec<u8>],
     remap: &[f32],
     prim: gltf::Primitive<'_>,
 ) -> Option<(Vec<YuuVertex>, bool)> {
-    // Buffer indices come from the same parsed doc as `buffers`, so they are
-    // always in range (vertex-index OOB is checked separately below).
-    let reader = prim.reader(|buffer| Some(&buffers[buffer.index()]));
+    let reader = prim.reader(|buffer| buffers.get(buffer.index()).map(Vec::as_slice));
     let positions: Vec<[f32; 3]> = reader.read_positions()?.collect();
     let normals: Vec<[f32; 3]> = reader
         .read_normals()
@@ -66,14 +64,10 @@ fn read_primitive(
         .map(|tc| tc.into_f32().collect())
         .unwrap_or_else(|| vec![[0.0, 0.0]; positions.len()]);
     let had_joints = reader.read_joints(0).is_some();
-    let joints_raw: Vec<[u16; 4]> = reader
-        .read_joints(0)
-        .map(|it| it.into_u16().collect())
-        .unwrap_or_default();
-    let weights_raw: Vec<[f32; 4]> = reader
-        .read_weights(0)
-        .map(|it| it.into_f32().collect())
-        .unwrap_or_default();
+    let joints_raw: Vec<[u16; 4]> =
+        reader.read_joints(0).map(|it| it.into_u16().collect()).unwrap_or_default();
+    let weights_raw: Vec<[f32; 4]> =
+        reader.read_weights(0).map(|it| it.into_f32().collect()).unwrap_or_default();
     let mut out = Vec::with_capacity(positions.len());
     for (i, pos) in positions.iter().enumerate() {
         let js = joints_raw.get(i).copied().unwrap_or([0; 4]);
@@ -93,11 +87,8 @@ fn read_primitive(
     }
     // Indexed or flat: expand indices when present.
     if let Some(indices) = reader.read_indices() {
-        let idx: Vec<u32> = indices.into_u32().collect();
-        if idx.iter().any(|ii| (*ii as usize) >= out.len()) {
-            return None;
-        }
-        let expanded: Vec<YuuVertex> = idx.iter().map(|ii| out[*ii as usize]).collect();
+        let expanded: Vec<YuuVertex> =
+            indices.into_u32().map(|ii| out.get(ii as usize).copied()).collect::<Option<_>>()?;
         return Some((expanded, had_joints));
     }
     Some((out, had_joints))
@@ -137,7 +128,11 @@ mod tests_extra {
     #[test]
     fn normalize_weights_handles_degenerate_and_scales() {
         assert_eq!(normalize_weights([0.0; 4]), [1.0, 0.0, 0.0, 0.0]);
-        assert_eq!(normalize_weights([1e-9, 0.0, 0.0, 0.0]), [1.0, 0.0, 0.0, 0.0], "tiny sum is degenerate");
+        assert_eq!(
+            normalize_weights([1e-9, 0.0, 0.0, 0.0]),
+            [1.0, 0.0, 0.0, 0.0],
+            "tiny sum is degenerate"
+        );
         assert_eq!(normalize_weights([2.0, 2.0, 0.0, 0.0]), [0.5, 0.5, 0.0, 0.0]);
         assert_eq!(normalize_weights([1.0, 1.0, 1.0, 1.0]), [0.25; 4]);
         let w = normalize_weights([0.1, 0.2, 0.3, 0.4]);

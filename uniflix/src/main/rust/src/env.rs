@@ -3,9 +3,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use indexmap::IndexMap;
-
 use crate::error::{JsError, JsResult};
+use crate::ordered_map::OrderedMap;
 use crate::value::JsValue;
 
 /// Shared handle to a lexical scope frame.
@@ -21,7 +20,7 @@ struct Binding {
 #[derive(Debug)]
 pub struct EnvFrame {
     parent: Option<Env>,
-    bindings: IndexMap<String, Binding>,
+    bindings: OrderedMap<String, Binding>,
     is_function_scope: bool,
 }
 
@@ -30,7 +29,7 @@ impl EnvFrame {
     pub fn new_global() -> Env {
         Rc::new(RefCell::new(Self {
             parent: None,
-            bindings: IndexMap::new(),
+            bindings: OrderedMap::new(),
             is_function_scope: true,
         }))
     }
@@ -39,7 +38,7 @@ impl EnvFrame {
     pub fn new_child(parent: &Env, is_function_scope: bool) -> Env {
         Rc::new(RefCell::new(Self {
             parent: Some(Rc::clone(parent)),
-            bindings: IndexMap::new(),
+            bindings: OrderedMap::new(),
             is_function_scope,
         }))
     }

@@ -9,8 +9,6 @@
 //
 // SPDX-License-Identifier: MPL-2.0
 
-use bytes::BytesMut;
-
 use crate::packet::Packet;
 
 /// Immutable borrowed byte-slice view with lifetime `'a`.
@@ -86,13 +84,13 @@ pub trait ToPacketBytes {
     type Kind: PacketKind + ?Sized;
 
     /// Append this value's wire representation into `out`.
-    fn write_packet_bytes(&self, out: &mut BytesMut);
+    fn write_packet_bytes(&self, out: &mut Vec<u8>);
 }
 
 impl ToPacketBytes for [u8] {
     type Kind = [u8];
 
-    fn write_packet_bytes(&self, out: &mut BytesMut) {
+    fn write_packet_bytes(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(self);
     }
 }
@@ -100,7 +98,7 @@ impl ToPacketBytes for [u8] {
 impl<const N: usize> ToPacketBytes for [u8; N] {
     type Kind = [u8];
 
-    fn write_packet_bytes(&self, out: &mut BytesMut) {
+    fn write_packet_bytes(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(self);
     }
 }

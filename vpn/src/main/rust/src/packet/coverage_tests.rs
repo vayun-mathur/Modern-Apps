@@ -2,7 +2,6 @@
 //! payload-decoder checksum branches, IPv6 payload decoders, TCP/UDP Debug.
 #![cfg(test)]
 use super::*;
-use bytes::BytesMut;
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 fn v4_bytes(proto: IpNextProtocol, payload: &[u8]) -> Vec<u8> {
@@ -54,25 +53,25 @@ fn v6_bytes(next: IpNextProtocol, payload: &[u8]) -> Vec<u8> {
 fn owned_v4_udp() -> Packet<Ipv4<Udp>> {
     let raw = v4_bytes(IpNextProtocol::Udp, &udp_seg(b"hi", 0));
     let p4: Packet<Ipv4<[u8]>> =
-        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
+        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(raw)).unwrap();
     Ipv4PayloadDecoder::<UdpDecoder>::UNCHECKED.decode_owned(p4).unwrap()
 }
 fn owned_v4_tcp() -> Packet<Ipv4<Tcp>> {
     let raw = v4_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
     let p4: Packet<Ipv4<[u8]>> =
-        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
+        Ipv4Decoder::UNCHECKED.decode_owned(Packet::from_bytes(raw)).unwrap();
     Ipv4PayloadDecoder::<TcpDecoder>::UNCHECKED.decode_owned(p4).unwrap()
 }
 fn owned_v6_udp() -> Packet<Ipv6<Udp>> {
     let raw = v6_bytes(IpNextProtocol::Udp, &udp_seg(b"hi", 0));
     let p6: Packet<Ipv6<[u8]>> =
-        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
+        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(raw)).unwrap();
     Ipv6PayloadDecoder::<UdpDecoder>::UNCHECKED.decode_owned(p6).unwrap()
 }
 fn owned_v6_tcp() -> Packet<Ipv6<Tcp>> {
     let raw = v6_bytes(IpNextProtocol::Tcp, &tcp_seg(b"hi"));
     let p6: Packet<Ipv6<[u8]>> =
-        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(BytesMut::from(&raw[..]))).unwrap();
+        Ipv6Decoder::UNCHECKED.decode_owned(Packet::from_bytes(raw)).unwrap();
     Ipv6PayloadDecoder::<TcpDecoder>::UNCHECKED.decode_owned(p6).unwrap()
 }
 
@@ -84,7 +83,7 @@ fn pool_get_returns_zeroed_sized_packet() {
     assert!(p.as_bytes().iter().all(|&b| b == 0));
     let p2 = PacketBufPool::<64>::new_lazy(1).get();
     assert_eq!(p2.len(), 64);
-    let pooled = Packet::new_from_pool(ReturnToPool, BytesMut::from(&[1u8, 2, 3][..]));
+    let pooled = Packet::new_from_pool(ReturnToPool, vec![1u8, 2, 3]);
     assert_eq!(pooled.as_bytes(), &[1, 2, 3]);
 }
 
@@ -98,14 +97,14 @@ fn packet_basics_default_truncate_buf_and_debug() {
     assert_eq!(p.as_ptr(), p.as_bytes().as_ptr());
     p.truncate(2);
     assert_eq!(p.as_bytes(), &[9, 8]);
-    assert_eq!(format!("{:?}", Packet::from_bytes(BytesMut::from(&[1u8][..]))), "Packet([1])");
+    assert_eq!(format!("{:?}", Packet::from_bytes(vec![1u8])), "Packet([1])");
     let cloned_bytes: Packet = Packet::copy_from(&[5u8, 6]);
     assert_eq!(cloned_bytes.as_bytes(), &[5, 6]);
 }
 
 #[test]
 fn packet_overwrite_with_and_deref_mut() {
-    let base = Packet::from_bytes(BytesMut::from(&[0u8; 4][..]));
+    let base = Packet::from_bytes(vec![0u8; 4]);
     let resp = WgHandshakeResp::new(7, 8, [3u8; 32]);
     let mut p: Packet<WgHandshakeResp> = base.overwrite_with(&resp);
     assert_eq!(p.sender_idx(), 7);
@@ -137,11 +136,11 @@ fn packet_typed_conversions_to_ip_and_bytes() {
     let _: Packet<Ip> = owned_v6_tcp().into();
     let _: Packet = owned_v6_tcp().into();
     let p4: Packet<Ipv4<[u8]>> = Ipv4Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&v4_bytes(IpNextProtocol::Udp, b"x")[..])))
+        .decode_owned(Packet::from_bytes(v4_bytes(IpNextProtocol::Udp, b"x")))
         .unwrap();
     let _: Packet<Ip> = p4.into();
     let p6: Packet<Ipv6<[u8]>> = Ipv6Decoder::UNCHECKED
-        .decode_owned(Packet::from_bytes(BytesMut::from(&v6_bytes(IpNextProtocol::Udp, b"x")[..])))
+        .decode_owned(Packet::from_bytes(v6_bytes(IpNextProtocol::Udp, b"x")))
         .unwrap();
     let ip6: Packet<Ip> = p6.into();
     let _: Packet = ip6.into();
@@ -213,7 +212,7 @@ fn ipv4_options_payload_and_assume_no_options() {
         opts5
     )
     .is_ok());
-    let ip_pkt = Packet::from_bytes(BytesMut::from(&raw5[..])).try_into_ip().unwrap();
+    let ip_pkt = Packet::from_bytes(raw5.clone()).try_into_ip().unwrap();
     let via_ip = IpDecoder::UNCHECKED.decode_ref(&raw5[..]).unwrap();
     assert!(Decoder::<Ip, Ipv4<Ipv4Options>>::decode_ref(&Ipv4Decoder::CHECK_ALL, via_ip).is_ok());
     let _ = ip_pkt;
@@ -408,19 +407,19 @@ fn udp_and_wg_debug_formats() {
     let udp = Udp::<[u8]>::try_ref_from_bytes(&udp_bytes).unwrap();
     assert!(format!("{:?}", udp).contains("Udp"));
     let init = WgHandshakeInit::new();
-    let raw = Packet::from_bytes(BytesMut::from(&init.to_bytes()[..]));
+    let raw = Packet::from_bytes(init.to_bytes().to_vec());
     let kind = raw.try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("HandshakeInit"));
     let resp = WgHandshakeResp::new(1, 2, [0u8; 32]);
-    let kind = Packet::from_bytes(BytesMut::from(&resp.to_bytes()[..])).try_into_wg().unwrap();
+    let kind = Packet::from_bytes(resp.to_bytes().to_vec()).try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("HandshakeResp"));
     let cookie = WgCookieReply::default();
     assert_eq!(cookie.to_bytes().len(), WgCookieReply::LEN);
-    let kind = Packet::from_bytes(BytesMut::from(&cookie.to_bytes()[..])).try_into_wg().unwrap();
+    let kind = Packet::from_bytes(cookie.to_bytes().to_vec()).try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("CookieReply"));
     let mut data = [0u8; WgData::OVERHEAD];
     data[0] = 4;
-    let kind = Packet::from_bytes(BytesMut::from(&data[..])).try_into_wg().unwrap();
+    let kind = Packet::from_bytes(data.to_vec()).try_into_wg().unwrap();
     assert!(format!("{:?}", kind).contains("Data"));
     let mut resp2 = WgHandshakeResp::new(9, 10, [1u8; 32]);
     *resp2.mac1_mut() = [4u8; 16];

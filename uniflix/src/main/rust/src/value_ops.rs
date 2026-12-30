@@ -215,11 +215,7 @@ pub fn format_number_radix(n: f64, radix: u32) -> String {
 
 /// Formats epoch milliseconds as an ISO-8601 UTC timestamp string.
 pub fn format_date_iso(ms: f64) -> String {
-    let millis = ms.trunc() as i64;
-    match chrono::DateTime::from_timestamp_millis(millis) {
-        Some(dt) => dt.format("%Y-%m-%dT%H:%M:%S%.3fZ").to_string(),
-        None => "Invalid Date".to_string(),
-    }
+    crate::builtins::date_util::format_iso_millis(ms)
 }
 
 /// ECMAScript `===` strict equality.

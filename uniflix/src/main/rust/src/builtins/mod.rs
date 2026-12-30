@@ -2,6 +2,7 @@
 
 pub mod array;
 mod array_sort;
+pub mod date_util;
 pub mod json;
 pub mod math_date;
 pub mod object;

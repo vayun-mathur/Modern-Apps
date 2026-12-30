@@ -7,7 +7,6 @@ use super::session::Session;
 use super::{TunnResult, WireGuardError};
 use crate::packet::{Packet, PacketKind, WgData, WgHandshakeInit, WgKind};
 use crate::x25519;
-use bytes::BytesMut;
 use rand::{rngs::StdRng, SeedableRng};
 use std::collections::HashSet;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
@@ -75,16 +74,16 @@ fn rate_limiter_passthrough_data_and_rejects_bad_mac() {
     // Data packets pass through untouched.
     let mut buf = [0u8; 32];
     buf[0] = 4;
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&buf[..])));
+    let res = rl.verify_packet(addr, Packet::from_bytes(buf.to_vec()));
     assert!(matches!(res, Ok(WgKind::Data(_))));
 
     // Handshake init with zero MAC1 is rejected.
     let init = WgHandshakeInit::new();
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&init.to_bytes()[..])));
+    let res = rl.verify_packet(addr, Packet::from_bytes(init.to_bytes().to_vec()));
     assert!(matches!(res, Err(TunnResult::Err(WireGuardError::InvalidMac))));
 
     // Non-WireGuard garbage is InvalidPacket.
-    let res = rl.verify_packet(addr, Packet::from_bytes(BytesMut::from(&[99u8, 0][..])));
+    let res = rl.verify_packet(addr, Packet::from_bytes(vec![99u8, 0]));
     assert!(matches!(res, Err(TunnResult::Err(WireGuardError::InvalidPacket))));
 }
 
@@ -107,7 +106,7 @@ fn session_pair() -> (Session, Session) {
 #[test]
 fn session_encrypt_decrypt_roundtrip_and_replay() {
     let (a, b) = session_pair();
-    let plain = Packet::from_bytes(BytesMut::from(&b"secret payload"[..]));
+    let plain = Packet::from_bytes(b"secret payload".to_vec());
     let enc = a.format_packet_data(plain).expect("format");
     let out = b.receive_packet_data(enc.clone()).expect("receive");
     assert_eq!(out.as_bytes(), b"secret payload");
@@ -119,7 +118,7 @@ fn session_encrypt_decrypt_roundtrip_and_replay() {
 fn session_wrong_receiver_index_rejected() {
     let (a, _b) = session_pair();
     let (_a2, b2) = session_pair();
-    let enc = a.format_packet_data(Packet::from_bytes(BytesMut::from(&b"x"[..]))).expect("format");
+    let enc = a.format_packet_data(Packet::from_bytes(b"x".to_vec())).expect("format");
     // b2 has a different receiving index (different seeded table value may collide
     // only with negligible probability; assert on error kind if index differs).
     if enc.receiver_idx() != b2.receiving_index.value() {
@@ -130,8 +129,7 @@ fn session_wrong_receiver_index_rejected() {
 #[test]
 fn session_tampered_ciphertext_rejected() {
     let (a, b) = session_pair();
-    let enc =
-        a.format_packet_data(Packet::from_bytes(BytesMut::from(&b"data"[..]))).expect("format");
+    let enc = a.format_packet_data(Packet::from_bytes(b"data".to_vec())).expect("format");
     // Flip a ciphertext/tag byte.
     let mut raw: Packet = enc.into();
     let n = raw.as_bytes().len();
