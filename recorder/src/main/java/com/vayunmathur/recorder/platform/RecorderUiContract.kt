@@ -2,12 +2,10 @@ package com.vayunmathur.recorder.platform
 
 import com.vayunmathur.recorder.data.Recording
 
-/** State the recordings list screen renders: rows plus the live take. */
+/** State the recordings list screen renders: rows plus two-pane selection state. */
 data class RecordingsListUiState(
     val recordings: List<Recording> = emptyList(),
     val hasLoaded: Boolean = false,
-    val isRecording: Boolean = false,
-    val elapsedMs: Long = 0L,
     /** Currently open detail recording id in two-pane layouts, for active-row highlighting. */
     val activeRecordingId: Long? = null,
 )
@@ -16,7 +14,21 @@ data class RecordingsListUiState(
 interface RecordingsListActions {
     fun openRecording(id: Long)
 
-    fun toggleRecording()
+    fun startRecording()
+}
+
+/** State the dedicated active-recording screen renders: live timer and scrolling waveform. */
+data class ActiveRecordingUiState(
+    val elapsedMs: Long = 0L,
+    val waveformLevels: List<Float> = emptyList(),
+    val isRecording: Boolean = true,
+)
+
+/** Callbacks the dedicated active-recording screen invokes; bound by its page. */
+interface ActiveRecordingActions {
+    fun stop()
+
+    fun back()
 }
 
 /** State the recording detail (player) screen renders. */

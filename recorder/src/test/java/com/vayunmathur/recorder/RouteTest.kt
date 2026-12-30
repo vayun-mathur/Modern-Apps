@@ -14,6 +14,7 @@ class RouteTest {
             listOf(
                 Route.Loading,
                 Route.RecordingsList,
+                Route.Recording,
                 Route.RecordingDetail(id = 42L),
                 Route.RenameRecordingDialog(id = 42L, currentTitle = "Memo"),
                 Route.DeleteRecordingDialog(id = 42L, title = "Memo"),

@@ -57,7 +57,7 @@ class RecorderJourneyTest {
         val device = RecorderE2eHarness.launchRecorder()
         RecorderE2eHarness.waitText(device, RecorderE2eHarness.NO_RECORDINGS)
 
-        // Start recording: centered circular red button flips to centered Stop, active capture card appears, empty state hides.
+        // Start recording: navigates onto dedicated full-screen Route.Recording with centered Stop, live status pill, and waveform.
         val startButton = RecorderE2eHarness.waitDesc(device, RecorderE2eHarness.START_RECORDING)
         val startBounds = startButton.visibleBounds
         assertTrue(
@@ -81,9 +81,10 @@ class RecorderJourneyTest {
         )
         RecorderE2eHarness.waitText(device, RecorderE2eHarness.RECORDING_STATUS)
         assertTrue(
-            "empty state stayed visible while recording",
+            "home list stayed visible after navigating to dedicated recording page",
             RecorderE2eHarness.pollUntil(RecorderE2eHarness.SHORT_TIMEOUT_MS, RecorderE2eHarness.FAST_POLL_MS) {
-                device.findObject(By.text(RecorderE2eHarness.NO_RECORDINGS)) == null
+                device.findObject(By.text(RecorderE2eHarness.NO_RECORDINGS)) == null &&
+                    device.findObject(By.clazz(RecorderE2eHarness.EDIT_TEXT_CLASS)) == null
             },
         )
         assertNotNull(

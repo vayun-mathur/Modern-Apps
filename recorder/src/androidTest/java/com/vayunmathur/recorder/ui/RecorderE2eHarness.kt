@@ -599,7 +599,7 @@ internal object RecorderE2eHarness {
         waitDesc(device, STOP_RECORDING).click()
         waitDesc(device, START_RECORDING)
         assertTrue(
-            "active recording card did not disappear after Stop",
+            "active recording page did not dismiss after Stop",
             pollUntil(TIMEOUT_MS, FAST_POLL_MS) {
                 device.findObject(By.pkg(packageName).text(RECORDING_STATUS)) == null
             },

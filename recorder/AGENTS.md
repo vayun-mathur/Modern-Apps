@@ -13,11 +13,11 @@ _Install: ./install recorder (dev by default)._
 ## Overview
 **Purpose:** Minimal offline voice recorder: record, list, play back, rename, delete, and share voice recordings. 100% offline.
 **Key features:**
-- Record with the microphone (runtime permission) to M4A/AAC in app-private `files/recordings/` via the centered round red record/stop button (fixed red, independent of dynamic theme colors), with live elapsed time; stop saves a Room row
+- Record with the microphone (runtime permission) to M4A/AAC in app-private `files/recordings/` via the centered round red record/stop button (fixed red, independent of dynamic theme colors): starting opens the dedicated full-screen active recording page (`Route.Recording`) with a pulsing red status pill, large tabular-figure elapsed timer, and live scrolling audio waveform; stopping (or navigating back) saves a Room row and returns to `RecordingsList`
 - Recordings list newest first (title, date, duration, size) with in-app search over title and transcript; detail player with play/pause/seek; rename and delete (delete removes the audio file); share via FileProvider `ACTION_SEND` (audio only)
 - On-device transcription in the detail screen (Transcribe / Re-transcribe), with an editable, persisted transcript
-**Architecture / data-flow:** `ui/` list/detail screens (stateless `*Screen` + binding `*Page`) → `platform/RecorderViewModel` → `data/RecorderRepository` over Room (`Recording` / `RecorderDatabase`); capture in `platform/AudioRecorder` (the one thread-safe `MediaRecorder` owner, driven off the main thread under a mutex), playback in `platform/AudioPlayer` (the one thread-safe `MediaPlayer` owner, prepared on `Dispatchers.IO` with main-thread callbacks, owned by the detail page so leaving stops playback and backgrounding pauses it). Pure title/duration/size/filename-safety rules live in `domain/RecordingFormat`.
-**Entry points + reading order:** `Route` (`Loading` / `RecordingsList` / `RecordingDetail(id)` / rename + delete dialog routes) → `MainActivity.kt` → `Navigation.kt` → `platform/RecorderViewModel.kt` → `data/RecorderRepository.kt`. On medium/expanded screens `MainNavigation` pairs `RecordingsList` (`ListPage`) with `RecordingDetailPlaceholder` or `RecordingDetail` (`ListDetailPage`) side by side, highlights the active row, replaces detail routes in place (`pushOrReplace`), and stops playback/transcription when a new recording starts. `RecorderViewModel` persists the search query and active-take orphan cleanup marker via `SavedStateHandle`, while `RecordingDetailPage`/`RecordingDetailScreen` preserve playback seek position and unsaved transcript edits with `rememberSaveable`.
+**Architecture / data-flow:** `ui/` list, dedicated active-recording, and detail screens (stateless `*Screen` + binding `*Page`) → `platform/RecorderViewModel` → `data/RecorderRepository` over Room (`Recording` / `RecorderDatabase`); capture in `platform/AudioRecorder` (the one thread-safe `MediaRecorder` owner, driven off the main thread under a mutex, exposing `readAmplitude()` for the 60 ms waveform sampler), playback in `platform/AudioPlayer` (the one thread-safe `MediaPlayer` owner, prepared on `Dispatchers.IO` with main-thread callbacks, owned by the detail page so leaving stops playback and backgrounding pauses it). Pure title/duration/size/filename-safety rules live in `domain/RecordingFormat` and pure perceptual amplitude normalization / scrolling waveform history live in `domain/WaveformLevels`.
+**Entry points + reading order:** `Route` (`Loading` / `RecordingsList` / `Recording` / `RecordingDetail(id)` / rename + delete dialog routes) → `MainActivity.kt` → `Navigation.kt` → `platform/RecorderViewModel.kt` → `data/RecorderRepository.kt`. On medium/expanded screens `MainNavigation` pairs `RecordingsList` (`ListPage`) with `RecordingDetailPlaceholder` or `RecordingDetail` (`ListDetailPage`) side by side, highlights the active row, replaces detail routes in place (`pushOrReplace`), and stops playback/transcription when a new recording starts; `Route.Recording` (`FullscreenPage`) takes over full-screen (content bounded at `DesktopContentMaxWidth`) while recording. `RecorderViewModel` persists the search query and active-take orphan cleanup marker via `SavedStateHandle`, while `RecordingDetailPage`/`RecordingDetailScreen` preserve playback seek position and unsaved transcript edits with `rememberSaveable`.
 
 ## Android XR (same APK on headsets)
 The build-logic app convention injects `android.software.xr.api.spatial` plus the XR controller/hand-tracking/eye-tracking input features, all `required="false"`, and `PROPERTY_XR_ACTIVITY_START_MODE=XR_ACTIVITY_START_MODE_FULL_SPACE_MANAGED` into the merged manifest (nothing XR is hand-written in this module's manifest). `MainActivity.Content` wraps `Navigation` in `:library:xr`'s `SpatialAppHost`: on headsets with spatial UI the recorder UI renders in a spatial panel; everywhere else it renders directly, unchanged.
@@ -47,8 +47,9 @@ Phone/tablet only in this module. Medium/expanded windows render a two-pane list
 - com/vayunmathur/recorder/data/RecorderRepository.kt
 ### domain/ — pure rules (no Android)
 - com/vayunmathur/recorder/domain/PcmResampler.kt — streaming PCM format conversion and resampling to 16 kHz mono 16-bit LE PCM
-- com/vayunmathur/recorder/domain/RecordingFormat.kt — duration/size/progress formatting, default title, title sanitising, file naming and path-safety validation
+- com/vayunmathur/recorder/domain/RecordingFormat.kt — duration/timer/size/progress formatting, default title, title sanitising, file naming and path-safety validation
 - com/vayunmathur/recorder/domain/TranscriptText.kt — transcript segment joining/appending and edit cleanup
+- com/vayunmathur/recorder/domain/WaveformLevels.kt — perceptual microphone amplitude normalization and scrolling waveform buffer
 ### platform/ — ViewModel, capture, playback, share
 - com/vayunmathur/recorder/platform/RecorderViewModel.kt
 - com/vayunmathur/recorder/platform/RecorderUiContract.kt
@@ -57,15 +58,18 @@ Phone/tablet only in this module. Medium/expanded windows render a two-pane list
 - com/vayunmathur/recorder/platform/AudioPcmDecoder.kt
 - com/vayunmathur/recorder/platform/RecordingShare.kt
 - com/vayunmathur/recorder/platform/RecordingTranscriber.kt
-### ui/ — list, player, dialogs
+### ui/ — list, active recording, player, dialogs
 - com/vayunmathur/recorder/ui/RecorderLoadingScreen.kt
 - com/vayunmathur/recorder/ui/RecordingsListScreen.kt
 - com/vayunmathur/recorder/ui/RecordingsListPage.kt
+- com/vayunmathur/recorder/ui/ActiveRecordingScreen.kt — stateless dedicated full-screen active recording view (pulsing live status pill, tabular elapsed timer, live waveform, centered stop button)
+- com/vayunmathur/recorder/ui/ActiveRecordingPage.kt — binds live recording state and BackHandler to `ActiveRecordingScreen`
 - com/vayunmathur/recorder/ui/RecordingDetailPlaceholder.kt — two-pane detail placeholder shown on medium/expanded screens before a recording is selected
 - com/vayunmathur/recorder/ui/RecordingDetailScreen.kt
 - com/vayunmathur/recorder/ui/RecordingDetailPage.kt
 - com/vayunmathur/recorder/ui/components/RecordButton.kt — centered circular fixed-red record/stop button
 - com/vayunmathur/recorder/ui/components/RecordingRow.kt
+- com/vayunmathur/recorder/ui/components/RecordingWaveform.kt — live scrolling symmetrical rounded-bar Canvas waveform
 - com/vayunmathur/recorder/ui/dialogs/RenameRecordingDialog.kt
 - com/vayunmathur/recorder/ui/dialogs/DeleteRecordingDialog.kt
 ## Verify (this module only)

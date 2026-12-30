@@ -6,15 +6,25 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.ScaffoldSearch
 import com.vayunmathur.recorder.data.Recording
+import com.vayunmathur.recorder.platform.ActiveRecordingActions
+import com.vayunmathur.recorder.platform.ActiveRecordingUiState
 import com.vayunmathur.recorder.platform.RecordingDetailActions
 import com.vayunmathur.recorder.platform.RecordingDetailUiState
 import com.vayunmathur.recorder.platform.RecordingsListActions
 import com.vayunmathur.recorder.platform.RecordingsListUiState
 import com.vayunmathur.recorder.ui.dialogs.DeleteRecordingDialog
 import com.vayunmathur.recorder.ui.dialogs.RenameRecordingDialog
+import kotlin.math.sin
 
 /** Phone-shaped, roughly 1080x2340 at xxhdpi — comfortably above the F-Droid minimum. */
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
+
+/** Deterministic sample waveform levels representing natural speech cadence. */
+private val SAMPLE_WAVEFORM_LEVELS: List<Float> =
+    List(48) { index ->
+        val envelope = sin(index * 0.42) * 0.34 + sin(index * 1.13) * 0.24 + 0.44
+        envelope.toFloat().coerceIn(0.08f, 0.96f)
+    }
 
 /**
  * Store-listing images for `:recorder`, rendered from Compose previews.
@@ -57,7 +67,7 @@ class MetadataPreviews {
                     object : RecordingsListActions {
                         override fun openRecording(id: Long) = Unit
 
-                        override fun toggleRecording() = Unit
+                        override fun startRecording() = Unit
                     },
                 search = ScaffoldSearch(query = "", onQueryChange = {}),
             )
@@ -131,7 +141,29 @@ class MetadataPreviews {
     @Composable
     fun Preview5Loading() {
         DynamicTheme(darkTheme = true) {
-            RecorderLoadingScreen(onToggleRecording = {})
+            RecorderLoadingScreen(onStartRecording = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "6-recording", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview6Recording() {
+        DynamicTheme(darkTheme = true) {
+            ActiveRecordingScreen(
+                state =
+                    ActiveRecordingUiState(
+                        elapsedMs = 14_000L,
+                        waveformLevels = SAMPLE_WAVEFORM_LEVELS,
+                        isRecording = true,
+                    ),
+                actions =
+                    object : ActiveRecordingActions {
+                        override fun stop() = Unit
+
+                        override fun back() = Unit
+                    },
+            )
         }
     }
 }

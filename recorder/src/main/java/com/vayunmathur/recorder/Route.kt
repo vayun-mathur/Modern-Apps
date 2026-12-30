@@ -10,9 +10,13 @@ sealed interface Route : NavKey {
     @Serializable
     data object Loading : Route
 
-    /** The recordings list; also hosts the record controls. */
+    /** The recordings list; hosts search and the start-recording button. */
     @Serializable
     data object RecordingsList : Route
+
+    /** Dedicated full-screen active recording page with live waveform and stop control. */
+    @Serializable
+    data object Recording : Route
 
     /** Playback detail for the recording identified by [id]. */
     @Serializable

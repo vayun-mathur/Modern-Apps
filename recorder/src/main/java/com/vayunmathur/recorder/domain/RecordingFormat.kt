@@ -21,6 +21,22 @@ fun formatDuration(durationMs: Long): String {
     }
 }
 
+/**
+ * Formats an active-recording timer as `MM:SS` (e.g. `00:14`), or `H:MM:SS`
+ * once it reaches an hour. Negative input reads as zero.
+ */
+fun formatRecordingTimer(durationMs: Long): String {
+    val totalSeconds = (durationMs.coerceAtLeast(0L) / 1000L)
+    val seconds = totalSeconds % 60
+    val minutes = (totalSeconds / 60) % 60
+    val hours = totalSeconds / 3600
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%02d:%02d".format(minutes, seconds)
+    }
+}
+
 /** Formats a byte count with binary units, e.g. `512 B`, `1.5 KB`, `2.0 MB`. Negative input reads as zero. */
 fun formatFileSize(sizeBytes: Long): String {
     val bytes = sizeBytes.coerceAtLeast(0L)

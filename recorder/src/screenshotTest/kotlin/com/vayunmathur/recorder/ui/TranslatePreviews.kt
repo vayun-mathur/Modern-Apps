@@ -23,12 +23,22 @@ import com.vayunmathur.library.ui.Surface
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.data.Recording
+import com.vayunmathur.recorder.platform.ActiveRecordingActions
+import com.vayunmathur.recorder.platform.ActiveRecordingUiState
 import com.vayunmathur.recorder.platform.RecordingDetailActions
 import com.vayunmathur.recorder.platform.RecordingDetailUiState
 import com.vayunmathur.recorder.platform.RecordingsListActions
 import com.vayunmathur.recorder.platform.RecordingsListUiState
+import kotlin.math.sin
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
+
+/** Deterministic sample waveform levels for translation screenshot renders. */
+private val TRANSLATE_WAVEFORM_LEVELS: List<Float> =
+    List(48) { index ->
+        val envelope = sin(index * 0.42) * 0.34 + sin(index * 1.13) * 0.24 + 0.44
+        envelope.toFloat().coerceIn(0.08f, 0.96f)
+    }
 
 /**
  * Non-store translation previews (`group = "translate"`) covering empty states,
@@ -62,7 +72,14 @@ class TranslatePreviews {
         object : RecordingsListActions {
             override fun openRecording(id: Long) = Unit
 
-            override fun toggleRecording() = Unit
+            override fun startRecording() = Unit
+        }
+
+    private val noOpActiveActions =
+        object : ActiveRecordingActions {
+            override fun stop() = Unit
+
+            override fun back() = Unit
         }
 
     private val noOpDetailActions =
@@ -125,21 +142,14 @@ class TranslatePreviews {
     @Composable
     fun Preview92ActiveRecording() {
         DynamicTheme(darkTheme = true) {
-            RecordingsListScreen(
+            ActiveRecordingScreen(
                 state =
-                    RecordingsListUiState(
-                        recordings = listOf(sample),
-                        hasLoaded = true,
-                        isRecording = true,
+                    ActiveRecordingUiState(
                         elapsedMs = 42_000L,
+                        waveformLevels = TRANSLATE_WAVEFORM_LEVELS,
+                        isRecording = true,
                     ),
-                actions = noOpListActions,
-                search =
-                    ScaffoldSearch(
-                        query = "",
-                        onQueryChange = {},
-                        placeholder = stringResource(R.string.search),
-                    ),
+                actions = noOpActiveActions,
             )
         }
     }
@@ -150,26 +160,7 @@ class TranslatePreviews {
     fun Preview93DetailPlaceholder() {
         DynamicTheme(darkTheme = true) {
             Surface(modifier = Modifier.fillMaxSize()) {
-                RecordingDetailPlaceholder(
-                    isRecording = false,
-                    elapsedMs = 0L,
-                    onToggleRecording = {},
-                )
-            }
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "94-detail-placeholder-recording", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview94DetailPlaceholderRecording() {
-        DynamicTheme(darkTheme = true) {
-            Surface(modifier = Modifier.fillMaxSize()) {
-                RecordingDetailPlaceholder(
-                    isRecording = true,
-                    elapsedMs = 42_000L,
-                    onToggleRecording = {},
-                )
+                RecordingDetailPlaceholder(onStartRecording = {})
             }
         }
     }

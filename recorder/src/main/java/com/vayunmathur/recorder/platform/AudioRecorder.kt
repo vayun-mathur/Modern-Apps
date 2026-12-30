@@ -14,6 +14,19 @@ data class RecordedTake(
     val durationMs: Long,
 )
 
+/** Capture seam owned by [RecorderViewModel] so unit tests can substitute a deterministic recorder. */
+internal interface RecordingCapture {
+    val isRecording: Boolean
+
+    fun start(file: File): Boolean
+
+    fun readAmplitude(): Int
+
+    fun stop(): RecordedTake?
+
+    fun discard()
+}
+
 /**
  * The one owner of [MediaRecorder]: starts a take into a caller-supplied
  * file (MPEG-4 / AAC) and stops it, reporting the measured duration.
@@ -22,7 +35,7 @@ data class RecordedTake(
  */
 class AudioRecorder(
     private val context: Context,
-) {
+) : RecordingCapture {
     /** Capture constants for the AAC take. */
     private companion object {
         const val TAG = "AudioRecorder"
@@ -36,14 +49,32 @@ class AudioRecorder(
     private var startedAtElapsedMs: Long = 0L
 
     /** True while a take is running. */
-    val isRecording: Boolean
+    override val isRecording: Boolean
         get() = synchronized(lock) { recorder != null }
+
+    /**
+     * Reads the maximum microphone amplitude since the previous call (`0..32767`),
+     * or `0` when not recording or if the underlying [MediaRecorder] rejects the read.
+     */
+    override fun readAmplitude(): Int =
+        synchronized(lock) {
+            val active = recorder ?: return 0
+            try {
+                active.maxAmplitude.coerceAtLeast(0)
+            } catch (expected: IllegalStateException) {
+                Log.debug(TAG, "MediaRecorder.maxAmplitude rejected", expected)
+                0
+            } catch (expected: RuntimeException) {
+                Log.debug(TAG, "MediaRecorder.maxAmplitude failed", expected)
+                0
+            }
+        }
 
     /**
      * Starts recording into [file]. Returns false (and releases any
      * half-built recorder and partial file) when the device refuses to start.
      */
-    fun start(file: File): Boolean =
+    override fun start(file: File): Boolean =
         synchronized(lock) {
             stopQuietlyLocked()
             startedAtElapsedMs = SystemClock.elapsedRealtime()
@@ -84,7 +115,7 @@ class AudioRecorder(
      * or null when stopping failed (too-short take, already stopped); a
      * failed take's file is deleted by the caller via [discard].
      */
-    fun stop(): RecordedTake? =
+    override fun stop(): RecordedTake? =
         synchronized(lock) {
             val active = recorder ?: return null
             val file = currentFile ?: return null
@@ -103,7 +134,7 @@ class AudioRecorder(
         }
 
     /** Stops any running take and deletes its partial file. */
-    fun discard() {
+    override fun discard() {
         synchronized(lock) {
             val file = currentFile
             stopQuietlyLocked()

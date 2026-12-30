@@ -14,7 +14,10 @@ import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.recorder.R
 import com.vayunmathur.recorder.data.RecorderRepository
 import com.vayunmathur.recorder.data.Recording
+import com.vayunmathur.recorder.data.RecordingStore
+import com.vayunmathur.recorder.domain.appendWaveformSample
 import com.vayunmathur.recorder.domain.defaultRecordingTitle
+import com.vayunmathur.recorder.domain.normalizeAmplitude
 import com.vayunmathur.recorder.domain.recordingFileName
 import com.vayunmathur.recorder.domain.sanitiseTitle
 import kotlinx.coroutines.CancellationException
@@ -59,12 +62,18 @@ sealed interface RecorderMessage {
  * death via [SavedStateHandle]. Playback state lives in the detail page
  * beside its player; this ViewModel owns persistence (rename/delete/save).
  */
-class RecorderViewModel(
+class RecorderViewModel internal constructor(
     application: Application,
-    private val repository: RecorderRepository,
-    private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val repository: RecordingStore,
+    private val savedStateHandle: SavedStateHandle,
+    private val audioRecorder: RecordingCapture,
 ) : AndroidViewModel(application) {
-    private val audioRecorder = AudioRecorder(application)
+    constructor(
+        application: Application,
+        repository: RecorderRepository,
+        savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    ) : this(application, repository, savedStateHandle, AudioRecorder(application))
+
     private val recordingMutex = Mutex()
 
     private val _hasLoaded = MutableStateFlow(false)
@@ -90,7 +99,11 @@ class RecorderViewModel(
     private val _elapsedMs = MutableStateFlow(0L)
     val elapsedMs: StateFlow<Long> = _elapsedMs.asStateFlow()
 
+    private val _waveformLevels = MutableStateFlow<List<Float>>(emptyList())
+    val waveformLevels: StateFlow<List<Float>> = _waveformLevels.asStateFlow()
+
     private var ticker: Job? = null
+    private var waveformSampler: Job? = null
     private var takeStartedAtElapsedMs: Long = 0L
     private var pendingFile: File? = null
     private var pendingFileName: String = ""
@@ -144,8 +157,10 @@ class RecorderViewModel(
                 savedStateHandle[KEY_ACTIVE_RECORDING_FILE] = fileName
                 takeStartedAtElapsedMs = SystemClock.elapsedRealtime()
                 _elapsedMs.value = 0L
+                _waveformLevels.value = emptyList()
                 _isRecording.value = true
                 startTicker()
+                startWaveformSampler()
             }
         }
     }
@@ -156,6 +171,8 @@ class RecorderViewModel(
             recordingMutex.withLock {
                 if (!_isRecording.value) return@withLock
                 stopTicker()
+                stopWaveformSampler()
+                _waveformLevels.value = emptyList()
                 _isRecording.value = false
                 val fileName = pendingFileName
                 val file = pendingFile
@@ -221,6 +238,8 @@ class RecorderViewModel(
 
     override fun onCleared() {
         stopTicker()
+        stopWaveformSampler()
+        _waveformLevels.value = emptyList()
         if (_isRecording.value || audioRecorder.isRecording) {
             audioRecorder.discard()
         }
@@ -240,6 +259,23 @@ class RecorderViewModel(
     private fun stopTicker() {
         ticker?.cancel()
         ticker = null
+    }
+
+    private fun startWaveformSampler() {
+        stopWaveformSampler()
+        waveformSampler =
+            viewModelScope.launch {
+                while (true) {
+                    val raw = withContext(Dispatchers.IO) { audioRecorder.readAmplitude() }
+                    _waveformLevels.value = appendWaveformSample(_waveformLevels.value, normalizeAmplitude(raw))
+                    delay(WAVEFORM_SAMPLE_MS)
+                }
+            }
+    }
+
+    private fun stopWaveformSampler() {
+        waveformSampler?.cancel()
+        waveformSampler = null
     }
 
     private suspend fun cleanupInterruptedRecording(fileName: String) {
@@ -310,10 +346,11 @@ class RecorderViewModel(
     private fun dateLabel(epochMillis: Long): String =
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(epochMillis))
 
-    /** State-survival keys and ticker period for [RecorderViewModel]. */
+    /** State-survival keys and ticker periods for [RecorderViewModel]. */
     companion object {
         private const val TAG = "RecorderViewModel"
         private const val TICK_MS = 200L
+        private const val WAVEFORM_SAMPLE_MS = 60L
 
         /** SavedStateHandle key preserving the in-app search query across process death. */
         const val KEY_SEARCH_QUERY = "search_query"

@@ -7,7 +7,7 @@
     <string name="no_recordings_hint">Tap record to start</string>
     <!-- Used as: empty-state title on the recordings list when the in-app search over title/transcript matches nothing. -->
     <string name="no_matching_recordings">No matching recordings</string>
-    <!-- Used as: live status heading on the active-capture card (list/placeholder) while capturing; sense: recording (audio capture in progress), verb/noun. -->
+    <!-- Used as: live status pill on the dedicated active recording screen while capturing; sense: recording (audio capture in progress), verb/noun. -->
     <string name="recording">Recording…</string>
     <!-- Used as: centered red record button content description and placeholder button to begin capture; sense: start recording = begin audio capture. -->
     <string name="start_recording">Start recording</string>

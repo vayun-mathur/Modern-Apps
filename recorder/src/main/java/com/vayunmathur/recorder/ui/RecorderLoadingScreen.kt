@@ -16,10 +16,9 @@ import com.vayunmathur.recorder.ui.components.RecordButton
  */
 @Composable
 fun RecorderLoadingScreen(
-    onToggleRecording: () -> Unit,
+    onStartRecording: () -> Unit,
     searchQuery: String = "",
     onSearchQueryChange: (String) -> Unit = {},
-    isRecording: Boolean = false,
 ) {
     LazyListScaffold(
         title = stringResource(R.string.app_name),
@@ -33,8 +32,8 @@ fun RecorderLoadingScreen(
         refreshEnabled = false,
         floatingActionButton = {
             RecordButton(
-                isRecording = isRecording,
-                onClick = onToggleRecording,
+                isRecording = false,
+                onClick = onStartRecording,
             )
         },
         floatingActionButtonPosition = FabPosition.Center,

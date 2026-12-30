@@ -112,6 +112,13 @@ class RecorderAuditTest {
     }
 
     @Test
+    fun audioRecorderReadAmplitudeReturnsZeroWhenIdle() {
+        val recorder = AudioRecorder(app)
+        assertFalse(recorder.isRecording)
+        assertEquals(0, recorder.readAmplitude())
+    }
+
+    @Test
     fun viewModelFactoryRejectsUnknownViewModelClass() {
         class OtherViewModel : ViewModel()
         val factory = RecorderViewModelFactory(app, RecorderRepository.get(app))

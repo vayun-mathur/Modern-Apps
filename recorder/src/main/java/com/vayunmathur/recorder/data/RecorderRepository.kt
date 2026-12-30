@@ -10,6 +10,35 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 
+/** Storage seam consumed by [com.vayunmathur.recorder.platform.RecorderViewModel] for deterministic JVM tests. */
+internal interface RecordingStore {
+    val recordings: Flow<List<Recording>>
+
+    fun recordingFlow(id: Long): Flow<Recording?>
+
+    suspend fun getById(id: Long): Recording?
+
+    suspend fun upsert(value: Recording): Long
+
+    suspend fun updateTranscript(
+        id: Long,
+        transcript: String,
+    ): Boolean
+
+    suspend fun rename(
+        id: Long,
+        title: String,
+    ): Boolean
+
+    suspend fun delete(id: Long): Boolean
+
+    suspend fun deleteOrphanFile(fileName: String): Boolean
+
+    fun fileFor(recording: Recording): File?
+
+    fun newRecordingFile(fileName: String): File?
+}
+
 /**
  * Single owner of [RecorderDatabase] and of the audio files it indexes.
  * Files live in `<filesDir>/recordings/`; deleting a recording deletes
@@ -18,23 +47,24 @@ import java.io.IOException
  */
 class RecorderRepository private constructor(
     context: Context,
-) : RoomRepository<RecorderDatabase>(context, RecorderDatabase::class, DB_NAME) {
+) : RoomRepository<RecorderDatabase>(context, RecorderDatabase::class, DB_NAME),
+    RecordingStore {
     private val dao get() = db.recordingDao()
 
     /** All recordings, newest first. */
-    val recordings: Flow<List<Recording>> get() = dao.getAllFlow()
+    override val recordings: Flow<List<Recording>> get() = dao.getAllFlow()
 
-    fun recordingFlow(id: Long): Flow<Recording?> = dao.getByIdFlow(id)
+    override fun recordingFlow(id: Long): Flow<Recording?> = dao.getByIdFlow(id)
 
     suspend fun getAll(): List<Recording> = dao.getAll()
 
-    suspend fun getById(id: Long): Recording? = dao.getById(id)
+    override suspend fun getById(id: Long): Recording? = dao.getById(id)
 
     /** Inserts (id 0) or updates a recording row; returns its row id. */
-    suspend fun upsert(value: Recording): Long = dao.upsert(value)
+    override suspend fun upsert(value: Recording): Long = dao.upsert(value)
 
     /** Stores the (possibly user-corrected) transcript; unknown id is a no-op returning false. */
-    suspend fun updateTranscript(
+    override suspend fun updateTranscript(
         id: Long,
         transcript: String,
     ): Boolean {
@@ -44,7 +74,7 @@ class RecorderRepository private constructor(
     }
 
     /** Renames a recording; a blank or unknown id is a no-op returning false. */
-    suspend fun rename(
+    override suspend fun rename(
         id: Long,
         title: String,
     ): Boolean {
@@ -55,7 +85,7 @@ class RecorderRepository private constructor(
     }
 
     /** Deletes the audio file off the main thread and then the row. Returns false for an unknown id. */
-    suspend fun delete(id: Long): Boolean {
+    override suspend fun delete(id: Long): Boolean {
         val current = dao.getById(id) ?: return false
         withContext(Dispatchers.IO) {
             val file = fileFor(current)
@@ -71,7 +101,7 @@ class RecorderRepository private constructor(
      * Deletes an orphaned partial file left behind by an interrupted recording
      * take, only if no saved Room row references [fileName].
      */
-    suspend fun deleteOrphanFile(fileName: String): Boolean {
+    override suspend fun deleteOrphanFile(fileName: String): Boolean {
         if (!isSafeRecordingFileName(fileName)) return false
         if (dao.countByFileName(fileName) > 0) return false
         return withContext(Dispatchers.IO) {
@@ -95,13 +125,13 @@ class RecorderRepository private constructor(
      * The validated audio file for [recording], or null if [Recording.fileName]
      * fails path-safety validation.
      */
-    fun fileFor(recording: Recording): File? = resolveRecordingFile(recording.fileName, createDir = false)
+    override fun fileFor(recording: Recording): File? = resolveRecordingFile(recording.fileName, createDir = false)
 
     /**
      * A fresh, validated file inside `recordings/` to record into (creates the
      * directory on demand; callers should invoke off the main thread).
      */
-    fun newRecordingFile(fileName: String): File? = resolveRecordingFile(fileName, createDir = true)
+    override fun newRecordingFile(fileName: String): File? = resolveRecordingFile(fileName, createDir = true)
 
     private fun resolveRecordingFile(
         fileName: String,
