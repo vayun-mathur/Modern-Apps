@@ -47,6 +47,12 @@ RUST_TRIPLE_TO_ABI = {
 # (none currently; `libma_seccomp.so` itself is exempt by policy).
 RAW_SYSCALL_EXEMPT_LIBS = {"libma_seccomp.so"}
 
+# Retired third-party native libraries that may still linger in shared host
+# Gradle caches from older commits, skipped only during external cache scans
+# (`is_repo=False`). Any occurrence inside repo build outputs or APKs still
+# fails verification.
+RETIRED_CACHE_ONLY_LIBS = {"libsqlcipher.so"}
+
 # Bionic libc symbols whose name collides with a Linux syscall name, but whose
 # Bionic implementation does NOT invoke that kernel syscall (verified against
 # AOSP `bionic/libc/bionic/`).
@@ -245,13 +251,12 @@ class AbiPolicy:
     abi: str
     allow_nrs: set[int]
     net_socket_nrs: set[int]
-    mlock_nrs: set[int]
     soft_deny_nrs: set[int]
     nr_to_name: dict[int, str]
     name_to_nr: dict[str, int]
 
     def classify_nr(self, nr: int) -> str:
-        if nr in self.allow_nrs or nr in self.net_socket_nrs or nr in self.mlock_nrs:
+        if nr in self.allow_nrs or nr in self.net_socket_nrs:
             return "ALLOW"
         if nr in self.soft_deny_nrs:
             return "SOFT_DENY(ENOSYS)"
@@ -370,14 +375,12 @@ def load_policies(repo_root: Path, sysroot_inc: Path) -> dict[str, AbiPolicy]:
         ):
             allow_nrs.add(parse_rust_const_u32(src, cname))
         net_socket_nrs = parse_rust_array(src, "APP_NET_SOCKETS")
-        mlock_nrs = parse_rust_array(src, "APP_MLOCK")
         soft_deny_nrs = parse_rust_array(src, "APP_SOFT_DENY_ENOSYS")
         nr_to_name, name_to_nr = parse_ndk_unistd(abi, sysroot_inc)
         policies[abi] = AbiPolicy(
             abi=abi,
             allow_nrs=allow_nrs,
             net_socket_nrs=net_socket_nrs,
-            mlock_nrs=mlock_nrs,
             soft_deny_nrs=soft_deny_nrs,
             nr_to_name=nr_to_name,
             name_to_nr=name_to_nr,
@@ -390,8 +393,17 @@ def collect_so_files(repo_root: Path, extra_dirs: list[Path], tmpdir: Path) -> l
     found: list[tuple[str, str, Path, str]] = []
     seen_hashes: set[tuple[str, str, str]] = set()
 
-    def register_bytes(abi: str, lib_name: str, data: bytes, display: str, existing: Path | None = None) -> None:
+    def register_bytes(
+        abi: str,
+        lib_name: str,
+        data: bytes,
+        display: str,
+        existing: Path | None = None,
+        is_repo: bool = True,
+    ) -> None:
         if abi not in ABIS or not lib_name.endswith(".so"):
+            return
+        if not is_repo and lib_name in RETIRED_CACHE_ONLY_LIBS:
             return
         digest = hashlib.sha256(data).hexdigest()
         key = (abi, lib_name, digest)
@@ -438,7 +450,7 @@ def collect_so_files(repo_root: Path, extra_dirs: list[Path], tmpdir: Path) -> l
                         except OSError:
                             continue
                         if data[:4] == b"\x7fELF":
-                            register_bytes(abi, fn, data, str(p), existing=p)
+                            register_bytes(abi, fn, data, str(p), existing=p, is_repo=is_repo)
                 elif fn.endswith(".aar") or (is_repo and fn.endswith(".apk")):
                     try:
                         with zipfile.ZipFile(p) as zf:
@@ -449,7 +461,7 @@ def collect_so_files(repo_root: Path, extra_dirs: list[Path], tmpdir: Path) -> l
                                 if len(parts) == 3 and parts[0] in ("jni", "lib") and parts[1] in ABIS:
                                     data = zf.read(member)
                                     if data[:4] == b"\x7fELF":
-                                        register_bytes(parts[1], parts[2], data, f"{p}!/{member}")
+                                        register_bytes(parts[1], parts[2], data, f"{p}!/{member}", is_repo=is_repo)
                     except (zipfile.BadZipFile, OSError):
                         continue
 
@@ -630,8 +642,6 @@ def analyze_binary(
         if nr is None:
             continue
         tier = policy.classify_nr(nr)
-        if nr in policy.mlock_nrs and lib_name != "libsqlcipher.so":
-            tier = "HARD_DENY"
         label = f"{base}->{sc_name}({nr})" if base != sc_name else f"{sc_name}({nr})"
         if tier == "ALLOW":
             finding.allow_imports.add(label)
@@ -736,7 +746,7 @@ def main() -> int:
         p = policies[abi]
         print(
             f"Policy [{abi}]: {len(p.allow_nrs)} BASE_ALLOW, "
-            f"+{len(p.net_socket_nrs)} NET_SOCKETS, +{len(p.mlock_nrs)} MLOCK, "
+            f"+{len(p.net_socket_nrs)} NET_SOCKETS, "
             f"{len(p.soft_deny_nrs)} SOFT_DENY(ENOSYS)"
         )
 

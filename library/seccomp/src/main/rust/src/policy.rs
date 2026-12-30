@@ -266,8 +266,8 @@ impl SeccompArch {
     }
 
     /// Unconditional app allowlist (excludes argument-filtered `ioctl`, `socket`,
-    /// `socketpair`, `clone`, `prctl`, `sendto`/`recvfrom`, capability-gated
-    /// `APP_NET_SOCKETS`, and `APP_MLOCK`).
+    /// `socketpair`, `clone`, `prctl`, `sendto`/`recvfrom`, and capability-gated
+    /// `APP_NET_SOCKETS`).
     #[must_use]
     pub const fn app_unconditional_syscalls(self) -> &'static [u32] {
         match self {
@@ -286,17 +286,6 @@ impl SeccompArch {
             Self::Aarch64 => syscalls_aarch64::APP_NET_SOCKETS,
             Self::Arm => syscalls_arm::APP_NET_SOCKETS,
             Self::X86_64 => syscalls_x86_64::APP_NET_SOCKETS,
-        }
-    }
-
-    /// Memory-locking syscalls (`mlock`, `munlock`) permitted only when `ALLOW_MLOCK`
-    /// is set (merged automatically from `:library:room` for `SQLCipher` apps).
-    #[must_use]
-    pub const fn app_mlock_syscalls(self) -> &'static [u32] {
-        match self {
-            Self::Aarch64 => syscalls_aarch64::APP_MLOCK,
-            Self::Arm => syscalls_arm::APP_MLOCK,
-            Self::X86_64 => syscalls_x86_64::APP_MLOCK,
         }
     }
 
@@ -345,17 +334,14 @@ impl PolicyFlags {
     /// Note: `AUDIT_ARCH` mismatches ALWAYS return `SECCOMP_RET_KILL_PROCESS` regardless.
     pub const KILL_ON_VIOLATION: u32 = 1 << 3;
 
-    /// App bundles `:library:room` (SQLCipher): allow `mlock` and `munlock` for key pinning.
-    pub const ALLOW_MLOCK: u32 = 1 << 4;
-
     /// App declares a `BIND_VPN_SERVICE` service: allow `TUN*` (`0x54C8..=0x54E5`) ioctls.
-    pub const ALLOW_VPN: u32 = 1 << 5;
+    pub const ALLOW_VPN: u32 = 1 << 4;
 
     /// App declares USB host/accessory hardware or `MANAGE_USB`: allow `USBDEVFS` (`'U'`) ioctls.
-    pub const ALLOW_USB: u32 = 1 << 6;
+    pub const ALLOW_USB: u32 = 1 << 5;
 
     /// App declares `android.permission.CAMERA`: allow V4L2 `VIDIOC_*` (`'V'`) ioctls.
-    pub const ALLOW_CAMERA: u32 = 1 << 7;
+    pub const ALLOW_CAMERA: u32 = 1 << 6;
 
     /// Construct flags from a raw bitmask, masking out any unknown bits fail-closed.
     #[must_use]
@@ -364,7 +350,6 @@ impl PolicyFlags {
             | Self::ALLOW_BLUETOOTH
             | Self::ALLOW_NETLINK
             | Self::KILL_ON_VIOLATION
-            | Self::ALLOW_MLOCK
             | Self::ALLOW_VPN
             | Self::ALLOW_USB
             | Self::ALLOW_CAMERA;
@@ -400,12 +385,6 @@ impl PolicyFlags {
     #[must_use]
     pub const fn allows_netlink(self) -> bool {
         (self.0 & (Self::ALLOW_NET | Self::ALLOW_NETLINK)) != 0
-    }
-
-    /// Whether `mlock(2)` and `munlock(2)` are permitted (`SQLCipher` key pinning).
-    #[must_use]
-    pub const fn allows_mlock(self) -> bool {
-        (self.0 & Self::ALLOW_MLOCK) != 0
     }
 
     /// Whether `TUN*` (`0x54C8..=0x54E5`) ioctls are permitted.

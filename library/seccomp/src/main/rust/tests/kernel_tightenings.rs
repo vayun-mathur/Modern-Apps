@@ -4,7 +4,7 @@
 //! 2. `userfaultfd`, `sendfile`, `copy_file_range`, `sched_setscheduler`, `setsid` -> `ENOSYS`
 //! 3. Offline socket syscall trim (`bind`/`listen`/`accept4`/`recvmmsg`/`sendmmsg` and
 //!    addressed `recvfrom`/`sendto` -> `SIGSYS`; connected `recv`/`send` and `ALLOW_NET` -> ok)
-//! 4. `mlock`/`munlock` scoped to `ALLOW_MLOCK`, and dropped unused syscalls -> `SIGSYS`.
+//! 4. `mlock`/`munlock` and dropped unused syscalls unconditionally hard-denied -> `SIGSYS`.
 
 #![cfg(target_os = "linux")]
 
@@ -145,26 +145,31 @@ fn kernel_soft_denies_new_enosys_tier_syscalls() -> Result<(), String> {
 }
 
 #[test]
-fn kernel_scopes_mlock_and_munlock_to_allow_mlock_flag() -> Result<(), String> {
-    // Without ALLOW_MLOCK: both mlock and munlock MUST kill with SIGSYS.
-    let no_mlock_cases: &[(&str, fn())] = &[
+fn kernel_hard_denies_mlock_and_munlock_with_sigsys() -> Result<(), String> {
+    let all_caps = PolicyFlags::from_bits_truncate(
+        PolicyFlags::ALLOW_NET
+            | PolicyFlags::ALLOW_BLUETOOTH
+            | PolicyFlags::ALLOW_VPN
+            | PolicyFlags::ALLOW_USB
+            | PolicyFlags::ALLOW_CAMERA,
+    );
+    let mlock_cases: &[(&str, fn())] = &[
         ("mlock", || {
-            // SAFETY: Intentionally invoking disallowed SYS_mlock without ALLOW_MLOCK.
+            // SAFETY: Intentionally invoking hard-denied SYS_mlock.
             unsafe {
                 let _ = libc::syscall(libc::SYS_mlock, 0usize, 0usize);
             }
         }),
         ("munlock", || {
-            // SAFETY: Intentionally invoking disallowed SYS_munlock without ALLOW_MLOCK.
+            // SAFETY: Intentionally invoking hard-denied SYS_munlock.
             unsafe {
                 let _ = libc::syscall(libc::SYS_munlock, 0usize, 0usize);
             }
         }),
     ];
-    for &(label, invoke) in no_mlock_cases {
+    for &(label, invoke) in mlock_cases {
         let outcome = run_in_fork(|| {
-            let flags = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET);
-            install_in_child(SeccompProfile::App(flags));
+            install_in_child(SeccompProfile::App(all_caps));
             invoke();
             // SAFETY: Reachable only if kernel failed to block mlock/munlock.
             unsafe { libc::_exit(77) };
@@ -172,37 +177,9 @@ fn kernel_scopes_mlock_and_munlock_to_allow_mlock_flag() -> Result<(), String> {
         assert_eq!(
             outcome,
             ChildExit::Signaled(libc::SIGSYS),
-            "{label} without ALLOW_MLOCK must kill with SIGSYS"
+            "{label} must unconditionally kill with SIGSYS"
         );
     }
-
-    // With ALLOW_MLOCK: mlock and munlock execute cleanly on a real mapped page.
-    let ok = run_in_fork(|| {
-        let flags = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_MLOCK);
-        install_in_child(SeccompProfile::App(flags));
-        // SAFETY: Mapping one anonymous page and locking/unlocking it under ALLOW_MLOCK.
-        unsafe {
-            let ptr = libc::mmap(
-                core::ptr::null_mut(),
-                4096,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-                -1,
-                0,
-            );
-            if ptr == libc::MAP_FAILED {
-                libc::_exit(40);
-            }
-            if libc::mlock(ptr, 4096) != 0 {
-                libc::_exit(41);
-            }
-            if libc::munlock(ptr, 4096) != 0 {
-                libc::_exit(42);
-            }
-            let _ = libc::munmap(ptr, 4096);
-        }
-    })?;
-    assert_eq!(ok, ChildExit::Exited(0));
     Ok(())
 }
 
@@ -370,7 +347,11 @@ fn kernel_kills_dropped_unused_syscalls_with_sigsys() -> Result<(), String> {
         ("sched_setattr", libc::SYS_sched_setattr),
     ];
     let all_caps = PolicyFlags::from_bits_truncate(
-        PolicyFlags::ALLOW_NET | PolicyFlags::ALLOW_BLUETOOTH | PolicyFlags::ALLOW_MLOCK,
+        PolicyFlags::ALLOW_NET
+            | PolicyFlags::ALLOW_BLUETOOTH
+            | PolicyFlags::ALLOW_VPN
+            | PolicyFlags::ALLOW_USB
+            | PolicyFlags::ALLOW_CAMERA,
     );
     for &(name, sys_nr) in dropped {
         let outcome = run_in_fork(|| {

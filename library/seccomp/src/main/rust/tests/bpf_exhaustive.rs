@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Layer 1 verification: exhaustive cBPF VM proof across all 3 architectures
-//! (`aarch64`, `arm`, `x86_64`) and all profiles (`Offline`, `Offline+Mlock`,
-//! `Network`, `Network+BT+Mlock`, `KillOnViolation`, `IsolatedWorker`).
+//! (`aarch64`, `arm`, `x86_64`) and all profiles (`Offline`, `Network`,
+//! `Network+BT+VPN+USB+Camera`, `KillOnViolation`, `IsolatedWorker`).
 
 use ma_seccomp::bpf::{
     validate_program, AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, BPF_MAXINSNS,
@@ -42,7 +42,6 @@ fn compile_ok(
 fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> {
     let flag_sets = [
         PolicyFlags::OFFLINE,
-        PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_MLOCK),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_BLUETOOTH),
         PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_VPN),
@@ -51,7 +50,6 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         PolicyFlags::from_bits_truncate(
             PolicyFlags::ALLOW_NET
                 | PolicyFlags::ALLOW_BLUETOOTH
-                | PolicyFlags::ALLOW_MLOCK
                 | PolicyFlags::ALLOW_VPN
                 | PolicyFlags::ALLOW_USB
                 | PolicyFlags::ALLOW_CAMERA,
@@ -65,7 +63,6 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
     for arch in SeccompArch::ALL {
         let base: BTreeSet<u32> = arch.app_unconditional_syscalls().iter().copied().collect();
         let net_socks: BTreeSet<u32> = arch.app_net_socket_syscalls().iter().copied().collect();
-        let mlock: BTreeSet<u32> = arch.app_mlock_syscalls().iter().copied().collect();
         let soft_deny: BTreeSet<u32> =
             arch.app_soft_deny_enosys_syscalls().iter().copied().collect();
         let cond = [
@@ -80,15 +77,11 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         for nr in cond {
             assert!(!base.contains(&nr));
             assert!(!net_socks.contains(&nr));
-            assert!(!mlock.contains(&nr));
             assert!(!soft_deny.contains(&nr));
         }
         assert!(base.is_disjoint(&net_socks));
-        assert!(base.is_disjoint(&mlock));
         assert!(base.is_disjoint(&soft_deny));
-        assert!(net_socks.is_disjoint(&mlock));
         assert!(net_socks.is_disjoint(&soft_deny));
-        assert!(mlock.is_disjoint(&soft_deny));
 
         for flags in flag_sets {
             let prog = compile_ok(arch, SeccompProfile::App(flags))?;
@@ -110,7 +103,6 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                 max_steps = max_steps.max(steps);
                 let is_allowed = base.contains(&nr)
                     || (flags.allows_network_sockets() && net_socks.contains(&nr))
-                    || (flags.allows_mlock() && mlock.contains(&nr))
                     || nr == arch.ioctl_nr()
                     || nr == arch.socket_nr()
                     || nr == arch.socketpair_nr()
@@ -206,13 +198,9 @@ fn exhaustive_prctl_opcode_allowlist_and_einval_rejection() -> Result<(), String
 }
 
 #[test]
-fn exhaustive_offline_socket_trim_and_mlock_scoping() -> Result<(), String> {
+fn exhaustive_offline_socket_trim() -> Result<(), String> {
     for arch in SeccompArch::ALL {
         let offline = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
-        let offline_mlock = compile_ok(
-            arch,
-            SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_MLOCK)),
-        )?;
         let net = compile_ok(
             arch,
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET)),
@@ -226,7 +214,6 @@ fn exhaustive_offline_socket_trim_and_mlock_scoping() -> Result<(), String> {
         for &nr in arch.app_net_socket_syscalls() {
             let data = SeccompData::new(arch.audit_arch(), nr);
             assert_eq!(run_ok(&offline, data)?.0, SECCOMP_RET_TRAP, "offline nr={nr} {arch:?}");
-            assert_eq!(run_ok(&offline_mlock, data)?.0, SECCOMP_RET_TRAP);
             assert_eq!(run_ok(&net, data)?.0, SECCOMP_RET_ALLOW, "net nr={nr} {arch:?}");
             assert_eq!(run_ok(&bt, data)?.0, SECCOMP_RET_ALLOW, "bt nr={nr} {arch:?}");
         }
@@ -244,18 +231,6 @@ fn exhaustive_offline_socket_trim_and_mlock_scoping() -> Result<(), String> {
                     SeccompData::with_args(arch.audit_arch(), nr, [3, 0, 16, 0, 1u64 << 32, 16]);
                 assert_eq!(run_ok(&offline, hi_only)?.0, SECCOMP_RET_TRAP);
             }
-        }
-
-        // mlock/munlock: denied without ALLOW_MLOCK, allowed with ALLOW_MLOCK.
-        for &nr in arch.app_mlock_syscalls() {
-            let data = SeccompData::new(arch.audit_arch(), nr);
-            assert_eq!(run_ok(&offline, data)?.0, SECCOMP_RET_TRAP, "no-mlock nr={nr} {arch:?}");
-            assert_eq!(run_ok(&net, data)?.0, SECCOMP_RET_TRAP, "net-no-mlock nr={nr} {arch:?}");
-            assert_eq!(
-                run_ok(&offline_mlock, data)?.0,
-                SECCOMP_RET_ALLOW,
-                "mlock nr={nr} {arch:?}"
-            );
         }
     }
     Ok(())
@@ -390,19 +365,20 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
 fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String> {
     let denied_aarch64: &[u32] = &[
         0, 1, 2, 3, 4, 30, 31, 33, 39, 40, 41, 54, 60, 75, 77, 81, 89, 92, 97, 104, 105, 106, 117,
-        118, 142, 154, 217, 218, 219, 224, 225, 230, 231, 241, 267, 268, 271, 273, 274, 280, 281,
-        284, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+        118, 142, 154, 217, 218, 219, 224, 225, 228, 229, 230, 231, 241, 267, 268, 271, 273, 274,
+        280, 281, 284, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
     ];
     let denied_x86_64: &[u32] = &[
-        101, 109, 133, 135, 142, 151, 152, 155, 162, 163, 165, 166, 167, 168, 169, 175, 176, 179,
-        206, 207, 208, 209, 210, 246, 248, 249, 250, 251, 252, 259, 260, 272, 276, 278, 298, 306,
-        308, 311, 313, 314, 321, 322, 325, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463,
-        464, 465, 466,
+        101, 109, 133, 135, 142, 149, 150, 151, 152, 155, 162, 163, 165, 166, 167, 168, 169, 175,
+        176, 179, 206, 207, 208, 209, 210, 246, 248, 249, 250, 251, 252, 259, 260, 272, 276, 278,
+        298, 306, 308, 311, 313, 314, 321, 322, 325, 424, 425, 426, 427, 434, 435, 438, 444, 445,
+        446, 463, 464, 465, 466,
     ];
     let denied_arm: &[u32] = &[
-        21, 26, 36, 51, 52, 57, 87, 88, 115, 128, 129, 131, 136, 152, 153, 154, 218, 243, 244, 245,
-        246, 247, 309, 310, 311, 314, 315, 324, 325, 337, 342, 343, 347, 364, 373, 375, 377, 379,
-        380, 386, 387, 390, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+        21, 26, 36, 51, 52, 57, 87, 88, 115, 128, 129, 131, 136, 150, 151, 152, 153, 154, 218, 243,
+        244, 245, 246, 247, 309, 310, 311, 314, 315, 324, 325, 337, 342, 343, 347, 364, 373, 375,
+        377, 379, 380, 386, 387, 390, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464,
+        465, 466,
     ];
     for (arch, denied_list) in [
         (SeccompArch::Aarch64, denied_aarch64),
@@ -410,7 +386,11 @@ fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String>
         (SeccompArch::Arm, denied_arm),
     ] {
         let flags = PolicyFlags::from_bits_truncate(
-            PolicyFlags::ALLOW_NET | PolicyFlags::ALLOW_BLUETOOTH | PolicyFlags::ALLOW_MLOCK,
+            PolicyFlags::ALLOW_NET
+                | PolicyFlags::ALLOW_BLUETOOTH
+                | PolicyFlags::ALLOW_VPN
+                | PolicyFlags::ALLOW_USB
+                | PolicyFlags::ALLOW_CAMERA,
         );
         let prog = compile_ok(arch, SeccompProfile::App(flags))?;
         for &nr in denied_list {
@@ -577,7 +557,6 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
     let all_caps = PolicyFlags::from_bits_truncate(
         PolicyFlags::ALLOW_NET
             | PolicyFlags::ALLOW_BLUETOOTH
-            | PolicyFlags::ALLOW_MLOCK
             | PolicyFlags::ALLOW_VPN
             | PolicyFlags::ALLOW_USB
             | PolicyFlags::ALLOW_CAMERA,

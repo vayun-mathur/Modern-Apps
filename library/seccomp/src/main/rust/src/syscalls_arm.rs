@@ -28,7 +28,7 @@ pub const NR_RECVFROM: u32 = 292;
 ///
 /// Conditional syscalls (`ioctl` = 54, `clone` = 120, `prctl` = 172, `socket` = 281,
 /// `socketpair` = 288, `sendto` = 290, `recvfrom` = 292) and capability-gated tables
-/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler.
+/// (`APP_NET_SOCKETS`) are omitted here and enforced by the compiler.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     0,           // restart_syscall
     1,           // exit
@@ -231,13 +231,6 @@ pub const APP_NET_SOCKETS: &[u32] = &[
     366, // accept4
     374, // sendmmsg
     417, // recvmmsg_time64
-];
-
-/// Memory-locking syscalls on 32-bit ARM permitted only when `ALLOW_MLOCK` is set
-/// (auto-merged by `:library:room` for `SQLCipher` key pinning; strictly sorted).
-pub const APP_MLOCK: &[u32] = &[
-    150, // mlock
-    151, // munlock
 ];
 
 /// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`

@@ -279,16 +279,12 @@ fn emit_app_policy(
     // Build effective unconditional allowlist from base + capability-gated tables.
     let base = arch.app_unconditional_syscalls();
     let net_socks = arch.app_net_socket_syscalls();
-    let mlock = arch.app_mlock_syscalls();
-    let mut allow_nrs = Vec::with_capacity(base.len() + net_socks.len() + mlock.len() + 2);
+    let mut allow_nrs = Vec::with_capacity(base.len() + net_socks.len() + 2);
     allow_nrs.extend_from_slice(base);
     if flags.allows_network_sockets() {
         allow_nrs.extend_from_slice(net_socks);
         allow_nrs.push(arch.sendto_nr());
         allow_nrs.push(arch.recvfrom_nr());
-    }
-    if flags.allows_mlock() {
-        allow_nrs.extend_from_slice(mlock);
     }
 
     let allow_ranges = coalesce_ranges(&allow_nrs)?;

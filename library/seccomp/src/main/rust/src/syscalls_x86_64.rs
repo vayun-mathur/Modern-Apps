@@ -28,7 +28,7 @@ pub const NR_PRCTL: u32 = 157;
 ///
 /// Conditional syscalls (`ioctl` = 16, `socket` = 41, `sendto` = 44, `recvfrom` = 45,
 /// `socketpair` = 53, `clone` = 56, `prctl` = 157) and capability-gated tables
-/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler. Note that x32 ABI syscalls
+/// (`APP_NET_SOCKETS`) are omitted here and enforced by the compiler. Note that x32 ABI syscalls
 /// (`nr | 0x4000_0000`) never match any entry here and are unconditionally rejected.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     0,   // read
@@ -196,13 +196,6 @@ pub const APP_NET_SOCKETS: &[u32] = &[
     288, // accept4
     299, // recvmmsg
     307, // sendmmsg
-];
-
-/// Memory-locking syscalls on `x86_64` permitted only when `ALLOW_MLOCK` is set
-/// (auto-merged by `:library:room` for `SQLCipher` key pinning; strictly sorted).
-pub const APP_MLOCK: &[u32] = &[
-    149, // mlock
-    150, // munlock
 ];
 
 /// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`

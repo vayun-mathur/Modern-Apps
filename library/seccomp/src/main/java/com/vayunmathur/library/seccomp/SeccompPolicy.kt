@@ -32,20 +32,14 @@ object SeccompPolicy {
     /** Terminate with `SECCOMP_RET_KILL_PROCESS` instead of `SECCOMP_RET_TRAP` on syscall violation. */
     const val FLAG_KILL_ON_VIOLATION: Int = 1 shl 3
 
-    /** Permit `mlock`/`munlock` (merged automatically from `:library:room` for SQLCipher key pinning). */
-    const val FLAG_ALLOW_MLOCK: Int = 1 shl 4
-
     /** Permit `TUN*` (`0x54C8..=0x54E5`) ioctls (for apps declaring a `BIND_VPN_SERVICE` service). */
-    const val FLAG_ALLOW_VPN: Int = 1 shl 5
+    const val FLAG_ALLOW_VPN: Int = 1 shl 4
 
     /** Permit `USBDEVFS` (`'U'`, `0x55`) ioctls (for apps declaring USB host/accessory features or `MANAGE_USB`). */
-    const val FLAG_ALLOW_USB: Int = 1 shl 6
+    const val FLAG_ALLOW_USB: Int = 1 shl 5
 
     /** Permit V4L2 `VIDIOC_*` (`'V'`, `0x56`) ioctls (for apps declaring `CAMERA`). */
-    const val FLAG_ALLOW_CAMERA: Int = 1 shl 7
-
-    /** Manifest `<meta-data>` boolean key authorizing [FLAG_ALLOW_MLOCK]. */
-    const val META_ALLOW_MLOCK: String = "com.vayunmathur.seccomp.ALLOW_MLOCK"
+    const val FLAG_ALLOW_CAMERA: Int = 1 shl 6
 
     /** Manifest `<meta-data>` boolean key authorizing [FLAG_ALLOW_VPN]. */
     const val META_ALLOW_VPN: String = "com.vayunmathur.seccomp.ALLOW_VPN"
@@ -78,23 +72,17 @@ object SeccompPolicy {
         val requestedPermissions: Collection<String> = emptyList(),
         val requestedFeatures: Collection<String> = emptyList(),
         val servicePermissions: Collection<String> = emptyList(),
-        val allowMlock: Boolean = false,
         val allowVpn: Boolean = false,
         val allowUsb: Boolean = false,
     )
 
     /**
-     * Derive the narrowest [SeccompPolicy] flag mask from an app's manifest `requestedPermissions`
-     * and optional `<meta-data>` capabilities.
+     * Derive the narrowest [SeccompPolicy] flag mask from an app's manifest `requestedPermissions`.
      */
-    fun fromPermissions(
-        requestedPermissions: Collection<String>,
-        allowMlock: Boolean = false,
-    ): Int =
+    fun fromPermissions(requestedPermissions: Collection<String>): Int =
         fromPackageCapabilities(
             PackageCapabilities(
                 requestedPermissions = requestedPermissions,
-                allowMlock = allowMlock,
             ),
         )
 
@@ -111,9 +99,6 @@ object SeccompPolicy {
                 PERM_CAMERA -> flags = flags or FLAG_ALLOW_CAMERA
                 PERM_MANAGE_USB -> flags = flags or FLAG_ALLOW_USB
             }
-        }
-        if (capabilities.allowMlock) {
-            flags = flags or FLAG_ALLOW_MLOCK
         }
         if (capabilities.allowVpn || capabilities.servicePermissions.any { it == PERM_BIND_VPN_SERVICE }) {
             flags = flags or FLAG_ALLOW_VPN
@@ -157,7 +142,6 @@ object SeccompPolicy {
                     requestedPermissions = perms,
                     requestedFeatures = features,
                     servicePermissions = servicePerms,
-                    allowMlock = metaData?.getBoolean(META_ALLOW_MLOCK, false) == true,
                     allowVpn = metaData?.getBoolean(META_ALLOW_VPN, false) == true,
                     allowUsb = metaData?.getBoolean(META_ALLOW_USB, false) == true,
                 ),
@@ -172,7 +156,6 @@ object SeccompPolicy {
                 if (flags and FLAG_ALLOW_NET != 0) add("net")
                 if (flags and FLAG_ALLOW_NETLINK != 0 && flags and FLAG_ALLOW_NET == 0) add("netlink")
                 if (flags and FLAG_ALLOW_BLUETOOTH != 0) add("bluetooth")
-                if (flags and FLAG_ALLOW_MLOCK != 0) add("mlock")
                 if (flags and FLAG_ALLOW_VPN != 0) add("vpn")
                 if (flags and FLAG_ALLOW_USB != 0) add("usb")
                 if (flags and FLAG_ALLOW_CAMERA != 0) add("camera")

@@ -29,11 +29,10 @@ Workspace `Cargo.toml` sets `unsafe_code = "deny"` and `unsafe_op_in_unsafe_fn =
 ## 3. Kernel and OS Attack Surface
 
 - **Open `ioctl()` drivers and `execve` in UI apps (`:library:seccomp` `App` profile):**
-  - The `aarch64` `App` profile permits 157 syscalls for offline apps (162 when `ALLOW_NET` or `ALLOW_BLUETOOTH` enables the 5 `APP_NET_SOCKETS` syscalls).
+  - The `aarch64` `App` profile permits 157 syscalls for offline apps (162 when `ALLOW_NET` or `ALLOW_BLUETOOTH` enables the 5 `APP_NET_SOCKETS` syscalls), hard-denies `mlock`/`munlock` unconditionally across all apps, and is verified by static ELF scanning (`scripts/verify_seccomp_binaries.py`), exhaustive cBPF VM simulation (`tests/bpf_exhaustive.rs`), Linux kernel tests (`tests/kernel_*.rs`), and live Android emulator sweeps across API 31, 33, 34, 35, and 36.
   - Permitted `ioctl()` targets include vendor GPU/DRM drivers (Mali, Adreno, PowerVR), Binder, dma-buf, ashmem, sync, `UFFDIO`, fs-verity, F2FS atomic-write, and benign TTY ioctls; capability flags additionally enable `TUN*` (`ALLOW_VPN`), `USBDEVFS` (`ALLOW_USB`), and V4L2 `VIDIOC_*` (`ALLOW_CAMERA`). Vendor GPU/DRM `ioctl` handlers are a major Android kernel-exploit surface.
   - `execve` is permitted in `APP_UNCONDITIONAL` because Android's `debuggerd` / `crash_dump64` invokes it during crash handling.
   - *Open gap:* Evaluate narrower non-GPU seccomp profiles for background services and track Android `crash_dump` mechanics for reducing `execve` exposure.
-- **Android 12–15 (API 31–35) seccomp live-coverage gap:** `:library:seccomp` is verified via static ELF scanning (`scripts/verify_seccomp_binaries.py`), exhaustive cBPF VM simulation (`tests/bpf_exhaustive.rs`), Linux kernel tests (`tests/kernel_*.rs`), and live Android 36 emulator runs across 8 representative apps. Older Android 12–15 Bionic/ART/HWUI builds can emit different cold-path syscalls and still need an automated launch-and-exercise emulator sweep checking `crashes/seccomp_last_trap.txt`.
 - **Platform native components:** Apps depend on Android's system Chromium `WebView` (isolated renderer process), OS `androidx.sqlite:sqlite-framework` (`libsqlite.so`), and Android `MediaCodec` / Widevine CDM pipelines (media/DRM decoding in `:youpipe`, `:uniflix`, `:podcasts`, `:photos`, `:camera`, `:music`), inheriting the device's OS security patch level for vulnerabilities in those components.
 
 ---

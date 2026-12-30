@@ -41,14 +41,13 @@ class SeccompPolicyTest {
                 SeccompPolicy.PackageCapabilities(
                     requestedPermissions = listOf("android.permission.INTERNET"),
                     servicePermissions = listOf("android.permission.BIND_VPN_SERVICE"),
-                    allowMlock = true,
                 ),
             )
         assertEquals(
-            SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_MLOCK or SeccompPolicy.FLAG_ALLOW_VPN,
+            SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_VPN,
             fromService,
         )
-        assertEquals("unix,net,mlock,vpn,trap", SeccompPolicy.describeFlags(fromService))
+        assertEquals("unix,net,vpn,trap", SeccompPolicy.describeFlags(fromService))
 
         val fromMeta =
             SeccompPolicy.fromPackageCapabilities(
@@ -131,21 +130,6 @@ class SeccompPolicyTest {
             )
         assertEquals(SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_BLUETOOTH, flags)
         assertEquals("unix,net,bluetooth,trap", SeccompPolicy.describeFlags(flags))
-    }
-
-    @Test
-    fun roomMetadataGrantsMlockFlagOnlyWhenPresent() {
-        val offlineWithMlock = SeccompPolicy.fromPermissions(emptyList(), allowMlock = true)
-        assertEquals(SeccompPolicy.FLAG_ALLOW_MLOCK, offlineWithMlock)
-        assertEquals("unix,mlock,trap", SeccompPolicy.describeFlags(offlineWithMlock))
-
-        val netWithMlock =
-            SeccompPolicy.fromPermissions(
-                listOf("android.permission.INTERNET"),
-                allowMlock = true,
-            )
-        assertEquals(SeccompPolicy.FLAG_ALLOW_NET or SeccompPolicy.FLAG_ALLOW_MLOCK, netWithMlock)
-        assertEquals("unix,net,mlock,trap", SeccompPolicy.describeFlags(netWithMlock))
     }
 
     @Test

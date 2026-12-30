@@ -28,11 +28,11 @@ pub const NR_MPROTECT: u32 = 226;
 ///
 /// Conditional syscalls (`ioctl` = 29, `prctl` = 167, `socket` = 198, `socketpair` = 199,
 /// `sendto` = 206, `recvfrom` = 207, `clone` = 220) and capability-gated tables
-/// (`APP_NET_SOCKETS`, `APP_MLOCK`) are omitted here and enforced by the compiler. High-risk and unused
+/// (`APP_NET_SOCKETS`) are omitted here and enforced by the compiler. High-risk and unused
 /// syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`, `quotactl`,
 /// `personality`, `ptrace`, `process_vm_writev`, `pidfd_*`, `landlock_*`, `sync`/`syncfs`,
 /// `setpgid`, `sched_setparam`/`sched_setattr`, `io_*`, `io_uring_*`, `vmsplice`, `tee`,
-/// `mknodat`, `fchownat`, `*xattrat`, `mlock2`, `mlockall`, `munlockall`, `ioprio_*`,
+/// `mknodat`, `fchownat`, `*xattrat`, `mlock`, `munlock`, `mlock2`, `mlockall`, `munlockall`, `ioprio_*`,
 /// `execveat`, `clone3`, `keyctl`, `add_key`, `request_key`, `mount`, `umount2`, `swapon`,
 /// `swapoff`, `reboot`, `*module`, `kexec_load`, `acct`, `set*uid*`, `set*gid*`,
 /// `setgroups`, `chroot`, `syslog`, `settimeofday`, `clock_settime`, `adjtimex`,
@@ -199,13 +199,6 @@ pub const APP_NET_SOCKETS: &[u32] = &[
     242, // accept4
     243, // recvmmsg
     269, // sendmmsg
-];
-
-/// Memory-locking syscalls on `aarch64` permitted only when `ALLOW_MLOCK` is set
-/// (auto-merged by `:library:room` for `SQLCipher` key pinning; strictly sorted).
-pub const APP_MLOCK: &[u32] = &[
-    228, // mlock
-    229, // munlock
 ];
 
 /// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
