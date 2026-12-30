@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="open_pdf">PDF öffnen</string>
-    <string name="capture_pdf_title">PDF erfassen</string>
-    <string name="request_camera_permission">Erlaube Kamera Berechtigung</string>
+    <string name="capture_pdf_title">PDF erstellen (Scan)</string>
+    <string name="request_camera_permission">Kamera-Berechtigung gewähren</string>
     <string name="pdf_saved">PDF erfolgreich gespeichert</string>
-    <string name="pdf_save_error">Fehler beim Speichern des PDF\'s</string>
+    <string name="pdf_save_error">PDF konnte nicht gespeichert werden</string>
     <string name="share_pdf">PDF teilen</string>
     <string name="crop_image">Bild zuschneiden</string>
     <string name="continue_label">Weiter</string>
@@ -13,4 +13,97 @@
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
     <string name="done">Fertig</string>
+    <string name="save_as_u2026">Speichern als...</string>
+    <string name="cut_glue">PDF erstellen</string>
+    <string name="green">Grün</string>
+    <string name="searchable_ocr">Durchsuchbar (OCR)</string>
+    <string name="scan_filter_contrast">Hoher Kontrast</string>
+    <string name="encrypt_with_password">Mit Passwort verschlüsseln</string>
+    <string name="scan_filter_grayscale">Graustufen</string>
+    <string name="upload_image">Bild auswählen</string>
+    <string name="save_encrypted">Verschlüsselt speichern</string>
+    <string name="style">Stil</string>
+    <string name="note_text">Notiz-Text</string>
+    <string name="opacity">Deckkraft <xliff:g id="value" example="75">%1$s</xliff:g>%%</string>
+    <string name="safe_pdf_error">PDF konnte nicht geöffnet werden</string>
+    <string name="pdf_save">Speichern</string>
+    <string name="safe_pdf_not_a_pdf">Dies ist keine PDF-Datei</string>
+    <string name="auto_detect">Auto-Erkennung</string>
+    <string name="blue">Blau</string>
+    <string name="color">Farbe</string>
+    <string name="red">Rot</string>
+    <string name="append_pdf">PDF anfügen</string>
+    <string name="append_image">Bild anfügen</string>
+    <string name="scan_filter_bw">Schwarz &amp; Weiß</string>
+    <string name="pdf_cut_and_glue">PDF erstellen (aus PDFs/Bildern)</string>
+    <string name="password_required">Passwort erforderlich</string>
+    <string name="sticky_note">Haftnotiz</string>
+    <string name="aa">Aa</string>
+    <string name="incorrect_password">Falsches Passwort</string>
+    <string name="tap_to_append_a_pdf_or_image">Auf \"+\" tippen, um PDF oder Bild anzufügen</string>
+    <string name="text">Text</string>
+    <string name="pdf_page_failed">Diese Seite konnte nicht angezeigt werden</string>
+    <string name="outline">Gliederung</string>
+    <string name="line_width">Linienbreite <xliff:g id="width" example="2">%1$s</xliff:g></string>
+    <string name="loading">Wird geladen...</string>
+    <string name="sign">Signieren</string>
+    <string name="pdf_page_truncated">Seite teilweise dargestellt</string>
+    <string name="password">Passwort</string>
+    <string name="tool_polyline">Polylinie</string>
+    <string name="tool_bezier">Bézier-Kurve</string>
+    <string name="previous_match">Vorheriger Treffer</string>
+    <string name="tool_line">Linie</string>
+    <string name="no_matches">Keine Treffer</string>
+    <string name="next_match">Nächster Treffer</string>
+    <string name="enter_edit_mode">PDF bearbeiten</string>
+    <string name="search_match_position">Treffer <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g></string>
+    <string name="color_gray">Grau</string>
+    <string name="color_yellow">Gelb</string>
+    <string name="apply_redactions">Änderungen anwenden</string>
+    <string name="color_white">Weiß</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_black">Schwarz</string>
+    <string name="color_cyan">Cyan</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="finish_drawing">Zeichnen beenden</string>
+    <string name="discard_drawing">Zeichnung verwerfen</string>
+    <string name="color_purple">Violett</string>
+    <string name="color_magenta">Magenta</string>
+    <string name="image_stamp_error">Bild konnte nicht hinzugefügt werden</string>
+    <string name="append_image_error">Bild konnte nicht angefügt werden</string>
+    <string name="capture_error">Foto konnte nicht aufgenommen werden</string>
+    <string name="camera_error">Kamera nicht verfügbar</string>
+    <string name="crop_load_error">Bild konnte nicht geladen werden</string>
+    <string name="append_pdf_error">PDF konnte nicht angefügt werden</string>
+    <string name="none">Keine</string>
+    <string name="exit_edit_mode">Bearbeitungsmodus beenden</string>
+    <string name="open_link">Link <xliff:g id="url" example="https://example.com">%1$s</xliff:g> öffnen</string>
+    <string name="font_size">Schriftgröße <xliff:g id="size" example="14">%1$d</xliff:g> pt</string>
+    <string name="content_text_hint">Text-Inhalt</string>
+    <string name="capture_add_page">Neue Seite aufnehmen</string>
+    <string name="scan_options">Scan-Optionen</string>
+    <string name="go_to_page">Zu Seite <xliff:g id="number" example="1">%1$d</xliff:g> gehen</string>
+    <string name="edit_baked_text">Text bearbeiten</string>
+    <string name="search">Suchen</string>
+    <string name="fill_color">Füllfarbe</string>
+    <string name="apply">Anwenden</string>
+    <string name="replace_image">Ersetzen</string>
+    <string name="stroke_color">Strich-Farbe</string>
+    <string name="delete_object">Löschen</string>
+    <string name="rotate_90">90° drehen</string>
+    <string name="recolor_shape">Farbänderung</string>
+    <string name="content_edit_error">Bearbeitung konnte nicht angewendet werden</string>
+    <string name="callout">Kommentar</string>
+    <string name="callout_text">Kommentar-Text</string>
+    <string name="case_sensitive_search">Suche mit Achten auf Groß- und Kleinschreibung</string>
+    <string name="captured_page_number">Aufgenommene Seite <xliff:g id="number" example="1">%1$d</xliff:g></string>
+    <string name="crop_corner_top_left">Zuschneidegriff oben links</string>
+    <string name="append_page_menu">PDF oder Bild hinzufügen</string>
+    <string name="crop_corner_bottom_left">Zuschneidegriff unten links</string>
+    <string name="tool_edit_content">Inhalt bearbeiten</string>
+    <string name="page_indicator">Seite <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="10">%2$d</xliff:g></string>
+    <string name="capture_photo">Foto aufnehmen</string>
+    <string name="remove_page_number">Seite <xliff:g id="number" example="1">%1$d</xliff:g> entfernen</string>
+    <string name="crop_corner_bottom_right">Zuschneidegriff unten rechts</string>
+    <string name="crop_corner_top_right">Zuschneidegriff oben rechts</string>
 </resources>
