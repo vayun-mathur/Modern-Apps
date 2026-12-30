@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="month_year_format">%1$s %2$d</string>
-    <string name="app_name">Fotos</string>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="month_year_format"><xliff:g id="month" example="January">%1$s</xliff:g> <xliff:g id="year" example="2024">%2$d</xliff:g></string>
+    <string name="app_name">Photos</string>
     <string name="title_edit_photo">Foto bearbeiten</string>
     <string name="action_save">Speichern</string>
     <string name="action_save_as_copy">Als Kopie speichern</string>
@@ -10,17 +10,316 @@
     <string name="label_trash">Papierkorb</string>
     <string name="label_secure_folder">Sicherer Ordner</string>
     <plurals name="items_selected">
-        <item quantity="one">%1$d ausgewählt</item>
-        <item quantity="other">%1$d ausgewählt</item>
+        <item quantity="one"><xliff:g id="count" example="5">%1$d</xliff:g> ausgewählt</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> ausgewählt</item>
     </plurals>
-    <string name="taken_on">Aufgenommen am: %1$s</string>
-    <string name="location">Ort: %1$s</string>
-    <string name="resolution">Auflösung: %1$d x %2$d</string>
-    <string name="detecting">Erkenne…</string>
+    <string name="taken_on">Aufgenommen am: <xliff:g id="date" example="Jan 5, 2024">%1$s</xliff:g></string>
+    <string name="location">Ort: <xliff:g id="place" example="Paris, France">%1$s</xliff:g></string>
+    <string name="resolution">Auflösung: <xliff:g id="width" example="4000">%1$d</xliff:g> x <xliff:g id="height" example="3000">%2$d</xliff:g></string>
+    <string name="detecting">Erkennung…</string>
     <string name="grant_image_video_permissions">Erlaube Bild/Video Berechtigung</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="close">Schließen</string>
     <string name="done">Fertig</string>
     <string name="share">Teilen</string>
+    <string name="gif_badge">GIF</string>
+    <string name="manage_media_required">Für die Bearbeitung und das Löschen von Fotos ist die Berechtigung zur Medienverwaltung erforderlich.</string>
+    <string name="trash_is_empty">Papierkorb ist leer</string>
+    <string name="label_people">Personen</string>
+    <string name="albums_unknown">Unbekannt</string>
+    <string name="photo_widget_description">Rotierendes Galerie-Foto (tippen für Zufallsauswahl)</string>
+    <string name="albums_empty">Bislang keine Alben</string>
+    <string name="label_albums">Alben</string>
+    <string name="secure_folder_is_empty">Sicherer Ordner ist leer</string>
+    <string name="label_favorites">Favoriten</string>
+    <plurals name="album_photo_count">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> Foto</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> Fotos</item>
+    </plurals>
+    <string name="gallery_empty_message">Fotos und Videos erscheinen hier</string>
+    <string name="album_delete">Album löschen</string>
+    <string name="album_rename">Umbenennen</string>
+    <string name="gallery_empty_title">Bislang keine Fotos</string>
+    <string name="vault_viewer_decrypt_failed">Öffnen des Elements fehlgeschlagen</string>
+    <string name="album_create">Erstellen</string>
+    <string name="album_delete_confirm">\"<xliff:g id="name" example="Beach">%1$s</xliff:g>\" entfernen? Fotos bleiben in Ihrer Bibliothek.</string>
+    <string name="favorites_empty">Bislang keine Favoriten</string>
+    <string name="vault_viewer_not_found">Element ist nicht im sicheren Ordner</string>
+    <string name="favorite_failed">Aktualisierung der Favoriten fehlgeschlagen</string>
+    <string name="label_add_to_album">Zum Album hinzufügen</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="album_name_hint">Album-Name</string>
+    <string name="people_model_missing">Gesichter-Gruppierung nicht verfügbar</string>
+    <string name="people_empty">Bislang keine Personen gefunden</string>
+    <string name="people_scanning">Gesichter werden gruppiert...</string>
+    <string name="semantic_search_unavailable">KI-Suche nicht verfügbar; Textsuche funktioniert dennoch</string>
+    <string name="face_indexing_progress">Indexiere <xliff:g id="processed" example="20">%1$d</xliff:g> / <xliff:g id="total" example="100">%2$d</xliff:g></string>
+    <string name="of_photos_processed"><xliff:g id="percent" example="45">%1$d</xliff:g> %% der Fotos verarbeitet</string>
+    <string name="video_filter_vivid">Lebhaft</string>
+    <string name="video_filter_cool">Kühl</string>
+    <string name="file_size">Größe: <xliff:g id="size" example="2.5 MB">%1$s</xliff:g></string>
+    <string name="view_360">360°-Ansicht</string>
+    <string name="motion_badge">MOTION</string>
+    <string name="secure_folder_relock_title">Einstellungen des sicheren Ordners</string>
+    <string name="video_audio">Audio</string>
+    <string name="video_filter_warm">Warm</string>
+    <string name="stop_motion_photo">Bewegtbild stoppen</string>
+    <string name="reset_all">Alles zurücksetzen</string>
+    <string name="export_as_webp">Als WebP exportieren</string>
+    <string name="video_crop_hint">Zum Zuschneiden Ecken ziehen</string>
+    <string name="secure_folder_relock_label">Bei Verlassen sperren</string>
+    <string name="panorama">Panorama</string>
+    <string name="video_save_prompt">Als Kopie speichern oder das Original überschreiben?</string>
+    <string name="video_overwrite">Überschreiben</string>
+    <string name="video_trim">Schneiden</string>
+    <string name="export_as_png">Als PNG exportieren</string>
+    <string name="play_motion_photo">Bewegtbild abspielen</string>
+    <string name="view_panorama">Panorama ansehen</string>
+    <string name="motion_photo_failed">Bewegtbild konnte nicht abgespielt werden.</string>
+    <string name="secure_folder_relock_description">Automatische Sperrung bei Verlassen</string>
+    <string name="people_unnamed">Unbenannt</string>
+    <string name="video_filter_none">Keine</string>
+    <string name="video_filter_mono">Mono</string>
+    <string name="video_muted">Stumm</string>
+    <string name="video_audio_on">Audio an</string>
+    <string name="title_edit_video">Video bearbeiten</string>
+    <string name="people_ungroup">Entgruppieren</string>
+    <plurals name="people_in_photo">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Person</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Personen</item>
+    </plurals>
+    <plurals name="people_photo_count">
+        <item quantity="one"><xliff:g id="count" example="12">%1$d</xliff:g> Foto</item>
+        <item quantity="other"><xliff:g id="count" example="12">%1$d</xliff:g> Fotos</item>
+    </plurals>
+    <string name="recent">Zuletzt verwendet</string>
+    <string name="thickness">Dicke</string>
+    <string name="color">Farbe</string>
+    <string name="aspect_ratio">Seitenverhältnis</string>
+    <string name="rotate">Drehen</string>
+    <string name="video_exporting">Wird exportiert...</string>
+    <string name="rotate_90">Um 90° drehen</string>
+    <string name="video_edit_with_label">Video mit Fotos bearbeiten</string>
+    <string name="tap_to_add_points">Tippen, um Punkte hinzuzufügen (<xliff:g id="mode" example="New">%1$s</xliff:g>)</string>
+    <string name="strength">Stärke</string>
+    <string name="edit_text">Text bearbeiten</string>
+    <string name="adj_contrast">Kontrast</string>
+    <string name="wallpaper_both">Beide</string>
+    <string name="gamma">Gamma</string>
+    <string name="adj_brightness">Helligkeit</string>
+    <string name="adj_saturation">Sättigung</string>
+    <string name="set_as_wallpaper">Als Hintergrund setzen</string>
+    <string name="tool_line">Linie</string>
+    <string name="sel_tool_wand">Zauberstab</string>
+    <string name="brush">Pinsel</string>
+    <string name="tool_crop_rotate">Zuschneiden &amp; Drehen</string>
+    <string name="adj_warmth">Wärme</string>
+    <string name="size">Größe</string>
+    <string name="adj_exposure">Belichtung</string>
+    <string name="set_wallpaper">Hintergrund setzen</string>
+    <string name="font">Schrift</string>
+    <string name="tolerance">Toleranz</string>
+    <string name="tool_fill">Füllen</string>
+    <string name="tool_photo_filter">Foto-Filter</string>
+    <string name="editor_desc_none">Wählen Sie ein Werkzeug.</string>
+    <string name="color_green">Grün</string>
+    <string name="simple_filter_cool">Kühl</string>
+    <string name="tool_curves">Kurven</string>
+    <string name="tool_cat_desc_draw">Zeichnen, hervorheben und Text hinzufügen.</string>
+    <string name="apply">Anwenden</string>
+    <string name="video_resolution_original">Original</string>
+    <string name="simple_filter_vivid">Lebhaft</string>
+    <string name="action_edit_simple">Einfaches Bearbeiten</string>
+    <string name="color_purple">Violett</string>
+    <string name="brush_size">Pinsel-Größe</string>
+    <string name="video_trim_start">Start</string>
+    <string name="blend_darken">Verdunkeln</string>
+    <string name="blend_normal">Normal</string>
+    <string name="video_trim_end">Ende</string>
+    <string name="adj_shadows">Schatten</string>
+    <string name="action_edit_advanced">Erweitertes Bearbeiten</string>
+    <string name="angle">Winkel</string>
+    <string name="color_orange">Orange</string>
+    <string name="tool_cat_layers">Ebenen</string>
+    <string name="simple_filter_warm">Warm</string>
+    <string name="sel_tool_ellipse">Ellipse</string>
+    <string name="search">Suchen</string>
+    <string name="length">Länge</string>
+    <string name="reset">Zurücksetzen</string>
+    <string name="blend_lighten">Aufhellen</string>
+    <string name="simple_filter_original">Original</string>
+    <string name="color_blue">Blau</string>
+    <string name="sel_tool_rectangle">Rechteck</string>
+    <string name="tool_cat_desc_filters">Effekte, Unschärfe und Voreinstellungen</string>
+    <string name="tool_cat_draw">Zeichnen</string>
+    <string name="blend_hue">Farbton</string>
+    <string name="tool_cat_retouch">Retuschieren</string>
+    <string name="tool_cat_adjust">Anpassen</string>
+    <string name="tool_cat_transform">Zuschneiden</string>
+    <string name="tool_cat_paint">Malen</string>
+    <string name="tool_cat_select">Auswählen</string>
+    <string name="blend_luminosity">Helligkeit</string>
+    <string name="tool_cat_desc_adjust">Licht und Farbe einstellen</string>
+    <string name="drag_corners_to_distort">Zum Verzerren Ecken ziehen</string>
+    <string name="edge_softness">Kantenweichheit</string>
+    <string name="combine">Kombinieren</string>
+    <string name="set_source_point">Ursprungspunkt setzen</string>
+    <string name="opacity">Deckkraft</string>
+    <string name="add_mask">Maske hinzufügen</string>
+    <string name="draw_freehand_highlight_erase_or_tap_to">Für Farbe und Größe tippen sie ein ausgewähltes Werkzeug erneut.</string>
+    <string name="show_mask">Maske anzeigen</string>
+    <string name="colors_inverted_toggle_the_layer_s_visib">Farben invertiert. Zum Rückgängigmachen diese Ebene verbergen oder löschen.</string>
+    <string name="magenta">Magenta</string>
+    <string name="vibrance">Lebendigkeit</string>
+    <string name="yellow">Gelb</string>
+    <string name="radius">Radius</string>
+    <string name="density">Dichte</string>
+    <string name="color_red">Rot</string>
+    <string name="tap_the_image_to_pick_a_color">Tippen Sie auf das Bild, um eine Farbe auszuwählen.</string>
+    <plurals name="photos_indexed_for_text_search">
+        <item quantity="one"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> Foto für die Textsuche indexiert</item>
+        <item quantity="other"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> Fotos für die Textsuche indexiert</item>
+    </plurals>
+    <plurals name="photos_indexed_for_visual_search">
+        <item quantity="one"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> Foto für die visuelle Suche indexiert</item>
+        <item quantity="other"><xliff:g id="done" example="120">%1$d</xliff:g> / <xliff:g id="total" example="500">%2$d</xliff:g> Fotos für die visuelle Suche indexiert</item>
+    </plurals>
+    <string name="blend_screen">Leinwand</string>
+    <string name="blue_yellow">Blau-Gelb</string>
+    <string name="reds">Rottöne</string>
+    <string name="greens">Grüntöne</string>
+    <string name="red_cyan">Rot-Cyan</string>
+    <string name="how_close_in_color_a_pixel_must_be_to_th">Palette der passenden Farben. Höher wählt mehr aus.</string>
+    <string name="green_mag">Grün-Mag</string>
+    <string name="blend_overlay">Überlagerung</string>
+    <string name="cyans">Cyan-Töne</string>
+    <string name="fills_the_selected_area_from_surrounding">Füllt die Auswahl durch Pixel in der Nähe.</string>
+    <string name="drag_the_four_corner_handles_to_scale_ro">Die Ecken ziehen, um die Ebene zu verzerren.</string>
+    <string name="yellows">Gelbtöne</string>
+    <string name="blend_multiply">Verfielfältigen</string>
+    <string name="blues">Blau-Töne</string>
+    <string name="amount">Ausmaß</string>
+    <string name="locks_the_crop_to_a_fixed_width_height_s">Das Seitenverhältnis beim Zuschneiden sperren, oder \"Frei\" auswählen.</string>
+    <string name="new_replaces_the_selection_add_subtract">Mit dem aktuellen Ort setzen oder kombinieren.</string>
+    <string name="cyan">Cyan</string>
+    <string name="magentas">Magenta-Töne</string>
+    <string name="blend_exclusion">Ausschluss</string>
+    <string name="tool_cat_desc_paint">Füllen, Gradienten und Formen.</string>
+    <string name="tool_cat_desc_transform">Zuschneiden, begradigen und drehen.</string>
+    <string name="sel_tool_lasso">Lasso</string>
+    <string name="tool_cat_desc_select">Wählen Sie einen Bereich, um Bearbeitungen zu begrenzen.</string>
+    <string name="tool_cat_desc_layers">Ebenen und Masken verwalten.</string>
+    <string name="tool_bw">S&amp;W</string>
+    <string name="tool_transform">Transform</string>
+    <string name="tool_liquify">Verflüssigen</string>
+    <string name="tool_selective_color">Selektive Farbe</string>
+    <string name="tool_presets">Voreinstellungen</string>
+    <string name="adj_grain">Korn</string>
+    <string name="adj_vignette">Vignette</string>
+    <string name="tool_balance">Balance</string>
+    <string name="tool_mixer">Mixer</string>
+    <string name="tool_eyedropper">Pipette</string>
+    <string name="tool_lens_blur">Objektivunschärfe</string>
+    <string name="tool_selective">Selektiv</string>
+    <string name="tool_marquee">Marquee</string>
+    <string name="tool_dodge_burn">Aufhellen/Abdunkeln</string>
+    <string name="tool_filters">Filter</string>
+    <string name="tool_smudge">Verschmieren</string>
+    <string name="adj_sharpness">Schärfe</string>
+    <string name="tool_heal">Ausbessern</string>
+    <string name="tool_threshold">Schwellenwert</string>
+    <string name="tool_posterize">Posterisieren</string>
+    <string name="tool_mask_brush">Pinsel-Maske</string>
+    <string name="adj_tint">Tönung</string>
+    <string name="tool_invert">Invertieren</string>
+    <string name="sel_tool_polygon">Vieleck</string>
+    <string name="tool_red_eye">Rote-Augen</string>
+    <string name="tool_hsl">HSL</string>
+    <string name="adj_fade">Verblassen</string>
+    <string name="adj_highlights">Hervorhebungen</string>
+    <string name="tool_gradient">Gradient</string>
+    <string name="tool_light">Licht</string>
+    <string name="video_speed">Geschwindgkeit</string>
+    <string name="wallpaper_lock">Sperre</string>
+    <string name="wallpaper_load_failed">Laden des Bilds fehlgeschlagen</string>
+    <string name="editor_desc_hsl">Farbton, Sättigung und Helligkeit nach Farbe anpassen.</string>
+    <string name="wallpaper_home">Home</string>
+    <string name="setting_wallpaper">Wallpaper wird eingestellt...</string>
+    <string name="wallpaper_set_success">Wallpaper angewendet!</string>
+    <string name="video_aspect_free">Frei</string>
+    <string name="wallpaper_scrollable_desc">Bewegt sich, wenn Sie zwischen Home Screens swipen</string>
+    <string name="title_simple_edit">Einfaches Bearbeiten</string>
+    <string name="video_export_resolution">Export-Auflösung</string>
+    <string name="simple_filter_bw">S&amp;W</string>
+    <string name="simple_filter_dramatic">Dramatisch</string>
+    <string name="wallpaper_set_failed">Wallpaper-Setzen fehlgeschlagen: <xliff:g id="error" example="IO error">%1$s</xliff:g></string>
+    <string name="wallpaper_scrollable">Scrollbar</string>
+    <string name="simple_filter_film">Film</string>
+    <string name="simple_filter_matte">Matt</string>
+    <string name="editor_desc_selection">Eine Fläche zeichnen; Bearbeitungen werden dann nur dort angewendet.</string>
+    <string name="editor_desc_gradient_tool">Ziehen, um einen Gradienten zu zeichnen (Farbe-zu-Transparent).</string>
+    <string name="live_wallpaper_unavailable">Live-Wallpaper werden auf diesem Gerät nicht unterstützt</string>
+    <string name="editor_desc_free_transform">Ecken ziehen, um zu skalieren, zu krümmen oder zu verzerren.</string>
+    <string name="live_wallpaper_description">Animiertes Wallpaper aus Ihren Fotos</string>
+    <string name="editor_desc_shape_ellipse">Ziehen, um eine gefüllte Ellipse zu zeichnen.</string>
+    <string name="edit_with_label">Mit \"Photos\" bearbeiten</string>
+    <string name="editor_desc_shape_rect">Ziehen, um ein gefülltes Rechteck zu zeichnen.</string>
+    <string name="editor_desc_shape_line">Ziehen, um eine Linie zu ziehen.</string>
+    <string name="editor_desc_fill">Tippen, um einen Bereich mit einer ausgewählten Farbe zu füllen.</string>
+    <string name="editor_desc_layers">Stapeln, Mischen und Maskenebenen.</string>
+    <string name="editor_desc_mask_paint">Die Ebenen-Maske bemalen, um Teile zu verstecken oder freizulegen.</string>
+    <string name="editor_desc_smudge">Ziehen, um Pixel wie nasse Farbe zu verschmieren.</string>
+    <string name="editor_desc_crop">Foto zuschneiden, begradigen und rotieren.</string>
+    <string name="editor_desc_healing">Entfernt Unreinheiten durch das Kopieren von Pixeln in der Nähe.</string>
+    <string name="editor_desc_dodge_burn">Pinsel zum aufhellen oder abdunkeln.</string>
+    <string name="editor_desc_lens_blur">Den Hintergrund für einen Tiefen-Look unscharf machen.</string>
+    <string name="editor_desc_invert">Alle Farben invertieren (Foto-Negativ).</string>
+    <string name="editor_desc_selective">Auf bestimmte Stellen eine Anpassung malen.</string>
+    <string name="editor_desc_red_eye">Tippen Sie auf jedes Auge, um den Rote-Augen-Effekt zu entfernen.</string>
+    <string name="editor_desc_filter_fx">Auf die Pixel einen eingebetteten Foto-Filter anwenden.</string>
+    <string name="editor_desc_channel_mixer">Die roten, grünen und blauen Kanäle mischen.</string>
+    <string name="editor_desc_photo_filter">Einen wärmenden oder kühlenden Farbanstrich anwenden.</string>
+    <string name="editor_desc_black_white">Nach Schwarz-Weiß konvertieren und die Farbpallette kontrollieren.</string>
+    <string name="editor_desc_liquify">Pixel krümmen und herumstoßen.</string>
+    <string name="editor_desc_threshold">Anhand eines Helligkeits-Schwellenwerts zu Schwarz-Weiß konvertieren.</string>
+    <string name="editor_desc_posterize">Farbton-Level für eine flache Optik reduzieren.</string>
+    <string name="blend_difference">Unterschied</string>
+    <string name="tool_cat_desc_retouch">Bereiche reparieren und säubern.</string>
+    <string name="in_black">Eingangsschwarzpunkt</string>
+    <string name="out_white">Ausgangsweißpunkt</string>
+    <string name="out_black">Ausgangsschwarzpunkt</string>
+    <string name="drag_the_round_handle_above_the_crop_box">Den oberen Regler zum Begradigen ziehen.</string>
+    <string name="blurs_the_selection_s_edge_so_edits_fade">Macht die Ränder der Auswahl weicher (0 = scharf)</string>
+    <string name="in_white">Eingangsweißpunkt</string>
+    <string name="editor_desc_adjust">Mit den Reglern Licht und Farbe feineinstellen.</string>
+    <string name="blend_color_dodge">Farbe aufhellen</string>
+    <string name="editor_desc_curves">Helligkeit und Kontrast mit einer Kurve ändern.</string>
+    <string name="level">Level</string>
+    <string name="blend_color_burn">Farbe abdunkeln</string>
+    <string name="blend_soft_light">Weicher Kontrast</string>
+    <string name="blend_hard_light">Starker Kontrast</string>
+    <string name="editor_desc_levels">Den Schwarzpunkt, Weißpunkt und Mitteltöne setzen.</string>
+    <string name="editor_desc_color_balance">Farben in Schatten, Mitteltönen und Hervorhebungen ändern.</string>
+    <string name="levels">Levels</string>
+    <string name="editor_desc_filters">Einen voreingestellten Ein-Tipp-Look anwenden.</string>
+    <string name="editor_desc_gradient_map">Dunkel-zu-hell-Töne auf einen Farbgradienten kartieren.</string>
+    <string name="editor_desc_selective_color">Cyan/Magenta/Gelb innerhalb einer Farb-Palette feineinstellen.</string>
+    <string name="editor_desc_vibrance">Gedeckte Farben ohne Übersättigung verstärken.</string>
+    <string name="draw_tool_pointer">Auswählen und verschieben</string>
+    <string name="action_redo">Wiederherstellen</string>
+    <string name="draw_tool_highlighter">Marker</string>
+    <string name="action_favorite">Zu Favoriten hinzufügen</string>
+    <string name="draw_tool_text">Text-Werkzeug</string>
+    <string name="action_reset_edits">Bearbeitungen zurücksetzen</string>
+    <string name="action_info">Werzeug-Info</string>
+    <string name="draw_tool_pen">Stift</string>
+    <string name="action_toggle_crop">Zuschneiden (de-)aktivieren</string>
+    <string name="color_swatch">Farbe <xliff:g id="index" example="1">%1$d</xliff:g></string>
+    <string name="draw_tool_eraser">Radierer</string>
+    <string name="layer_toggle_visibility">Anzeigen oder verbergen <xliff:g id="name" example="Layer 1">%1$s</xliff:g></string>
+    <string name="action_flip_horizontal">Horizontal drehen</string>
+    <string name="action_play_pause_video">Video abspielen oder pausieren</string>
+    <string name="action_unfavorite">Aus Favoriten entfernen</string>
+    <string name="action_toggle_mute">Audio-Stumm (de-)aktivieren</string>
 </resources>
