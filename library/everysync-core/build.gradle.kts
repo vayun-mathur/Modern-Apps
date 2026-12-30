@@ -1,4 +1,9 @@
+import org.gradle.api.tasks.JavaExec
+import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.testing.Test
+import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     id("common-conventions-kmp")
@@ -10,8 +15,35 @@ dependencies {
     // engine-free behind the RelayHttpClient interface so no HTTP API leaks into the shared
     // merge/vault policy.
     add("androidMainImplementation", project(":library:e2ee-p2p"))
-    add("jvmMainImplementation", libs.jna)
 }
+
+// Desktop JVM target uses JDK 25 for official Panama Foreign Function & Memory
+// (java.lang.foreign.*) bindings to e2ee_pqc. The Android target remains on
+// JDK 21 from common-conventions-kmp; toolchain providers stay lazy so Android
+// builds under JDK 21 configure and run without requiring JDK 25.
+val desktopJdk25Launcher = javaToolchains.launcherFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+val desktopJdk25Compiler = javaToolchains.compilerFor {
+    languageVersion.set(JavaLanguageVersion.of(25))
+}
+
+tasks.withType<KotlinJvmCompile>()
+    .matching { it.name == "compileKotlinJvm" || it.name == "compileTestKotlinJvm" }
+    .configureEach {
+        kotlinJavaToolchain.toolchain.use(desktopJdk25Launcher)
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_25)
+        }
+    }
+
+tasks.withType<JavaCompile>()
+    .matching { it.name == "compileJvmMainJava" || it.name == "compileJvmTestJava" }
+    .configureEach {
+        javaCompiler.set(desktopJdk25Compiler)
+        sourceCompatibility = "25"
+        targetCompatibility = "25"
+    }
 
 // Pinning DERs (FIRST_PARTY bundle: ISRG X1/X2 + GTS R1-R4) as KMP resources.
 // The copy runs as a task dependency so a fresh checkout self-heals.
@@ -42,15 +74,16 @@ val syncPqcVectors = tasks.register("syncPqcVectors", Copy::class.java) {
     into(layout.projectDirectory.dir("src/jvmTest/resources"))
 }
 
-// Host build of the e2ee_pqc C ABI for desktop JVM (JNA) + JVM tests.
+// Host build of the e2ee_pqc C ABI for desktop JVM (Panama FFM) + JVM tests.
 // Android .so packaging is untouched (rustNativeLib in :library:e2ee-p2p):
 // this builds the SAME crate for the host target into build/rustHostLibs,
-// which jvmTest/jvmRun consume via -Djna.library.path (never a hardcoded path).
+// which jvmTest/jvmRun consume via -Dpqc.library.path and -Djava.library.path
+// (never a hardcoded path).
 //
 // Toolchain note: Windows hosts use the GNU triple (x86_64-pc-windows-gnu,
 // MinGW — matches the installed toolchain; MSVC would need
 // `rustup target add x86_64-pc-windows-msvc` + VS Build Tools). The cdylib
-// loads identically under JNA. See rust-toolchain.toml for the pin.
+// loads identically under Panama FFM. See rust-toolchain.toml for the pin.
 // Config-cache compatible: only plain strings cross into the task action.
 val hostRustTriple: String = run {
     val os = System.getProperty("os.name").lowercase()
@@ -72,7 +105,7 @@ val hostLibRelPath: String = "rustHostLibs/$hostLibFileName"
 val builtLibRelPath: String = "target/$hostRustTriple/release/$hostLibFileName"
 
 val buildHostPqcLib = tasks.register("buildHostPqcLib", Exec::class.java) {
-    description = "Builds the e2ee_pqc C ABI for the host (JNA/cinterop consumers)."
+    description = "Builds the e2ee_pqc C ABI for the host (Panama FFM/cinterop consumers)."
     workingDir = rootProject.file("library/e2ee-p2p/src/main/rust")
     val cargoBin = "${System.getProperty("user.home")}/.cargo/bin"
     val rustSrc = rootProject.file("library/e2ee-p2p/src/main/rust").absolutePath
@@ -110,11 +143,22 @@ tasks.matching { it.name.startsWith("compile") || it.name.contains("ProcessResou
     dependsOn(syncPqcVectors)
 }
 
-tasks.withType<Test>().matching { it.name == "jvmTest" || it.name == "jvmRun" }.configureEach {
-    dependsOn("installHostPqcLib")
+val hostLibDir: String = layout.buildDirectory.dir("rustHostLibs").get().asFile.absolutePath
+
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    dependsOn(installHostPqcLib)
     dependsOn(syncPqcVectors)
-    val hostLibDir = layout.buildDirectory.dir("rustHostLibs").get().asFile.absolutePath
-    // systemProperty resolves the dir at execution time; the plain string keeps
-    // the configuration cache happy.
-    systemProperty("jna.library.path", hostLibDir)
+    javaLauncher.set(desktopJdk25Launcher)
+    // Plain strings keep the configuration cache happy.
+    systemProperty("pqc.library.path", hostLibDir)
+    systemProperty("java.library.path", hostLibDir)
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+tasks.withType<JavaExec>().matching { it.name == "jvmRun" }.configureEach {
+    dependsOn(installHostPqcLib)
+    javaLauncher.set(desktopJdk25Launcher)
+    systemProperty("pqc.library.path", hostLibDir)
+    systemProperty("java.library.path", hostLibDir)
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }

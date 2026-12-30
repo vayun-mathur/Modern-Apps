@@ -2,7 +2,7 @@ package com.vayunmathur.everysync.core.platform
 
 /**
  * Encrypted key/value + blob storage. Platform actuals: AndroidKeyStore +
- * DataStore on Android; DPAPI / Keychain-via-JNA / libsecret on desktop JVM;
+ * DataStore on Android; DPAPI / Keychain / libsecret on desktop JVM;
  * Keychain (`kSecClassGenericPassword`) on Apple.
  */
 interface SecureStore {

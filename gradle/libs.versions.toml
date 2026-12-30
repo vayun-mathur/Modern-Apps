@@ -31,8 +31,6 @@ kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 kotlinxDatetime = "0.8.0"
 
-# Kotlin Multiplatform shared core (:library:everysync-core) desktop JNA version lives
-# with the crypto section below (jna).
 
 # AndroidX – core & lifecycle
 coreKtx = "1.19.1"
@@ -164,8 +162,6 @@ quickjs = "1.1.4"
 
 # Crypto, security & credential storage
 sqlcipherAndroid = "4.22.0"
-# Desktop JNA binding to the e2ee Rust C ABI (Phase 1D)
-jna = "5.19.1"
 # Pinned at 0.101.x: the CDSI enclave identity is compiled into the
 # native library, and 0.86.5/0.92.0 carry a retired MRENCLAVE, so contact discovery requests
 # /v1/{stale}/discovery and the server answers 404. 0.101.x also matches the checked-out libsignal source,
@@ -399,7 +395,6 @@ quickjs-kt = { module = "io.github.dokar3:quickjs-kt", version.ref = "quickjs" }
 
 # Crypto, security & credential storage
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }
-jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 libsignal-android = { module = "org.signal:libsignal-android", version.ref = "libsignalAndroid" }
 ringrtc-android = { module = "org.signal:ringrtc-android", version.ref = "ringrtcAndroid" }
 

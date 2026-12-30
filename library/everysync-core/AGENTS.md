@@ -3,12 +3,12 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `library/everysync-core/` + allowed shared modules. Do not root-scan.
 
 - Gradle: :library:everysync-core / dir: library/everysync-core/
-- Targets: android + jvm (desktop) + iosArm64 + iosSimulatorArm64 (KMP plugin version == Kotlin version)
+- Targets: android (JDK 21) + jvm (desktop, JDK 25 / Panama FFM) + iosArm64 + iosSimulatorArm64 (KMP plugin version == Kotlin version)
 - Package: `com.vayunmathur.everysync.core` (commonMain) + platform actuals
-- Entry files: `commonMain/sync/RelayMerge.kt`, `commonMain/data/RemoteModels.kt` (Phase 1A moves)
+- Entry files: `commonMain/sync/RelayMerge.kt`, `commonMain/data/RemoteModels.kt`
 - Deps: kotlinx-coroutines-core, kotlinx-serialization-json, kotlinx-datetime (common only)
 - Metadata: none (libraries have none by design)
-- Rust: no (binds the `:library:e2ee-p2p` crate via JNI/JNA/cinterop — no new Rust)
+- Rust: no (binds the `:library:e2ee-p2p` crate via JNI / Panama FFM / cinterop — no new Rust)
 
 ## Overview
 **Purpose:** Shared KMP sync brain for the EverySync E2EE relay protocol — merge, vault policy, DTOs, formats. No Android API in commonMain; platform coupling behind expect/actual (`RelayTransport`, `SecureStore`, `SyncScheduler`, `SyncSink`, `AesGcm`, `SyncDigest`).

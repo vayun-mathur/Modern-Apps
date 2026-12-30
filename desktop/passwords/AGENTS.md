@@ -3,9 +3,10 @@
 > Scoped supplement. Global rules in root `AGENTS.md` apply. Stay inside `desktop/passwords/` + allowed shared modules. Do not root-scan.
 
 - Gradle: :desktop:passwords / dir: desktop/passwords/
+- Targets: JVM desktop only (JDK 25 / Panama FFM; overrides `common-conventions-jvm` toolchain)
 - Package roots present: com.vayunmathur.desktop.passwords (plain Kotlin, no Compose)
 - Entry files: Main.kt, PasswordSync.kt, PasswordVault.kt, KdbxCompat.kt
-- Deps: :library:everysync-core, kotlinx-coroutines-core, kotlinx-serialization-json, jna (all via catalog)
+- Deps: :library:everysync-core, kotlinx-coroutines-core, kotlinx-serialization-json (all via catalog)
 - Metadata: none (CLI shell, no app metadata)
 - Rust: no (consumes e2ee_pqc host lib via core's JvmPqcCrypto) / screenshotTest: no
 

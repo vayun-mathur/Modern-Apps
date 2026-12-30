@@ -34,5 +34,5 @@ cargo build --target x86_64-apple-ios --release   # simulator
 lipo/xcodebuild -create-xcframework ...           # then cinterop against it
 ```
 
-Memory discipline matches JNA: every `*mut u8 + len` out-param buffer is
+Memory discipline matches Panama FFM: every `*mut u8 + len` out-param buffer is
 `Box::into_raw` — copy to Kotlin, then `pqc_free`; zero priv/SS bytes.

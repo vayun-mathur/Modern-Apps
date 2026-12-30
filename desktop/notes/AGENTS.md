@@ -6,10 +6,10 @@
 > `library/everysync-core`, `todo/`, `notes/`, `desktop/passwords`, or Apple dirs.
 
 - Gradle: :desktop:notes / dir: desktop/notes/
-- Targets: JVM desktop only (applies `common-conventions-jvm`, no Compose UI yet)
+- Targets: JVM desktop only (JDK 25 / Panama FFM; overrides `common-conventions-jvm` toolchain, no Compose UI yet)
 - Package: `com.vayunmathur.desktop.notes` (and `systemsinks/{linux,windows}`)
 - Entry files: `Main.kt` (CLI), `NoteSync.kt` (driver), `NoteVault.kt`, `TodoView.kt`
-- Deps: `:library:everysync-core` (merge, DTOs, `JvmRelayTransport`), kotlinx-coroutines-core, jna
+- Deps: `:library:everysync-core` (merge, DTOs, `JvmRelayTransport`), kotlinx-coroutines-core
 - Metadata: none (desktop shells have none by design)
 - Rust: no (PQC via core's JVM actual)
 
@@ -37,7 +37,7 @@ system-sink providers. Windows renders todos inside the Notes UI
   (`0700`/`0600`) atomic file I/O, and corrupt-safe TSV snapshot persistence.
 - `systemsinks/JsonVaultStore.kt` — shared `Dispatchers.IO` JSON+snapshot store
   with batched upserts and secret-safe `LocalReadException` handling.
-- `systemsinks/linux/` — `EdsBridge.kt` (JNA stub for `ecal-2.0`/`ebook-2.0`),
+- `systemsinks/linux/` — `EdsBridge.kt` (Panama FFM stub for `ecal-2.0`/`ebook-2.0`),
   `EdsCalendarSink.kt`, `EdsContactsSink.kt`, `EdsTodoSink.kt`, `EdsSync.kt`.
 - `systemsinks/windows/` — read-only `WindowsCalendarMirror`,
   `WindowsContactsMirror` (`WindowsMirrors.kt`), and `WindowsSync.kt`.

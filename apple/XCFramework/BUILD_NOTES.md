@@ -72,7 +72,7 @@ static lib for the 10 PQC cinterop functions. Swift never calls Rust directly
    `everysync://join` parse, plus the three invariants (null-on-failed-pull
    abort, tombstone-only delete, keys-never-visible).
 
-## Memory discipline (matches JNA)
+## Memory discipline (matches Panama FFM)
 
 Every `*mut u8 + len` out-param buffer from the 10 PQC fns is `Box::into_raw`
 — the Kotlin cinterop actual copies to a `ByteArray`, then calls `pqc_free`;

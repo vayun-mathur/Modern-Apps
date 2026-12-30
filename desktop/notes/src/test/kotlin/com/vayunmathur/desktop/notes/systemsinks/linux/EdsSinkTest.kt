@@ -176,6 +176,15 @@ class EdsSinkTest {
         assertTrue(rows.single().deleted)
     }
 
+    @Test
+    fun `eds bridge availability probe never throws`() {
+        // Exercises Panama FFM SymbolLookup probe; returns false cleanly when EDS is absent.
+        val available = EdsBridge.isAvailable()
+        assertEquals(available, EdsBridge.isAvailable())
+        assertEquals(3, EdsBridge.LibECal.E_CAL_CLIENT_NEW.argumentLayouts().size)
+        assertEquals(2, EdsBridge.LibEBook.E_BOOK_CLIENT_NEW.argumentLayouts().size)
+    }
+
     private fun tempDir(): File =
         File(System.getProperty("java.io.tmpdir"), "eds-test-${System.nanoTime()}").apply { mkdirs() }
 }

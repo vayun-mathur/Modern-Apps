@@ -116,7 +116,7 @@ data class RelayHttpResponse(val status: Int, val body: String)
 
 /**
  * PQC primitives. Production actuals delegate to the shared Rust crate
- * (`lib.rs` via JNI/JNA/cinterop); tests use [FakePqcCrypto].
+ * (`lib.rs` via JNI / Panama FFM / cinterop); tests use [FakePqcCrypto].
  */
 interface PqcCrypto {
     fun generateKem(): Pair<ByteArray, ByteArray>

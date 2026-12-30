@@ -122,7 +122,7 @@ class LiveRelayConformanceTest {
         dirB: java.io.File?,
         onPrefs: (Preferences?, Preferences?) -> Unit,
     ) {
-        // --- Production PQC probe (JNA host lib; Gradle sets -Djna.library.path). ---
+        // --- Production PQC probe (Panama FFM host lib; Gradle sets -Dpqc.library.path). ---
         // Catch Throwable narrowly here: a missing native lib surfaces as
         // UnsatisfiedLinkError (an Error, not an Exception).
         val crypto: PqcCrypto? = try {
