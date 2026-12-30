@@ -1,6 +1,6 @@
 impl Block {
     pub fn from_id(id: Id) -> Self {
-        if id <= MAX_BLOCK_ID { unsafe { std::mem::transmute::<Id, Self>(id) } } else { Self::Air }
+        BLOCKS_BY_ID.get(usize::from(id)).copied().unwrap_or(Self::Air)
     }
     pub fn id(self) -> Id { self as Id }
     pub fn is_air(self) -> bool { matches!(self, Self::Air) }

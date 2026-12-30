@@ -1,4 +1,4 @@
-use super::bind_state::BindState;
+use super::bind_state::{bind_geometry, push_and_draw_bound, push_and_draw_indexed, BindState};
 use super::fog::tile_offscreen;
 use super::{
     anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, RouteBuffers, UserPuck, ARROW_COLOR,

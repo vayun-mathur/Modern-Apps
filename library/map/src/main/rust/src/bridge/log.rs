@@ -23,6 +23,7 @@ fn write_log(priority: i32, message: &str) {
     let tag = b"MapRenderer\0";
     let mut text: Vec<u8> = message.as_bytes().to_vec();
     text.push(0);
+    // SAFETY: `tag` and `text` are NUL-terminated byte slices valid for the duration of the call.
     unsafe {
         __android_log_write(priority, tag.as_ptr(), text.as_ptr());
     }

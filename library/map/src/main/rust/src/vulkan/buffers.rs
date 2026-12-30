@@ -14,6 +14,34 @@
 
 use ash::vk;
 
+/// A scalar element that can be written into host-visible Vulkan buffer memory
+/// as little-endian bytes without raw-pointer type punning.
+pub trait GpuScalar: Copy {
+    fn write_le_bytes(slice: &[Self], dst: &mut [u8]);
+}
+
+impl GpuScalar for u8 {
+    fn write_le_bytes(slice: &[Self], dst: &mut [u8]) {
+        dst.copy_from_slice(slice);
+    }
+}
+
+impl GpuScalar for f32 {
+    fn write_le_bytes(slice: &[Self], dst: &mut [u8]) {
+        for (chunk, &v) in dst.chunks_exact_mut(4).zip(slice) {
+            chunk.copy_from_slice(&v.to_le_bytes());
+        }
+    }
+}
+
+impl GpuScalar for u32 {
+    fn write_le_bytes(slice: &[Self], dst: &mut [u8]) {
+        for (chunk, &v) in dst.chunks_exact_mut(4).zip(slice) {
+            chunk.copy_from_slice(&v.to_le_bytes());
+        }
+    }
+}
+
 /// A buffer and the memory behind it.
 pub struct Buffer {
     pub buffer: vk::Buffer,
@@ -24,11 +52,8 @@ pub struct Buffer {
 impl Buffer {
     /// Allocate a host-writable buffer and fill it with `contents`.
     ///
-    /// # Safety
-    ///
-    /// `device` must outlive the returned buffer, and the caller must call
-    /// [`Buffer::destroy`] before dropping the device.
-    pub unsafe fn upload<T: Copy>(
+    /// `device` must outlive the returned buffer; call [`Buffer::destroy`] before dropping it.
+    pub fn upload<T: GpuScalar>(
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
         device: &ash::Device,
@@ -44,65 +69,116 @@ impl Buffer {
             .size(size)
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
-        let buffer =
-            device.create_buffer(&create_info, None).map_err(|e| format!("create_buffer {e:?}"))?;
+        // SAFETY: `device` is a live Vulkan device matching `instance` and `physical_device`;
+        // `mapped` points to `size` writable host-coherent bytes of `memory` until `unmap_memory`.
+        unsafe {
+            let buffer = device
+                .create_buffer(&create_info, None)
+                .map_err(|e| format!("create_buffer {e:?}"))?;
 
-        let requirements = device.get_buffer_memory_requirements(buffer);
-        let memory_type = match host_visible_memory_type(
-            instance,
-            physical_device,
-            requirements.memory_type_bits,
-        ) {
-            Some(t) => t,
-            None => {
-                device.destroy_buffer(buffer, None);
-                return Err("no host-visible memory type for a vertex buffer".into());
-            }
-        };
+            let requirements = device.get_buffer_memory_requirements(buffer);
+            let memory_type = match host_visible_memory_type(
+                instance,
+                physical_device,
+                requirements.memory_type_bits,
+            ) {
+                Some(t) => t,
+                None => {
+                    device.destroy_buffer(buffer, None);
+                    return Err("no host-visible memory type for a vertex buffer".into());
+                }
+            };
 
-        let allocate = vk::MemoryAllocateInfo::default()
-            .allocation_size(requirements.size)
-            .memory_type_index(memory_type);
-        let memory = match device.allocate_memory(&allocate, None) {
-            Ok(m) => m,
-            Err(e) => {
-                device.destroy_buffer(buffer, None);
-                return Err(format!("allocate_memory {e:?}"));
-            }
-        };
-        if let Err(e) = device.bind_buffer_memory(buffer, memory, 0) {
-            device.free_memory(memory, None);
-            device.destroy_buffer(buffer, None);
-            return Err(format!("bind_buffer_memory {e:?}"));
-        }
-
-        // HOST_COHERENT, so no explicit flush is needed.
-        match device.map_memory(memory, 0, size, vk::MemoryMapFlags::empty()) {
-            Ok(mapped) => {
-                std::ptr::copy_nonoverlapping(
-                    contents.as_ptr() as *const u8,
-                    mapped as *mut u8,
-                    size as usize,
-                );
-                device.unmap_memory(memory);
-            }
-            Err(e) => {
+            let allocate = vk::MemoryAllocateInfo::default()
+                .allocation_size(requirements.size)
+                .memory_type_index(memory_type);
+            let memory = match device.allocate_memory(&allocate, None) {
+                Ok(m) => m,
+                Err(e) => {
+                    device.destroy_buffer(buffer, None);
+                    return Err(format!("allocate_memory {e:?}"));
+                }
+            };
+            if let Err(e) = device.bind_buffer_memory(buffer, memory, 0) {
                 device.free_memory(memory, None);
                 device.destroy_buffer(buffer, None);
-                return Err(format!("map_memory {e:?}"));
+                return Err(format!("bind_buffer_memory {e:?}"));
             }
-        }
 
-        Ok(Buffer { buffer, memory, size })
+            // HOST_COHERENT, so no explicit flush is needed.
+            match device.map_memory(memory, 0, size, vk::MemoryMapFlags::empty()) {
+                Ok(mapped) => {
+                    let dst = std::slice::from_raw_parts_mut(mapped.cast::<u8>(), size as usize);
+                    T::write_le_bytes(contents, dst);
+                    device.unmap_memory(memory);
+                }
+                Err(e) => {
+                    device.free_memory(memory, None);
+                    device.destroy_buffer(buffer, None);
+                    return Err(format!("map_memory {e:?}"));
+                }
+            }
+
+            Ok(Buffer { buffer, memory, size })
+        }
     }
 
-    /// # Safety
-    ///
-    /// The device must be idle, or the buffer must not be referenced by any command
-    /// buffer still executing.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
-        device.destroy_buffer(self.buffer, None);
-        device.free_memory(self.memory, None);
+    /// Write `contents` into `[offset, offset + bytes)` of this host-coherent buffer.
+    pub fn write_range<T: GpuScalar>(
+        &self,
+        device: &ash::Device,
+        offset: vk::DeviceSize,
+        contents: &[T],
+    ) -> bool {
+        if contents.is_empty() {
+            return true;
+        }
+        let size = std::mem::size_of_val(contents) as vk::DeviceSize;
+        if offset.checked_add(size).is_none_or(|end| end > self.size) {
+            return false;
+        }
+        // SAFETY: `[offset, offset + size)` is within `self.size` of this host-coherent
+        // allocation; `mapped` is valid for `size` writable bytes until `unmap_memory`.
+        unsafe {
+            let Ok(mapped) =
+                device.map_memory(self.memory, offset, size, vk::MemoryMapFlags::empty())
+            else {
+                return false;
+            };
+            let dst = std::slice::from_raw_parts_mut(mapped.cast::<u8>(), size as usize);
+            T::write_le_bytes(contents, dst);
+            device.unmap_memory(self.memory);
+        }
+        true
+    }
+
+    /// Read a native-endian `u32` from byte offset 0 of this host-coherent buffer.
+    pub fn read_u32(&self, device: &ash::Device) -> Result<u32, String> {
+        if self.size < 4 {
+            return Err("buffer smaller than 4 bytes".into());
+        }
+        // SAFETY: `self.size >= 4` and `self.memory` is host-coherent; `mapped` points to
+        // 4 readable bytes until `unmap_memory`.
+        unsafe {
+            let mapped = device
+                .map_memory(self.memory, 0, 4, vk::MemoryMapFlags::empty())
+                .map_err(|e| format!("map_memory {e:?}"))?;
+            let src = std::slice::from_raw_parts(mapped.cast::<u8>(), 4);
+            let mut bytes = [0u8; 4];
+            bytes.copy_from_slice(src);
+            device.unmap_memory(self.memory);
+            Ok(u32::from_ne_bytes(bytes))
+        }
+    }
+
+    /// Destroy the buffer and free its memory (call once the device is idle or no in-flight
+    /// command buffer references it).
+    pub fn destroy(&self, device: &ash::Device) {
+        // SAFETY: `self.buffer` and `self.memory` belong to `device` and are not in use.
+        unsafe {
+            device.destroy_buffer(self.buffer, None);
+            device.free_memory(self.memory, None);
+        }
     }
 }
 
@@ -121,16 +197,13 @@ fn find_memory_type(
 ///
 /// Prefer memory that is both device-local and host-visible, which on a unified mobile GPU is the
 /// common case and needs no staging copy. Fall back to plain host-visible, which is always present.
-///
-/// # Safety
-///
-/// `physical_device` must belong to `instance`.
-unsafe fn host_visible_memory_type(
+fn host_visible_memory_type(
     instance: &ash::Instance,
     physical_device: vk::PhysicalDevice,
     allowed: u32,
 ) -> Option<u32> {
-    let properties = instance.get_physical_device_memory_properties(physical_device);
+    // SAFETY: `physical_device` belongs to `instance`.
+    let properties = unsafe { instance.get_physical_device_memory_properties(physical_device) };
     find_memory_type(
         &properties,
         allowed,
@@ -196,12 +269,8 @@ impl ScratchRing {
     /// life of the renderer, in 2 MiB steps. That is the trade being made: a bounded, small amount
     /// of retained memory in exchange for no device allocation on the frame path.
     ///
-    /// # Safety
-    ///
-    /// The frame that last wrote through this ring must have completed — its in-flight fence
-    /// signalled. Resetting early lets the next frame overwrite vertices a command buffer is
-    /// still reading.
-    pub unsafe fn reset(&mut self) {
+    /// Call only after the frame that last wrote through this ring has completed.
+    pub fn reset(&mut self) {
         for block in &mut self.blocks {
             block.used = 0;
         }
@@ -214,12 +283,7 @@ impl ScratchRing {
     /// caller answers both by skipping the draw, so they are not worth distinguishing. There is
     /// nothing to unwind: a failed push consumed no space, and a successful one that a later push
     /// abandons is reclaimed by the next [`reset`](Self::reset).
-    ///
-    /// # Safety
-    ///
-    /// `device` must outlive the ring, and the returned binding is valid only until the next
-    /// [`reset`](Self::reset).
-    pub unsafe fn push<T: Copy>(
+    pub fn push<T: GpuScalar>(
         &mut self,
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
@@ -235,15 +299,19 @@ impl ScratchRing {
                 let capacity = align_up(size).max(SCRATCH_BLOCK);
                 self.blocks.push(ScratchBlock::new(instance, physical_device, device, capacity)?);
             }
-            let block = &mut self.blocks[self.cursor];
+            let block = self.blocks.get_mut(self.cursor)?;
             let offset = align_up(block.used);
-            if offset + size <= block.capacity {
+            if offset.checked_add(size).is_some_and(|end| end <= block.capacity) {
                 block.used = offset + size;
-                std::ptr::copy_nonoverlapping(
-                    contents.as_ptr() as *const u8,
-                    block.mapped.add(offset as usize),
-                    size as usize,
-                );
+                // SAFETY: `block.mapped` stays persistently mapped for `block.capacity`
+                // host-coherent bytes, and `offset + size <= block.capacity`.
+                unsafe {
+                    let dst = std::slice::from_raw_parts_mut(
+                        block.mapped.add(offset as usize),
+                        size as usize,
+                    );
+                    T::write_le_bytes(contents, dst);
+                }
                 return Some((block.buffer, offset));
             }
             // A block allocated on the branch above is empty and at least `size` big, so the
@@ -253,15 +321,9 @@ impl ScratchRing {
     }
 
     /// Free every block past the first, dropping a dense frame's high-water mark.
-    ///
-    /// # Safety
-    ///
-    /// The device must be idle, or no command buffer may still reference the ring.
-    pub unsafe fn shrink(&mut self, device: &ash::Device) {
+    pub fn shrink(&mut self, device: &ash::Device) {
         for block in self.blocks.drain(1.min(self.blocks.len())..) {
-            device.unmap_memory(block.memory);
-            device.destroy_buffer(block.buffer, None);
-            device.free_memory(block.memory, None);
+            block.destroy(device);
         }
         if let Some(first) = self.blocks.first_mut() {
             first.used = 0;
@@ -269,20 +331,25 @@ impl ScratchRing {
         self.cursor = 0;
     }
 
-    /// # Safety
-    ///
-    /// The device must be idle, or no command buffer may still reference the ring.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
+    /// Destroy every block in the ring (call once the device is idle).
+    pub fn destroy(&self, device: &ash::Device) {
         for block in &self.blocks {
-            device.unmap_memory(block.memory);
-            device.destroy_buffer(block.buffer, None);
-            device.free_memory(block.memory, None);
+            block.destroy(device);
         }
     }
 }
 
 impl ScratchBlock {
-    unsafe fn new(
+    fn destroy(&self, device: &ash::Device) {
+        // SAFETY: `self.buffer` and `self.memory` belong to `device` and are no longer in use.
+        unsafe {
+            device.unmap_memory(self.memory);
+            device.destroy_buffer(self.buffer, None);
+            device.free_memory(self.memory, None);
+        }
+    }
+
+    fn new(
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
         device: &ash::Device,
@@ -294,38 +361,42 @@ impl ScratchBlock {
             .size(capacity)
             .usage(vk::BufferUsageFlags::VERTEX_BUFFER | vk::BufferUsageFlags::INDEX_BUFFER)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
-        let buffer = device.create_buffer(&create_info, None).ok()?;
-        let requirements = device.get_buffer_memory_requirements(buffer);
-        let Some(memory_type) =
-            host_visible_memory_type(instance, physical_device, requirements.memory_type_bits)
-        else {
-            device.destroy_buffer(buffer, None);
-            return None;
-        };
-        let allocate = vk::MemoryAllocateInfo::default()
-            .allocation_size(requirements.size)
-            .memory_type_index(memory_type);
-        let memory = match device.allocate_memory(&allocate, None) {
-            Ok(m) => m,
-            Err(_) => {
+        // SAFETY: `device` is a live Vulkan device matching `instance` and `physical_device`;
+        // the returned mapping covers `capacity` host-coherent bytes until `destroy`/`shrink`.
+        unsafe {
+            let buffer = device.create_buffer(&create_info, None).ok()?;
+            let requirements = device.get_buffer_memory_requirements(buffer);
+            let Some(memory_type) =
+                host_visible_memory_type(instance, physical_device, requirements.memory_type_bits)
+            else {
                 device.destroy_buffer(buffer, None);
                 return None;
-            }
-        };
-        if device.bind_buffer_memory(buffer, memory, 0).is_err() {
-            device.free_memory(memory, None);
-            device.destroy_buffer(buffer, None);
-            return None;
-        }
-        let mapped = match device.map_memory(memory, 0, capacity, vk::MemoryMapFlags::empty()) {
-            Ok(p) => p as *mut u8,
-            Err(_) => {
+            };
+            let allocate = vk::MemoryAllocateInfo::default()
+                .allocation_size(requirements.size)
+                .memory_type_index(memory_type);
+            let memory = match device.allocate_memory(&allocate, None) {
+                Ok(m) => m,
+                Err(_) => {
+                    device.destroy_buffer(buffer, None);
+                    return None;
+                }
+            };
+            if device.bind_buffer_memory(buffer, memory, 0).is_err() {
                 device.free_memory(memory, None);
                 device.destroy_buffer(buffer, None);
                 return None;
             }
-        };
-        Some(ScratchBlock { buffer, memory, mapped, capacity, used: 0 })
+            let mapped = match device.map_memory(memory, 0, capacity, vk::MemoryMapFlags::empty()) {
+                Ok(p) => p.cast::<u8>(),
+                Err(_) => {
+                    device.free_memory(memory, None);
+                    device.destroy_buffer(buffer, None);
+                    return None;
+                }
+            };
+            Some(ScratchBlock { buffer, memory, mapped, capacity, used: 0 })
+        }
     }
 }
 
@@ -348,12 +419,7 @@ fn align_up(size: vk::DeviceSize) -> vk::DeviceSize {
 /// The pooled-upload path ([`upload_pool`]) packs the same bytes into long-lived arenas
 /// instead of fresh buffers; this stays as the fallback for tiles that do not fit, and as
 /// the packing reference both paths share.
-///
-/// # Safety
-///
-/// `device` must outlive the returned buffers, and the caller must destroy them before
-/// dropping the device — the same contract as [`Buffer::upload`].
-pub unsafe fn upload_packed(
+pub fn upload_packed(
     instance: &ash::Instance,
     physical_device: vk::PhysicalDevice,
     device: &ash::Device,

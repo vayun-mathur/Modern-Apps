@@ -3,7 +3,7 @@
 // File-length split from `record_extra.rs`: `record_arrows` and its `draw_fill_batch`
 // helper live here so that file stays under the 500-line lint. The sequence itself is
 // unchanged.
-use super::bind_state::BindState;
+use super::bind_state::{push_and_draw_indexed, BindState};
 use super::fog::tile_offscreen;
 use super::{argb_to_rgba, Renderer, ARROW_COLOR, ARROW_DP};
 use crate::camera::Camera;
@@ -19,7 +19,7 @@ impl Renderer {
     /// the carriageway's width does — and drawn through the **fill** pipeline as plain coloured
     /// triangles, so it needs no glyph atlas and no new pipeline. Gated to the carriageway layer's
     /// zoom floor (z16), so below it nothing is built or drawn.
-    pub(super) unsafe fn record_arrows(
+    pub(super) fn record_arrows(
         &mut self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -123,7 +123,7 @@ impl Renderer {
     /// Off the drawn path today — `style::LANE_RENDERING` is false, so no arrows are built or
     /// drawn — which is precisely why this had to be fixed now rather than when someone
     /// switches lane rendering on and finds the phone hot again.
-    pub(super) unsafe fn draw_fill_batch(
+    pub(super) fn draw_fill_batch(
         &mut self,
         command_buffer: vk::CommandBuffer,
         vertices: &[f32],
@@ -155,16 +155,18 @@ impl Renderer {
         // Arrows share the fill pipeline with the layer loop: usually already bound,
         // so consecutive arrow batches cost no bind at all.
         binds.bind_pipeline(device, command_buffer, self.pipelines.fill);
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
             self.pipelines.layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            push,
+            vbuf,
+            voffset,
+            ibuf,
+            ioffset,
+            indices.len() as u32,
             0,
-            push.as_bytes(),
         );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[vbuf], &[voffset]);
-        device.cmd_bind_index_buffer(command_buffer, ibuf, ioffset, vk::IndexType::UINT32);
-        device.cmd_draw_indexed(command_buffer, indices.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }
 }

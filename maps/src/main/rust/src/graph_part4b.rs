@@ -1,5 +1,4 @@
 impl Graph {
-
     /// Load the graph from a single-archive `.mamaps` file.
     ///
     /// Maps the one file, parses the tile header and the sidecar directory
@@ -9,14 +8,19 @@ impl Graph {
     /// the directory degrade exactly as absent files do today: no names pool,
     /// topology-inferred lanes, a flat profile.
     pub fn load_archive(path: &str) -> Option<Graph> {
-        let region = MmapRegion::map(path)?;
+        let region = RegionView::from_mmap(MmapRegion::map(path)?);
         // The mapping must cover the whole file: ArchiveView::parse checks
         // `bytes.len() == header.file_len`, and a short mapping would refuse
         // a good archive rather than read past it.
-        let bytes = unsafe { std::slice::from_raw_parts(region.base(), region.len) };
+        let bytes = region.as_bytes();
         let header = Header::parse(bytes).ok()?;
         let view = ArchiveView::parse(bytes, &header).ok()?;
-        let section = |kind| view.section(bytes, kind);
+        let section = |kind| {
+            let (offset, len) = view.location(kind)?;
+            let start = usize::try_from(offset).ok()?;
+            let end = start.checked_add(usize::try_from(len).ok()?)?;
+            region.subslice(start..end)
+        };
         let sections = GraphSections {
             meta: section(ARCHIVE_KIND_GRAPH_META)?,
             nodes: section(ARCHIVE_KIND_GRAPH_NODES)?,
@@ -26,26 +30,11 @@ impl Graph {
             lanes: section(ARCHIVE_KIND_GRAPH_LANES),
             elevation: section(ARCHIVE_KIND_GRAPH_ELEVATION),
         };
-        // Borrowed from the mapping the graph is about to own, so it outlives
-        // the overlay that views it.
-        let overlay = section(ARCHIVE_KIND_GRAPH_OVERLAY).map(|b| (b.as_ptr(), b.len()));
-        let mut g = Graph::assemble(
-            sections,
-            GraphOwnership {
-                nodes: None,
-                edges: None,
-                intermediate: None,
-                road_names: None,
-                lanes: None,
-                elevation: None,
-                archive: Some(region),
-                buffers: Vec::new(),
-            },
-        )?;
-        if let Some((ptr, len)) = overlay {
-            let bytes = unsafe { std::slice::from_raw_parts(ptr, len) };
+        let overlay_view = section(ARCHIVE_KIND_GRAPH_OVERLAY);
+        let mut g = Graph::assemble(sections)?;
+        if let Some(ov_view) = overlay_view {
             // Absent, stale or malformed all mean the same thing: no overlay.
-            g.overlay = Overlay::parse(bytes, g.node_count, g.edge_count);
+            g.overlay = Overlay::parse(ov_view, g.node_count, g.edge_count);
         }
         Some(g)
     }

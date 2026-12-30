@@ -1,4 +1,4 @@
-use super::bind_state::BindState;
+use super::bind_state::{push_and_draw_indexed, BindState};
 use super::fog::{apply_fog, fog_factor, tile_offscreen};
 use super::{
     anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, UserPuck, BUILDINGS_DRAW_MIN_ZOOM,
@@ -34,7 +34,7 @@ impl Renderer {
     /// Coarsest tile first, in `ordered`, for the same reason the layer loop is: a stale ancestor
     /// standing in for a tile that has not arrived must be drawn *under* its descendants, or its
     /// asphalt lands on top of the sharp child as it loads.
-    pub(super) unsafe fn record_carriageways(
+    pub(super) fn record_carriageways(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -144,27 +144,17 @@ impl Renderer {
                         [MORPH_NONE[0], 0.0, camera.tile_span_dp(tile.z) as f32, 0.0]
                     },
                 };
-                device.cmd_push_constants(
+                push_and_draw_indexed(
+                    device,
                     command_buffer,
                     self.pipelines.layout,
-                    vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                    0,
-                    push.as_bytes(),
-                );
-                device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(
-                    command_buffer,
+                    &push,
+                    pool_v,
+                    pool_vo,
                     pool_i,
                     pool_io,
-                    vk::IndexType::UINT32,
-                );
-                device.cmd_draw_indexed(
-                    command_buffer,
                     road.index_count,
-                    1,
                     road.first_index,
-                    0,
-                    0,
                 );
                 *submitted += 1;
             }
@@ -188,7 +178,7 @@ impl Renderer {
     ///
     /// Since v8 the `earth` fill arm reads source `landtype` (matched by style id, because the
     /// source alone no longer names it).
-    pub(super) unsafe fn record_terrain(
+    pub(super) fn record_terrain(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -281,21 +271,18 @@ impl Renderer {
                 misc: [eye_u, eye_v, eye_h, camera.time_seconds],
                 morph: MORPH_NONE,
             };
-            device.cmd_push_constants(
+            push_and_draw_indexed(
+                device,
                 command_buffer,
                 self.pipelines.layout,
-                vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+                &push,
+                terrain.vertices.buffer,
                 0,
-                push.as_bytes(),
-            );
-            device.cmd_bind_vertex_buffers(command_buffer, 0, &[terrain.vertices.buffer], &[0]);
-            device.cmd_bind_index_buffer(
-                command_buffer,
                 terrain.indices.buffer,
                 0,
-                vk::IndexType::UINT32,
+                terrain.index_count,
+                0,
             );
-            device.cmd_draw_indexed(command_buffer, terrain.index_count, 1, 0, 0, 0);
             *submitted += 1;
         }
     }
@@ -310,7 +297,7 @@ impl Renderer {
     /// this frame — the scale that turns the mesh's tile-normalised heights into the world-px height
     /// the matrix's `z` input expects. Colour is per-vertex, so there is no colour push and no
     /// atlas: the pass binds one pipeline and issues one draw per resident tile that has buildings.
-    pub(super) unsafe fn record_buildings(
+    pub(super) fn record_buildings(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -365,21 +352,18 @@ impl Renderer {
                 misc: [0.0, 0.0, 0.0, camera.time_seconds],
                 morph: MORPH_NONE,
             };
-            device.cmd_push_constants(
+            push_and_draw_indexed(
+                device,
                 command_buffer,
                 self.pipelines.layout,
-                vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+                &push,
+                buildings.vertices.buffer,
                 0,
-                push.as_bytes(),
-            );
-            device.cmd_bind_vertex_buffers(command_buffer, 0, &[buildings.vertices.buffer], &[0]);
-            device.cmd_bind_index_buffer(
-                command_buffer,
                 buildings.indices.buffer,
                 0,
-                vk::IndexType::UINT32,
+                buildings.index_count,
+                0,
             );
-            device.cmd_draw_indexed(command_buffer, buildings.index_count, 1, 0, 0, 0);
             *submitted += 1;
         }
     }

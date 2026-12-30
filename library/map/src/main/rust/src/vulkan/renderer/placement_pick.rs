@@ -53,20 +53,18 @@ impl Renderer {
         }
         let extent = self.swapchain.extent;
         let quad_indices = QUAD_INDICES.len() as u32;
-        match unsafe {
-            self.pick.at(
-                &self.context,
-                self.command_pool,
-                self.quad.vertices.buffer,
-                self.quad.indices.buffer,
-                quad_indices,
-                extent,
-                &camera,
-                &markers,
-                x,
-                y,
-            )
-        } {
+        match self.pick.at(
+            &self.context,
+            self.command_pool,
+            self.quad.vertices.buffer,
+            self.quad.indices.buffer,
+            quad_indices,
+            extent,
+            &camera,
+            &markers,
+            x,
+            y,
+        ) {
             Ok(id) => id,
             Err(e) => {
                 eprintln!("pick_at failed: {e}");

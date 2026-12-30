@@ -21,14 +21,7 @@ const KART_FRAG_SPV: &[u8] =
 /// first. Trailing bytes of a non-multiple-of-4 input are dropped, as
 /// SPIR-V is always a whole number of words.
 pub fn spv_words(spv: &[u8]) -> Vec<u32> {
-    let mut words = vec![0u32; spv.len().div_ceil(4)];
-    if !spv.is_empty() {
-        unsafe {
-            std::ptr::copy_nonoverlapping(spv.as_ptr(), words.as_mut_ptr() as *mut u8, spv.len());
-        }
-    }
-    words.truncate(spv.len() / 4);
-    words
+    spv.chunks_exact(4).filter_map(|c| c.try_into().ok().map(u32::from_le_bytes)).collect()
 }
 
 #[cfg(test)]
@@ -54,11 +47,7 @@ pub struct Pipelines {
 
 impl Pipelines {
     /// Build opaque + alpha-blend pipelines against the swapchain's render pass.
-    ///
-    /// # Safety
-    /// `device`, `render_pass`, `ubo_buffers`, `atlas_sampler`, and `atlas_view` must be valid
-    /// handles from a live Vulkan context that outlives the returned pipelines.
-    pub unsafe fn new(
+    pub fn new(
         device: &ash::Device,
         render_pass: vk::RenderPass,
         ubo_buffers: &[vk::Buffer],
@@ -79,19 +68,6 @@ impl Pipelines {
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::FRAGMENT),
         ];
-        let dsl = device
-            .create_descriptor_set_layout(
-                &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
-                None,
-            )
-            .map_err(|e| format!("dsl {e:?}"))?;
-        let layout_slice = [dsl];
-        let layout = device
-            .create_pipeline_layout(
-                &vk::PipelineLayoutCreateInfo::default().set_layouts(&layout_slice),
-                None,
-            )
-            .map_err(|e| format!("layout {e:?}"))?;
         let pool_sizes = [
             vk::DescriptorPoolSize::default()
                 .ty(vk::DescriptorType::UNIFORM_BUFFER)
@@ -100,42 +76,64 @@ impl Pipelines {
                 .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
                 .descriptor_count(count),
         ];
-        let pool = device
-            .create_descriptor_pool(
-                &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(count),
-                None,
-            )
-            .map_err(|e| format!("pool {e:?}"))?;
-        let set_layouts = vec![dsl; count as usize];
-        let sets = device
-            .allocate_descriptor_sets(
-                &vk::DescriptorSetAllocateInfo::default()
-                    .descriptor_pool(pool)
-                    .set_layouts(&set_layouts),
-            )
-            .map_err(|e| format!("alloc {e:?}"))?;
         let img_info = vk::DescriptorImageInfo::default()
             .sampler(atlas_sampler)
             .image_view(atlas_view)
             .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL);
-        for (&set, &ubo_buffer) in sets.iter().zip(ubo_buffers.iter()) {
-            let buf_info =
-                vk::DescriptorBufferInfo::default().buffer(ubo_buffer).offset(0).range(ubo_size);
-            let writes = [
-                vk::WriteDescriptorSet::default()
-                    .dst_set(set)
-                    .dst_binding(0)
-                    .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
-                    .buffer_info(std::slice::from_ref(&buf_info)),
-                vk::WriteDescriptorSet::default()
-                    .dst_set(set)
-                    .dst_binding(1)
-                    .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                    .image_info(std::slice::from_ref(&img_info)),
-            ];
-            device.update_descriptor_sets(&writes, &[]);
-        }
-        let set = sets[0];
+        // SAFETY: `device`, `ubo_buffers`, `atlas_sampler`, and `atlas_view` are live Vulkan
+        // handles from the same `VulkanContext` that owns this renderer.
+        let (dsl, layout, pool, sets) = unsafe {
+            let dsl = device
+                .create_descriptor_set_layout(
+                    &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
+                    None,
+                )
+                .map_err(|e| format!("dsl {e:?}"))?;
+            let layout_slice = [dsl];
+            let layout = device
+                .create_pipeline_layout(
+                    &vk::PipelineLayoutCreateInfo::default().set_layouts(&layout_slice),
+                    None,
+                )
+                .map_err(|e| format!("layout {e:?}"))?;
+            let pool = device
+                .create_descriptor_pool(
+                    &vk::DescriptorPoolCreateInfo::default()
+                        .pool_sizes(&pool_sizes)
+                        .max_sets(count),
+                    None,
+                )
+                .map_err(|e| format!("pool {e:?}"))?;
+            let set_layouts = vec![dsl; count as usize];
+            let sets = device
+                .allocate_descriptor_sets(
+                    &vk::DescriptorSetAllocateInfo::default()
+                        .descriptor_pool(pool)
+                        .set_layouts(&set_layouts),
+                )
+                .map_err(|e| format!("alloc {e:?}"))?;
+            for (&set, &ubo_buffer) in sets.iter().zip(ubo_buffers.iter()) {
+                let buf_info = vk::DescriptorBufferInfo::default()
+                    .buffer(ubo_buffer)
+                    .offset(0)
+                    .range(ubo_size);
+                let writes = [
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(set)
+                        .dst_binding(0)
+                        .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                        .buffer_info(std::slice::from_ref(&buf_info)),
+                    vk::WriteDescriptorSet::default()
+                        .dst_set(set)
+                        .dst_binding(1)
+                        .descriptor_type(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+                        .image_info(std::slice::from_ref(&img_info)),
+                ];
+                device.update_descriptor_sets(&writes, &[]);
+            }
+            (dsl, layout, pool, sets)
+        };
+        let set = sets.first().copied().ok_or_else(|| "alloc returned 0 sets".to_string())?;
 
         let vert_mod = Self::create_module(device, KART_VERT_SPV)?;
         let frag_mod = Self::create_module(device, KART_FRAG_SPV)?;
@@ -220,15 +218,23 @@ impl Pipelines {
             .render_pass(render_pass)
             .subpass(0);
         let infos = [pi_opaque, pi_alpha];
-        let pipes = device
-            .create_graphics_pipelines(vk::PipelineCache::null(), &infos, None)
-            .map_err(|(_, e)| format!("pipe {e:?}"))?;
-        device.destroy_shader_module(vert_mod, None);
-        device.destroy_shader_module(frag_mod, None);
+        // SAFETY: `vert_mod`, `frag_mod`, `layout`, and `render_pass` are valid handles on
+        // `device`, and both shader modules are destroyed right after pipeline creation.
+        let pipes = unsafe {
+            let pipes = device
+                .create_graphics_pipelines(vk::PipelineCache::null(), &infos, None)
+                .map_err(|(_, e)| format!("pipe {e:?}"))?;
+            device.destroy_shader_module(vert_mod, None);
+            device.destroy_shader_module(frag_mod, None);
+            pipes
+        };
+        let pipeline = pipes.first().copied().ok_or_else(|| "missing opaque pipe".to_string())?;
+        let alpha_pipeline =
+            pipes.get(1).copied().ok_or_else(|| "missing alpha pipe".to_string())?;
         Ok(Self {
             layout,
-            pipeline: pipes[0],
-            alpha_pipeline: pipes[1],
+            pipeline,
+            alpha_pipeline,
             descriptor_set_layout: dsl,
             descriptor_pool: pool,
             descriptor_set: set,
@@ -236,23 +242,23 @@ impl Pipelines {
         })
     }
 
-    unsafe fn create_module(device: &ash::Device, spv: &[u8]) -> Result<vk::ShaderModule, String> {
+    fn create_module(device: &ash::Device, spv: &[u8]) -> Result<vk::ShaderModule, String> {
         let words = spv_words(spv);
-        device
-            .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&words), None)
-            .map_err(|e| format!("mod {e:?}"))
+        let info = vk::ShaderModuleCreateInfo::default().code(&words);
+        // SAFETY: `words` holds valid aligned SPIR-V words for the duration of the call.
+        unsafe { device.create_shader_module(&info, None) }.map_err(|e| format!("mod {e:?}"))
     }
 
     /// Free pipelines, layout, pool, set layout.
-    ///
-    /// # Safety
-    /// `device` must be the device that created these objects; they must
-    /// not be in use by the GPU and must not be destroyed twice.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        device.destroy_pipeline(self.alpha_pipeline, None);
-        device.destroy_pipeline(self.pipeline, None);
-        device.destroy_pipeline_layout(self.layout, None);
-        device.destroy_descriptor_pool(self.descriptor_pool, None);
-        device.destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+    pub fn destroy(&mut self, device: &ash::Device) {
+        // SAFETY: All handles were created on `device`; called once during `KartRenderer::destroy`
+        // after `device_wait_idle`.
+        unsafe {
+            device.destroy_pipeline(self.alpha_pipeline, None);
+            device.destroy_pipeline(self.pipeline, None);
+            device.destroy_pipeline_layout(self.layout, None);
+            device.destroy_descriptor_pool(self.descriptor_pool, None);
+            device.destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+        }
     }
 }

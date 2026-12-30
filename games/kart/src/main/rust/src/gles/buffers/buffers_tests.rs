@@ -23,7 +23,11 @@ fn kart_vertex_layout_and_bytes_match_shader_contract() {
     let bytes = bytes_of(&mesh);
     assert_eq!(bytes.len(), 2 * 60);
     assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes());
+    assert_eq!(&bytes[16..20], &1.0f32.to_le_bytes(), "normal.y at 16");
     assert_eq!(&bytes[24..28], &0.5f32.to_le_bytes(), "color follows normal");
+    assert_eq!(&bytes[36..40], &0.25f32.to_le_bytes(), "uv.u at 36");
+    assert_eq!(&bytes[44..48], &0.4f32.to_le_bytes(), "mat.x at 44");
+    assert_eq!(&bytes[56..60], &1.0f32.to_le_bytes(), "mat.w at 56");
 }
 
 #[test]

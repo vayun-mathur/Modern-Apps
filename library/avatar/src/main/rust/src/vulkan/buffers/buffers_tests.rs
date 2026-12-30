@@ -58,4 +58,21 @@ fn ubo_default_is_identity_viewproj_with_documented_defaults() {
     assert_eq!(u.bones.len(), MAX_BONES);
     // std140 layout: vec3+pad, vec3+pad, then bones.
     assert_eq!(std::mem::size_of::<YuuUbo>(), 64 + 16 + 16 + MAX_BONES * 64);
+
+    let mut custom = YuuUbo::default();
+    custom.bones[0][0] = [1.0, 2.0, 3.0, 4.0];
+    custom.bones[MAX_BONES - 1][3] = [5.0, 6.0, 7.0, 8.0];
+    let bytes = custom.encode_le_bytes();
+    assert_eq!(bytes.len(), std::mem::size_of::<YuuUbo>());
+    assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes(), "view_proj[0][0]");
+    assert_eq!(&bytes[64..68], &0.35f32.to_le_bytes(), "sun_dir.x");
+    assert_eq!(&bytes[76..80], &0.0f32.to_le_bytes(), "_pad0");
+    assert_eq!(&bytes[80..84], &0.0f32.to_le_bytes(), "cam_pos.x");
+    assert_eq!(&bytes[84..88], &1.1f32.to_le_bytes(), "cam_pos.y");
+    assert_eq!(&bytes[92..96], &0.0f32.to_le_bytes(), "_pad1");
+    assert_eq!(&bytes[96..100], &1.0f32.to_le_bytes(), "bones[0][0][0]");
+    assert_eq!(&bytes[108..112], &4.0f32.to_le_bytes(), "bones[0][0][3]");
+    let last_col_off = 96 + (MAX_BONES - 1) * 64 + 48;
+    assert_eq!(&bytes[last_col_off..last_col_off + 4], &5.0f32.to_le_bytes());
+    assert_eq!(&bytes[last_col_off + 12..last_col_off + 16], &8.0f32.to_le_bytes());
 }

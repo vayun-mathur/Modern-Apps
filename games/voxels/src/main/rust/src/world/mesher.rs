@@ -78,20 +78,10 @@ fn light_to_f32(packed: u8) -> f32 {
     (packed & 0x0F) as f32 + ((packed >> 4) & 0x0F) as f32 * 16.0
 }
 
-#[repr(C)]
-#[derive(Clone, Copy, Debug)]
-pub struct Vertex {
-    pub pos: [f32; 3],
-    // uv carries per-block tile counts (0..w, 0..h); the shader wraps with fract into the tile so
-    // greedy-merged faces tile the texture instead of stretching one tile across the whole quad.
-    pub uv: [f32; 2],
-    pub color: [f32; 3],
-    pub ao: f32,
-    pub tile_idx: f32,
-    pub normal: [f32; 3],
-    // Packed lighting: skylight + blocklight*16 (each 0..15). Read by block.frag; 0 elsewhere.
-    pub light: f32,
-}
+// Vertex layout is shared with the Vulkan vertex buffer (`buffers::Vertex`).
+// `uv` carries per-block tile counts (0..w, 0..h) so greedy-merged faces tile via `fract`;
+// `light` packs skylight + blocklight*16 (each 0..15) for `block.frag`.
+pub use crate::vulkan::buffers::Vertex;
 
 pub struct MeshData {
     pub vertices: Vec<Vertex>,

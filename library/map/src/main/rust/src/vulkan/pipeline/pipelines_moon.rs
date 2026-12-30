@@ -72,20 +72,17 @@ pub(super) fn moon_pipeline(
     fill_attributes: &[vk::VertexInputAttributeDescription],
     cache: vk::PipelineCache,
 ) -> Result<vk::Pipeline, String> {
-    // SAFETY: same contract as every other `build` call.
-    unsafe {
-        build(
-            device,
-            moon_layout,
-            render_pass,
-            samples,
-            moon_vert,
-            moon_frag,
-            (fill::FLOATS_PER_VERTEX * 4) as u32,
-            fill_attributes,
-            Stencil::Ignore,
-            Depth::TestWrite,
-            cache,
-        )
-    }
+    build(
+        device,
+        moon_layout,
+        render_pass,
+        samples,
+        moon_vert,
+        moon_frag,
+        (fill::FLOATS_PER_VERTEX * 4) as u32,
+        fill_attributes,
+        Stencil::Ignore,
+        Depth::TestWrite,
+        cache,
+    )
 }

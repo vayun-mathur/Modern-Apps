@@ -271,8 +271,8 @@ pub(crate) fn handle_mut(handle: jlong) -> Option<&'static mut MapHandle> {
     if handle == 0 {
         return None;
     }
-    // The handle is only ever the pointer `create` returned, and Kotlin drives all of
-    // these from one thread.
+    // SAFETY: `handle` is a non-null pointer returned by `Box::into_raw` in `create`, and
+    // Kotlin drives all JNI calls on this handle from a single thread until `destroy`.
     unsafe { Some(&mut *(handle as *mut MapHandle)) }
 }
 

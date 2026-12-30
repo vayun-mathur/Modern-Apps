@@ -4,12 +4,12 @@ use super::*;
 
 #[test]
 fn native_window_stubs_are_inert_off_android() {
-    // On this (non-Android) test host the stubs must never dereference their arguments.
-    let w = unsafe { ANativeWindow_fromSurface(std::ptr::null_mut(), std::ptr::null_mut()) };
-    assert!(w.is_null());
-    unsafe { ANativeWindow_acquire(w) };
-    unsafe { ANativeWindow_release(w) };
-    unsafe { ANativeWindow_release(std::ptr::null_mut()) };
+    // On this (non-Android) test host `from_surface` never dereferences its arguments and returns
+    // `None`, and dropping a null test handle is a no-op.
+    assert!(
+        unsafe { NativeWindow::from_surface(std::ptr::null_mut(), std::ptr::null_mut()) }.is_none()
+    );
+    drop(NativeWindow::null_for_test());
 }
 
 #[test]

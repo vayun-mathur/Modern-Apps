@@ -8,6 +8,8 @@
 
 //! Position estimation using robust algorithms.
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use std::ops::{Add, Div};
 
 use crate::multilateration::multilateration;
@@ -16,6 +18,7 @@ use position::Position;
 
 pub mod coordinate;
 pub mod geocoder;
+mod handles;
 mod jni;
 pub mod measurement;
 mod mmap;

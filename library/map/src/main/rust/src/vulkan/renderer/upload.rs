@@ -80,79 +80,60 @@ impl Renderer {
         // through to fresh buffers below, counting the allocation — so `Step::UploadAllocs`
         // reads zero in the steady state and names every fallback.
         //
-        // SAFETY: a pooled range is only handed out again after the tile that held it has
-        // left the retiring queue (frames-in-flight grace), so no live draw can reference
-        // the ranges this commit writes.
-        //
         // The pooled path needs the same `first_index` bookkeeping the fresh path does
         // below (layer slices, region/traffic/carriageway lookups), so both paths funnel
         // through one tail: `pooled` carries arena slices, `fresh_*` carry fresh buffers,
         // and exactly one of them is `Some`. The pooled slices name arena ranges; the
         // draws bind them with byte offsets (see `pool_draw_buffers`), which is the only
         // place the two paths differ.
-        let pooled = unsafe {
-            super::upload_pool::commit_tile_groups(
-                self,
-                super::upload_pool::UploadGroups {
-                    flat: &flat_meshes,
-                    lines: &line_meshes,
-                    ribbons: &ribbon_meshes,
-                },
-            )
-        };
-        // SAFETY: uploading fresh GPU buffers for a tile whose previous buffers (if any)
-        // are retired below, after every buffer below has landed. Skipped entirely on
-        // the pooled path — that is the whole point. Borrows `&` (not `&mut self`)
-        // locals: `instance`/`physical`/`device` above are owned clones.
+        let pooled = super::upload_pool::commit_tile_groups(
+            self,
+            super::upload_pool::UploadGroups {
+                flat: &flat_meshes,
+                lines: &line_meshes,
+                ribbons: &ribbon_meshes,
+            },
+        );
+        // Fresh fallback path when the pooled arenas could not fit the tile.
         let (flat, lines, ribbons) = match &pooled {
             Some(_) => (None, None, None),
             None => {
                 UploadPool::record_allocs(self, 6);
-                let flat = unsafe {
-                    upload_packed(
-                        &instance,
-                        physical,
-                        &device,
-                        fill::FLOATS_PER_VERTEX,
-                        &flat_meshes,
-                    )?
-                };
-                let lines = match unsafe {
-                    upload_packed(
-                        &instance,
-                        physical,
-                        &device,
-                        stroke::FLOATS_PER_VERTEX,
-                        &line_meshes,
-                    )
-                } {
+                let flat = upload_packed(
+                    &instance,
+                    physical,
+                    &device,
+                    fill::FLOATS_PER_VERTEX,
+                    &flat_meshes,
+                )?;
+                let lines = match upload_packed(
+                    &instance,
+                    physical,
+                    &device,
+                    stroke::FLOATS_PER_VERTEX,
+                    &line_meshes,
+                ) {
                     Ok(v) => v,
                     Err(e) => {
                         if let Some((v, i, _)) = flat {
-                            unsafe {
-                                v.destroy(&device);
-                                i.destroy(&device);
-                            }
+                            v.destroy(&device);
+                            i.destroy(&device);
                         }
                         return Err(e);
                     }
                 };
-                let ribbons = match unsafe {
-                    upload_packed(
-                        &instance,
-                        physical,
-                        &device,
-                        ribbon::FLOATS_PER_VERTEX,
-                        &ribbon_meshes,
-                    )
-                } {
+                let ribbons = match upload_packed(
+                    &instance,
+                    physical,
+                    &device,
+                    ribbon::FLOATS_PER_VERTEX,
+                    &ribbon_meshes,
+                ) {
                     Ok(v) => v,
                     Err(e) => {
                         for pair in [flat, lines].into_iter().flatten() {
-                            unsafe {
-                                pair.0.destroy(&device);
-                                pair.1.destroy(&device);
-                            }
+                            pair.0.destroy(&device);
+                            pair.1.destroy(&device);
                         }
                         return Err(e);
                     }
@@ -212,15 +193,13 @@ impl Renderer {
         let buildings = if mesh.buildings.indices.is_empty() {
             None
         } else {
-            match unsafe {
-                upload_tail::upload_mesh_pair(
-                    &instance,
-                    physical,
-                    &device,
-                    &mesh.buildings.vertices,
-                    &mesh.buildings.indices,
-                )
-            } {
+            match upload_tail::upload_mesh_pair(
+                &instance,
+                physical,
+                &device,
+                &mesh.buildings.vertices,
+                &mesh.buildings.indices,
+            ) {
                 Ok((vertices, indices)) => {
                     UploadPool::record_allocs(self, 2);
                     Some(BuildingBuffers {
@@ -246,15 +225,13 @@ impl Renderer {
         let terrain = if mesh.terrain.indices.is_empty() {
             None
         } else {
-            match unsafe {
-                upload_tail::upload_mesh_pair(
-                    &instance,
-                    physical,
-                    &device,
-                    &mesh.terrain.vertices,
-                    &mesh.terrain.indices,
-                )
-            } {
+            match upload_tail::upload_mesh_pair(
+                &instance,
+                physical,
+                &device,
+                &mesh.terrain.vertices,
+                &mesh.terrain.indices,
+            ) {
                 Ok((vertices, indices)) => {
                     UploadPool::record_allocs(self, 2);
                     Some(TerrainBuffers {
@@ -341,26 +318,25 @@ impl Renderer {
                 self.retire(tile);
             }
         }
-        // SAFETY: after `device_wait_idle` no command buffer references anything retired.
-        unsafe {
-            if self.context.device.device_wait_idle().is_err() {
-                return;
-            }
-            for (remaining, _) in &mut self.retiring {
-                *remaining = 0;
-            }
-            for transient in &mut self.transients {
-                transient.frames = 0;
-            }
-            for (remaining, _) in &mut self.moon_retiring {
-                *remaining = 0;
-            }
-            self.collect_retired();
-            let keep_first = !self.tiles.is_empty();
-            self.upload_pool.release_empty_arenas(&self.context.device, keep_first);
-            for ring in &mut self.scratch {
-                ring.shrink(&self.context.device);
-            }
+        // SAFETY: `self.context.device` is live; waiting for idle guarantees no in-flight
+        // command buffer still references the resources released immediately below.
+        if unsafe { self.context.device.device_wait_idle() }.is_err() {
+            return;
+        }
+        for (remaining, _) in &mut self.retiring {
+            *remaining = 0;
+        }
+        for transient in &mut self.transients {
+            transient.frames = 0;
+        }
+        for (remaining, _) in &mut self.moon_retiring {
+            *remaining = 0;
+        }
+        self.collect_retired();
+        let keep_first = !self.tiles.is_empty();
+        self.upload_pool.release_empty_arenas(&self.context.device, keep_first);
+        for ring in &mut self.scratch {
+            ring.shrink(&self.context.device);
         }
     }
 
@@ -381,8 +357,7 @@ impl Renderer {
             upload_tail::free_retired_tile_owned(tile, &device);
             false
         });
-        // SAFETY: ranges were released only after their grace period (above).
-        unsafe { self.upload_pool.release_empty_arenas(&device, true) };
+        self.upload_pool.release_empty_arenas(&device, true);
         // Transient per-frame symbol buffers retire on the same grace count, in
         // their own queue — no device_wait_idle stall on the frame path.
         // `device` is the owned clone above, so borrows are explicit: `destroy`
@@ -392,10 +367,8 @@ impl Renderer {
                 t.frames -= 1;
                 return true;
             }
-            unsafe {
-                t.vbuf.destroy(&device);
-                t.ibuf.destroy(&device);
-            }
+            t.vbuf.destroy(&device);
+            t.ibuf.destroy(&device);
             false
         });
     }
@@ -406,11 +379,7 @@ impl Renderer {
 /// Separate from [`Renderer::new`] so the error paths read linearly. Called once
 /// at startup; the bytes come from `tile::glyph::atlas()` (SDF R8 built from the
 /// bundled Noto Sans at first use).
-///
-/// # Safety
-///
-/// Same rules as the surrounding constructors: live device, idle queue.
-pub(super) unsafe fn try_upload_glyph_atlas(
+pub(super) fn try_upload_glyph_atlas(
     context: &Context,
     atlas_set: &AtlasSet,
     command_pool: vk::CommandPool,
@@ -448,11 +417,7 @@ pub(super) unsafe fn try_upload_glyph_atlas(
 /// [`AtlasSet`]'s pool is sized for. The sheet is already RGBA8, so
 /// [`SampledImage::upload`] takes it unchanged — no expansion step like the glyph
 /// atlas's R8 one.
-///
-/// # Safety
-///
-/// Same rules as the surrounding constructors: live device, idle queue.
-pub(super) unsafe fn try_upload_sprite_atlas(
+pub(super) fn try_upload_sprite_atlas(
     context: &Context,
     atlas_set: &AtlasSet,
     command_pool: vk::CommandPool,

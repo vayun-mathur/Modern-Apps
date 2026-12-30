@@ -14,26 +14,28 @@ impl Renderer {
 
     /// Rebuild the swapchain after a resize, rotation or out-of-date present.
     pub(super) fn rebuild(&mut self) -> Result<(), String> {
+        // SAFETY: `self.context.device` is live; waiting for idle drains every in-flight
+        // frame before the old pipelines and swapchain are destroyed below.
         unsafe {
             let _ = self.context.device.device_wait_idle();
-            // The pipelines reference the old render pass, so they go with it. This is the
-            // expensive part and the reason `pipeline_cache` exists: without it every one of the
-            // twelve is recompiled from SPIR-V here, on the Choreographer callback, inside a
-            // frame.
-            self.pipelines.destroy(&self.context.device);
-            self.swapchain.destroy(&self.context.device);
-            self.swapchain = Swapchain::new(&self.context, self.width, self.height)?;
-            self.pipelines = Pipelines::new(
-                &self.context.device,
-                self.swapchain.render_pass,
-                self.swapchain.samples,
-                Some(self.atlas_set.layout),
-                self.pipeline_cache.handle(),
-            )?;
-            // Only writes if the driver actually added something — a rebuild to the same sample
-            // count adds nothing, so the steady state costs no I/O on the frame path.
-            self.pipeline_cache.persist(&self.context.device);
         }
+        // The pipelines reference the old render pass, so they go with it. This is the
+        // expensive part and the reason `pipeline_cache` exists: without it every one of the
+        // twelve is recompiled from SPIR-V here, on the Choreographer callback, inside a
+        // frame.
+        self.pipelines.destroy(&self.context.device);
+        self.swapchain.destroy(&self.context.device);
+        self.swapchain = Swapchain::new(&self.context, self.width, self.height)?;
+        self.pipelines = Pipelines::new(
+            &self.context.device,
+            self.swapchain.render_pass,
+            self.swapchain.samples,
+            Some(self.atlas_set.layout),
+            self.pipeline_cache.handle(),
+        )?;
+        // Only writes if the driver actually added something — a rebuild to the same sample
+        // count adds nothing, so the steady state costs no I/O on the frame path.
+        self.pipeline_cache.persist(&self.context.device);
         self.width = self.swapchain.extent.width;
         self.height = self.swapchain.extent.height;
         Ok(())
@@ -42,6 +44,9 @@ impl Renderer {
 
 impl Drop for Renderer {
     fn drop(&mut self) {
+        // SAFETY: `Renderer` owns all Vulkan handles and the acquired `ANativeWindow`;
+        // `device_wait_idle` drains all GPU work first, each handle is destroyed once before
+        // `Context::drop` tears down the `VkDevice`, and `ANativeWindow_release` runs last.
         unsafe {
             let _ = self.context.device.device_wait_idle();
             // Tile pools first (fresh pools destroy, arena ranges do not — see

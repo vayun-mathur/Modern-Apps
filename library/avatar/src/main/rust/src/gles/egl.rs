@@ -108,8 +108,13 @@ impl Egl {
     /// `window` must be a live `ANativeWindow`; ownership stays with the
     /// caller (the engine releases it, as on the Vulkan path).
     pub unsafe fn new(window: *mut crate::vulkan::context::ANativeWindow) -> Result<Self, String> {
+        if window.is_null() {
+            return Err("null ANativeWindow".to_string());
+        }
+        // SAFETY: dynamically loads the platform `libEGL.so` library once.
         let api = unsafe { Api::load_required() }.map_err(|e| format!("load libEGL: {e:?}"))?;
         step_log("libEGL loaded");
+        // SAFETY: `egl::DEFAULT_DISPLAY` is a valid EGL sentinel handle.
         let display = unsafe { api.get_display(egl::DEFAULT_DISPLAY) }
             .ok_or_else(|| "eglGetDisplay failed".to_string())?;
         step_log("eglGetDisplay ok");
@@ -139,6 +144,7 @@ impl Egl {
         step_log(&format!("eglChooseConfig ok ({config_name})"));
         let mut egl =
             Self { api, display, config, surface: None, context: None, terminated: false };
+        // SAFETY: caller guarantees `window` is a live `ANativeWindow`.
         unsafe { egl.create_surface(window)? };
         step_log("eglCreateWindowSurface ok");
         let context = egl
@@ -154,7 +160,7 @@ impl Egl {
         // resolved pointers. If glGetString crashes here, the context (not
         // the loader) is bad — e.g. a zero-size or format-less window the
         // driver accepted but cannot back.
-        unsafe { egl.probe_context()? };
+        egl.probe_context()?;
         Ok(egl)
     }
 
@@ -167,10 +173,14 @@ impl Egl {
         &mut self,
         window: *mut crate::vulkan::context::ANativeWindow,
     ) -> Result<(), String> {
+        if window.is_null() {
+            return Err("null ANativeWindow".to_string());
+        }
         if let Some(surface) = self.surface.take() {
             let _ = self.unbind();
             let _ = self.api.destroy_surface(self.display, surface);
         }
+        // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
         unsafe { self.create_surface(window)? };
         self.make_current()?;
         self.api.swap_interval(self.display, 1).map_err(|e| format!("eglSwapInterval: {e:?}"))?;
@@ -211,7 +221,7 @@ impl Egl {
     /// indicts the context/surface (zero-size or unbackable window the
     /// driver accepted), not function resolution. Logs surface size +
     /// version on success.
-    unsafe fn probe_context(&self) -> Result<(), String> {
+    fn probe_context(&self) -> Result<(), String> {
         let surface = self.surface.ok_or_else(|| "probe: no surface".to_string())?;
         let w = self
             .api
@@ -231,18 +241,20 @@ impl Egl {
             .api
             .get_proc_address("glGetString")
             .ok_or_else(|| "eglGetProcAddress(glGetString) returned null".to_string())?;
-        let version_ptr = unsafe {
+        // SAFETY: `glGetString` was resolved via `eglGetProcAddress` with a current
+        // ES 3.0 context; the returned pointer (if non-null) is a static NUL-terminated
+        // driver string valid while the context remains live.
+        let version = unsafe {
             let callable: unsafe extern "C" fn(u32) -> *const std::os::raw::c_uchar =
                 std::mem::transmute(f);
-            callable(GL_VERSION)
-        };
-        if version_ptr.is_null() {
-            return Err("glGetString(GL_VERSION) returned null".to_string());
-        }
-        let version =
-            unsafe { std::ffi::CStr::from_ptr(version_ptr as *const std::os::raw::c_char) }
+            let version_ptr = callable(GL_VERSION);
+            if version_ptr.is_null() {
+                return Err("glGetString(GL_VERSION) returned null".to_string());
+            }
+            std::ffi::CStr::from_ptr(version_ptr as *const std::os::raw::c_char)
                 .to_string_lossy()
-                .into_owned();
+                .into_owned()
+        };
         step_log(&format!("GL_VERSION: {version}"));
         Ok(())
     }
@@ -270,6 +282,7 @@ impl Egl {
         &mut self,
         window: *mut crate::vulkan::context::ANativeWindow,
     ) -> Result<(), String> {
+        // SAFETY: caller guarantees `window` is a live `ANativeWindow` compatible with `self.config`.
         let surface = unsafe {
             self.api.create_window_surface(
                 self.display,

@@ -26,10 +26,7 @@ pub struct UboFrame {
 
 impl VulkanRenderer {
     /// Recomputes and uploads the per-frame uniform block.
-    ///
-    /// # Safety
-    /// Must be called from the thread that owns the renderer, and the UBO buffer must not be read by an in-flight frame while it is rewritten.
-    pub unsafe fn update_ubo(&mut self, frame: UboFrame) {
+    pub fn update_ubo(&mut self, frame: UboFrame) {
         let UboFrame { view_proj, player_pos, time, underwater, night_vision, dim, rain } = frame;
         self.dim = dim;
         let day_cycle = crate::engine::DAY_CYCLE;
@@ -109,13 +106,8 @@ impl VulkanRenderer {
             _pad2: night_vision,
             light_view_proj: light_view_proj.to_cols_array_2d(),
         };
-        let bytes = unsafe {
-            std::slice::from_raw_parts(
-                (&self.ubo_data as *const UboData) as *const u8,
-                std::mem::size_of::<UboData>(),
-            )
-        };
-        self.ubo_buffer.upload(&self.ctx.device, bytes);
+        let bytes = self.ubo_data.to_bytes();
+        self.ubo_buffer.upload(&self.ctx.device, &bytes);
     }
 }
 

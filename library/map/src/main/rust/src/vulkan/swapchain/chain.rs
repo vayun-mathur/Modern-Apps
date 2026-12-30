@@ -28,23 +28,25 @@ pub struct Swapchain {
 }
 
 impl Swapchain {
-    /// # Safety
-    ///
-    /// `context` must be live, and any previous swapchain must have been destroyed.
-    pub unsafe fn new(context: &Context, width: u32, height: u32) -> Result<Swapchain, String> {
+    /// Build a swapchain, render pass, MSAA/stencil targets, and framebuffers for `context`.
+    pub fn new(context: &Context, width: u32, height: u32) -> Result<Swapchain, String> {
         let (width, height) = (width.max(1), height.max(1));
-        let capabilities = context
-            .surface_loader
-            .get_physical_device_surface_capabilities(context.physical_device, context.surface)
-            .map_err(|e| format!("surface capabilities {e:?}"))?;
-        let formats = context
-            .surface_loader
-            .get_physical_device_surface_formats(context.physical_device, context.surface)
-            .map_err(|e| format!("surface formats {e:?}"))?;
-        let present_modes = context
-            .surface_loader
-            .get_physical_device_surface_present_modes(context.physical_device, context.surface)
-            .map_err(|e| format!("present modes {e:?}"))?;
+        // SAFETY: `context.surface` and `context.physical_device` belong to `context.instance`.
+        let (capabilities, formats, present_modes) = unsafe {
+            let capabilities = context
+                .surface_loader
+                .get_physical_device_surface_capabilities(context.physical_device, context.surface)
+                .map_err(|e| format!("surface capabilities {e:?}"))?;
+            let formats = context
+                .surface_loader
+                .get_physical_device_surface_formats(context.physical_device, context.surface)
+                .map_err(|e| format!("surface formats {e:?}"))?;
+            let present_modes = context
+                .surface_loader
+                .get_physical_device_surface_present_modes(context.physical_device, context.surface)
+                .map_err(|e| format!("present modes {e:?}"))?;
+            (capabilities, formats, present_modes)
+        };
 
         // Prefer a plain UNORM format: Pixel's gralloc rejects B8G8R8A8_SRGB and the
         // result is a black screen with no error. See the module docs.
@@ -126,7 +128,7 @@ impl Swapchain {
     /// creates and owns its own swapchain handle: a failed attempt destroys its
     /// handle (plus any attachments it managed) before returning, so the retry
     /// starts clean and nothing leaks down either path.
-    unsafe fn with_samples(
+    fn with_samples(
         context: &Context,
         loader: ash::khr::swapchain::Device,
         params: &SwapchainParams,
@@ -145,72 +147,75 @@ impl Swapchain {
             .composite_alpha(vk::CompositeAlphaFlagsKHR::OPAQUE)
             .present_mode(params.present_mode)
             .clipped(true);
-        let swapchain = loader
-            .create_swapchain(&create_info, None)
-            .map_err(|e| (loader_clone(&loader), format!("create_swapchain {e:?}")))?;
-        let built = Self::build_attachments(context, params.chosen, params.extent, samples);
-        let built = match built {
-            Ok(built) => built,
-            Err(message) => {
-                loader.destroy_swapchain(swapchain, None);
-                return Err((loader, message));
-            }
-        };
-        // Re-query per attempt: each attempt owns its own handle, and the count
-        // sizes the two `Vec`s below. Explicit match for the same reason as
-        // the framebuffer site below: the failure branch owns `built`.
-        let images = match loader.get_swapchain_images(swapchain) {
-            Ok(images) => images,
-            Err(e) => {
-                let message = format!("swapchain images {e:?}");
-                loader.destroy_swapchain(swapchain, None);
-                destroy_attachments(&context.device, built);
-                return Err((loader_clone(&loader), message));
-            }
-        };
-        // The per-image loop borrows `built` for the attachment triple, so its
-        // failures surface as a plain `String` here — one site that destroys the
-        // handle and the triple. Views and framebuffers allocated before the
-        // failure leak on this path, matching the old code: this error means a
-        // broken driver rather than a retryable condition, so no cleanup ladder
-        // is built for the per-image objects.
-        //
-        // An explicit match (not `map_err`): the failure branch moves `built`
-        // into teardown and returns, so the success path below keeps using it.
-        // A closure would capture `built` at creation and poison every later use.
-        let (views, framebuffers) = match Self::build_framebuffers(context, params, &built, &images)
-        {
-            Ok(pair) => pair,
-            Err(message) => {
-                loader.destroy_swapchain(swapchain, None);
-                destroy_attachments(&context.device, built);
-                return Err((loader_clone(&loader), message));
-            }
-        };
+        // SAFETY: `context.surface` is live and any previous swapchain has been destroyed.
+        unsafe {
+            let swapchain = loader
+                .create_swapchain(&create_info, None)
+                .map_err(|e| (loader.clone(), format!("create_swapchain {e:?}")))?;
+            let built = Self::build_attachments(context, params.chosen, params.extent, samples);
+            let built = match built {
+                Ok(built) => built,
+                Err(message) => {
+                    loader.destroy_swapchain(swapchain, None);
+                    return Err((loader, message));
+                }
+            };
+            // Re-query per attempt: each attempt owns its own handle, and the count
+            // sizes the two `Vec`s below. Explicit match for the same reason as
+            // the framebuffer site below: the failure branch owns `built`.
+            let images = match loader.get_swapchain_images(swapchain) {
+                Ok(images) => images,
+                Err(e) => {
+                    let message = format!("swapchain images {e:?}");
+                    loader.destroy_swapchain(swapchain, None);
+                    destroy_attachments(&context.device, built);
+                    return Err((loader.clone(), message));
+                }
+            };
+            // The per-image loop borrows `built` for the attachment triple, so its
+            // failures surface as a plain `String` here — one site that destroys the
+            // handle and the triple. Views and framebuffers allocated before the
+            // failure leak on this path, matching the old code: this error means a
+            // broken driver rather than a retryable condition, so no cleanup ladder
+            // is built for the per-image objects.
+            //
+            // An explicit match (not `map_err`): the failure branch moves `built`
+            // into teardown and returns, so the success path below keeps using it.
+            // A closure would capture `built` at creation and poison every later use.
+            let (views, framebuffers) =
+                match Self::build_framebuffers(context, params, &built, &images) {
+                    Ok(pair) => pair,
+                    Err(message) => {
+                        loader.destroy_swapchain(swapchain, None);
+                        destroy_attachments(&context.device, built);
+                        return Err((loader.clone(), message));
+                    }
+                };
 
-        // `loader` moves into the struct: it is only function pointers (ash
-        // loaders are `Clone`), so no second `Device::new` is needed.
-        Ok(Swapchain {
-            loader,
-            swapchain,
-            images,
-            views,
-            framebuffers,
-            render_pass: built.render_pass,
-            format: params.chosen.format,
-            extent: params.extent,
-            samples,
-            present_mode: params.present_mode,
-            msaa: built.msaa,
-            stencil: built.stencil,
-        })
+            // `loader` moves into the struct: it is only function pointers (ash
+            // loaders are `Clone`), so no second `Device::new` is needed.
+            Ok(Swapchain {
+                loader,
+                swapchain,
+                images,
+                views,
+                framebuffers,
+                render_pass: built.render_pass,
+                format: params.chosen.format,
+                extent: params.extent,
+                samples,
+                present_mode: params.present_mode,
+                msaa: built.msaa,
+                stencil: built.stencil,
+            })
+        }
     }
 
     /// One image view plus one framebuffer per swapchain image, against the
     /// attachment triple of one sample-count attempt.
     ///
     /// Attachment order matches the render pass: colour, resolve, then stencil.
-    unsafe fn build_framebuffers(
+    fn build_framebuffers(
         context: &Context,
         params: &SwapchainParams,
         built: &BuiltAttachments,
@@ -218,52 +223,53 @@ impl Swapchain {
     ) -> Result<(Vec<vk::ImageView>, Vec<vk::Framebuffer>), String> {
         let mut views = Vec::with_capacity(images.len());
         let mut framebuffers = Vec::with_capacity(images.len());
-        for &image in images {
-            let view_info = vk::ImageViewCreateInfo::default()
-                .image(image)
-                .view_type(vk::ImageViewType::TYPE_2D)
-                .format(params.chosen.format)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: vk::ImageAspectFlags::COLOR,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                });
-            let view = match context.device.create_image_view(&view_info, None) {
-                Ok(v) => v,
-                Err(e) => {
-                    for fb in framebuffers {
-                        context.device.destroy_framebuffer(fb, None);
-                    }
-                    for v in views {
-                        context.device.destroy_image_view(v, None);
-                    }
-                    return Err(format!("create_image_view {e:?}"));
+        // SAFETY: `images` and `built` attachments belong to `context.device`.
+        unsafe {
+            let cleanup = |fbs: Vec<vk::Framebuffer>, vs: Vec<vk::ImageView>| {
+                for fb in fbs {
+                    context.device.destroy_framebuffer(fb, None);
+                }
+                for v in vs {
+                    context.device.destroy_image_view(v, None);
                 }
             };
-            views.push(view);
+            for &image in images {
+                let view_info = vk::ImageViewCreateInfo::default()
+                    .image(image)
+                    .view_type(vk::ImageViewType::TYPE_2D)
+                    .format(params.chosen.format)
+                    .subresource_range(vk::ImageSubresourceRange {
+                        aspect_mask: vk::ImageAspectFlags::COLOR,
+                        base_mip_level: 0,
+                        level_count: 1,
+                        base_array_layer: 0,
+                        layer_count: 1,
+                    });
+                let view = match context.device.create_image_view(&view_info, None) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        cleanup(framebuffers, views);
+                        return Err(format!("create_image_view {e:?}"));
+                    }
+                };
+                views.push(view);
 
-            let attached: Vec<vk::ImageView> = match &built.msaa {
-                Some(target) => vec![target.view, view, built.stencil.view],
-                None => vec![view, built.stencil.view],
-            };
-            let framebuffer_info = vk::FramebufferCreateInfo::default()
-                .render_pass(built.render_pass)
-                .attachments(&attached)
-                .width(params.extent.width)
-                .height(params.extent.height)
-                .layers(1);
-            match context.device.create_framebuffer(&framebuffer_info, None) {
-                Ok(fb) => framebuffers.push(fb),
-                Err(e) => {
-                    for fb in framebuffers {
-                        context.device.destroy_framebuffer(fb, None);
+                let attached: Vec<vk::ImageView> = match &built.msaa {
+                    Some(target) => vec![target.view, view, built.stencil.view],
+                    None => vec![view, built.stencil.view],
+                };
+                let framebuffer_info = vk::FramebufferCreateInfo::default()
+                    .render_pass(built.render_pass)
+                    .attachments(&attached)
+                    .width(params.extent.width)
+                    .height(params.extent.height)
+                    .layers(1);
+                match context.device.create_framebuffer(&framebuffer_info, None) {
+                    Ok(fb) => framebuffers.push(fb),
+                    Err(e) => {
+                        cleanup(framebuffers, views);
+                        return Err(format!("create_framebuffer {e:?}"));
                     }
-                    for v in views {
-                        context.device.destroy_image_view(v, None);
-                    }
-                    return Err(format!("create_framebuffer {e:?}"));
                 }
             }
         }
@@ -272,7 +278,7 @@ impl Swapchain {
 
     /// The render pass plus MSAA and stencil targets for one sample count, before
     /// any per-image view exists.
-    unsafe fn build_attachments(
+    fn build_attachments(
         context: &Context,
         chosen: vk::SurfaceFormatKHR,
         extent: vk::Extent2D,
@@ -360,83 +366,79 @@ impl Swapchain {
             .attachments(&attachments)
             .subpasses(std::slice::from_ref(&subpass))
             .dependencies(std::slice::from_ref(&dependency));
-        let render_pass = context
-            .device
-            .create_render_pass(&render_pass_info, None)
-            .map_err(|e| format!("create_render_pass {e:?}"))?;
+        // SAFETY: `context.device` is live; descriptors borrow local slices for the call.
+        unsafe {
+            let render_pass = context
+                .device
+                .create_render_pass(&render_pass_info, None)
+                .map_err(|e| format!("create_render_pass {e:?}"))?;
 
-        let msaa = if multisampled {
-            match MsaaTarget::new(context, chosen.format, extent, samples) {
-                Ok(target) => Some(target),
+            let msaa = if multisampled {
+                match MsaaTarget::new(context, chosen.format, extent, samples) {
+                    Ok(target) => Some(target),
+                    Err(e) => {
+                        context.device.destroy_render_pass(render_pass, None);
+                        return Err(e);
+                    }
+                }
+            } else {
+                None
+            };
+
+            let stencil_target = match StencilTarget::new(context, stencil_format, extent, samples)
+            {
+                Ok(target) => target,
                 Err(e) => {
+                    if let Some(target) = msaa {
+                        context.device.destroy_image_view(target.view, None);
+                        context.device.destroy_image(target.image, None);
+                        context.device.free_memory(target.memory, None);
+                    }
                     context.device.destroy_render_pass(render_pass, None);
                     return Err(e);
                 }
-            }
-        } else {
-            None
-        };
+            };
 
-        let stencil_target = match StencilTarget::new(context, stencil_format, extent, samples) {
-            Ok(target) => target,
-            Err(e) => {
-                if let Some(target) = msaa {
-                    context.device.destroy_image_view(target.view, None);
-                    context.device.destroy_image(target.image, None);
-                    context.device.free_memory(target.memory, None);
-                }
-                context.device.destroy_render_pass(render_pass, None);
-                return Err(e);
-            }
-        };
-
-        Ok(BuiltAttachments {
-            render_pass,
-            msaa,
-            stencil: stencil_target,
-            // The swapchain image count is negotiated above; the per-image loop in
-            // `with_samples` reserves from it. Three is the floor every driver
-            // offers (min + 1 with min >= 2 in practice), so this only sizes the
-            // initial `Vec` capacity, never the framebuffer count.
-            image_count_hint: 3,
-        })
+            Ok(BuiltAttachments { render_pass, msaa, stencil: stencil_target })
+        }
     }
 
-    /// # Safety
-    ///
-    /// The device must be idle. Idempotent: handles are nulled as they are destroyed so a failed
-    /// `rebuild` followed by `Drop` cannot double-destroy.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        for framebuffer in self.framebuffers.drain(..) {
-            device.destroy_framebuffer(framebuffer, None);
-        }
-        if let Some(target) = self.msaa.take() {
-            device.destroy_image_view(target.view, None);
-            device.destroy_image(target.image, None);
-            device.free_memory(target.memory, None);
-        }
-        if self.stencil.view != vk::ImageView::null() {
-            device.destroy_image_view(self.stencil.view, None);
-            self.stencil.view = vk::ImageView::null();
-        }
-        if self.stencil.image != vk::Image::null() {
-            device.destroy_image(self.stencil.image, None);
-            self.stencil.image = vk::Image::null();
-        }
-        if self.stencil.memory != vk::DeviceMemory::null() {
-            device.free_memory(self.stencil.memory, None);
-            self.stencil.memory = vk::DeviceMemory::null();
-        }
-        if self.render_pass != vk::RenderPass::null() {
-            device.destroy_render_pass(self.render_pass, None);
-            self.render_pass = vk::RenderPass::null();
-        }
-        for view in self.views.drain(..) {
-            device.destroy_image_view(view, None);
-        }
-        if self.swapchain != vk::SwapchainKHR::null() {
-            self.loader.destroy_swapchain(self.swapchain, None);
-            self.swapchain = vk::SwapchainKHR::null();
+    /// Destroy all swapchain resources (call once the device is idle). Idempotent: handles are
+    /// nulled as they are destroyed so a failed `rebuild` followed by `Drop` cannot double-destroy.
+    pub fn destroy(&mut self, device: &ash::Device) {
+        // SAFETY: all handles belong to `device` and the device is idle.
+        unsafe {
+            for framebuffer in self.framebuffers.drain(..) {
+                device.destroy_framebuffer(framebuffer, None);
+            }
+            if let Some(target) = self.msaa.take() {
+                device.destroy_image_view(target.view, None);
+                device.destroy_image(target.image, None);
+                device.free_memory(target.memory, None);
+            }
+            if self.stencil.view != vk::ImageView::null() {
+                device.destroy_image_view(self.stencil.view, None);
+                self.stencil.view = vk::ImageView::null();
+            }
+            if self.stencil.image != vk::Image::null() {
+                device.destroy_image(self.stencil.image, None);
+                self.stencil.image = vk::Image::null();
+            }
+            if self.stencil.memory != vk::DeviceMemory::null() {
+                device.free_memory(self.stencil.memory, None);
+                self.stencil.memory = vk::DeviceMemory::null();
+            }
+            if self.render_pass != vk::RenderPass::null() {
+                device.destroy_render_pass(self.render_pass, None);
+                self.render_pass = vk::RenderPass::null();
+            }
+            for view in self.views.drain(..) {
+                device.destroy_image_view(view, None);
+            }
+            if self.swapchain != vk::SwapchainKHR::null() {
+                self.loader.destroy_swapchain(self.swapchain, None);
+                self.swapchain = vk::SwapchainKHR::null();
+            }
         }
     }
 }
@@ -451,13 +453,6 @@ struct SwapchainParams {
     pre_transform: vk::SurfaceTransformFlagsKHR,
 }
 
-/// Clone the swapchain loader for an error return: the loader is only loaded
-/// function pointers (ash loaders are `Clone`), so the retry keeps working with
-/// a copy while the original moves into the error tuple.
-fn loader_clone(loader: &ash::khr::swapchain::Device) -> ash::khr::swapchain::Device {
-    loader.clone()
-}
-
 /// Destroy the render pass and MSAA/stencil targets of a failed attempt.
 ///
 /// A failed `with_samples` attempt must leave nothing behind: the swapchain
@@ -465,17 +460,20 @@ fn loader_clone(loader: &ash::khr::swapchain::Device) -> ash::khr::swapchain::De
 /// `build_attachments` created. Views and framebuffers allocated before the
 /// failure are intentionally not handled here — see the leak notes at those
 /// call sites (a broken-driver path, matching the old code).
-unsafe fn destroy_attachments(device: &ash::Device, built: BuiltAttachments) {
-    let BuiltAttachments { render_pass, msaa, stencil, .. } = built;
-    if let Some(target) = msaa {
-        device.destroy_image_view(target.view, None);
-        device.destroy_image(target.image, None);
-        device.free_memory(target.memory, None);
+fn destroy_attachments(device: &ash::Device, built: BuiltAttachments) {
+    let BuiltAttachments { render_pass, msaa, stencil } = built;
+    // SAFETY: `built` was created on `device` during a failed setup attempt and was never submitted.
+    unsafe {
+        if let Some(target) = msaa {
+            device.destroy_image_view(target.view, None);
+            device.destroy_image(target.image, None);
+            device.free_memory(target.memory, None);
+        }
+        device.destroy_image_view(stencil.view, None);
+        device.destroy_image(stencil.image, None);
+        device.free_memory(stencil.memory, None);
+        device.destroy_render_pass(render_pass, None);
     }
-    device.destroy_image_view(stencil.view, None);
-    device.destroy_image(stencil.image, None);
-    device.free_memory(stencil.memory, None);
-    device.destroy_render_pass(render_pass, None);
 }
 
 /// The render pass and its long-lived targets for one sample count, before any
@@ -489,5 +487,4 @@ struct BuiltAttachments {
     render_pass: vk::RenderPass,
     msaa: Option<MsaaTarget>,
     stencil: StencilTarget,
-    image_count_hint: usize,
 }

@@ -356,7 +356,7 @@ fn render_frame(state: &mut EngineState) {
         if let Some(renderer) = state.renderer.as_mut().filter(|r| !r.suspended) {
             if state.needs_resize {
                 let w = state.width; let h = state.height;
-                unsafe { let _ = renderer.resize(w, h); }
+                let _ = renderer.resize(w, h);
                 state.needs_resize = false;
             }
             let eye = state.player.eye_pos();
@@ -379,11 +379,9 @@ fn render_frame(state: &mut EngineState) {
             let nv = if state.player.night_vision() || conduit { 1.0 } else { 0.0 };
             let dim = state.dim;
             let rain = state.rain;
-            unsafe {
-                renderer.update_ubo(crate::vulkan::renderer::UboFrame { view_proj, player_pos: state.player.pos, time, underwater, night_vision: nv, dim, rain });
-                renderer.upload_entity_mesh(&entity_verts, &entity_indices);
-                let _ = renderer.draw_frame(pcx, pcz, uploads);
-            }
+            renderer.update_ubo(crate::vulkan::renderer::UboFrame { view_proj, player_pos: state.player.pos, time, underwater, night_vision: nv, dim, rain });
+            renderer.upload_entity_mesh(&entity_verts, &entity_indices);
+            let _ = renderer.draw_frame(pcx, pcz, uploads);
         }
         crate::net::publish(state);
         publish_ui(state);

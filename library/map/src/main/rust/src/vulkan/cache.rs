@@ -48,48 +48,44 @@ pub struct ShaderCache {
 
 impl ShaderCache {
     /// Load the blob from `dir` if there is a usable one there, and create the cache.
-    ///
-    /// # Safety
-    ///
-    /// `device` must be live, and `physical_device` the device it was created from.
-    pub unsafe fn open(
+    pub fn open(
         instance: &ash::Instance,
         physical_device: vk::PhysicalDevice,
         device: &ash::Device,
         dir: Option<&Path>,
     ) -> ShaderCache {
         let path = dir.map(|dir| dir.join(FILE_NAME));
-        let properties = instance.get_physical_device_properties(physical_device);
-        let blob = path.as_deref().and_then(|path| {
-            let bytes = std::fs::read(path).ok()?;
-            crate::pipeline_cache::usable(
-                &bytes,
-                properties.vendor_id,
-                properties.device_id,
-                &properties.pipeline_cache_uuid,
-            )
-            .then_some(bytes)
-        });
+        // SAFETY: `device` is a live Vulkan device matching `instance` and `physical_device`.
+        let (handle, blob_len) = unsafe {
+            let properties = instance.get_physical_device_properties(physical_device);
+            let blob = path.as_deref().and_then(|path| {
+                let bytes = std::fs::read(path).ok()?;
+                crate::pipeline_cache::usable(
+                    &bytes,
+                    properties.vendor_id,
+                    properties.device_id,
+                    &properties.pipeline_cache_uuid,
+                )
+                .then_some(bytes)
+            });
 
-        let mut info = vk::PipelineCacheCreateInfo::default();
-        if let Some(bytes) = &blob {
-            info = info.initial_data(bytes);
-        }
-        let handle = match device.create_pipeline_cache(&info, None) {
-            Ok(handle) => handle,
-            // The header said this blob belongs to this device and the driver still would not take
-            // it. Retry empty rather than give up the cache: an in-memory one is worth having, and
-            // the next `persist` replaces the file.
-            Err(_) => device
-                .create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None)
-                .unwrap_or_else(|_| vk::PipelineCache::null()),
+            let mut info = vk::PipelineCacheCreateInfo::default();
+            if let Some(bytes) = &blob {
+                info = info.initial_data(bytes);
+            }
+            let handle = match device.create_pipeline_cache(&info, None) {
+                Ok(handle) => handle,
+                // The header said this blob belongs to this device and the driver still would not take
+                // it. Retry empty rather than give up the cache: an in-memory one is worth having, and
+                // the next `persist` replaces the file.
+                Err(_) => device
+                    .create_pipeline_cache(&vk::PipelineCacheCreateInfo::default(), None)
+                    .unwrap_or_else(|_| vk::PipelineCache::null()),
+            };
+            (handle, blob.as_ref().map_or(0, Vec::len))
         };
 
-        let on_disk = if handle == vk::PipelineCache::null() {
-            0
-        } else {
-            blob.as_ref().map_or(0, |bytes| bytes.len())
-        };
+        let on_disk = if handle == vk::PipelineCache::null() { 0 } else { blob_len };
         ShaderCache { handle, path, on_disk, slot: NEXT_SLOT.fetch_add(1, Ordering::Relaxed) }
     }
 
@@ -105,18 +101,15 @@ impl ShaderCache {
     ///
     /// Temp-then-rename, as [`crate::tile::cache`] writes its entries, so a launch that dies
     /// part-way through leaves the previous blob intact rather than a truncated one.
-    ///
-    /// # Safety
-    ///
-    /// `device` must be the live device this cache was opened on.
-    pub unsafe fn persist(&mut self, device: &ash::Device) {
+    pub fn persist(&mut self, device: &ash::Device) {
         let Some(path) = self.path.as_deref() else {
             return;
         };
         if self.handle == vk::PipelineCache::null() {
             return;
         }
-        let Ok(data) = device.get_pipeline_cache_data(self.handle) else {
+        // SAFETY: `self.handle` is a live pipeline cache created on `device`.
+        let Ok(data) = (unsafe { device.get_pipeline_cache_data(self.handle) }) else {
             return;
         };
         if data.len() == self.on_disk || data.is_empty() {
@@ -144,12 +137,13 @@ impl ShaderCache {
         }
     }
 
-    /// # Safety
-    ///
-    /// The device must be idle, and no pipeline creation in flight.
-    pub unsafe fn destroy(&self, device: &ash::Device) {
+    /// Destroy the pipeline cache (call once the device is idle and no pipeline creation is in flight).
+    pub fn destroy(&self, device: &ash::Device) {
         if self.handle != vk::PipelineCache::null() {
-            device.destroy_pipeline_cache(self.handle, None);
+            // SAFETY: `self.handle` belongs to `device` and is not referenced by active work.
+            unsafe {
+                device.destroy_pipeline_cache(self.handle, None);
+            }
         }
     }
 }

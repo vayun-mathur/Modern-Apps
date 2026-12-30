@@ -1,13 +1,18 @@
+fn f32x4_bytes(v: [f32; 4]) -> [u8; 16] {
+    let mut out = [0u8; 16];
+    for (dst, f) in out.chunks_exact_mut(4).zip(v) {
+        dst.copy_from_slice(&f.to_ne_bytes());
+    }
+    out
+}
+
 impl VulkanRenderer {
     /// Queued section meshes whose chunk lies within `r` chunks of (`cx`, `cz`).
     pub fn queued_near(&self, cx: i32, cz: i32, r: i32) -> usize {
         self.queued_meshes.keys().filter(|k| (k.0 - cx).abs() <= r && (k.2 - cz).abs() <= r).count()
     }
     /// Records and submits one frame.
-    ///
-    /// # Safety
-    /// Must be called from the thread that owns the renderer; all Vulkan handles in `self` must be valid and the surface must be live unless suspended.
-    pub unsafe fn draw_frame(
+    pub fn draw_frame(
         &mut self,
         cx: i32,
         cz: i32,
@@ -18,44 +23,52 @@ impl VulkanRenderer {
         }
         let device = self.ctx.device.clone();
         let fence = self.in_flight_fences[self.current_frame];
+        let ts_base = (self.current_frame * 5) as u32;
         // Wait, but only reset the fence once an image was actually acquired: resetting it and then
         // bailing out on OUT_OF_DATE left a fence nothing would ever signal, and the next frame on
         // this slot waited on it forever.
+        // SAFETY: `fence` and `self.query_pool` belong to `device` and are live; reading this
+        // slot's query results happens immediately after its in-flight fence signals.
         unsafe {
             device
                 .wait_for_fences(std::slice::from_ref(&fence), true, u64::MAX)
                 .map_err(|e| format!("wait {e:?}"))?;
-        }
-        // Read last frame's GPU timestamps for this slot (its fence just signaled) -> per-pass ms.
-        let ts_base = (self.current_frame * 5) as u32;
-        if self.ts_written[self.current_frame] && self.ts_period > 0.0 {
-            let mut ts = [0u64; 5];
-            if unsafe {
-                device.get_query_pool_results(
-                    self.query_pool,
-                    ts_base,
-                    &mut ts,
-                    vk::QueryResultFlags::TYPE_64,
-                )
-            }
-            .is_ok()
-            {
-                let ms = |a: u64, b: u64| {
-                    (b.wrapping_sub(a) as f64 * self.ts_period as f64 / 1_000_000.0) as f32
-                };
-                self.pass_ms =
-                    [ms(ts[0], ts[1]), ms(ts[1], ts[2]), ms(ts[2], ts[3]), ms(ts[3], ts[4])];
+            if self.ts_written[self.current_frame] && self.ts_period > 0.0 {
+                let mut ts = [0u64; 5];
+                if device
+                    .get_query_pool_results(
+                        self.query_pool,
+                        ts_base,
+                        &mut ts,
+                        vk::QueryResultFlags::TYPE_64,
+                    )
+                    .is_ok()
+                {
+                    let ms = |a: u64, b: u64| {
+                        (b.wrapping_sub(a) as f64 * self.ts_period as f64 / 1_000_000.0) as f32
+                    };
+                    self.pass_ms =
+                        [ms(ts[0], ts[1]), ms(ts[1], ts[2]), ms(ts[2], ts[3]), ms(ts[3], ts[4])];
+                }
             }
         }
         self.drawn_sections = 0;
         let frustum = frustum_planes(Mat4::from_cols_array_2d(&self.ubo_data.view_proj));
+        // SAFETY: Swapchain and sync primitives are live on `device`; the fence is reset only
+        // after `acquire_next_image` succeeds so a bail-out never strands the slot unsignaled.
         let image_index = match unsafe {
-            self.swapchain.loader.acquire_next_image(
+            let acq = self.swapchain.loader.acquire_next_image(
                 self.swapchain.swapchain,
                 u64::MAX,
                 self.image_available[self.current_frame],
                 vk::Fence::null(),
-            )
+            );
+            if acq.is_ok() {
+                device
+                    .reset_fences(std::slice::from_ref(&fence))
+                    .map_err(|e| format!("reset {e:?}"))?;
+            }
+            acq
         } {
             Ok((idx, _)) => idx,
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR) => {
@@ -66,17 +79,12 @@ impl VulkanRenderer {
             }
             Err(e) => return Err(format!("acquire {e:?}")),
         };
-        unsafe {
-            device
-                .reset_fences(std::slice::from_ref(&fence))
-                .map_err(|e| format!("reset {e:?}"))?;
-        }
-        unsafe {
-            self.process_pending_uploads(cx, cz, upload_budget)?;
-        }
+        self.process_pending_uploads(cx, cz, upload_budget)?;
         let cmd = self.command_buffers[image_index as usize];
         let begin_info = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
+        // SAFETY: Every pipeline, render pass, framebuffer, descriptor set, query pool, and buffer
+        // bound below belongs to `device` and remains alive until the frame fence completes.
         unsafe {
             device.begin_command_buffer(cmd, &begin_info).map_err(|e| format!("begin {e:?}"))?;
             device.cmd_reset_query_pool(cmd, self.query_pool, ts_base, 5);
@@ -331,13 +339,13 @@ impl VulkanRenderer {
                     std::slice::from_ref(&dset),
                     &[],
                 );
-                let bytes = std::slice::from_raw_parts(pc.as_ptr() as *const u8, 16);
+                let bytes = f32x4_bytes(pc);
                 device.cmd_push_constants(
                     cmd,
                     post_layout,
                     vk::ShaderStageFlags::FRAGMENT,
                     0,
-                    bytes,
+                    &bytes,
                 );
                 device.cmd_draw(cmd, 3, 1, 0, 0);
                 device.cmd_end_render_pass(cmd);
@@ -391,14 +399,8 @@ impl VulkanRenderer {
                 std::slice::from_ref(&self.postfx.composite_set),
                 &[],
             );
-            let cpc = [1.0 / ext.width as f32, 1.0 / ext.height as f32, 0.6f32, 0.0f32];
-            device.cmd_push_constants(
-                cmd,
-                post_layout,
-                vk::ShaderStageFlags::FRAGMENT,
-                0,
-                std::slice::from_raw_parts(cpc.as_ptr() as *const u8, 16),
-            );
+            let cpc = f32x4_bytes([1.0 / ext.width as f32, 1.0 / ext.height as f32, 0.6f32, 0.0]);
+            device.cmd_push_constants(cmd, post_layout, vk::ShaderStageFlags::FRAGMENT, 0, &cpc);
             device.cmd_draw(cmd, 3, 1, 0, 0);
             device.cmd_end_render_pass(cmd);
             device.cmd_write_timestamp(
@@ -419,7 +421,14 @@ impl VulkanRenderer {
             .wait_dst_stage_mask(&wait_stages)
             .command_buffers(&cmd_bufs)
             .signal_semaphores(&signal_sem);
-        unsafe {
+        let swapchains = [self.swapchain.swapchain];
+        let indices = [image_index];
+        let present_info = vk::PresentInfoKHR::default()
+            .wait_semaphores(&signal_sem)
+            .swapchains(&swapchains)
+            .image_indices(&indices);
+        // SAFETY: Command buffer, semaphores, fence, queue, and swapchain belong to `self.ctx`.
+        let present_res = unsafe {
             self.ctx
                 .device
                 .queue_submit(
@@ -428,16 +437,10 @@ impl VulkanRenderer {
                     self.in_flight_fences[self.current_frame],
                 )
                 .map_err(|e| format!("submit {e:?}"))?;
-        }
-        let swapchains = [self.swapchain.swapchain];
-        let indices = [image_index];
-        let present_info = vk::PresentInfoKHR::default()
-            .wait_semaphores(&signal_sem)
-            .swapchains(&swapchains)
-            .image_indices(&indices);
-        match unsafe { self.swapchain.loader.queue_present(self.ctx.queue, &present_info) } {
-            Ok(_) => {}
-            Err(vk::Result::ERROR_OUT_OF_DATE_KHR) | Err(vk::Result::SUBOPTIMAL_KHR) => {}
+            self.swapchain.loader.queue_present(self.ctx.queue, &present_info)
+        };
+        match present_res {
+            Ok(_) | Err(vk::Result::ERROR_OUT_OF_DATE_KHR) | Err(vk::Result::SUBOPTIMAL_KHR) => {}
             Err(e) => return Err(format!("present {e:?}")),
         }
         self.current_frame = (self.current_frame + 1) % self.image_available.len();
@@ -445,11 +448,8 @@ impl VulkanRenderer {
         Ok(true)
     }
     /// Destroys the renderer and every Vulkan object it owns.
-    ///
-    /// # Safety
-    /// Must be called once, from the thread that owns the renderer, after the device is idle; `self` must not be used afterwards.
-    pub unsafe fn destroy(&mut self) {
-        self.ctx.device.device_wait_idle().ok();
+    pub fn destroy(&mut self) {
+        self.ctx.wait_idle().ok();
         for (_, mut mesh) in self.gpu_meshes.drain() {
             mesh.vertex_buffer.destroy(&self.ctx.device);
             mesh.index_buffer.destroy(&self.ctx.device);
@@ -460,17 +460,20 @@ impl VulkanRenderer {
                 wb.destroy(&self.ctx.device);
             }
         }
-        for &sem in &self.image_available {
-            self.ctx.device.destroy_semaphore(sem, None);
+        // SAFETY: Device is idle and every handle below was created on `self.ctx.device`.
+        unsafe {
+            for &sem in &self.image_available {
+                self.ctx.device.destroy_semaphore(sem, None);
+            }
+            for &sem in &self.render_finished {
+                self.ctx.device.destroy_semaphore(sem, None);
+            }
+            for &f in &self.in_flight_fences {
+                self.ctx.device.destroy_fence(f, None);
+            }
+            self.ctx.device.destroy_command_pool(self.command_pool, None);
+            self.ctx.device.destroy_query_pool(self.query_pool, None);
         }
-        for &sem in &self.render_finished {
-            self.ctx.device.destroy_semaphore(sem, None);
-        }
-        for &f in &self.in_flight_fences {
-            self.ctx.device.destroy_fence(f, None);
-        }
-        self.ctx.device.destroy_command_pool(self.command_pool, None);
-        self.ctx.device.destroy_query_pool(self.query_pool, None);
         self.entity_vbuf.destroy(&self.ctx.device);
         self.entity_ibuf.destroy(&self.ctx.device);
         self.entity_atlas.destroy(&self.ctx.device);
@@ -482,4 +485,5 @@ impl VulkanRenderer {
         if !self.suspended {
             self.swapchain.cleanup(&self.ctx.device);
         }
-    }}
+    }
+}

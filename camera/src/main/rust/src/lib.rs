@@ -6,6 +6,8 @@
 //! measure app's VIO engine can reuse them. They are re-exported here under their
 //! original paths, which is why the rest of this crate still says `crate::linalg`.
 
+#![forbid(unsafe_code)]
+
 pub use vision_core::{camera, features, geometry, imgbuf, linalg};
 
 mod avif_av1c;

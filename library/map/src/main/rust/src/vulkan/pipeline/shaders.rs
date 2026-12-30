@@ -76,7 +76,7 @@ pub(super) const TERRAIN_VERT: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/terrain.vert.spv"));
 pub(super) const TERRAIN_FRAG: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/terrain.frag.spv"));
-pub(super) unsafe fn shader_module(
+pub(super) fn shader_module(
     device: &ash::Device,
     spirv: &[u8],
 ) -> Result<vk::ShaderModule, String> {
@@ -87,10 +87,15 @@ pub(super) unsafe fn shader_module(
     }
     let mut words = Vec::with_capacity(spirv.len() / 4);
     for chunk in spirv.chunks_exact(4) {
-        words.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+        if let Ok(arr) = <[u8; 4]>::try_from(chunk) {
+            words.push(u32::from_le_bytes(arr));
+        }
     }
     let info = vk::ShaderModuleCreateInfo::default().code(&words);
-    device.create_shader_module(&info, None).map_err(|e| format!("create_shader_module {e:?}"))
+    // SAFETY: `device` is a live Vulkan device and `words` holds valid SPIR-V for the call.
+    unsafe {
+        device.create_shader_module(&info, None).map_err(|e| format!("create_shader_module {e:?}"))
+    }
 }
 
 /// Unused, but kept so the entry-point name is stated once.

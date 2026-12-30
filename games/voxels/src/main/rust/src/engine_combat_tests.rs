@@ -121,10 +121,10 @@ fn bosses_ranged_wards_and_high_beacon_tiers() {
         resize_renderer(320, 240);
         with_engine(|st| {
             assert_eq!((st.width, st.height), (320, 240));
-            st.window_ptr = Some(std::ptr::null_mut());
+            st.window_ptr = Some(NativeWindow::null_for_test());
         });
-        surface_created(std::ptr::null_mut());
-        surface_created(std::ptr::null_mut()); // replaces the queued window
+        surface_created(NativeWindow::null_for_test());
+        surface_created(NativeWindow::null_for_test()); // replaces the queued window
         destroy_engine();
         assert!(with_engine(|_| ()).is_none());
     })

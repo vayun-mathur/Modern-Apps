@@ -9,20 +9,16 @@ fn android_log(msg: &str) {
     // Best-effort logcat line; failures are ignored (no UI impact).
     let tag = std::ffi::CString::new("yuu_avatar").unwrap_or_default();
     let text = std::ffi::CString::new(format!("backend: {msg}")).unwrap_or_default();
-    unsafe {
-        ndk_log(msg, &tag, &text);
+    // __android_log_write(ANDROID_LOG_INFO=4, tag, text).
+    extern "C" {
+        fn __android_log_write(
+            prio: std::ffi::c_int,
+            tag: *const std::ffi::c_char,
+            text: *const std::ffi::c_char,
+        ) -> std::ffi::c_int;
     }
-}
-
-#[cfg(target_os = "android")]
-unsafe fn ndk_log(_msg: &str, tag: &std::ffi::CString, text: &std::ffi::CString) {
-    unsafe {
-        // __android_log_write(ANDROID_LOG_INFO=4, tag, text).
-        extern "C" {
-            fn __android_log_write(prio: i32, tag: *const i8, text: *const i8) -> i32;
-        }
-        __android_log_write(4, tag.as_ptr() as *const i8, text.as_ptr() as *const i8);
-    }
+    // SAFETY: `tag` and `text` are live NUL-terminated `CString`s for the call.
+    let _ = unsafe { __android_log_write(4, tag.as_ptr(), text.as_ptr()) };
 }
 
 #[cfg(not(target_os = "android"))]
@@ -124,6 +120,7 @@ pub unsafe fn create_renderer(
         state.auto_rotate = prefs.auto_rotate;
         state.mesh_dirty = false;
     }
+    // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
     let renderer = match unsafe { Renderer::select(window, width, height, w, h) } {
         Ok(r) => r,
         Err(_) => return false,
@@ -146,7 +143,7 @@ pub fn upload_mesh(surface_id: i32, mesh: &[YuuVertex]) -> bool {
     };
     if let Some(state) = eng.surfaces.get_mut(&surface_id) {
         if let Some(renderer) = state.renderer.as_mut() {
-            unsafe { renderer.upload_avatar(mesh) };
+            renderer.upload_avatar(mesh);
             state.mesh_count = mesh.len();
             true
         } else {
@@ -166,7 +163,7 @@ pub fn resize_renderer(surface_id: i32, width: i32, height: i32) {
             state.width = w;
             state.height = h;
             if let Some(renderer) = state.renderer.as_mut() {
-                unsafe { renderer.resize(w, h) };
+                renderer.resize(w, h);
             }
         }
     }
@@ -247,18 +244,18 @@ pub fn tick_surface(surface_id: i32) {
             if let Some(renderer) = state.renderer.as_mut() {
                 if state.mesh_dirty {
                     if let Some(mesh) = pack_mesh.or(remesh) {
-                        unsafe { renderer.upload_avatar(&mesh) };
+                        renderer.upload_avatar(&mesh);
                         state.mesh_count = mesh.len();
                     }
                     state.mesh_dirty = false;
                 }
                 if let Some(pixels) = atlas {
-                    if unsafe { renderer.upload_atlas(&pixels) }.is_ok() {
+                    if renderer.upload_atlas(&pixels).is_ok() {
                         state.atlas_dirty = false;
                         state.last_blink = blinking;
                     }
                 }
-                let _ = unsafe { renderer.draw(view_proj, cam_pos, bone_arrays, skin_rgb, count) };
+                let _ = renderer.draw(view_proj, cam_pos, bone_arrays, skin_rgb, count);
             }
         }
     }
@@ -276,7 +273,8 @@ pub unsafe fn try_vulkan(
     state_width: u32,
     state_height: u32,
 ) -> Result<Renderer, String> {
-    Renderer::try_vulkan_only(window, width, height, state_width, state_height)
+    // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
+    unsafe { Renderer::try_vulkan_only(window, width, height, state_width, state_height) }
 }
 
 #[cfg(test)]

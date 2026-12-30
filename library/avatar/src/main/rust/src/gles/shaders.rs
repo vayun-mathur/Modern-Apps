@@ -28,31 +28,16 @@ mod shaders_tests;
 
 /// Compile `VERT_SRC` + `FRAG_SRC`, link, return the program. On any failure
 /// the returned string carries the shader/program info log from the driver.
-///
-/// # Safety
-/// The EGL context must be current on this thread.
-pub unsafe fn compile_program(gl: &glow::Context) -> Result<glow::Program, String> {
+/// Must be called with the EGL context current on this thread.
+pub fn compile_program(gl: &glow::Context) -> Result<glow::Program, String> {
     // Prove the linker itself survives on this driver before feeding it the
     // real shaders: some Mali revisions SIGSEGV inside glLinkProgram on
     // specific source constructs (unused cross-stage uniforms, precision
     // mismatches). A crash here indicts the driver, not our source.
-    unsafe { link_probe(gl)? };
-    let vert = unsafe { compile_stage(gl, glow::VERTEX_SHADER, "yuu_avatar_gles.vert", VERT_SRC)? };
-    let frag =
-        unsafe { compile_stage(gl, glow::FRAGMENT_SHADER, "yuu_avatar_gles.frag", FRAG_SRC)? };
-    let program = unsafe { gl.create_program() }.map_err(|e| format!("glCreateProgram: {e}"))?;
-    unsafe {
-        gl.attach_shader(program, vert);
-        gl.attach_shader(program, frag);
-        gl.link_program(program);
-        gl.delete_shader(vert);
-        gl.delete_shader(frag);
-    }
-    if !unsafe { gl.get_program_link_status(program) } {
-        let log = unsafe { gl.get_program_info_log(program) };
-        unsafe { gl.delete_program(program) };
-        return Err(format!("glLinkProgram yuu_avatar_gles: {log}"));
-    }
+    link_probe(gl)?;
+    let vert = compile_stage(gl, glow::VERTEX_SHADER, "yuu_avatar_gles.vert", VERT_SRC)?;
+    let frag = compile_stage(gl, glow::FRAGMENT_SHADER, "yuu_avatar_gles.frag", FRAG_SRC)?;
+    let program = link_program(gl, "yuu_avatar_gles", vert, frag)?;
     crate::gles::egl::step_log("linked yuu_avatar_gles program");
     Ok(program)
 }
@@ -60,50 +45,65 @@ pub unsafe fn compile_program(gl: &glow::Context) -> Result<glow::Program, Strin
 /// Link a trivial passthrough program first: if the driver's linker cannot
 /// survive this, it is broken for all programs (fail cleanly) rather than
 /// our source being at fault.
-unsafe fn link_probe(gl: &glow::Context) -> Result<(), String> {
+fn link_probe(gl: &glow::Context) -> Result<(), String> {
     const PROBE_VERT: &str =
         "#version 300 es\nlayout(location=0) in vec3 p;void main(){gl_Position=vec4(p,1.0);}\n";
     const PROBE_FRAG: &str =
         "#version 300 es\nprecision mediump float;\nout vec4 o;\nvoid main(){o=vec4(1.0);}\n";
-    let vert = unsafe { compile_stage(gl, glow::VERTEX_SHADER, "probe.vert", PROBE_VERT)? };
-    let frag = unsafe { compile_stage(gl, glow::FRAGMENT_SHADER, "probe.frag", PROBE_FRAG)? };
-    let program =
-        unsafe { gl.create_program() }.map_err(|e| format!("glCreateProgram (probe): {e}"))?;
-    unsafe {
-        gl.attach_shader(program, vert);
-        gl.attach_shader(program, frag);
-        gl.link_program(program);
-        gl.delete_shader(vert);
-        gl.delete_shader(frag);
-    }
-    if !unsafe { gl.get_program_link_status(program) } {
-        let log = unsafe { gl.get_program_info_log(program) };
-        unsafe { gl.delete_program(program) };
-        return Err(format!("glLinkProgram (probe): {log}"));
-    }
+    let vert = compile_stage(gl, glow::VERTEX_SHADER, "probe.vert", PROBE_VERT)?;
+    let frag = compile_stage(gl, glow::FRAGMENT_SHADER, "probe.frag", PROBE_FRAG)?;
+    let program = link_program(gl, "(probe)", vert, frag)?;
+    // SAFETY: `gl` is a live glow context with a current EGL context on this thread,
+    // and `program` was just created on `gl`.
     unsafe { gl.delete_program(program) };
     crate::gles::egl::step_log("probe program linked");
     Ok(())
 }
 
+/// Link two compiled stages into a program and delete both shader handles.
+fn link_program(
+    gl: &glow::Context,
+    label: &str,
+    vert: glow::Shader,
+    frag: glow::Shader,
+) -> Result<glow::Program, String> {
+    // SAFETY: `gl` is a live glow context with a current EGL context on this thread,
+    // and `vert`/`frag` are compiled shader handles created on `gl`.
+    unsafe {
+        let program = gl.create_program().map_err(|e| format!("glCreateProgram {label}: {e}"))?;
+        gl.attach_shader(program, vert);
+        gl.attach_shader(program, frag);
+        gl.link_program(program);
+        gl.delete_shader(vert);
+        gl.delete_shader(frag);
+        if !gl.get_program_link_status(program) {
+            let log = gl.get_program_info_log(program);
+            gl.delete_program(program);
+            return Err(format!("glLinkProgram {label}: {log}"));
+        }
+        Ok(program)
+    }
+}
+
 /// Compile one shader stage; the error carries the driver's info log.
-unsafe fn compile_stage(
+fn compile_stage(
     gl: &glow::Context,
     stage: u32,
     name: &str,
     src: &str,
 ) -> Result<glow::Shader, String> {
-    let shader =
-        unsafe { gl.create_shader(stage) }.map_err(|e| format!("glCreateShader {name}: {e}"))?;
-    unsafe {
+    // SAFETY: `gl` is a live glow context with a current EGL context on this thread.
+    let shader = unsafe {
+        let shader = gl.create_shader(stage).map_err(|e| format!("glCreateShader {name}: {e}"))?;
         gl.shader_source(shader, src);
         gl.compile_shader(shader);
-    }
-    if !unsafe { gl.get_shader_compile_status(shader) } {
-        let log = unsafe { gl.get_shader_info_log(shader) };
-        unsafe { gl.delete_shader(shader) };
-        return Err(format!("glCompileShader {name}: {log}"));
-    }
+        if !gl.get_shader_compile_status(shader) {
+            let log = gl.get_shader_info_log(shader);
+            gl.delete_shader(shader);
+            return Err(format!("glCompileShader {name}: {log}"));
+        }
+        shader
+    };
     crate::gles::egl::step_log(&format!("compiled {name}"));
     Ok(shader)
 }

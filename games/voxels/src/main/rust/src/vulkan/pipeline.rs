@@ -1,5 +1,5 @@
 use ash::vk;
-use std::ffi::CString;
+use std::ffi::CStr;
 
 mod pipeline_helpers;
 const BLOCK_VERT_SPV: &[u8] =
@@ -30,6 +30,7 @@ const BLUR_FRAG_SPV: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/blur.frag.spv"));
 const COMPOSITE_FRAG_SPV: &[u8] =
     include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../build/spirv/composite.frag.spv"));
+
 pub struct Pipelines {
     pub layout: vk::PipelineLayout,
     pub pipeline: vk::Pipeline,
@@ -46,6 +47,7 @@ pub struct Pipelines {
     pub descriptor_pool: vk::DescriptorPool,
     pub descriptor_set: vk::DescriptorSet,
 }
+
 /// Everything `Pipelines::new` needs besides the device: the render passes it
 /// renders into and the images it samples, grouped as one argument.
 pub struct PipelineDeps {
@@ -64,13 +66,29 @@ pub struct PipelineDeps {
     pub entity_sampler: vk::Sampler,
 }
 
+fn build_graphics_pipeline(
+    device: &ash::Device,
+    info: &vk::GraphicsPipelineCreateInfo<'_>,
+    mods: &[vk::ShaderModule],
+    label: &str,
+) -> Result<vk::Pipeline, String> {
+    // SAFETY: `device` is live, `info` references live shader modules/layout/render pass belonging
+    // to `device`, and `mods` are temporary modules destroyed immediately after pipeline creation.
+    unsafe {
+        let res = device
+            .create_graphics_pipelines(vk::PipelineCache::null(), std::slice::from_ref(info), None)
+            .map_err(|(_, e)| format!("{label} {e:?}"));
+        for &m in mods {
+            device.destroy_shader_module(m, None);
+        }
+        Ok(res?[0])
+    }
+}
+
 impl Pipelines {
     // Classic Vulkan 1.0 RenderPass path - no KHR_dynamic_rendering, avoids Unable to load cmd_begin_rendering
     /// Creates layouts, descriptor set and all pipelines.
-    ///
-    /// # Safety
-    /// The Vulkan handles passed in must be valid, created from the same instance/device, and must not be destroyed or used concurrently while this call runs. All render passes, views, samplers and the UBO buffer must outlive the pipelines built from them.
-    pub unsafe fn new(device: &ash::Device, deps: PipelineDeps) -> Result<Self, String> {
+    pub fn new(device: &ash::Device, deps: PipelineDeps) -> Result<Self, String> {
         let PipelineDeps {
             render_pass,
             shadow_render_pass,
@@ -97,18 +115,18 @@ impl Pipelines {
             entity_view,
             entity_sampler,
         )?;
+        let entry: &CStr = c"main";
         let vert_mod = Self::create_module(device, BLOCK_VERT_SPV)?;
         let frag_mod = Self::create_module(device, BLOCK_FRAG_SPV)?;
-        let entry = CString::new("main").unwrap();
         let stages = [
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(frag_mod)
-                .name(&entry),
+                .name(entry),
         ];
         let binding = crate::vulkan::buffers::Vertex::binding_description();
         let attrs = crate::vulkan::buffers::Vertex::attribute_descriptions();
@@ -153,13 +171,9 @@ impl Pipelines {
             .layout(layout)
             .render_pass(render_pass)
             .subpass(0);
-        let pipes = device
-            .create_graphics_pipelines(vk::PipelineCache::null(), std::slice::from_ref(&pi), None)
-            .map_err(|(_, e)| format!("pipe {e:?}"))?;
-        device.destroy_shader_module(vert_mod, None);
-        device.destroy_shader_module(frag_mod, None);
+        let pipeline = build_graphics_pipeline(device, &pi, &[vert_mod, frag_mod], "pipe")?;
 
-        // Sky pipeline: fullscreen triangle, no vertex input, no depth test/write, opaque. Reuses the
+        // Sky pipeline: fullscreen triangle, no vertex input, no depth write, opaque. Reuses the
         // same pipeline layout / descriptor set (UBO at binding 0) and render pass as the block pass.
         let sky_vert_mod = Self::create_module(device, SKY_VERT_SPV)?;
         let sky_frag_mod = Self::create_module(device, SKY_FRAG_SPV)?;
@@ -167,11 +181,11 @@ impl Pipelines {
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(sky_vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(sky_frag_mod)
-                .name(&entry),
+                .name(entry),
         ];
         let sky_vi = vk::PipelineVertexInputStateCreateInfo::default();
         // Depth-tested (LEQUAL, no write) so the sky only fills pixels terrain didn't cover.
@@ -197,15 +211,8 @@ impl Pipelines {
             .layout(layout)
             .render_pass(render_pass)
             .subpass(0);
-        let sky_pipes = device
-            .create_graphics_pipelines(
-                vk::PipelineCache::null(),
-                std::slice::from_ref(&sky_pi),
-                None,
-            )
-            .map_err(|(_, e)| format!("sky pipe {e:?}"))?;
-        device.destroy_shader_module(sky_vert_mod, None);
-        device.destroy_shader_module(sky_frag_mod, None);
+        let sky_pipeline =
+            build_graphics_pipeline(device, &sky_pi, &[sky_vert_mod, sky_frag_mod], "sky pipe")?;
 
         // Cloud pipeline: fullscreen volumetric clouds drawn after the sky. Depth-tested (LEQUAL) against
         // terrain but no depth write; writes gl_FragDepth (slab entry) so terrain occludes clouds and
@@ -216,11 +223,11 @@ impl Pipelines {
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(cloud_vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(cloud_frag_mod)
-                .name(&entry),
+                .name(entry),
         ];
         let cloud_vi = vk::PipelineVertexInputStateCreateInfo::default();
         let cloud_ds = vk::PipelineDepthStencilStateCreateInfo::default()
@@ -251,15 +258,12 @@ impl Pipelines {
             .layout(layout)
             .render_pass(render_pass)
             .subpass(0);
-        let cloud_pipes = device
-            .create_graphics_pipelines(
-                vk::PipelineCache::null(),
-                std::slice::from_ref(&cloud_pi),
-                None,
-            )
-            .map_err(|(_, e)| format!("cloud pipe {e:?}"))?;
-        device.destroy_shader_module(cloud_vert_mod, None);
-        device.destroy_shader_module(cloud_frag_mod, None);
+        let cloud_pipeline = build_graphics_pipeline(
+            device,
+            &cloud_pi,
+            &[cloud_vert_mod, cloud_frag_mod],
+            "cloud pipe",
+        )?;
 
         // Entity pipeline: mob box models, opaque (alpha-tested in the shader), depth-tested + written,
         // same block vertex format + descriptor set (samples the entity atlas at binding 3).
@@ -269,11 +273,11 @@ impl Pipelines {
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(entity_vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(entity_frag_mod)
-                .name(&entry),
+                .name(entry),
         ];
         let entity_ds = vk::PipelineDepthStencilStateCreateInfo::default()
             .depth_test_enable(true)
@@ -297,15 +301,12 @@ impl Pipelines {
             .layout(layout)
             .render_pass(render_pass)
             .subpass(0);
-        let entity_pipes = device
-            .create_graphics_pipelines(
-                vk::PipelineCache::null(),
-                std::slice::from_ref(&entity_pi),
-                None,
-            )
-            .map_err(|(_, e)| format!("entity pipe {e:?}"))?;
-        device.destroy_shader_module(entity_vert_mod, None);
-        device.destroy_shader_module(entity_frag_mod, None);
+        let entity_pipeline = build_graphics_pipeline(
+            device,
+            &entity_pi,
+            &[entity_vert_mod, entity_frag_mod],
+            "entity pipe",
+        )?;
 
         // Shadow pipeline: depth-only, renders terrain from the sun into the shadow render pass. No
         // fragment shader / color attachment; depth bias reduces shadow acne.
@@ -313,7 +314,7 @@ impl Pipelines {
         let shadow_stages = [vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::VERTEX)
             .module(shadow_vert_mod)
-            .name(&entry)];
+            .name(entry)];
         let shadow_binding = crate::vulkan::buffers::Vertex::binding_description();
         let shadow_attrs = [vk::VertexInputAttributeDescription::default()
             .binding(0)
@@ -349,14 +350,8 @@ impl Pipelines {
             .layout(layout)
             .render_pass(shadow_render_pass)
             .subpass(0);
-        let shadow_pipes = device
-            .create_graphics_pipelines(
-                vk::PipelineCache::null(),
-                std::slice::from_ref(&shadow_pi),
-                None,
-            )
-            .map_err(|(_, e)| format!("shadow pipe {e:?}"))?;
-        device.destroy_shader_module(shadow_vert_mod, None);
+        let shadow_pipeline =
+            build_graphics_pipeline(device, &shadow_pi, &[shadow_vert_mod], "shadow pipe")?;
 
         // Water pipeline: transparent (alpha blend), depth-tested but no depth write, in the main pass.
         let water_vert_mod = Self::create_module(device, WATER_VERT_SPV)?;
@@ -365,11 +360,11 @@ impl Pipelines {
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::VERTEX)
                 .module(water_vert_mod)
-                .name(&entry),
+                .name(entry),
             vk::PipelineShaderStageCreateInfo::default()
                 .stage(vk::ShaderStageFlags::FRAGMENT)
                 .module(water_frag_mod)
-                .name(&entry),
+                .name(entry),
         ];
         let water_ds = vk::PipelineDepthStencilStateCreateInfo::default()
             .depth_test_enable(true)
@@ -398,20 +393,17 @@ impl Pipelines {
             .layout(layout)
             .render_pass(render_pass)
             .subpass(0);
-        let water_pipes = device
-            .create_graphics_pipelines(
-                vk::PipelineCache::null(),
-                std::slice::from_ref(&water_pi),
-                None,
-            )
-            .map_err(|(_, e)| format!("water pipe {e:?}"))?;
-        device.destroy_shader_module(water_vert_mod, None);
-        device.destroy_shader_module(water_frag_mod, None);
+        let water_pipeline = build_graphics_pipeline(
+            device,
+            &water_pi,
+            &[water_vert_mod, water_frag_mod],
+            "water pipe",
+        )?;
 
         let (post_layout, bright_pipeline, blur_pipeline, composite_pipeline) =
             pipeline_helpers::create_post_pipelines(
                 device,
-                &entry,
+                entry,
                 &ia,
                 &vp_state,
                 &raster,
@@ -424,12 +416,12 @@ impl Pipelines {
 
         Ok(Self {
             layout,
-            pipeline: pipes[0],
-            sky_pipeline: sky_pipes[0],
-            cloud_pipeline: cloud_pipes[0],
-            entity_pipeline: entity_pipes[0],
-            shadow_pipeline: shadow_pipes[0],
-            water_pipeline: water_pipes[0],
+            pipeline,
+            sky_pipeline,
+            cloud_pipeline,
+            entity_pipeline,
+            shadow_pipeline,
+            water_pipeline,
             post_layout,
             bright_pipeline,
             blur_pipeline,
@@ -439,29 +431,38 @@ impl Pipelines {
             descriptor_set: set,
         })
     }
-    unsafe fn create_module(device: &ash::Device, spv: &[u8]) -> Result<vk::ShaderModule, String> {
-        let code = unsafe { std::slice::from_raw_parts(spv.as_ptr() as *const u32, spv.len() / 4) };
-        device
-            .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(code), None)
-            .map_err(|e| format!("mod {e:?}"))
+
+    pub(super) fn create_module(
+        device: &ash::Device,
+        spv: &[u8],
+    ) -> Result<vk::ShaderModule, String> {
+        let code: Vec<u32> =
+            spv.chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect();
+        // SAFETY: `device` is live and `code` is an aligned slice of SPIR-V u32 words.
+        unsafe {
+            device
+                .create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)
+                .map_err(|e| format!("mod {e:?}"))
+        }
     }
+
     /// Destroys all pipelines, layouts and descriptor objects.
-    ///
-    /// # Safety
-    /// The handles owned by `self` must have been created on `device`, must not already have been destroyed, and no in-flight GPU work may still use them.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        device.destroy_pipeline(self.pipeline, None);
-        device.destroy_pipeline(self.sky_pipeline, None);
-        device.destroy_pipeline(self.cloud_pipeline, None);
-        device.destroy_pipeline(self.entity_pipeline, None);
-        device.destroy_pipeline(self.shadow_pipeline, None);
-        device.destroy_pipeline(self.water_pipeline, None);
-        device.destroy_pipeline(self.bright_pipeline, None);
-        device.destroy_pipeline(self.blur_pipeline, None);
-        device.destroy_pipeline(self.composite_pipeline, None);
-        device.destroy_pipeline_layout(self.post_layout, None);
-        device.destroy_pipeline_layout(self.layout, None);
-        device.destroy_descriptor_pool(self.descriptor_pool, None);
-        device.destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+    pub fn destroy(&mut self, device: &ash::Device) {
+        // SAFETY: Handles were created on `device`, are destroyed once, and the device is idle.
+        unsafe {
+            device.destroy_pipeline(self.pipeline, None);
+            device.destroy_pipeline(self.sky_pipeline, None);
+            device.destroy_pipeline(self.cloud_pipeline, None);
+            device.destroy_pipeline(self.entity_pipeline, None);
+            device.destroy_pipeline(self.shadow_pipeline, None);
+            device.destroy_pipeline(self.water_pipeline, None);
+            device.destroy_pipeline(self.bright_pipeline, None);
+            device.destroy_pipeline(self.blur_pipeline, None);
+            device.destroy_pipeline(self.composite_pipeline, None);
+            device.destroy_pipeline_layout(self.post_layout, None);
+            device.destroy_pipeline_layout(self.layout, None);
+            device.destroy_descriptor_pool(self.descriptor_pool, None);
+            device.destroy_descriptor_set_layout(self.descriptor_set_layout, None);
+        }
     }
 }

@@ -52,66 +52,69 @@ impl Renderer {
             ring_width,
             &params,
         )?;
-        let (color, dem, ring) = unsafe {
-            let (ring_pixels, rw, rh): (&[u8], u32, u32) = if params.has_rings() {
-                (ring_bytes, ring_width, 1)
-            } else {
-                (&[0, 0, 0, 0], 1, 1)
-            };
-            let color = upload_moon_image(
-                &self.context,
-                self.command_pool,
-                color_rgba,
-                width,
-                height,
-                vk::Format::R8G8B8A8_UNORM,
-            )?;
-            let dem = match upload_moon_rg(
-                &self.context,
-                self.command_pool,
-                dem_rg,
-                dem_width,
-                dem_height,
-            ) {
+        let (ring_pixels, rw, rh): (&[u8], u32, u32) =
+            if params.has_rings() { (ring_bytes, ring_width, 1) } else { (&[0, 0, 0, 0], 1, 1) };
+        let color = upload_moon_image(
+            &self.context,
+            self.command_pool,
+            color_rgba,
+            width,
+            height,
+            vk::Format::R8G8B8A8_UNORM,
+        )?;
+        let dem =
+            match upload_moon_rg(&self.context, self.command_pool, dem_rg, dem_width, dem_height) {
                 Ok(d) => d,
                 Err(e) => {
                     color.destroy(&self.context.device);
                     return Err(e);
                 }
             };
-            let ring = match upload_moon_image(
-                &self.context,
-                self.command_pool,
-                ring_pixels,
-                rw,
-                rh,
-                vk::Format::R8G8B8A8_UNORM,
-            ) {
-                Ok(r) => r,
-                Err(e) => {
-                    color.destroy(&self.context.device);
-                    dem.destroy(&self.context.device);
-                    return Err(e);
-                }
-            };
-            (color, dem, ring)
-        };
-        // Moon-owned pool for exactly 2 combined-image-sampler descriptors.
-        let pool = unsafe {
-            let size = vk::DescriptorPoolSize::default()
-                .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
-                .descriptor_count(3);
-            let info = vk::DescriptorPoolCreateInfo::default()
-                .pool_sizes(std::slice::from_ref(&size))
-                .max_sets(1);
-            self.context.device.create_descriptor_pool(&info, None).map_err(|e| {
+        let ring = match upload_moon_image(
+            &self.context,
+            self.command_pool,
+            ring_pixels,
+            rw,
+            rh,
+            vk::Format::R8G8B8A8_UNORM,
+        ) {
+            Ok(r) => r,
+            Err(e) => {
                 color.destroy(&self.context.device);
                 dem.destroy(&self.context.device);
-                ring.destroy(&self.context.device);
-                format!("create_descriptor_pool(moon) {e:?}")
-            })?
+                return Err(e);
+            }
         };
-        let set = unsafe {
+        // Moon-owned pool for 3 combined-image-sampler descriptors (color, DEM, ring).
+        let size = vk::DescriptorPoolSize::default()
+            .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
+            .descriptor_count(3);
+        let pool_info = vk::DescriptorPoolCreateInfo::default()
+            .pool_sizes(std::slice::from_ref(&size))
+            .max_sets(1);
+        let color_info = vk::DescriptorImageInfo::default()
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .image_view(color.view)
+            .sampler(color.sampler);
+        let dem_info = vk::DescriptorImageInfo::default()
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .image_view(dem.view)
+            .sampler(dem.sampler);
+        let ring_info = vk::DescriptorImageInfo::default()
+            .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
+            .image_view(ring.view)
+            .sampler(ring.sampler);
+        // SAFETY: `self.context.device`, `self.pipelines.moon_ds_layout`, and the three newly
+        // uploaded `SampledImage` views/samplers are live; every partially created handle is
+        // destroyed on error.
+        let (pool, set) = unsafe {
+            let pool =
+                self.context.device.create_descriptor_pool(&pool_info, None).map_err(|e| {
+                    color.destroy(&self.context.device);
+                    dem.destroy(&self.context.device);
+                    ring.destroy(&self.context.device);
+                    format!("create_descriptor_pool(moon) {e:?}")
+                })?;
             let alloc = vk::DescriptorSetAllocateInfo::default()
                 .descriptor_pool(pool)
                 .set_layouts(std::slice::from_ref(&self.pipelines.moon_ds_layout));
@@ -135,18 +138,6 @@ impl Renderer {
                     ring.destroy(&self.context.device);
                     "moon descriptor pool gave no sets".to_string()
                 })?;
-            let color_info = vk::DescriptorImageInfo::default()
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(color.view)
-                .sampler(color.sampler);
-            let dem_info = vk::DescriptorImageInfo::default()
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(dem.view)
-                .sampler(dem.sampler);
-            let ring_info = vk::DescriptorImageInfo::default()
-                .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
-                .image_view(ring.view)
-                .sampler(ring.sampler);
             let writes = [
                 vk::WriteDescriptorSet::default()
                     .dst_set(set)
@@ -165,7 +156,7 @@ impl Renderer {
                     .image_info(std::slice::from_ref(&ring_info)),
             ];
             self.context.device.update_descriptor_sets(&writes, &[]);
-            set
+            (pool, set)
         };
         // Retire the previous pair through the grace queue; destroy the previous
         // pool (its sets die with it — no frame still references them after the
@@ -228,10 +219,12 @@ impl Renderer {
                 *remaining -= 1;
                 return true;
             }
-            unsafe {
-                match retired {
-                    MoonRetired::Image(image) => image.destroy(&device),
-                    MoonRetired::Pool(pool) => device.destroy_descriptor_pool(*pool, None),
+            match retired {
+                MoonRetired::Image(image) => image.destroy(&device),
+                MoonRetired::Pool(pool) => {
+                    // SAFETY: the pool waited out `FRAMES_IN_FLIGHT` frame fences, so no
+                    // in-flight command buffer still references its descriptor sets.
+                    unsafe { device.destroy_descriptor_pool(*pool, None) }
                 }
             }
             false
@@ -246,7 +239,7 @@ pub(super) enum MoonRetired {
 }
 
 /// Upload one Moon image through the stock sampled-image path.
-unsafe fn upload_moon_image(
+fn upload_moon_image(
     context: &Context,
     command_pool: vk::CommandPool,
     pixels: &[u8],
@@ -272,7 +265,7 @@ unsafe fn upload_moon_image(
 /// A=255) so it rides the universally-supported RGBA8 image path — the shader
 /// reads `.rg` and ignores the rest. Costs 2x DEM bytes (8MB one-time); keeps
 /// one image format for the whole renderer.
-unsafe fn upload_moon_rg(
+fn upload_moon_rg(
     context: &Context,
     command_pool: vk::CommandPool,
     packed: &[u8],

@@ -16,6 +16,7 @@
 use super::Renderer;
 use crate::style::LayerKind;
 use crate::timing::Step;
+use crate::vulkan::pipeline::Push;
 use ash::vk;
 
 /// Which pipeline + descriptor set the command buffer currently has bound.
@@ -51,6 +52,8 @@ impl BindState {
         if self.pipeline == Some(pipeline) && self.set.is_none() {
             return false;
         }
+        // SAFETY: `command_buffer` is actively recording on `device` and `pipeline` is a
+        // live graphics pipeline owned by the renderer.
         unsafe {
             device.cmd_bind_pipeline(command_buffer, vk::PipelineBindPoint::GRAPHICS, pipeline);
         }
@@ -76,6 +79,8 @@ impl BindState {
         if self.pipeline == Some(pipeline) && self.set == Some(set) {
             return false;
         }
+        // SAFETY: `command_buffer` is actively recording on `device`; `pipeline`,
+        // `symbol_layout`, and `set` are live compatible Vulkan handles owned by the renderer.
         unsafe {
             device.cmd_bind_pipeline(command_buffer, vk::PipelineBindPoint::GRAPHICS, pipeline);
             device.cmd_bind_descriptor_sets(
@@ -120,5 +125,77 @@ pub(super) fn flat_pipeline(
         // skips them before reaching here, so this arm is unreachable but keeps the
         // match exhaustive without panicking.
         LayerKind::Symbol => None,
+    }
+}
+
+/// Push constants, bind vertex and Uint32 index buffers, and issue one indexed draw.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn push_and_draw_indexed(
+    device: &ash::Device,
+    cmd: vk::CommandBuffer,
+    layout: vk::PipelineLayout,
+    push: &Push,
+    vbuf: vk::Buffer,
+    voff: vk::DeviceSize,
+    ibuf: vk::Buffer,
+    ioff: vk::DeviceSize,
+    index_count: u32,
+    first_index: u32,
+) {
+    let bytes = push.to_bytes();
+    // SAFETY: `cmd` is recording inside an active render pass on `device`, `layout` matches
+    // the bound graphics pipeline, and `vbuf`/`ibuf` are valid buffers covering the draw range.
+    unsafe {
+        device.cmd_push_constants(
+            cmd,
+            layout,
+            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            0,
+            &bytes,
+        );
+        device.cmd_bind_vertex_buffers(cmd, 0, &[vbuf], &[voff]);
+        device.cmd_bind_index_buffer(cmd, ibuf, ioff, vk::IndexType::UINT32);
+        device.cmd_draw_indexed(cmd, index_count, 1, first_index, 0, 0);
+    }
+}
+
+/// Bind a vertex and Uint32 index buffer pair once ahead of a loop of indexed draws.
+pub(super) fn bind_geometry(
+    device: &ash::Device,
+    cmd: vk::CommandBuffer,
+    vbuf: vk::Buffer,
+    voff: vk::DeviceSize,
+    ibuf: vk::Buffer,
+    ioff: vk::DeviceSize,
+) {
+    // SAFETY: `cmd` is recording on `device` and `vbuf`/`ibuf` are live buffers with valid
+    // byte offsets for the indexed draws that follow.
+    unsafe {
+        device.cmd_bind_vertex_buffers(cmd, 0, &[vbuf], &[voff]);
+        device.cmd_bind_index_buffer(cmd, ibuf, ioff, vk::IndexType::UINT32);
+    }
+}
+
+/// Push constants and issue an indexed draw against the already-bound geometry.
+pub(super) fn push_and_draw_bound(
+    device: &ash::Device,
+    cmd: vk::CommandBuffer,
+    layout: vk::PipelineLayout,
+    push: &Push,
+    index_count: u32,
+    first_index: u32,
+) {
+    let bytes = push.to_bytes();
+    // SAFETY: `cmd` is recording inside an active render pass on `device`, `layout` matches
+    // the bound graphics pipeline, and vertex/index buffers covering the draw range are bound.
+    unsafe {
+        device.cmd_push_constants(
+            cmd,
+            layout,
+            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            0,
+            &bytes,
+        );
+        device.cmd_draw_indexed(cmd, index_count, 1, first_index, 0, 0);
     }
 }

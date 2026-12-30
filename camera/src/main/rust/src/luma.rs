@@ -134,30 +134,19 @@ Java_com_vayunmathur_camera_platform_StitchNative_lumaStatsFromYPlane -> jni::sy
         if width <= 0 || height <= 0 || row_stride <= 0 || pixel_stride <= 0 {
             return Ok(null);
         }
-        let address = match env.get_direct_buffer_address(&buffer) {
-            Ok(a) => a,
-            Err(_) => return Ok(null),
-        };
-        if address.is_null() {
-            return Ok(null);
-        }
-        let capacity = match env.get_direct_buffer_capacity(&buffer) {
-            Ok(c) => c,
-            Err(_) => return Ok(null),
-        };
-        // The buffer is a live local reference for the whole call, so the
-        // address stays valid while the slice is read; nothing is retained.
-        let data = unsafe { std::slice::from_raw_parts(address, capacity) };
-        let stats = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            luma_stats(
-                data,
-                width as usize,
-                height as usize,
-                row_stride as usize,
-                pixel_stride as usize,
-            )
-        }))
-        .unwrap_or(None);
+        let stats = jni_bridge::with_direct_buffer_bytes(env, &buffer, |data| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                luma_stats(
+                    data,
+                    width as usize,
+                    height as usize,
+                    row_stride as usize,
+                    pixel_stride as usize,
+                )
+            }))
+            .unwrap_or(None)
+        })
+        .flatten();
         let Some((mean, grid, grid_width, grid_height)) = stats else {
             return Ok(null);
         };

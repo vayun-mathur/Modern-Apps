@@ -8,13 +8,8 @@ use super::Pipelines;
 
 /// Combine the built pipelines into [`Pipelines`]; on any failure, destroy
 /// every pipeline that was created, then the layouts, in that order.
-///
-/// # Safety
-///
-/// Same contract as [`Pipelines::new`]: the device must be valid and the
-/// pipelines/layouts must not be destroyed elsewhere first.
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn finish(
+pub(super) fn finish(
     device: &ash::Device,
     layout: vk::PipelineLayout,
     symbol_layout: vk::PipelineLayout,
@@ -122,35 +117,39 @@ pub(super) unsafe fn finish(
             icon_globe,
             moon,
         ) => {
-            for created in [
-                fill,
-                line,
-                ribbon,
-                depth,
-                building,
-                terrain,
-                symbol,
-                icon,
-                sprite,
-                puck,
-                mask,
-                scrim,
-                fill_globe,
-                line_globe,
-                ribbon_globe,
-                symbol_globe,
-                icon_globe,
-                moon,
-            ]
-            .into_iter()
-            .flatten()
-            {
-                device.destroy_pipeline(created, None);
+            // SAFETY: every pipeline and layout here was created on `device` during this
+            // failed `Pipelines::new` call and has never been submitted to a command buffer.
+            unsafe {
+                for created in [
+                    fill,
+                    line,
+                    ribbon,
+                    depth,
+                    building,
+                    terrain,
+                    symbol,
+                    icon,
+                    sprite,
+                    puck,
+                    mask,
+                    scrim,
+                    fill_globe,
+                    line_globe,
+                    ribbon_globe,
+                    symbol_globe,
+                    icon_globe,
+                    moon,
+                ]
+                .into_iter()
+                .flatten()
+                {
+                    device.destroy_pipeline(created, None);
+                }
+                device.destroy_pipeline_layout(symbol_layout, None);
+                device.destroy_pipeline_layout(moon_layout, None);
+                device.destroy_descriptor_set_layout(moon_ds_layout, None);
+                device.destroy_pipeline_layout(layout, None);
             }
-            device.destroy_pipeline_layout(symbol_layout, None);
-            device.destroy_pipeline_layout(moon_layout, None);
-            device.destroy_descriptor_set_layout(moon_ds_layout, None);
-            device.destroy_pipeline_layout(layout, None);
             Err("pipeline creation failed".into())
         }
     }

@@ -103,11 +103,9 @@ impl UploadPool {
     /// Destroy arenas no tile holds a range in. The first is kept while `keep_first`, since
     /// an empty mesh group's placeholder names arena 0's handle.
     ///
-    /// # Safety
-    ///
     /// Ranges are only released after the grace period, so an empty arena has no in-flight
-    /// reader; the caller must uphold that by releasing through [`release`](Self::release).
-    pub(super) unsafe fn release_empty_arenas(&mut self, device: &ash::Device, keep_first: bool) {
+    /// reader as long as callers release through [`release`](Self::release).
+    pub(super) fn release_empty_arenas(&mut self, device: &ash::Device, keep_first: bool) {
         let skip = usize::from(keep_first);
         for slot in self.arenas.iter_mut().skip(skip) {
             if slot.as_ref().is_some_and(|a| a.vert_alloc.is_empty() && a.index_alloc.is_empty()) {
@@ -292,46 +290,43 @@ fn grow_arenas(renderer: &mut Renderer) -> Result<(), String> {
     let instance = &renderer.context.instance;
     let physical = renderer.context.physical_device;
     let device = &renderer.context.device;
-    // SAFETY: fresh buffers; owned by the pool and destroyed with the renderer.
-    unsafe {
-        let vertices = Buffer::upload(
-            instance,
-            physical,
-            device,
-            vk::BufferUsageFlags::VERTEX_BUFFER,
-            &vec![0u8; VERTEX_ARENA_BYTES as usize],
-        )?;
-        let indices = match Buffer::upload(
-            instance,
-            physical,
-            device,
-            vk::BufferUsageFlags::INDEX_BUFFER,
-            &vec![0u8; (VERTEX_ARENA_BYTES / 2) as usize],
-        ) {
-            Ok(b) => b,
-            Err(e) => {
-                vertices.destroy(device);
-                return Err(e);
-            }
-        };
-        let arena = Arena {
-            vert_alloc: RangeAlloc::new(vertices.size),
-            index_alloc: RangeAlloc::new(indices.size),
-            vertices,
-            indices,
-        };
-        let pool = &mut renderer.upload_pool;
-        match pool.arenas.iter_mut().find(|slot| slot.is_none()) {
-            Some(slot) => *slot = Some(arena),
-            None => pool.arenas.push(Some(arena)),
+    let vertices = Buffer::upload(
+        instance,
+        physical,
+        device,
+        vk::BufferUsageFlags::VERTEX_BUFFER,
+        &vec![0u8; VERTEX_ARENA_BYTES as usize],
+    )?;
+    let indices = match Buffer::upload(
+        instance,
+        physical,
+        device,
+        vk::BufferUsageFlags::INDEX_BUFFER,
+        &vec![0u8; (VERTEX_ARENA_BYTES / 2) as usize],
+    ) {
+        Ok(b) => b,
+        Err(e) => {
+            vertices.destroy(device);
+            return Err(e);
         }
+    };
+    let arena = Arena {
+        vert_alloc: RangeAlloc::new(vertices.size),
+        index_alloc: RangeAlloc::new(indices.size),
+        vertices,
+        indices,
+    };
+    let pool = &mut renderer.upload_pool;
+    match pool.arenas.iter_mut().find(|slot| slot.is_none()) {
+        Some(slot) => *slot = Some(arena),
+        None => pool.arenas.push(Some(arena)),
     }
     Ok(())
 }
 
 /// Copy packed bytes into a reserved arena range. On failure the caller releases the
 /// range and falls back rather than drawing it.
-unsafe fn commit_bytes(
+fn commit_bytes(
     renderer: &Renderer,
     packed: &PooledPacked,
     packed_verts: &[f32],
@@ -341,44 +336,10 @@ unsafe fn commit_bytes(
     let Some(Some(arena)) = renderer.upload_pool.arenas.get(packed.arena) else {
         return false;
     };
-    let vert_bytes = std::mem::size_of_val(packed_verts) as vk::DeviceSize;
-    let index_bytes = std::mem::size_of_val(packed_indices) as vk::DeviceSize;
     // HOST_COHERENT arena memory: map, copy, unmap — no flush. Two maps per group; the
     // allocator calls they replace were the cost, not the maps.
-    let ok_v = match device.map_memory(
-        arena.vertices.memory,
-        packed.vert_offset,
-        vert_bytes,
-        vk::MemoryMapFlags::empty(),
-    ) {
-        Ok(mapped) => {
-            std::ptr::copy_nonoverlapping(
-                packed_verts.as_ptr() as *const u8,
-                mapped as *mut u8,
-                vert_bytes as usize,
-            );
-            device.unmap_memory(arena.vertices.memory);
-            true
-        }
-        Err(_) => false,
-    };
-    let ok_i = match device.map_memory(
-        arena.indices.memory,
-        packed.index_offset,
-        index_bytes,
-        vk::MemoryMapFlags::empty(),
-    ) {
-        Ok(mapped) => {
-            std::ptr::copy_nonoverlapping(
-                packed_indices.as_ptr() as *const u8,
-                mapped as *mut u8,
-                index_bytes as usize,
-            );
-            device.unmap_memory(arena.indices.memory);
-            true
-        }
-        Err(_) => false,
-    };
+    let ok_v = arena.vertices.write_range(device, packed.vert_offset, packed_verts);
+    let ok_i = arena.indices.write_range(device, packed.index_offset, packed_indices);
     ok_v && ok_i
 }
 
@@ -428,7 +389,7 @@ fn reserve_group(
 ///
 /// Growth counts 2 into `Step::UploadAllocs` (one vertex + one index arena); a fully
 /// pooled tile counts nothing.
-pub(super) unsafe fn commit_tile_groups(
+pub(super) fn commit_tile_groups(
     renderer: &mut Renderer,
     groups: UploadGroups<'_>,
 ) -> Option<TileArenaSlices> {
@@ -473,7 +434,7 @@ pub(super) unsafe fn commit_tile_groups(
 
 /// Destroy every arena. Called from the renderer's `Drop`, after the device goes idle —
 /// the same contract as every other buffer the renderer owns.
-pub(super) unsafe fn destroy_pool(pool: &mut UploadPool, device: &ash::Device) {
+pub(super) fn destroy_pool(pool: &mut UploadPool, device: &ash::Device) {
     for arena in pool.arenas.drain(..).flatten() {
         arena.vertices.destroy(device);
         arena.indices.destroy(device);

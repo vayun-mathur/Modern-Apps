@@ -54,6 +54,8 @@ pub struct YuuRenderer {
     pub width: u32,
     /// Current surface height.
     pub height: u32,
+    /// Idempotence guard for [`Self::destroy`].
+    destroyed: bool,
 }
 
 impl YuuRenderer {
@@ -78,6 +80,7 @@ impl YuuRenderer {
         // surfaceChanged arrives).
         let want_w = state_width.max(width.max(1) as u32).max(1);
         let want_h = state_height.max(height.max(1) as u32).max(1);
+        // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
         let ctx = unsafe { VulkanContext::new(window, want_w as i32, want_h as i32) }
             .map_err(|e| format!("ctx {e:?}"))?;
         let swap = Swapchain::new(&ctx, want_w, want_h)?;
@@ -99,34 +102,43 @@ impl YuuRenderer {
             vk::BufferUsageFlags::VERTEX_BUFFER,
         )?;
         let (albedo_image, albedo_memory, albedo_view, albedo_sampler) =
-            unsafe { Self::create_albedo(&ctx, [0xE8, 0xB4, 0x8A, 0xFF]) }?;
+            Self::create_albedo(&ctx, [0xE8, 0xB4, 0x8A, 0xFF])?;
         pipes.bind_albedo(&ctx.device, albedo_sampler, albedo_view);
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(ctx.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        let pool =
-            ctx.device.create_command_pool(&pool_info, None).map_err(|e| format!("pool {e:?}"))?;
-        let alloc_info = vk::CommandBufferAllocateInfo::default()
-            .command_pool(pool)
-            .level(vk::CommandBufferLevel::PRIMARY)
-            .command_buffer_count(1);
-        let cmd =
-            ctx.device.allocate_command_buffers(&alloc_info).map_err(|e| format!("cmd {e:?}"))?[0];
-        let fence = ctx
-            .device
-            .create_fence(
-                &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
-                None,
-            )
-            .map_err(|e| format!("fence {e:?}"))?;
-        let sem_acquire = ctx
-            .device
-            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-            .map_err(|e| format!("sem {e:?}"))?;
-        let sem_render = ctx
-            .device
-            .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
-            .map_err(|e| format!("sem {e:?}"))?;
+        // SAFETY: `ctx.device` is a live logical device whose graphics queue family is
+        // `ctx.queue_family_index`; sync primitives and command pool live until `destroy`.
+        let (pool, cmd, fence, sem_acquire, sem_render) = unsafe {
+            let pool = ctx
+                .device
+                .create_command_pool(&pool_info, None)
+                .map_err(|e| format!("pool {e:?}"))?;
+            let alloc_info = vk::CommandBufferAllocateInfo::default()
+                .command_pool(pool)
+                .level(vk::CommandBufferLevel::PRIMARY)
+                .command_buffer_count(1);
+            let cmd = ctx
+                .device
+                .allocate_command_buffers(&alloc_info)
+                .map_err(|e| format!("cmd {e:?}"))?[0];
+            let fence = ctx
+                .device
+                .create_fence(
+                    &vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED),
+                    None,
+                )
+                .map_err(|e| format!("fence {e:?}"))?;
+            let sem_acquire = ctx
+                .device
+                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+                .map_err(|e| format!("sem {e:?}"))?;
+            let sem_render = ctx
+                .device
+                .create_semaphore(&vk::SemaphoreCreateInfo::default(), None)
+                .map_err(|e| format!("sem {e:?}"))?;
+            (pool, cmd, fence, sem_acquire, sem_render)
+        };
         let width = swap.extent.width;
         let height = swap.extent.height;
         Ok(Self {
@@ -146,6 +158,7 @@ impl YuuRenderer {
             sem_render,
             width,
             height,
+            destroyed: false,
         })
     }
 }

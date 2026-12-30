@@ -1,3 +1,7 @@
+pub(crate) fn close_jni(handle: jlong) {
+    HANDLES.remove(handle);
+}
+
 /// `close(handle)` — frees the reader and its dup'd fd.
 #[no_mangle]
 pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_close<'l>(
@@ -5,11 +9,7 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_close
     _class: JClass<'l>,
     handle: jlong,
 ) {
-    if handle != 0 {
-        unsafe {
-            drop(Box::from_raw(handle as *mut Handle));
-        }
-    }
+    close_jni(handle);
 }
 
 #[cfg(test)]

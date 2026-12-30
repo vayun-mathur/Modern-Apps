@@ -3,7 +3,7 @@ use ash::vk;
 use super::state::{Depth, Stencil};
 
 #[allow(clippy::too_many_arguments)]
-pub(super) unsafe fn build(
+pub(super) fn build(
     device: &ash::Device,
     layout: vk::PipelineLayout,
     render_pass: vk::RenderPass,
@@ -126,8 +126,14 @@ pub(super) unsafe fn build(
         .render_pass(render_pass)
         .subpass(0);
 
-    device
-        .create_graphics_pipelines(cache, std::slice::from_ref(&info), None)
-        .map(|pipelines| pipelines[0])
-        .map_err(|(_, e)| format!("create_graphics_pipelines {e:?}"))
+    // SAFETY: `cache`, `layout`, `render_pass`, `vertex`, and `fragment` belong to `device`,
+    // and all descriptor slices in `info` stay alive for the duration of the call.
+    let result =
+        unsafe { device.create_graphics_pipelines(cache, std::slice::from_ref(&info), None) };
+    result.map_err(|(_, e)| format!("create_graphics_pipelines {e:?}")).and_then(|pipelines| {
+        pipelines
+            .into_iter()
+            .next()
+            .ok_or_else(|| "create_graphics_pipelines returned no pipeline".to_string())
+    })
 }

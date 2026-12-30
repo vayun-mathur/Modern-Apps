@@ -94,18 +94,15 @@ pub fn save_now() {
 }
 
 pub fn rebuild_chunk_meshes(state: &mut EngineState, chunk_pos: crate::world::chunk::ChunkPos) {
-    if state.chunks.get(chunk_pos).is_none() {
-        return;
-    }
     let meshes = {
-        let chunk = state.chunks.get(chunk_pos).unwrap();
-        let map_ptr = &state.chunks as *const ChunkMap;
-        let closure = move |wx: i32, wy: i32, wz: i32| -> (Id, u8) {
-            unsafe {
-                ((*map_ptr).get_block_world(wx, wy, wz), (*map_ptr).get_meta_world(wx, wy, wz))
-            }
+        let chunks = &state.chunks;
+        let Some(chunk) = chunks.get(chunk_pos) else {
+            return;
         };
-        let tint = move |wx: i32, wz: i32| -> [f32; 3] { unsafe { (*map_ptr).grass_tint(wx, wz) } };
+        let closure = |wx: i32, wy: i32, wz: i32| -> (Id, u8) {
+            (chunks.get_block_world(wx, wy, wz), chunks.get_meta_world(wx, wy, wz))
+        };
+        let tint = |wx: i32, wz: i32| -> [f32; 3] { chunks.grass_tint(wx, wz) };
         mesher::mesh_chunk(chunk, &closure, &tint)
     };
     if let Some(renderer) = state.renderer.as_mut() {
@@ -114,13 +111,9 @@ pub fn rebuild_chunk_meshes(state: &mut EngineState, chunk_pos: crate::world::ch
                 if mesh.is_empty() {
                     continue;
                 }
-                unsafe {
-                    renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, Some(mesh));
-                }
+                renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, Some(mesh));
             } else {
-                unsafe {
-                    renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, None);
-                }
+                renderer.enqueue_mesh(chunk_pos.0, sec_idx as i32, chunk_pos.1, None);
             }
         }
     }

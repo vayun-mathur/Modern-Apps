@@ -5,8 +5,8 @@
 use crate::{destride_into, CvSession, FrameFlow};
 use jni::objects::{JByteArray, JByteBuffer, JClass};
 use jni::sys::{jdouble, jdoubleArray, jlong};
-use jni::{Env, EnvUnowned};
-use jni_bridge::jni_fn;
+use jni::Env;
+use jni_bridge::{jni_direct, jni_fn};
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use vision_core::imgbuf::Gray;
@@ -26,15 +26,7 @@ fn next_handle() -> i64 {
     *g
 }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeCreateSession(
-    _env: EnvUnowned,
-    _class: JClass,
-    fx: jdouble,
-    fy: jdouble,
-    cx: jdouble,
-    cy: jdouble,
-) -> jlong {
+jni_direct! { Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeCreateSession -> jlong; (_class: JClass<'l>, fx: jdouble, fy: jdouble, cx: jdouble, cy: jdouble) {
     if !(fx.is_finite()
         && fy.is_finite()
         && cx.is_finite()
@@ -47,27 +39,17 @@ pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative
     let h = next_handle();
     sessions().lock().unwrap().insert(h, CvSession::new(fx, fy, cx, cy));
     h
-}
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeDestroySession(
-    _env: EnvUnowned,
-    _class: JClass,
-    handle: jlong,
-) {
+jni_direct! { Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeDestroySession; (_class: JClass<'l>, handle: jlong) {
     sessions().lock().unwrap().remove(&handle);
-}
+} }
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeReset(
-    _env: EnvUnowned,
-    _class: JClass,
-    handle: jlong,
-) {
+jni_direct! { Java_com_vayunmathur_measure_platform_vio_MeasureCvNative_nativeReset; (_class: JClass<'l>, handle: jlong) {
     if let Some(s) = sessions().lock().unwrap().get_mut(&handle) {
         s.reset();
     }
-}
+} }
 
 // Feed one luminance plane; `row_stride` is honoured so the caller can
 // pass the CameraX Y plane straight through without repacking it.
@@ -90,16 +72,12 @@ jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_plat
     if len < required {
         return Ok(make_double_array(env, &[]));
     }
-    let mut buf = vec![0i8; len];
-    if y_plane.get_region(env, 0, &mut buf).is_err() {
-        return Ok(make_double_array(env, &[]));
-    }
-    // Byte-wise reinterpretation of the copied plane; the values are
-    // luminance bytes, so the i8/u8 bit pattern is what matters.
-    let bytes: &[u8] =
-        unsafe { std::slice::from_raw_parts(buf.as_ptr() as *const u8, buf.len()) };
+    let bytes = match env.convert_byte_array(&y_plane) {
+        Ok(b) if b.len() >= required => b,
+        _ => return Ok(make_double_array(env, &[])),
+    };
     let mut gray = Gray::new(w, h);
-    destride_into(bytes, w, h, stride, &mut gray);
+    destride_into(&bytes, w, h, stride, &mut gray);
     let mut guard = sessions().lock().unwrap();
     let vals: Vec<f64> = match guard.get_mut(&handle) {
         Some(s) => encode_flow(&s.process_frame(&gray)),
@@ -124,28 +102,20 @@ jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_measure_plat
         Some(n) => n,
         None => return Ok(make_double_array(env, &[])),
     };
-    let addr = match env.get_direct_buffer_address(&y_plane) {
-        Ok(a) if !a.is_null() => a,
-        _ => return Ok(make_double_array(env, &[])),
-    };
-    let capacity = match env.get_direct_buffer_capacity(&y_plane) {
-        Ok(c) => c,
-        Err(_) => return Ok(make_double_array(env, &[])),
-    };
-    if capacity < required {
-        return Ok(make_double_array(env, &[]));
-    }
-    // Safety: `addr`/`capacity` describe the direct buffer, which the
-    // JVM keeps alive while this JNI call (and its local ref) runs.
-    let src: &[u8] = unsafe { std::slice::from_raw_parts(addr as *const u8, capacity) };
-    let mut guard = sessions().lock().unwrap();
-    let vals: Vec<f64> = match guard.get_mut(&handle) {
-        Some(s) => match s.process_frame_strided(src, w, h, stride) {
-            Some(flow) => encode_flow(&flow),
+    let vals: Vec<f64> = jni_bridge::with_direct_buffer_bytes(env, &y_plane, |src| {
+        if src.len() < required {
+            return Vec::new();
+        }
+        let mut guard = sessions().lock().unwrap();
+        match guard.get_mut(&handle) {
+            Some(s) => match s.process_frame_strided(src, w, h, stride) {
+                Some(flow) => encode_flow(&flow),
+                None => Vec::new(),
+            },
             None => Vec::new(),
-        },
-        None => Vec::new(),
-    };
+        }
+    })
+    .unwrap_or_default();
     Ok(make_double_array(env, &vals))
 } }
 

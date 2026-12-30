@@ -8,8 +8,7 @@ use std::sync::{Mutex, OnceLock};
 
 use jni::objects::{JByteArray, JLongArray, JObject};
 use jni::sys::{jbyteArray, jdouble, jdoubleArray, jint};
-use jni::EnvUnowned;
-use jni_bridge::jni_fn;
+use jni_bridge::{jni_direct, jni_fn};
 
 use super::routes::{ensure_traffic_loaded, graph};
 
@@ -96,15 +95,7 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_updateTrafficNative; (_th
 // JNI: notifyTrafficFetchFinishedNative (no-op, kept for ABI compatibility)
 // ---------------------------------------------------------------------------
 
-#[no_mangle]
-pub extern "system" fn Java_com_vayunmathur_maps_util_OfflineRouter_notifyTrafficFetchFinishedNative<
-    'local,
->(
-    _env: EnvUnowned<'local>,
-    _thiz: JObject<'local>,
-    _packed_square: jint,
-) {
-}
+jni_direct! { Java_com_vayunmathur_maps_util_OfflineRouter_notifyTrafficFetchFinishedNative; (_thiz: JObject<'l>, _packed_square: jint) {} }
 
 // ---------------------------------------------------------------------------
 // JNI: getTrafficSegmentsNative
@@ -151,16 +142,8 @@ jni_fn! { Java_com_vayunmathur_maps_util_OfflineRouter_getTrafficTileNative -> j
         None => return Ok(null),
     };
 
-    // set_byte_array_region takes &[i8]; reinterpret the gzip bytes.
-    let signed: &[i8] =
-        unsafe { std::slice::from_raw_parts(bytes.as_ptr() as *const i8, bytes.len()) };
-    match env.new_byte_array(bytes.len()) {
-        Ok(arr) => {
-            if arr.set_region(env, 0, signed).is_err() {
-                return Ok(null);
-            }
-            Ok(arr.into_raw())
-        }
+    match env.byte_array_from_slice(&bytes) {
+        Ok(arr) => Ok(arr.into_raw()),
         Err(_) => Ok(null),
     }
 } }

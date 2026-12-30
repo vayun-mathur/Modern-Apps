@@ -7,7 +7,7 @@
 pub const ALIGN: u64 = 64;
 
 pub fn align_up(v: u64) -> u64 {
-    v.checked_add(ALIGN - 1).map_or(u64::MAX & !(ALIGN - 1), |sum| sum & !(ALIGN - 1))
+    v.checked_add(ALIGN - 1).map_or(!(ALIGN - 1), |sum| sum & !(ALIGN - 1))
 }
 
 fn checked_align_up(v: u64) -> Option<u64> {

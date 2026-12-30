@@ -54,10 +54,12 @@ pub fn effective_color(transit_color: u32, kind_detail: u16) -> u32 {
     }
 }
 
+type ColorPolylines = (u32, Vec<Vec<(i32, i32)>>);
+
 /// Lines already kept in one tile, by colour, for duplicate suppression.
 #[derive(Default)]
 pub struct KeptLines {
-    kept: Vec<(u32, Vec<Vec<(i32, i32)>>)>,
+    kept: Vec<ColorPolylines>,
 }
 
 impl KeptLines {

@@ -13,8 +13,7 @@ use crate::measurement::Measurement;
 use crate::position::Position;
 
 use jni::objects::{JClass, JDoubleArray};
-use jni::sys::jdoubleArray;
-use jni::EnvUnowned;
+use jni::{Env, EnvUnowned};
 
 /// Metres per degree of latitude (WGS-84 mean). Longitude scales this by
 /// `cos(lat)`.
@@ -99,6 +98,29 @@ fn estimate_lat_lon(beacons: &[f64]) -> Option<[f64; 3]> {
     Some([lat, lon, accuracy])
 }
 
+pub(crate) fn estimate_position_jni<'l>(
+    env: &mut Env<'l>,
+    beacons: &JDoubleArray<'l>,
+) -> JDoubleArray<'l> {
+    let len = beacons.len(env).unwrap_or(0);
+    let mut buf = vec![0f64; len];
+    if beacons.get_region(env, 0, &mut buf).is_err() {
+        return JDoubleArray::null();
+    }
+
+    let Some(result) = estimate_lat_lon(&buf) else {
+        return JDoubleArray::null();
+    };
+
+    let Ok(out) = env.new_double_array(result.len()) else {
+        return JDoubleArray::null();
+    };
+    if out.set_region(env, 0, &result).is_err() {
+        return JDoubleArray::null();
+    }
+    out
+}
+
 /// `estimatePosition(beacons)`. `beacons` is interleaved
 /// `[lat0,lon0,acc0,lat1,lon1,acc1,...]` (degrees, degrees, metres); returns a
 /// 3-element `[lat, lon, accuracyMeters]` array, or null when there are no
@@ -110,29 +132,9 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_NetworkLocationNativ
     mut env: EnvUnowned<'l>,
     _class: JClass<'l>,
     beacons: JDoubleArray<'l>,
-) -> jdoubleArray {
-    env.with_env(|env| -> jni::errors::Result<jdoubleArray> {
-        let len = beacons.len(env).unwrap_or(0);
-        let mut buf = vec![0f64; len];
-        if beacons.get_region(env, 0, &mut buf).is_err() {
-            return Ok(std::ptr::null_mut());
-        }
-
-        let result = match estimate_lat_lon(&buf) {
-            Some(r) => r,
-            None => return Ok(std::ptr::null_mut()),
-        };
-
-        let out = match env.new_double_array(result.len()) {
-            Ok(a) => a,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        if out.set_region(env, 0, &result).is_err() {
-            return Ok(std::ptr::null_mut());
-        }
-        Ok(out.into_raw())
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+) -> JDoubleArray<'l> {
+    env.with_env(|env| Ok::<_, jni::errors::Error>(estimate_position_jni(env, &beacons)))
+        .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
 #[cfg(test)]

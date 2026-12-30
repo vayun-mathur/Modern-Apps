@@ -14,7 +14,7 @@ impl Renderer {
     /// Build the icon + text push blocks for one tile's symbol batches and draw
     /// them. See [`record_symbol`](Self::record_symbol) for the emit half.
     #[allow(clippy::too_many_arguments)]
-    pub(super) unsafe fn record_symbol_emit(
+    pub(super) fn record_symbol_emit(
         &mut self,
         command_buffer: vk::CommandBuffer,
         layer: &Layer,
@@ -140,7 +140,7 @@ impl Renderer {
     /// this function resolves the tile, its ground sampler and its billboard
     /// inputs, then hands them over.
     #[allow(clippy::too_many_arguments)]
-    pub(super) unsafe fn record_symbol(
+    pub(super) fn record_symbol(
         &mut self,
         command_buffer: vk::CommandBuffer,
         key: u64,

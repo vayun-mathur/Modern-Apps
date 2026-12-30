@@ -18,10 +18,8 @@ fn poses_json_lists_every_preset_id_once() {
 }
 
 #[test]
-fn host_read_fd_and_close_fd_are_safe_noops() {
-    // Non-Android stub: never fabricates bytes, close is a no-op for any fd.
+fn host_read_fd_is_safe_noop() {
+    // Non-Android stub: never fabricates bytes for any fd.
     assert!(read_fd(-1, 0, 10).is_none());
     assert!(read_fd(0, 0, 10).is_none());
-    close_fd(-1);
-    close_fd(0);
 }

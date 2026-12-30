@@ -52,7 +52,20 @@ pub struct EngineState {
     pub running: bool,
 }
 
+// SAFETY: `EngineState` is only accessed through `ENGINE`'s global `Mutex`; renderer and
+// window handle operations stay serialized behind that lock.
 unsafe impl Send for EngineState {}
+
+impl EngineState {
+    /// Destroy any live renderer and release the adopted `ANativeWindow` once.
+    fn release_window(&mut self) {
+        if let Some(win) = self.window_ptr.take() {
+            // SAFETY: `win` was adopted via `ANativeWindow_fromSurface` in `create_renderer`
+            // and is released exactly once after its renderer has been torn down.
+            unsafe { crate::vulkan::context::ANativeWindow_release(win) };
+        }
+    }
+}
 
 static ENGINE: OnceLock<Mutex<Option<EngineState>>> = OnceLock::new();
 static RENDER_GEN: AtomicU64 = AtomicU64::new(0);
@@ -147,7 +160,7 @@ pub fn start_race(human_ids: Vec<String>) {
         if let Some(r) = s.renderer.as_mut() {
             let mesh = mesh::build_track_mesh_for(&race.track);
             s.track_count = mesh.len();
-            unsafe { r.upload_track(&mesh) };
+            r.upload_track(&mesh);
         }
         s.race = Some(race);
         s.accumulator = 0.0;
@@ -254,15 +267,14 @@ pub fn standings_json() -> String {
 pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i32) -> bool {
     with_engine(|state| {
         if let Some(mut old) = state.renderer.take() {
-            unsafe { old.destroy() };
+            old.destroy();
             old.destroy_context();
         }
-        if let Some(old_win) = state.window_ptr.take() {
-            unsafe { crate::vulkan::context::ANativeWindow_release(old_win) };
-        }
+        state.release_window();
         state.running = false;
         let w = width.max(1) as u32;
         let h = height.max(1) as u32;
+        // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
         let mut renderer = match unsafe { Renderer::select(window, width, height, w, h) } {
             Ok(r) => r,
             Err(e) => {
@@ -273,7 +285,7 @@ pub unsafe fn create_renderer(window: *mut ANativeWindow, width: i32, height: i3
         if let Some(race) = state.race.as_ref() {
             let mesh = mesh::build_track_mesh_for(&race.track);
             state.track_count = mesh.len();
-            unsafe { renderer.upload_track(&mesh) };
+            renderer.upload_track(&mesh);
         }
         state.window_ptr = Some(window);
         state.width = w;
@@ -297,11 +309,12 @@ pub(crate) unsafe fn try_vulkan(
     state_width: u32,
     state_height: u32,
 ) -> Result<Renderer, String> {
+    // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
     let ctx = match unsafe { VulkanContext::new(window, width, height) } {
         Ok(c) => c,
         Err(e) => return Err(format!("context: {e}")),
     };
-    match unsafe { KartRenderer::new(ctx, state_width, state_height) } {
+    match KartRenderer::new(ctx, state_width, state_height) {
         Ok(r) => Ok(Renderer::Vulkan(Box::new(r))),
         Err(e) => Err(format!("renderer: {e}")),
     }
@@ -317,30 +330,31 @@ pub fn resize_renderer(width: i32, height: i32) {
         state.height = height.max(1) as u32;
         if let Some(mut r) = state.renderer.take() {
             let Some(window) = state.window_ptr else {
-                unsafe { r.destroy() };
+                r.destroy();
+                r.destroy_context();
                 return;
             };
             if let Renderer::Gles(g) = &mut r {
+                // SAFETY: `window` is the live adopted `ANativeWindow` stored in `state`.
                 if unsafe { g.resize(window, state.width, state.height) }.is_ok() {
                     state.renderer = Some(r);
                 } else {
-                    unsafe { r.destroy() };
+                    r.destroy();
                 }
                 return;
             }
-            unsafe { r.destroy() };
+            r.destroy();
             r.destroy_context();
-            let Ok(ctx) = (unsafe { VulkanContext::new(window, width, height) }) else {
-                return;
-            };
-            if let Ok(fresh) = unsafe { KartRenderer::new(ctx, state.width, state.height) } {
-                let mut fresh = Renderer::Vulkan(Box::new(fresh));
+            // SAFETY: `window` is the live adopted `ANativeWindow` stored in `state`.
+            if let Ok(mut fresh) =
+                unsafe { try_vulkan(window, width, height, state.width, state.height) }
+            {
                 let mesh = match state.race.as_ref() {
                     Some(race) => mesh::build_track_mesh_for(&race.track),
                     None => mesh::build_track_mesh(),
                 };
                 state.track_count = mesh.len();
-                unsafe { fresh.upload_track(&mesh) };
+                fresh.upload_track(&mesh);
                 state.renderer = Some(fresh);
             }
         }
@@ -351,14 +365,12 @@ pub fn resize_renderer(width: i32, height: i32) {
 pub fn destroy_renderer() {
     with_engine(|state| {
         if let Some(mut r) = state.renderer.take() {
-            unsafe { r.destroy() };
+            r.destroy();
             r.destroy_context();
             state.running = false;
             RENDER_GEN.fetch_add(1, Ordering::AcqRel);
         }
-        if let Some(win) = state.window_ptr.take() {
-            unsafe { crate::vulkan::context::ANativeWindow_release(win) };
-        }
+        state.release_window();
     });
 }
 
@@ -369,12 +381,10 @@ pub fn destroy_engine() {
     };
     if let Some(mut state) = guard.take() {
         if let Some(mut r) = state.renderer.take() {
-            unsafe { r.destroy() };
+            r.destroy();
             r.destroy_context();
         }
-        if let Some(win) = state.window_ptr.take() {
-            unsafe { crate::vulkan::context::ANativeWindow_release(win) };
-        }
+        state.release_window();
     }
 }
 
@@ -432,8 +442,7 @@ pub fn tick_and_render() {
             .collect();
         let sky_color = race.track.theme.sky;
         let track_count = s.track_count;
-        let _ =
-            unsafe { renderer.draw_views(&passes, sky_color, track_count, &dynamic, opaque_count) };
+        let _ = renderer.draw_views(&passes, sky_color, track_count, &dynamic, opaque_count);
     });
 }
 

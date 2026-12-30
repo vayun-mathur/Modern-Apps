@@ -7,20 +7,13 @@ const PICK_FRAG: &[u8] =
 
 /// Build the pick pipeline: position-only unit quad, no blend (an integer attachment cannot
 /// blend), no depth or stencil, writing the slot id.
-pub(super) unsafe fn build_pipeline(
+pub(super) fn build_pipeline(
     device: &ash::Device,
     cache: vk::PipelineCache,
     render_pass: vk::RenderPass,
     layout: vk::PipelineLayout,
 ) -> Result<vk::Pipeline, String> {
-    let vert = shader_module(device, PICK_VERT)?;
-    let frag = match shader_module(device, PICK_FRAG) {
-        Ok(m) => m,
-        Err(e) => {
-            device.destroy_shader_module(vert, None);
-            return Err(e);
-        }
-    };
+    let (vert, frag) = shader_pair(device, PICK_VERT, PICK_FRAG)?;
 
     let entry = c"main";
     let stages = [
@@ -93,22 +86,56 @@ pub(super) unsafe fn build_pipeline(
         .render_pass(render_pass)
         .subpass(0);
 
-    let result = device.create_graphics_pipelines(cache, std::slice::from_ref(&info), None);
-    device.destroy_shader_module(vert, None);
-    device.destroy_shader_module(frag, None);
-    result
-        .map(|pipelines| pipelines[0])
-        .map_err(|(_, e)| format!("pick create_graphics_pipelines {e:?}"))
+    // SAFETY: `cache`, `layout`, `render_pass`, `vert`, and `frag` belong to `device`;
+    // shader modules are destroyed immediately after pipeline creation.
+    let result = unsafe {
+        let result = device.create_graphics_pipelines(cache, std::slice::from_ref(&info), None);
+        device.destroy_shader_module(vert, None);
+        device.destroy_shader_module(frag, None);
+        result
+    };
+    result.map_err(|(_, e)| format!("pick create_graphics_pipelines {e:?}")).and_then(|pipelines| {
+        pipelines
+            .into_iter()
+            .next()
+            .ok_or_else(|| "pick create_graphics_pipelines returned no pipeline".to_string())
+    })
 }
 
-unsafe fn shader_module(device: &ash::Device, spirv: &[u8]) -> Result<vk::ShaderModule, String> {
+fn spirv_words(spirv: &[u8]) -> Result<Vec<u32>, String> {
     if spirv.len() % 4 != 0 || spirv.len() < 20 {
         return Err(format!("{} bytes is not a SPIR-V module", spirv.len()));
     }
     let mut words = Vec::with_capacity(spirv.len() / 4);
     for chunk in spirv.chunks_exact(4) {
-        words.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
+        if let Ok(arr) = <[u8; 4]>::try_from(chunk) {
+            words.push(u32::from_le_bytes(arr));
+        }
     }
-    let info = vk::ShaderModuleCreateInfo::default().code(&words);
-    device.create_shader_module(&info, None).map_err(|e| format!("pick create_shader_module {e:?}"))
+    Ok(words)
+}
+
+fn shader_pair(
+    device: &ash::Device,
+    vert_spv: &[u8],
+    frag_spv: &[u8],
+) -> Result<(vk::ShaderModule, vk::ShaderModule), String> {
+    let vert_words = spirv_words(vert_spv)?;
+    let frag_words = spirv_words(frag_spv)?;
+    let vert_info = vk::ShaderModuleCreateInfo::default().code(&vert_words);
+    let frag_info = vk::ShaderModuleCreateInfo::default().code(&frag_words);
+    // SAFETY: `vert_words` and `frag_words` hold valid aligned SPIR-V words for the calls.
+    unsafe {
+        let vert = device
+            .create_shader_module(&vert_info, None)
+            .map_err(|e| format!("pick create_shader_module {e:?}"))?;
+        let frag = match device.create_shader_module(&frag_info, None) {
+            Ok(m) => m,
+            Err(e) => {
+                device.destroy_shader_module(vert, None);
+                return Err(format!("pick create_shader_module {e:?}"));
+            }
+        };
+        Ok((vert, frag))
+    }
 }

@@ -51,22 +51,16 @@ impl Renderer {
     }
 
     /// Upload the static track mesh (once per race; capped per backend).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn upload_track(&mut self, mesh: &[KartVertex]) {
+    pub fn upload_track(&mut self, mesh: &[KartVertex]) {
         match self {
-            Self::Vulkan(r) => unsafe { r.upload_track(mesh) },
-            Self::Gles(r) => unsafe { r.upload_track(mesh) },
+            Self::Vulkan(r) => r.upload_track(mesh),
+            Self::Gles(r) => r.upload_track(mesh),
         }
     }
 
     /// Draw one frame. `track_count` is the vertex count from the last
     /// [`Self::upload_track`].
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn draw(
+    pub fn draw(
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
@@ -75,18 +69,13 @@ impl Renderer {
         dynamic: &[KartVertex],
     ) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe {
-                r.draw(view_proj, cam_pos, sky_color, track_count, dynamic)
-            },
-            Self::Gles(r) => unsafe { r.draw(view_proj, cam_pos, sky_color, track_count, dynamic) },
+            Self::Vulkan(r) => r.draw(view_proj, cam_pos, sky_color, track_count, dynamic),
+            Self::Gles(r) => r.draw(view_proj, cam_pos, sky_color, track_count, dynamic),
         }
     }
 
     /// Draw 1–4 split-screen viewports into the swapchain/EGL surface.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn draw_views(
+    pub fn draw_views(
         &mut self,
         passes: &[ViewportPass],
         sky_color: [f32; 3],
@@ -95,23 +84,16 @@ impl Renderer {
         opaque_count: usize,
     ) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe {
-                r.draw_views(passes, sky_color, track_count, dynamic, opaque_count)
-            },
-            Self::Gles(r) => unsafe {
-                r.draw_views(passes, sky_color, track_count, dynamic, opaque_count)
-            },
+            Self::Vulkan(r) => r.draw_views(passes, sky_color, track_count, dynamic, opaque_count),
+            Self::Gles(r) => r.draw_views(passes, sky_color, track_count, dynamic, opaque_count),
         }
     }
 
     /// Free everything except the window (the engine releases that itself).
-    ///
-    /// # Safety
-    /// Must be called on the render thread that owns the backend's context.
-    pub unsafe fn destroy(&mut self) {
+    pub fn destroy(&mut self) {
         match self {
-            Self::Vulkan(r) => unsafe { r.destroy() },
-            Self::Gles(r) => unsafe { r.destroy() },
+            Self::Vulkan(r) => r.destroy(),
+            Self::Gles(r) => r.destroy(),
         }
     }
 
@@ -139,55 +121,84 @@ impl Renderer {
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
+        let try_gles = || {
+            // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
+            unsafe { GlesRenderer::new(window, state_width, state_height) }
+                .map(|r| Self::Gles(Box::new(r)))
+        };
+        let try_vk = || {
+            // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
+            unsafe { crate::engine::try_vulkan(window, width, height, state_width, state_height) }
+        };
         #[cfg(target_pointer_width = "32")]
         {
-            match unsafe { GlesRenderer::new(window, state_width, state_height) } {
+            match try_gles() {
                 Ok(r) => {
                     crate::engine::log_backend("GLES");
-                    Ok(Self::Gles(Box::new(r)))
+                    Ok(r)
                 }
-                Err(gles_err) => {
-                    match crate::engine::try_vulkan(
-                        window,
-                        width,
-                        height,
-                        state_width,
-                        state_height,
-                    ) {
-                        Ok(r) => {
-                            crate::engine::log_backend(&format!(
-                                "Vulkan (GLES init failed: {gles_err})"
-                            ));
-                            Ok(r)
-                        }
-                        Err(vulkan_err) => {
-                            Err(format!("no renderer (GLES: {gles_err}; Vulkan: {vulkan_err})"))
-                        }
+                Err(gles_err) => match try_vk() {
+                    Ok(r) => {
+                        crate::engine::log_backend(&format!(
+                            "Vulkan (GLES init failed: {gles_err})"
+                        ));
+                        Ok(r)
                     }
-                }
+                    Err(vulkan_err) => {
+                        Err(format!("no renderer (GLES: {gles_err}; Vulkan: {vulkan_err})"))
+                    }
+                },
             }
         }
         #[cfg(not(target_pointer_width = "32"))]
         {
-            match crate::engine::try_vulkan(window, width, height, state_width, state_height) {
+            match try_vk() {
                 Ok(r) => {
                     crate::engine::log_backend("Vulkan");
                     Ok(r)
                 }
-                Err(vulkan_err) => {
-                    match unsafe { GlesRenderer::new(window, state_width, state_height) } {
-                        Ok(r) => {
-                            crate::engine::log_backend(&format!(
-                                "GLES (Vulkan init failed: {vulkan_err})"
-                            ));
-                            Ok(Self::Gles(Box::new(r)))
-                        }
-                        Err(gles_err) => {
-                            Err(format!("no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"))
-                        }
+                Err(vulkan_err) => match try_gles() {
+                    Ok(r) => {
+                        crate::engine::log_backend(&format!(
+                            "GLES (Vulkan init failed: {vulkan_err})"
+                        ));
+                        Ok(r)
                     }
-                }
+                    Err(gles_err) => {
+                        Err(format!("no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"))
+                    }
+                },
             }
         }
     }
+}
+
+/// Pack stylized PBR [`KartVertex`] slices into tight little-endian GPU bytes (`60` bytes/vertex).
+pub(crate) fn pack_vertices_le(mesh: &[KartVertex]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(std::mem::size_of_val(mesh));
+    for v in mesh {
+        let mut bytes = [0u8; 60];
+        let floats = [
+            v.pos[0],
+            v.pos[1],
+            v.pos[2],
+            v.normal[0],
+            v.normal[1],
+            v.normal[2],
+            v.color[0],
+            v.color[1],
+            v.color[2],
+            v.uv[0],
+            v.uv[1],
+            v.mat[0],
+            v.mat[1],
+            v.mat[2],
+            v.mat[3],
+        ];
+        for (chunk, f) in bytes.chunks_exact_mut(4).zip(floats) {
+            chunk.copy_from_slice(&f.to_le_bytes());
+        }
+        out.extend_from_slice(&bytes);
+    }
+    out
 }

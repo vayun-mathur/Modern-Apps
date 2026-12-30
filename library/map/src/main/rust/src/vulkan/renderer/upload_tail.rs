@@ -311,21 +311,18 @@ pub(super) fn is_arena_buffer(pool: &super::upload_pool::UploadPool, b: vk::Buff
 /// the pool. Buildings/terrain are always fresh. Takes only the tile + device (never the
 /// renderer), so the `retain_mut` in `upload.rs` borrows just the retiring queue.
 pub(super) fn free_retired_tile_owned(tile: &ResidentTile, device: &ash::Device) {
-    // SAFETY: the device is idle past the grace count (see `collect_retired`).
-    unsafe {
-        // Draw slices are plain indices into the pools — nothing per draw to free.
-        // Each pool is one pair no matter how many meshes packed into it.
-        for owned in &tile.fresh_owned {
-            owned.destroy(device);
-        }
-        if let Some(buildings) = &tile.buildings {
-            buildings.vertices.destroy(device);
-            buildings.indices.destroy(device);
-        }
-        if let Some(terrain) = &tile.terrain {
-            terrain.vertices.destroy(device);
-            terrain.indices.destroy(device);
-        }
+    // Draw slices are plain indices into the pools — nothing per draw to free.
+    // Each pool is one pair no matter how many meshes packed into it.
+    for owned in &tile.fresh_owned {
+        owned.destroy(device);
+    }
+    if let Some(buildings) = &tile.buildings {
+        buildings.vertices.destroy(device);
+        buildings.indices.destroy(device);
+    }
+    if let Some(terrain) = &tile.terrain {
+        terrain.vertices.destroy(device);
+        terrain.indices.destroy(device);
     }
 }
 
@@ -404,7 +401,7 @@ pub fn retain(
     }
 }
 
-pub(super) unsafe fn upload_mesh_pair(
+pub(super) fn upload_mesh_pair(
     instance: &ash::Instance,
     physical: vk::PhysicalDevice,
     device: &ash::Device,
@@ -436,14 +433,12 @@ pub(super) fn release_partial_tile(
             pool.release(&range);
         }
     }
-    unsafe {
-        for (v, i, _) in [flat, lines, ribbons].into_iter().flatten() {
-            v.destroy(device);
-            i.destroy(device);
-        }
-        if let Some(b) = buildings {
-            b.vertices.destroy(device);
-            b.indices.destroy(device);
-        }
+    for (v, i, _) in [flat, lines, ribbons].into_iter().flatten() {
+        v.destroy(device);
+        i.destroy(device);
+    }
+    if let Some(b) = buildings {
+        b.vertices.destroy(device);
+        b.indices.destroy(device);
     }
 }

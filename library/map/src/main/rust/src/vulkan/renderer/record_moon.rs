@@ -4,6 +4,7 @@
 //! textured disc (the shared unit quad, already uploaded in `Renderer::new`)
 //! through the Moon pipeline, with the two Moon-owned sets bound — or nothing
 //! but the clear colour when the host never pushed textures.
+use super::bind_state::{push_and_draw_indexed, BindState};
 use super::Renderer;
 use crate::camera::Camera;
 use crate::vulkan::pipeline::Push;
@@ -23,6 +24,7 @@ impl Renderer {
             self.needs_rebuild = false;
         }
         let device = self.context.device.clone();
+        // SAFETY: `self.frames[self.frame_index].in_flight` is a live fence owned by `device`.
         unsafe {
             device
                 .wait_for_fences(
@@ -33,8 +35,9 @@ impl Renderer {
                 .map_err(|e| format!("wait_for_fences {e:?}"))?;
         }
         self.collect_retired();
-        unsafe { self.scratch[self.frame_index].reset() };
+        self.scratch[self.frame_index].reset();
 
+        // SAFETY: `self.swapchain` and `frame.image_available` are live handles on `device`.
         let image_index = unsafe {
             let frame = &self.frames[self.frame_index];
             match self.swapchain.loader.acquire_next_image(
@@ -56,9 +59,10 @@ impl Renderer {
             let frame = &self.frames[self.frame_index];
             (frame.command_buffer, frame.in_flight, frame.image_available, frame.render_finished)
         };
+        self.record_moon(command_buffer, image_index as usize, camera, clear)?;
+        // SAFETY: `in_flight` signalled above, `command_buffer` finished recording, and the
+        // semaphores and swapchain image come from the live frame slot and swapchain.
         unsafe {
-            let device = self.context.device.clone();
-            self.record_moon(command_buffer, image_index as usize, camera, clear)?;
             device
                 .reset_fences(std::slice::from_ref(&in_flight))
                 .map_err(|e| format!("reset_fences {e:?}"))?;
@@ -95,7 +99,7 @@ impl Renderer {
     }
 
     /// Record the Moon pass: clear, bind the Moon pipeline + sets, draw the disc.
-    unsafe fn record_moon(
+    fn record_moon(
         &self,
         command_buffer: vk::CommandBuffer,
         image_index: usize,
@@ -105,11 +109,15 @@ impl Renderer {
         clear: u32,
     ) -> Result<(), String> {
         let device = &self.context.device;
+        let framebuffer =
+            *self.swapchain.framebuffers.get(image_index).ok_or_else(|| {
+                format!("swapchain framebuffer index {image_index} out of bounds")
+            })?;
         Self::begin_frame_pass(
             device,
             command_buffer,
             self.swapchain.render_pass,
-            self.swapchain.framebuffers[image_index],
+            framebuffer,
             self.swapchain.extent,
             clear,
         )?;
@@ -118,30 +126,11 @@ impl Renderer {
         else {
             // Textures never pushed: present the clear colour. Not an error — the
             // host pushes on attach, and a frame can legitimately beat it.
-            device.cmd_end_render_pass(command_buffer);
-            device
-                .end_command_buffer(command_buffer)
-                .map_err(|e| format!("end_command_buffer {e:?}"))?;
-            return Ok(());
+            return Self::end_frame_pass(device, command_buffer);
         };
         if camera.width_dp <= 0.0 || camera.height_dp <= 0.0 {
-            device.cmd_end_render_pass(command_buffer);
-            device
-                .end_command_buffer(command_buffer)
-                .map_err(|e| format!("end_command_buffer {e:?}"))?;
-            return Ok(());
+            return Self::end_frame_pass(device, command_buffer);
         }
-        // Viewport + scissor over the whole target (begin_frame_pass leaves them
-        // unset — the vector path sets them in `record_inner`; do it here).
-        let extent = self.swapchain.extent;
-        let viewport = vk::Viewport::default()
-            .width(extent.width as f32)
-            .height(extent.height as f32)
-            .min_depth(0.0)
-            .max_depth(1.0);
-        device.cmd_set_viewport(command_buffer, 0, std::slice::from_ref(&viewport));
-        let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent };
-        device.cmd_set_scissor(command_buffer, 0, std::slice::from_ref(&scissor));
 
         // Disc quad: the shared unit quad (-1..1) scaled to the globe diameter
         // and centred — via push constants the vertex shader reads as a clip
@@ -194,39 +183,26 @@ impl Renderer {
             // x: ring opacity (0 = no rings); y: quad extent in radii.
             morph: [params.ring_opacity, ring_extent as f32, 0.0, 0.0],
         };
-        device.cmd_bind_pipeline(
+        BindState::new().bind_pipeline_with_set(
+            device,
             command_buffer,
-            vk::PipelineBindPoint::GRAPHICS,
+            self.pipelines.moon_layout,
             self.pipelines.moon,
+            moon_set,
         );
-        device.cmd_bind_descriptor_sets(
-            command_buffer,
-            vk::PipelineBindPoint::GRAPHICS,
-            self.pipelines.moon_layout,
-            0,
-            &[moon_set],
-            &[],
-        );
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
             self.pipelines.moon_layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            &push,
+            self.quad.vertices.buffer,
             0,
-            push.as_bytes(),
-        );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
-            command_buffer,
             self.quad.indices.buffer,
             0,
-            vk::IndexType::UINT32,
+            super::QUAD_INDICES.len() as u32,
+            0,
         );
-        device.cmd_draw_indexed(command_buffer, super::QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         self.submitted_draws.set(1);
-        device.cmd_end_render_pass(command_buffer);
-        device
-            .end_command_buffer(command_buffer)
-            .map_err(|e| format!("end_command_buffer {e:?}"))?;
-        Ok(())
+        Self::end_frame_pass(device, command_buffer)
     }
 }

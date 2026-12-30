@@ -81,18 +81,27 @@ pub extern "system" fn Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativ
     {
         let env_raw = env.as_raw() as *mut CVoid;
         let surf_raw = surface.as_raw() as *mut CVoid;
-        let window = unsafe { vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw) };
-        if window.is_null() {
-            return;
-        }
-        unsafe { vulkan::context::ANativeWindow_acquire(window) };
+        // SAFETY: `env_raw` and `surf_raw` are live JNI handles for this native call;
+        // `ANativeWindow_fromSurface` returns either null or a live window handle that we
+        // acquire for the renderer's lifetime.
+        let window = unsafe {
+            let window = vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw);
+            if window.is_null() {
+                return;
+            }
+            vulkan::context::ANativeWindow_acquire(window);
+            window
+        };
         // Rotation path: tear down this surface's previous renderer before
         // adopting the new window, so at most one thread runs per surface.
         engine::destroy_renderer(surface_id);
         let generation = engine::next_generation(surface_id);
-        if !unsafe { engine::create_renderer(surface_id, window, 1280, 720) } {
-            unsafe { vulkan::context::ANativeWindow_release(window) };
-            return;
+        // SAFETY: `window` is non-null and acquired above; on failure we release it immediately.
+        unsafe {
+            if !engine::create_renderer(surface_id, window, 1280, 720) {
+                vulkan::context::ANativeWindow_release(window);
+                return;
+            }
         }
         std::thread::spawn(move || {
             let mut last = std::time::Instant::now();
@@ -140,10 +149,7 @@ jni_direct! { /// Bundled mesh handoff: read `length` bytes at `offset` from the
 /// APK fd and store them for the next surface creation. The fd is adopted
 /// (owned) here — always closed exactly once, on every path.
 Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh; (_class: JClass<'l>, fd: jint, offset: jlong, length: jlong) {
-    let bytes = read_fd(fd, offset, length);
-    // Adopt-then-close: the fd is ours now regardless of read outcome.
-    close_fd(fd);
-    if let Some(bytes) = bytes {
+    if let Some(bytes) = read_fd(fd, offset, length) {
         if !bytes.is_empty() {
             engine::set_bundled_mesh(bytes);
         }
@@ -152,13 +158,17 @@ Java_com_vayunmathur_library_avatar_YuuAvatarNative_nativeSetBundledMesh; (_clas
 
 #[cfg(target_os = "android")]
 fn read_fd(fd: jint, offset: jlong, length: jlong) -> Option<Vec<u8>> {
+    use std::io::{Read, Seek, SeekFrom};
     use std::os::unix::io::FromRawFd;
-    if fd < 0 || length <= 0 || length > 64 * 1024 * 1024 {
+    if fd < 0 {
         return None;
     }
-    // Borrow (don't own): close_fd below owns the single close.
-    let mut file = unsafe { std::mem::ManuallyDrop::new(std::fs::File::from_raw_fd(fd)) };
-    use std::io::{Read, Seek, SeekFrom};
+    // SAFETY: Kotlin detached and transferred exclusive ownership of `fd` to native code.
+    // Wrapping it in `File` guarantees `close` runs exactly once on every exit path.
+    let mut file = unsafe { std::fs::File::from_raw_fd(fd) };
+    if length <= 0 || length > 64 * 1024 * 1024 {
+        return None;
+    }
     file.seek(SeekFrom::Start(offset.max(0) as u64)).ok()?;
     let mut buf = vec![0u8; length as usize];
     file.read_exact(&mut buf).ok()?;
@@ -169,21 +179,6 @@ fn read_fd(fd: jint, offset: jlong, length: jlong) -> Option<Vec<u8>> {
 fn read_fd(_fd: jint, _offset: jlong, _length: jlong) -> Option<Vec<u8>> {
     None
 }
-
-#[cfg(target_os = "android")]
-fn close_fd(fd: jint) {
-    if fd >= 0 {
-        unsafe {
-            extern "C" {
-                fn close(fd: i32) -> i32;
-            }
-            close(fd);
-        }
-    }
-}
-
-#[cfg(not(target_os = "android"))]
-fn close_fd(_fd: jint) {}
 
 /// Pose preset ids as JSON (`["idle","wave",...]`) for the gallery.
 fn poses_json() -> String {

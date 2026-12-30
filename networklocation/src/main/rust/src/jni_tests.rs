@@ -7,6 +7,7 @@
 //! exactly as the Kotlin loaders do.
 
 use jni::objects::{JClass, JDoubleArray, JObjectArray, JString};
+use jni::sys::{jdouble, jint, jlong};
 use jni::{Env, EnvUnowned, JavaVM};
 use std::io::Cursor;
 use std::os::unix::io::AsRawFd;
@@ -30,10 +31,6 @@ fn with_env<R>(f: impl FnOnce(&mut Env) -> R) -> R {
         })
         .expect("attach_current_thread");
     out.expect("closure ran")
-}
-
-fn un<'a>(env: &Env<'a>) -> EnvUnowned<'a> {
-    unsafe { EnvUnowned::from_raw(env.get_raw()) }
 }
 
 // ---------------------------------------------------------- synthetic geodb
@@ -165,9 +162,8 @@ fn synthetic_db() -> Vec<u8> {
     out
 }
 
-fn read_strings(env: &mut Env, raw: jni::sys::jobjectArray) -> Vec<String> {
-    assert!(!raw.is_null(), "expected non-null string array");
-    let arr = unsafe { JObjectArray::<JString>::from_raw(env, raw) };
+fn read_strings<'l>(env: &mut Env<'l>, arr: &JObjectArray<'l, JString<'l>>) -> Vec<String> {
+    assert!(!arr.is_null(), "expected non-null string array");
     let n = arr.len(env).expect("len");
     (0..n)
         .map(|i| {
@@ -178,8 +174,63 @@ fn read_strings(env: &mut Env, raw: jni::sys::jobjectArray) -> Vec<String> {
 }
 
 #[test]
+fn exported_jni_symbol_signatures_match() {
+    let _: for<'l> extern "system" fn(
+        EnvUnowned<'l>,
+        JClass<'l>,
+        JDoubleArray<'l>,
+    ) -> JDoubleArray<'l> =
+        crate::jni::Java_com_vayunmathur_networklocation_NetworkLocationNative_estimatePosition;
+
+    let _: for<'l> extern "system" fn(EnvUnowned<'l>, JClass<'l>, jint, jlong, jlong) -> jlong =
+        crate::geocoder::Java_com_vayunmathur_networklocation_GeocoderNative_open;
+    let _: for<'l> extern "system" fn(
+        EnvUnowned<'l>,
+        JClass<'l>,
+        jlong,
+        jdouble,
+        jdouble,
+    ) -> JObjectArray<'l, JString<'l>> =
+        crate::geocoder::Java_com_vayunmathur_networklocation_GeocoderNative_reverse;
+    let _: for<'l> extern "system" fn(
+        EnvUnowned<'l>,
+        JClass<'l>,
+        jlong,
+        JString<'l>,
+        JString<'l>,
+        JString<'l>,
+        JString<'l>,
+        jint,
+    ) -> JObjectArray<'l, JString<'l>> =
+        crate::geocoder::Java_com_vayunmathur_networklocation_GeocoderNative_forward;
+    let _: for<'l> extern "system" fn(
+        EnvUnowned<'l>,
+        JClass<'l>,
+        jlong,
+        JString<'l>,
+        jint,
+    ) -> JObjectArray<'l, JString<'l>> =
+        crate::geocoder::Java_com_vayunmathur_networklocation_GeocoderNative_searchName;
+    let _: for<'l> extern "system" fn(EnvUnowned<'l>, JClass<'l>, jlong) =
+        crate::geocoder::Java_com_vayunmathur_networklocation_GeocoderNative_close;
+
+    let _: for<'l> extern "system" fn(EnvUnowned<'l>, JClass<'l>, jint, jlong, jlong) -> jlong =
+        crate::wpsdb::Java_com_vayunmathur_networklocation_WpsStoreNative_open;
+    let _: for<'l> extern "system" fn(
+        EnvUnowned<'l>,
+        JClass<'l>,
+        jlong,
+        jlong,
+        jlong,
+    ) -> JDoubleArray<'l> =
+        crate::wpsdb::Java_com_vayunmathur_networklocation_WpsStoreNative_lookup;
+    let _: for<'l> extern "system" fn(EnvUnowned<'l>, JClass<'l>, jlong) =
+        crate::wpsdb::Java_com_vayunmathur_networklocation_WpsStoreNative_close;
+}
+
+#[test]
 fn estimate_position_via_jni() {
-    use crate::jni::Java_com_vayunmathur_networklocation_NetworkLocationNative_estimatePosition as estimate;
+    use crate::jni::estimate_position_jni as estimate;
     with_env(|env| {
         fn mk<'a>(env: &mut Env<'a>, vals: &[f64]) -> JDoubleArray<'a> {
             let a = env.new_double_array(vals.len()).expect("array");
@@ -187,11 +238,9 @@ fn estimate_position_via_jni() {
             a
         }
         // Three consistent beacons around (37.0, -122.0).
-        let beacons =
-            mk(&mut *env, &[37.0, -122.0, 50.0, 37.0001, -122.0, 50.0, 37.0, -121.9999, 50.0]);
-        let raw = estimate(un(&*env), JClass::null(), beacons);
-        assert!(!raw.is_null());
-        let arr = unsafe { JDoubleArray::from_raw(&*env, raw) };
+        let beacons = mk(env, &[37.0, -122.0, 50.0, 37.0001, -122.0, 50.0, 37.0, -121.9999, 50.0]);
+        let arr = estimate(env, &beacons);
+        assert!(!arr.is_null());
         let mut buf = [0f64; 3];
         arr.get_region(env, 0, &mut buf).expect("region");
         assert!((buf[0] - 37.0).abs() < 0.01, "lat {}", buf[0]);
@@ -199,10 +248,10 @@ fn estimate_position_via_jni() {
         assert!(buf[2] > 0.0, "accuracy {}", buf[2]);
 
         // No usable input yields null, never a bogus fix.
-        let empty = mk(&mut *env, &[]);
-        assert!(estimate(un(&*env), JClass::null(), empty).is_null());
-        let ragged = mk(&mut *env, &[37.0, -122.0]);
-        assert!(estimate(un(&*env), JClass::null(), ragged).is_null());
+        let empty = mk(env, &[]);
+        assert!(estimate(env, &empty).is_null());
+        let ragged = mk(env, &[37.0, -122.0]);
+        assert!(estimate(env, &ragged).is_null());
         env.exception_clear();
     });
 }
@@ -210,11 +259,8 @@ fn estimate_position_via_jni() {
 #[test]
 fn geocoder_via_jni() {
     use crate::geocoder::{
-        Java_com_vayunmathur_networklocation_GeocoderNative_close as geo_close,
-        Java_com_vayunmathur_networklocation_GeocoderNative_forward as geo_forward,
-        Java_com_vayunmathur_networklocation_GeocoderNative_open as geo_open,
-        Java_com_vayunmathur_networklocation_GeocoderNative_reverse as geo_reverse,
-        Java_com_vayunmathur_networklocation_GeocoderNative_searchName as geo_search,
+        close_jni as geo_close, forward_jni as geo_forward, open_jni as geo_open,
+        reverse_jni as geo_reverse, search_name_jni as geo_search,
     };
     let path = std::env::temp_dir().join(format!("geocoder-jni-{}.db", std::process::id()));
     std::fs::write(&path, synthetic_db()).expect("write db");
@@ -222,11 +268,11 @@ fn geocoder_via_jni() {
     let fd = file.as_raw_fd();
 
     with_env(|env| {
-        let handle = geo_open(un(&*env), JClass::null(), fd, 0, 0);
+        let handle = geo_open(fd, 0, 0);
         assert_ne!(handle, 0, "synthetic db opens through the JNI entry");
 
-        let raw = geo_reverse(un(&*env), JClass::null(), handle, 37.77493, -122.41942);
-        let fields = read_strings(&mut *env, raw);
+        let arr = geo_reverse(env, handle, 37.77493, -122.41942);
+        let fields = read_strings(env, &arr);
         assert_eq!(fields.len(), 10);
         assert_eq!(fields[4], "Main St");
         assert_eq!(fields[5], "Springfield");
@@ -238,45 +284,41 @@ fn geocoder_via_jni() {
             env.new_string("Springfield").expect("s"),
             env.new_string("Main St").expect("s"),
         );
-        let raw = geo_forward(un(&*env), JClass::null(), handle, c, s, ci, st, 10);
-        let hits = read_strings(&mut *env, raw);
+        let arr = geo_forward(env, handle, &c, &s, &ci, &st, 10);
+        let hits = read_strings(env, &arr);
         assert_eq!(hits.len(), 20, "two Main St records x 10 fields");
 
         let p = env.new_string("Alpha").expect("s");
-        let raw = geo_search(un(&*env), JClass::null(), handle, p, 10);
-        let hits = read_strings(&mut *env, raw);
+        let arr = geo_search(env, handle, &p, 10);
+        let hits = read_strings(env, &arr);
         assert_eq!(hits.len(), 10);
         assert_eq!(hits[2], "Alpha Cafe");
 
-        // Null-handle contract: every query returns null.
-        let raw = geo_reverse(un(&*env), JClass::null(), 0, 37.0, -122.0);
-        assert!(raw.is_null());
-        geo_close(un(&*env), JClass::null(), handle);
-        geo_close(un(&*env), JClass::null(), 0);
+        // Null-handle and stale-handle contracts: every query returns null, double close is safe.
+        assert!(geo_reverse(env, 0, 37.0, -122.0).is_null());
+        geo_close(handle);
+        geo_close(handle);
+        geo_close(0);
+        assert!(geo_reverse(env, handle, 37.77493, -122.41942).is_null());
         env.exception_clear();
     });
     drop(file);
     let _ = std::fs::remove_file(&path);
 
     // A bad descriptor fails open cleanly (handle 0), for both stores.
-    with_env(|env| {
-        assert_eq!(geo_open(un(&*env), JClass::null(), -1, 0, 0), 0);
-        use crate::wpsdb::Java_com_vayunmathur_networklocation_WpsStoreNative_open as wps_open;
-        assert_eq!(wps_open(un(&*env), JClass::null(), -1, 0, 0), 0);
-        env.exception_clear();
-    });
+    assert_eq!(geo_open(-1, 0, 0), 0);
+    assert_eq!(crate::wpsdb::open_jni(-1, 0, 0), 0);
 }
 
 #[test]
 fn wps_store_null_handle_contract() {
-    use crate::wpsdb::{
-        Java_com_vayunmathur_networklocation_WpsStoreNative_close as wps_close,
-        Java_com_vayunmathur_networklocation_WpsStoreNative_lookup as wps_lookup,
-    };
+    use crate::wpsdb::{close_jni as wps_close, lookup_jni as wps_lookup};
     with_env(|env| {
-        let raw = wps_lookup(un(&*env), JClass::null(), 0, 0, 0);
-        assert!(raw.is_null(), "handle 0 looks up nothing");
-        wps_close(un(&*env), JClass::null(), 0);
+        let arr = wps_lookup(env, 0, 0, 0);
+        assert!(arr.is_null(), "handle 0 looks up nothing");
+        assert!(wps_lookup(env, 999_999, 0, 0).is_null(), "unknown handle looks up nothing");
+        wps_close(0);
+        wps_close(999_999);
         env.exception_clear();
     });
 }

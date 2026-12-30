@@ -30,17 +30,14 @@
 use std::cmp::Ordering;
 use std::fs::File;
 use std::io::{Cursor, Read};
-// `FromRawFd` (fd → File) only exists on unix; the host fallback in
-// `geocoder_part1.rs` never touches fds.
-#[cfg(unix)]
-use std::os::unix::io::FromRawFd;
 use std::sync::Mutex;
 
 use jni::objects::{JClass, JObjectArray, JString};
-use jni::sys::{jdouble, jint, jlong, jobjectArray};
+use jni::sys::{jdouble, jint, jlong};
 use jni::{Env, EnvUnowned};
 
-use crate::mmap::Map;
+use crate::handles::HandleTable;
+use crate::mmap::{dup_fd, Map};
 
 const MAGIC: u32 = 0x4D41_4745;
 const VERSION: u32 = 5;

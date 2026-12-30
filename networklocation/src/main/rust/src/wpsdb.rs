@@ -45,14 +45,10 @@
 //! weighting — which is fully wired, see `jni.rs` and `multilateration.rs` — did nothing.
 
 use std::fs::File;
-// `FromRawFd` (fd → File) only exists on unix; the host fallbacks below never
-// touch fds.
-#[cfg(unix)]
-use std::os::unix::io::FromRawFd;
 
-use jni::objects::JClass;
-use jni::sys::{jdoubleArray, jint, jlong};
-use jni::EnvUnowned;
+use jni::objects::{JClass, JDoubleArray};
+use jni::sys::{jint, jlong};
+use jni::{Env, EnvUnowned};
 
 const MAGIC: &[u8; 8] = b"WPSDB2\x00\x00";
 
@@ -137,7 +133,8 @@ impl Src {
 // --------------------------------------------------------------------------- reader
 // `high` is read through a `crate::mmap::Map`: it is the one section with unpredictable access
 // that is too large to hold resident.
-use crate::mmap::Map;
+use crate::handles::HandleTable;
+use crate::mmap::{dup_fd, Map};
 
 pub struct Reader {
     src: Src,
@@ -160,23 +157,10 @@ pub struct Reader {
 }
 
 impl Reader {
-    #[cfg(unix)]
     fn open(fd: i32, offset: i64) -> Option<Reader> {
-        if offset < 0 {
-            return None;
-        }
-        let dupfd = unsafe { libc::dup(fd) };
-        if dupfd < 0 {
-            return None;
-        }
-        let file = unsafe { File::from_raw_fd(dupfd) };
-        Reader::from_src(Src { file, base: offset as u64 })
-    }
-
-    /// Host fallback: `fd` is an APK asset descriptor, meaningless off-device.
-    #[cfg(not(unix))]
-    fn open(_fd: i32, _offset: i64) -> Option<Reader> {
-        None
+        let base = u64::try_from(offset).ok()?;
+        let file = dup_fd(fd)?;
+        Reader::from_src(Src { file, base })
     }
 
     /// Open a `.wpsdb` straight from a filesystem path (base offset 0).
@@ -430,7 +414,14 @@ fn extract_bits(buf: &[u8], first_bit: u32, nbits: u32) -> u64 {
 }
 
 // --------------------------------------------------------------------------- JNI
-type Handle = Reader;
+static HANDLES: HandleTable<Reader> = HandleTable::new();
+
+pub(crate) fn open_jni(fd: jint, offset: jlong, _length: jlong) -> jlong {
+    match Reader::open(fd, offset) {
+        Some(r) => HANDLES.insert(r),
+        None => 0,
+    }
+}
 
 /// `open(fd, offset, length) -> handle` (0 on failure). The native side dups `fd`, so the
 /// caller may close its own descriptor after this returns. `length` is reserved (the section
@@ -441,12 +432,9 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_WpsStoreNative_open<
     _class: JClass<'l>,
     fd: jint,
     offset: jlong,
-    _length: jlong,
+    length: jlong,
 ) -> jlong {
-    match Reader::open(fd, offset) {
-        Some(r) => Box::into_raw(Box::new(r)) as jlong,
-        None => 0,
-    }
+    open_jni(fd, offset, length)
 }
 
 include!("wpsdb_part1.rs");

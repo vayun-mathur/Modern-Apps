@@ -44,8 +44,6 @@ pub struct OverlayEdge {
 }
 
 pub struct Overlay {
-    _region: Option<MmapRegion>,
-    _owned: Option<Vec<u8>>,
     pub node_count: u32,
     pub edge_count: u64,
     nodes: BlockedView,
@@ -53,60 +51,54 @@ pub struct Overlay {
     portals: EdgeBitmap,
 }
 
-unsafe impl Send for Overlay {}
-unsafe impl Sync for Overlay {}
-
 impl Overlay {
-    /// Parse an overlay over `bytes`, refusing one built for a different graph or
-    /// whose tables do not match its counts. `bytes` must outlive the overlay; the
-    /// owning region or buffer is attached by the caller.
-    fn parse(bytes: &[u8], full_nodes: u32, full_edges: u64) -> Option<Overlay> {
+    /// Parse an overlay over `view`, refusing one built for a different graph or
+    /// whose tables do not match its counts.
+    fn parse(view: RegionView, full_nodes: u32, full_edges: u64) -> Option<Overlay> {
+        let bytes = view.as_bytes();
         if bytes.len() < OVERLAY_HEADER_LEN {
             return None;
         }
-        let u32_at = |o: usize| u32::from_le_bytes(bytes[o..o + 4].try_into().expect("4 bytes"));
-        let u64_at = |o: usize| u64::from_le_bytes(bytes[o..o + 8].try_into().expect("8 bytes"));
-        if u32_at(0) != OVERLAY_MAGIC || u32_at(4) != OVERLAY_VERSION {
+        if read_u32_le(bytes, 0)? != OVERLAY_MAGIC || read_u32_le(bytes, 4)? != OVERLAY_VERSION {
             return None;
         }
-        if u64_at(8) != u64::from(full_nodes) || u64_at(16) != full_edges {
-            return None;
-        }
-        let (m, k) = (u64_at(24), u64_at(32));
-        // Overlay ids live above the full ids in one u32 space, below the
-        // 0xFFFF_FFFF "no node" sentinel.
-        if u64::from(full_nodes) + m >= u64::from(u32::MAX) {
-            return None;
-        }
-        let (nodes_len, edges_len) = (u64_at(40) as usize, u64_at(48) as usize);
-        let nodes_at = OVERLAY_HEADER_LEN;
-        let edges_at = align_up(nodes_at.checked_add(nodes_len)? as u64, SECTION_ALIGN) as usize;
-        let portals_at = align_up(edges_at.checked_add(edges_len)? as u64, SECTION_ALIGN) as usize;
-        let portals_len = EdgeBitmap::bytes(u64::from(full_nodes)) as usize;
-        if portals_at.checked_add(portals_len)? != bytes.len() {
-            return None;
-        }
-        let nodes = BlockedView::parse(&bytes[nodes_at..nodes_at + nodes_len])?;
-        let edges = BlockedView::parse(&bytes[edges_at..edges_at + edges_len])?;
-        if nodes.record_len != OVERLAY_NODE_LEN
-            || nodes.unpacked_len != (m + 1) * OVERLAY_NODE_LEN as u64
-            || edges.record_len != OVERLAY_EDGE_LEN
-            || edges.unpacked_len != k * OVERLAY_EDGE_LEN as u64
+        if read_u64_le(bytes, 8)? != u64::from(full_nodes) || read_u64_le(bytes, 16)? != full_edges
         {
             return None;
         }
-        let base = bytes[portals_at..].as_ptr();
-        let portals = EdgeBitmap {
-            rank: base,
-            present: unsafe { base.add(EdgeBitmap::present_offset(u64::from(full_nodes)) as usize) },
-        };
+        let m = read_u64_le(bytes, 24)?;
+        let k = read_u64_le(bytes, 32)?;
+        // Overlay ids live above the full ids in one u32 space, below the
+        // 0xFFFF_FFFF "no node" sentinel.
+        if u64::from(full_nodes).checked_add(m)? >= u64::from(u32::MAX) {
+            return None;
+        }
+        let nodes_len = usize::try_from(read_u64_le(bytes, 40)?).ok()?;
+        let edges_len = usize::try_from(read_u64_le(bytes, 48)?).ok()?;
+        let nodes_at = OVERLAY_HEADER_LEN;
+        let nodes_end = nodes_at.checked_add(nodes_len)?;
+        let edges_at = usize::try_from(align_up(nodes_end as u64, SECTION_ALIGN)).ok()?;
+        let edges_end = edges_at.checked_add(edges_len)?;
+        let portals_at = usize::try_from(align_up(edges_end as u64, SECTION_ALIGN)).ok()?;
+        let portals_len = usize::try_from(EdgeBitmap::bytes(u64::from(full_nodes))).ok()?;
+        if portals_at.checked_add(portals_len)? != bytes.len() {
+            return None;
+        }
+        let nodes = BlockedView::parse(view.subslice(nodes_at..nodes_end)?)?;
+        let edges = BlockedView::parse(view.subslice(edges_at..edges_end)?)?;
+        if nodes.record_len != OVERLAY_NODE_LEN
+            || nodes.unpacked_len != (m.checked_add(1)?).checked_mul(OVERLAY_NODE_LEN as u64)?
+            || edges.record_len != OVERLAY_EDGE_LEN
+            || edges.unpacked_len != k.checked_mul(OVERLAY_EDGE_LEN as u64)?
+        {
+            return None;
+        }
+        let portals = EdgeBitmap::parse(&view, portals_at, u64::from(full_nodes))?;
         if portals.total(u64::from(full_nodes)) != m {
             return None;
         }
         Some(Overlay {
-            _region: None,
-            _owned: None,
-            node_count: m as u32,
+            node_count: u32::try_from(m).ok()?,
             edge_count: k,
             nodes,
             edges,
@@ -118,13 +110,20 @@ impl Overlay {
     #[inline]
     pub fn node(&self, o: u32) -> OverlayNode {
         match self.nodes.record(u64::from(o)) {
-            Some(&[a0, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3, d0, d1, d2, d3, ..]) => OverlayNode {
-                lat_e7: i32::from_le_bytes([a0, a1, a2, a3]),
-                lon_e7: i32::from_le_bytes([b0, b1, b2, b3]),
-                edge_ptr: u64::from(u32::from_le_bytes([c0, c1, c2, c3])),
-                full_node: u32::from_le_bytes([d0, d1, d2, d3]),
+            Some(&[a0, a1, a2, a3, b0, b1, b2, b3, c0, c1, c2, c3, d0, d1, d2, d3, ..]) => {
+                OverlayNode {
+                    lat_e7: i32::from_le_bytes([a0, a1, a2, a3]),
+                    lon_e7: i32::from_le_bytes([b0, b1, b2, b3]),
+                    edge_ptr: u64::from(u32::from_le_bytes([c0, c1, c2, c3])),
+                    full_node: u32::from_le_bytes([d0, d1, d2, d3]),
+                }
+            }
+            _ => OverlayNode {
+                lat_e7: 0,
+                lon_e7: 0,
+                edge_ptr: 0,
+                full_node: u32::MAX,
             },
-            _ => OverlayNode { lat_e7: 0, lon_e7: 0, edge_ptr: 0, full_node: u32::MAX },
         }
     }
 
@@ -135,23 +134,31 @@ impl Overlay {
 
     #[inline]
     pub fn edge(&self, i: u64) -> OverlayEdge {
-        match self.edges.record(i) {
-            Some(r) if r.len() >= OVERLAY_EDGE_LEN => OverlayEdge {
-                target: u32::from_le_bytes(r[0..4].try_into().expect("4 bytes")),
-                dist_mm: u32::from_le_bytes(r[4..8].try_into().expect("4 bytes")),
-                full_edge: u64::from_le_bytes(r[8..16].try_into().expect("8 bytes")),
-                type_: r[16],
-                speed_limit: r[17],
-            },
-            _ => OverlayEdge { target: u32::MAX, dist_mm: 0, full_edge: INVALID_EDGE, type_: 0, speed_limit: 0 },
-        }
+        let parsed = self.edges.record(i).and_then(|r| {
+            Some(OverlayEdge {
+                target: read_u32_le(r, 0)?,
+                dist_mm: read_u32_le(r, 4)?,
+                full_edge: read_u64_le(r, 8)?,
+                type_: *r.get(16)?,
+                speed_limit: *r.get(17)?,
+            })
+        });
+        parsed.unwrap_or(OverlayEdge {
+            target: u32::MAX,
+            dist_mm: 0,
+            full_edge: INVALID_EDGE,
+            type_: 0,
+            speed_limit: 0,
+        })
     }
 
     /// The overlay id of full node `full`, when it is on the overlay.
     #[inline]
     pub fn of_full(&self, full: u32) -> Option<u32> {
         let idx = u64::from(full);
-        self.portals.contains(idx).then(|| self.portals.rank_of(idx) as u32)
+        self.portals
+            .contains(idx)
+            .then(|| self.portals.rank_of(idx) as u32)
     }
 }
 
@@ -172,10 +179,12 @@ impl Graph {
         let Some(region) = MmapRegion::map(path) else {
             return false;
         };
-        let bytes = unsafe { std::slice::from_raw_parts(region.base(), region.len) };
-        match Overlay::parse(bytes, self.node_count, self.edge_count) {
-            Some(mut ov) => {
-                ov._region = Some(region);
+        match Overlay::parse(
+            RegionView::from_mmap(region),
+            self.node_count,
+            self.edge_count,
+        ) {
+            Some(ov) => {
                 self.overlay = Some(ov);
                 true
             }
@@ -186,10 +195,12 @@ impl Graph {
     /// [`Graph::attach_overlay_file`] over an owned buffer (tests and hosts
     /// without mmap).
     pub fn attach_overlay_bytes(&mut self, bytes: Vec<u8>) -> bool {
-        let view = unsafe { std::slice::from_raw_parts(bytes.as_ptr(), bytes.len()) };
-        match Overlay::parse(view, self.node_count, self.edge_count) {
-            Some(mut ov) => {
-                ov._owned = Some(bytes);
+        match Overlay::parse(
+            RegionView::from_vec(bytes),
+            self.node_count,
+            self.edge_count,
+        ) {
+            Some(ov) => {
                 self.overlay = Some(ov);
                 true
             }
@@ -269,31 +280,16 @@ mod overlay_tests {
         meta.extend_from_slice(&e.to_le_bytes());
         meta.extend_from_slice(&0u64.to_le_bytes());
         meta.extend_from_slice(&0u64.to_le_bytes());
-        let owned = vec![meta, write_blocked(&node_recs, 12), edges_bytes, intermediate];
-        let at = |i: usize| unsafe { std::slice::from_raw_parts(owned[i].as_ptr(), owned[i].len()) };
         let sections = GraphSections {
-            meta: at(0),
-            nodes: at(1),
-            edges: at(2),
-            intermediate: at(3),
+            meta: RegionView::from_vec(meta),
+            nodes: RegionView::from_vec(write_blocked(&node_recs, 12)),
+            edges: RegionView::from_vec(edges_bytes),
+            intermediate: RegionView::from_vec(intermediate),
             road_names: None,
             lanes: None,
             elevation: None,
         };
-        Graph::assemble(
-            sections,
-            GraphOwnership {
-                nodes: None,
-                edges: None,
-                intermediate: None,
-                road_names: None,
-                lanes: None,
-                elevation: None,
-                archive: None,
-                buffers: owned,
-            },
-        )
-        .expect("synthetic graph assembles")
+        Graph::assemble(sections).expect("synthetic graph assembles")
     }
 
     /// The overlay of `g`: every node touching a class <= 3 edge, in full-id

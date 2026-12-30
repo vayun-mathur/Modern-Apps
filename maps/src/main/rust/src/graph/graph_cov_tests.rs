@@ -4,11 +4,13 @@
 use super::*;
 use std::collections::BTreeMap;
 
+type EdgeSpec = (u32, u32, u8, u8, u32);
+
 pub struct Spec {
-    pub nodes: Vec<(i32, i32)>,              // (lat_e7, lon_e7)
-    pub edges: Vec<(u32, u32, u8, u8, u32)>, // (src, dst, type, limit, dist_mm)
-    pub escaped: Vec<u64>,                   // edge indices via the escape table
-    pub names: BTreeMap<u64, u32>,           // edge idx -> pool offset
+    pub nodes: Vec<(i32, i32)>,    // (lat_e7, lon_e7)
+    pub edges: Vec<EdgeSpec>,      // (src, dst, type, limit, dist_mm)
+    pub escaped: Vec<u64>,         // edge indices via the escape table
+    pub names: BTreeMap<u64, u32>, // edge idx -> pool offset
     pub pool: Vec<u8>,
     pub geom: BTreeMap<u64, Vec<(i16, i16)>>, // edge idx -> interior deltas
     pub lanes: Option<Vec<u8>>,
@@ -47,7 +49,7 @@ fn bitmap(edge_count: u64, present: &[u64]) -> Vec<u8> {
 pub fn payloads(spec: &Spec) -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
     let n = spec.nodes.len() as u32;
     let e = spec.edges.len() as u64;
-    let mut edges: Vec<(usize, &(u32, u32, u8, u8, u32))> = spec.edges.iter().enumerate().collect();
+    let mut edges: Vec<(usize, &EdgeSpec)> = spec.edges.iter().enumerate().collect();
     edges.sort_by_key(|(_, x)| x.0);
     let mut ptr = vec![0u32; spec.nodes.len() + 1];
     for (_, x) in &edges {
@@ -144,50 +146,21 @@ pub fn payloads(spec: &Spec) -> (Vec<u8>, Vec<u8>, Vec<u8>, Vec<u8>) {
 
 pub fn assemble(spec: &Spec) -> Graph {
     let (meta, nodes, edges, inter) = payloads(spec);
-    let mut owned = vec![meta, nodes, edges, inter];
-    if !spec.pool.is_empty() {
-        owned.push(spec.pool.clone());
-    }
-    if let Some(l) = &spec.lanes {
-        owned.push(l.clone());
-    }
-    if let Some(el) = &spec.elevation {
-        owned.push(el.iter().flat_map(|v| v.to_le_bytes()).collect());
-    }
-    let at = |i: usize| unsafe { std::slice::from_raw_parts(owned[i].as_ptr(), owned[i].len()) };
-    let (mut i, mut pool, mut lanes, mut elev) = (4usize, None, None, None);
-    if !spec.pool.is_empty() {
-        pool = Some(at(i));
-        i += 1;
-    }
-    if spec.lanes.is_some() {
-        lanes = Some(at(i));
-        i += 1;
-    }
-    if spec.elevation.is_some() {
-        elev = Some(at(i));
-    }
-    Graph::assemble(
-        GraphSections {
-            meta: at(0),
-            nodes: at(1),
-            edges: at(2),
-            intermediate: at(3),
-            road_names: pool,
-            lanes,
-            elevation: elev,
-        },
-        GraphOwnership {
-            nodes: None,
-            edges: None,
-            intermediate: None,
-            road_names: None,
-            lanes: None,
-            elevation: None,
-            archive: None,
-            buffers: owned,
-        },
-    )
+    let pool = (!spec.pool.is_empty()).then(|| RegionView::from_vec(spec.pool.clone()));
+    let lanes = spec.lanes.as_ref().map(|l| RegionView::from_vec(l.clone()));
+    let elev = spec
+        .elevation
+        .as_ref()
+        .map(|el| RegionView::from_vec(el.iter().flat_map(|v| v.to_le_bytes()).collect()));
+    Graph::assemble(GraphSections {
+        meta: RegionView::from_vec(meta),
+        nodes: RegionView::from_vec(nodes),
+        edges: RegionView::from_vec(edges),
+        intermediate: RegionView::from_vec(inter),
+        road_names: pool,
+        lanes,
+        elevation: elev,
+    })
     .expect("synthetic graph assembles")
 }
 
@@ -355,7 +328,8 @@ fn zsec_regions_round_trip_reads_and_cstrings() {
     raw.extend((0..70_000u32).map(|i| (i % 251) as u8));
     raw.extend_from_slice(b"Oak Avenue\0");
     let sec = tilecodec::zsec::write_zsec(&raw, 1024, 3);
-    let z = ZsecRegion::parse(&sec).expect("zsec parses");
+    let sec_view = RegionView::from_vec(sec.clone());
+    let z = ZsecRegion::parse(sec_view.clone()).expect("zsec parses");
     assert_eq!(z.raw_len(), raw.len());
     let mut out = Vec::new();
     z.read_into(0, raw.len(), &mut out);
@@ -366,24 +340,28 @@ fn zsec_regions_round_trip_reads_and_cstrings() {
     assert_eq!(z.cstr_at(0), b"Main Street");
     let oak = raw.len() - 11;
     assert_eq!(z.cstr_at(oak), b"Oak Avenue", "cstr at the very end");
-    assert!(ZsecRegion::parse(b"nope").is_none());
-    assert!(ZsecRegion::parse(&sec[..sec.len() - 1]).is_none(), "truncated refused");
+    assert!(ZsecRegion::parse(RegionView::from_vec(b"nope".to_vec())).is_none());
+    assert!(
+        ZsecRegion::parse(RegionView::from_vec(sec[..sec.len() - 1].to_vec())).is_none(),
+        "truncated refused"
+    );
     // v9 dispatchers: pre-v9 keeps raw bytes, v9 wraps them.
-    let ptr = sec.as_ptr();
-    assert!(matches!(ZsecRegion::v9_blob(ptr, sec.len() as u64, false), Some(None)));
-    assert!(ZsecRegion::v9_blob(ptr, sec.len() as u64, true).is_some());
-    assert!(matches!(ZsecRegion::v9_names(ptr, sec.len(), false), Some((None, _))));
-    let (z2, raw_len) = ZsecRegion::v9_names(ptr, sec.len(), true).unwrap();
+    assert!(matches!(ZsecRegion::v9_blob(&sec_view, sec.len() as u64, false), Some(None)));
+    assert!(ZsecRegion::v9_blob(&sec_view, sec.len() as u64, true).is_some());
+    assert!(matches!(ZsecRegion::v9_names(Some(&sec_view), false), Some((None, _))));
+    let (z2, raw_len) = ZsecRegion::v9_names(Some(&sec_view), true).unwrap();
     assert!(z2.is_some() && raw_len == raw.len());
-    assert!(matches!(ZsecRegion::v9_names(std::ptr::null(), 0, true), Some((None, 0))));
-    let table = tilecodec::zsec::write_zsec(&8u32.to_le_bytes().repeat(2), 1024, 3);
+    assert!(matches!(ZsecRegion::v9_names(None, true), Some((None, 0))));
+    let table =
+        RegionView::from_vec(tilecodec::zsec::write_zsec(&8u32.to_le_bytes().repeat(2), 1024, 3));
     assert!(ZsecRegion::v9_name_offsets(&table, 0, 2, true).is_some_and(|z| z.is_some()));
     assert!(
         ZsecRegion::v9_name_offsets(&table, 0, 3, true).is_none(),
         "raw length must match named*4"
     );
-    assert!(ZsecRegion::v9_name_offsets(&[0u8; 8], 0, 2, false).is_some_and(|z| z.is_none()));
-    assert!(ZsecRegion::v9_name_offsets(&[0u8; 7], 0, 2, false).is_none());
+    assert!(ZsecRegion::v9_name_offsets(&RegionView::from_vec(vec![0u8; 8]), 0, 2, false)
+        .is_some_and(|z| z.is_none()));
+    assert!(ZsecRegion::v9_name_offsets(&RegionView::from_vec(vec![0u8; 7]), 0, 2, false).is_none());
 }
 
 #[test]

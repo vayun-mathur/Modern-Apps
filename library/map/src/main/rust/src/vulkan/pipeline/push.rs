@@ -117,15 +117,21 @@ pub struct Push {
 }
 
 impl Push {
-    /// The block as bytes, for `vkCmdPushConstants`.
-    pub fn as_bytes(&self) -> &[u8] {
-        // Safe: `repr(C)` POD with no padding, read as its own length.
-        unsafe {
-            std::slice::from_raw_parts(
-                self as *const Push as *const u8,
-                std::mem::size_of::<Push>(),
-            )
+    /// The block as little-endian bytes, for `vkCmdPushConstants`.
+    #[allow(clippy::wrong_self_convention)]
+    pub fn to_bytes(&self) -> [u8; 128] {
+        let mut out = [0u8; 128];
+        let floats = self
+            .tile_to_clip
+            .iter()
+            .chain(self.color.iter())
+            .chain(self.line.iter())
+            .chain(self.misc.iter())
+            .chain(self.morph.iter());
+        for (chunk, &v) in out.chunks_exact_mut(4).zip(floats) {
+            chunk.copy_from_slice(&v.to_le_bytes());
         }
+        out
     }
 }
 #[cfg(test)]
@@ -146,5 +152,36 @@ mod tests {
         // shift the colour and the widths.
         assert_eq!(std::mem::size_of::<Push>(), 64 + 16 + 16 + 16 + 16);
         assert_eq!(std::mem::align_of::<Push>(), 4);
+    }
+
+    #[test]
+    fn to_bytes_packs_fields_at_documented_offsets() {
+        let mut tile_to_clip = [0.0f32; 16];
+        for (i, slot) in tile_to_clip.iter_mut().enumerate() {
+            *slot = (i + 1) as f32;
+        }
+        let push = Push {
+            tile_to_clip,
+            color: [101.5, 102.5, 103.5, 104.5],
+            line: [201.25, 202.25, 203.25, 204.25],
+            misc: [301.75, 302.75, 303.75, 304.75],
+            morph: [401.125, 402.125, 403.125, 404.125],
+        };
+        let bytes = push.to_bytes();
+        assert_eq!(bytes.len(), 128);
+        for (i, &v) in push.tile_to_clip.iter().enumerate() {
+            assert_eq!(bytes.get(i * 4..i * 4 + 4), Some(v.to_le_bytes().as_slice()));
+        }
+        for (offset, field) in [
+            (64usize, &push.color),
+            (80usize, &push.line),
+            (96usize, &push.misc),
+            (112usize, &push.morph),
+        ] {
+            for (i, &v) in field.iter().enumerate() {
+                let start = offset + i * 4;
+                assert_eq!(bytes.get(start..start + 4), Some(v.to_le_bytes().as_slice()));
+            }
+        }
     }
 }

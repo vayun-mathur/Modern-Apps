@@ -75,6 +75,7 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
         }
     };
 
+    // SAFETY: `env` and `surface` are live JNI handles provided by the JVM for this call.
     let window = unsafe {
         let raw_env = env.as_raw() as *mut c_void;
         let raw_surface = surface.as_raw() as *mut c_void;
@@ -87,6 +88,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
     // `ANativeWindow_fromSurface` already acquires one reference on the returned window;
     // `Renderer::drop` (or the error branch below) releases that single reference.
 
+    // SAFETY: `window` is a non-null `ANativeWindow` acquired by `ANativeWindow_fromSurface`
+    // above; ownership of that reference transfers to `Renderer` on success.
     let renderer = match unsafe {
         Renderer::new(
             window,
@@ -98,7 +101,8 @@ pub extern "system" fn Java_com_vayunmathur_library_map_MapNative_create<'l>(
         Ok(r) => r,
         Err(e) => {
             log(&format!("Vulkan init failed: {e}"));
-            // The renderer never took ownership, so the window is released here.
+            // SAFETY: `Renderer::new` failed without taking ownership, so release the single
+            // reference acquired by `ANativeWindow_fromSurface` above.
             unsafe { crate::vulkan::context::ANativeWindow_release(window) };
             return 0;
         }
@@ -236,6 +240,7 @@ Java_com_vayunmathur_library_map_MapNative_destroy; (_class: JClass<'l>, handle:
     }
     // Dropping the handle drops the sender, which ends the worker's `recv` loop, and then
     // the renderer, which waits for the device to go idle before freeing anything.
+    // SAFETY: `handle` is a non-null pointer from `Box::into_raw` in `create`, destroyed once.
     unsafe { drop(Box::from_raw(handle as *mut MapHandle)) };
 } }
 

@@ -1,5 +1,4 @@
 use crate::tess::{fill, stroke};
-use crate::tile::symbol;
 use ash::vk;
 
 use super::assemble::build;
@@ -16,7 +15,7 @@ use super::state::{Depth, Stencil};
 
 pub use super::pipelines_extra::Pipelines;
 impl Pipelines {
-    /// # Safety
+    /// Build all graphics pipelines for `render_pass` and `samples`.
     ///
     /// `render_pass` must outlive these pipelines. `atlas_layout` is the
     /// descriptor set layout [`images::AtlasSet`] built — `None` on a host
@@ -29,7 +28,7 @@ impl Pipelines {
     /// `scrim`, and `symbol`'s billboard vertex shader is also `icon`'s — so even a cold cache
     /// pays for itself within this one call: the driver populates it as it goes, and the repeats
     /// hit rather than recompile.
-    pub unsafe fn new(
+    pub fn new(
         device: &ash::Device,
         render_pass: vk::RenderPass,
         samples: vk::SampleCountFlags,
@@ -42,9 +41,7 @@ impl Pipelines {
             .size(PUSH_CONSTANT_BYTES);
         let layout_info = vk::PipelineLayoutCreateInfo::default()
             .push_constant_ranges(std::slice::from_ref(&push_range));
-        let layout = device
-            .create_pipeline_layout(&layout_info, None)
-            .map_err(|e| format!("create_pipeline_layout {e:?}"))?;
+        let layout = create_pipeline_layout(device, &layout_info, "create_pipeline_layout")?;
 
         let fill_vert = shader_module(device, FILL_VERT)?;
         let fill_frag = shader_module(device, FILL_FRAG)?;
@@ -224,11 +221,13 @@ impl Pipelines {
             match super::pipelines_moon::moon_layouts(device, &push_range) {
                 Ok(pair) => pair,
                 Err(e) => {
-                    for p in [fill, line, ribbon, depth, building, terrain].into_iter().flatten() {
-                        device.destroy_pipeline(p, None);
-                    }
                     destroy_shaders(device, &all_shaders);
-                    device.destroy_pipeline_layout(layout, None);
+                    cleanup_partial_layouts(
+                        device,
+                        [fill, line, ribbon, depth, building, terrain],
+                        &[layout],
+                        None,
+                    );
                     return Err(e);
                 }
             };
@@ -238,19 +237,21 @@ impl Pipelines {
                 let symbol_layout_info = vk::PipelineLayoutCreateInfo::default()
                     .push_constant_ranges(std::slice::from_ref(&push_range))
                     .set_layouts(std::slice::from_ref(&set_layout));
-                device
-                    .create_pipeline_layout(&symbol_layout_info, None)
-                    .map_err(|e| format!("create_pipeline_layout(symbol) {e:?}"))
+                create_pipeline_layout(
+                    device,
+                    &symbol_layout_info,
+                    "create_pipeline_layout(symbol)",
+                )
             }) {
             Ok(l) => l,
             Err(e) => {
-                for p in [fill, line, ribbon, depth, building, terrain].into_iter().flatten() {
-                    device.destroy_pipeline(p, None);
-                }
                 destroy_shaders(device, &all_shaders);
-                device.destroy_pipeline_layout(moon_layout, None);
-                device.destroy_descriptor_set_layout(moon_ds_layout, None);
-                device.destroy_pipeline_layout(layout, None);
+                cleanup_partial_layouts(
+                    device,
+                    [fill, line, ribbon, depth, building, terrain],
+                    &[moon_layout, layout],
+                    Some(moon_ds_layout),
+                );
                 return Err(e);
             }
         };
@@ -394,11 +395,9 @@ impl Pipelines {
         )
     }
 
-    /// # Safety
-    ///
-    /// The device must be idle. Idempotent: handles are nulled as they are destroyed so a failed
-    /// `rebuild` followed by `Drop` cannot double-destroy.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
+    /// Destroy all pipelines and layouts (call once the device is idle). Idempotent: handles are
+    /// nulled as they are destroyed so a failed `rebuild` followed by `Drop` cannot double-destroy.
+    pub fn destroy(&mut self, device: &ash::Device) {
         let pipelines = [
             &mut self.fill,
             &mut self.line,
@@ -419,27 +418,62 @@ impl Pipelines {
             &mut self.icon_globe,
             &mut self.moon,
         ];
-        for p in pipelines {
-            if *p != vk::Pipeline::null() {
-                device.destroy_pipeline(*p, None);
-                *p = vk::Pipeline::null();
+        // SAFETY: all handles belong to `device` and the device is idle.
+        unsafe {
+            for p in pipelines {
+                if *p != vk::Pipeline::null() {
+                    device.destroy_pipeline(*p, None);
+                    *p = vk::Pipeline::null();
+                }
             }
-        }
-        for l in [&mut self.symbol_layout, &mut self.moon_layout, &mut self.layout] {
-            if *l != vk::PipelineLayout::null() {
-                device.destroy_pipeline_layout(*l, None);
-                *l = vk::PipelineLayout::null();
+            for l in [&mut self.symbol_layout, &mut self.moon_layout, &mut self.layout] {
+                if *l != vk::PipelineLayout::null() {
+                    device.destroy_pipeline_layout(*l, None);
+                    *l = vk::PipelineLayout::null();
+                }
             }
-        }
-        if self.moon_ds_layout != vk::DescriptorSetLayout::null() {
-            device.destroy_descriptor_set_layout(self.moon_ds_layout, None);
-            self.moon_ds_layout = vk::DescriptorSetLayout::null();
+            if self.moon_ds_layout != vk::DescriptorSetLayout::null() {
+                device.destroy_descriptor_set_layout(self.moon_ds_layout, None);
+                self.moon_ds_layout = vk::DescriptorSetLayout::null();
+            }
         }
     }
 }
 
-unsafe fn destroy_shaders(device: &ash::Device, modules: &[vk::ShaderModule]) {
-    for &m in modules {
-        device.destroy_shader_module(m, None);
+fn create_pipeline_layout(
+    device: &ash::Device,
+    info: &vk::PipelineLayoutCreateInfo<'_>,
+    label: &str,
+) -> Result<vk::PipelineLayout, String> {
+    // SAFETY: `device` is a live Vulkan device and `info` borrows live ranges/layouts for the call.
+    unsafe { device.create_pipeline_layout(info, None).map_err(|e| format!("{label} {e:?}")) }
+}
+
+fn cleanup_partial_layouts(
+    device: &ash::Device,
+    built: [Result<vk::Pipeline, String>; 6],
+    layouts: &[vk::PipelineLayout],
+    ds_layout: Option<vk::DescriptorSetLayout>,
+) {
+    // SAFETY: pipelines and layouts were created on `device` in this failed `Pipelines::new` call.
+    unsafe {
+        for p in built.into_iter().flatten() {
+            device.destroy_pipeline(p, None);
+        }
+        for &l in layouts {
+            device.destroy_pipeline_layout(l, None);
+        }
+        if let Some(ds) = ds_layout {
+            device.destroy_descriptor_set_layout(ds, None);
+        }
+    }
+}
+
+fn destroy_shaders(device: &ash::Device, modules: &[vk::ShaderModule]) {
+    // SAFETY: all shader modules belong to `device` and are no longer referenced after pipeline creation.
+    unsafe {
+        for &m in modules {
+            device.destroy_shader_module(m, None);
+        }
     }
 }

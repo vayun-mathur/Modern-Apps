@@ -39,4 +39,14 @@ fn ubo_default_is_identity_with_documented_defaults() {
     assert_eq!(u.sky_color, [0.45, 0.68, 0.94]);
     assert!(u.fog_density > 0.0);
     assert_eq!(std::mem::size_of::<KartUbo>(), 64 + 16 + 16 + 16);
+    let bytes = u.to_le_bytes();
+    assert_eq!(bytes.len(), std::mem::size_of::<KartUbo>());
+    assert_eq!(&bytes[0..4], &1.0f32.to_le_bytes(), "identity [0][0]");
+    assert_eq!(&bytes[64..68], &0.35f32.to_le_bytes(), "sun_dir.x at 64");
+    assert_eq!(&bytes[76..80], &0.0f32.to_le_bytes(), "time at 76");
+    assert_eq!(&bytes[80..84], &0.0f32.to_le_bytes(), "cam_pos.x at 80");
+    assert_eq!(&bytes[84..88], &4.0f32.to_le_bytes(), "cam_pos.y at 84");
+    assert_eq!(&bytes[92..96], &0.0f32.to_le_bytes(), "underwater at 92");
+    assert_eq!(&bytes[96..100], &0.45f32.to_le_bytes(), "sky_color.r at 96");
+    assert_eq!(&bytes[108..112], &0.0036f32.to_le_bytes(), "fog_density at 108");
 }

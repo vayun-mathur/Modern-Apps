@@ -37,7 +37,10 @@
 //! road-graph merge gap; `lib.rs` re-draws the resulting walk legs along the
 //! road graph afterwards, without re-timing them.
 
-use crate::graph::{read_at, MmapRegion};
+use crate::mmap::MmapRegion;
+use crate::region_view::{
+    read_i32_idx, read_i32_le, read_u32_idx, read_u32_le, read_u64_le, RegionView,
+};
 use std::collections::HashMap;
 
 // --- Format constants: the shared tilecodec values the writer (gtfs_ingest) and the
@@ -102,11 +105,10 @@ const SECS_PER_DAY: u32 = 24 * 3600;
 /// still found.
 const PLAN_DAYS_AHEAD: i32 = 3;
 
-// --- On-disk fixed records (`#[repr(C, packed)]`, read via `read_at`). ---
+// --- On-disk fixed records (decoded safely from little-endian byte slices). ---
 // Variable-length sections (ROUTE_TRIPS, PROFILES) are decoded with `uvarint`.
 
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct StopRec {
     lat_e7: i32,
     lon_e7: i32,
@@ -114,8 +116,7 @@ struct StopRec {
     code_off: u32,
 }
 
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct RouteRec {
     name_off: u32,
     color: u32,
@@ -127,15 +128,13 @@ struct RouteRec {
     trips_off: u32,
 }
 
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct TransferRec {
     to_stop: u32,
     secs: u32,
 }
 
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct ServiceRec {
     weekday_mask: u8,
     _pad: [u8; 3],
@@ -143,12 +142,87 @@ struct ServiceRec {
     end_date: u32,
 }
 
-#[repr(C, packed)]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 struct ExcRec {
-    service_idx: u32,
+    _service_idx: u32,
     date: u32,
     added: u32,
+}
+
+trait TransitRecord: Copy + Default {
+    const SIZE: usize;
+    fn from_le_slice(b: &[u8]) -> Option<Self>;
+}
+
+impl TransitRecord for u32 {
+    const SIZE: usize = 4;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        read_u32_le(b, 0)
+    }
+}
+
+impl TransitRecord for StopRec {
+    const SIZE: usize = 16;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            lat_e7: read_i32_le(b, 0)?,
+            lon_e7: read_i32_le(b, 4)?,
+            name_off: read_u32_le(b, 8)?,
+            code_off: read_u32_le(b, 12)?,
+        })
+    }
+}
+
+impl TransitRecord for RouteRec {
+    const SIZE: usize = 32;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            name_off: read_u32_le(b, 0)?,
+            color: read_u32_le(b, 4)?,
+            route_type: read_u32_le(b, 8)?,
+            feed_idx: read_u32_le(b, 12)?,
+            n_stops: read_u32_le(b, 16)?,
+            first_route_stop: read_u32_le(b, 20)?,
+            n_trips: read_u32_le(b, 24)?,
+            trips_off: read_u32_le(b, 28)?,
+        })
+    }
+}
+
+impl TransitRecord for TransferRec {
+    const SIZE: usize = 8;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        Some(Self { to_stop: read_u32_le(b, 0)?, secs: read_u32_le(b, 4)? })
+    }
+}
+
+impl TransitRecord for ServiceRec {
+    const SIZE: usize = 12;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            weekday_mask: *b.first()?,
+            _pad: [*b.get(1)?, *b.get(2)?, *b.get(3)?],
+            start_date: read_u32_le(b, 4)?,
+            end_date: read_u32_le(b, 8)?,
+        })
+    }
+}
+
+impl TransitRecord for ExcRec {
+    const SIZE: usize = 12;
+    #[inline(always)]
+    fn from_le_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            _service_idx: read_u32_le(b, 0)?,
+            date: read_u32_le(b, 4)?,
+            added: read_u32_le(b, 8)?,
+        })
+    }
 }
 
 /// A trip decoded from a route's varint block.
@@ -200,7 +274,7 @@ impl Trips<'_> {
         }
         match self {
             Trips::Strided { idx, base, .. } => Some(idx.trip_at(*base + i as u32)),
-            Trips::Decoded(v) => Some(v[i]),
+            Trips::Decoded(v) => v.get(i).copied(),
         }
     }
 }
@@ -256,46 +330,9 @@ pub struct TransitLeg {
     pub alight_stop_motis_id: String,
 }
 
-/// What keeps an index's bytes alive: an mmap of the pack file in production, or
-/// an owned buffer in tests (a `Vec`'s heap allocation doesn't move when the
-/// enum does, so `base` stays valid).
-enum Backing {
-    Mmap(MmapRegion),
-    // A transit pack section inside a single-archive mapping: `region` is the
-    // whole file, `offset`/`len` the pack. The index reads the pack in place,
-    // exactly as from its own file — no copy, no second download.
-    Archive {
-        region: MmapRegion,
-        offset: usize,
-        len: usize,
-    },
-    #[cfg(test)]
-    Owned(Vec<u8>),
-}
-
-impl Backing {
-    fn base(&self) -> *const u8 {
-        match self {
-            Backing::Mmap(r) => r.base(),
-            Backing::Archive { region, offset, .. } => unsafe { region.base().add(*offset) },
-            #[cfg(test)]
-            Backing::Owned(v) => v.as_ptr(),
-        }
-    }
-    fn len(&self) -> usize {
-        match self {
-            Backing::Mmap(r) => r.len,
-            Backing::Archive { len, .. } => *len,
-            #[cfg(test)]
-            Backing::Owned(v) => v.len(),
-        }
-    }
-}
-
 /// Read-only transit index for one pack (may hold many merged feeds).
 pub struct TransitIndex {
-    _backing: Backing,
-    base: *const u8,
+    data: RegionView,
     stop_count: u32,
     route_count: u32,
     service_count: u32,
@@ -323,9 +360,10 @@ pub struct TransitIndex {
     intercity: std::sync::OnceLock<Intercity>,
 }
 
-// Read-only after load; the raw pointer is sound to share.
-unsafe impl Send for TransitIndex {}
-unsafe impl Sync for TransitIndex {}
+const _: () = {
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<TransitIndex>();
+};
 
 include!("transit_part1.rs");
 include!("transit_zsec.rs");

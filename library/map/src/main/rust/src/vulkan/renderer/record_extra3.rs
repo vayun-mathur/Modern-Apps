@@ -1,4 +1,4 @@
-use super::bind_state::BindState;
+use super::bind_state::{bind_geometry, push_and_draw_bound, push_and_draw_indexed, BindState};
 use super::record_markers::{
     emit_marker_corners, emit_marker_label, marker_screen_geom, upright_offset,
 };
@@ -43,7 +43,7 @@ impl Renderer {
     /// `sprite_set` (a sheet that would not decode) draws no markers, exactly as it draws no
     /// POI icons; no `glyph_set` draws the icons alone.
     #[allow(clippy::too_many_arguments)]
-    pub(super) unsafe fn draw_markers(
+    pub(super) fn draw_markers(
         &mut self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -198,7 +198,7 @@ impl Renderer {
     /// host's bbox/zoom gate, so this stays a handful of draws per frame.
     /// Vehicles with colour `0` (the pack carries no `route_color`) and ones
     /// the tilt puts behind the eye draw nothing.
-    pub(super) unsafe fn draw_vehicle_rings(
+    pub(super) fn draw_vehicle_rings(
         &mut self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -213,12 +213,13 @@ impl Renderer {
         // Rings share the puck pipeline with the puck draw below: one bind for both
         // when vehicles are present, none at all when they are not.
         binds.bind_pipeline(device, command_buffer, self.pipelines.puck);
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
+        bind_geometry(
+            device,
             command_buffer,
+            self.quad.vertices.buffer,
+            0,
             self.quad.indices.buffer,
             0,
-            vk::IndexType::UINT32,
         );
         for v in vehicles {
             if v.colour == 0 {
@@ -246,14 +247,14 @@ impl Renderer {
                 misc: [0.0, 0.0, VEHICLE_RING_QUAD_DP * density, camera.time_seconds],
                 morph: MORPH_NONE,
             };
-            device.cmd_push_constants(
+            push_and_draw_bound(
+                device,
                 command_buffer,
                 self.pipelines.layout,
-                vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+                &push,
+                QUAD_INDICES.len() as u32,
                 0,
-                push.as_bytes(),
             );
-            device.cmd_draw_indexed(command_buffer, QUAD_INDICES.len() as u32, 1, 0, 0, 0);
             *submitted += 1;
         }
     }
@@ -267,7 +268,7 @@ impl Renderer {
     /// draw is both slow and bounded by `maxMemoryAllocationCount`. The ring is reset at the top
     /// of the frame under the in-flight fence, which is what makes the memory safe to reuse.
     #[allow(clippy::too_many_arguments)]
-    pub(super) unsafe fn draw_symbol_batch(
+    pub(super) fn draw_symbol_batch(
         &mut self,
         command_buffer: vk::CommandBuffer,
         pipeline: vk::Pipeline,
@@ -303,16 +304,18 @@ impl Renderer {
         // consecutive text batches at one size collapse to a single bind.
         let symbol_layout = self.pipelines.symbol_layout;
         binds.bind_pipeline_with_set(device, command_buffer, symbol_layout, pipeline, set);
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
-            self.pipelines.symbol_layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            symbol_layout,
+            push,
+            vbuf,
+            voffset,
+            ibuf,
+            ioffset,
+            indices.len() as u32,
             0,
-            push.as_bytes(),
         );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[vbuf], &[voffset]);
-        device.cmd_bind_index_buffer(command_buffer, ibuf, ioffset, vk::IndexType::UINT32);
-        device.cmd_draw_indexed(command_buffer, indices.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }
 }

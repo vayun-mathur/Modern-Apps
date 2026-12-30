@@ -11,7 +11,7 @@
 //! draw, no new shader and no geometry. When the sphere covers the whole viewport the frame
 //! clears straight to water instead (see [`style::clear_color`](crate::style::clear_color))
 //! and this draws nothing.
-use super::bind_state::BindState;
+use super::bind_state::{push_and_draw_indexed, BindState};
 use super::{argb_to_rgba, Renderer, QUAD_INDICES};
 use crate::camera::Camera;
 use crate::vulkan::pipeline::{Push, MORPH_NONE};
@@ -26,7 +26,7 @@ impl Renderer {
     ///
     /// Issued first in the pass, before any tile draw, so every globe fill/line lands on top
     /// of it exactly as the flat map's layers land on the water-blue clear.
-    pub(super) unsafe fn record_globe_backdrop(
+    pub(super) fn record_globe_backdrop(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -58,21 +58,18 @@ impl Renderer {
         };
         let device = &self.context.device;
         binds.bind_pipeline(device, command_buffer, self.pipelines.puck);
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
             self.pipelines.layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            &push,
+            self.quad.vertices.buffer,
             0,
-            push.as_bytes(),
-        );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
-            command_buffer,
             self.quad.indices.buffer,
             0,
-            vk::IndexType::UINT32,
+            QUAD_INDICES.len() as u32,
+            0,
         );
-        device.cmd_draw_indexed(command_buffer, QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }
 }

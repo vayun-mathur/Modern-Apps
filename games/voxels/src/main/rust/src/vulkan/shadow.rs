@@ -16,10 +16,7 @@ pub struct ShadowMap {
 
 impl ShadowMap {
     /// Creates the shadow map target.
-    ///
-    /// # Safety
-    /// The Vulkan handles passed in must be valid, created from the same instance/device, and must not be destroyed or used concurrently while this call runs.
-    pub unsafe fn new(
+    pub fn new(
         instance: &ash::Instance,
         device: &ash::Device,
         phys: vk::PhysicalDevice,
@@ -34,38 +31,6 @@ impl ShadowMap {
             .tiling(vk::ImageTiling::OPTIMAL)
             .usage(vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT | vk::ImageUsageFlags::SAMPLED)
             .initial_layout(vk::ImageLayout::UNDEFINED);
-        let image = device.create_image(&img_ci, None).map_err(|e| format!("shadow img {e:?}"))?;
-        let reqs = device.get_image_memory_requirements(image);
-        let mem_props = instance.get_physical_device_memory_properties(phys);
-        let mem_type = (0..mem_props.memory_type_count)
-            .find(|&i| {
-                (reqs.memory_type_bits & (1 << i)) != 0
-                    && mem_props.memory_types[i as usize]
-                        .property_flags
-                        .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
-            })
-            .ok_or("no mem shadow")?;
-        let alloc = vk::MemoryAllocateInfo::default()
-            .allocation_size(reqs.size)
-            .memory_type_index(mem_type);
-        let memory =
-            device.allocate_memory(&alloc, None).map_err(|e| format!("shadow alloc {e:?}"))?;
-        device.bind_image_memory(image, memory, 0).map_err(|e| format!("shadow bind {e:?}"))?;
-
-        let view_ci = vk::ImageViewCreateInfo::default()
-            .image(image)
-            .view_type(vk::ImageViewType::TYPE_2D)
-            .format(SHADOW_FORMAT)
-            .subresource_range(vk::ImageSubresourceRange {
-                aspect_mask: vk::ImageAspectFlags::DEPTH,
-                base_mip_level: 0,
-                level_count: 1,
-                base_array_layer: 0,
-                layer_count: 1,
-            });
-        let view =
-            device.create_image_view(&view_ci, None).map_err(|e| format!("shadow view {e:?}"))?;
-
         let sampler_ci = vk::SamplerCreateInfo::default()
             .mag_filter(vk::Filter::NEAREST)
             .min_filter(vk::Filter::NEAREST)
@@ -76,10 +41,6 @@ impl ShadowMap {
             .max_anisotropy(1.0)
             .min_lod(0.0)
             .max_lod(0.0);
-        let sampler = device
-            .create_sampler(&sampler_ci, None)
-            .map_err(|e| format!("shadow sampler {e:?}"))?;
-
         // Depth-only render pass; leaves the image in SHADER_READ_ONLY for sampling in the main pass.
         let att = vk::AttachmentDescription::default()
             .format(SHADOW_FORMAT)
@@ -118,31 +79,68 @@ impl ShadowMap {
             .attachments(std::slice::from_ref(&att))
             .subpasses(std::slice::from_ref(&subpass))
             .dependencies(&deps);
-        let render_pass =
-            device.create_render_pass(&rp_ci, None).map_err(|e| format!("shadow rp {e:?}"))?;
-
-        let fb_ci = vk::FramebufferCreateInfo::default()
-            .render_pass(render_pass)
-            .attachments(std::slice::from_ref(&view))
-            .width(SHADOW_DIM)
-            .height(SHADOW_DIM)
-            .layers(1);
-        let framebuffer =
-            device.create_framebuffer(&fb_ci, None).map_err(|e| format!("shadow fb {e:?}"))?;
-
-        Ok(Self { image, memory, view, sampler, render_pass, framebuffer })
+        // SAFETY: `instance`, `device`, and `phys` belong to the live VulkanContext on the owning
+        // engine thread; every handle created here shares that device.
+        unsafe {
+            let image =
+                device.create_image(&img_ci, None).map_err(|e| format!("shadow img {e:?}"))?;
+            let reqs = device.get_image_memory_requirements(image);
+            let mem_props = instance.get_physical_device_memory_properties(phys);
+            let mem_type = (0..mem_props.memory_type_count)
+                .find(|&i| {
+                    (reqs.memory_type_bits & (1 << i)) != 0
+                        && mem_props.memory_types[i as usize]
+                            .property_flags
+                            .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
+                })
+                .ok_or("no mem shadow")?;
+            let alloc = vk::MemoryAllocateInfo::default()
+                .allocation_size(reqs.size)
+                .memory_type_index(mem_type);
+            let memory =
+                device.allocate_memory(&alloc, None).map_err(|e| format!("shadow alloc {e:?}"))?;
+            device.bind_image_memory(image, memory, 0).map_err(|e| format!("shadow bind {e:?}"))?;
+            let view_ci = vk::ImageViewCreateInfo::default()
+                .image(image)
+                .view_type(vk::ImageViewType::TYPE_2D)
+                .format(SHADOW_FORMAT)
+                .subresource_range(vk::ImageSubresourceRange {
+                    aspect_mask: vk::ImageAspectFlags::DEPTH,
+                    base_mip_level: 0,
+                    level_count: 1,
+                    base_array_layer: 0,
+                    layer_count: 1,
+                });
+            let view = device
+                .create_image_view(&view_ci, None)
+                .map_err(|e| format!("shadow view {e:?}"))?;
+            let sampler = device
+                .create_sampler(&sampler_ci, None)
+                .map_err(|e| format!("shadow sampler {e:?}"))?;
+            let render_pass =
+                device.create_render_pass(&rp_ci, None).map_err(|e| format!("shadow rp {e:?}"))?;
+            let fb_ci = vk::FramebufferCreateInfo::default()
+                .render_pass(render_pass)
+                .attachments(std::slice::from_ref(&view))
+                .width(SHADOW_DIM)
+                .height(SHADOW_DIM)
+                .layers(1);
+            let framebuffer =
+                device.create_framebuffer(&fb_ci, None).map_err(|e| format!("shadow fb {e:?}"))?;
+            Ok(Self { image, memory, view, sampler, render_pass, framebuffer })
+        }
     }
 
     /// Destroys the shadow map handles.
-    ///
-    /// # Safety
-    /// The handles owned by `self` must have been created on `device`, must not already have been destroyed, and no in-flight GPU work may still use them.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        device.destroy_framebuffer(self.framebuffer, None);
-        device.destroy_render_pass(self.render_pass, None);
-        device.destroy_sampler(self.sampler, None);
-        device.destroy_image_view(self.view, None);
-        device.destroy_image(self.image, None);
-        device.free_memory(self.memory, None);
+    pub fn destroy(&mut self, device: &ash::Device) {
+        // SAFETY: Handles were created on `device`, are destroyed once, and the device is idle.
+        unsafe {
+            device.destroy_framebuffer(self.framebuffer, None);
+            device.destroy_render_pass(self.render_pass, None);
+            device.destroy_sampler(self.sampler, None);
+            device.destroy_image_view(self.view, None);
+            device.destroy_image(self.image, None);
+            device.free_memory(self.memory, None);
+        }
     }
 }

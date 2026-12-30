@@ -5,7 +5,7 @@ use crate::entity::{
 };
 use crate::inventory::Inventory;
 use crate::player::Player;
-use crate::vulkan::context::{ANativeWindow, VulkanContext};
+use crate::vulkan::context::{NativeWindow, VulkanContext};
 use crate::vulkan::renderer::VulkanRenderer;
 use crate::world::mesher;
 use crate::world::{
@@ -33,7 +33,7 @@ pub struct EngineState {
     /// Advanced by `dt` in the simulation, so it stands still while paused or backgrounded.
     pub world_secs: f32,
     pub last_tick: Instant,
-    pub window_ptr: Option<*mut ANativeWindow>,
+    pub window_ptr: Option<NativeWindow>,
     pub needs_resize: bool,
     pub running: bool,
     pub mobs: Vec<Mob>,
@@ -214,8 +214,6 @@ impl EngineState {
         self.is_night() || self.rain >= RAIN_SPAWN_THRESHOLD
     }
 }
-
-unsafe impl Send for EngineState {}
 
 static ENGINE: OnceLock<Mutex<Option<EngineState>>> = OnceLock::new();
 

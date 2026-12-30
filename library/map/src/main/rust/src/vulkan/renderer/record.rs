@@ -1,4 +1,4 @@
-use super::bind_state::{flat_pipeline, BindState};
+use super::bind_state::{flat_pipeline, push_and_draw_indexed, BindState};
 use super::fog::{apply_fog, culled_flat_draws, fog_color, fog_factor};
 use super::{
     anchors_for, argb_to_rgba, scale_alpha, Overlay, Renderer, UserPuck, ARROW_COLOR, ARROW_DP,
@@ -13,7 +13,6 @@ use crate::tile::select;
 use crate::timing::{nanos_since, Step};
 use crate::vulkan::pipeline::{Push, MORPH_NONE, NO_MARKINGS};
 use ash::vk;
-use std::collections::HashMap;
 use tilecodec::mamaps::dict::LAYER_JUNCTION;
 
 impl Renderer {
@@ -26,7 +25,7 @@ impl Renderer {
     /// `record` takes `&mut self` (not `&self` like before) because symbol layers
     /// upload transient per-frame buffers. The frame path is still single-threaded
     /// per `crate::bridge`'s docs; only one command buffer records at a time.
-    pub(super) unsafe fn record(
+    pub(super) fn record(
         &mut self,
         command_buffer: vk::CommandBuffer,
         image_index: usize,
@@ -42,21 +41,22 @@ impl Renderer {
         // `device` is `Copy`-free but its methods take `&self`; copy the few
         // Copy handles needed (pipeline ids, layout) per draw instead.
         let render_pass = self.swapchain.render_pass;
-        let framebuffer = self.swapchain.framebuffers[image_index];
+        let framebuffer =
+            *self.swapchain.framebuffers.get(image_index).ok_or_else(|| {
+                format!("swapchain framebuffer index {image_index} out of bounds")
+            })?;
         let extent = self.swapchain.extent;
-        unsafe {
-            self.record_inner(
-                command_buffer,
-                render_pass,
-                framebuffer,
-                extent,
-                camera,
-                layers,
-                palette,
-                clear,
-                filter,
-            )
-        }
+        self.record_inner(
+            command_buffer,
+            render_pass,
+            framebuffer,
+            extent,
+            camera,
+            layers,
+            palette,
+            clear,
+            filter,
+        )
     }
 
     /// The body of [`record`](Self::record): split out so the borrow structure
@@ -64,7 +64,7 @@ impl Renderer {
     /// layers blend (depth-off), 3D ones resolve by depth. Sequence:
     /// terrain, basemap layers, carriageways, traffic, arrows, region, route, overlays.
     #[allow(clippy::too_many_arguments)]
-    unsafe fn record_inner(
+    fn record_inner(
         &mut self,
         command_buffer: vk::CommandBuffer,
         render_pass: vk::RenderPass,
@@ -98,66 +98,39 @@ impl Renderer {
         // alongside the slice (see the loop). A layer used to have at most one mesh per
         // tile; transit breaks that, so the handles are copied out rather than `find`-ing
         // — which also keeps `record_symbol`'s `&mut self` call legal below.
-        // Borrowed out once here (not per tile below): `draws`/`ordered`/`tile_alpha` are
-        // disjoint fields from `self.tiles`, and the loop's `&mut self` symbol call needs
-        // the compiler to see that.
-        let (draws, ordered, tile_alpha) = {
-            self.scratch_draws.clear();
-            self.scratch_ordered.clear();
-            self.scratch_ordered.extend(self.tiles.keys().copied());
-            self.scratch_ordered
-                .sort_by_cached_key(|k| self.tiles.get(k).map(|t| t.z).unwrap_or(0));
-            // WS-D LOD cross-fade: one opacity per resident tile for this frame, written into
-            // each tile draw's `Push.morph.x` below. A finer tile ramps 0→1 over
-            // `LOD_FADE_SECONDS` from its `uploaded_at` stamp *while* a coarse ancestor is
-            // resident to stand in under the gap (see `tile_lod_alpha`); a tile with nothing
-            // beneath it stays fully opaque, so a freshly fetched area never fades up from the
-            // background. Computed once here, not per layer.
-            let now = camera.time_seconds;
-            // No separate resident HashSet: `self.tiles` already answers the
-            // ancestor lookup, so building scratch_resident per frame was pure
-            // hashing of every resident key for a set the map already is.
-            self.scratch_tile_alpha.clear();
-            for &key in &self.scratch_ordered {
-                let uploaded_at = self.tiles.get(&key).map(|t| t.uploaded_at).unwrap_or(0.0);
-                let alpha = select::tile_lod_alpha_with(
-                    key,
-                    uploaded_at,
-                    now,
-                    select::LOD_FADE_SECONDS,
-                    |ancestor| self.tiles.contains_key(&ancestor),
-                );
-                self.scratch_tile_alpha.insert(key, alpha);
-            }
-            let Self {
-                scratch_draws: draws,
-                scratch_ordered: ordered,
-                scratch_tile_alpha: tile_alpha,
-                tiles: _,
-                ..
-            } = self;
-            (draws as *mut _, ordered as *const _, tile_alpha as *const _)
-        };
-        // SAFETY: the three pointers name disjoint fields; `tiles` (shared through `self`
-        // below) overlaps none of them. They are only used for the draw loop's duration.
-        let (draws, ordered, tile_alpha): (
-            &mut Vec<(
-                u8,
-                u32,
-                u32,
-                LayerKind,
-                vk::Buffer,
-                vk::DeviceSize,
-                vk::Buffer,
-                vk::DeviceSize,
-                u32,
-                u32,
-                Option<u32>,
-                (u8, u8, u8),
-            )>,
-            &Vec<u64>,
-            &HashMap<u64, f32>,
-        ) = unsafe { (&mut *draws, &*ordered, &*tile_alpha) };
+        // Moved out of `self` for the duration of `record_inner` and restored before
+        // returning (even on error), so the draw loop keeps zero heap reallocation while
+        // `self` stays freely borrowable by `place_symbols`, `record_terrain`, and `record_tail`.
+        let mut draws = std::mem::take(&mut self.scratch_draws);
+        let mut ordered = std::mem::take(&mut self.scratch_ordered);
+        let mut tile_alpha = std::mem::take(&mut self.scratch_tile_alpha);
+        let mut deferred_symbols = std::mem::take(&mut self.scratch_deferred_symbols);
+        draws.clear();
+        ordered.clear();
+        ordered.extend(self.tiles.keys().copied());
+        ordered.sort_by_cached_key(|k| self.tiles.get(k).map(|t| t.z).unwrap_or(0));
+        // WS-D LOD cross-fade: one opacity per resident tile for this frame, written into
+        // each tile draw's `Push.morph.x` below. A finer tile ramps 0→1 over
+        // `LOD_FADE_SECONDS` from its `uploaded_at` stamp *while* a coarse ancestor is
+        // resident to stand in under the gap (see `tile_lod_alpha`); a tile with nothing
+        // beneath it stays fully opaque, so a freshly fetched area never fades up from the
+        // background. Computed once here, not per layer.
+        let now = camera.time_seconds;
+        // No separate resident HashSet: `self.tiles` already answers the
+        // ancestor lookup, so building scratch_resident per frame was pure
+        // hashing of every resident key for a set the map already is.
+        tile_alpha.clear();
+        for &key in &ordered {
+            let uploaded_at = self.tiles.get(&key).map(|t| t.uploaded_at).unwrap_or(0.0);
+            let alpha = select::tile_lod_alpha_with(
+                key,
+                uploaded_at,
+                now,
+                select::LOD_FADE_SECONDS,
+                |ancestor| self.tiles.contains_key(&ancestor),
+            );
+            tile_alpha.insert(key, alpha);
+        }
 
         // The suppression map is current by now: `render` refreshed it
         // before the submit early-out, and a skipped frame reuses a map that
@@ -208,13 +181,7 @@ impl Renderer {
         // over the other, and issuing buildings last hid every tile-baked POI icon and label
         // behind them. `(key, layer index)`, replayed in the same order the loop met them.
         // Reused across frames on the renderer like the draw buffers above.
-        let deferred_symbols = {
-            self.scratch_deferred_symbols.clear();
-            let Self { scratch_deferred_symbols: deferred, tiles: _, .. } = self;
-            deferred as *mut _
-        };
-        // SAFETY: same disjoint-field split as the draw buffers above.
-        let deferred_symbols: &mut Vec<(u64, usize)> = unsafe { &mut *deferred_symbols };
+        deferred_symbols.clear();
 
         let camera_z = camera.zoom.floor().clamp(0.0, 22.0) as u8;
         // The globe flag for this frame: globe matrices + shaders + depth path, or
@@ -436,34 +403,35 @@ impl Renderer {
                             [tile_fade, 0.0, camera.tile_span_dp(tz) as f32, 0.0]
                         },
                     };
-                    let layout = self.pipelines.layout;
-                    device.cmd_push_constants(
-                        command_buffer,
-                        layout,
-                        vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                        0,
-                        push.as_bytes(),
-                    );
-                    device.cmd_bind_vertex_buffers(command_buffer, 0, &[vbuf], &[voff]);
                     // Uint32 rather than Uint16: a dense z14 tile can exceed 65535 vertices in
                     // one layer, and overflowing folds geometry back on itself rather than
                     // failing loudly. Indices are rebased to absolute at upload, so the slice
                     // draws from its firstIndex inside the shared pool.
-                    device.cmd_bind_index_buffer(command_buffer, ibuf, ioff, vk::IndexType::UINT32);
-                    device.cmd_draw_indexed(command_buffer, count, 1, first_index, 0, 0);
+                    push_and_draw_indexed(
+                        &device,
+                        command_buffer,
+                        self.pipelines.layout,
+                        &push,
+                        vbuf,
+                        voff,
+                        ibuf,
+                        ioff,
+                        count,
+                        first_index,
+                    );
                     submitted += 1;
                 }
             }
         }
 
-        self.record_tail(
+        let result = self.record_tail(
             command_buffer,
             camera,
             layers,
             palette,
-            ordered,
+            &ordered,
             fog,
-            deferred_symbols,
+            &deferred_symbols,
             &accepted,
             &mut bound,
             &mut submitted,
@@ -472,6 +440,11 @@ impl Renderer {
             &device,
             flat_start,
             globe,
-        )
+        );
+        self.scratch_draws = draws;
+        self.scratch_ordered = ordered;
+        self.scratch_tile_alpha = tile_alpha;
+        self.scratch_deferred_symbols = deferred_symbols;
+        result
     }
 }

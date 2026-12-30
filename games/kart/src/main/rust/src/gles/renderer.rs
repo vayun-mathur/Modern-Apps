@@ -69,6 +69,8 @@ pub struct GlesRenderer {
     pub width: u32,
     /// Current surface height.
     pub height: u32,
+    /// True once [`Self::destroy`] ran (idempotence guard for `Drop`).
+    destroyed: bool,
 }
 
 impl GlesRenderer {
@@ -84,6 +86,7 @@ impl GlesRenderer {
         width: u32,
         height: u32,
     ) -> Result<Self, String> {
+        // SAFETY: Caller guarantees `window` is a live adopted `ANativeWindow`.
         let egl = unsafe { Egl::new(window)? };
         // Validate the loader BEFORE the first real GL call: glow loads
         // lazily, so a null entry point only explodes inside the driver
@@ -116,26 +119,41 @@ impl GlesRenderer {
         ] {
             egl.require_proc(name)?;
         }
-        let gl = unsafe {
-            glow::Context::from_loader_function(|name| egl.proc_address(name) as *const _)
-        };
-        let program = unsafe { shaders::compile_program(&gl)? };
+        // SAFETY: `egl` has an active ES 3.0 context on this thread and required entry points
+        // were verified non-null above.
+        let gl =
+            unsafe { glow::Context::from_loader_function(|name| egl.proc_address(name).cast()) };
+        let program = shaders::compile_program(&gl)?;
         crate::gles::egl::step_log("program compiled+linked");
-        let locate = |name: &str| -> Result<glow::UniformLocation, String> {
-            unsafe { gl.get_uniform_location(program, name) }
-                .ok_or_else(|| format!("missing uniform {name}"))
-        };
-        let u_view_proj = locate(U_VIEW_PROJ)?;
-        let u_sun_dir = locate(U_SUN_DIR)?;
-        let u_cam_pos = locate(U_CAM_POS)?;
-        let u_sky_color = locate(U_SKY_COLOR)?;
-        let u_time = locate(U_TIME)?;
-        let u_underwater = locate(U_UNDERWATER)?;
-        let u_fog_density = locate(U_FOG_DENSITY)?;
-        let u_atlas = locate(U_ATLAS)?;
-        crate::gles::egl::step_log("uniforms located");
+        let pixels = pbr_atlas::generate_pbr_atlas();
+        let sz = ATLAS_SIZE as i32;
+        // SAFETY: `gl` is the current ES 3.0 context and `program` was just linked on it;
+        // `pixels` holds `ATLAS_SIZE * ATLAS_SIZE * 4` RGBA8 bytes.
+        let (
+            u_view_proj,
+            u_sun_dir,
+            u_cam_pos,
+            u_sky_color,
+            u_time,
+            u_underwater,
+            u_fog_density,
+            u_atlas,
+            atlas_tex,
+        ) = unsafe {
+            let locate = |name: &str| -> Result<glow::UniformLocation, String> {
+                gl.get_uniform_location(program, name)
+                    .ok_or_else(|| format!("missing uniform {name}"))
+            };
+            let u_view_proj = locate(U_VIEW_PROJ)?;
+            let u_sun_dir = locate(U_SUN_DIR)?;
+            let u_cam_pos = locate(U_CAM_POS)?;
+            let u_sky_color = locate(U_SKY_COLOR)?;
+            let u_time = locate(U_TIME)?;
+            let u_underwater = locate(U_UNDERWATER)?;
+            let u_fog_density = locate(U_FOG_DENSITY)?;
+            let u_atlas = locate(U_ATLAS)?;
+            crate::gles::egl::step_log("uniforms located");
 
-        let atlas_tex = unsafe {
             let tex = gl.create_texture().map_err(|e| format!("glGenTextures atlas: {e}"))?;
             gl.bind_texture(glow::TEXTURE_2D, Some(tex));
             gl.tex_parameter_i32(glow::TEXTURE_2D, glow::TEXTURE_MIN_FILTER, glow::LINEAR as i32);
@@ -151,8 +169,6 @@ impl GlesRenderer {
                 glow::CLAMP_TO_EDGE as i32,
             );
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
-            let pixels = pbr_atlas::generate_pbr_atlas();
-            let sz = ATLAS_SIZE as i32;
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
@@ -165,12 +181,22 @@ impl GlesRenderer {
                 Some(&pixels),
             );
             gl.bind_texture(glow::TEXTURE_2D, None);
-            tex
+            (
+                u_view_proj,
+                u_sun_dir,
+                u_cam_pos,
+                u_sky_color,
+                u_time,
+                u_underwater,
+                u_fog_density,
+                u_atlas,
+                tex,
+            )
         };
         crate::gles::egl::step_log("pbr atlas texture uploaded");
-        let track = unsafe { MeshBuffer::new(&gl)? };
+        let track = MeshBuffer::new(&gl)?;
         crate::gles::egl::step_log("track MeshBuffer created");
-        let dynamic = unsafe { MeshBuffer::new(&gl)? };
+        let dynamic = MeshBuffer::new(&gl)?;
         crate::gles::egl::step_log("dynamic MeshBuffer created");
         let renderer = Self {
             egl,
@@ -189,24 +215,19 @@ impl GlesRenderer {
             dynamic,
             width: width.max(1),
             height: height.max(1),
+            destroyed: false,
         };
-        unsafe { renderer.apply_state() };
+        renderer.apply_state();
         Ok(renderer)
     }
 
     /// Upload the static track mesh (once per race; capped at the budget).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn upload_track(&mut self, mesh: &[KartVertex]) {
-        unsafe { buffers::upload_track_mesh(&self.gl, &mut self.track, mesh) };
+    pub fn upload_track(&mut self, mesh: &[KartVertex]) {
+        buffers::upload_track_mesh(&self.gl, &mut self.track, mesh);
     }
 
     /// Draw one single-camera frame (delegates to [`Self::draw_views`]).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn draw(
+    pub fn draw(
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
@@ -227,14 +248,11 @@ impl GlesRenderer {
             time: 0.0,
             underwater: 0.0,
         };
-        unsafe { self.draw_views(&[pass], sky_color, track_count, dynamic, dynamic.len()) }
+        self.draw_views(&[pass], sky_color, track_count, dynamic, dynamic.len())
     }
 
     /// Draw 1–4 split-screen viewports (opaque PBR + alpha-blended shadows/particles) and swap.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn draw_views(
+    pub fn draw_views(
         &mut self,
         passes: &[ViewportPass],
         sky_color: [f32; 3],
@@ -246,11 +264,13 @@ impl GlesRenderer {
         if passes.is_empty() {
             return Ok(());
         }
-        unsafe { buffers::upload_dynamic_mesh(&self.gl, &mut self.dynamic, dynamic) };
+        buffers::upload_dynamic_mesh(&self.gl, &mut self.dynamic, dynamic);
         let opq = opaque_count.min(self.dynamic.count);
         let alpha_n = self.dynamic.count.saturating_sub(opq);
         let sun = normalize(SUN_DIR);
         let multi = passes.len() > 1;
+        // SAFETY: `self.gl` is the current ES 3.0 context on the render thread; all program,
+        // texture, uniform, and VAO handles belong to `self.gl`.
         unsafe {
             self.gl.disable(glow::SCISSOR_TEST);
             let bg = if multi { SPLIT_BG_COLOR } else { sky_color };
@@ -332,8 +352,9 @@ impl GlesRenderer {
     ) -> Result<(), String> {
         self.width = width.max(1);
         self.height = height.max(1);
+        // SAFETY: Caller guarantees `window` is the live adopted `ANativeWindow`.
         unsafe { self.egl.resize(window)? };
-        unsafe { self.apply_state() };
+        self.apply_state();
         Ok(())
     }
 
@@ -343,33 +364,43 @@ impl GlesRenderer {
         (false, 0.0)
     }
 
-    /// Free program + VAO/VBOs, then tear down EGL. The engine releases the
-    /// window itself.
-    ///
-    /// # Safety
-    /// Must be called on the render thread that owns the EGL context.
-    pub unsafe fn destroy(&mut self) {
+    /// Free program + VAO/VBOs, then tear down EGL. Idempotent; the engine
+    /// releases the window itself.
+    pub fn destroy(&mut self) {
+        if self.destroyed {
+            return;
+        }
+        self.destroyed = true;
+        // SAFETY: `self.gl` is the current ES 3.0 context on the render thread and `destroyed`
+        // prevents double-free; child mesh buffers are freed before `self.egl.teardown()`.
         unsafe {
             self.gl.use_program(None);
             self.gl.bind_texture(glow::TEXTURE_2D, None);
             self.gl.delete_texture(self.atlas_tex);
-            self.dynamic.destroy(&self.gl);
-            self.track.destroy(&self.gl);
             self.gl.delete_program(self.program);
         }
+        self.dynamic.destroy(&self.gl);
+        self.track.destroy(&self.gl);
         self.egl.teardown();
     }
 
     /// Viewport + fixed GL state: depth test `LESS` (matches the Vulkan
     /// pipeline), cull off (matches `CULL_NONE` — winding is as authored
     /// since the GLES shaders carry no Y flip).
-    unsafe fn apply_state(&self) {
+    fn apply_state(&self) {
+        // SAFETY: `self.gl` is the current ES 3.0 context on the render thread.
         unsafe {
             self.gl.viewport(0, 0, self.width as i32, self.height as i32);
             self.gl.enable(glow::DEPTH_TEST);
             self.gl.depth_func(glow::LESS);
             self.gl.disable(glow::CULL_FACE);
         }
+    }
+}
+
+impl Drop for GlesRenderer {
+    fn drop(&mut self) {
+        self.destroy();
     }
 }
 

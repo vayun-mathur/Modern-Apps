@@ -1,5 +1,5 @@
 impl Graph {
-    // --- Raw accessors (all unaligned-safe) ---
+    // --- Safe slice accessors ---
 
     /// Whether this graph reads record tables through v7 blocked sections.
     /// Test hook: the loaders set the views, the accessors branch on them.
@@ -14,7 +14,13 @@ impl Graph {
         if let Some(view) = &self.nodes_view {
             return self.blocked_node(view, id);
         }
-        let r = unsafe { read_at::<NodeRec>(self.nodes, id as usize) };
+        let Some(r) = NodeRec::read_at(self.nodes.as_bytes(), id as usize) else {
+            return NodeMaster {
+                lat_e7: 0,
+                lon_e7: 0,
+                edge_ptr: 0,
+            };
+        };
         NodeMaster {
             lat_e7: r.lat_e7,
             lon_e7: r.lon_e7,
@@ -26,7 +32,7 @@ impl Graph {
     /// read. Not `#[cold]`: the shipped archive is v7, so this is the A* hot path.
     #[inline]
     fn blocked_node(&self, view: &BlockedView, id: u32) -> NodeMaster {
-        let Some(r) = view.record(u64::from(id)).filter(|r| r.len() >= 12) else {
+        let Some(r) = view.record(u64::from(id)).and_then(NodeRec::from_slice) else {
             return NodeMaster {
                 lat_e7: 0,
                 lon_e7: 0,
@@ -34,9 +40,9 @@ impl Graph {
             };
         };
         NodeMaster {
-            lat_e7: i32::from_le_bytes([r[0], r[1], r[2], r[3]]),
-            lon_e7: i32::from_le_bytes([r[4], r[5], r[6], r[7]]),
-            edge_ptr: u64::from(u32::from_le_bytes([r[8], r[9], r[10], r[11]])),
+            lat_e7: r.lat_e7,
+            lon_e7: r.lon_e7,
+            edge_ptr: u64::from(r.edge_ptr),
         }
     }
 
@@ -47,12 +53,11 @@ impl Graph {
     /// sentinel index `node_count` is a *valid* read that this method rejects, and
     /// [`Graph::edge_range`] depends on being able to make it.
     ///
-    /// Note: under v7 the raw table pointer is still the section base (never
-    /// null), so this null check means "graph without a node table", not
-    /// "blocked layout" (see `load`/`assemble`).
+    /// Note: under v7 `nodes` still holds the section view (non-empty), so the
+    /// `is_empty()` check means "graph without a node table", not "blocked layout".
     #[inline]
     pub fn get_node(&self, id: u32) -> NodeMaster {
-        if self.nodes.is_null() || id >= self.node_count {
+        if self.nodes.is_empty() || id >= self.node_count {
             return NodeMaster {
                 lat_e7: 0,
                 lon_e7: 0,
@@ -67,7 +72,7 @@ impl Graph {
     /// `--dem`), and then every [`node_elevation`](Self::node_elevation) is 0: callers use this
     /// to report "no profile" instead of a flat 0 m one.
     pub fn has_elevation(&self) -> bool {
-        self.elevation_view.is_some() || !self.elevation.is_null()
+        self.elevation_view.is_some() || self.elevation.is_some()
     }
 
     /// Ground elevation of node `id` in metres, or 0 when the graph carries no `elevation.bin` or
@@ -81,20 +86,19 @@ impl Graph {
         if let Some(view) = &self.elevation_view {
             return self.blocked_elevation(view, id);
         }
-        if self.elevation.is_null() {
+        let Some(elev) = &self.elevation else {
             return 0;
-        }
-        unsafe { read_at::<i16>(self.elevation, id as usize) }
+        };
+        read_i16_idx(elev.as_bytes(), id as usize).unwrap_or(0)
     }
 
     /// An elevation sample out of a v7 blocked section; inflates its block on
     /// first read.
     #[cold]
     fn blocked_elevation(&self, view: &BlockedView, id: u32) -> i16 {
-        match view.record(u64::from(id)) {
-            Some(&[a, b, ..]) => i16::from_le_bytes([a, b]),
-            _ => 0,
-        }
+        view.record(u64::from(id))
+            .and_then(|r| read_i16_le(r, 0))
+            .unwrap_or(0)
     }
 
     /// `[start, end)` of node `id`'s outgoing edges in `edges.bin`. `id` must be a
@@ -168,27 +172,26 @@ impl Graph {
         if let Some(view) = &self.edges_view {
             return self.blocked_edge(view, idx);
         }
-        unsafe { read_at::<EdgeRec>(self.edges, idx as usize) }
+        EdgeRec::read_at(self.edges.as_bytes(), idx as usize).unwrap_or(EdgeRec {
+            target_delta: 0,
+            dist: [0, 0, 0],
+            type_: 0,
+            speed_limit: 0,
+        })
     }
 
     /// An edge record out of a v7 blocked section. Hot path, like
     /// [`Graph::blocked_node`].
     #[inline]
     fn blocked_edge(&self, view: &BlockedView, idx: u64) -> EdgeRec {
-        match view.record(idx) {
-            Some(&[d0, d1, x0, x1, x2, type_, speed_limit, ..]) => EdgeRec {
-                target_delta: i16::from_le_bytes([d0, d1]),
-                dist: [x0, x1, x2],
-                type_,
-                speed_limit,
-            },
-            _ => EdgeRec {
+        view.record(idx)
+            .and_then(EdgeRec::from_slice)
+            .unwrap_or(EdgeRec {
                 target_delta: 0,
                 dist: [0, 0, 0],
                 type_: 0,
                 speed_limit: 0,
-            },
-        }
+            })
     }
 
     /// `(target, dist_mm)` from the escape table, for an edge whose record carries a
@@ -204,12 +207,16 @@ impl Graph {
     #[cold]
     fn escaped_fields(&self, idx: u64) -> (u32, u32) {
         let block = (idx / ESCAPE_BLOCK) as usize;
-        let lo = unsafe { read_at::<u32>(self.escape_first, block) };
-        let hi = unsafe { read_at::<u32>(self.escape_first, block + 1) };
+        let ef = self.escape_first.as_bytes();
+        let (Some(lo), Some(hi)) = (read_u32_idx(ef, block), read_u32_idx(ef, block + 1)) else {
+            return (u32::MAX, DIST_MM_ESCAPE);
+        };
+        let esc = self.escapes.as_bytes();
         for r in lo..hi {
-            let row = unsafe { read_at::<EscapeRow>(self.escapes, r as usize) };
-            if u64::from(row.edge_idx) == idx {
-                return (row.target, row.dist_mm);
+            if let Some(row) = EscapeRow::read_at(esc, r as usize) {
+                if u64::from(row.edge_idx) == idx {
+                    return (row.target, row.dist_mm);
+                }
             }
         }
         debug_assert!(false, "edge {idx} is escaped but has no escape row");

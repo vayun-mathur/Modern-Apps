@@ -1,4 +1,3 @@
-
 impl Graph {
     /// Byte offset of edge `idx`'s name in the string pool, or `None` when it has
     /// none.
@@ -21,10 +20,11 @@ impl Graph {
         let rank = self.names.rank_of(idx) as usize;
         if let Some(z) = &self.name_off_zsec {
             let mut b = Vec::with_capacity(4);
-            z.read_into(rank * 4, 4, &mut b);
-            return (b.len() == 4).then(|| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+            let pos = rank.checked_mul(4)?;
+            z.read_into(pos, 4, &mut b);
+            return read_u32_le(&b, 0);
         }
-        Some(unsafe { read_at::<u32>(self.name_off, rank) })
+        read_u32_idx(self.name_off.as_bytes(), rank)
     }
 
     /// Real OSM per-lane turn-indication masks for directed edge `idx`, ordered
@@ -37,37 +37,41 @@ impl Graph {
     /// 1.07 G edges — and this is called once per maneuver rather than per edge,
     /// so ~22 probes buys back 8.6 GB of dense offset table.
     pub fn edge_lane_masks(&self, idx: u64) -> Option<Vec<u16>> {
-        if self.lane_index.is_null() || idx >= self.edge_count {
+        let (Some(lane_index), Some(lane_data)) = (&self.lane_index, &self.lane_data) else {
+            return None;
+        };
+        if idx >= self.edge_count {
             return None;
         }
         let want = u32::try_from(idx).ok()?;
-        let entry = |i: u32| unsafe { read_at::<LaneEntry>(self.lane_index, i as usize) };
+        let idx_bytes = lane_index.as_bytes();
+        let entry = |i: u32| LaneEntry::read_at(idx_bytes, i as usize);
         // Lower bound over the real entries; the trailing sentinel is only ever
         // read for its offset, which is how the last edge gets a length.
         let mut lo = 0u32;
         let mut hi = self.lane_edges;
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            if entry(mid).edge_idx < want {
+            if entry(mid)?.edge_idx < want {
                 lo = mid + 1;
             } else {
                 hi = mid;
             }
         }
-        if lo >= self.lane_edges || entry(lo).edge_idx != want {
+        if lo >= self.lane_edges || entry(lo)?.edge_idx != want {
             return None;
         }
-        let start = entry(lo).blob_off;
-        let end = entry(lo + 1).blob_off;
+        let start = entry(lo)?.blob_off;
+        let end = entry(lo.checked_add(1)?)?.blob_off;
         if end <= start {
             return None;
         }
         let count = ((end - start) as usize) / std::mem::size_of::<u16>();
+        let data_bytes = lane_data.as_bytes();
         let mut out = Vec::with_capacity(count);
         for k in 0..count {
-            let byte_off = start as usize + k * std::mem::size_of::<u16>();
-            let mask = unsafe { (self.lane_data.add(byte_off) as *const u16).read_unaligned() };
-            out.push(mask);
+            let byte_off = (start as usize).checked_add(k.checked_mul(2)?)?;
+            out.push(read_u16_le(data_bytes, byte_off)?);
         }
         Some(out)
     }
@@ -79,9 +83,12 @@ impl Graph {
     /// than one `u64` apiece.
     #[inline]
     fn geometry_offset(&self, g: u64) -> u64 {
-        let coarse =
-            unsafe { read_at::<u64>(self.intermediate_coarse, (g / self.intermediate_block) as usize) };
-        let within = unsafe { read_at::<u16>(self.intermediate_within, g as usize) };
+        let coarse = read_u64_idx(
+            self.intermediate_coarse.as_bytes(),
+            (g / self.intermediate_block) as usize,
+        )
+        .unwrap_or(0);
+        let within = read_u16_idx(self.intermediate_within.as_bytes(), g as usize).unwrap_or(0);
         coarse + u64::from(within)
     }
 
@@ -95,7 +102,7 @@ impl Graph {
         let g = self.geometry.rank_of(idx);
         let start = self.geometry_offset(g);
         let end = self.geometry_offset(g + 1);
-        Some((start, (end - start) as u32))
+        Some((start, end.saturating_sub(start) as u32))
     }
 
     /// Borrow a NUL-terminated road/feed/stop name from the string pool at
@@ -112,15 +119,12 @@ impl Graph {
         if let Some(z) = &self.road_names_zsec {
             return String::from_utf8_lossy(&z.cstr_at(offset)).into_owned();
         }
-        unsafe {
-            let start = self.road_names.add(offset);
-            let mut len = 0usize;
-            while offset + len < self.road_names_size && *start.add(len) != 0 {
-                len += 1;
-            }
-            let slice = std::slice::from_raw_parts(start, len);
-            String::from_utf8_lossy(slice).into_owned()
-        }
+        let Some(tail) = self.road_names.as_bytes().get(offset..self.road_names_size) else {
+            return String::new();
+        };
+        let end = tail.iter().position(|&b| b == 0).unwrap_or(tail.len());
+        let slice = tail.get(..end).unwrap_or(tail);
+        String::from_utf8_lossy(slice).into_owned()
     }
 
     /// The node whose edge range `edge_idx` falls in, i.e. the edge's source.
@@ -199,8 +203,8 @@ impl Graph {
         let iy = (y * 4_294_967_295.0) as u32;
         let mut res: u64 = 0;
         for i in 0..32u64 {
-            res |= (((ix >> i) & 1) as u64) << (2 * i);
-            res |= (((iy >> i) & 1) as u64) << (2 * i + 1);
+            res |= u64::from((ix >> i) & 1) << (2 * i);
+            res |= u64::from((iy >> i) & 1) << (2 * i + 1);
         }
         res
     }
@@ -214,9 +218,9 @@ impl Graph {
     /// `source`, into `out`. Returns `Some((count, is_reversed))`, with `count == 0`
     /// when the edge stores no polyline. `out` must hold at least 256 points.
     ///
-    /// The `edges.is_null()` arm means "graph without an edge table", not
-    /// "blocked layout": under v7 the base is still the section base (see
-    /// `load`/`assemble`), and the per-record path reads the inflate cache.
+    /// The `edges.is_empty()` arm means "graph without an edge table", not
+    /// "blocked layout": under v7 the view still holds the section bytes, and the
+    /// per-record path reads the inflate cache.
     ///
     /// `source` must really be the node whose range `edge_idx` falls in. It seeds
     /// the decode, so a wrong one silently draws the polyline from the wrong place.
@@ -228,7 +232,7 @@ impl Graph {
         edge_idx: u64,
         out: &mut [LatLon],
     ) -> Option<(u32, bool)> {
-        if self.edges.is_null() || edge_idx >= self.edge_count {
+        if self.edges.is_empty() || edge_idx >= self.edge_count {
             return None;
         }
         let e = self.edge(source, edge_idx);
@@ -265,15 +269,22 @@ impl Graph {
         let Some((data_off, byte_len)) = self.intermediate_range(idx) else {
             return 0;
         };
+        let (Ok(data_start), Ok(byte_len_usize)) =
+            (usize::try_from(data_off), usize::try_from(byte_len))
+        else {
+            return 0;
+        };
         let a = self.node(source);
         let mut lat = a.lat_e7;
         let mut lon = a.lon_e7;
-        out[0] = LatLon {
+        let Some(first) = out.first_mut() else {
+            return 0;
+        };
+        *first = LatLon {
             lat_e7: lat,
             lon_e7: lon,
         };
 
-        let data = unsafe { self.intermediate_data.add(data_off as usize) };
         let mut count: u32 = 1;
         let mut off: u32 = 0;
         if self.intermediate_varint {
@@ -283,20 +294,24 @@ impl Graph {
             let copied;
             let blob: &[u8] = match &self.intermediate_zsec {
                 Some(z) => {
-                    let mut v = Vec::with_capacity(byte_len as usize);
-                    z.read_into(data_off as usize, byte_len as usize, &mut v);
+                    let mut v = Vec::with_capacity(byte_len_usize);
+                    z.read_into(data_start, byte_len_usize, &mut v);
                     copied = v;
                     &copied
                 }
-                None => unsafe { std::slice::from_raw_parts(data, byte_len as usize) },
+                None => data_start
+                    .checked_add(byte_len_usize)
+                    .and_then(|end| self.intermediate_data.as_bytes().get(data_start..end))
+                    .unwrap_or(&[]),
             };
-            let mut qlat = (lat as i64).div_euclid(10) + i64::from((lat as i64).rem_euclid(10) >= 5);
-            let mut qlon = (lon as i64).div_euclid(10) + i64::from((lon as i64).rem_euclid(10) >= 5);
+            let mut qlat =
+                i64::from(lat).div_euclid(10) + i64::from(i64::from(lat).rem_euclid(10) >= 5);
+            let mut qlon =
+                i64::from(lon).div_euclid(10) + i64::from(i64::from(lon).rem_euclid(10) >= 5);
             let mut at = 0usize;
             let uvar = |at: &mut usize| -> Option<u64> {
                 let (mut r, mut s) = (0u64, 0u32);
-                while *at < blob.len() {
-                    let b = blob[*at];
+                while let Some(&b) = blob.get(*at) {
                     *at += 1;
                     r |= u64::from(b & 0x7f) << s;
                     if b & 0x80 == 0 {
@@ -307,46 +322,81 @@ impl Graph {
                 None
             };
             while at < blob.len() && count + 1 < 256 {
-                let (Some(a), Some(b)) = (uvar(&mut at), uvar(&mut at)) else { break };
-                qlat += ((a >> 1) as i64) ^ -((a & 1) as i64);
-                qlon += ((b >> 1) as i64) ^ -((b & 1) as i64);
-                out[count as usize] = LatLon { lat_e7: (qlat * 10) as i32, lon_e7: (qlon * 10) as i32 };
-                count += 1;
+                let (Some(va), Some(vb)) = (uvar(&mut at), uvar(&mut at)) else {
+                    break;
+                };
+                qlat += ((va >> 1) as i64) ^ -((va & 1) as i64);
+                qlon += ((vb >> 1) as i64) ^ -((vb & 1) as i64);
+                if let Some(slot) = out.get_mut(count as usize) {
+                    *slot = LatLon {
+                        lat_e7: (qlat * 10) as i32,
+                        lon_e7: (qlon * 10) as i32,
+                    };
+                    count += 1;
+                } else {
+                    break;
+                }
             }
             let b = self.node(target);
-            out[count as usize] = LatLon { lat_e7: b.lat_e7, lon_e7: b.lon_e7 };
-            return count + 1;
+            if let Some(slot) = out.get_mut(count as usize) {
+                *slot = LatLon {
+                    lat_e7: b.lat_e7,
+                    lon_e7: b.lon_e7,
+                };
+                return count + 1;
+            }
+            return count;
         }
+        let data = data_start
+            .checked_add(byte_len_usize)
+            .and_then(|end| self.intermediate_data.as_bytes().get(data_start..end))
+            .unwrap_or(&[]);
         // One slot is reserved for the target, so the interior stops one short of
         // the 256 points every caller's buffer holds.
         while off + 4 <= byte_len && count + 1 < 256 {
-            let d_lat = unsafe { (data.add(off as usize) as *const i16).read_unaligned() };
-            let d_lon = unsafe { (data.add(off as usize + 2) as *const i16).read_unaligned() };
-            lat = lat.wrapping_add(d_lat as i32);
-            lon = lon.wrapping_add(d_lon as i32);
-            out[count as usize] = LatLon {
-                lat_e7: lat,
-                lon_e7: lon,
+            let (Some(d_lat), Some(d_lon)) = (
+                read_i16_le(data, off as usize),
+                read_i16_le(data, off as usize + 2),
+            ) else {
+                break;
             };
-            count += 1;
+            lat = lat.wrapping_add(i32::from(d_lat));
+            lon = lon.wrapping_add(i32::from(d_lon));
+            if let Some(slot) = out.get_mut(count as usize) {
+                *slot = LatLon {
+                    lat_e7: lat,
+                    lon_e7: lon,
+                };
+                count += 1;
+            } else {
+                break;
+            }
             off += 4;
         }
 
         let b = self.node(target);
-        out[count as usize] = LatLon {
-            lat_e7: b.lat_e7,
-            lon_e7: b.lon_e7,
-        };
-        count + 1
+        if let Some(slot) = out.get_mut(count as usize) {
+            *slot = LatLon {
+                lat_e7: b.lat_e7,
+                lon_e7: b.lon_e7,
+            };
+            count + 1
+        } else {
+            count
+        }
     }
 }
 
 /// Fetch point `idx` from a decoded coordinate buffer, honouring reversal.
 #[inline]
 pub fn get_pt_at(coords: &[LatLon], count: u32, is_reversed: bool, idx: u32) -> LatLon {
-    if is_reversed {
-        coords[(count - 1 - idx) as usize]
+    let at = if is_reversed {
+        count.saturating_sub(1).saturating_sub(idx) as usize
     } else {
-        coords[idx as usize]
-    }
+        idx as usize
+    };
+    coords.get(at).copied().unwrap_or(LatLon {
+        lat_e7: 0,
+        lon_e7: 0,
+    })
 }

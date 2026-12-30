@@ -55,6 +55,12 @@ enum Claim {
     Follower(std::sync::Arc<Flight>),
 }
 
+impl Default for RangeFlights {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl RangeFlights {
     pub fn new() -> RangeFlights {
         RangeFlights { flights: std::sync::Mutex::new(std::collections::HashMap::new()) }

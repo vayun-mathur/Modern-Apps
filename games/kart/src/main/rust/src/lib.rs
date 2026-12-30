@@ -301,12 +301,20 @@ pub extern "system" fn Java_com_vayunmathur_games_kart_util_KartNative_nativeSur
     {
         let env_raw = env.as_raw() as *mut CVoid;
         let surf_raw = surface.as_raw() as *mut CVoid;
-        let window = unsafe { vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw) };
-        if window.is_null() {
-            return;
-        }
-        if !unsafe { engine::create_renderer(window, 1280, 720) } {
-            unsafe { vulkan::context::ANativeWindow_release(window) };
+        // SAFETY: `env` and `surface` are live JNI handles from Android's `SurfaceHolder`;
+        // `window` is null-checked and either adopted by `create_renderer` or released on error.
+        let created = unsafe {
+            let window = vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw);
+            if window.is_null() {
+                false
+            } else if !engine::create_renderer(window, 1280, 720) {
+                vulkan::context::ANativeWindow_release(window);
+                false
+            } else {
+                true
+            }
+        };
+        if !created {
             return;
         }
         let gen = engine::render_generation();

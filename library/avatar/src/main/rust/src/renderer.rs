@@ -40,43 +40,31 @@ impl Renderer {
     }
 
     /// Upload the static avatar mesh (once per surface; capped per backend).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn upload_avatar(&mut self, mesh: &[YuuVertex]) {
+    pub fn upload_avatar(&mut self, mesh: &[YuuVertex]) {
         match self {
-            Self::Vulkan(r) => unsafe { r.upload_avatar(mesh) },
-            Self::Gles(r) => unsafe { r.upload_avatar(mesh) },
+            Self::Vulkan(r) => r.upload_avatar(mesh),
+            Self::Gles(r) => r.upload_avatar(mesh),
         }
     }
 
     /// Upload a fresh face atlas (regenerated when traits change).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn upload_atlas(&mut self, pixels: &[u8]) -> Result<(), String> {
+    pub fn upload_atlas(&mut self, pixels: &[u8]) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe { r.upload_atlas(pixels) },
-            Self::Gles(r) => unsafe { r.upload_atlas(pixels) },
+            Self::Vulkan(r) => r.upload_atlas(pixels),
+            Self::Gles(r) => r.upload_atlas(pixels),
         }
     }
 
     /// Resize the swapchain/surface.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn resize(&mut self, width: u32, height: u32) {
+    pub fn resize(&mut self, width: u32, height: u32) {
         match self {
-            Self::Vulkan(r) => unsafe { r.resize(width, height) },
-            Self::Gles(r) => unsafe { r.resize(width, height) },
+            Self::Vulkan(r) => r.resize(width, height),
+            Self::Gles(r) => r.resize(width, height),
         }
     }
 
     /// Draw one frame: bone UBO + avatar mesh.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the backend's context current.
-    pub unsafe fn draw(
+    pub fn draw(
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
@@ -85,19 +73,16 @@ impl Renderer {
         mesh_count: usize,
     ) -> Result<(), String> {
         match self {
-            Self::Vulkan(r) => unsafe { r.draw(view_proj, cam_pos, bones, skin_rgb, mesh_count) },
-            Self::Gles(r) => unsafe { r.draw(view_proj, cam_pos, bones, skin_rgb, mesh_count) },
+            Self::Vulkan(r) => r.draw(view_proj, cam_pos, bones, skin_rgb, mesh_count),
+            Self::Gles(r) => r.draw(view_proj, cam_pos, bones, skin_rgb, mesh_count),
         }
     }
 
     /// Free everything except the window (the engine releases that itself).
-    ///
-    /// # Safety
-    /// Must be called on the render thread that owns the backend's context.
-    pub unsafe fn destroy(&mut self) {
+    pub fn destroy(&mut self) {
         match self {
-            Self::Vulkan(r) => unsafe { r.destroy() },
-            Self::Gles(r) => unsafe { r.destroy() },
+            Self::Vulkan(r) => r.destroy(),
+            Self::Gles(r) => r.destroy(),
         }
     }
 
@@ -120,16 +105,9 @@ impl Renderer {
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
-        match crate::vulkan::renderer::YuuRenderer::new(
-            window,
-            width,
-            height,
-            state_width,
-            state_height,
-        ) {
-            Ok(r) => Ok(Self::Vulkan(Box::new(r))),
-            Err(e) => Err(e),
-        }
+        // SAFETY: caller upholds `window` validity for the lifetime of this call.
+        unsafe { YuuRenderer::new(window, width, height, state_width, state_height) }
+            .map(|r| Self::Vulkan(Box::new(r)))
     }
 
     /// Build the winning backend for `window`: GLES-first on 32-bit (where a
@@ -147,52 +125,36 @@ impl Renderer {
         state_width: u32,
         state_height: u32,
     ) -> Result<Self, String> {
-        #[cfg(target_pointer_width = "32")]
-        {
-            match unsafe { GlesRenderer::new(window, state_width, state_height) } {
-                Ok(r) => {
-                    crate::engine::log_backend("GLES");
-                    Ok(Self::Gles(Box::new(r)))
-                }
-                Err(gles_err) => {
-                    match unsafe {
-                        Self::try_vulkan_only(window, width, height, state_width, state_height)
-                    } {
-                        Ok(r) => {
-                            crate::engine::log_backend(&format!(
-                                "Vulkan (GLES init failed: {gles_err})"
-                            ));
-                            Ok(r)
-                        }
-                        Err(vulkan_err) => {
-                            Err(format!("no renderer (GLES: {gles_err}; Vulkan: {vulkan_err})"))
-                        }
-                    }
-                }
+        let try_gles = || {
+            // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
+            unsafe { GlesRenderer::new(window, state_width, state_height) }
+                .map(|r| Self::Gles(Box::new(r)))
+        };
+        let try_vk = || {
+            // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
+            unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) }
+        };
+        type TryBackend<'a> = (&'static str, &'a dyn Fn() -> Result<Renderer, String>);
+        let gles: TryBackend<'_> = ("GLES", &try_gles);
+        let vk: TryBackend<'_> = ("Vulkan", &try_vk);
+        let ((first_name, first_fn), (second_name, second_fn)) =
+            if cfg!(target_pointer_width = "32") { (gles, vk) } else { (vk, gles) };
+        match first_fn() {
+            Ok(r) => {
+                crate::engine::log_backend(first_name);
+                Ok(r)
             }
-        }
-        #[cfg(not(target_pointer_width = "32"))]
-        {
-            match unsafe { Self::try_vulkan_only(window, width, height, state_width, state_height) }
-            {
+            Err(first_err) => match second_fn() {
                 Ok(r) => {
-                    crate::engine::log_backend("Vulkan");
+                    crate::engine::log_backend(&format!(
+                        "{second_name} ({first_name} init failed: {first_err})"
+                    ));
                     Ok(r)
                 }
-                Err(vulkan_err) => {
-                    match unsafe { GlesRenderer::new(window, state_width, state_height) } {
-                        Ok(r) => {
-                            crate::engine::log_backend(&format!(
-                                "GLES (Vulkan init failed: {vulkan_err})"
-                            ));
-                            Ok(Self::Gles(Box::new(r)))
-                        }
-                        Err(gles_err) => {
-                            Err(format!("no renderer (Vulkan: {vulkan_err}; GLES: {gles_err})"))
-                        }
-                    }
-                }
-            }
+                Err(second_err) => Err(format!(
+                    "no renderer ({first_name}: {first_err}; {second_name}: {second_err})"
+                )),
+            },
         }
     }
 }

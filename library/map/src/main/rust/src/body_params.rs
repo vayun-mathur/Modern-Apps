@@ -36,6 +36,7 @@ impl BodyParams {
 }
 
 /// Validate a body upload's byte counts against its declared dimensions.
+#[allow(clippy::too_many_arguments)]
 pub fn check_body_upload(
     color_len: usize,
     width: u32,

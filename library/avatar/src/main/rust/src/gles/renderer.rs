@@ -56,6 +56,8 @@ pub struct GlesRenderer {
     pub width: u32,
     /// Current surface height.
     pub height: u32,
+    /// Idempotence guard for [`Self::destroy`].
+    destroyed: bool,
 }
 
 impl GlesRenderer {
@@ -71,6 +73,7 @@ impl GlesRenderer {
         width: u32,
         height: u32,
     ) -> Result<Self, String> {
+        // SAFETY: caller guarantees `window` is a live adopted `ANativeWindow`.
         let egl = unsafe { Egl::new(window)? };
         // Validate the loader BEFORE the first real GL call: glow loads
         // lazily, so a null entry point only explodes inside the driver
@@ -93,11 +96,11 @@ impl GlesRenderer {
         ] {
             egl.require_proc(name)?;
         }
-        let gl = unsafe {
-            glow::Context::from_loader_function(|name| egl.proc_address(name) as *const _)
-        };
-        let program = unsafe { shaders::compile_program(&gl)? };
+        // SAFETY: EGL ES 3.0 context is current on this thread and core entry points resolved.
+        let gl = unsafe { glow::Context::from_loader_function(|name| egl.proc_address(name)) };
+        let program = shaders::compile_program(&gl)?;
         crate::gles::egl::step_log("program compiled+linked");
+        // SAFETY: `gl` has a current EGL context on this thread and `program` is linked.
         let (u_view_proj, u_sun_dir, u_cam_pos, u_bones, u_albedo) = unsafe {
             let view = gl
                 .get_uniform_location(program, U_VIEW_PROJ)
@@ -118,6 +121,16 @@ impl GlesRenderer {
             (view, sun, cam, bones, albedo)
         };
         crate::gles::egl::step_log("uniforms located");
+        // No uninitialized reads: allocate a skin-tone flat before the
+        // engine's first upload_atlas. UNPACK_ALIGNMENT 1 is a no-op
+        // safeguard (ATLAS_SIZE*4 rows are already 4-aligned).
+        let size = ATLAS_SIZE as i32;
+        let mut filled = vec![0u8; ATLAS_SIZE * ATLAS_SIZE * 4];
+        for o in filled.chunks_exact_mut(4) {
+            o.copy_from_slice(&[232, 181, 137, 255]);
+        }
+        // SAFETY: `gl` has a current EGL context on this thread; `filled` has exact size
+        // `ATLAS_SIZE * ATLAS_SIZE * 4` for `RGBA` / `UNSIGNED_BYTE`.
         let albedo_tex = unsafe {
             let tex = gl.create_texture().map_err(|e| format!("glGenTextures albedo: {e}"))?;
             gl.bind_texture(glow::TEXTURE_2D, Some(tex));
@@ -133,15 +146,7 @@ impl GlesRenderer {
                 glow::TEXTURE_WRAP_T,
                 glow::CLAMP_TO_EDGE as i32,
             );
-            // No uninitialized reads: allocate a skin-tone flat before the
-            // engine's first upload_atlas. UNPACK_ALIGNMENT 1 is a no-op
-            // safeguard (256*4 rows are already 4-aligned).
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
-            let size = ATLAS_SIZE as i32;
-            let mut filled = vec![0u8; ATLAS_SIZE * ATLAS_SIZE * 4];
-            for o in filled.chunks_exact_mut(4) {
-                o.copy_from_slice(&[232, 181, 137, 255]);
-            }
             gl.tex_image_2d(
                 glow::TEXTURE_2D,
                 0,
@@ -157,7 +162,7 @@ impl GlesRenderer {
             tex
         };
         crate::gles::egl::step_log("albedo texture created");
-        let avatar = unsafe { MeshBuffer::new(&gl)? };
+        let avatar = MeshBuffer::new(&gl)?;
         crate::gles::egl::step_log("avatar MeshBuffer created");
         let renderer = Self {
             egl,
@@ -172,30 +177,33 @@ impl GlesRenderer {
             avatar,
             width: width.max(1),
             height: height.max(1),
+            destroyed: false,
         };
-        unsafe { renderer.apply_state() };
+        renderer.apply_state();
         Ok(renderer)
     }
 
     /// Upload the static avatar mesh (once per surface; capped at the cap).
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn upload_avatar(&mut self, mesh: &[YuuVertex]) {
-        unsafe { buffers::upload_avatar_mesh(&self.gl, &mut self.avatar, mesh) };
+    pub fn upload_avatar(&mut self, mesh: &[YuuVertex]) {
+        if self.destroyed {
+            return;
+        }
+        buffers::upload_avatar_mesh(&self.gl, &mut self.avatar, mesh);
     }
 
-    /// Upload a fresh 256x256 RGBA atlas (from `atlas::generate_atlas`) when
-    /// traits change; the engine calls this right after creation and on every
-    /// trait update.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn upload_atlas(&mut self, pixels: &[u8]) -> Result<(), String> {
+    /// Upload a fresh RGBA atlas (from `atlas::generate_atlas`) when traits
+    /// change; the engine calls this right after creation and on every trait
+    /// update.
+    pub fn upload_atlas(&mut self, pixels: &[u8]) -> Result<(), String> {
+        if self.destroyed {
+            return Err("renderer already destroyed".to_string());
+        }
         let want = ATLAS_SIZE * ATLAS_SIZE * 4;
         if pixels.len() != want {
             return Err(format!("atlas size mismatch: got {} bytes, want {want}", pixels.len()));
         }
+        // SAFETY: `self.gl` has a current EGL context on this thread, `self.albedo_tex`
+        // is a live `ATLAS_SIZE`x`ATLAS_SIZE` RGBA8 texture, and `pixels.len() == want`.
         unsafe {
             self.gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
             self.gl.bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
@@ -217,10 +225,7 @@ impl GlesRenderer {
 
     /// Draw one frame: clear, set uniforms (view-proj, sun, cam, bones),
     /// draw the avatar, `eglSwapBuffers`.
-    ///
-    /// # Safety
-    /// Must be called on the render thread with the EGL context current.
-    pub unsafe fn draw(
+    pub fn draw(
         &mut self,
         view_proj: [[f32; 4]; 4],
         cam_pos: [f32; 3],
@@ -228,13 +233,20 @@ impl GlesRenderer {
         _skin_rgb: [f32; 3],
         _mesh_count: usize,
     ) -> Result<(), String> {
+        if self.destroyed {
+            return Err("renderer already destroyed".to_string());
+        }
         let flat = flatten(&view_proj);
         let sun = normalize(SUN_DIR);
         // Column-major bone flatten for `uniform_matrix_4_fv(transpose=false)`.
         let mut bone_flat = [0.0f32; MAX_BONES * 16];
         for (i, b) in bones.iter().enumerate() {
-            bone_flat[i * 16..(i + 1) * 16].copy_from_slice(b);
+            if let Some(dst) = bone_flat.get_mut(i * 16..(i + 1) * 16) {
+                dst.copy_from_slice(b);
+            }
         }
+        // SAFETY: `self.gl` has a current EGL context on this thread and all handles
+        // (`program`, uniforms, `albedo_tex`, `avatar`) are live until `destroy`.
         unsafe {
             self.gl.clear_color(SKY[0], SKY[1], SKY[2], 1.0);
             self.gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
@@ -246,8 +258,6 @@ impl GlesRenderer {
             self.gl.active_texture(glow::TEXTURE0);
             self.gl.bind_texture(glow::TEXTURE_2D, Some(self.albedo_tex));
             self.gl.uniform_1_i32(Some(&self.u_albedo), 0);
-        }
-        unsafe {
             self.avatar.draw(&self.gl);
             self.gl.bind_texture(glow::TEXTURE_2D, None);
             self.gl.use_program(None);
@@ -255,29 +265,30 @@ impl GlesRenderer {
         self.egl.swap_buffers()
     }
 
-    /// Re-create the EGL surface at the new size on the same context (GL
-    /// objects survive, so no re-upload). On failure the caller drops the
-    /// renderer and the 2D fallback covers, as on Vulkan.
-    ///
-    /// # Safety
-    /// `window` must be the live adopted `ANativeWindow`; render thread only.
-    pub unsafe fn resize(&mut self, width: u32, height: u32) {
+    /// Update viewport state for the new surface size.
+    pub fn resize(&mut self, width: u32, height: u32) {
+        if self.destroyed {
+            return;
+        }
         self.width = width.max(1);
         self.height = height.max(1);
-        unsafe { self.apply_state() };
+        self.apply_state();
     }
 
     /// Free program + albedo texture + VAO/VBOs, then tear down EGL. The
-    /// engine releases the window itself.
-    ///
-    /// # Safety
-    /// Must be called on the render thread that owns the EGL context.
-    pub unsafe fn destroy(&mut self) {
+    /// engine releases the window itself. Idempotent.
+    pub fn destroy(&mut self) {
+        if self.destroyed {
+            return;
+        }
+        self.destroyed = true;
+        self.avatar.destroy(&self.gl);
+        // SAFETY: `self.gl` is the live glow context that owns these objects, and
+        // `self.destroyed` guarantees deletion happens at most once before `egl.teardown`.
         unsafe {
             self.gl.use_program(None);
             self.gl.bind_texture(glow::TEXTURE_2D, None);
             self.gl.delete_texture(self.albedo_tex);
-            self.avatar.destroy(&self.gl);
             self.gl.delete_program(self.program);
         }
         self.egl.teardown();
@@ -286,7 +297,8 @@ impl GlesRenderer {
     /// Viewport + fixed GL state: depth test `LESS` (matches the Vulkan
     /// pipeline), cull off (matches `CULL_NONE` — winding is as authored
     /// since the GLES shaders carry no Y flip).
-    unsafe fn apply_state(&self) {
+    fn apply_state(&self) {
+        // SAFETY: `self.gl` has a current EGL context on this thread.
         unsafe {
             self.gl.viewport(0, 0, self.width as i32, self.height as i32);
             self.gl.enable(glow::DEPTH_TEST);

@@ -33,21 +33,7 @@ pub struct PostFx {
     pub bloom_b_fb: vk::Framebuffer,
 }
 
-unsafe fn mem_type(
-    instance: &ash::Instance,
-    phys: vk::PhysicalDevice,
-    bits: u32,
-    props: vk::MemoryPropertyFlags,
-) -> Result<u32, String> {
-    let mp = instance.get_physical_device_memory_properties(phys);
-    (0..mp.memory_type_count)
-        .find(|&i| {
-            (bits & (1 << i)) != 0 && mp.memory_types[i as usize].property_flags.contains(props)
-        })
-        .ok_or("no mem type".into())
-}
-
-unsafe fn make_image(
+fn make_image(
     instance: &ash::Instance,
     device: &ash::Device,
     phys: vk::PhysicalDevice,
@@ -67,34 +53,45 @@ unsafe fn make_image(
         .tiling(vk::ImageTiling::OPTIMAL)
         .usage(usage)
         .initial_layout(vk::ImageLayout::UNDEFINED);
-    let img = device.create_image(&ci, None).map_err(|e| format!("postfx img {e:?}"))?;
-    let reqs = device.get_image_memory_requirements(img);
-    let mt =
-        mem_type(instance, phys, reqs.memory_type_bits, vk::MemoryPropertyFlags::DEVICE_LOCAL)?;
-    let mem = device
-        .allocate_memory(
-            &vk::MemoryAllocateInfo::default().allocation_size(reqs.size).memory_type_index(mt),
-            None,
-        )
-        .map_err(|e| format!("postfx mem {e:?}"))?;
-    device.bind_image_memory(img, mem, 0).map_err(|e| format!("postfx bind {e:?}"))?;
-    let view = device
-        .create_image_view(
-            &vk::ImageViewCreateInfo::default()
-                .image(img)
-                .view_type(vk::ImageViewType::TYPE_2D)
-                .format(format)
-                .subresource_range(vk::ImageSubresourceRange {
-                    aspect_mask: aspect,
-                    base_mip_level: 0,
-                    level_count: 1,
-                    base_array_layer: 0,
-                    layer_count: 1,
-                }),
-            None,
-        )
-        .map_err(|e| format!("postfx view {e:?}"))?;
-    Ok((img, mem, view))
+    // SAFETY: `instance`, `device`, and `phys` belong to the live VulkanContext on the owning
+    // renderer thread; every handle created here shares that device.
+    unsafe {
+        let img = device.create_image(&ci, None).map_err(|e| format!("postfx img {e:?}"))?;
+        let reqs = device.get_image_memory_requirements(img);
+        let mp = instance.get_physical_device_memory_properties(phys);
+        let mt = (0..mp.memory_type_count)
+            .find(|&i| {
+                (reqs.memory_type_bits & (1 << i)) != 0
+                    && mp.memory_types[i as usize]
+                        .property_flags
+                        .contains(vk::MemoryPropertyFlags::DEVICE_LOCAL)
+            })
+            .ok_or("no mem type")?;
+        let mem = device
+            .allocate_memory(
+                &vk::MemoryAllocateInfo::default().allocation_size(reqs.size).memory_type_index(mt),
+                None,
+            )
+            .map_err(|e| format!("postfx mem {e:?}"))?;
+        device.bind_image_memory(img, mem, 0).map_err(|e| format!("postfx bind {e:?}"))?;
+        let view = device
+            .create_image_view(
+                &vk::ImageViewCreateInfo::default()
+                    .image(img)
+                    .view_type(vk::ImageViewType::TYPE_2D)
+                    .format(format)
+                    .subresource_range(vk::ImageSubresourceRange {
+                        aspect_mask: aspect,
+                        base_mip_level: 0,
+                        level_count: 1,
+                        base_array_layer: 0,
+                        layer_count: 1,
+                    }),
+                None,
+            )
+            .map_err(|e| format!("postfx view {e:?}"))?;
+        Ok((img, mem, view))
+    }
 }
 
 fn color_rp(
@@ -150,15 +147,13 @@ fn color_rp(
         .attachments(&atts)
         .subpasses(std::slice::from_ref(&subpass))
         .dependencies(&deps);
+    // SAFETY: `device` is live and `ci` holds valid attachment/subpass slices for this call.
     unsafe { device.create_render_pass(&ci, None) }.map_err(|e| format!("postfx rp {e:?}"))
 }
 
 impl PostFx {
     /// Creates the post-processing render passes and targets.
-    ///
-    /// # Safety
-    /// The Vulkan handles passed in must be valid, created from the same instance/device, and must not be destroyed or used concurrently while this call runs. `swapchain` must be live and its depth view valid.
-    pub unsafe fn new(
+    pub fn new(
         instance: &ash::Instance,
         device: &ash::Device,
         phys: vk::PhysicalDevice,
@@ -167,19 +162,14 @@ impl PostFx {
     ) -> Result<Self, String> {
         let main_rp = color_rp(device, HDR_FORMAT, Some(depth_format))?;
         let post_rp = color_rp(device, HDR_FORMAT, None)?;
-        let sampler = device
-            .create_sampler(
-                &vk::SamplerCreateInfo::default()
-                    .mag_filter(vk::Filter::LINEAR)
-                    .min_filter(vk::Filter::LINEAR)
-                    .mipmap_mode(vk::SamplerMipmapMode::NEAREST)
-                    .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-                    .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-                    .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
-                    .max_lod(0.0),
-                None,
-            )
-            .map_err(|e| format!("postfx sampler {e:?}"))?;
+        let sampler_ci = vk::SamplerCreateInfo::default()
+            .mag_filter(vk::Filter::LINEAR)
+            .min_filter(vk::Filter::LINEAR)
+            .mipmap_mode(vk::SamplerMipmapMode::NEAREST)
+            .address_mode_u(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .address_mode_v(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .address_mode_w(vk::SamplerAddressMode::CLAMP_TO_EDGE)
+            .max_lod(0.0);
         let bindings = [
             vk::DescriptorSetLayoutBinding::default()
                 .binding(0)
@@ -192,29 +182,37 @@ impl PostFx {
                 .descriptor_count(1)
                 .stage_flags(vk::ShaderStageFlags::FRAGMENT),
         ];
-        let desc_layout = device
-            .create_descriptor_set_layout(
-                &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
-                None,
-            )
-            .map_err(|e| format!("postfx dsl {e:?}"))?;
         let pool_sizes = [vk::DescriptorPoolSize::default()
             .ty(vk::DescriptorType::COMBINED_IMAGE_SAMPLER)
             .descriptor_count(16)];
-        let desc_pool = device
-            .create_descriptor_pool(
-                &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(4),
-                None,
-            )
-            .map_err(|e| format!("postfx pool {e:?}"))?;
-        let layouts = [desc_layout, desc_layout, desc_layout, desc_layout];
-        let sets = device
-            .allocate_descriptor_sets(
-                &vk::DescriptorSetAllocateInfo::default()
-                    .descriptor_pool(desc_pool)
-                    .set_layouts(&layouts),
-            )
-            .map_err(|e| format!("postfx sets {e:?}"))?;
+        // SAFETY: `device` is live on the renderer thread; sampler, layout, pool, and sets are
+        // created on the same device.
+        let (sampler, desc_layout, desc_pool, sets) = unsafe {
+            let sampler = device
+                .create_sampler(&sampler_ci, None)
+                .map_err(|e| format!("postfx sampler {e:?}"))?;
+            let desc_layout = device
+                .create_descriptor_set_layout(
+                    &vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings),
+                    None,
+                )
+                .map_err(|e| format!("postfx dsl {e:?}"))?;
+            let desc_pool = device
+                .create_descriptor_pool(
+                    &vk::DescriptorPoolCreateInfo::default().pool_sizes(&pool_sizes).max_sets(4),
+                    None,
+                )
+                .map_err(|e| format!("postfx pool {e:?}"))?;
+            let layouts = [desc_layout, desc_layout, desc_layout, desc_layout];
+            let sets = device
+                .allocate_descriptor_sets(
+                    &vk::DescriptorSetAllocateInfo::default()
+                        .descriptor_pool(desc_pool)
+                        .set_layouts(&layouts),
+                )
+                .map_err(|e| format!("postfx sets {e:?}"))?;
+            (sampler, desc_layout, desc_pool, sets)
+        };
         let mut pf = Self {
             main_rp,
             post_rp,
@@ -244,7 +242,7 @@ impl PostFx {
         Ok(pf)
     }
 
-    unsafe fn create_targets(
+    fn create_targets(
         &mut self,
         instance: &ash::Instance,
         device: &ash::Device,
@@ -292,44 +290,47 @@ impl PostFx {
         self.bb_mem = bm;
         self.bloom_b_view = bv;
         let main_atts = [self.hdr_view, swapchain.depth_view];
-        self.main_fb = device
-            .create_framebuffer(
-                &vk::FramebufferCreateInfo::default()
-                    .render_pass(self.main_rp)
-                    .attachments(&main_atts)
-                    .width(ext.width)
-                    .height(ext.height)
-                    .layers(1),
-                None,
-            )
-            .map_err(|e| format!("main fb {e:?}"))?;
-        self.bloom_a_fb = device
-            .create_framebuffer(
-                &vk::FramebufferCreateInfo::default()
-                    .render_pass(self.post_rp)
-                    .attachments(std::slice::from_ref(&self.bloom_a_view))
-                    .width(self.bloom_extent.width)
-                    .height(self.bloom_extent.height)
-                    .layers(1),
-                None,
-            )
-            .map_err(|e| format!("bloomA fb {e:?}"))?;
-        self.bloom_b_fb = device
-            .create_framebuffer(
-                &vk::FramebufferCreateInfo::default()
-                    .render_pass(self.post_rp)
-                    .attachments(std::slice::from_ref(&self.bloom_b_view))
-                    .width(self.bloom_extent.width)
-                    .height(self.bloom_extent.height)
-                    .layers(1),
-                None,
-            )
-            .map_err(|e| format!("bloomB fb {e:?}"))?;
+        // SAFETY: Render passes and image views belong to `device` and match the extents passed.
+        unsafe {
+            self.main_fb = device
+                .create_framebuffer(
+                    &vk::FramebufferCreateInfo::default()
+                        .render_pass(self.main_rp)
+                        .attachments(&main_atts)
+                        .width(ext.width)
+                        .height(ext.height)
+                        .layers(1),
+                    None,
+                )
+                .map_err(|e| format!("main fb {e:?}"))?;
+            self.bloom_a_fb = device
+                .create_framebuffer(
+                    &vk::FramebufferCreateInfo::default()
+                        .render_pass(self.post_rp)
+                        .attachments(std::slice::from_ref(&self.bloom_a_view))
+                        .width(self.bloom_extent.width)
+                        .height(self.bloom_extent.height)
+                        .layers(1),
+                    None,
+                )
+                .map_err(|e| format!("bloomA fb {e:?}"))?;
+            self.bloom_b_fb = device
+                .create_framebuffer(
+                    &vk::FramebufferCreateInfo::default()
+                        .render_pass(self.post_rp)
+                        .attachments(std::slice::from_ref(&self.bloom_b_view))
+                        .width(self.bloom_extent.width)
+                        .height(self.bloom_extent.height)
+                        .layers(1),
+                    None,
+                )
+                .map_err(|e| format!("bloomB fb {e:?}"))?;
+        }
         self.write_sets(device);
         Ok(())
     }
 
-    unsafe fn write_sets(&self, device: &ash::Device) {
+    fn write_sets(&self, device: &ash::Device) {
         let mk = |view: vk::ImageView| {
             vk::DescriptorImageInfo::default()
                 .image_layout(vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL)
@@ -382,37 +383,40 @@ impl PostFx {
                 .descriptor_type(cis)
                 .image_info(std::slice::from_ref(&ba)),
         ];
-        device.update_descriptor_sets(&writes, &[]);
+        // SAFETY: Descriptor sets, image views, and sampler belong to `device` and are not in use.
+        unsafe {
+            device.update_descriptor_sets(&writes, &[]);
+        }
     }
 
-    unsafe fn destroy_targets(&mut self, device: &ash::Device) {
-        for fb in [self.main_fb, self.bloom_a_fb, self.bloom_b_fb] {
-            if fb != vk::Framebuffer::null() {
-                device.destroy_framebuffer(fb, None);
+    fn destroy_targets(&mut self, device: &ash::Device) {
+        // SAFETY: Non-null handles were created on `device` and the device is idle.
+        unsafe {
+            for fb in [self.main_fb, self.bloom_a_fb, self.bloom_b_fb] {
+                if fb != vk::Framebuffer::null() {
+                    device.destroy_framebuffer(fb, None);
+                }
             }
-        }
-        for v in [self.hdr_view, self.bloom_a_view, self.bloom_b_view] {
-            if v != vk::ImageView::null() {
-                device.destroy_image_view(v, None);
+            for v in [self.hdr_view, self.bloom_a_view, self.bloom_b_view] {
+                if v != vk::ImageView::null() {
+                    device.destroy_image_view(v, None);
+                }
             }
-        }
-        for im in [self.hdr_img, self.ba_img, self.bb_img] {
-            if im != vk::Image::null() {
-                device.destroy_image(im, None);
+            for im in [self.hdr_img, self.ba_img, self.bb_img] {
+                if im != vk::Image::null() {
+                    device.destroy_image(im, None);
+                }
             }
-        }
-        for m in [self.hdr_mem, self.ba_mem, self.bb_mem] {
-            if m != vk::DeviceMemory::null() {
-                device.free_memory(m, None);
+            for m in [self.hdr_mem, self.ba_mem, self.bb_mem] {
+                if m != vk::DeviceMemory::null() {
+                    device.free_memory(m, None);
+                }
             }
         }
     }
 
     /// Recreates the sized targets for a new swapchain extent.
-    ///
-    /// # Safety
-    /// The Vulkan handles passed in must be valid, created from the same instance/device, and must not be destroyed or used concurrently while this call runs.
-    pub unsafe fn resize(
+    pub fn resize(
         &mut self,
         instance: &ash::Instance,
         device: &ash::Device,
@@ -424,15 +428,15 @@ impl PostFx {
     }
 
     /// Destroys the render passes, descriptor objects and targets.
-    ///
-    /// # Safety
-    /// The handles owned by `self` must have been created on `device`, must not already have been destroyed, and no in-flight GPU work may still use them.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
+    pub fn destroy(&mut self, device: &ash::Device) {
         self.destroy_targets(device);
-        device.destroy_descriptor_pool(self.desc_pool, None);
-        device.destroy_descriptor_set_layout(self.desc_layout, None);
-        device.destroy_sampler(self.sampler, None);
-        device.destroy_render_pass(self.main_rp, None);
-        device.destroy_render_pass(self.post_rp, None);
+        // SAFETY: Handles were created on `device`, are destroyed once, and the device is idle.
+        unsafe {
+            device.destroy_descriptor_pool(self.desc_pool, None);
+            device.destroy_descriptor_set_layout(self.desc_layout, None);
+            device.destroy_sampler(self.sampler, None);
+            device.destroy_render_pass(self.main_rp, None);
+            device.destroy_render_pass(self.post_rp, None);
+        }
     }
 }

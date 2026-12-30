@@ -6,5 +6,5 @@ pub mod renderer;
 pub mod shadow;
 pub mod swapchain;
 
-pub use context::{ANativeWindow, VulkanContext};
+pub use context::{ANativeWindow, NativeWindow, VulkanContext};
 pub use renderer::VulkanRenderer;

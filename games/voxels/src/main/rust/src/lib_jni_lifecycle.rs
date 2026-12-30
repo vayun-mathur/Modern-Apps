@@ -38,11 +38,13 @@ pub extern "system" fn Java_com_vayunmathur_games_voxels_util_VoxelsNative_surfa
     {
         let env_raw = env.as_raw() as *mut CVoid;
         let surf_raw = surface.as_raw() as *mut CVoid;
-        let window = unsafe { vulkan::context::ANativeWindow_fromSurface(env_raw, surf_raw) };
-        if window.is_null() {
+        // SAFETY: `env` and `surface` are valid JNI pointers for this thread's call.
+        let Some(window) =
+            (unsafe { vulkan::context::NativeWindow::from_surface(env_raw, surf_raw) })
+        else {
             return;
-        }
-        // ANativeWindow_fromSurface already acquires one reference; ownership moves to the engine.
+        };
+        // NativeWindow owns the acquired reference; ownership moves to the engine.
         engine::surface_created(window);
     }
     #[cfg(not(target_os = "android"))]

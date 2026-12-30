@@ -103,6 +103,47 @@ impl Default for KartUbo {
     }
 }
 
+impl KartUbo {
+    /// Pack the std140 uniform struct into little-endian bytes (`112` bytes, no padding).
+    pub fn to_le_bytes(self) -> [u8; 112] {
+        let mut out = [0u8; 112];
+        let floats = [
+            self.view_proj[0][0],
+            self.view_proj[0][1],
+            self.view_proj[0][2],
+            self.view_proj[0][3],
+            self.view_proj[1][0],
+            self.view_proj[1][1],
+            self.view_proj[1][2],
+            self.view_proj[1][3],
+            self.view_proj[2][0],
+            self.view_proj[2][1],
+            self.view_proj[2][2],
+            self.view_proj[2][3],
+            self.view_proj[3][0],
+            self.view_proj[3][1],
+            self.view_proj[3][2],
+            self.view_proj[3][3],
+            self.sun_dir[0],
+            self.sun_dir[1],
+            self.sun_dir[2],
+            self.time,
+            self.cam_pos[0],
+            self.cam_pos[1],
+            self.cam_pos[2],
+            self.underwater,
+            self.sky_color[0],
+            self.sky_color[1],
+            self.sky_color[2],
+            self.fog_density,
+        ];
+        for (chunk, f) in out.chunks_exact_mut(4).zip(floats) {
+            chunk.copy_from_slice(&f.to_le_bytes());
+        }
+        out
+    }
+}
+
 /// A device buffer with its memory: the unit everything else allocates.
 pub struct AllocatedBuffer {
     /// The Vulkan buffer.
@@ -115,11 +156,7 @@ pub struct AllocatedBuffer {
 
 impl AllocatedBuffer {
     /// Allocate host-visible coherent memory and bind it. Fails cleanly.
-    ///
-    /// # Safety
-    /// `instance`, `device`, and `phys` must be valid handles from a live
-    /// Vulkan context that outlives the returned buffer.
-    pub unsafe fn new(
+    pub fn new(
         instance: &ash::Instance,
         device: &ash::Device,
         phys: vk::PhysicalDevice,
@@ -130,49 +167,61 @@ impl AllocatedBuffer {
             .size(size.max(1))
             .usage(usage)
             .sharing_mode(vk::SharingMode::EXCLUSIVE);
-        let buffer =
-            device.create_buffer(&info, None).map_err(|e| format!("create buffer {e:?}"))?;
-        let mem_reqs = device.get_buffer_memory_requirements(buffer);
-        let mem_props = instance.get_physical_device_memory_properties(phys);
         let properties =
             vk::MemoryPropertyFlags::HOST_VISIBLE | vk::MemoryPropertyFlags::HOST_COHERENT;
-        let mem_type = (0..mem_props.memory_type_count)
-            .find(|&i| {
-                (mem_reqs.memory_type_bits & (1 << i)) != 0
-                    && mem_props.memory_types[i as usize].property_flags.contains(properties)
-            })
-            .ok_or_else(|| format!("no mem type {size}"))?;
-        let alloc = vk::MemoryAllocateInfo::default()
-            .allocation_size(mem_reqs.size)
-            .memory_type_index(mem_type);
-        let memory = device.allocate_memory(&alloc, None).map_err(|e| format!("alloc {e:?}"))?;
-        device.bind_buffer_memory(buffer, memory, 0).map_err(|e| format!("bind {e:?}"))?;
+        // SAFETY: `instance`, `device`, and `phys` come from a live `VulkanContext`, and the
+        // allocated memory satisfies `mem_reqs` before binding to `buffer`.
+        let (buffer, memory) = unsafe {
+            let buffer =
+                device.create_buffer(&info, None).map_err(|e| format!("create buffer {e:?}"))?;
+            let mem_reqs = device.get_buffer_memory_requirements(buffer);
+            let mem_props = instance.get_physical_device_memory_properties(phys);
+            let mem_type = (0..mem_props.memory_type_count)
+                .find(|&i| {
+                    (mem_reqs.memory_type_bits & (1 << i)) != 0
+                        && mem_props
+                            .memory_types
+                            .get(i as usize)
+                            .is_some_and(|t| t.property_flags.contains(properties))
+                })
+                .ok_or_else(|| format!("no mem type {size}"))?;
+            let alloc = vk::MemoryAllocateInfo::default()
+                .allocation_size(mem_reqs.size)
+                .memory_type_index(mem_type);
+            let memory =
+                device.allocate_memory(&alloc, None).map_err(|e| format!("alloc {e:?}"))?;
+            device.bind_buffer_memory(buffer, memory, 0).map_err(|e| format!("bind {e:?}"))?;
+            (buffer, memory)
+        };
         Ok(Self { buffer, memory, size })
     }
 
     /// Map, copy, unmap. Empty uploads are a no-op.
-    ///
-    /// # Safety
-    /// `device` must be the device that created this buffer, and the buffer
-    /// memory must not be in use by the GPU. Render thread only.
-    pub unsafe fn upload(&self, device: &ash::Device, data: &[u8]) {
-        if data.is_empty() {
+    pub fn upload(&self, device: &ash::Device, data: &[u8]) {
+        let len = data.len().min(self.size as usize);
+        if len == 0 {
             return;
         }
-        let ptr = device
-            .map_memory(self.memory, 0, data.len() as u64, vk::MemoryMapFlags::empty())
-            .unwrap() as *mut u8;
-        ptr.copy_from_nonoverlapping(data.as_ptr(), data.len());
-        device.unmap_memory(self.memory);
+        // SAFETY: `self.memory` is host-visible coherent memory of at least `self.size` bytes
+        // created on `device`; `len <= data.len()` and `len <= self.size`, and the renderer
+        // waits on the frame fence before uploading.
+        unsafe {
+            if let Ok(ptr) =
+                device.map_memory(self.memory, 0, len as u64, vk::MemoryMapFlags::empty())
+            {
+                ptr.cast::<u8>().copy_from_nonoverlapping(data.as_ptr(), len);
+                device.unmap_memory(self.memory);
+            }
+        }
     }
 
     /// Free memory + buffer.
-    ///
-    /// # Safety
-    /// `device` must be the device that created this buffer; the buffer
-    /// must not be in use by the GPU and must not be destroyed twice.
-    pub unsafe fn destroy(&mut self, device: &ash::Device) {
-        device.destroy_buffer(self.buffer, None);
-        device.free_memory(self.memory, None);
+    pub fn destroy(&mut self, device: &ash::Device) {
+        // SAFETY: `self.buffer` and `self.memory` were allocated on `device`; called once during
+        // `KartRenderer::destroy` after `device_wait_idle`.
+        unsafe {
+            device.destroy_buffer(self.buffer, None);
+            device.free_memory(self.memory, None);
+        }
     }
 }

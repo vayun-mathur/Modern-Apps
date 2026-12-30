@@ -166,7 +166,7 @@ fn switch_dimension(state: &mut EngineState, target: u8) {
         state.mobs.push(Mob::new(MobKind::Wither, wpos, 0x175E));
     }
 
-    if let Some(r) = state.renderer.as_mut() { unsafe { r.clear_meshes(); } }
+    if let Some(r) = state.renderer.as_mut() { r.clear_meshes(); }
     // Re-mesh the new dimension over the next frames, nearest first (see mesh_dirty_chunks), instead
     // of all ~450 chunks inside this one frame.
     let positions: Vec<_> = state.chunks.chunks_iter().map(|(p, _)| *p).collect();

@@ -1,22 +1,9 @@
 impl Reader {
-    #[cfg(unix)]
     fn open(fd: i32, offset: i64) -> Option<Reader> {
-        if offset < 0 {
-            return None;
-        }
-        let dupfd = unsafe { libc::dup(fd) };
-        if dupfd < 0 {
-            return None;
-        }
+        let base = u64::try_from(offset).ok()?;
         // The mapping outlives the descriptor, so the dup'd fd is closed as soon as it is made.
-        let file = unsafe { File::from_raw_fd(dupfd) };
-        Reader::map_file(&file, offset as u64)
-    }
-
-    /// Host fallback: `fd` is an Android descriptor, meaningless off-device.
-    #[cfg(not(unix))]
-    fn open(_fd: i32, _offset: i64) -> Option<Reader> {
-        None
+        let file = dup_fd(fd)?;
+        Reader::map_file(&file, base)
     }
 
     /// Open a database straight from a filesystem path. Test-only: the production path
@@ -300,27 +287,93 @@ fn to_e5(deg: f64) -> i32 {
 }
 
 // --------------------------------------------------------------------------- JNI
-type Handle = Mutex<Reader>;
+static HANDLES: HandleTable<Mutex<Reader>> = HandleTable::new();
 
-fn build_string_array(env: &mut Env, reader: &mut Reader, recs: &[i32]) -> jobjectArray {
-    let arr: JObjectArray<JString> =
-        match env.new_object_type_array::<JString>(recs.len() * FIELDS, JString::null()) {
-            Ok(a) => a,
-            Err(_) => return std::ptr::null_mut(),
-        };
+fn build_string_array<'l>(
+    env: &mut Env<'l>,
+    reader: &mut Reader,
+    recs: &[i32],
+) -> JObjectArray<'l, JString<'l>> {
+    let Ok(arr) = env.new_object_type_array::<JString>(recs.len() * FIELDS, JString::null()) else {
+        return JObjectArray::<JString>::null();
+    };
     for (idx, &rec) in recs.iter().enumerate() {
         let fields = reader.resolve(rec);
         for (j, val) in fields.iter().enumerate() {
-            let s = match env.new_string(val) {
-                Ok(s) => s,
-                Err(_) => return std::ptr::null_mut(),
+            let Ok(s) = env.new_string(val) else {
+                return JObjectArray::<JString>::null();
             };
             if arr.set_element(env, idx * FIELDS + j, &s).is_err() {
-                return std::ptr::null_mut();
+                return JObjectArray::<JString>::null();
             }
         }
     }
-    arr.into_raw()
+    arr
+}
+
+pub(crate) fn open_jni(fd: jint, offset: jlong, _length: jlong) -> jlong {
+    match Reader::open(fd, offset) {
+        Some(r) => HANDLES.insert(Mutex::new(r)),
+        None => 0,
+    }
+}
+
+pub(crate) fn reverse_jni<'l>(
+    env: &mut Env<'l>,
+    handle: jlong,
+    lat: jdouble,
+    lon: jdouble,
+) -> JObjectArray<'l, JString<'l>> {
+    let Some(m) = HANDLES.get(handle) else {
+        return JObjectArray::<JString>::null();
+    };
+    let Ok(mut reader) = m.lock() else {
+        return JObjectArray::<JString>::null();
+    };
+    match reader.reverse(lat, lon) {
+        Some(rec) => build_string_array(env, &mut reader, &[rec]),
+        None => JObjectArray::<JString>::null(),
+    }
+}
+
+pub(crate) fn forward_jni<'l>(
+    env: &mut Env<'l>,
+    handle: jlong,
+    country: &JString<'l>,
+    state: &JString<'l>,
+    city: &JString<'l>,
+    street: &JString<'l>,
+    limit: jint,
+) -> JObjectArray<'l, JString<'l>> {
+    let Some(m) = HANDLES.get(handle) else {
+        return JObjectArray::<JString>::null();
+    };
+    let Ok(mut reader) = m.lock() else {
+        return JObjectArray::<JString>::null();
+    };
+    let get = |s: &JString| s.try_to_string(env).unwrap_or_default();
+    let (country, state, city, street) = (get(country), get(state), get(city), get(street));
+    let recs = reader.forward(&country, &state, &city, &street, limit.clamp(1, 50));
+    build_string_array(env, &mut reader, &recs)
+}
+
+pub(crate) fn search_name_jni<'l>(
+    env: &mut Env<'l>,
+    handle: jlong,
+    prefix: &JString<'l>,
+    limit: jint,
+) -> JObjectArray<'l, JString<'l>> {
+    let Some(m) = HANDLES.get(handle) else {
+        return JObjectArray::<JString>::null();
+    };
+    let Ok(mut reader) = m.lock() else {
+        return JObjectArray::<JString>::null();
+    };
+    let Ok(prefix) = prefix.try_to_string(env) else {
+        return JObjectArray::<JString>::null();
+    };
+    let recs = reader.search_name(prefix.trim(), limit.clamp(1, 50));
+    build_string_array(env, &mut reader, &recs)
 }
 
 /// `open(fd, offset, length) -> handle` (0 on failure). `length` is unused: the reader maps
@@ -331,12 +384,9 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_open<
     _class: JClass<'l>,
     fd: jint,
     offset: jlong,
-    _length: jlong,
+    length: jlong,
 ) -> jlong {
-    match Reader::open(fd, offset) {
-        Some(r) => Box::into_raw(Box::new(Mutex::new(r))) as jlong,
-        None => 0,
-    }
+    open_jni(fd, offset, length)
 }
 
 /// `reverse(handle, lat, lon) -> String[10]` (nearest record) or null.
@@ -347,22 +397,9 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_rever
     handle: jlong,
     lat: jdouble,
     lon: jdouble,
-) -> jobjectArray {
-    env.with_env(|env| -> jni::errors::Result<jobjectArray> {
-        if handle == 0 {
-            return Ok(std::ptr::null_mut());
-        }
-        let m = unsafe { &*(handle as *const Handle) };
-        let mut reader = match m.lock() {
-            Ok(g) => g,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        Ok(match reader.reverse(lat, lon) {
-            Some(rec) => build_string_array(env, &mut reader, &[rec]),
-            None => std::ptr::null_mut(),
-        })
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+) -> JObjectArray<'l, JString<'l>> {
+    env.with_env(|env| Ok::<_, jni::errors::Error>(reverse_jni(env, handle, lat, lon)))
+        .resolve::<jni::errors::LogErrorAndDefault>()
 }
 
 /// `forward(handle, country, state, city, street, limit) -> String[10*k]` (may be empty).
@@ -376,26 +413,11 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_forwa
     city: JString<'l>,
     street: JString<'l>,
     limit: jint,
-) -> jobjectArray {
-    let get = |env: &Env, s: &JString| -> String {
-        s.try_to_string(env).unwrap_or_default()
-    };
-    env.with_env(|env| -> jni::errors::Result<jobjectArray> {
-        if handle == 0 {
-            return Ok(std::ptr::null_mut());
-        }
-        let m = unsafe { &*(handle as *const Handle) };
-        let mut reader = match m.lock() {
-            Ok(g) => g,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        let country = get(env, &country);
-        let state = get(env, &state);
-        let city = get(env, &city);
-        let street = get(env, &street);
-        let limit = limit.clamp(1, 50);
-        let recs = reader.forward(&country, &state, &city, &street, limit);
-        Ok(build_string_array(env, &mut reader, &recs))
+) -> JObjectArray<'l, JString<'l>> {
+    env.with_env(|env| {
+        Ok::<_, jni::errors::Error>(forward_jni(
+            env, handle, &country, &state, &city, &street, limit,
+        ))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
 }
@@ -411,22 +433,7 @@ pub extern "system" fn Java_com_vayunmathur_networklocation_GeocoderNative_searc
     handle: jlong,
     prefix: JString<'l>,
     limit: jint,
-) -> jobjectArray {
-    env.with_env(|env| -> jni::errors::Result<jobjectArray> {
-        if handle == 0 {
-            return Ok(std::ptr::null_mut());
-        }
-        let m = unsafe { &*(handle as *const Handle) };
-        let mut reader = match m.lock() {
-            Ok(g) => g,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        let prefix: String = match prefix.try_to_string(env) {
-            Ok(s) => s,
-            Err(_) => return Ok(std::ptr::null_mut()),
-        };
-        let recs = reader.search_name(prefix.trim(), limit.clamp(1, 50));
-        Ok(build_string_array(env, &mut reader, &recs))
-    })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+) -> JObjectArray<'l, JString<'l>> {
+    env.with_env(|env| Ok::<_, jni::errors::Error>(search_name_jni(env, handle, &prefix, limit)))
+        .resolve::<jni::errors::LogErrorAndDefault>()
 }

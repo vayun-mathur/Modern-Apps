@@ -14,7 +14,7 @@ impl Renderer {
     /// the width is one constant evaluated per frame, and the buffers were uploaded with the
     /// tile. A new speed reading only replaces [`traffic_colors`](Self::traffic_colors), so this
     /// path picks it up on the next frame with no geometry work at all.
-    pub(super) unsafe fn record_traffic(
+    pub(super) fn record_traffic(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -98,27 +98,17 @@ impl Renderer {
                     // Draped traffic segments scale by the same span as the flat loop.
                     morph,
                 };
-                device.cmd_push_constants(
+                push_and_draw_indexed(
+                    device,
                     command_buffer,
                     self.pipelines.layout,
-                    vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                    0,
-                    push.as_bytes(),
-                );
-                device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(
-                    command_buffer,
+                    &push,
+                    pool_v,
+                    pool_vo,
                     pool_i,
                     pool_io,
-                    vk::IndexType::UINT32,
-                );
-                device.cmd_draw_indexed(
-                    command_buffer,
                     segment.index_count,
-                    1,
                     segment.first_index,
-                    0,
-                    0,
                 );
                 *submitted += 1;
             }
@@ -132,7 +122,7 @@ impl Renderer {
     /// stencil for free. Overlapping pieces and the self-touching rings the tile clipper produces
     /// are both harmless to a rasteriser, which is exactly what defeated the two attempts to do
     /// this with a polygon boolean.
-    pub(super) unsafe fn record_region_mask(
+    pub(super) fn record_region_mask(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -177,27 +167,17 @@ impl Renderer {
                     misc: [0.0; 4],
                     morph: MORPH_NONE,
                 };
-                device.cmd_push_constants(
+                push_and_draw_indexed(
+                    device,
                     command_buffer,
                     self.pipelines.layout,
-                    vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                    0,
-                    push.as_bytes(),
-                );
-                device.cmd_bind_vertex_buffers(command_buffer, 0, &[pool_v], &[pool_vo]);
-                device.cmd_bind_index_buffer(
-                    command_buffer,
+                    &push,
+                    pool_v,
+                    pool_vo,
                     pool_i,
                     pool_io,
-                    vk::IndexType::UINT32,
-                );
-                device.cmd_draw_indexed(
-                    command_buffer,
                     region.index_count,
-                    1,
                     region.first_index,
-                    0,
-                    0,
                 );
                 *submitted += 1;
             }
@@ -220,21 +200,18 @@ impl Renderer {
         // The scrim follows the stencil pieces in draw order, but its pipeline binds
         // through the shared state so a repeated mask→scrim sequence costs one bind.
         binds.bind_pipeline(device, command_buffer, self.pipelines.scrim);
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
             self.pipelines.layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            &push,
+            self.quad.vertices.buffer,
             0,
-            push.as_bytes(),
-        );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
-            command_buffer,
             self.quad.indices.buffer,
             0,
-            vk::IndexType::UINT32,
+            QUAD_INDICES.len() as u32,
+            0,
         );
-        device.cmd_draw_indexed(command_buffer, QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }
 
@@ -250,7 +227,7 @@ impl Renderer {
     /// when the route was set, and everything that varies per frame is a matrix and the
     /// push blocks built on the stack. The matrix is the overlay sibling of `tile_to_clip`,
     /// so the route picks up the camera's bearing exactly as the tiles under it do.
-    pub(super) unsafe fn record_route(
+    pub(super) fn record_route(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -266,7 +243,7 @@ impl Renderer {
     ///
     /// Same mesh, pipeline and casing/fill structure as [`record_route`](Self::record_route);
     /// the network draws first so a selected route reads over it.
-    pub(super) unsafe fn record_rail_lines(
+    pub(super) fn record_rail_lines(
         &self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -278,7 +255,7 @@ impl Renderer {
         }
     }
 
-    unsafe fn record_route_buffers(
+    fn record_route_buffers(
         renderer: &Renderer,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -298,13 +275,7 @@ impl Renderer {
         // Rail network and route share the line pipeline: the second draws with no
         // rebind when both are present.
         binds.bind_pipeline(device, command_buffer, renderer.pipelines.line);
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[route.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
-            command_buffer,
-            route.indices.buffer,
-            0,
-            vk::IndexType::UINT32,
-        );
+        bind_geometry(device, command_buffer, route.vertices.buffer, 0, route.indices.buffer, 0);
 
         // Casing first (the whole route at the wider width, one colour), then each run's
         // fill over it (its own index slice, its own colour). A first entry with the whole
@@ -327,14 +298,14 @@ impl Renderer {
                 misc: [span_px, edge_aa, 0.0, camera.time_seconds],
                 morph: [1.0, 0.0, 0.0, 0.0],
             };
-            device.cmd_push_constants(
+            push_and_draw_bound(
+                device,
                 command_buffer,
                 renderer.pipelines.layout,
-                vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
-                0,
-                push.as_bytes(),
+                &push,
+                index_count,
+                first_index,
             );
-            device.cmd_draw_indexed(command_buffer, index_count, 1, first_index, 0, 0);
             *submitted += 1;
         }
     }
@@ -349,7 +320,7 @@ impl Renderer {
     /// the puck last, so the user's location stays on top of the pins around it. `&mut self`
     /// because the marker path uploads a transient buffer through
     /// [`draw_symbol_batch`](Self::draw_symbol_batch), same as the symbol layers.
-    pub(super) unsafe fn record_overlays(
+    pub(super) fn record_overlays(
         &mut self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -471,21 +442,18 @@ impl Renderer {
         // The puck binds through the shared state: with no vehicles it binds once, with
         // rings before it the puck pipeline is usually already bound.
         binds.bind_pipeline(device, command_buffer, self.pipelines.puck);
-        device.cmd_push_constants(
+        push_and_draw_indexed(
+            device,
             command_buffer,
             self.pipelines.layout,
-            vk::ShaderStageFlags::VERTEX | vk::ShaderStageFlags::FRAGMENT,
+            &push,
+            self.quad.vertices.buffer,
             0,
-            push.as_bytes(),
-        );
-        device.cmd_bind_vertex_buffers(command_buffer, 0, &[self.quad.vertices.buffer], &[0]);
-        device.cmd_bind_index_buffer(
-            command_buffer,
             self.quad.indices.buffer,
             0,
-            vk::IndexType::UINT32,
+            QUAD_INDICES.len() as u32,
+            0,
         );
-        device.cmd_draw_indexed(command_buffer, QUAD_INDICES.len() as u32, 1, 0, 0, 0);
         *submitted += 1;
     }
 }

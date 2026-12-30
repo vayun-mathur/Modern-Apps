@@ -10,7 +10,7 @@ impl Renderer {
     ///
     /// Split from [`record_inner`](Self::record_inner) so `record.rs` stays under the
     /// file-length limit; the sequence itself is unchanged.
-    pub(super) unsafe fn begin_frame_pass(
+    pub(super) fn begin_frame_pass(
         device: &ash::Device,
         command_buffer: vk::CommandBuffer,
         render_pass: vk::RenderPass,
@@ -18,15 +18,8 @@ impl Renderer {
         extent: vk::Extent2D,
         clear: u32,
     ) -> Result<(), String> {
-        device
-            .reset_command_buffer(command_buffer, vk::CommandBufferResetFlags::empty())
-            .map_err(|e| format!("reset_command_buffer {e:?}"))?;
         let begin = vk::CommandBufferBeginInfo::default()
             .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-        device
-            .begin_command_buffer(command_buffer, &begin)
-            .map_err(|e| format!("begin_command_buffer {e:?}"))?;
-
         // One per attachment, in render-pass order, and the layout differs: multisampled is
         // [colour, resolve, depth-stencil] while single-sampled is [colour, depth-stencil]. The
         // depth-stencil is therefore at index 2 or index 1 depending on the device, so both
@@ -46,17 +39,41 @@ impl Renderer {
             .framebuffer(framebuffer)
             .render_area(vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent })
             .clear_values(&clear_values);
-        device.cmd_begin_render_pass(command_buffer, &pass, vk::SubpassContents::INLINE);
-
         let viewport = vk::Viewport::default()
             .width(extent.width as f32)
             .height(extent.height as f32)
             .min_depth(0.0)
             .max_depth(1.0);
-        device.cmd_set_viewport(command_buffer, 0, std::slice::from_ref(&viewport));
         let scissor = vk::Rect2D { offset: vk::Offset2D { x: 0, y: 0 }, extent };
-        device.cmd_set_scissor(command_buffer, 0, std::slice::from_ref(&scissor));
+        // SAFETY: `command_buffer` is idle (its frame fence has signalled) and `render_pass`,
+        // `framebuffer`, and `extent` belong to the live swapchain on `device`.
+        unsafe {
+            device
+                .reset_command_buffer(command_buffer, vk::CommandBufferResetFlags::empty())
+                .map_err(|e| format!("reset_command_buffer {e:?}"))?;
+            device
+                .begin_command_buffer(command_buffer, &begin)
+                .map_err(|e| format!("begin_command_buffer {e:?}"))?;
+            device.cmd_begin_render_pass(command_buffer, &pass, vk::SubpassContents::INLINE);
+            device.cmd_set_viewport(command_buffer, 0, std::slice::from_ref(&viewport));
+            device.cmd_set_scissor(command_buffer, 0, std::slice::from_ref(&scissor));
+        }
         Ok(())
+    }
+
+    /// End the frame's render pass and close its command buffer.
+    pub(super) fn end_frame_pass(
+        device: &ash::Device,
+        command_buffer: vk::CommandBuffer,
+    ) -> Result<(), String> {
+        // SAFETY: `command_buffer` is actively recording inside the render pass begun by
+        // `begin_frame_pass` on `device`.
+        unsafe {
+            device.cmd_end_render_pass(command_buffer);
+            device
+                .end_command_buffer(command_buffer)
+                .map_err(|e| format!("end_command_buffer {e:?}"))
+        }
     }
 
     /// The overlay tail of [`record_inner`](Self::record_inner): carriageways, buildings, the
@@ -66,7 +83,7 @@ impl Renderer {
     /// Split from `record_inner` so `record.rs` stays under the file-length limit; the sequence
     /// itself is unchanged.
     #[allow(clippy::too_many_arguments)]
-    pub(super) unsafe fn record_tail(
+    pub(super) fn record_tail(
         &mut self,
         command_buffer: vk::CommandBuffer,
         camera: &Camera,
@@ -146,11 +163,14 @@ impl Renderer {
         }
         let step_start = std::time::Instant::now();
         for &(key, index) in deferred_symbols.iter() {
+            let Some(layer) = layers.get(index) else {
+                continue;
+            };
             self.record_symbol(
                 command_buffer,
                 key,
                 index,
-                &layers[index],
+                layer,
                 camera,
                 palette,
                 accepted,
@@ -189,7 +209,6 @@ impl Renderer {
         // Early-out skips never reach here, so their row keeps the last real frame's count
         // beside an `eout` of 1 — the two rows read together.
         binds.flush(self);
-        device.cmd_end_render_pass(command_buffer);
-        device.end_command_buffer(command_buffer).map_err(|e| format!("end_command_buffer {e:?}"))
+        Self::end_frame_pass(device, command_buffer)
     }
 }

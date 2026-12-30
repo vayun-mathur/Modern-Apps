@@ -9,7 +9,7 @@ pub fn destroy_renderer(surface_id: i32) {
     if let Ok(mut eng) = engine().lock() {
         if let Some(state) = eng.surfaces.get_mut(&surface_id) {
             if let Some(mut renderer) = state.renderer.take() {
-                unsafe { renderer.destroy() };
+                renderer.destroy();
             }
             state.mesh_count = 0;
         }
@@ -47,7 +47,7 @@ pub fn destroy_engine() {
     if let Ok(mut eng) = engine().lock() {
         for state in eng.surfaces.values_mut() {
             if let Some(mut renderer) = state.renderer.take() {
-                unsafe { renderer.destroy() };
+                renderer.destroy();
             }
             state.mesh_count = 0;
         }

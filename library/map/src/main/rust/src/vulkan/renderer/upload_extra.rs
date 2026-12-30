@@ -26,7 +26,9 @@ impl Renderer {
     ) -> Result<Renderer, String> {
         use crate::bridge::log::log_info;
         log_info("Renderer::new: creating Vulkan context");
-        let context = Context::new(window)?;
+        // SAFETY: caller upholds that `window` is a valid acquired `ANativeWindow`
+        // transferred to `Renderer`.
+        let context = unsafe { Context::new(window) }?;
         log_info("Renderer::new: creating swapchain");
         let mut init = InitGuard {
             device: context.device.clone(),
@@ -69,12 +71,56 @@ impl Renderer {
         let pool_info = vk::CommandPoolCreateInfo::default()
             .queue_family_index(context.queue_family_index)
             .flags(vk::CommandPoolCreateFlags::RESET_COMMAND_BUFFER);
-        let command_pool = context
-            .device
-            .create_command_pool(&pool_info, None)
-            .map_err(|e| format!("create_command_pool {e:?}"))?;
-        init.command_pool = Some(command_pool);
-        let (glyph_atlas, glyph_set) = unsafe {
+        // SAFETY: `context.device` is live and `context.queue_family_index` is the graphics
+        // queue family selected by `Context::new`; every created handle is owned by `init`
+        // or destroyed immediately on partial-allocation failure.
+        let command_pool = unsafe {
+            let pool = context
+                .device
+                .create_command_pool(&pool_info, None)
+                .map_err(|e| format!("create_command_pool {e:?}"))?;
+            init.command_pool = Some(pool);
+            let allocate = vk::CommandBufferAllocateInfo::default()
+                .command_pool(pool)
+                .level(vk::CommandBufferLevel::PRIMARY)
+                .command_buffer_count(FRAMES_IN_FLIGHT as u32);
+            let command_buffers = context
+                .device
+                .allocate_command_buffers(&allocate)
+                .map_err(|e| format!("allocate_command_buffers {e:?}"))?;
+            for &command_buffer in &command_buffers {
+                let fence_info =
+                    vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED);
+                let semaphore_info = vk::SemaphoreCreateInfo::default();
+                let in_flight = context
+                    .device
+                    .create_fence(&fence_info, None)
+                    .map_err(|e| format!("create_fence {e:?}"))?;
+                let image_available = match context.device.create_semaphore(&semaphore_info, None) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        context.device.destroy_fence(in_flight, None);
+                        return Err(format!("create_semaphore {e:?}"));
+                    }
+                };
+                let render_finished = match context.device.create_semaphore(&semaphore_info, None) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        context.device.destroy_semaphore(image_available, None);
+                        context.device.destroy_fence(in_flight, None);
+                        return Err(format!("create_semaphore {e:?}"));
+                    }
+                };
+                init.frames.push(Frame {
+                    command_buffer,
+                    in_flight,
+                    image_available,
+                    render_finished,
+                });
+            }
+            pool
+        };
+        let (glyph_atlas, glyph_set) = {
             let atlas_set = init.atlas_set.as_ref().expect("set above");
             match super::upload::try_upload_glyph_atlas(&context, atlas_set, command_pool) {
                 Ok((image, set)) => (Some(image), Some(set)),
@@ -85,7 +131,7 @@ impl Renderer {
             }
         };
         init.glyph_atlas = glyph_atlas;
-        let (sprite_atlas, sprite_set) = unsafe {
+        let (sprite_atlas, sprite_set) = {
             let atlas_set = init.atlas_set.as_ref().expect("set above");
             match super::upload::try_upload_sprite_atlas(&context, atlas_set, command_pool) {
                 Ok((image, set)) => (Some(image), Some(set)),
@@ -96,40 +142,6 @@ impl Renderer {
             }
         };
         init.sprite_atlas = sprite_atlas;
-
-        let allocate = vk::CommandBufferAllocateInfo::default()
-            .command_pool(command_pool)
-            .level(vk::CommandBufferLevel::PRIMARY)
-            .command_buffer_count(FRAMES_IN_FLIGHT as u32);
-        let command_buffers = context
-            .device
-            .allocate_command_buffers(&allocate)
-            .map_err(|e| format!("allocate_command_buffers {e:?}"))?;
-
-        for &command_buffer in &command_buffers {
-            let fence_info = vk::FenceCreateInfo::default().flags(vk::FenceCreateFlags::SIGNALED);
-            let semaphore_info = vk::SemaphoreCreateInfo::default();
-            let in_flight = context
-                .device
-                .create_fence(&fence_info, None)
-                .map_err(|e| format!("create_fence {e:?}"))?;
-            let image_available = match context.device.create_semaphore(&semaphore_info, None) {
-                Ok(s) => s,
-                Err(e) => {
-                    context.device.destroy_fence(in_flight, None);
-                    return Err(format!("create_semaphore {e:?}"));
-                }
-            };
-            let render_finished = match context.device.create_semaphore(&semaphore_info, None) {
-                Ok(s) => s,
-                Err(e) => {
-                    context.device.destroy_semaphore(image_available, None);
-                    context.device.destroy_fence(in_flight, None);
-                    return Err(format!("create_semaphore {e:?}"));
-                }
-            };
-            init.frames.push(Frame { command_buffer, in_flight, image_available, render_finished });
-        }
 
         let (width, height) = {
             let sc = init.swapchain.as_ref().expect("set above");
@@ -249,8 +261,7 @@ impl Renderer {
         if mesh.indices.is_empty() {
             return Ok(());
         }
-        // SAFETY: uploading fresh GPU buffers; the old ones retired above.
-        let buffers = unsafe { self.upload_route_buffers(mesh)? };
+        let buffers = self.upload_route_buffers(mesh)?;
         self.route = Some(buffers);
         Ok(())
     }
@@ -271,8 +282,7 @@ impl Renderer {
         if mesh.indices.is_empty() {
             return Ok(());
         }
-        // SAFETY: uploading fresh GPU buffers; the old ones retired above.
-        let buffers = unsafe { self.upload_route_buffers(mesh)? };
+        let buffers = self.upload_route_buffers(mesh)?;
         self.rail_lines = Some(buffers);
         Ok(())
     }
@@ -280,10 +290,7 @@ impl Renderer {
     /// Upload a [`RouteMesh`] into GPU [`RouteBuffers`], shared by the route
     /// and rail-lines slots. On failure the vertices are destroyed and the
     /// slot stays cleared rather than half-set.
-    ///
-    /// # Safety: call only after retiring the slot's previous buffers — a
-    /// command buffer submitted last frame may still be reading them.
-    unsafe fn upload_route_buffers(&self, mesh: &RouteMesh) -> Result<RouteBuffers, String> {
+    fn upload_route_buffers(&self, mesh: &RouteMesh) -> Result<RouteBuffers, String> {
         let vertices = Buffer::upload(
             &self.context.instance,
             self.context.physical_device,
@@ -332,39 +339,41 @@ struct InitGuard {
 
 impl Drop for InitGuard {
     fn drop(&mut self) {
+        if let Some(b) = self.quad_i.take() {
+            b.destroy(&self.device);
+        }
+        if let Some(b) = self.quad_v.take() {
+            b.destroy(&self.device);
+        }
+        if let Some(img) = self.sprite_atlas.take() {
+            img.destroy(&self.device);
+        }
+        if let Some(img) = self.glyph_atlas.take() {
+            img.destroy(&self.device);
+        }
+        // SAFETY: `InitGuard` only runs on `Renderer::new` failure, before any frame has
+        // been submitted; all handles belong to `self.device` and are destroyed at most once.
         unsafe {
-            if let Some(b) = self.quad_i.take() {
-                b.destroy(&self.device);
-            }
-            if let Some(b) = self.quad_v.take() {
-                b.destroy(&self.device);
-            }
             for f in self.frames.drain(..) {
                 self.device.destroy_fence(f.in_flight, None);
                 self.device.destroy_semaphore(f.image_available, None);
                 self.device.destroy_semaphore(f.render_finished, None);
             }
-            if let Some(img) = self.sprite_atlas.take() {
-                img.destroy(&self.device);
-            }
-            if let Some(img) = self.glyph_atlas.take() {
-                img.destroy(&self.device);
-            }
             if let Some(pool) = self.command_pool.take() {
                 self.device.destroy_command_pool(pool, None);
             }
-            if let Some(mut p) = self.pipelines.take() {
-                p.destroy(&self.device);
-            }
-            if let Some(pc) = self.pipeline_cache.take() {
-                pc.destroy(&self.device);
-            }
-            if let Some(a) = self.atlas_set.take() {
-                a.destroy(&self.device);
-            }
-            if let Some(mut sc) = self.swapchain.take() {
-                sc.destroy(&self.device);
-            }
+        }
+        if let Some(mut p) = self.pipelines.take() {
+            p.destroy(&self.device);
+        }
+        if let Some(pc) = self.pipeline_cache.take() {
+            pc.destroy(&self.device);
+        }
+        if let Some(a) = self.atlas_set.take() {
+            a.destroy(&self.device);
+        }
+        if let Some(mut sc) = self.swapchain.take() {
+            sc.destroy(&self.device);
         }
     }
 }

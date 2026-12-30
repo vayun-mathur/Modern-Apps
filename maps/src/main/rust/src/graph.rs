@@ -6,9 +6,11 @@
 //! it). The graph is loaded once and is read-only afterwards, so it is shared
 //! behind an `Arc` (see `lib.rs`).
 
-#[cfg(unix)]
-use std::ffi::CString;
-use std::ptr;
+use crate::mmap::MmapRegion;
+use crate::region_view::{
+    read_i16_idx, read_i16_le, read_i32_le, read_u16_idx, read_u16_le, read_u32_idx, read_u32_le,
+    read_u64_idx, read_u64_le, RegionView,
+};
 
 // --- Travel modes (must match Kotlin RouteService.TravelMode.ordinal) ---
 pub const DRIVING: i32 = 0;
@@ -186,10 +188,10 @@ pub const RANK_BLOCK_BYTES: u64 = 64;
 /// [ u64 rank[E.div_ceil(512) + 1] ]   set bits before each 64-byte block, total appended
 /// [ u8  present[E.div_ceil(8)] ]      one bit per directed edge
 /// ```
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct EdgeBitmap {
-    rank: *const u8,
-    present: *const u8,
+    rank: RegionView,
+    present: RegionView,
 }
 
 impl EdgeBitmap {
@@ -205,10 +207,24 @@ impl EdgeBitmap {
         (edge_count.div_ceil(RANK_BLOCK_BYTES * 8) + 1) * std::mem::size_of::<u64>() as u64
     }
 
+    /// Slice `rank` and `present` views out of `view` starting at byte `offset`.
+    fn parse(view: &RegionView, offset: usize, edge_count: u64) -> Option<EdgeBitmap> {
+        let rank_len = usize::try_from(Self::present_offset(edge_count)).ok()?;
+        let total_len = usize::try_from(Self::bytes(edge_count)).ok()?;
+        let present_start = offset.checked_add(rank_len)?;
+        let end = offset.checked_add(total_len)?;
+        let rank = view.subslice(offset..present_start)?;
+        let present = view.subslice(present_start..end)?;
+        Some(EdgeBitmap { rank, present })
+    }
+
     /// True when edge `idx` has one.
     #[inline]
     fn contains(&self, idx: u64) -> bool {
-        let byte = unsafe { read_at::<u8>(self.present, (idx / 8) as usize) };
+        let Ok(byte_idx) = usize::try_from(idx / 8) else {
+            return false;
+        };
+        let byte = self.present.as_bytes().get(byte_idx).copied().unwrap_or(0);
         byte & (1u8 << (idx % 8)) != 0
     }
 
@@ -221,11 +237,21 @@ impl EdgeBitmap {
     fn rank_of(&self, idx: u64) -> u64 {
         let byte = idx / 8;
         let block = byte / RANK_BLOCK_BYTES;
-        let mut n = unsafe { read_at::<u64>(self.rank, block as usize) };
-        for b in block * RANK_BLOCK_BYTES..byte {
-            n += u64::from(unsafe { read_at::<u8>(self.present, b as usize) }.count_ones());
+        let (Ok(block_idx), Ok(start), Ok(end)) = (
+            usize::try_from(block),
+            usize::try_from(block * RANK_BLOCK_BYTES),
+            usize::try_from(byte),
+        ) else {
+            return 0;
+        };
+        let mut n = read_u64_idx(self.rank.as_bytes(), block_idx).unwrap_or(0);
+        let present = self.present.as_bytes();
+        if let Some(slice) = present.get(start..end) {
+            for &b in slice {
+                n += u64::from(b.count_ones());
+            }
         }
-        let partial = unsafe { read_at::<u8>(self.present, byte as usize) };
+        let partial = present.get(end).copied().unwrap_or(0);
         n + u64::from((partial & ((1u8 << (idx % 8)) - 1)).count_ones())
     }
 
@@ -234,22 +260,20 @@ impl EdgeBitmap {
     /// to have come from the same run.
     #[inline]
     fn total(&self, edge_count: u64) -> u64 {
-        unsafe { read_at::<u64>(self.rank, edge_count.div_ceil(RANK_BLOCK_BYTES * 8) as usize) }
+        let Ok(idx) = usize::try_from(edge_count.div_ceil(RANK_BLOCK_BYTES * 8)) else {
+            return 0;
+        };
+        read_u64_idx(self.rank.as_bytes(), idx).unwrap_or(0)
     }
 }
 
-// --- On-disk packed structs ---
-// `#[repr(C, packed)]` reproduces the exact byte strides the generator writes
-// (notably `EdgeRec` is 14 bytes, not the 16 a naturally-aligned layout would
-// give). All reads go through `read_unaligned`, so element pointers need no
-// alignment. The `const _` block below asserts every stride at compile time.
+// --- On-disk fixed-width records (decoded safely from little-endian byte slices) ---
 
 /// A `nodes.bin` record: 12 bytes, with `edge_ptr` narrowed to a `u32`.
 ///
 /// Planet has 1.07 G directed edges, which leaves 4x headroom, and the four bytes
 /// saved per node are 1.7 GB. [`Graph::node`] widens it into [`NodeMaster`], so
 /// nothing above this file sees the narrower field.
-#[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct NodeRec {
     lat_e7: i32,
@@ -257,16 +281,51 @@ struct NodeRec {
     edge_ptr: u32,
 }
 
+impl NodeRec {
+    const LEN: usize = 12;
+
+    #[inline(always)]
+    fn from_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            lat_e7: read_i32_le(b, 0)?,
+            lon_e7: read_i32_le(b, 4)?,
+            edge_ptr: read_u32_le(b, 8)?,
+        })
+    }
+
+    #[inline(always)]
+    fn read_at(bytes: &[u8], idx: usize) -> Option<Self> {
+        let off = idx.checked_mul(Self::LEN)?;
+        let end = off.checked_add(Self::LEN)?;
+        Self::from_slice(bytes.get(off..end)?)
+    }
+}
+
 /// One `lanes.bin` index entry: the edge that carries lanes, and where its masks
 /// start in the blob.
-#[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct LaneEntry {
     edge_idx: u32,
     blob_off: u32,
 }
 
-/// An `edges.bin` record as the generator writes it: 11 bytes.
+impl LaneEntry {
+    const LEN: usize = 8;
+
+    #[inline(always)]
+    fn from_slice(b: &[u8]) -> Option<Self> {
+        Some(Self { edge_idx: read_u32_le(b, 0)?, blob_off: read_u32_le(b, 4)? })
+    }
+
+    #[inline(always)]
+    fn read_at(bytes: &[u8], idx: usize) -> Option<Self> {
+        let off = idx.checked_mul(Self::LEN)?;
+        let end = off.checked_add(Self::LEN)?;
+        Self::from_slice(bytes.get(off..end)?)
+    }
+}
+
+/// An `edges.bin` record as the generator writes it: 7 bytes.
 ///
 /// Private, so a layout change stays inside this file. [`Graph::edge`] widens it
 /// into [`Edge`].
@@ -283,7 +342,6 @@ struct LaneEntry {
 /// edge are now four bytes for the third that have one. It is read on the
 /// instruction-emission path and never in the A* relaxation, which is what makes
 /// three loads instead of one affordable there and not here.
-#[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct EdgeRec {
     target_delta: i16,
@@ -296,30 +354,68 @@ struct EdgeRec {
 }
 
 impl EdgeRec {
+    const LEN: usize = 7;
+
+    #[inline(always)]
+    fn from_slice(b: &[u8]) -> Option<Self> {
+        let &[d0, d1, x0, x1, x2, type_, speed_limit] = b.get(..Self::LEN)? else {
+            return None;
+        };
+        Some(Self {
+            target_delta: i16::from_le_bytes([d0, d1]),
+            dist: [x0, x1, x2],
+            type_,
+            speed_limit,
+        })
+    }
+
+    #[inline(always)]
+    fn read_at(bytes: &[u8], idx: usize) -> Option<Self> {
+        let off = idx.checked_mul(Self::LEN)?;
+        let end = off.checked_add(Self::LEN)?;
+        Self::from_slice(bytes.get(off..end)?)
+    }
+
     #[inline]
     fn dist_mm(&self) -> u32 {
-        let d = self.dist;
-        u32::from_le_bytes([d[0], d[1], d[2], 0])
+        let [d0, d1, d2] = self.dist;
+        u32::from_le_bytes([d0, d1, d2, 0])
     }
 
     /// True when `target` and `dist_mm` both live in the escape table.
     #[inline]
     fn escaped(&self) -> bool {
-        // Read into a local first: `self.target_delta` is a field of a packed
-        // struct, so taking a reference to it is not allowed.
-        let delta = self.target_delta;
-        delta == TARGET_DELTA_ESCAPE || self.dist_mm() == DIST_MM_ESCAPE
+        self.target_delta == TARGET_DELTA_ESCAPE || self.dist_mm() == DIST_MM_ESCAPE
     }
 }
 
-/// One row of `edges.bin`'s escape table: the fields an 11-byte record could not
+/// One row of `edges.bin`'s escape table: the fields a 7-byte record could not
 /// hold, for the 0.3% of edges that need them. Ascending by `edge_idx`.
-#[repr(C, packed)]
 #[derive(Clone, Copy)]
 struct EscapeRow {
     edge_idx: u32,
     target: u32,
     dist_mm: u32,
+}
+
+impl EscapeRow {
+    const LEN: usize = 12;
+
+    #[inline(always)]
+    fn from_slice(b: &[u8]) -> Option<Self> {
+        Some(Self {
+            edge_idx: read_u32_le(b, 0)?,
+            target: read_u32_le(b, 4)?,
+            dist_mm: read_u32_le(b, 8)?,
+        })
+    }
+
+    #[inline(always)]
+    fn read_at(bytes: &[u8], idx: usize) -> Option<Self> {
+        let off = idx.checked_mul(Self::LEN)?;
+        let end = off.checked_add(Self::LEN)?;
+        Self::from_slice(bytes.get(off..end)?)
+    }
 }
 
 /// The in-memory view of an `edges.bin` record, the same widening
@@ -360,84 +456,19 @@ pub struct LatLon {
 }
 
 const _: () = {
-    // Compile-time assertions that the fixed on-disk record sizes match the
-    // writer. `#[repr(C, packed)]` is what makes them what they are; without these
-    // a field reordered or widened by one byte changes every stride in the file and
-    // still compiles, and the resulting pack loads and routes wrongly. The length
-    // validation in `Graph::load` derives from these, so they are also what makes
-    // that validation mean anything.
-    assert!(std::mem::size_of::<NodeRec>() == 12);
-    assert!(std::mem::size_of::<EdgeRec>() == 7);
-    assert!(std::mem::size_of::<EscapeRow>() == 12);
-    assert!(std::mem::size_of::<LaneEntry>() == 8);
+    // Compile-time assertions that the fixed on-disk record strides match the
+    // writer, and that the graph types are `Send + Sync` without `unsafe impl`.
+    assert!(NodeRec::LEN == 12);
+    assert!(EdgeRec::LEN == 7);
+    assert!(EscapeRow::LEN == 12);
+    assert!(LaneEntry::LEN == 8);
+
+    const fn assert_send_sync<T: Send + Sync>() {}
+    assert_send_sync::<Graph>();
+    assert_send_sync::<Overlay>();
+    assert_send_sync::<BlockedView>();
+    assert_send_sync::<ZsecRegion>();
 };
-
-/// Owns a read-only `mmap` region and unmaps it on drop.
-pub(crate) struct MmapRegion {
-    ptr: *mut libc::c_void,
-    pub(crate) len: usize,
-}
-
-// The graph is only ever read after init, so sharing the raw pointer across
-// threads is sound.
-unsafe impl Send for MmapRegion {}
-unsafe impl Sync for MmapRegion {}
-
-impl MmapRegion {
-    /// mmap `path` read-only. Returns `None` for missing/empty/unreadable files,
-    /// mirroring the C++ `m_file` lambda.
-    #[cfg(unix)]
-    pub(crate) fn map(path: &str) -> Option<MmapRegion> {
-        let c = CString::new(path).ok()?;
-        unsafe {
-            let fd = libc::open(c.as_ptr(), libc::O_RDONLY);
-            if fd < 0 {
-                return None;
-            }
-            let end = libc::lseek(fd, 0, libc::SEEK_END);
-            if end <= 0 {
-                libc::close(fd);
-                return None;
-            }
-            let len = end as usize;
-            let ptr = libc::mmap(ptr::null_mut(), len, libc::PROT_READ, libc::MAP_SHARED, fd, 0);
-            libc::close(fd);
-            if ptr == libc::MAP_FAILED {
-                return None;
-            }
-            Some(MmapRegion { ptr, len })
-        }
-    }
-
-    /// This crate ships to Android, so the real loader is Unix-only. The stub
-    /// exists purely so a host `cargo test` can build and exercise the parts
-    /// that don't need a pack file (the in-memory transit index).
-    #[cfg(not(unix))]
-    pub(crate) fn map(_path: &str) -> Option<MmapRegion> {
-        None
-    }
-
-    #[inline]
-    pub(crate) fn base(&self) -> *const u8 {
-        self.ptr as *const u8
-    }
-}
-
-#[cfg(unix)]
-impl Drop for MmapRegion {
-    fn drop(&mut self) {
-        unsafe {
-            libc::munmap(self.ptr, self.len);
-        }
-    }
-}
-
-/// Read a `Copy` value of type `T` from `base` at element index `idx`
-/// (byte offset `idx * size_of::<T>()`), tolerating any alignment.
-#[inline(always)]
-pub(crate) unsafe fn read_at<T: Copy>(base: *const u8, idx: usize) -> T {
-    (base.add(idx * std::mem::size_of::<T>()) as *const T).read_unaligned()
-}
 
 include!("graph_part1.rs");
 include!("graph_zsec.rs");

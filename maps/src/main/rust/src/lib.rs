@@ -1,3 +1,4 @@
+#![deny(unsafe_code)]
 //! Offline routing engine + live-traffic MVT tile encoder for the Maps app,
 //! exposed to Kotlin (`com.vayunmathur.maps.util.OfflineRouter`) via JNI.
 //!
@@ -18,7 +19,9 @@ mod corridor_spans;
 pub mod geometry;
 pub mod graph;
 mod jni;
+pub(crate) mod mmap;
 mod mvt;
+pub(crate) mod region_view;
 pub mod routing;
 pub mod state;
 pub mod transit;

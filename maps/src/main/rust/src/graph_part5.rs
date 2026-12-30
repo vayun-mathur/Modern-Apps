@@ -113,48 +113,17 @@ mod archive_tests {
         let bytes = assemble(payloads);
         let header = Header::parse(&bytes).ok()?;
         let view = ArchiveView::parse(&bytes, &header).ok()?;
-        // Copy the sections into owned buffers FIRST (no pushes afterwards),
-        // then slice: pushing while raw pointers into the Vec are alive could
-        // reallocate them out from under the graph.
-        let mut owned: Vec<Vec<u8>> = Vec::new();
-        for kind in [
-            ARCHIVE_KIND_GRAPH_META,
-            ARCHIVE_KIND_GRAPH_NODES,
-            ARCHIVE_KIND_GRAPH_EDGES,
-            ARCHIVE_KIND_GRAPH_INTERMEDIATE,
-        ] {
-            owned.push(view.section(&bytes, kind)?.to_vec());
-        }
-        // SAFETY: `owned` moves into the graph below and outlives it; these
-        // borrows are only construction-time views of bytes the graph will
-        // own. Raw pointers erase the lifetime; ownership keeps them valid —
-        // the same contract the mmap regions uphold.
-        let at = |i: usize| unsafe {
-            let b = &owned[i];
-            std::slice::from_raw_parts(b.as_ptr(), b.len())
-        };
+        let section = |kind| view.section(&bytes, kind).map(|s| RegionView::from_vec(s.to_vec()));
         let sections = GraphSections {
-            meta: at(0),
-            nodes: at(1),
-            edges: at(2),
-            intermediate: at(3),
+            meta: section(ARCHIVE_KIND_GRAPH_META)?,
+            nodes: section(ARCHIVE_KIND_GRAPH_NODES)?,
+            edges: section(ARCHIVE_KIND_GRAPH_EDGES)?,
+            intermediate: section(ARCHIVE_KIND_GRAPH_INTERMEDIATE)?,
             road_names: None,
             lanes: None,
             elevation: None,
         };
-        Graph::assemble(
-            sections,
-            GraphOwnership {
-                nodes: None,
-                edges: None,
-                intermediate: None,
-                road_names: None,
-                lanes: None,
-                elevation: None,
-                archive: None,
-                buffers: owned,
-            },
-        )
+        Graph::assemble(sections)
     }
 
     // One node, no edges. Edges payload is 16 bytes: the one escape-block
@@ -353,7 +322,8 @@ mod archive_tests {
         let recs: Vec<u8> = (0..23u8).flat_map(|i| [i, i.wrapping_mul(7), !i]).collect();
         for per_block in [4u32, 5] {
             let bytes = tilecodec::blocked::write_blocked_with(&recs, 3, per_block);
-            let view = BlockedView::parse(&bytes).expect("blocked section parses");
+            let view =
+                BlockedView::parse(RegionView::from_vec(bytes)).expect("blocked section parses");
             for i in (0..23u8).rev() {
                 assert_eq!(
                     view.record(u64::from(i)),

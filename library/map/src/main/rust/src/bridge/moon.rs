@@ -15,28 +15,14 @@ fn read_array(env: &mut EnvUnowned, array: &JByteArray, len: usize) -> Option<Ve
     if array.is_null() {
         return None;
     }
-    let mut buf = vec![0u8; len];
     env.with_env(|env| {
-        let actual = match env.get_array_length(array) {
-            Ok(n) if n >= 0 => n as usize,
-            _ => return Ok::<bool, jni::errors::Error>(false),
-        };
-        if actual != len {
-            return Ok(false);
+        if array.len(env)? != len {
+            return Ok::<Option<Vec<u8>>, jni::errors::Error>(None);
         }
-        Ok(env.get_byte_array_region(array, 0, bytemuck_cast(&mut buf)).is_ok())
+        let buf = env.convert_byte_array(array)?;
+        Ok((buf.len() == len).then_some(buf))
     })
     .resolve::<jni::errors::LogErrorAndDefault>()
-    .then_some(buf)
-}
-
-/// Reinterpret a `&mut [u8]` as `&mut [i8]` for the JNI byte-array read.
-///
-/// `get_byte_array_region` takes `&mut [i8]` (Java bytes are signed); the bit
-/// pattern is what matters and the cast keeps it. Sound: `u8` and `i8` share
-/// size and alignment, and the length is preserved.
-fn bytemuck_cast(bytes: &mut [u8]) -> &mut [i8] {
-    unsafe { std::slice::from_raw_parts_mut(bytes.as_mut_ptr() as *mut i8, bytes.len()) }
 }
 
 #[allow(clippy::too_many_arguments)]

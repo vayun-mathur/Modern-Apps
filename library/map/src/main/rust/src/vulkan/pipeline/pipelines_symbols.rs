@@ -24,54 +24,51 @@ pub(super) fn symbol_pipelines(
     symbol_billboard_attributes: &[vk::VertexInputAttributeDescription],
     cache: vk::PipelineCache,
 ) -> (Result<vk::Pipeline, String>, Result<vk::Pipeline, String>, Result<vk::Pipeline, String>) {
-    // SAFETY: same contract as every other `build` call.
-    unsafe {
-        (
-            build(
-                device,
-                symbol_layout,
-                render_pass,
-                samples,
-                symbol_billboard_vert,
-                symbol_frag,
-                (symbol::FLOATS_PER_VERTEX * 4) as u32,
-                symbol_billboard_attributes,
-                Stencil::Ignore,
-                Depth::Off,
-                cache,
-            ),
-            // POI icons: the billboard vertex shader (so they face the camera
-            // under tilt, exactly as the text beside them does) paired with the
-            // sprite fragment shader (because an icon is a picture, not a
-            // distance field). No new shader — both halves already existed.
-            build(
-                device,
-                symbol_layout,
-                render_pass,
-                samples,
-                symbol_billboard_vert,
-                sprite_frag,
-                (symbol::ICON_FLOATS_PER_VERTEX * 4) as u32,
-                symbol_billboard_attributes,
-                Stencil::Ignore,
-                Depth::Off,
-                cache,
-            ),
-            build(
-                device,
-                symbol_layout,
-                render_pass,
-                samples,
-                symbol_vert,
-                sprite_frag,
-                (symbol::MARKER_FLOATS_PER_VERTEX * 4) as u32,
-                symbol_attributes,
-                Stencil::Ignore,
-                Depth::Off,
-                cache,
-            ),
-        )
-    }
+    (
+        build(
+            device,
+            symbol_layout,
+            render_pass,
+            samples,
+            symbol_billboard_vert,
+            symbol_frag,
+            (symbol::FLOATS_PER_VERTEX * 4) as u32,
+            symbol_billboard_attributes,
+            Stencil::Ignore,
+            Depth::Off,
+            cache,
+        ),
+        // POI icons: the billboard vertex shader (so they face the camera
+        // under tilt, exactly as the text beside them does) paired with the
+        // sprite fragment shader (because an icon is a picture, not a
+        // distance field). No new shader — both halves already existed.
+        build(
+            device,
+            symbol_layout,
+            render_pass,
+            samples,
+            symbol_billboard_vert,
+            sprite_frag,
+            (symbol::ICON_FLOATS_PER_VERTEX * 4) as u32,
+            symbol_billboard_attributes,
+            Stencil::Ignore,
+            Depth::Off,
+            cache,
+        ),
+        build(
+            device,
+            symbol_layout,
+            render_pass,
+            samples,
+            symbol_vert,
+            sprite_frag,
+            (symbol::MARKER_FLOATS_PER_VERTEX * 4) as u32,
+            symbol_attributes,
+            Stencil::Ignore,
+            Depth::Off,
+            cache,
+        ),
+    )
 }
 
 /// Build the (symbol_globe, icon_globe) pair: the globe vertex shader on the
@@ -91,35 +88,32 @@ pub(super) fn globe_symbol_pipelines(
     symbol_billboard_attributes: &[vk::VertexInputAttributeDescription],
     cache: vk::PipelineCache,
 ) -> (Result<vk::Pipeline, String>, Result<vk::Pipeline, String>) {
-    // SAFETY: same contract as every other `build` call.
-    unsafe {
-        (
-            build(
-                device,
-                symbol_layout,
-                render_pass,
-                samples,
-                symbol_globe_vert,
-                symbol_frag,
-                (symbol::FLOATS_PER_VERTEX * 4) as u32,
-                symbol_billboard_attributes,
-                Stencil::Ignore,
-                Depth::Off,
-                cache,
-            ),
-            build(
-                device,
-                symbol_layout,
-                render_pass,
-                samples,
-                symbol_globe_vert,
-                sprite_frag,
-                (symbol::ICON_FLOATS_PER_VERTEX * 4) as u32,
-                symbol_billboard_attributes,
-                Stencil::Ignore,
-                Depth::Off,
-                cache,
-            ),
-        )
-    }
+    (
+        build(
+            device,
+            symbol_layout,
+            render_pass,
+            samples,
+            symbol_globe_vert,
+            symbol_frag,
+            (symbol::FLOATS_PER_VERTEX * 4) as u32,
+            symbol_billboard_attributes,
+            Stencil::Ignore,
+            Depth::Off,
+            cache,
+        ),
+        build(
+            device,
+            symbol_layout,
+            render_pass,
+            samples,
+            symbol_globe_vert,
+            sprite_frag,
+            (symbol::ICON_FLOATS_PER_VERTEX * 4) as u32,
+            symbol_billboard_attributes,
+            Stencil::Ignore,
+            Depth::Off,
+            cache,
+        ),
+    )
 }

@@ -20,11 +20,11 @@ fn lifecycle_surface_and_loop_glue() {
         destroy_engine();
         engine_loop(ENGINE_GEN.load(Ordering::SeqCst));
         // Surface hand-off with a null window: queued, then dropped without a renderer.
-        surface_created(std::ptr::null_mut());
+        surface_created(NativeWindow::null_for_test());
         let mut s = state("surf");
         attach_pending_window(&mut s); // Vulkan init fails headless: window is released, no renderer
         assert!(s.renderer.is_none());
-        surface_created(std::ptr::null_mut());
+        surface_created(NativeWindow::null_for_test());
         surface_destroyed();
         // Loading-phase meshing advances permille and never declares ready without a renderer.
         LOAD_PHASE.store(LOAD_GENERATING, Ordering::SeqCst);

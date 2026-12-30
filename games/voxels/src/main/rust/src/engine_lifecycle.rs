@@ -26,12 +26,10 @@ static ENGINE_GEN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::
 // the world is still loading isn't lost (taps are mapped to rays with it).
 static SURFACE_SIZE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
-/// A native window handed from the UI thread to the engine thread.
-struct PendingWindow(*mut ANativeWindow);
-// The pointer is an acquired ANativeWindow reference; ownership moves with the value.
-unsafe impl Send for PendingWindow {}
-static PENDING_WINDOW: OnceLock<Mutex<Option<PendingWindow>>> = OnceLock::new();
-fn pending_window() -> &'static Mutex<Option<PendingWindow>> { PENDING_WINDOW.get_or_init(|| Mutex::new(None)) }
+static PENDING_WINDOW: OnceLock<Mutex<Option<NativeWindow>>> = OnceLock::new();
+fn pending_window() -> &'static Mutex<Option<NativeWindow>> {
+    PENDING_WINDOW.get_or_init(|| Mutex::new(None))
+}
 
 /// Chunks around the player that must be meshed before the loading overlay lifts.
 const READY_RADIUS: i32 = 4;
@@ -111,45 +109,43 @@ fn engine_loop(gen: u64) {
 /// Takes a window handed over by `surfaceCreated` and binds it: resume the kept renderer when there
 /// is one, otherwise build a renderer and queue the world for (budgeted, nearest-first) meshing.
 fn attach_pending_window(state: &mut EngineState) {
-    let Some(PendingWindow(window)) = pending_window().lock().ok().and_then(|mut p| p.take()) else { return; };
+    let Some(window) = pending_window().lock().ok().and_then(|mut p| p.take()) else {
+        return;
+    };
     let (w, h) = if state.width > 0 { (state.width, state.height) } else { (1280, 720) };
     if let Some(r) = state.renderer.as_mut() {
-        if unsafe { r.resume(window, w, h) }.is_ok() {
-            if let Some(old_win) = state.window_ptr.replace(window) {
-                unsafe { crate::vulkan::context::ANativeWindow_release(old_win); }
-            }
+        if r.resume(&window, w, h).is_ok() {
+            state.window_ptr = Some(window);
             state.needs_resize = false;
             return;
         }
         // The device can't present to the new window: start over with a fresh renderer.
-        let mut old = state.renderer.take();
-        if let Some(r) = old.as_mut() { unsafe { r.destroy(); r.ctx.destroy(); } }
-    }
-    let built = unsafe { VulkanContext::new(window, w as i32, h as i32) }
-        .and_then(|ctx| unsafe { VulkanRenderer::new(ctx, w, h) });
-    match built {
-        Ok(r) => {
-            state.renderer = Some(r);
-            if let Some(old_win) = state.window_ptr.replace(window) {
-                unsafe { crate::vulkan::context::ANativeWindow_release(old_win); }
-            }
-            state.width = w; state.height = h;
-            for pos in state.chunks.chunks_iter().map(|(p, _)| *p).collect::<Vec<_>>() {
-                if let Some(ch) = state.chunks.get_mut(pos) { ch.mesh_dirty = true; }
-            }
-            LOAD_PHASE.store(LOAD_MESHING, Ordering::SeqCst);
+        if let Some(mut r) = state.renderer.take() {
+            r.destroy();
+            r.ctx.destroy();
         }
-        Err(_) => unsafe { crate::vulkan::context::ANativeWindow_release(window); },
+    }
+    let built = VulkanContext::new(&window, w as i32, h as i32)
+        .and_then(|ctx| VulkanRenderer::new(ctx, w, h));
+    if let Ok(r) = built {
+        state.renderer = Some(r);
+        state.window_ptr = Some(window);
+        state.width = w;
+        state.height = h;
+        for pos in state.chunks.chunks_iter().map(|(p, _)| *p).collect::<Vec<_>>() {
+            if let Some(ch) = state.chunks.get_mut(pos) {
+                ch.mesh_dirty = true;
+            }
+        }
+        LOAD_PHASE.store(LOAD_MESHING, Ordering::SeqCst);
     }
 }
 
 /// JNI `surfaceCreated`: hand the (already acquired) window to the engine thread. Returns at once;
 /// all Vulkan work happens on the engine thread.
-pub fn surface_created(window: *mut ANativeWindow) {
+pub fn surface_created(window: NativeWindow) {
     if let Ok(mut p) = pending_window().lock() {
-        if let Some(PendingWindow(old)) = p.replace(PendingWindow(window)) {
-            unsafe { crate::vulkan::context::ANativeWindow_release(old); }
-        }
+        p.replace(window);
     }
 }
 
@@ -158,13 +154,13 @@ pub fn surface_created(window: *mut ANativeWindow) {
 pub fn surface_destroyed() {
     let mut guard = engine_lock().lock().ok();
     if let Ok(mut p) = pending_window().lock() {
-        if let Some(PendingWindow(w)) = p.take() { unsafe { crate::vulkan::context::ANativeWindow_release(w); } }
+        p.take();
     }
     if let Some(state) = guard.as_mut().and_then(|g| g.as_mut()) {
-        if let Some(r) = state.renderer.as_mut() { unsafe { r.suspend(); } }
-        if let Some(win) = state.window_ptr.take() {
-            unsafe { crate::vulkan::context::ANativeWindow_release(win); }
+        if let Some(r) = state.renderer.as_mut() {
+            r.suspend();
         }
+        state.window_ptr.take();
     }
 }
 
@@ -211,21 +207,20 @@ fn upload_budget() -> usize { if load_phase() == LOAD_READY { UPLOAD_BUDGET_PLAY
 pub fn destroy_engine() {
     // Retire the engine thread and any world load still in flight.
     let _ = ENGINE_GEN.fetch_add(1, Ordering::SeqCst);
-    let mut guard = match engine_lock().lock() { Ok(g) => g, Err(_) => return, };
+    let mut guard = match engine_lock().lock() {
+        Ok(g) => g,
+        Err(_) => return,
+    };
     if let Ok(mut p) = pending_window().lock() {
-        if let Some(PendingWindow(w)) = p.take() { unsafe { crate::vulkan::context::ANativeWindow_release(w); } }
+        p.take();
     }
     if let Some(mut state) = guard.take() {
         save_world(&mut state);
         if let Some(mut renderer) = state.renderer.take() {
-            unsafe {
-                renderer.destroy();
-                renderer.ctx.destroy();
-            }
+            renderer.destroy();
+            renderer.ctx.destroy();
         }
-        if let Some(win) = state.window_ptr.take() {
-            unsafe { crate::vulkan::context::ANativeWindow_release(win); }
-        }
+        state.window_ptr.take();
     }
     LOAD_PHASE.store(LOAD_IDLE, Ordering::SeqCst);
 }

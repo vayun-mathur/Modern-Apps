@@ -19,9 +19,10 @@
 /// it into the outbound line when both share one track, which is wanted).
 /// Short-turns share a terminus but not both, so they remain candidates
 /// here and are dropped by the cover rule once the full run is drawn.
+type RouteDirKey = (String, String, u32, (i32, i32), (i32, i32));
+
 fn dedupe_route_directions(serving: Vec<Serving>) -> Vec<Serving> {
-    let mut best: std::collections::HashMap<(String, String, u32, (i32, i32), (i32, i32)), usize> =
-        std::collections::HashMap::new();
+    let mut best: std::collections::HashMap<RouteDirKey, usize> = std::collections::HashMap::new();
     let mut out: Vec<Serving> = Vec::with_capacity(serving.len());
     for s in serving {
         let key = (

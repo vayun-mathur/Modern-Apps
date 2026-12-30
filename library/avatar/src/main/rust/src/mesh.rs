@@ -31,6 +31,30 @@ pub struct YuuVertex {
     pub weights: [f32; 4],
 }
 
+/// Pack skinned vertices into tightly packed little-endian bytes matching the
+/// 64-byte shader vertex layout (`pos`, `normal`, `uv`, `joints`, `weights`).
+pub fn pack_vertices(mesh: &[YuuVertex]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(std::mem::size_of_val(mesh));
+    for v in mesh {
+        for f in v.pos {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        for f in v.normal {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        for f in v.uv {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        for f in v.joints {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+        for f in v.weights {
+            out.extend_from_slice(&f.to_le_bytes());
+        }
+    }
+    out
+}
+
 // Parametric surface helpers, procedural head/body/hair/accessories, glTF
 // loader, and packed attachments live in part files so every `.rs` file stays
 // well under the 500-line `rustFileLength` cap.

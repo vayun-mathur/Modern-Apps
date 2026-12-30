@@ -8,14 +8,14 @@ impl TransitIndex {
         path.push_str(feed);
         path.push_str(".transit");
 
-        TransitIndex::parse(Backing::Mmap(MmapRegion::map(&path)?))
+        TransitIndex::parse(RegionView::from_mmap(MmapRegion::map(&path)?))
     }
 
     /// Build an index over an in-memory TRX2 blob, so the planner can be tested
     /// without a pack file (the crate's mmap loader is Unix-only).
     #[cfg(test)]
     pub fn from_bytes(bytes: Vec<u8>) -> Option<TransitIndex> {
-        TransitIndex::parse(Backing::Owned(bytes))
+        TransitIndex::parse(RegionView::from_vec(bytes))
     }
 
     /// Validate the TRX2 header + section directory. A pack whose version this
@@ -24,72 +24,77 @@ impl TransitIndex {
     /// `VERSION_MIN..=VERSION` are all accepted; the directory is sized from the
     /// header's own `section_count`, so an older pack loads with the newer
     /// sections left empty and every read of them gated on a non-zero length.
-    fn parse(backing: Backing) -> Option<TransitIndex> {
-        if backing.len() < HEADER_LEN {
+    fn parse(data: RegionView) -> Option<TransitIndex> {
+        let bytes = data.as_bytes();
+        if bytes.len() < HEADER_LEN {
             return None;
         }
-        let base = backing.base();
-        let magic: u32 = unsafe { read_at::<u32>(base, 0) };
-        let version: u32 = unsafe { read_at::<u32>(base, 1) };
+        let magic = read_u32_idx(bytes, 0)?;
+        let version = read_u32_idx(bytes, 1)?;
         if magic != MAGIC || !(VERSION_MIN..=VERSION).contains(&version) {
             return None;
         }
-        let section_count = unsafe { read_at::<u32>(base, 2) } as usize;
+        let section_count = read_u32_idx(bytes, 2)? as usize;
         if section_count < SECTION_COUNT_V3 {
             return None;
         }
-        if HEADER_LEN + section_count.saturating_mul(16) > backing.len() {
+        if HEADER_LEN.checked_add(section_count.checked_mul(16)?)? > bytes.len() {
             return None;
         }
-        let stop_count: u32 = unsafe { read_at::<u32>(base, 3) };
-        let route_count: u32 = unsafe { read_at::<u32>(base, 4) };
-        let service_count: u32 = unsafe { read_at::<u32>(base, 6) };
-        let feed_count: u32 = unsafe { read_at::<u32>(base, 8) };
-        let grid_cell_count: u32 = unsafe { read_at::<u32>(base, 9) };
-        let feed_name_off: u32 = unsafe { read_at::<u32>(base, 10) };
-        let min_lat_e7: i32 = unsafe { read_at::<i32>(base, 11) };
-        let min_lon_e7: i32 = unsafe { read_at::<i32>(base, 12) };
-        let max_lat_e7: i32 = unsafe { read_at::<i32>(base, 13) };
-        let max_lon_e7: i32 = unsafe { read_at::<i32>(base, 14) };
-        let grid_lat0_e7: i32 = unsafe { read_at::<i32>(base, 15) };
-        let grid_lon0_e7: i32 = unsafe { read_at::<i32>(base, 16) };
-        let grid_cell_e7: u32 = unsafe { read_at::<u32>(base, 17) };
-        let grid_cols: u32 = unsafe { read_at::<u32>(base, 18) };
+        let stop_count = read_u32_idx(bytes, 3)?;
+        let route_count = read_u32_idx(bytes, 4)?;
+        let service_count = read_u32_idx(bytes, 6)?;
+        let feed_count = read_u32_idx(bytes, 8)?;
+        let grid_cell_count = read_u32_idx(bytes, 9)?;
+        let feed_name_off = read_u32_idx(bytes, 10)?;
+        let min_lat_e7 = read_i32_idx(bytes, 11)?;
+        let min_lon_e7 = read_i32_idx(bytes, 12)?;
+        let max_lat_e7 = read_i32_idx(bytes, 13)?;
+        let max_lon_e7 = read_i32_idx(bytes, 14)?;
+        let grid_lat0_e7 = read_i32_idx(bytes, 15)?;
+        let grid_lon0_e7 = read_i32_idx(bytes, 16)?;
+        let grid_cell_e7 = read_u32_idx(bytes, 17)?;
+        let grid_cols = read_u32_idx(bytes, 18)?;
 
         // Directory: section_count * (u64 offset, u64 len) starting at HEADER_LEN.
         // A newer pack may carry more sections than this build knows; ignore the
         // tail rather than rejecting it.
-        let dir_base = unsafe { base.add(HEADER_LEN) };
         let mut sec = [(0usize, 0usize); SECTION_COUNT];
         let mut zsec = [None; SECTION_COUNT];
         for (i, s) in sec.iter_mut().enumerate().take(section_count.min(SECTION_COUNT)) {
-            let off: u64 = unsafe { read_at::<u64>(dir_base, i * 2) };
-            let len_word: u64 = unsafe { read_at::<u64>(dir_base, i * 2 + 1) };
+            let entry_off = HEADER_LEN.checked_add(i.checked_mul(16)?)?;
+            let off = read_u64_le(bytes, entry_off)?;
+            let len_word = read_u64_le(bytes, entry_off.checked_add(8)?)?;
             // v8: bit 63 of a directory length marks a ZSEC block section (see
             // TRANSIT_ZSEC_FLAG); the rest is the stored length either way.
             let zflag = version >= tilecodec::mamaps::archive::TRANSIT_VERSION_ZSEC
                 && len_word & tilecodec::mamaps::archive::TRANSIT_ZSEC_FLAG != 0;
             let len = len_word & !tilecodec::mamaps::archive::TRANSIT_ZSEC_FLAG;
-            if off as usize + len as usize > backing.len() {
+            let off_u = usize::try_from(off).ok()?;
+            let len_u = usize::try_from(len).ok()?;
+            let end = off_u.checked_add(len_u)?;
+            if end > bytes.len() {
                 return None;
             }
-            *s = (off as usize, len as usize);
+            *s = (off_u, len_u);
             // Validate a ZSEC section's table now and expose its *raw* length, which is what
             // every bound check below compares against.
-            if zflag && len > 0 {
-                let bytes = unsafe { std::slice::from_raw_parts(base.add(off as usize), len as usize) };
-                let z = tilecodec::zsec::ZSec::parse(bytes).ok()?;
+            if zflag && len_u > 0 {
+                let sec_bytes = bytes.get(off_u..end)?;
+                let z = tilecodec::zsec::ZSec::parse(sec_bytes).ok()?;
                 if z.block_size() == 0 || z.block_size() > (1 << 20) {
                     return None;
                 }
-                zsec[i] = Some((off as usize, len as usize, z.block_size()));
-                *s = (off as usize, z.raw_len() as usize);
+                let raw_len = usize::try_from(z.raw_len()).ok()?;
+                if let Some(slot) = zsec.get_mut(i) {
+                    *slot = Some((off_u, len_u, z.block_size()));
+                }
+                *s = (off_u, raw_len);
             }
         }
 
         Some(TransitIndex {
-            _backing: backing,
-            base,
+            data,
             stop_count,
             route_count,
             service_count,
@@ -111,27 +116,27 @@ impl TransitIndex {
         })
     }
 
-    fn sec_ptr(&self, section: usize) -> *const u8 {
-        unsafe { self.base.add(self.sec[section].0) }
-    }
-
     /// Read an unsigned LEB128 varint from `section` at byte position `pos`,
     /// advancing it. Mirrors `write_uvarint` in the producer.
     fn uvarint(&self, section: usize, pos: &mut usize) -> u64 {
-        let (off, len) = self.sec[section];
+        let Some(&(off, len)) = self.sec.get(section) else {
+            return 0;
+        };
+        let is_zsec = self.zsec.get(section).is_some_and(Option::is_some);
+        let bytes = self.data.as_bytes();
         let mut result = 0u64;
         let mut shift = 0u32;
         loop {
             if *pos >= len {
                 break;
             }
-            let b = if self.zsec[section].is_some() {
+            let b = if is_zsec {
                 self.byte(section, *pos)
             } else {
-                unsafe { *self.base.add(off + *pos) }
+                bytes.get(off.saturating_add(*pos)).copied().unwrap_or(0)
             };
             *pos += 1;
-            result |= ((b & 0x7f) as u64) << shift;
+            result |= u64::from(b & 0x7f) << shift;
             if b & 0x80 == 0 {
                 break;
             }
@@ -144,11 +149,13 @@ impl TransitIndex {
         if off == NONE {
             return String::new();
         }
-        let (start, len) = self.sec[SEC_STRINGS];
+        let Some(&(start, len)) = self.sec.get(SEC_STRINGS) else {
+            return String::new();
+        };
         if off as usize >= len {
             return String::new();
         }
-        if self.zsec[SEC_STRINGS].is_some() {
+        if self.zsec.get(SEC_STRINGS).is_some_and(Option::is_some) {
             let mut bytes = Vec::new();
             let mut at = off as usize;
             while at < len {
@@ -161,14 +168,16 @@ impl TransitIndex {
             }
             return String::from_utf8_lossy(&bytes).into_owned();
         }
-        unsafe {
-            let p = self.base.add(start + off as usize);
-            let mut n = 0usize;
-            while off as usize + n < len && *p.add(n) != 0 {
-                n += 1;
-            }
-            String::from_utf8_lossy(std::slice::from_raw_parts(p, n)).into_owned()
-        }
+        let (Some(at), Some(end)) = (start.checked_add(off as usize), start.checked_add(len))
+        else {
+            return String::new();
+        };
+        let Some(tail) = self.data.as_bytes().get(at..end) else {
+            return String::new();
+        };
+        let n = tail.iter().position(|&b| b == 0).unwrap_or(tail.len());
+        let slice = tail.get(..n).unwrap_or(tail);
+        String::from_utf8_lossy(slice).into_owned()
     }
 
     fn stop(&self, i: u32) -> StopRec {

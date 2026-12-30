@@ -15,6 +15,8 @@
 //! stays in Kotlin (`domain/VioMath.kt` and the engine that consumes
 //! this crate), where it is unit-tested pure geometry.
 
+#![forbid(unsafe_code)]
+
 pub mod corners;
 pub mod epipolar;
 pub mod klt;

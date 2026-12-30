@@ -339,6 +339,7 @@ impl Renderer {
         let frame = &self.frames[self.frame_index];
         let device = &self.context.device;
         let fence_start = std::time::Instant::now();
+        // SAFETY: `frame.in_flight` is a live fence owned by `device`.
         unsafe {
             device
                 .wait_for_fences(std::slice::from_ref(&frame.in_flight), true, u64::MAX)
@@ -350,7 +351,7 @@ impl Renderer {
         self.collect_retired();
         // Same fence, same reason: it says this frame slot's previous commands have retired, so
         // nothing is still reading the scratch they drew from.
-        unsafe { self.scratch[self.frame_index].reset() };
+        self.scratch[self.frame_index].reset();
         let retire_nanos = nanos_since(retire_start);
         let fence_sample = fence_nanos;
         self.step_times.borrow_mut().record(Step::FenceWait, fence_sample);
@@ -358,6 +359,7 @@ impl Renderer {
 
         let frame = &self.frames[self.frame_index];
         let acquire_start = std::time::Instant::now();
+        // SAFETY: `self.swapchain` and `frame.image_available` are live handles on `device`.
         let acquired = unsafe {
             self.swapchain.loader.acquire_next_image(
                 self.swapchain.swapchain,
@@ -384,50 +386,50 @@ impl Renderer {
             let frame = &self.frames[self.frame_index];
             (frame.command_buffer, frame.in_flight, frame.image_available, frame.render_finished)
         };
+        let record_start = std::time::Instant::now();
+        let record_outcome = self.record(
+            command_buffer,
+            image_index as usize,
+            camera,
+            layers,
+            palette,
+            clear,
+            filter,
+        );
+        self.step_times.borrow_mut().record(Step::RecordTotal, nanos_since(record_start));
+        record_outcome?;
+
+        let device = self.context.device.clone();
+        let queue = self.context.queue;
+        let swapchain = self.swapchain.swapchain;
+        let loader = self.swapchain.loader.clone();
+        let wait_stages = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
+        let submit = vk::SubmitInfo::default()
+            .wait_semaphores(std::slice::from_ref(&image_available))
+            .wait_dst_stage_mask(&wait_stages)
+            .command_buffers(std::slice::from_ref(&command_buffer))
+            .signal_semaphores(std::slice::from_ref(&render_finished));
+        let swapchains = [swapchain];
+        let indices = [image_index];
+        let present = vk::PresentInfoKHR::default()
+            .wait_semaphores(std::slice::from_ref(&render_finished))
+            .swapchains(&swapchains)
+            .image_indices(&indices);
+        // SAFETY: `in_flight` signalled above, `command_buffer` finished recording, and the
+        // semaphores and swapchain image belong to the live frame slot and swapchain.
         unsafe {
-            // Clone the device handle (ash::Device is Clone): `record` takes
-            // `&mut self` for transient symbol uploads, so no `&self.context`
-            // borrow may live across the call.
-            let device = self.context.device.clone();
-            let record_start = std::time::Instant::now();
-            let record_outcome = self.record(
-                command_buffer,
-                image_index as usize,
-                camera,
-                layers,
-                palette,
-                clear,
-                filter,
-            );
-            self.step_times.borrow_mut().record(Step::RecordTotal, nanos_since(record_start));
-            record_outcome?;
             // Reset the fence only after recording succeeds so a record error cannot leave
             // `in_flight` unsignalled and deadlock `wait_for_fences` on the next frame.
             device
                 .reset_fences(std::slice::from_ref(&in_flight))
                 .map_err(|e| format!("reset_fences {e:?}"))?;
 
-            let wait_stages = [vk::PipelineStageFlags::COLOR_ATTACHMENT_OUTPUT];
-            let submit = vk::SubmitInfo::default()
-                .wait_semaphores(std::slice::from_ref(&image_available))
-                .wait_dst_stage_mask(&wait_stages)
-                .command_buffers(std::slice::from_ref(&command_buffer))
-                .signal_semaphores(std::slice::from_ref(&render_finished));
-            let queue = self.context.queue;
-            let swapchain = self.swapchain.swapchain;
-            let loader = self.swapchain.loader.clone();
             let submit_start = std::time::Instant::now();
             device
                 .queue_submit(queue, std::slice::from_ref(&submit), in_flight)
                 .map_err(|e| format!("queue_submit {e:?}"))?;
             self.step_times.borrow_mut().record(Step::Submit, nanos_since(submit_start));
 
-            let swapchains = [swapchain];
-            let indices = [image_index];
-            let present = vk::PresentInfoKHR::default()
-                .wait_semaphores(std::slice::from_ref(&render_finished))
-                .swapchains(&swapchains)
-                .image_indices(&indices);
             let present_start = std::time::Instant::now();
             let present_outcome = loader.queue_present(queue, &present);
             self.step_times.borrow_mut().record(Step::Present, nanos_since(present_start));

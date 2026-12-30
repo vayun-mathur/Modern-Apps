@@ -106,7 +106,7 @@ fn dimension_spawning_and_culling() {
         destroy_engine();
         let g = ENGINE_GEN.fetch_add(1, Ordering::SeqCst) + 1;
         assert!(install_state(state("surfd"), g));
-        with_engine(|st| st.window_ptr = Some(std::ptr::null_mut()));
+        with_engine(|st| st.window_ptr = Some(NativeWindow::null_for_test()));
         surface_destroyed();
         with_engine(|st| {
             assert!(st.window_ptr.is_none(), "the destroyed surface must release the window")
