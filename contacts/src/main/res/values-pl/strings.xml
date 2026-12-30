@@ -194,4 +194,7 @@
     <string name="photo_load_failed">Nie udało się wczytać zdjęcia</string>
     <string name="export_failed">Nie udało się wyeksportować kontaktów</string>
     <string name="share_failed">Nie udało się udostępnić kontaktów</string>
+    <string name="cloud_default_rejected">Nie można tutaj zapisać; domyślne konto to <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g></string>
+    <string name="cloud_default_rejected_generic">ie można tutaj zapisać, gdy domyślnym kontem jest konto w chmurze.</string>
+    <string name="account_unavailable_cloud_default">Niedostępne (domyślnie: <xliff:g id="account" example="name@gmail.com">%1$s</xliff:g>)</string>
 </resources>
