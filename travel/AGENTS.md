@@ -11,7 +11,7 @@ _Install: ./install travel (dev by default)._
 - Rust: no / screenshotTest: yes
 
 ### Relay server note (backend, outside this repo)
-`travel` does not use the relay directly, but `NetworkClient.init(FIRST_PARTY)` covers `api.maproj.org`. Server checkout: `../location_share_server` (sibling of this repo root, `C:\Users\Vayun\Documents\code\location_share_server`). Full details: root `AGENTS.md` → "Backend server (outside this repo)".
+`travel` does not use the relay directly, and `NetworkClient.init(STANDARD)` covers `api.maproj.org` (Cloudflare) plus `api.stripe.com` (DigiCert). Server checkout: `../location_share_server` (sibling of this repo root, `C:\Users\Vayun\Documents\code\location_share_server`). Full details: root `AGENTS.md` → "Backend server (outside this repo)".
 
 ## Overview
 **Purpose:** Flight + hotel booking — search/comparison, seat maps, ancillaries/offers, trip management with in-app card payment; trips persist on-device so plans stay readable offline.
@@ -51,7 +51,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### intents/ — assistant IPC
 - com/vayunmathur/travel/intents/GetTripsIntent.kt — `travel_get_trips` over `TravelRepository.getAllBookedTrips`
 - com/vayunmathur/travel/intents/TripSummaries.kt — validated window/limit (max 10), summary mapping + destination count
-### platform/ — in-app card payment (Stripe.js WebView checkout via `:library:ui`)
+### platform/ — in-app card payment (native Compose card sheet via `:library:ui` + `:library:network` `StripeClient`)
 - com/vayunmathur/travel/platform/StripeCheckout.kt
 ### network/ — airline + stays APIs
 - com/vayunmathur/travel/network/TravelApi.kt

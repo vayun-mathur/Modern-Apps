@@ -70,7 +70,7 @@ fun HomeScreen(
     onCardPaymentFailed: (String) -> Unit = {},
     /**
      * Optional test/preview seam called when a pending client secret is ready
-     * to present instead of mounting the Stripe.js WebView sheet.
+     * to present instead of opening the native card checkout sheet.
      */
     onPresentPaymentSheet: ((secret: String) -> Unit)? = null,
     /** Clear a pending card secret that nothing can confirm anymore. */
@@ -81,7 +81,7 @@ fun HomeScreen(
     val noEsimInstaller = stringResource(R.string.no_esim_installer)
     val simIdCopied = stringResource(R.string.sim_id_copied)
     val simIdCopyFailed = stringResource(R.string.sim_id_copy_failed)
-    // Amount chosen in TopUpCard; the host fetches the intent and presents Stripe.js checkout.
+    // Amount chosen in TopUpCard; the host fetches the intent and presents native card checkout.
     var sheetAmountCents by rememberSaveable { mutableStateOf<Long?>(null) }
     CardPaymentHost(
         state = state,

@@ -253,7 +253,10 @@ fun CheckoutScreen(
     }
 
     val stripeCheckout =
-        rememberStripeCheckout { result ->
+        rememberStripeCheckout(
+            onConfirm = ::confirmStripeCardPayment,
+            onCheckStatus = ::checkStripePaymentStatus,
+        ) { result ->
             when (result) {
                 is StripeCheckoutResult.Completed -> {
                     scope.launch { CheckoutDraftStore.clear(context) }

@@ -14,6 +14,10 @@ import com.vayunmathur.globalesim.data.GlobalEsimPrefs
 import com.vayunmathur.globalesim.domain.QuoteMath
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.StripeCardInput
+import com.vayunmathur.library.network.StripeClient
+import com.vayunmathur.library.network.StripeConfirmResult
+import com.vayunmathur.library.ui.StripeCheckoutConfirmOutcome
 import com.vayunmathur.library.ui.StripeCheckoutResult
 import com.vayunmathur.library.ui.rememberStripeCheckout
 import java.security.MessageDigest
@@ -22,11 +26,11 @@ private const val TAG = "CardPaymentHost"
 
 /**
  * Card-payment orchestration for the Purchase tab: fetches a PaymentIntent via
- * [onStartCardPurchase] and presents the shared Stripe.js v3 WebView checkout
- * sheet ([rememberStripeCheckout]) so raw card bytes never touch Kotlin code.
+ * [onStartCardPurchase] and presents the native Compose card checkout sheet
+ * ([rememberStripeCheckout]) bridged to [StripeClient] over `NetworkClient`.
  *
  * Previews and tests may pass [onPresentPaymentSheet] to observe secret
- * presentation without mounting a WebView.
+ * presentation without opening the sheet.
  */
 @Composable
 fun CardPaymentHost(
@@ -56,13 +60,36 @@ fun CardPaymentHost(
             .orEmpty()
 
     val stripeCheckout =
-        rememberStripeCheckout { result ->
+        rememberStripeCheckout(
+            onConfirm = { request, card ->
+                StripeClient
+                    .confirmCardPayment(
+                        publishableKey = request.publishableKey,
+                        clientSecret = request.clientSecret,
+                        card =
+                            StripeCardInput(
+                                number = card.number,
+                                expMonth = card.expMonth,
+                                expYear = card.expYear,
+                                cvc = card.cvc,
+                                postalCode = card.postalCode,
+                            ),
+                    ).toCheckoutOutcome()
+            },
+            onCheckStatus = { request ->
+                StripeClient
+                    .checkPaymentIntentAfterRedirect(
+                        publishableKey = request.publishableKey,
+                        clientSecret = request.clientSecret,
+                    ).toCheckoutOutcome()
+            },
+        ) { result ->
             onAmountConsumed()
             when (result) {
                 is StripeCheckoutResult.Completed -> onCardPaymentCompleted()
                 is StripeCheckoutResult.Canceled -> onCardPaymentCanceled()
                 is StripeCheckoutResult.Failed -> {
-                    Log.error(TAG, "Stripe.js checkout failed")
+                    Log.error(TAG, "Stripe checkout failed")
                     onCardPaymentFailed(result.message)
                 }
             }
@@ -116,6 +143,21 @@ fun CardPaymentHost(
         }
     }
 }
+
+private fun StripeConfirmResult.toCheckoutOutcome(): StripeCheckoutConfirmOutcome =
+    when (this) {
+        StripeConfirmResult.Succeeded,
+        StripeConfirmResult.Processing,
+        -> StripeCheckoutConfirmOutcome.Succeeded
+
+        is StripeConfirmResult.RequiresRedirect ->
+            StripeCheckoutConfirmOutcome.RequiresRedirect(
+                redirectUrl = redirectUrl,
+                returnUrl = returnUrl,
+            )
+
+        is StripeConfirmResult.Failed -> StripeCheckoutConfirmOutcome.Failed(message)
+    }
 
 private const val HEX_CHARS = "0123456789abcdef"
 

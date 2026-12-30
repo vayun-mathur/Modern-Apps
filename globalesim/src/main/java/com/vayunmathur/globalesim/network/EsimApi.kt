@@ -9,7 +9,8 @@ private val HTTP_STATUS = Regex("^HTTP (\\d{3})\\b")
 
 /**
  * Thin client for our own eSIM storefront API (the esim-v1 routes on
- * api.maproj.org, FIRST_PARTY trust). Generic DTOs only — the reseller
+ * api.maproj.org, initialized with `TrustBundle.STANDARD` so `StripeClient`
+ * can also reach `api.stripe.com`). Generic DTOs only — the reseller
  * vendor is contacted server-side and is never named here.
  */
 object EsimApi {

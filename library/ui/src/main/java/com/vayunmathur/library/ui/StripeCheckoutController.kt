@@ -21,7 +21,7 @@ class StripeCheckoutController internal constructor(
         merchantDisplayName: String,
         payButtonLabel: String = "",
     ): Boolean {
-        if (!StripeCheckoutDocument.isValidRequest(clientSecret, publishableKey)) return false
+        if (!StripeCheckoutFormValidation.isValidRequest(clientSecret, publishableKey)) return false
         onPresent(
             StripeCheckoutRequest(
                 clientSecret = clientSecret,
@@ -36,16 +36,24 @@ class StripeCheckoutController internal constructor(
 
 /**
  * Remembers a [StripeCheckoutController] and hosts [StripeCheckoutSheet] whenever a checkout
- * request is active. Credentials stay strictly in transient memory (never SavedState).
+ * request is active. Credentials and card fields stay strictly in transient memory (never SavedState).
  */
 @Composable
-fun rememberStripeCheckout(onResult: (StripeCheckoutResult) -> Unit): StripeCheckoutController {
+fun rememberStripeCheckout(
+    onConfirm: suspend (StripeCheckoutRequest, StripeCardSubmission) -> StripeCheckoutConfirmOutcome,
+    onCheckStatus: suspend (StripeCheckoutRequest) -> StripeCheckoutConfirmOutcome,
+    onResult: (StripeCheckoutResult) -> Unit,
+): StripeCheckoutController {
+    val latestOnConfirm by rememberUpdatedState(onConfirm)
+    val latestOnCheckStatus by rememberUpdatedState(onCheckStatus)
     val callback by rememberUpdatedState(onResult)
     var activeRequest by remember { mutableStateOf<StripeCheckoutRequest?>(null) }
     val controller = remember { StripeCheckoutController { activeRequest = it } }
     activeRequest?.let { request ->
         StripeCheckoutSheet(
             request = request,
+            onConfirm = { req, card -> latestOnConfirm(req, card) },
+            onCheckStatus = { req -> latestOnCheckStatus(req) },
             onResult = { result ->
                 activeRequest = null
                 callback(result)

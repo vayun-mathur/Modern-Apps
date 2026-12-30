@@ -394,16 +394,34 @@
     <string name="settings_support">Support</string>
     <!-- Shared library: UI - SettingsPage: action row to open the rageshake bug report dialog. Verb phrase -->
     <string name="settings_report_problem">Report a problem</string>
-    <!-- Shared library: UI - StripeCheckoutSheet: section label above the Stripe card input element. Noun phrase -->
+    <!-- Shared library: UI - StripeCheckoutSheet: section label above the native card input fields. Noun phrase -->
     <string name="stripe_checkout_card_details">Card details</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: label for the payment card number text field. Noun phrase -->
+    <string name="stripe_checkout_card_number">Card number</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: sample placeholder inside the card number field showing 4-digit spacing. Numeric example -->
+    <string name="stripe_checkout_card_number_placeholder">1234 5678 9012 3456</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: label for the card expiration date field. Noun, keep short -->
+    <string name="stripe_checkout_expiry">Expiry</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: placeholder inside the expiration date field showing month/year format. Format hint -->
+    <string name="stripe_checkout_expiry_placeholder">MM/YY</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: label for the card security code field. Abbreviation -->
+    <string name="stripe_checkout_cvc">CVC</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: label for the optional billing ZIP or postal code field. Noun phrase -->
+    <string name="stripe_checkout_postal_code">ZIP / Postal code (optional)</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: inline validation error under the card number field when digits fail Luhn check. Full sentence -->
+    <string name="stripe_checkout_invalid_card_number">Enter a valid card number.</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: inline validation error under the expiry field when the date format or month is invalid. Full sentence -->
+    <string name="stripe_checkout_invalid_expiry">Enter a valid expiry date.</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: inline validation error under the expiry field when the card expiration month has already passed. Full sentence -->
+    <string name="stripe_checkout_card_expired">Card is expired.</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: inline validation error under the security code field when the CVC length is invalid. Full sentence -->
+    <string name="stripe_checkout_invalid_cvc">Enter a valid security code.</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: instruction shown above the bank 3DS verification WebView when extra card authentication is required. Full sentence -->
+    <string name="stripe_checkout_verify_card">Verify your card with your bank</string>
     <!-- Shared library: UI - StripeCheckoutSheet: fallback submit button label when the caller provides no amount-specific label. Verb, keep short -->
     <string name="stripe_checkout_pay">Pay</string>
     <!-- Shared library: UI - StripeCheckoutSheet: submit button label while Stripe confirms the card payment. Verb, progressive -->
     <string name="stripe_checkout_processing">Processing…</string>
-    <!-- Shared library: UI - StripeCheckoutSheet: placeholder text shown while the Stripe.js card element loads. Full sentence -->
-    <string name="stripe_checkout_loading">Loading payment form…</string>
-    <!-- Shared library: UI - StripeCheckoutSheet: error shown when Stripe.js cannot be loaded (e.g. offline). Full sentence -->
-    <string name="stripe_checkout_load_failed">Could not load payment form. Check your connection and try again.</string>
     <!-- Shared library: UI - StripeCheckoutSheet: fallback error message when card confirmation fails without a specific reason. Full sentence -->
     <string name="stripe_checkout_payment_failed">Payment failed.</string>
 </resources>

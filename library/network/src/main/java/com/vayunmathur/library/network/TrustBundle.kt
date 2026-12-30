@@ -9,9 +9,9 @@ package com.vayunmathur.library.network
  *   (Cloudflare Universal SSL: ISRG X1/X2 + GTS R1-R4). SSL.com optional, add if observed.
  * - STANDARD: FIRST_PARTY + DigiCert G2/G3, Baltimore CyberTrust, Amazon Root CA 1-4,
  *   Sectigo AAA, USERTrust RSA, GoDaddy Root G2 — covers F-Droid (ISRG), GitHub
- *   (DigiCert), Play/Aurora (Google GTS), DuckDuckGo (DigiCert), open-meteo (ISRG),
- *   and the Cover Art Archive redirect chain (coverartarchive.org -> archive.org /
- *   ia*.us.archive.org, served on GoDaddy certs).
+ *   (DigiCert), api.stripe.com (DigiCert), Play/Aurora (Google GTS), DuckDuckGo
+ *   (DigiCert), open-meteo (ISRG), and the Cover Art Archive redirect chain
+ *   (coverartarchive.org -> archive.org / ia*.us.archive.org, served on GoDaddy certs).
  * - EXTENDED: STANDARD + Microsoft RSA 2017, Apple Root G2/G3, Apple IST CA 2 G1 — for
  *   everysync (Google + Apple CalDAV) and legacy message transports.
  *

@@ -16,13 +16,19 @@ import com.vayunmathur.fooddelivery.data.CheckoutDraftStore
 import com.vayunmathur.fooddelivery.data.CheckoutResponse
 import com.vayunmathur.fooddelivery.data.SavedAddress
 import com.vayunmathur.fooddelivery.data.paymentIntentId
+import com.vayunmathur.library.network.StripeCardInput
+import com.vayunmathur.library.network.StripeClient
+import com.vayunmathur.library.network.StripeConfirmResult
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
+import com.vayunmathur.library.ui.StripeCardSubmission
+import com.vayunmathur.library.ui.StripeCheckoutConfirmOutcome
 import com.vayunmathur.library.ui.StripeCheckoutController
+import com.vayunmathur.library.ui.StripeCheckoutRequest
 import com.vayunmathur.library.ui.Text
 import kotlinx.coroutines.launch
 
-/** The place-order card: persists the presented draft, then shows the Stripe.js checkout sheet. */
+/** The place-order card: persists the presented draft, then shows the native card checkout sheet. */
 @Composable
 fun CheckoutPlaceOrderCard(
     checkoutResponse: CheckoutResponse?,
@@ -99,3 +105,43 @@ fun CheckoutPlaceOrderCard(
         }
     }
 }
+
+internal suspend fun confirmStripeCardPayment(
+    request: StripeCheckoutRequest,
+    card: StripeCardSubmission,
+): StripeCheckoutConfirmOutcome =
+    StripeClient
+        .confirmCardPayment(
+            publishableKey = request.publishableKey,
+            clientSecret = request.clientSecret,
+            card =
+                StripeCardInput(
+                    number = card.number,
+                    expMonth = card.expMonth,
+                    expYear = card.expYear,
+                    cvc = card.cvc,
+                    postalCode = card.postalCode,
+                ),
+        ).toCheckoutOutcome()
+
+internal suspend fun checkStripePaymentStatus(request: StripeCheckoutRequest): StripeCheckoutConfirmOutcome =
+    StripeClient
+        .checkPaymentIntentAfterRedirect(
+            publishableKey = request.publishableKey,
+            clientSecret = request.clientSecret,
+        ).toCheckoutOutcome()
+
+private fun StripeConfirmResult.toCheckoutOutcome(): StripeCheckoutConfirmOutcome =
+    when (this) {
+        StripeConfirmResult.Succeeded,
+        StripeConfirmResult.Processing,
+        -> StripeCheckoutConfirmOutcome.Succeeded
+
+        is StripeConfirmResult.RequiresRedirect ->
+            StripeCheckoutConfirmOutcome.RequiresRedirect(
+                redirectUrl = redirectUrl,
+                returnUrl = returnUrl,
+            )
+
+        is StripeConfirmResult.Failed -> StripeCheckoutConfirmOutcome.Failed(message)
+    }

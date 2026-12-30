@@ -12,10 +12,11 @@ class MainActivity : MaActivity() {
     private val viewModel: EsimViewModel by viewModels()
 
     override fun onCreateBeforeContent() {
-        // First-party backend only (api.maproj.org): Cloudflare Universal SSL
-        // roots in FIRST_PARTY. The reseller vendor is never contacted here —
-        // all vendor calls stay server-side behind /esim/v1/*.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+        // First-party backend (api.maproj.org, Cloudflare) and Stripe REST API
+        // (api.stripe.com, DigiCert Global Root G2) are covered by STANDARD.
+        // The reseller vendor is never contacted here — all vendor calls stay
+        // server-side behind /esim/v1/*.
+        NetworkClient.init(this, TrustBundle.STANDARD)
     }
 
     @Composable

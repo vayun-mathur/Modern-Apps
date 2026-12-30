@@ -33,9 +33,9 @@ class MainActivity : MaActivity() {
     private var ready by mutableStateOf(false)
 
     override fun onCreateBeforeContent() {
-        // Hardened trust: api.maproj.org + data.maproj.org are Cloudflare
-        // fronted, covered by ISRG X1/X2 + GTS R1-R4 in FIRST_PARTY bundle.
-        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
+        // Hardened trust: api.maproj.org + data.maproj.org (Cloudflare) and
+        // api.stripe.com (DigiCert Global Root G2) are covered by STANDARD.
+        NetworkClient.init(this, TrustBundle.STANDARD)
         // Destination and stay photos load over HTTP(S) through the shared image
         // pipeline; the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
