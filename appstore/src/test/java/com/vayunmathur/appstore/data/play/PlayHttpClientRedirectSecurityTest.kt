@@ -3,6 +3,9 @@ package com.vayunmathur.appstore.data.play
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.Properties
@@ -14,9 +17,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * Regression tests for cross-origin redirect credential stripping in [PlayHttpClient]
@@ -24,7 +24,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayHttpClientRedirectSecurityTest {
-
     private lateinit var originServer: HttpServer
     private lateinit var targetServer: HttpServer
     private val targetAuthHeader = AtomicReference<String?>(null)
@@ -65,41 +64,43 @@ class PlayHttpClientRedirectSecurityTest {
     }
 
     @Test
-    fun `cross-origin redirect strips authorization and cookie headers`() {
-        val client = PlayHttpClient()
-        val response = client.get(
-            "http://127.0.0.1:${originServer.address.port}/start",
-            mapOf(
-                "Authorization" to "Bearer secret-token",
-                "Cookie" to "session=secret",
-                "X-Keep" to "ok",
-            ),
-        )
-        assertEquals(200, response.code)
-        assertEquals("reached", response.responseBytes.decodeToString())
-        assertNull(targetAuthHeader.get())
-        assertNull(targetCookieHeader.get())
-        assertEquals("ok", targetCustomHeader.get())
-    }
+    fun `cross-origin redirect strips authorization and cookie headers`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response =
+                client.get(
+                    "http://127.0.0.1:${originServer.address.port}/start",
+                    mapOf(
+                        "Authorization" to "Bearer secret-token",
+                        "Cookie" to "session=secret",
+                        "X-Keep" to "ok",
+                    ),
+                )
+            assertEquals(200, response.code)
+            assertEquals("reached", response.responseBytes.decodeToString())
+            assertNull(targetAuthHeader.get())
+            assertNull(targetCookieHeader.get())
+            assertEquals("ok", targetCustomHeader.get())
+        }
 
     @Test
-    fun `ensureAuth records error state instead of throwing when checkin raises IOException`() = runBlocking {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        val repo = PlayRepository(
-            context,
-            object : AnonymousAuthRepository() {
-                override suspend fun ensureAuthData(
-                    deviceProps: Properties,
-                    dispenserUrls: List<String>,
-                ): Result<com.aurora.gplayapi.data.models.AuthData> {
-                    throw IOException("checkin network failure")
-                }
-            },
-        )
-        val result = repo.ensureAuth()
-        assertTrue(result.isFailure)
-        assertIs<IOException>(result.exceptionOrNull())
-        assertIs<PlayAuthState.Error>(repo.authState.value)
-        Unit
-    }
+    fun `ensureAuth records error state instead of throwing when checkin raises IOException`() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val repo =
+                PlayRepository(
+                    context,
+                    object : AnonymousAuthRepository() {
+                        override suspend fun ensureAuthData(
+                            deviceProps: Properties,
+                            dispenserUrls: List<String>,
+                        ): Result<PlayAuthData> = throw IOException("checkin network failure")
+                    },
+                )
+            val result = repo.ensureAuth()
+            assertTrue(result.isFailure)
+            assertIs<IOException>(result.exceptionOrNull())
+            assertIs<PlayAuthState.Error>(repo.authState.value)
+            Unit
+        }
 }

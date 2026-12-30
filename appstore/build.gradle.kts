@@ -160,9 +160,8 @@ dependencies {
     // survives Play App Signing re-signing, so it can be pinned per package where the
     // APK signing key (held by Google) cannot be.
     implementation(libs.apksig)
-    // HttpURLConnection-based PlayHttpClient/AnonymousAuthRepository/PlayDownloader – no okhttp
+    // Pure-Kotlin Play DFE client over :library:network + JSON serialization for Play auth persistence
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.auroraoss.gplayapi)
     // Wear OS sync (sync/WearSyncManager + sync/WearLinkBridge): capability
     // discovery, catalog publish and APK streaming between this APK's phone
     // and watch experiences (same applicationId and signing certificate).

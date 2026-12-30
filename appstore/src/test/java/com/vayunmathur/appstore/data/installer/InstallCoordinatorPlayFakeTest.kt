@@ -8,7 +8,7 @@ import android.content.pm.SigningInfo
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import com.aurora.gplayapi.data.models.PlayFile
+import com.vayunmathur.appstore.data.play.PlayFile
 import com.sun.net.httpserver.HttpServer
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource

@@ -1,15 +1,17 @@
 package com.vayunmathur.appstore.data.play
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * PlayHttpClient against a loopback HTTP server: status/body/header
@@ -19,13 +21,12 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayHttpClientLocalhostTest {
-
     private lateinit var server: HttpServer
     private lateinit var base: String
     private val lastQuery = AtomicReference<String?>(null)
     private val lastBody = AtomicReference<ByteArray?>(null)
     private val lastMethod = AtomicReference<String?>(null)
-    private val rateHits = java.util.concurrent.atomic.AtomicInteger(0)
+    private val rateHits = AtomicInteger(0)
 
     @BeforeTest
     fun setUp() {
@@ -60,77 +61,76 @@ class PlayHttpClientLocalhostTest {
 
     @AfterTest
     fun tearDown() {
-        // Pacing is process-global: never leak a future nextRequestAtMs
-        // (or a stuck throttled flag) into the next test class.
         PlayHttpClient.resetPacingForTest()
         server.stop(0)
     }
 
     @Test
-    fun `get returns the body and records the response code`() {
-        val client = PlayHttpClient()
-        val response = client.get("$base/ok", mapOf("X-From" to "test"))
-        assertEquals(200, response.code)
-        assertEquals("hello-play", response.responseBytes.decodeToString())
-        assertEquals(200, client.responseCode.value)
-        assertEquals("GET", lastMethod.get())
-    }
+    fun `get returns the body and records the response code`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response = client.get("$base/ok", mapOf("X-From" to "test"))
+            assertEquals(200, response.code)
+            assertEquals("hello-play", response.responseBytes.decodeToString())
+            assertEquals(200, client.responseCode.value)
+            assertEquals("GET", lastMethod.get())
+        }
 
     @Test
-    fun `get with params appends the query string`() {
-        val client = PlayHttpClient()
-        client.get("$base/ok", emptyMap(), mapOf("q" to "signal", "page" to "2"))
-        assertEquals("q=signal&page=2", lastQuery.get())
-    }
+    fun `get with params appends the query string`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            client.get("$base/ok", emptyMap(), mapOf("q" to "signal", "page" to "2"))
+            assertEquals("q=signal&page=2", lastQuery.get())
+        }
 
     @Test
-    fun `get with a param string appends it verbatim`() {
-        val client = PlayHttpClient()
-        client.get("$base/ok", emptyMap(), "?raw=1")
-        assertEquals("raw=1", lastQuery.get())
-    }
+    fun `get with a param string appends it verbatim`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            client.get("$base/ok", emptyMap(), "?raw=1")
+            assertEquals("raw=1", lastQuery.get())
+        }
 
     @Test
-    fun `post sends the body bytes`() {
-        val client = PlayHttpClient()
-        val response = client.post("$base/ok", emptyMap(), "payload".toByteArray())
-        assertEquals(200, response.code)
-        assertEquals("payload", lastBody.get()?.decodeToString())
-        assertEquals("POST", lastMethod.get())
-    }
+    fun `post sends the body bytes`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response = client.post("$base/ok", emptyMap(), "payload".toByteArray())
+            assertEquals(200, response.code)
+            assertEquals("payload", lastBody.get()?.decodeToString())
+            assertEquals("POST", lastMethod.get())
+        }
 
     @Test
-    fun `a 404 is surfaced as the response not an exception`() {
-        val client = PlayHttpClient()
-        val response = client.get("$base/missing", emptyMap())
-        assertEquals(404, response.code)
-        assertEquals(false, response.isSuccessful)
-        // Error bodies are carried separately from successful response bytes.
-        assertTrue(response.errorBytes.decodeToString().contains("gone"))
-    }
+    fun `a 404 is surfaced as the response not an exception`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response = client.get("$base/missing", emptyMap())
+            assertEquals(404, response.code)
+            assertEquals(false, response.isSuccessful)
+            assertTrue(response.errorBytes.decodeToString().contains("gone"))
+        }
 
     @Test
-    fun `a redirect is followed to the final body`() {
-        val client = PlayHttpClient()
-        val response = client.get("$base/redir", emptyMap())
-        assertEquals(200, response.code)
-        assertEquals("hello-play", response.responseBytes.decodeToString())
-    }
+    fun `a redirect is followed to the final body`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response = client.get("$base/redir", emptyMap())
+            assertEquals(200, response.code)
+            assertEquals("hello-play", response.responseBytes.decodeToString())
+        }
 
     @Test
-    fun `a 429 is retried three times then surfaced`() {
-        // Backoff is seconds-long by design (2s + 4s + 8s); the hit count
-        // is the deterministic part: one attempt plus three retries.
-        // Sleep is stubbed out: the retry count, not the wall-clock
-        // backoff, is what this test pins (the real sleeps also used to
-        // leave global pacing stalled for later tests in the JVM).
-        val client = PlayHttpClient()
-        client.sleeper = {}
-        val response = client.get("$base/rate", emptyMap())
-        assertEquals(429, response.code)
-        assertEquals(4, rateHits.get())
-        assertEquals(false, PlayHttpClient.throttled.value)
-    }
+    fun `a 429 is retried three times then surfaced`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            client.sleeper = {}
+            val response = client.get("$base/rate", emptyMap())
+            assertEquals(429, response.code)
+            assertEquals(4, rateHits.get())
+            assertEquals(false, PlayHttpClient.throttled.value)
+        }
 
     @Test
     fun `throttled starts false`() {

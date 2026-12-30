@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
-import com.aurora.gplayapi.data.models.AuthData
+import com.vayunmathur.appstore.data.play.PlayAuthData
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
@@ -92,7 +92,7 @@ class TvStartupNonBlockingTest {
                     override suspend fun ensureAuthData(
                         deviceProps: Properties,
                         dispenserUrls: List<String>,
-                    ): Result<AuthData> {
+                    ): Result<PlayAuthData> {
                         playGate.await()
                         return Result.failure(IOException("offline test double"))
                     }

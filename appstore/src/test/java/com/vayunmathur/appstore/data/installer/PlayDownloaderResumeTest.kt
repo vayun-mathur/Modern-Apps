@@ -2,7 +2,7 @@ package com.vayunmathur.appstore.data.installer
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.aurora.gplayapi.data.models.PlayFile
+import com.vayunmathur.appstore.data.play.PlayFile
 import com.sun.net.httpserver.HttpServer
 import com.vayunmathur.appstore.data.DownloadCache
 import java.io.File

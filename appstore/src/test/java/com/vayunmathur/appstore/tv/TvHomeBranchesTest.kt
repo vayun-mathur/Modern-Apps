@@ -75,7 +75,7 @@ class TvHomeBranchesTest {
                 override suspend fun ensureAuthData(
                     deviceProps: java.util.Properties,
                     dispenserUrls: List<String>,
-                ): Result<com.aurora.gplayapi.data.models.AuthData> =
+                ): Result<com.vayunmathur.appstore.data.play.PlayAuthData> =
                     Result.failure(java.io.IOException("offline test double"))
             },
         )

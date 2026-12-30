@@ -100,15 +100,22 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/data/accrescent/AccrescentTrustStore.kt
 - com/vayunmathur/appstore/data/accrescent/DeviceAttributesProvider.kt
 - com/vayunmathur/appstore/data/accrescent/SignifyNative.kt — Rust Signify bridge
-- com/vayunmathur/appstore/data/play/PlayRepository.kt
-- com/vayunmathur/appstore/data/play/PlayStoreApi.kt
-- com/vayunmathur/appstore/data/play/PlayHttpClient.kt
-- com/vayunmathur/appstore/data/play/AnonymousAuthRepository.kt
-- com/vayunmathur/appstore/data/play/DeviceInfoProvider.kt
+- com/vayunmathur/appstore/data/play/PlayRepository.kt — anonymous Play session cache, persistence, cycling, and TV filtering
+- com/vayunmathur/appstore/data/play/PlayStoreApi.kt — high-level Play details, search, top chart, home clusters, and purchase facade over [PlayDfeClient]
+- com/vayunmathur/appstore/data/play/PlayDfeClient.kt — pure-Kotlin Google Play FDFE client (details, bulkDetails, search, getHomeStream, listTopChartItems, acquire/purchase/delivery)
+- com/vayunmathur/appstore/data/play/PlayAuthClient.kt — Google Play checkin, device config upload, ToC/ToS acceptance, and session validity probe
+- com/vayunmathur/appstore/data/play/PlayProtoCodec.kt — wire-exact pure-Kotlin protobuf encoder/decoder for Play checkin and FDFE payloads
+- com/vayunmathur/appstore/data/play/PlayItemDecoder.kt — internal protobuf decoder for Play `Item`, `AppDetails`, `ListResponse`, and `SearchResponse` trees
+- com/vayunmathur/appstore/data/play/PlayProtoWire.kt — bounds-checked pure-Kotlin protobuf wire reader/writer (varints, fixed32/64, LEN, proto2 groups)
+- com/vayunmathur/appstore/data/play/PlayHeaders.kt — Play checkin and FDFE HTTP header builders
+- com/vayunmathur/appstore/data/play/PlayModels.kt — serializable `PlayAuthData`, `PlayDeviceProfile`, `PlayApp`, `PlayFile`, `PlayStreamBundle`, `PlayException`, and `PlayTransport`
+- com/vayunmathur/appstore/data/play/PlayHttpClient.kt — paced, retry-aware `PlayTransport` backed by `:library:network`'s `NetworkClient.execute`
+- com/vayunmathur/appstore/data/play/AnonymousAuthRepository.kt — anonymous Play dispenser client over `NetworkClient.execute`
+- com/vayunmathur/appstore/data/play/DeviceInfoProvider.kt — bundled Pixel 9a profile (`res/raw/play_device_px_9a.properties`) and native device fallback
 - com/vayunmathur/appstore/data/play/GsfVersionProvider.kt
 - com/vayunmathur/appstore/data/play/EglExtensionProvider.kt
-- com/vayunmathur/appstore/data/play/CertUtil.kt
-- com/vayunmathur/appstore/data/play/PlayDownloader.kt
+- com/vayunmathur/appstore/data/play/CertUtil.kt — installed-package SHA-1 certificate lookup and base64url-to-hex delivery hash decoder
+- com/vayunmathur/appstore/data/installer/PlayDownloader.kt
 - com/vayunmathur/appstore/data/installer/InstallCoordinator.kt
 - com/vayunmathur/appstore/data/installer/SessionInstaller.kt
 - com/vayunmathur/appstore/data/installer/InstallStatusReceiver.kt

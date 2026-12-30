@@ -1,43 +1,28 @@
 package com.vayunmathur.appstore.data.play
 
-import com.aurora.gplayapi.data.models.PlayResponse
-import com.aurora.gplayapi.network.IHttpClient
-import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.RetryAfter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URLEncoder
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 
 /**
- * Implementation of gplayapi's IHttpClient using HttpURLConnection.
- * Mirrors Aurora Store's HttpClient.kt behavior but avoids OkHttp.
+ * [PlayTransport] implementation backed directly by `:library:network`'s [NetworkClient.execute]
+ * (pooled HTTP/2, pinned `TrustBundle.STANDARD`, cross-origin credential stripping, HTTPS downgrade
+ * prevention, and redirect following).
  *
- * Uses manual redirect handling (301-308, up to 5 hops) similar to
- * library:network HttpUrlEngine, and ensures POST with empty body does not
- * force an unwanted Content-Type.
- *
- * Requests are paced and a refusal is waited out rather than passed on. Play answers a
- * burst — "update all" across a phone's worth of Play apps is one purchase call and a
- * delivery per app — with 429, and the store used to hand that straight to the user as
- * "Failed: Too Many Requests" (issue #596). Pacing and backoff live here rather than at
- * each call site because the limit is on the account, not on any one feature: browse, the
- * update check and an install all spend from the same budget, and the background worker
- * runs in its own process-wide instance of the store's Play stack.
+ * Requests are paced and a refusal (429/503) is waited out rather than passed straight through:
+ * browse, update checks, and installs all spend from the same anonymous Play account budget.
  */
-class PlayHttpClient : IHttpClient {
-
-    /** Holds HTTP timeout and status constants for Play requests. */
+class PlayHttpClient : PlayTransport {
+    /** Holds HTTP timeout, pacing, and status constants for Play requests. */
     companion object {
-        private const val CONNECT_TIMEOUT = 30_000
-        private const val READ_TIMEOUT = 30_000
-        private const val HTTP_OK_MIN = 200
-        private const val HTTP_OK_MAX = 299
-        private const val HTTP_ERROR_MIN = 400
+        private const val CONNECT_TIMEOUT_MS = 30_000L
+        private const val READ_TIMEOUT_MS = 30_000L
 
         private const val TOO_MANY_REQUESTS = 429
         private const val SERVICE_UNAVAILABLE = 503
@@ -64,10 +49,8 @@ class PlayHttpClient : IHttpClient {
         val throttled: StateFlow<Boolean> = _throttled.asStateFlow()
 
         /**
-         * Test seam: pacing/backoff state is process-global (the limit is
-         * per account), so a test that drives a refusal would otherwise
-         * leave nextRequestAtMs seconds in the future and stall every
-         * later client in the same JVM. Tests reset it in tearDown.
+         * Test seam: resets process-global pacing/backoff state so a refusal test cannot stall
+         * subsequent tests in the same JVM.
          */
         internal fun resetPacingForTest() {
             synchronized(pacingLock) { nextRequestAtMs = 0L }
@@ -76,19 +59,17 @@ class PlayHttpClient : IHttpClient {
         }
 
         /**
-         * Parses a `Retry-After` header value (RFC 9110 §10.2.3) to milliseconds
-         * from [nowMs]. Delegates to [RetryAfter], the repo's one parser in
-         * `:library:network`; kept under this name for the pacing call site
-         * and its tests. See [RetryAfter.parseMs] for the exact contract.
+         * Parses a `Retry-After` header value (RFC 9110 §10.2.3) to milliseconds from [nowMs].
          */
-        internal fun parseRetryAfterMs(header: String?, nowMs: Long = System.currentTimeMillis()): Long =
-            RetryAfter.parseMs(header, nowMs)
+        internal fun parseRetryAfterMs(
+            header: String?,
+            nowMs: Long = System.currentTimeMillis(),
+        ): Long = RetryAfter.parseMs(header, nowMs)
     }
 
     /**
-     * How waits are slept. Production sleeps for real; tests substitute a
-     * no-op so exercising the retry loop does not cost the full
-     * seconds-long backoff (2s + 4s + 8s) in wall-clock test time.
+     * How waits are slept. Production sleeps for real; tests substitute a no-op so exercising
+     * the retry loop does not cost wall-clock time.
      */
     internal var sleeper: (Long) -> Unit = { millis ->
         try {
@@ -102,76 +83,89 @@ class PlayHttpClient : IHttpClient {
     private val _responseCode = MutableStateFlow(0)
     override val responseCode: StateFlow<Int> get() = _responseCode.asStateFlow()
 
-    override fun get(url: String, headers: Map<String, String>): PlayResponse {
-        return execute(url, "GET", headers, null)
-    }
-
-    override fun get(
+    override suspend fun get(
         url: String,
         headers: Map<String, String>,
-        params: Map<String, String>
-    ): PlayResponse {
-        val fullUrl = if (params.isNotEmpty()) {
-            val query = params.entries.joinToString("&") { "${it.key}=${it.value}" }
-            if (url.contains("?")) "$url&$query" else "$url?$query"
-        } else url
-        return execute(fullUrl, "GET", headers, null)
-    }
+    ): PlayResponse = execute(url, "GET", headers, rawBody = null, defaultContentType = null)
 
-    override fun get(
+    override suspend fun get(
         url: String,
         headers: Map<String, String>,
-        paramString: String
-    ): PlayResponse {
-        val fullUrl = if (paramString.isNotEmpty()) {
-            if (paramString.startsWith("?")) "$url$paramString" else "$url?$paramString"
-        } else url
-        return execute(fullUrl, "GET", headers, null)
-    }
+        params: Map<String, String>,
+    ): PlayResponse = execute(appendParams(url, params), "GET", headers, rawBody = null, defaultContentType = null)
 
-    override fun getAuth(url: String): PlayResponse {
-        return execute(url, "GET", emptyMap(), null)
-    }
-
-    override fun post(
+    override suspend fun get(
         url: String,
         headers: Map<String, String>,
-        params: Map<String, String>
+        paramString: String,
     ): PlayResponse {
-        // POST with query params encoded in URL (as Aurora does)
-        val fullUrl = if (params.isNotEmpty()) {
-            val query = params.entries.joinToString("&") { "${it.key}=${it.value}" }
-            if (url.contains("?")) "$url&$query" else "$url?$query"
-        } else url
-        return execute(fullUrl, "POST", headers, ByteArray(0), contentType = null)
+        val fullUrl =
+            if (paramString.isNotEmpty()) {
+                if (paramString.startsWith("?")) "$url$paramString" else "$url?$paramString"
+            } else {
+                url
+            }
+        return execute(fullUrl, "GET", headers, rawBody = null, defaultContentType = null)
     }
 
-    override fun post(
+    override suspend fun getAuth(url: String): PlayResponse =
+        execute(url, "GET", emptyMap(), rawBody = null, defaultContentType = null)
+
+    override suspend fun post(
         url: String,
         headers: Map<String, String>,
-        body: ByteArray
-    ): PlayResponse {
-        return execute(url, "POST", headers, body)
-    }
+        params: Map<String, String>,
+    ): PlayResponse =
+        execute(
+            appendParams(url, params),
+            "POST",
+            headers,
+            rawBody = ByteArray(0),
+            defaultContentType = null,
+        )
 
-    override fun postAuth(url: String, body: ByteArray): PlayResponse {
-        return execute(url, "POST", emptyMap(), body, contentType = "application/json")
-    }
+    override suspend fun post(
+        url: String,
+        headers: Map<String, String>,
+        body: ByteArray,
+    ): PlayResponse =
+        execute(
+            url,
+            "POST",
+            headers,
+            rawBody = body,
+            defaultContentType = "application/x-protobuf",
+        )
+
+    override suspend fun postAuth(
+        url: String,
+        body: ByteArray,
+    ): PlayResponse =
+        execute(
+            url,
+            "POST",
+            emptyMap(),
+            rawBody = body,
+            defaultContentType = "application/json",
+        )
 
     /** One attempt's answer, plus how long the server asked us to wait before the next. */
-    internal data class Attempt(val response: PlayResponse, val retryAfterMs: Long)
+    internal data class Attempt(
+        val response: PlayResponse,
+        val retryAfterMs: Long,
+    )
 
-    private fun execute(
+    private suspend fun execute(
         url: String,
         method: String,
         headers: Map<String, String>,
         rawBody: ByteArray?,
-        contentType: String? = null
+        defaultContentType: String?,
     ): PlayResponse {
         var attempt = 0
         while (true) {
             awaitTurn()
-            val (response, retryAfterMs) = executeOnce(url, method, headers, rawBody, contentType)
+            val (response, retryAfterMs) = executeOnce(url, method, headers, rawBody, defaultContentType)
             val refused = response.code == TOO_MANY_REQUESTS || response.code == SERVICE_UNAVAILABLE
             if (!refused || attempt >= MAX_RETRIES) return response
             backOff(attempt, retryAfterMs)
@@ -179,24 +173,24 @@ class PlayHttpClient : IHttpClient {
         }
     }
 
-    /** Block until the shared pacing window opens, and claim it. */
     private fun awaitTurn() {
-        val wait = synchronized(pacingLock) {
-            val now = System.currentTimeMillis()
-            val startAt = maxOf(now, nextRequestAtMs)
-            nextRequestAtMs = startAt + MIN_REQUEST_GAP_MS
-            startAt - now
-        }
+        val wait =
+            synchronized(pacingLock) {
+                val now = System.currentTimeMillis()
+                val startAt = maxOf(now, nextRequestAtMs)
+                nextRequestAtMs = startAt + MIN_REQUEST_GAP_MS
+                startAt - now
+            }
         if (wait > 0) sleep(wait)
     }
 
-    /**
-     * Wait out a refusal, and hold every other caller back for the same period — a limit
-     * this request hit is one the next one would hit too.
-     */
-    private fun backOff(attempt: Int, retryAfterMs: Long) {
-        val delay = (retryAfterMs.takeIf { it > 0 } ?: (BACKOFF_BASE_MS shl attempt))
-            .coerceAtMost(BACKOFF_CEILING_MS)
+    private fun backOff(
+        attempt: Int,
+        retryAfterMs: Long,
+    ) {
+        val delay =
+            (retryAfterMs.takeIf { it > 0 } ?: (BACKOFF_BASE_MS shl attempt))
+                .coerceAtMost(BACKOFF_CEILING_MS)
         synchronized(pacingLock) {
             nextRequestAtMs = maxOf(nextRequestAtMs, System.currentTimeMillis() + delay)
         }
@@ -211,24 +205,41 @@ class PlayHttpClient : IHttpClient {
 
     private fun sleep(millis: Long) = sleeper(millis)
 
-    /** `Retry-After` in milliseconds, or 0 when the server named no usable delay. */
-    private fun retryAfterMs(conn: HttpURLConnection): Long =
-        parseRetryAfterMs(conn.getHeaderField("Retry-After"))
-
-    private fun executeOnce(
+    private suspend fun executeOnce(
         url: String,
         method: String,
         headers: Map<String, String>,
         rawBody: ByteArray?,
-        contentType: String? = null
+        defaultContentType: String?,
     ): Attempt {
+        val effectiveHeaders = applyDefaultContentType(headers, defaultContentType)
         return try {
-            RedirectFollower(
-                ::openConnection,
-                ::readResponseCode,
-                ::readAttempt,
-                ::closeQuietly,
-            ).follow(url, method, headers, rawBody, contentType)
+            val raw =
+                NetworkClient.execute(
+                    url = url,
+                    method = method,
+                    headers = effectiveHeaders,
+                    body = rawBody,
+                    followRedirects = true,
+                    connectTimeoutMs = CONNECT_TIMEOUT_MS,
+                    readTimeoutMs = READ_TIMEOUT_MS,
+                )
+            val code = raw.status
+            _responseCode.value = code
+            val retryAfter = parseRetryAfterMs(raw.header("Retry-After"))
+            val isSuccessful = raw.isSuccess
+            val errStr = if (!isSuccessful) raw.statusMessage.ifEmpty { "Error $code" } else ""
+            Attempt(
+                PlayResponse(
+                    responseBytes = if (isSuccessful) raw.bytes else ByteArray(0),
+                    errorBytes = if (!isSuccessful) raw.bytes else ByteArray(0),
+                    errorString = errStr,
+                    isSuccessful = isSuccessful,
+                    code = code,
+                    contentType = raw.header("Content-Type"),
+                ),
+                retryAfter,
+            )
         } catch (expected: IOException) {
             networkFailure(expected)
         } catch (expected: IllegalStateException) {
@@ -238,290 +249,36 @@ class PlayHttpClient : IHttpClient {
         }
     }
 
-    private fun networkFailure(e: Exception): Attempt {
-        return Attempt(
+    private fun applyDefaultContentType(
+        headers: Map<String, String>,
+        defaultContentType: String?,
+    ): Map<String, String> {
+        if (defaultContentType == null) return headers
+        if (headers.keys.any { it.equals("Content-Type", ignoreCase = true) }) return headers
+        return headers + ("Content-Type" to defaultContentType)
+    }
+
+    private fun appendParams(
+        url: String,
+        params: Map<String, String>,
+    ): String {
+        if (params.isEmpty()) return url
+        val query =
+            params.entries.joinToString("&") { (k, v) ->
+                "${URLEncoder.encode(k, "UTF-8")}=${URLEncoder.encode(v, "UTF-8")}"
+            }
+        return if (url.contains("?")) "$url&$query" else "$url?$query"
+    }
+
+    private fun networkFailure(e: Exception): Attempt =
+        Attempt(
             PlayResponse(
                 isSuccessful = false,
                 code = NETWORK_FAILURE_CODE,
                 errorString = e.message ?: "Network error",
                 errorBytes = ByteArray(0),
-                responseBytes = ByteArray(0)
+                responseBytes = ByteArray(0),
             ),
             0L,
         )
-    }
-
-    private fun readResponseCode(conn: HttpURLConnection): Int {
-        return try {
-            conn.responseCode
-        } catch (expected: IOException) {
-            conn.disconnect()
-            throw expected
-        }
-    }
-
-    private fun readAttempt(conn: HttpURLConnection, code: Int): Attempt {
-        val ct = conn.getHeaderField("Content-Type")
-        val responseMessage = readResponseMessage(conn)
-        val retryAfter = retryAfterMs(conn)
-        _responseCode.value = code
-
-        val bytes = readBodyBytes(conn, code)
-        closeQuietly(conn)
-
-        val isSuccessful = code in HTTP_OK_MIN..HTTP_OK_MAX
-        val errStr = if (!isSuccessful) {
-            responseMessage.ifEmpty { "Error $code" }
-        } else ""
-
-        val errBytes = if (!isSuccessful) bytes else ByteArray(0)
-        val respBytes = if (isSuccessful) bytes else ByteArray(0)
-
-        return Attempt(
-            PlayResponse(
-                responseBytes = respBytes,
-                errorBytes = errBytes,
-                errorString = errStr,
-                isSuccessful = isSuccessful,
-                code = code,
-                type = ct
-            ),
-            retryAfter,
-        )
-    }
-
-    private fun readResponseMessage(conn: HttpURLConnection): String {
-        return try {
-            conn.responseMessage
-        } catch (_: IOException) {
-            ""
-        } ?: ""
-    }
-
-    private fun readBodyBytes(conn: HttpURLConnection, code: Int): ByteArray {
-        return try {
-            val stream = if (code >= HTTP_ERROR_MIN) {
-                conn.errorStream ?: conn.inputStream
-            } else {
-                conn.inputStream
-            }
-            stream?.use { it.readBytes() } ?: ByteArray(0)
-        } catch (_: IOException) {
-            ByteArray(0)
-        }
-    }
-
-    private fun closeQuietly(conn: HttpURLConnection) {
-        try {
-            conn.inputStream?.close()
-        } catch (expected: IOException) {
-            Log.dev("PlayHttpClient", "Failed to close input stream", expected)
-        }
-        try {
-            conn.errorStream?.close()
-        } catch (expected: IOException) {
-            Log.dev("PlayHttpClient", "Failed to close error stream", expected)
-        }
-        conn.disconnect()
-    }
-
-    private fun openConnection(
-        urlString: String,
-        method: String,
-        headers: Map<String, String>,
-        bodyBytes: ByteArray?,
-        contentType: String?,
-    ): HttpURLConnection {
-        val rawConn = URL(urlString).openConnection()
-        // Play Store auth uses Google GTS — pin via app-wide STANDARD bundle (contains GTS R1-R4).
-        val factory = com.vayunmathur.library.network.NetworkClient.defaultSslSocketFactory
-        if (factory != null && rawConn is javax.net.ssl.HttpsURLConnection) {
-            rawConn.sslSocketFactory = factory
-        }
-        val conn = (rawConn as HttpURLConnection).apply {
-            connectTimeout = CONNECT_TIMEOUT
-            readTimeout = READ_TIMEOUT
-            instanceFollowRedirects = false
-            useCaches = false
-            doInput = true
-            doOutput = bodyBytes != null
-        }
-
-        setRequestMethod(conn, method)
-
-        headers.forEach { (k, v) ->
-            conn.setRequestProperty(k, v)
-        }
-
-        applyContentType(conn, method, bodyBytes, contentType)
-        try {
-            writeBody(conn, bodyBytes)
-        } catch (expected: IOException) {
-            conn.disconnect()
-            throw expected
-        }
-
-        return conn
-    }
-
-    // Set method, with reflection fallback for custom verbs
-    private fun setRequestMethod(conn: HttpURLConnection, method: String) {
-        try {
-            conn.requestMethod = method
-        } catch (_: java.net.ProtocolException) {
-            setMethodByReflection(conn, method)
-        }
-    }
-
-    private fun setMethodByReflection(conn: HttpURLConnection, method: String) {
-        var clazz: Class<*>? = conn.javaClass
-        while (clazz != null) {
-            try {
-                val f = clazz.getDeclaredField("method")
-                f.isAccessible = true
-                f.set(conn, method)
-                return
-            } catch (_: NoSuchFieldException) {
-                clazz = clazz.superclass
-            } catch (_: IllegalAccessException) {
-                clazz = clazz.superclass
-            } catch (_: SecurityException) {
-                return
-            }
-        }
-    }
-
-    // Content-Type handling: explicit param wins, otherwise default protobuf for POST
-    private fun applyContentType(
-        conn: HttpURLConnection,
-        method: String,
-        bodyBytes: ByteArray?,
-        contentType: String?,
-    ) {
-        val effectiveContentType = when {
-            contentType != null -> contentType
-            method == "POST" && bodyBytes != null -> "application/x-protobuf"
-            else -> null
-        }
-        if (effectiveContentType != null) {
-            conn.setRequestProperty("Content-Type", effectiveContentType)
-        }
-    }
-
-    private fun writeBody(conn: HttpURLConnection, bodyBytes: ByteArray?) {
-        if (bodyBytes == null) return
-        try {
-            conn.setFixedLengthStreamingMode(bodyBytes.size)
-        } catch (_: IllegalStateException) {
-            try {
-                conn.setChunkedStreamingMode(0)
-            } catch (expected: IllegalStateException) {
-                Log.dev("PlayHttpClient", "Streaming mode already configured", expected)
-            }
-        }
-        // A write failure propagates to the caller as-is.
-        conn.outputStream.use { it.write(bodyBytes) }
-    }
-}
-
-/**
- * Manual redirect follower (301-308, up to [maxRedirects] hops), extracted from
- * [PlayHttpClient] so the client stays under detekt's TooManyFunctions cap.
- */
-internal class RedirectFollower(
-    private val open: (
-        url: String,
-        method: String,
-        headers: Map<String, String>,
-        body: ByteArray?,
-        contentType: String?,
-    ) -> HttpURLConnection,
-    private val readCode: (HttpURLConnection) -> Int,
-    private val readResult: (HttpURLConnection, Int) -> PlayHttpClient.Attempt,
-    private val close: (HttpURLConnection) -> Unit,
-    private val maxRedirects: Int = MAX_REDIRECTS,
-) {
-    private class State(
-        var url: String,
-        var method: String,
-        var headers: Map<String, String>,
-        var body: ByteArray?,
-        var contentType: String?,
-        var redirects: Int = 0,
-    )
-
-    private class Target(
-        val url: String,
-        val method: String,
-        val headers: Map<String, String>,
-        val body: ByteArray?,
-        val contentType: String?,
-    )
-
-    fun follow(
-        url: String,
-        method: String,
-        headers: Map<String, String>,
-        rawBody: ByteArray?,
-        contentType: String?,
-    ): PlayHttpClient.Attempt {
-        val state = State(url, method, headers, rawBody, contentType)
-        while (true) {
-            val conn = open(state.url, state.method, state.headers, state.body, state.contentType)
-            val code = readCode(conn)
-            val target = redirectTarget(conn, code, state)
-            if (target == null) return readResult(conn, code)
-            close(conn)
-            state.url = target.url
-            state.method = target.method
-            state.headers = target.headers
-            state.body = target.body
-            state.contentType = target.contentType
-            state.redirects++
-        }
-    }
-
-    private fun redirectTarget(conn: HttpURLConnection, code: Int, state: State): Target? {
-        // Manual redirect handling
-        if (code !in REDIRECT_MIN..REDIRECT_MAX || code == REDIRECT_NOT_MODIFIED) return null
-        if (state.redirects >= maxRedirects) return null
-        val loc = conn.getHeaderField("Location") ?: conn.getHeaderField("location") ?: return null
-        val current = URL(state.url)
-        val next = URL(current, loc)
-        // Never downgrade HTTPS to plaintext HTTP on a redirect.
-        if (current.protocol.equals("https", ignoreCase = true) &&
-            !next.protocol.equals("https", ignoreCase = true)
-        ) {
-            return null
-        }
-        val sameOrigin = current.protocol.equals(next.protocol, ignoreCase = true) &&
-            current.host.equals(next.host, ignoreCase = true) &&
-            effectivePort(current) == effectivePort(next)
-        // Strip credential-bearing headers before following a cross-origin redirect.
-        val nextHeaders = if (sameOrigin) {
-            state.headers
-        } else {
-            state.headers.filterKeys { key ->
-                !key.equals("Authorization", ignoreCase = true) &&
-                    !key.equals("Cookie", ignoreCase = true) &&
-                    !key.equals("Proxy-Authorization", ignoreCase = true)
-            }
-        }
-        val nextUrl = next.toString()
-        if (code == REDIRECT_SEE_OTHER) {
-            return Target(nextUrl, "GET", nextHeaders, null, null)
-        }
-        return Target(nextUrl, state.method, nextHeaders, state.body, state.contentType)
-    }
-
-    private fun effectivePort(url: URL): Int =
-        if (url.port != -1) url.port else url.defaultPort
-
-    companion object {
-        private const val MAX_REDIRECTS = 5
-        private const val REDIRECT_MIN = 301
-        private const val REDIRECT_MAX = 308
-        private const val REDIRECT_NOT_MODIFIED = 304
-        private const val REDIRECT_SEE_OTHER = 303
-    }
 }

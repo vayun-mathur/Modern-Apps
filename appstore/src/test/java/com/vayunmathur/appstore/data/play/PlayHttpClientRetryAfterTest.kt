@@ -1,6 +1,9 @@
 package com.vayunmathur.appstore.data.play
 
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.net.InetSocketAddress
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -8,8 +11,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 
 /**
  * PlayHttpClient refusal handling against a loopback server: a 429
@@ -19,7 +20,6 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class PlayHttpClientRetryAfterTest {
-
     private lateinit var server: HttpServer
     private lateinit var base: String
     private val throttledHits = AtomicInteger(0)
@@ -52,39 +52,49 @@ class PlayHttpClientRetryAfterTest {
     }
 
     @AfterTest
-    fun tearDown() = server.stop(0)
-
-    @Test
-    fun `a retry-after refusal is waited out and the retry succeeds`() {
-        val client = PlayHttpClient()
-        val started = System.currentTimeMillis()
-        val response = client.get("$base/throttled", emptyMap())
-        val waited = System.currentTimeMillis() - started
-        assertTrue(response.isSuccessful, "code=${response.code} err=${response.errorString}")
-        assertEquals("recovered", response.responseBytes.toString(Charsets.UTF_8))
-        assertEquals(2, throttledHits.get())
-        assertTrue(waited >= 900, "Retry-After was not honoured (waited ${waited}ms)")
+    fun tearDown() {
+        PlayHttpClient.resetPacingForTest()
+        server.stop(0)
     }
 
     @Test
-    fun `post with params encodes them in the query`() {
-        val client = PlayHttpClient()
-        val response = client.post(
-            "$base/echo",
-            mapOf("X-Test" to "1"),
-            mapOf("a" to "1", "b" to "two"),
-        )
-        assertTrue(response.isSuccessful)
-        assertTrue(seen.any { it.startsWith("POST /echo?") && it.contains("a=1") && it.contains("b=two") }, seen.toString())
-    }
+    fun `a retry-after refusal is waited out and the retry succeeds`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val started = System.currentTimeMillis()
+            val response = client.get("$base/throttled", emptyMap())
+            val waited = System.currentTimeMillis() - started
+            assertTrue(response.isSuccessful, "code=${response.code} err=${response.errorString}")
+            assertEquals("recovered", response.responseBytes.toString(Charsets.UTF_8))
+            assertEquals(2, throttledHits.get())
+            assertTrue(waited >= 900, "Retry-After was not honoured (waited ${waited}ms)")
+        }
 
     @Test
-    fun `auth variants issue their requests`() {
-        val client = PlayHttpClient()
-        val got = client.getAuth("$base/echo")
-        assertTrue(got.isSuccessful)
-        val posted = client.postAuth("$base/echo", "{}".toByteArray())
-        assertTrue(posted.isSuccessful)
-        assertEquals(2, synchronized(seen) { seen.size })
-    }
+    fun `post with params encodes them in the query`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val response =
+                client.post(
+                    "$base/echo",
+                    mapOf("X-Test" to "1"),
+                    mapOf("a" to "1", "b" to "two"),
+                )
+            assertTrue(response.isSuccessful)
+            assertTrue(
+                seen.any { it.startsWith("POST /echo?") && it.contains("a=1") && it.contains("b=two") },
+                seen.toString(),
+            )
+        }
+
+    @Test
+    fun `auth variants issue their requests`() =
+        runBlocking {
+            val client = PlayHttpClient()
+            val got = client.getAuth("$base/echo")
+            assertTrue(got.isSuccessful)
+            val posted = client.postAuth("$base/echo", "{}".toByteArray())
+            assertTrue(posted.isSuccessful)
+            assertEquals(2, synchronized(seen) { seen.size })
+        }
 }

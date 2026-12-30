@@ -2,9 +2,9 @@ package com.vayunmathur.appstore.data.play
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.aurora.gplayapi.data.models.AuthData
 import com.sun.net.httpserver.HttpServer
 import java.net.InetSocketAddress
+import java.util.Locale
 import java.util.Properties
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
@@ -46,14 +46,15 @@ class AnonAuthSuccessW5Test {
     @AfterTest
     fun tearDown() = server.stop(0)
 
-    private fun authData(email: String): AuthData {
+    private fun authData(email: String): PlayAuthData {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        return AuthData(
-            email = email, aasToken = "aas", authToken = "auth-token",
+        return PlayAuthData.fromProperties(
+            email = email,
+            authToken = "auth-token",
+            properties = DeviceInfoProvider.auroraProfile(context),
+            locale = Locale.US,
             isAnonymous = true,
-            deviceInfoProvider = com.aurora.gplayapi.data.providers.DeviceInfoProvider(
-                DeviceInfoProvider.auroraProfile(context), "en_US",
-            ),
+            aasToken = "aas",
         )
     }
 

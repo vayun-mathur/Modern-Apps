@@ -3,7 +3,7 @@ import com.vayunmathur.appstore.data.AppProvider
 import com.vayunmathur.appstore.platform.reason
 
 import android.content.Context
-import com.aurora.gplayapi.exceptions.GooglePlayException
+import com.vayunmathur.appstore.data.play.PlayException
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
@@ -285,7 +285,7 @@ class InstallCoordinator internal constructor(
             failInstall(app.packageName, e)
         } catch (e: IllegalStateException) {
             failInstall(app.packageName, e)
-        } catch (e: GooglePlayException) {
+        } catch (e: PlayException) {
             // Purchase throttled (e.g. 429, issue #797/#812): withApi covers reads,
             // but purchase() throws — fail the row instead of crashing the tap.
             failInstall(app.packageName, e)

@@ -9,9 +9,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
-import com.aurora.gplayapi.data.models.AuthData
-import com.aurora.gplayapi.data.providers.DeviceInfoProvider as GplayDeviceInfoProvider
 import java.io.File
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -37,17 +36,15 @@ class PlayRestoreValidJsonTest {
 
     @Test
     fun `a decodable but unverifiable session is invalidated at restore`() = runBlocking {
-        val authData = AuthData(
+        val authData = PlayAuthData.fromProperties(
             email = "anon@example.org",
-            aasToken = "aas-token",
             authToken = "auth-token",
+            properties = DeviceInfoProvider.auroraProfile(context),
+            locale = Locale.US,
             isAnonymous = true,
-            deviceInfoProvider = GplayDeviceInfoProvider(
-                DeviceInfoProvider.auroraProfile(context),
-                "en_US",
-            ),
+            aasToken = "aas-token",
         )
-        val encoded = json.encodeToString(AuthData.serializer(), authData)
+        val encoded = json.encodeToString(PlayAuthData.serializer(), authData)
 
         val file = File(context.filesDir, "datastore/play_auth.preferences_pb")
         val scope = CoroutineScope(Dispatchers.IO)

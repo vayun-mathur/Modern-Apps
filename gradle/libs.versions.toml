@@ -167,8 +167,6 @@ robolectric = "4.18.1"
 # Plain-JVM mocks for Android framework classes (Application, Context) in unit tests.
 mockito = "5.25.0"
 
-# AppStore – Play install via Aurora
-gplayapi = "3.6.4"
 # Dependency-update reporting (./gradlew dependencyUpdates).
 versionsPlugin = "0.66.0"
 
@@ -375,8 +373,6 @@ kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 
-# AppStore – Play install via Aurora
-auroraoss-gplayapi = { module = "com.auroraoss:gplayapi", version.ref = "gplayapi" }
 
 [plugins]
 
