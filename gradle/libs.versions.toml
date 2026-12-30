@@ -132,14 +132,6 @@ uiautomator = "2.3.0"
 # compiler. Generated sources and the runtime that parses them must come from the same release,
 # so these are deliberately not separable: a bump here moves compiler and runtime together.
 protobufVersion = "4.37.1"
-# gRPC for the Accrescent app source (:appstore). grpc-java + grpc-kotlin coroutine stubs
-# over grpc-okhttp; the messages are generated as protobuf-lite to match the repo's other
-# protobuf module (:youpipe:extractor). These versions must stay mutually compatible with
-# protobufVersion above and are the most likely first build-friction point.
-grpc = "1.86.0"
-grpcKotlin = "1.5.0"
-# @javax.annotation.Generated referenced by grpc-java generated stubs.
-javaxAnnotation = "1.3.2"
 jsr305 = "3.0.2"
 # (No OpenCV entry: :measure's visual-inertial tracker runs on the in-tree Rust
 # `measure_cv` crate — see measure/src/main/rust — so no third-party native CV
@@ -370,16 +362,7 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobufVersion" }
 # The protoc compiler binary. :communicate appends a platform classifier to this coordinate.
 protobuf-protoc = { module = "com.google.protobuf:protoc", version.ref = "protobufVersion" }
-# gRPC runtime + codegen (:appstore Accrescent source)
-grpc-okhttp = { module = "io.grpc:grpc-okhttp", version.ref = "grpc" }
 conscryptAndroid = { module = "org.conscrypt:conscrypt-android", version.ref = "conscrypt" }
-grpc-protobuf-lite = { module = "io.grpc:grpc-protobuf-lite", version.ref = "grpc" }
-grpc-stub = { module = "io.grpc:grpc-stub", version.ref = "grpc" }
-grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpcKotlin" }
-grpc-inprocess = { module = "io.grpc:grpc-inprocess", version.ref = "grpc" }
-grpc-protoc-gen-java = { module = "io.grpc:protoc-gen-grpc-java", version.ref = "grpc" }
-grpc-protoc-gen-kotlin = { module = "io.grpc:protoc-gen-grpc-kotlin", version.ref = "grpcKotlin" }
-javax-annotation-api = { module = "javax.annotation:javax.annotation-api", version.ref = "javaxAnnotation" }
 google-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", version.ref = "libphonenumber" }

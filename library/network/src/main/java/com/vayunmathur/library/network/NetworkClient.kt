@@ -87,6 +87,7 @@ class RawResponse(
     val bytes: ByteArray,
     val headers: Map<String, List<String>>,
     val url: String,
+    val trailers: Map<String, List<String>> = emptyMap(),
 ) {
     val isSuccess: Boolean get() = status in 200..299
     val isNotModified: Boolean get() = status == HTTP_NOT_MODIFIED
@@ -102,6 +103,13 @@ class RawResponse(
     /** Case-insensitive all-values header lookup (e.g. multiple Set-Cookie). */
     fun headerValues(name: String): List<String> =
         headers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value ?: emptyList()
+
+    /** Case-insensitive single-value HTTP/2 trailer lookup (e.g. `grpc-status`). */
+    fun trailer(name: String): String? = trailerValues(name).firstOrNull()
+
+    /** Case-insensitive all-values HTTP/2 trailer lookup. */
+    fun trailerValues(name: String): List<String> =
+        trailers.entries.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value ?: emptyList()
 }
 
 /** A readable byte stream for a response body, buffered or live over the network. */
@@ -333,18 +341,30 @@ object NetworkClient {
         PooledHttpEngine.resetForTrustChange()
     }
 
+    /**
+     * Installs an already-resolved `(SSLSocketFactory, X509TrustManager)` pair so the pooled
+     * HTTP/2 engine serves TLS requests against that trust store (e.g. loopback TLS tests).
+     */
+    fun initWithFactory(
+        factory: SSLSocketFactory,
+        trustManager: X509TrustManager,
+        bundle: TrustBundle = TrustBundle.SYSTEM,
+    ) {
+        synchronized(trustLock) {
+            currentBundle = bundle
+            trustState = TrustState.Resolved(bundle, factory, trustManager)
+            initialized = true
+        }
+        PooledHttpEngine.resetForTrustChange()
+    }
+
     /** Test seam: installs a resolved `(SSLSocketFactory, X509TrustManager)` pair for pooled TLS tests. */
     internal fun initForTestWithTrust(
         factory: SSLSocketFactory,
         manager: X509TrustManager,
         bundle: TrustBundle = TrustBundle.FIRST_PARTY,
     ) {
-        synchronized(trustLock) {
-            currentBundle = bundle
-            trustState = TrustState.Resolved(bundle, factory, manager)
-            initialized = true
-        }
-        PooledHttpEngine.resetForTrustChange()
+        initWithFactory(factory, manager, bundle)
     }
 
     private fun resolveFactory(

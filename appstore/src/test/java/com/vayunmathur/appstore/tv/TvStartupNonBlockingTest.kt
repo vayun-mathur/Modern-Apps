@@ -12,16 +12,15 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.FDroidRepository
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
-import com.vayunmathur.appstore.data.accrescent.AccrescentApi
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.accrescent.RepoData
+import com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi
 import com.vayunmathur.appstore.data.play.AnonymousAuthRepository
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.toEntity
 import com.vayunmathur.appstore.platform.TvStoreViewModel
 import com.vayunmathur.testsupport.pumpUntil
-import io.grpc.inprocess.InProcessChannelBuilder
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -99,11 +98,6 @@ class TvStartupNonBlockingTest {
                     }
                 },
             )
-        val deadChannel =
-            InProcessChannelBuilder
-                .forName("tv-startup-nonblocking")
-                .directExecutor()
-                .build()
         val failingFetcher =
             object : AccrescentRepoDataFetcher(app) {
                 override suspend fun fetch(): Result<RepoData> = Result.failure(IOException("offline test double"))
@@ -117,7 +111,7 @@ class TvStartupNonBlockingTest {
                     AccrescentRepository(
                         app,
                         db,
-                        AccrescentApi { deadChannel },
+                        offlineAccrescentApi(),
                         failingFetcher,
                     ),
             )

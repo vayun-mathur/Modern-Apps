@@ -67,8 +67,6 @@ class TvLoadHomePlayAccrescentTest {
                     Result.failure(java.io.IOException("offline test double"))
             },
         )
-        val deadChannel = io.grpc.inprocess.InProcessChannelBuilder
-            .forName("tv-loadhome-offline").directExecutor().build()
         val failingFetcher = object :
             com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(app) {
             override suspend fun fetch():
@@ -80,7 +78,7 @@ class TvLoadHomePlayAccrescentTest {
             playOverride = offlinePlay,
             accrescentOverride = com.vayunmathur.appstore.data.accrescent.AccrescentRepository(
                 app, db,
-                com.vayunmathur.appstore.data.accrescent.AccrescentApi { deadChannel },
+                com.vayunmathur.appstore.data.accrescent.offlineAccrescentApi(),
                 failingFetcher,
             ),
         )

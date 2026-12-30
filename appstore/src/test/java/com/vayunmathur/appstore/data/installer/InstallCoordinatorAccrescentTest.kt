@@ -10,7 +10,6 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import app.accrescent.appstore.v1.AppDownloadInfo
-import app.accrescent.appstore.v1.AppServiceGrpcKt
 import app.accrescent.appstore.v1.GetAppDownloadInfoRequest
 import app.accrescent.appstore.v1.GetAppDownloadInfoResponse
 import app.accrescent.appstore.v1.SplitDownloadInfo
@@ -22,14 +21,11 @@ import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.accrescent.AccrescentApi
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
+import com.vayunmathur.appstore.data.accrescent.GrpcStatusCode
+import com.vayunmathur.appstore.data.accrescent.GrpcTestResponse
+import com.vayunmathur.appstore.data.accrescent.fakeGrpcTransport
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.VerificationResult
-import io.grpc.ManagedChannel
-import io.grpc.Server
-import io.grpc.Status
-import io.grpc.StatusException
-import io.grpc.inprocess.InProcessChannelBuilder
-import io.grpc.inprocess.InProcessServerBuilder
 import java.io.File
 import java.net.InetSocketAddress
 import java.security.MessageDigest
@@ -57,31 +53,32 @@ import org.robolectric.Shadows
 @RunWith(RobolectricTestRunner::class)
 class InstallCoordinatorAccrescentTest {
 
-    private class FakeService(var splitUrl: String) :
-        AppServiceGrpcKt.AppServiceCoroutineImplBase() {
-        override suspend fun getAppDownloadInfo(
-            request: GetAppDownloadInfoRequest,
-        ): GetAppDownloadInfoResponse {
+    private class FakeService(var splitUrl: String) {
+        fun handle(method: String, payload: ByteArray): GrpcTestResponse {
+            if (method != "GetAppDownloadInfo") {
+                return GrpcTestResponse.TrailersOnlyError(GrpcStatusCode.UNIMPLEMENTED, "unimplemented: $method")
+            }
+            val request = GetAppDownloadInfoRequest.parseFrom(payload)
             if (request.appId == "app.incompatible") {
-                throw StatusException(Status.FAILED_PRECONDITION.withDescription("no build"))
+                return GrpcTestResponse.ErrorInTrailers(GrpcStatusCode.FAILED_PRECONDITION, "no build")
             }
             if (request.appId == "app.empty") {
-                return GetAppDownloadInfoResponse.newBuilder()
+                val empty = GetAppDownloadInfoResponse.newBuilder()
                     .setAppDownloadInfo(AppDownloadInfo.getDefaultInstance())
                     .build()
+                return GrpcTestResponse.Ok(empty.toByteArray())
             }
-            return GetAppDownloadInfoResponse.newBuilder()
+            val resp = GetAppDownloadInfoResponse.newBuilder()
                 .setAppDownloadInfo(
                     AppDownloadInfo.newBuilder().addSplitDownloadInfo(
                         SplitDownloadInfo.newBuilder().setUrl(splitUrl).setDownloadSize(0).build(),
                     ),
                 ).build()
+            return GrpcTestResponse.Ok(resp.toByteArray())
         }
     }
 
     private lateinit var http: HttpServer
-    private lateinit var grpcServer: Server
-    private lateinit var channel: ManagedChannel
     private lateinit var service: FakeService
     private lateinit var db: AppDatabase
     private lateinit var scope: CoroutineScope
@@ -101,10 +98,7 @@ class InstallCoordinatorAccrescentTest {
         http.start()
 
         service = FakeService("http://127.0.0.1:${http.address.port}/split.apk")
-        val name = InProcessServerBuilder.generateName()
-        grpcServer = InProcessServerBuilder.forName(name)
-            .directExecutor().addService(service).build().start()
-        channel = InProcessChannelBuilder.forName(name).directExecutor().build()
+        val api = AccrescentApi(fakeGrpcTransport { method, payload -> service.handle(method, payload) })
 
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
@@ -125,7 +119,7 @@ class InstallCoordinatorAccrescentTest {
             context = context,
             db = db,
             play = PlayRepository(context),
-            accrescent = AccrescentRepository(context, db, AccrescentApi { channel }, failingFetcher),
+            accrescent = AccrescentRepository(context, db, api, failingFetcher),
             scope = scope,
             ownSigningCertificates = { emptySet() },
         )
@@ -133,8 +127,6 @@ class InstallCoordinatorAccrescentTest {
 
     @AfterTest
     fun tearDown() {
-        channel.shutdownNow()
-        grpcServer.shutdownNow()
         http.stop(0)
         scope.cancel()
         db.close()

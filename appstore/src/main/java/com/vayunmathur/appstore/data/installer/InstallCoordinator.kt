@@ -290,7 +290,7 @@ class InstallCoordinator internal constructor(
             // but purchase() throws — fail the row instead of crashing the tap.
             failInstall(app.packageName, e)
         } catch (e: Exception) {
-            // Accrescent gRPC (StatusRuntimeException), dispenser AuthError, Room, etc.
+            // Accrescent gRPC (GrpcStatusException), dispenser AuthError, Room, etc.
             // A tap on Update must never crash the store (issue #812).
             failInstall(app.packageName, e)
         }

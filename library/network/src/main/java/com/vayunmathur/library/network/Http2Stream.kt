@@ -53,6 +53,7 @@ internal class Http2Stream(
     var sendWindow: Long = initialSendWindow
 
     private var responseHead: Http2ResponseHead? = null
+    private val responseTrailers = LinkedHashMap<String, MutableList<String>>()
     private val chunks = ArrayDeque<ByteArray>()
     private var currentChunk: ByteArray? = null
     private var currentOffset: Int = 0
@@ -101,6 +102,12 @@ internal class Http2Stream(
                 if (parsed != null) {
                     responseHead = parsed
                 }
+            } else {
+                for (h in headers) {
+                    if (!h.name.startsWith(":")) {
+                        responseTrailers.getOrPut(h.name) { mutableListOf() }.add(h.value)
+                    }
+                }
             }
             if (endStream) {
                 remoteClosed = true
@@ -110,6 +117,16 @@ internal class Http2Stream(
         }
         if (notifyFinish) onFinished(id)
     }
+
+    /** Returns an immutable snapshot of any HTTP/2 trailing `HEADERS` received on this stream. */
+    fun trailersSnapshot(): Map<String, List<String>> =
+        lock.withLock {
+            if (responseTrailers.isEmpty()) {
+                emptyMap()
+            } else {
+                responseTrailers.mapValues { (_, values) -> values.toList() }
+            }
+        }
 
     /** Delivers one `DATA` frame slice from the connection reader thread. */
     fun onData(

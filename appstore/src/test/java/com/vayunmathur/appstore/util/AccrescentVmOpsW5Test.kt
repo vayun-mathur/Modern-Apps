@@ -13,7 +13,6 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import app.accrescent.appstore.v1.AppListing
-import app.accrescent.appstore.v1.AppServiceGrpcKt
 import app.accrescent.appstore.v1.AppUpdateInfo
 import app.accrescent.appstore.v1.GetAppDownloadInfoRequest
 import app.accrescent.appstore.v1.GetAppDownloadInfoResponse
@@ -35,13 +34,12 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.accrescent.AccrescentApi
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
+import com.vayunmathur.appstore.data.accrescent.GrpcStatusCode
+import com.vayunmathur.appstore.data.accrescent.GrpcTestResponse
+import com.vayunmathur.appstore.data.accrescent.fakeGrpcTransport
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.platform.TvStoreViewModel
 import android.os.Looper
-import io.grpc.ManagedChannel
-import io.grpc.Server
-import io.grpc.inprocess.InProcessChannelBuilder
-import io.grpc.inprocess.InProcessServerBuilder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,7 +58,7 @@ import org.robolectric.Shadows
 @RunWith(RobolectricTestRunner::class)
 class AccrescentVmOpsW5Test {
 
-    private class FakeService(private val ownPackage: String) : AppServiceGrpcKt.AppServiceCoroutineImplBase() {
+    private class FakeService(private val ownPackage: String) {
         private fun listing(id: String, name: String) = AppListing.newBuilder()
             .setAppId(id)
             .setName(name)
@@ -68,52 +66,63 @@ class AccrescentVmOpsW5Test {
             .setIcon(Image.newBuilder().setUrl("https://example.org/$id.png"))
             .build()
 
-        override suspend fun listAppListings(request: ListAppListingsRequest): ListAppListingsResponse {
-            val builder = ListAppListingsResponse.newBuilder()
-            return if (request.pageToken == "p2") {
-                builder.addListings(listing(ownPackage, "This Store")).build()
-            } else {
-                builder.addListings(listing("app.alpha", "Alpha"))
-                    .addListings(listing("app.beta", "Beta"))
-                    .setNextPageToken("p2")
-                    .build()
+        fun handle(method: String, payload: ByteArray): GrpcTestResponse = when (method) {
+            "ListAppListings" -> {
+                val request = ListAppListingsRequest.parseFrom(payload)
+                val builder = ListAppListingsResponse.newBuilder()
+                val msg = if (request.pageToken == "p2") {
+                    builder.addListings(listing(ownPackage, "This Store")).build()
+                } else {
+                    builder.addListings(listing("app.alpha", "Alpha"))
+                        .addListings(listing("app.beta", "Beta"))
+                        .setNextPageToken("p2")
+                        .build()
+                }
+                GrpcTestResponse.Ok(msg.toByteArray())
             }
+            "GetAppListing" -> {
+                val request = GetAppListingRequest.parseFrom(payload)
+                val msg = GetAppListingResponse.newBuilder().setListing(listing(request.appId, "Alpha")).build()
+                GrpcTestResponse.Ok(msg.toByteArray())
+            }
+            "GetAppPackageInfo" -> {
+                GetAppPackageInfoRequest.parseFrom(payload)
+                val msg = GetAppPackageInfoResponse.newBuilder()
+                    .setPackageInfo(PackageInfo.newBuilder().setVersionCode(999_999L).setVersionName("9.9"))
+                    .build()
+                GrpcTestResponse.Ok(msg.toByteArray())
+            }
+            "GetAppDownloadInfo" -> {
+                GetAppDownloadInfoRequest.parseFrom(payload)
+                val msg = GetAppDownloadInfoResponse.newBuilder()
+                    .setAppDownloadInfo(
+                        app.accrescent.appstore.v1.AppDownloadInfo.newBuilder().addSplitDownloadInfo(
+                            SplitDownloadInfo.newBuilder()
+                                .setUrl("https://example.org/base.apk")
+                                .setDownloadSize(100)
+                        )
+                    )
+                    .build()
+                GrpcTestResponse.Ok(msg.toByteArray())
+            }
+            "GetAppUpdateInfo" -> {
+                GetAppUpdateInfoRequest.parseFrom(payload)
+                val msg = GetAppUpdateInfoResponse.newBuilder()
+                    .setAppUpdateInfo(
+                        AppUpdateInfo.newBuilder().addSplitUpdateInfo(
+                            SplitUpdateInfo.newBuilder()
+                                .setApkUrl("https://example.org/update.apk")
+                                .setApkDownloadSize(55)
+                        )
+                    )
+                    .build()
+                GrpcTestResponse.Ok(msg.toByteArray())
+            }
+            else -> GrpcTestResponse.TrailersOnlyError(GrpcStatusCode.UNIMPLEMENTED, "unknown: $method")
         }
-
-        override suspend fun getAppListing(request: GetAppListingRequest): GetAppListingResponse =
-            GetAppListingResponse.newBuilder().setListing(listing(request.appId, "Alpha")).build()
-
-        override suspend fun getAppPackageInfo(request: GetAppPackageInfoRequest): GetAppPackageInfoResponse =
-            GetAppPackageInfoResponse.newBuilder()
-                .setPackageInfo(PackageInfo.newBuilder().setVersionCode(999_999L).setVersionName("9.9"))
-                .build()
-
-        override suspend fun getAppDownloadInfo(request: GetAppDownloadInfoRequest): GetAppDownloadInfoResponse =
-            GetAppDownloadInfoResponse.newBuilder()
-                .setAppDownloadInfo(
-                    app.accrescent.appstore.v1.AppDownloadInfo.newBuilder().addSplitDownloadInfo(
-                        SplitDownloadInfo.newBuilder()
-                            .setUrl("https://example.org/base.apk")
-                            .setDownloadSize(100)
-                    )
-                )
-                .build()
-
-        override suspend fun getAppUpdateInfo(request: GetAppUpdateInfoRequest): GetAppUpdateInfoResponse =
-            GetAppUpdateInfoResponse.newBuilder()
-                .setAppUpdateInfo(
-                    AppUpdateInfo.newBuilder().addSplitUpdateInfo(
-                        SplitUpdateInfo.newBuilder()
-                            .setApkUrl("https://example.org/update.apk")
-                            .setApkDownloadSize(55)
-                    )
-                )
-                .build()
     }
 
     private lateinit var db: AppDatabase
-    private lateinit var server: Server
-    private lateinit var channel: ManagedChannel
     private lateinit var repo: AccrescentRepository
     private lateinit var ownPackage: String
 
@@ -130,15 +139,13 @@ class AccrescentVmOpsW5Test {
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
-        val name = InProcessServerBuilder.generateName()
-        server = InProcessServerBuilder.forName(name).directExecutor()
-            .addService(FakeService(ownPackage)).build().start()
-        channel = InProcessChannelBuilder.forName(name).directExecutor().build()
+        val fakeService = FakeService(ownPackage)
+        val api = AccrescentApi(fakeGrpcTransport { method, payload -> fakeService.handle(method, payload) })
         val failingFetcher = object : com.vayunmathur.appstore.data.accrescent.AccrescentRepoDataFetcher(ctx) {
             override suspend fun fetch(): Result<com.vayunmathur.appstore.data.accrescent.RepoData> =
                 Result.failure(java.io.IOException("offline test double"))
         }
-        repo = AccrescentRepository(ctx, db, AccrescentApi { channel }, failingFetcher)
+        repo = AccrescentRepository(ctx, db, api, failingFetcher)
         runBlocking {
             db.accrescentTrustDao().upsertAll(
                 listOf(
@@ -153,8 +160,6 @@ class AccrescentVmOpsW5Test {
     fun tearDown() {
         com.vayunmathur.appstore.data.FDroidRepository.downloadOverride = null
         repo.shutdown()
-        channel.shutdownNow()
-        server.shutdownNow()
     }
 
     // The settings edits below are launched on Dispatchers.IO and then

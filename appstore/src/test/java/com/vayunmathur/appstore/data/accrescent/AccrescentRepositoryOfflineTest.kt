@@ -35,16 +35,14 @@ class AccrescentRepositoryOfflineTest {
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
             .build()
-        // Hermetic offline: an in-process channel with no server behind it
-        // (every RPC fails UNAVAILABLE) plus a repodata fetcher that fails,
-        // whatever network the host running the tests happens to have.
-        val deadChannel = io.grpc.inprocess.InProcessChannelBuilder
-            .forName("accrescent-offline-no-server").directExecutor().build()
+        // Hermetic offline: an API transport that always fails with IOException
+        // plus a repodata fetcher that fails, whatever network the host running
+        // the tests happens to have.
         val failingFetcher = object : AccrescentRepoDataFetcher(ctx) {
             override suspend fun fetch(): Result<RepoData> =
                 Result.failure(java.io.IOException("offline test double"))
         }
-        repo = AccrescentRepository(ctx, db, AccrescentApi { deadChannel }, failingFetcher)
+        repo = AccrescentRepository(ctx, db, offlineAccrescentApi(), failingFetcher)
     }
 
     @AfterTest

@@ -110,7 +110,7 @@ class AccrescentRepository(
             Log.status(TAG, "listApps failed", expected)
             AccrescentPage(emptyList(), "")
         } catch (expected: Exception) {
-            // gRPC failures (StatusRuntimeException) — fail soft like a network blip (issue #812).
+            // gRPC failures (GrpcStatusException / typed status exceptions) — fail soft like a network blip (issue #812).
             Log.status(TAG, "listApps failed", expected)
             AccrescentPage(emptyList(), "")
         }
@@ -197,7 +197,7 @@ class AccrescentRepository(
             Log.status(TAG, "listAppListings page $pages failed", expected)
             null
         } catch (expected: Exception) {
-            // gRPC failures (StatusRuntimeException) — fail soft like a network blip (issue #812).
+            // gRPC failures (GrpcStatusException / typed status exceptions) — fail soft like a network blip (issue #812).
             Log.status(TAG, "listAppListings page $pages failed", expected)
             null
         }
@@ -229,7 +229,7 @@ class AccrescentRepository(
             Log.status(TAG, "details failed for $appId", expected)
             null
         } catch (expected: Exception) {
-            // gRPC failures (StatusRuntimeException) — fail soft like a network blip (issue #812).
+            // gRPC failures (GrpcStatusException / typed status exceptions) — fail soft like a network blip (issue #812).
             Log.status(TAG, "details failed for $appId", expected)
             null
         }

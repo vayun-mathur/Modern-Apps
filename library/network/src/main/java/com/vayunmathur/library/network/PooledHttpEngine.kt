@@ -123,6 +123,7 @@ internal object PooledHttpEngine {
         val contentLength: Long?,
         val contentEncoding: String?,
         val alreadyDecompressed: Boolean,
+        val trailers: () -> Map<String, List<String>> = { emptyMap() },
         private val closer: () -> Unit,
     ) : Closeable {
         fun header(name: String): String? =
@@ -231,7 +232,14 @@ internal object PooledHttpEngine {
                         contentLength = response.contentLength,
                     )
                 lastUsedPooled = true
-                RawResponse(response.status, response.statusMessage, bytes, response.headers, response.finalUrl)
+                RawResponse(
+                    response.status,
+                    response.statusMessage,
+                    bytes,
+                    response.headers,
+                    response.finalUrl,
+                    response.trailers(),
+                )
             }
         }
 
@@ -427,6 +435,7 @@ internal object PooledHttpEngine {
             contentLength = response.contentLength,
             contentEncoding = response.contentEncoding,
             alreadyDecompressed = response.alreadyDecompressed,
+            trailers = response.trailers,
             closer = {
                 try {
                     response.close()
@@ -501,6 +510,7 @@ internal object PooledHttpEngine {
             contentLength = contentLength,
             contentEncoding = contentEncoding,
             alreadyDecompressed = false,
+            trailers = { stream.trailersSnapshot() },
             closer = { stream.close() },
         )
     }

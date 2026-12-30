@@ -95,7 +95,8 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/data/accrescent/AccrescentRepository.kt
 - com/vayunmathur/appstore/data/accrescent/AccrescentRepo.kt
 - com/vayunmathur/appstore/data/accrescent/AccrescentRepoData.kt
-- com/vayunmathur/appstore/data/accrescent/AccrescentApi.kt
+- com/vayunmathur/appstore/data/accrescent/AccrescentApi.kt — Accrescent `AppService` unary gRPC client over [GrpcHttp2Client]
+- com/vayunmathur/appstore/data/accrescent/GrpcHttp2Client.kt — pure-Kotlin unary gRPC-over-HTTP/2 framing, trailers, and gzip deframing on `:library:network`
 - com/vayunmathur/appstore/data/accrescent/AccrescentTrustStore.kt
 - com/vayunmathur/appstore/data/accrescent/DeviceAttributesProvider.kt
 - com/vayunmathur/appstore/data/accrescent/SignifyNative.kt — Rust Signify bridge

@@ -26,14 +26,14 @@ Relay host: `api.maproj.org`, covered by the `FIRST_PARTY` bundle pins (Cloudfla
 **Gotchas:** INTERNET permission is declared by consuming apps (or by `library/map`/`downloadservice` themselves), not here. `NativeHttpBridge` exposes JNI single/batch range fetches over `NetworkClient.execute`. Offline UI lives in `util/ConnectivityMonitor` (+ `ConnectivityCompose` banner in `:library:ui`).
 
 ## Key files
-- com/vayunmathur/library/network/NetworkClient.kt — public HTTP entry point, lazy fail-closed trust init, conditional-GET helpers
+- com/vayunmathur/library/network/NetworkClient.kt — public HTTP entry point, lazy fail-closed trust init, conditional-GET helpers, and `RawResponse` HTTP/2 trailer accessors (`trailers`, `trailer()`, `trailerValues()`)
 - com/vayunmathur/library/network/TrustBundle.kt — pinned root bundle definitions
 - com/vayunmathur/library/network/BundledTrust.kt — DER asset loading + per-bundle keystore cache
 - com/vayunmathur/library/network/PooledHttpEngine.kt — pure-Kotlin HTTP/2 pooled engine, per-host concurrency limiter, and stateless redirect credential policy
 - com/vayunmathur/library/network/Http2RequestMapper.kt — URL/origin parsing, redirect rules, deadline budgeting, and HTTP/2 request header mapping
 - com/vayunmathur/library/network/Http2ConnectionPool.kt — TLS + ALPN (`h2`/`http/1.1`) connection pool with single-flight handshake coalescing and HTTP/1.1 fallback TTL cache
 - com/vayunmathur/library/network/Http2Connection.kt — RFC 9113 multiplexed HTTP/2 connection (frame reader/writer, flow control, `PING`, `WINDOW_UPDATE`, `RST_STREAM`, `GOAWAY`)
-- com/vayunmathur/library/network/Http2Stream.kt — per-stream response header latch, bounded streaming `InputStream`, and stream flow-control accounting
+- com/vayunmathur/library/network/Http2Stream.kt — per-stream response header latch, trailing `HEADERS` capture (`trailersSnapshot`), bounded streaming `InputStream`, and stream flow-control accounting
 - com/vayunmathur/library/network/Http2Frame.kt — RFC 9113 frame header/payload wire codec and control-frame builders
 - com/vayunmathur/library/network/HpackCodec.kt — RFC 7541 HPACK static/dynamic table decoder and encoder
 - com/vayunmathur/library/network/HpackHuffman.kt — RFC 7541 Appendix B canonical Huffman encoder and trie decoder
