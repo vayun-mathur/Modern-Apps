@@ -39,11 +39,11 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Anuluj</string>
     <plurals name="game_daily_streak">
-            <item quantity="one">Seria: <xliff:g id="days" example="1">%1$d</xliff:g> dnia</item>
-            <item quantity="few">Seria: <xliff:g id="days" example="2">%1$d</xliff:g> dni</item>
-            <item quantity="many">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
-            <item quantity="other">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
-        </plurals>
+        <item quantity="one">Seria: <xliff:g id="days" example="1">%1$d</xliff:g> dnia</item>
+        <item quantity="few">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
+        <item quantity="many">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
+        <item quantity="other">Seria: <xliff:g id="days" example="5">%1$d</xliff:g> dni</item>
+    </plurals>
     <plurals name="game_hearts_left">
             <item quantity="one">Zostało <xliff:g id="count" example="1">%1$d</xliff:g> serce</item>
             <item quantity="few">Zostały <xliff:g id="count" example="2">%1$d</xliff:g> serca</item>
@@ -53,4 +53,11 @@
     <string name="next_level">Następny poziom</string>
     <string name="restart">Restart</string>
     <string name="undo">Cofnij</string>
+    <string name="cd_reset_zoom">Zresetuj powiększenie planszy</string>
+    <string name="cd_revealed">Puste, odkryte po pomyłce</string>
+    <string name="done">Gotowe</string>
+    <string name="daily_reminder_title">Codzienne przypomnienie</string>
+    <string name="cd_clue_completed">Ukończono</string>
+    <string name="cd_row_clue">Wiersz <xliff:g id="row" example="2">%1$d</xliff:g>, wskazówka: <xliff:g id="clue" example="3">%2$d</xliff:g></string>
+    <string name="cd_col_clue">Kolumna <xliff:g id="column" example="4">%1$d</xliff:g>, wskazówka: <xliff:g id="clue" example="2">%2$d</xliff:g></string>
 </resources>
