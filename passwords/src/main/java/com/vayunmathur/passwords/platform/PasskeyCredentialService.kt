@@ -4,13 +4,12 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.CancellationSignal
 import android.os.OutcomeReceiver
-import com.vayunmathur.library.log.Log
 import androidx.credentials.exceptions.ClearCredentialException
-import androidx.credentials.exceptions.CreateCredentialException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.CreateCredentialUnknownException
-import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.exceptions.ClearCredentialUnknownException
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.CreateCredentialUnknownException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.GetCredentialUnknownException
 import androidx.credentials.provider.AuthenticationAction
 import androidx.credentials.provider.BeginCreateCredentialRequest
 import androidx.credentials.provider.BeginCreateCredentialResponse
@@ -20,11 +19,11 @@ import androidx.credentials.provider.BeginGetCredentialResponse
 import androidx.credentials.provider.CreateEntry
 import androidx.credentials.provider.CredentialProviderService
 import androidx.credentials.provider.ProviderClearCredentialStateRequest
-import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.library.util.closeCachedDatabase
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.passwords.R
-import com.vayunmathur.passwords.data.PasswordDatabase
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.passwords.data.VaultLockedException
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.ui.PasskeyAuthActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -35,7 +34,6 @@ import kotlinx.coroutines.launch
 
 /** Passkey Credential Service: a credential provider service implementation for passkey credential service. */
 class PasskeyCredentialService : CredentialProviderService() {
-
     private val repository by lazy { PasswordRepository.get(applicationContext) }
 
     // Owned by the service (no lifecycleScope on a Service): cancelled in
@@ -48,21 +46,25 @@ class PasskeyCredentialService : CredentialProviderService() {
     }
 
     private fun buildUnlockResponse(): BeginGetCredentialResponse {
-        val intent = Intent(applicationContext, PasskeyAuthActivity::class.java).apply {
-            action = ACTION_UNLOCK
-            putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_UNLOCK)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            applicationContext,
-            entryRequestCode(REQUEST_CODE_TAG_UNLOCK, REQUEST_CODE_UNLOCK.toLong()),
-            intent,
-            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val action = AuthenticationAction(
-            applicationContext.getString(R.string.unlock_database),
-            pendingIntent,
-        )
-        return BeginGetCredentialResponse.Builder()
+        val intent =
+            Intent(applicationContext, PasskeyAuthActivity::class.java).apply {
+                action = ACTION_UNLOCK
+                putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_UNLOCK)
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                applicationContext,
+                entryRequestCode(REQUEST_CODE_TAG_UNLOCK, REQUEST_CODE_UNLOCK.toLong()),
+                intent,
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val action =
+            AuthenticationAction(
+                applicationContext.getString(R.string.unlock_database),
+                pendingIntent,
+            )
+        return BeginGetCredentialResponse
+            .Builder()
             .addAuthenticationAction(action)
             .build()
     }
@@ -78,11 +80,7 @@ class PasskeyCredentialService : CredentialProviderService() {
         // Every path here completes the callback exactly once, or logs when
         // even completion fails (dead binder).
         try {
-            val keyGenerated = runCatching {
-                DatabaseHelper(applicationContext).isKeyGenerated()
-            }.onFailure { Log.error(TAG, "isKeyGenerated failed, treating vault as locked", it) }
-                .getOrDefault(false)
-            if (!keyGenerated) {
+            if (!VaultSession.isUnlocked) {
                 deliverGet(callback) { buildUnlockResponse() }
                 return
             }
@@ -93,42 +91,48 @@ class PasskeyCredentialService : CredentialProviderService() {
             // WebAuthn rpId is optional (defaults to the origin host); resolve
             // it on Dispatchers.IO so reading the privileged-browsers asset
             // never touches disk on the service callback thread.
-            val job = serviceScope.launch {
-                try {
-                    val fallbackRpId = runCatching {
-                        val info = request.callingAppInfo ?: return@runCatching null
-                        val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
-                        origin?.let { android.net.Uri.parse(it).host }
-                    }.getOrNull()
-                    Log.dev(
-                        TAG,
-                        "onBeginGetCredentialRequest from ${request.callingAppInfo?.packageName}: " +
-                            "${request.beginGetCredentialOptions.size} options, fallbackRpId=$fallbackRpId",
-                    )
-                    val response = buildGetCredentialResponse(
-                        applicationContext,
-                        request.beginGetCredentialOptions,
-                        repository,
-                        fallbackRpId,
-                    )
-                    deliverGet(callback) { response }
-                } catch (expected: CancellationException) {
-                    throw expected
-                } catch (expected: IllegalStateException) {
-                    Log.error(TAG, "onBeginGetCredentialRequest failed, falling back to unlock", expected)
-                    runCatching {
-                        closeCachedDatabase<PasswordDatabase>()
-                        DatabaseHelper(applicationContext).deleteKey()
+            val job =
+                serviceScope.launch {
+                    try {
+                        val fallbackRpId =
+                            runCatching {
+                                val info = request.callingAppInfo ?: return@runCatching null
+                                val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
+                                origin?.let {
+                                    android.net.Uri
+                                        .parse(it)
+                                        .host
+                                }
+                            }.getOrNull()
+                        Log.dev(
+                            TAG,
+                            "onBeginGetCredentialRequest from ${request.callingAppInfo?.packageName}: " +
+                                "${request.beginGetCredentialOptions.size} options, fallbackRpId=$fallbackRpId",
+                        )
+                        val response =
+                            buildGetCredentialResponse(
+                                applicationContext,
+                                request.beginGetCredentialOptions,
+                                repository,
+                                fallbackRpId,
+                            )
+                        deliverGet(callback) { response }
+                    } catch (expected: CancellationException) {
+                        throw expected
+                    } catch (expected: VaultLockedException) {
+                        Log.dev(TAG, "Vault locked during get credential request, falling back to unlock", expected)
+                        deliverGetOrError(callback)
+                    } catch (expected: IllegalStateException) {
+                        Log.error(TAG, "onBeginGetCredentialRequest failed, falling back to unlock", expected)
+                        deliverGetOrError(callback)
+                    } catch (expected: Throwable) {
+                        // e.g. SQLCipher native load failure opening the vault: the
+                        // callback must still complete, so fall back to unlock rather
+                        // than leaving Credential Manager waiting on a dead coroutine.
+                        Log.error(TAG, "onBeginGetCredentialRequest failed, falling back to unlock", expected)
+                        deliverGetOrError(callback)
                     }
-                    deliverGetOrError(callback)
-                } catch (expected: Throwable) {
-                    // e.g. SQLCipher native load failure opening the vault: the
-                    // callback must still complete, so fall back to unlock rather
-                    // than leaving Credential Manager waiting on a dead coroutine.
-                    Log.error(TAG, "onBeginGetCredentialRequest failed, falling back to unlock", expected)
-                    deliverGetOrError(callback)
                 }
-            }
             runCatching { cancellationSignal.setOnCancelListener { job.cancel() } }
         } catch (expected: Throwable) {
             Log.error(TAG, "onBeginGetCredentialRequest failed before dispatch", expected)
@@ -146,16 +150,12 @@ class PasskeyCredentialService : CredentialProviderService() {
     }
 
     /** Unlock fallback, degrading to a provider error if even that cannot be built/delivered. */
-    private fun deliverGetOrError(
-        callback: OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException>,
-    ) {
+    private fun deliverGetOrError(callback: OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException>) {
         val delivered = runCatching { callback.onResult(buildUnlockResponse()) }.isSuccess
         if (!delivered) deliverGetError(callback)
     }
 
-    private fun deliverGetError(
-        callback: OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException>,
-    ) {
+    private fun deliverGetError(callback: OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException>) {
         runCatching { callback.onError(GetCredentialUnknownException()) }
             .onFailure { Log.error(TAG, "Delivering get error failed", it) }
     }
@@ -167,25 +167,30 @@ class PasskeyCredentialService : CredentialProviderService() {
     ) {
         try {
             if (request is BeginCreatePublicKeyCredentialRequest) {
-                val intent = Intent(applicationContext, PasskeyAuthActivity::class.java).apply {
-                    action = ACTION_CREATE
-                    putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_CREATE)
-                }
-                val pendingIntent = PendingIntent.getActivity(
-                    applicationContext,
-                    entryRequestCode(REQUEST_CODE_TAG_CREATE, 0),
-                    intent,
-                    PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-                val createEntry = CreateEntry.Builder(
-                    applicationContext.getString(R.string.app_name),
-                    pendingIntent,
-                ).build()
+                val intent =
+                    Intent(applicationContext, PasskeyAuthActivity::class.java).apply {
+                        action = ACTION_CREATE
+                        putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_CREATE)
+                    }
+                val pendingIntent =
+                    PendingIntent.getActivity(
+                        applicationContext,
+                        entryRequestCode(REQUEST_CODE_TAG_CREATE, 0),
+                        intent,
+                        PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                val createEntry =
+                    CreateEntry
+                        .Builder(
+                            applicationContext.getString(R.string.app_name),
+                            pendingIntent,
+                        ).build()
 
                 callback.onResult(
-                    BeginCreateCredentialResponse.Builder()
+                    BeginCreateCredentialResponse
+                        .Builder()
                         .addCreateEntry(createEntry)
-                        .build()
+                        .build(),
                 )
             } else {
                 callback.onResult(BeginCreateCredentialResponse.Builder().build())

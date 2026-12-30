@@ -16,7 +16,7 @@ _Install: ./install passwords (dev by default)._
 - Passwords + TOTP with domain-match fill; imports from Bitwarden/Chrome/Firefox/LastPass/1Password/Dashlane
 - Passkeys as an Android credential provider (`PasskeyCredentialService`, `PasskeyEntries`); autofill via `PasswordAutofillService`
 - KDBX sync to a user-chosen file (`KdbxSyncEngine` + scheduler/worker over the Rust KDBX core); caBLE tunnel turns the phone into a desktop security key (only network use)
-**Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over SQLCipher Room (`Password`/`Passkey`/`SyncSnapshot`); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`, `FLAG_SECURE`) until the biometric gate passes, then `Navigation` starts on `Route.Loading` (`PasswordsLoadingScreen`) via `rememberLoadingNavBackStack` until `PasswordsViewModel.hasLoaded` flips true after both passwords and passkeys Room queries emit and resolves to `Route.Menu` (with a two-pane detail placeholder on medium/expanded windows, and `DesktopContentMaxWidth` / two-column expanded layouts in `PasswordScreen`, `PasswordEditScreen`, and `PasskeyScreen`); everysync relays vault snapshots via `sync/EntryMapper`.
+**Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over Room (`Password`/`Passkey`/`SyncSnapshot`) with field-level AES-256-GCM encryption (`data/VaultCrypto`) keyed by the in-memory biometric DEK in `data/VaultSession` (never persisted to disk or mirrored to a non-auth key; non-secret autofill metadata stays readable via `PasswordDao.getAutofillIndex()` while locked); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`, `FLAG_SECURE`) until the biometric gate passes, then `Navigation` starts on `Route.Loading` (`PasswordsLoadingScreen`) via `rememberLoadingNavBackStack` until `PasswordsViewModel.hasLoaded` flips true after both passwords and passkeys Room queries emit and resolves to `Route.Menu` (with a two-pane detail placeholder on medium/expanded windows, and `DesktopContentMaxWidth` / two-column expanded layouts in `PasswordScreen`, `PasswordEditScreen`, and `PasskeyScreen`); `MainActivity.onResume` re-prompts biometrics when `VaultSession` expires; everysync relays vault snapshots via `sync/EntryMapper`.
 **Entry points + reading order:** `Route` → `MainActivity.kt` (biometric gate first) → `Navigation.kt` → `platform/PasswordsViewModel.kt` → `data/PasswordRepository.kt` → `sync/KdbxSyncEngine.kt`.
 
 ## Android XR (same APK on headsets)
@@ -32,9 +32,11 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/MainActivity.kt — biometric gate before composition
 - com/vayunmathur/passwords/Navigation.kt
 - com/vayunmathur/passwords/Route.kt
-### data/ — encrypted Room vault
-- com/vayunmathur/passwords/data/PasswordDatabase.kt
-- com/vayunmathur/passwords/data/PasswordRepository.kt
+### data/ — biometric-encrypted Room vault
+- com/vayunmathur/passwords/data/VaultCrypto.kt — per-column AES-256-GCM encryption (`v1:` strings, `MAV1` private-key blobs) with per-column AAD bindings
+- com/vayunmathur/passwords/data/VaultSession.kt — in-memory biometric DEK holder with 5-minute expiration and automatic wipe on lock/expiry
+- com/vayunmathur/passwords/data/PasswordDatabase.kt — Room entities, `AutofillIndexEntry` locked-safe projection, DAOs, migrations
+- com/vayunmathur/passwords/data/PasswordRepository.kt — RoomRepository encrypting/decrypting secret columns via `VaultCrypto`/`VaultSession` and migrating legacy plaintext rows on unlock
 - com/vayunmathur/passwords/data/Password.kt
 - com/vayunmathur/passwords/data/Passkey.kt
 - com/vayunmathur/passwords/data/PasskeyStore.kt
@@ -52,7 +54,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### platform/ — ViewModel, autofill, passkeys, backup
 - com/vayunmathur/passwords/platform/PasswordsViewModel.kt
 - com/vayunmathur/passwords/platform/PasswordsUiContract.kt
-- com/vayunmathur/passwords/platform/PasswordAutofillService.kt
+- com/vayunmathur/passwords/platform/PasswordAutofillService.kt — biometric-gated autofill fill/save service using locked-safe index matching and `AutofillAuthActivity`
+- com/vayunmathur/passwords/platform/AutofillStructureParser.kt — multi-form HTML/native login field detector supporting multi-step forms, focus disambiguation, and non-credential exclusion
+- com/vayunmathur/passwords/platform/AutofillPendingSaveStore.kt — single-use in-memory store keeping pending locked autofill saves out of `Intent` extras
 - com/vayunmathur/passwords/platform/PasskeyCredentialService.kt
 - com/vayunmathur/passwords/platform/PasskeyEntries.kt
 - com/vayunmathur/passwords/platform/PasskeyUtils.kt
@@ -76,6 +80,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/platform/cable/TunnelDomains.kt
 - com/vayunmathur/passwords/platform/cable/WebAuthnAuthenticator.kt
 ### sync/ — KDBX file sync + relay mapping
+- com/vayunmathur/passwords/sync/KdbxSyncContracts.kt — `KdbxSyncResult`, `KdbxDocument`, `KdbxCodec` contracts
 - com/vayunmathur/passwords/sync/KdbxSyncEngine.kt
 - com/vayunmathur/passwords/sync/KdbxSyncScheduler.kt
 - com/vayunmathur/passwords/sync/KdbxSyncWorker.kt
@@ -97,6 +102,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/ui/PasskeyPage.kt
 - com/vayunmathur/passwords/ui/PasskeyScreen.kt — stateless passkey detail rendered by `PasskeyPage`
 - com/vayunmathur/passwords/ui/PasskeyAuthActivity.kt
+- com/vayunmathur/passwords/ui/AutofillAuthActivity.kt — translucent biometric unlock host returning decrypted autofill datasets or committing pending locked saves
 - com/vayunmathur/passwords/ui/dialogs/PasskeyLinkDialog.kt
 - com/vayunmathur/passwords/ui/dialogs/PasskeyLinkDialogRoute.kt — route host binding `PasskeyLinkDialog` to `PasswordsViewModel`
 - com/vayunmathur/passwords/ui/dialogs/VaultPasswordDialog.kt

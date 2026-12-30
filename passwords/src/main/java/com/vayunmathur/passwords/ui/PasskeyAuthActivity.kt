@@ -5,22 +5,23 @@ package com.vayunmathur.passwords.ui
 import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
-import com.vayunmathur.library.log.Log
+import androidx.core.net.toUri
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
 import androidx.credentials.provider.PendingIntentHandler
 import androidx.fragment.app.FragmentActivity
-import com.vayunmathur.library.util.AppMessages
+import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
-import com.vayunmathur.library.util.DatabaseHelper
-import com.vayunmathur.passwords.platform.cable.WebAuthnAuthenticator
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.platform.PasskeyCredentialService
 import com.vayunmathur.passwords.platform.PasskeyUtils
 import com.vayunmathur.passwords.platform.buildAssertionResponseJson
 import com.vayunmathur.passwords.platform.buildGetCredentialResponse
+import com.vayunmathur.passwords.platform.cable.WebAuthnAuthenticator
 import com.vayunmathur.passwords.platform.passwordCredentialIdentity
-import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,7 +31,6 @@ import java.security.MessageDigest
 
 /** Passkey Auth Activity: a fragment activity implementation for passkey auth activity. */
 class PasskeyAuthActivity : FragmentActivity() {
-
     private lateinit var repository: PasswordRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,31 +41,40 @@ class PasskeyAuthActivity : FragmentActivity() {
         // any failure here (keystore, vault open, biometric plumbing) must
         // end as RESULT_CANCELED, never as a crash the caller sits behind.
         try {
-            val helper = DatabaseHelper(applicationContext)
-            if (helper.isKeyGenerated()) {
+            if (VaultSession.isUnlocked) {
                 repository = PasswordRepository.get(applicationContext)
                 proceedWithFlow()
             } else {
                 unlockDatabaseWithBiometrics(
                     activity = this,
                     onSuccess = { passphrase ->
-                        val opened = runCatching {
-                            helper.storePassphrase(passphrase)
-                            repository = PasswordRepository.get(applicationContext)
-                        }
-                        if (opened.isFailure) {
-                            Log.error(TAG, "Unlock succeeded but vault open failed", opened.exceptionOrNull())
+                        val unlocked =
+                            runCatching {
+                                VaultSession.unlockFromPassphrase(passphrase)
+                                repository = PasswordRepository.get(applicationContext)
+                            }
+                        if (unlocked.isFailure) {
+                            Log.error(TAG, "Unlock succeeded but vault setup failed", unlocked.exceptionOrNull())
                             setResult(RESULT_CANCELED)
                             finish()
                         } else {
-                            proceedWithFlow()
+                            lifecycleScope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        repository.migrateLegacyPlaintextIfNeeded()
+                                    }
+                                }.onFailure {
+                                    Log.error(TAG, "Legacy vault migration failed", it)
+                                }
+                                proceedWithFlow()
+                            }
                         }
                     },
                     onFailure = { message ->
                         message?.let { AppMessages.show(it) }
                         setResult(RESULT_CANCELED)
                         finish()
-                    }
+                    },
                 )
             }
         } catch (expected: Throwable) {
@@ -130,9 +139,10 @@ class PasskeyAuthActivity : FragmentActivity() {
             return null
         }
         val passkey = withContext(Dispatchers.IO) { repository.getPasskeyByCredentialId(credentialId) }
-        val publicKeyOption = providerRequest.credentialOptions
-            .filterIsInstance<GetPublicKeyCredentialOption>()
-            .firstOrNull()
+        val publicKeyOption =
+            providerRequest.credentialOptions
+                .filterIsInstance<GetPublicKeyCredentialOption>()
+                .firstOrNull()
         if (passkey == null || publicKeyOption == null) {
             Log.error(TAG, "Missing passkey or PublicKeyCredentialOption for get request")
             return null
@@ -146,10 +156,18 @@ class PasskeyAuthActivity : FragmentActivity() {
             return null
         }
         val privilegedOrigin = PasskeyUtils.getPrivilegedOrigin(providerRequest.callingAppInfo, applicationContext)
-        val privilegedHost = privilegedOrigin?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }
+        val privilegedHost =
+            privilegedOrigin?.let {
+                runCatching {
+                    android.net.Uri
+                        .parse(it)
+                        .host
+                }.getOrNull()
+            }
         val requestRpId = json.optString("rpId", "").ifBlank { privilegedHost.orEmpty() }
         val rpMismatch = requestRpId.isNotBlank() && !passkey.rpId.equals(requestRpId, ignoreCase = true)
-        val originInvalid = privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(passkey.rpId, privilegedOrigin)
+        val originInvalid =
+            privilegedOrigin != null && !PasskeyUtils.isValidRpIdForOrigin(passkey.rpId, privilegedOrigin)
         if (rpMismatch || originInvalid) {
             Log.error(TAG, "Passkey rpId=${passkey.rpId} failed RP/origin validation for requestRpId=$requestRpId")
             return null
@@ -164,10 +182,11 @@ class PasskeyAuthActivity : FragmentActivity() {
     }
 
     private suspend fun handleGet() {
-        val validated = resolveValidatedGetRequest() ?: run {
-            setResult(RESULT_CANCELED)
-            return
-        }
+        val validated =
+            resolveValidatedGetRequest() ?: run {
+                setResult(RESULT_CANCELED)
+                return
+            }
         val providerRequest = validated.providerRequest
         val passkey = validated.passkey
         val publicKeyOption = validated.publicKeyOption
@@ -176,19 +195,22 @@ class PasskeyAuthActivity : FragmentActivity() {
         val origin = privilegedOrigin ?: PasskeyUtils.getAndroidOrigin(providerRequest.callingAppInfo)
         Log.dev(TAG, "Get passkey for rpId=${passkey.rpId}, origin=$origin, privileged=$isPrivileged")
 
-        val clientDataJson = JSONObject().apply {
-            put("type", "webauthn.get")
-            put("challenge", validated.challenge)
-            put("origin", origin)
-            put("crossOrigin", false)
-        }.toString()
+        val clientDataJson =
+            JSONObject()
+                .apply {
+                    put("type", "webauthn.get")
+                    put("challenge", validated.challenge)
+                    put("origin", origin)
+                    put("crossOrigin", false)
+                }.toString()
 
         val privilegedHash = if (isPrivileged) readPrivilegedHash(publicKeyOption) else null
         val (clientDataHash, clientDataJsonB64) = resolveGetClientData(clientDataJson, privilegedHash)
 
-        val assertion = withContext(Dispatchers.IO) {
-            WebAuthnAuthenticator.signAssertion(passkey, clientDataHash, repository)
-        }
+        val assertion =
+            withContext(Dispatchers.IO) {
+                WebAuthnAuthenticator.signAssertion(passkey, clientDataHash, repository)
+            }
 
         // Validated + canonicalised before it crosses to the caller: id and
         // rawId are the same canonical base64url, userHandle likewise (or
@@ -198,12 +220,13 @@ class PasskeyAuthActivity : FragmentActivity() {
         // (e.g. Vanadium's) parser to choke on. This also replaces the old
         // strict NO_PADDING android.util.Base64 decode, which rejected the
         // padded spellings credentialIdsMatch deliberately tolerates.
-        val responseJson = buildAssertionResponseJson(
-            passkey = passkey,
-            authenticatorData = assertion.authenticatorData,
-            signature = assertion.signature,
-            clientDataJsonB64 = clientDataJsonB64,
-        )
+        val responseJson =
+            buildAssertionResponseJson(
+                passkey = passkey,
+                authenticatorData = assertion.authenticatorData,
+                signature = assertion.signature,
+                clientDataJsonB64 = clientDataJsonB64,
+            )
 
         Log.dev(TAG, "Passkey assertion successful for rpId=${passkey.rpId}")
         val credentialResponse = PublicKeyCredential(responseJson)
@@ -216,10 +239,8 @@ class PasskeyAuthActivity : FragmentActivity() {
         setResult(RESULT_OK, result)
     }
 
-    private fun b64Url(data: ByteArray): String = PasskeyUtils.encodeB64Url(data)
-
-    private fun readPrivilegedHash(option: GetPublicKeyCredentialOption): ByteArray? {
-        return try {
+    private fun readPrivilegedHash(option: GetPublicKeyCredentialOption): ByteArray? =
+        try {
             // An empty hash is no hash: signing over it cannot verify, so let
             // the caller fall back to hashing its own clientDataJSON.
             option.clientDataHash?.takeIf { it.isNotEmpty() }
@@ -230,14 +251,14 @@ class PasskeyAuthActivity : FragmentActivity() {
             Log.dev(TAG, "privileged clientDataHash unavailable", expected)
             null
         }
-    }
 
     private suspend fun handlePassword() {
-        val providerRequest = PendingIntentHandler.retrieveProviderGetCredentialRequest(intent) ?: run {
-            Log.error(TAG, "No get credential request in intent")
-            setResult(RESULT_CANCELED)
-            return
-        }
+        val providerRequest =
+            PendingIntentHandler.retrieveProviderGetCredentialRequest(intent) ?: run {
+                Log.error(TAG, "No get credential request in intent")
+                setResult(RESULT_CANCELED)
+                return
+            }
         val passwordId = intent.getLongExtra(PasskeyCredentialService.EXTRA_PASSWORD_ID, -1)
         if (passwordId == -1L) {
             Log.error(TAG, "No password ID in intent")
@@ -252,10 +273,11 @@ class PasskeyAuthActivity : FragmentActivity() {
         }
         // Same identity the entry was offered under (username, else email):
         // an email-only row must not hand the caller a blank username.
-        val credentialResponse = androidx.credentials.PasswordCredential(
-            passwordCredentialIdentity(password),
-            password.password,
-        )
+        val credentialResponse =
+            androidx.credentials.PasswordCredential(
+                passwordCredentialIdentity(password),
+                password.password,
+            )
         val result = Intent()
         PendingIntentHandler.setGetCredentialResponse(
             result,
@@ -273,19 +295,21 @@ class PasskeyAuthActivity : FragmentActivity() {
             return
         }
 
-        val fallbackRpId = runCatching {
-            val info = request.callingAppInfo ?: return@runCatching null
-            val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
-            origin?.let { android.net.Uri.parse(it).host }
-        }.getOrNull()
-        val response = withContext(Dispatchers.IO) {
-            buildGetCredentialResponse(
-                applicationContext,
-                request.beginGetCredentialOptions,
-                repository,
-                fallbackRpId,
-            )
-        }
+        val fallbackRpId =
+            runCatching {
+                val info = request.callingAppInfo ?: return@runCatching null
+                val origin = PasskeyUtils.getPrivilegedOrigin(info, applicationContext)
+                origin?.toUri()?.host
+            }.getOrNull()
+        val response =
+            withContext(Dispatchers.IO) {
+                buildGetCredentialResponse(
+                    applicationContext,
+                    request.beginGetCredentialOptions,
+                    repository,
+                    fallbackRpId,
+                )
+            }
 
         val result = Intent()
         PendingIntentHandler.setBeginGetCredentialResponse(result, response)
@@ -311,11 +335,12 @@ class PasskeyAuthActivity : FragmentActivity() {
         internal fun resolveGetClientData(
             clientDataJson: String,
             privilegedHash: ByteArray?,
-        ): Pair<ByteArray, String> = if (privilegedHash != null) {
-            privilegedHash to PasskeyUtils.encodeB64Url("<placeholder>".toByteArray())
-        } else {
-            val bytes = clientDataJson.toByteArray()
-            MessageDigest.getInstance("SHA-256").digest(bytes) to PasskeyUtils.encodeB64Url(bytes)
-        }
+        ): Pair<ByteArray, String> =
+            if (privilegedHash != null) {
+                privilegedHash to PasskeyUtils.encodeB64Url("<placeholder>".toByteArray())
+            } else {
+                val bytes = clientDataJson.toByteArray()
+                MessageDigest.getInstance("SHA-256").digest(bytes) to PasskeyUtils.encodeB64Url(bytes)
+            }
     }
 }

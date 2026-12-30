@@ -15,8 +15,9 @@ import android.util.Size
 import android.view.autofill.AutofillId
 import android.view.autofill.AutofillValue
 import android.widget.inline.InlinePresentationSpec
-import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -47,29 +48,46 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AutofillServiceDispatchTest {
+    @Before fun setUp() {
+        FakeAndroidKeyStore.install()
+        VaultSession.resetForTest()
+    }
 
-    @Before fun setUp() = FakeAndroidKeyStore.install()
+    @After fun tearDown() {
+        VaultSession.resetForTest()
+    }
 
     private val app get() = RuntimeEnvironment.getApplication()
 
     // ---- framework object assembly ----
 
-    private fun <T> construct(className: String, types: List<Class<*>>, args: List<Any?>): T {
+    private fun <T> construct(
+        className: String,
+        types: List<Class<*>>,
+        args: List<Any?>,
+    ): T {
         val ctor = Class.forName(className).getDeclaredConstructor(*types.toTypedArray())
         ctor.isAccessible = true
         @Suppress("UNCHECKED_CAST")
         return ctor.newInstance(*args.toTypedArray()) as T
     }
 
-    private fun setField(target: Any, name: String, value: Any?) {
+    private fun setField(
+        target: Any,
+        name: String,
+        value: Any?,
+    ) {
         val field = target.javaClass.getDeclaredField(name)
         field.isAccessible = true
         field.set(target, value)
     }
 
-    private fun autofillId(id: Int): AutofillId = construct(
-        "android.view.autofill.AutofillId", listOf(Integer.TYPE), listOf(id),
-    )
+    private fun autofillId(id: Int): AutofillId =
+        construct(
+            "android.view.autofill.AutofillId",
+            listOf(Integer.TYPE),
+            listOf(id),
+        )
 
     private fun viewNode(
         id: Int,
@@ -88,20 +106,31 @@ class AutofillServiceDispatchTest {
         // The parser reads the autofill value first, so that alone carries the text.
         if (text != null) setField(node, "mAutofillValue", AutofillValue.forText(text))
         if (webDomain != null) setField(node, "mWebDomain", webDomain)
-        val nodeArray = java.lang.reflect.Array.newInstance(node.javaClass, children.size)
-        children.forEachIndexed { index, child -> java.lang.reflect.Array.set(nodeArray, index, child) }
+        val nodeArray =
+            java.lang.reflect.Array
+                .newInstance(node.javaClass, children.size)
+        children.forEachIndexed { index, child ->
+            java.lang.reflect.Array
+                .set(nodeArray, index, child)
+        }
         setField(node, "mChildren", nodeArray)
         return node
     }
 
     private fun fillContext(root: Any): FillContext {
-        val window: Any = construct(
-            "android.app.assist.AssistStructure\$WindowNode", emptyList(), emptyList(),
-        )
+        val window: Any =
+            construct(
+                "android.app.assist.AssistStructure\$WindowNode",
+                emptyList(),
+                emptyList(),
+            )
         setField(window, "mRoot", root)
-        val structure: AssistStructure = construct(
-            "android.app.assist.AssistStructure", emptyList(), emptyList(),
-        )
+        val structure: AssistStructure =
+            construct(
+                "android.app.assist.AssistStructure",
+                emptyList(),
+                emptyList(),
+            )
         setField(structure, "mWindowNodes", arrayListOf(window))
         setField(structure, "mActivityComponent", ComponentName("com.example.app", "LoginActivity"))
         return construct(
@@ -120,6 +149,7 @@ class AutofillServiceDispatchTest {
 
     private class CallbackLog {
         val calls = mutableListOf<Pair<String, Any?>>()
+
         fun proxy(interfaceName: String): Any {
             val iface = Class.forName(interfaceName)
             return Proxy.newProxyInstance(iface.classLoader, arrayOf(iface)) { _, method, args ->
@@ -129,75 +159,61 @@ class AutofillServiceDispatchTest {
         }
     }
 
-    private fun fillCallback(log: CallbackLog): FillCallback = construct(
-        "android.service.autofill.FillCallback",
-        listOf(Class.forName("android.service.autofill.IFillCallback"), Integer.TYPE),
-        listOf(log.proxy("android.service.autofill.IFillCallback"), 1),
-    )
+    private fun fillCallback(log: CallbackLog): FillCallback =
+        construct(
+            "android.service.autofill.FillCallback",
+            listOf(Class.forName("android.service.autofill.IFillCallback"), Integer.TYPE),
+            listOf(log.proxy("android.service.autofill.IFillCallback"), 1),
+        )
 
-    private fun saveCallback(log: CallbackLog): SaveCallback = construct(
-        "android.service.autofill.SaveCallback",
-        listOf(Class.forName("android.service.autofill.ISaveCallback")),
-        listOf(log.proxy("android.service.autofill.ISaveCallback")),
-    )
+    private fun saveCallback(log: CallbackLog): SaveCallback =
+        construct(
+            "android.service.autofill.SaveCallback",
+            listOf(Class.forName("android.service.autofill.ISaveCallback")),
+            listOf(log.proxy("android.service.autofill.ISaveCallback")),
+        )
 
-    private fun fillRequest(contexts: List<FillContext>): FillRequest = construct(
-        "android.service.autofill.FillRequest",
-        listOf(
-            Integer.TYPE, List::class.java, List::class.java, Bundle::class.java,
-            Integer.TYPE, Class.forName("android.view.inputmethod.InlineSuggestionsRequest"),
-            android.content.IntentSender::class.java,
-        ),
-        listOf(1, contexts, emptyList<String>(), Bundle(), 0, null, null),
-    )
+    private fun fillRequest(contexts: List<FillContext>): FillRequest =
+        construct(
+            "android.service.autofill.FillRequest",
+            listOf(
+                Integer.TYPE,
+                List::class.java,
+                List::class.java,
+                Bundle::class.java,
+                Integer.TYPE,
+                Class.forName("android.view.inputmethod.InlineSuggestionsRequest"),
+                android.content.IntentSender::class.java,
+            ),
+            listOf(1, contexts, emptyList<String>(), Bundle(), 0, null, null),
+        )
 
-    private fun saveRequest(contexts: List<FillContext>): SaveRequest = construct(
-        "android.service.autofill.SaveRequest",
-        listOf(ArrayList::class.java, Bundle::class.java, ArrayList::class.java),
-        listOf(ArrayList(contexts), null, null),
-    )
+    private fun saveRequest(contexts: List<FillContext>): SaveRequest =
+        construct(
+            "android.service.autofill.SaveRequest",
+            listOf(ArrayList::class.java, Bundle::class.java, ArrayList::class.java),
+            listOf(ArrayList(contexts), null, null),
+        )
 
-    private fun service() =
-        Robolectric.buildService(PasswordAutofillService::class.java).create().get()
+    private fun service() = Robolectric.buildService(PasswordAutofillService::class.java).create().get()
 
-    // ---- StructureParser (private; invoked on the real framework tree) ----
+    // ---- AutofillStructureParser (invoked on the real framework tree) ----
 
     @Test fun structureParserExtractsCredentialsAndDomain() {
-        val parserClass = Class.forName(
-            "com.vayunmathur.passwords.platform.PasswordAutofillService\$StructureParser",
-        )
-        val ctor = parserClass.getDeclaredConstructor(List::class.java)
-        ctor.isAccessible = true
-        val parser = ctor.newInstance(listOf(loginContext()))
+        val parser = AutofillStructureParser(listOf(loginContext()))
 
-        fun field(name: String): Any? {
-            val f = parserClass.getDeclaredField(name)
-            f.isAccessible = true
-            return f.get(parser)
-        }
-        assertEquals(autofillId(11), field("usernameId"))
-        assertEquals(autofillId(12), field("passwordId"))
-        assertEquals("alice", field("usernameText"))
-        assertEquals("s3cret", field("passwordText"))
-        assertEquals("login.example.com", field("webDomain"))
+        assertEquals(autofillId(11), parser.usernameId)
+        assertEquals(autofillId(12), parser.passwordId)
+        assertEquals("alice", parser.usernameText)
+        assertEquals("s3cret", parser.passwordText)
+        assertEquals("login.example.com", parser.webDomain)
     }
 
     @Test fun structureParserEmptyAndPasswordOnlyTrees() {
-        val parserClass = Class.forName(
-            "com.vayunmathur.passwords.platform.PasswordAutofillService\$StructureParser",
-        )
-        val ctor = parserClass.getDeclaredConstructor(List::class.java)
-        ctor.isAccessible = true
-
-        val empty = ctor.newInstance(emptyList<FillContext>())
-        fun field(target: Any, name: String): Any? {
-            val f = parserClass.getDeclaredField(name)
-            f.isAccessible = true
-            return f.get(target)
-        }
-        assertNull(field(empty, "usernameId"))
-        assertNull(field(empty, "passwordId"))
-        assertNull(field(empty, "webDomain"))
+        val empty = AutofillStructureParser(emptyList())
+        assertNull(empty.usernameId)
+        assertNull(empty.passwordId)
+        assertNull(empty.webDomain)
 
         // Password detection by input type alone (no hints), nested one level down,
         // and a username detected by its idEntry rather than hints.
@@ -205,11 +221,11 @@ class AutofillServiceDispatchTest {
         val username = viewNode(21, idEntry = "login_email", text = "bob@example.com")
         val mid = viewNode(20, children = listOf(username, password))
         val root = viewNode(19, children = listOf(mid))
-        val parsed = ctor.newInstance(listOf(fillContext(root)))
-        assertEquals(autofillId(21), field(parsed, "usernameId"))
-        assertEquals("bob@example.com", field(parsed, "usernameText"))
-        assertEquals(autofillId(22), field(parsed, "passwordId"))
-        assertEquals("pw", field(parsed, "passwordText"))
+        val parsed = AutofillStructureParser(listOf(fillContext(root)))
+        assertEquals(autofillId(21), parsed.usernameId)
+        assertEquals("bob@example.com", parsed.usernameText)
+        assertEquals(autofillId(22), parsed.passwordId)
+        assertEquals("pw", parsed.passwordText)
     }
 
     // ---- Service entry points ----
@@ -220,11 +236,11 @@ class AutofillServiceDispatchTest {
         assertEquals(listOf("onSuccess" to null), log.calls.map { it.first to it.second })
     }
 
-    @Test fun fillRequestWithVaultKeyButNoPasswordFieldAnswersNull() {
-        DatabaseHelper(app).storePassphrase("vault-pw")
+    @Test fun fillRequestWithVaultKeyAndNonLoginTreeAnswersNull() {
+        VaultSession.unlockFromPassphrase("vault-pw")
         val log = CallbackLog()
-        // A tree with only a username field: nothing to fill into.
-        val root = viewNode(30, children = listOf(viewNode(31, hints = arrayOf("username"), text = "alice")))
+        // A tree with no login signals: nothing to fill into.
+        val root = viewNode(30, children = listOf(viewNode(31, idEntry = "search_query", text = "cats")))
         service().onFillRequest(fillRequest(listOf(fillContext(root))), CancellationSignal(), fillCallback(log))
         assertEquals(1, log.calls.size)
         assertEquals("onSuccess", log.calls.single().first)
@@ -232,7 +248,7 @@ class AutofillServiceDispatchTest {
     }
 
     @Test fun fillRequestWithPasswordFieldReachesVaultCompletesAsync() {
-        DatabaseHelper(app).storePassphrase("vault-pw")
+        VaultSession.unlockFromPassphrase("vault-pw")
         val log = CallbackLog()
         service().onFillRequest(fillRequest(listOf(loginContext())), CancellationSignal(), fillCallback(log))
         val deadline = System.currentTimeMillis() + 5_000
@@ -264,12 +280,20 @@ class AutofillServiceDispatchTest {
 
     @Test fun matchesContextPackageAndWebRules() {
         val svc = service()
-        val method = PasswordAutofillService::class.java.getDeclaredMethod(
-            "matchesContext", String::class.java, String::class.java, String::class.java,
-        )
+        val method =
+            PasswordAutofillService::class.java.getDeclaredMethod(
+                "matchesContext",
+                String::class.java,
+                String::class.java,
+                String::class.java,
+            )
         method.isAccessible = true
-        fun matches(site: String, pkg: String?, web: String?): Boolean =
-            method.invoke(svc, site, pkg, web) as Boolean
+
+        fun matches(
+            site: String,
+            pkg: String?,
+            web: String?,
+        ): Boolean = method.invoke(svc, site, pkg, web) as Boolean
 
         // Package matching: exact, android-app:// spelling, case/space tolerant.
         assertTrue(matches("com.example.app", "com.example.app", null))
@@ -286,10 +310,12 @@ class AutofillServiceDispatchTest {
 
     @Test fun createPresentationsWithoutInlineSpecBuildsMenuPresentation() {
         val svc = service()
-        val method = PasswordAutofillService::class.java.getDeclaredMethod(
-            "createPresentations", String::class.java,
-            Class.forName("android.widget.inline.InlinePresentationSpec"),
-        )
+        val method =
+            PasswordAutofillService::class.java.getDeclaredMethod(
+                "createPresentations",
+                String::class.java,
+                Class.forName("android.widget.inline.InlinePresentationSpec"),
+            )
         method.isAccessible = true
         val presentations = method.invoke(svc, "GitHub", null) as Presentations
         assertNotNull(presentations)
@@ -299,20 +325,22 @@ class AutofillServiceDispatchTest {
     @Test fun autofillServiceRecoversAfterVaultUnlockWithoutRestart() {
         val svc = service()
         val firstLog = CallbackLog()
-        // Vault is locked at first request: must return null, NOT permanently cache false.
+        // Vault is locked and unconfigured at first request: must return null, NOT permanently cache false.
         svc.onFillRequest(fillRequest(listOf(loginContext())), CancellationSignal(), fillCallback(firstLog))
         assertEquals(listOf("onSuccess" to null), firstLog.calls.map { it.first to it.second })
 
-        // User unlocks the vault in MainActivity; the already-bound service must now see the key.
-        DatabaseHelper(app).storePassphrase("vault-pw")
-        val method = PasswordAutofillService::class.java.getDeclaredMethod("isDatabaseAvailable")
+        // User unlocks the vault in MainActivity; the already-bound service must now see the session.
+        VaultSession.unlockFromPassphrase("vault-pw")
+        val method = PasswordAutofillService::class.java.getDeclaredMethod("isVaultAvailable")
         method.isAccessible = true
         assertTrue(method.invoke(svc) as Boolean)
     }
 
     @Test fun saveRequestWhileLockedFailsWithoutMintingKey() {
         val log = CallbackLog()
-        val helper = DatabaseHelper(app)
+        val helper =
+            com.vayunmathur.library.util
+                .DatabaseHelper(app)
         assertEquals(false, helper.isKeyGenerated())
 
         service().onSaveRequest(saveRequest(listOf(loginContext())), saveCallback(log))
@@ -324,8 +352,15 @@ class AutofillServiceDispatchTest {
     @Test fun buildAutofillSaveInfoRequiresPasswordAndMakesUsernameOptional() {
         val pwId = autofillId(12)
         val userId = autofillId(11)
-        fun saveField(info: SaveInfo, name: String): Any? =
-            SaveInfo::class.java.getDeclaredField(name).apply { isAccessible = true }.get(info)
+
+        fun saveField(
+            info: SaveInfo,
+            name: String,
+        ): Any? =
+            SaveInfo::class.java
+                .getDeclaredField(name)
+                .apply { isAccessible = true }
+                .get(info)
 
         val both = buildAutofillSaveInfo(userId, pwId)
         assertEquals(SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD, saveField(both, "mType"))
@@ -353,26 +388,19 @@ class AutofillServiceDispatchTest {
     }
 
     @Test fun structureParserRecognizesCamelCaseHintsAndWebVisibleNumberPasswordTypes() {
-        val parserClass = Class.forName(
-            "com.vayunmathur.passwords.platform.PasswordAutofillService\$StructureParser",
-        )
-        val ctor = parserClass.getDeclaredConstructor(List::class.java)
-        ctor.isAccessible = true
-        fun field(target: Any, name: String): Any? =
-            parserClass.getDeclaredField(name).apply { isAccessible = true }.get(target)
-
         // Standard Android AUTOFILL_HINT_NEW_USERNAME ("newUsername") & AUTOFILL_HINT_NEW_PASSWORD ("newPassword").
         val newUser = viewNode(41, hints = arrayOf("newUsername"), text = "carol")
         val newPass = viewNode(42, hints = arrayOf("newPassword"), text = "hunter2")
-        val parsedHints = ctor.newInstance(listOf(fillContext(viewNode(40, children = listOf(newUser, newPass)))))
-        assertEquals(autofillId(41), field(parsedHints, "usernameId"))
-        assertEquals(autofillId(42), field(parsedHints, "passwordId"))
+        val parsedHints =
+            AutofillStructureParser(listOf(fillContext(viewNode(40, children = listOf(newUser, newPass)))))
+        assertEquals(autofillId(41), parsedHints.usernameId)
+        assertEquals(autofillId(42), parsedHints.passwordId)
 
         // WebView / browser password (0xE1), visible password (0x91), and numeric PIN password (0x12).
         for ((nodeId, inputType) in listOf(51 to 0xE1, 52 to 0x91, 53 to 0x12)) {
             val pwNode = viewNode(nodeId, inputType = inputType, text = "pw")
-            val parsed = ctor.newInstance(listOf(fillContext(viewNode(50, children = listOf(pwNode)))))
-            assertEquals(autofillId(nodeId), field(parsed, "passwordId"), "inputType=0x${inputType.toString(16)}")
+            val parsed = AutofillStructureParser(listOf(fillContext(viewNode(50, children = listOf(pwNode)))))
+            assertEquals(autofillId(nodeId), parsed.passwordId, "inputType=0x${inputType.toString(16)}")
         }
     }
 }

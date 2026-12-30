@@ -6,52 +6,53 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import com.vayunmathur.library.log.Log
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.passwords.R
+import com.vayunmathur.passwords.data.VaultSession
 
 /**
  * Entry point for scanned caBLE QR codes. The Camera app resolves a `FIDO:/…` value to a generic
  * "open URL" whose `fido:` scheme lands here via an `ACTION_VIEW` intent-filter (see the manifest).
  *
- * Flow: validate the URI → a single strong-biometric prompt that serves as both consent and user
- * verification → request the Nearby-devices / notification runtime permissions (first run only) →
- * start [CableService]. The activity finishes immediately after handing off. The credential
- * database is opened by the service via the no-auth key, so the app itself never needs unlocking.
+ * Flow: validate the URI → a single biometric prompt that both verifies the user and unwraps the
+ * biometric vault DEK into [VaultSession] → request the Nearby-devices / notification runtime
+ * permissions (first run only) → start [CableService]. The activity finishes immediately after
+ * handing off.
  */
 class CableActivity : FragmentActivity() {
-
     private var fidoUri: String? = null
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        // Android 14+ throws SecurityException from startForeground(CONNECTED_DEVICE)
-        // when required Bluetooth permissions are denied. Abort cleanly instead of crashing.
-        if (hasBluetoothPermissions()) {
-            ensureBluetoothThenStart()
-        } else {
-            Log.error(TAG, "Bluetooth permissions denied; cannot start caBLE foreground service")
-            AppMessages.show(getString(R.string.cable_status_failed))
-            finish()
+    private val permissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) {
+            // Android 14+ throws SecurityException from startForeground(CONNECTED_DEVICE)
+            // when required Bluetooth permissions are denied. Abort cleanly instead of crashing.
+            if (hasBluetoothPermissions()) {
+                ensureBluetoothThenStart()
+            } else {
+                Log.error(TAG, "Bluetooth permissions denied; cannot start caBLE foreground service")
+                AppMessages.show(getString(R.string.cable_status_failed))
+                finish()
+            }
         }
-    }
 
-    private val enableBluetoothLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        if (CableBluetooth.isEnabled(this)) {
-            startSessionAndFinish()
-        } else {
-            AppMessages.show(getString(R.string.cable_bluetooth_disabled_message))
-            finish()
+    private val enableBluetoothLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) {
+            if (CableBluetooth.isEnabled(this)) {
+                startSessionAndFinish()
+            } else {
+                AppMessages.show(getString(R.string.cable_bluetooth_disabled_message))
+                finish()
+            }
         }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,37 +70,18 @@ class CableActivity : FragmentActivity() {
     private fun looksLikeFido(uri: String): Boolean =
         uri.startsWith("fido:", ignoreCase = true) || uri.startsWith("FIDO:/")
 
-    /** Single biometric prompt = approval + user verification for the cross-device sign-in. */
+    /** Single biometric prompt = approval + user verification + vault DEK unwrap for cross-device sign-in. */
     private fun verifyUser() {
-        val canAuth = BiometricManager.from(this)
-            .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-        if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
-            Log.error(TAG, "Strong biometric unavailable: $canAuth")
-            finish()
-            return
-        }
-
-        val prompt = BiometricPrompt(
-            this,
-            ContextCompat.getMainExecutor(this),
-            object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    requestPermissionsThenStart()
-                }
-
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    Log.dev(TAG, "Biometric error $errorCode: $errString")
-                    finish()
-                }
+        unlockDatabaseWithBiometrics(
+            activity = this,
+            onSuccess = { passphrase ->
+                VaultSession.unlockFromPassphrase(passphrase)
+                requestPermissionsThenStart()
             },
-        )
-        prompt.authenticate(
-            BiometricPrompt.PromptInfo.Builder()
-                .setTitle(getString(R.string.cable_prompt_title))
-                .setSubtitle(getString(R.string.cable_prompt_subtitle))
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
-                .setNegativeButtonText(getString(R.string.cancel))
-                .build()
+            onFailure = { message ->
+                message?.let { AppMessages.show(it) }
+                finish()
+            },
         )
     }
 
@@ -110,16 +92,20 @@ class CableActivity : FragmentActivity() {
             PackageManager.PERMISSION_GRANTED
 
     private fun requestPermissionsThenStart() {
-        val needed = buildList {
-            add(Manifest.permission.BLUETOOTH_ADVERTISE)
-            add(Manifest.permission.BLUETOOTH_CONNECT)
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }.filter {
-            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
-        }
+        val needed =
+            buildList {
+                add(Manifest.permission.BLUETOOTH_ADVERTISE)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }.filter {
+                ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+            }
 
-        if (needed.isEmpty()) ensureBluetoothThenStart()
-        else permissionLauncher.launch(needed.toTypedArray())
+        if (needed.isEmpty()) {
+            ensureBluetoothThenStart()
+        } else {
+            permissionLauncher.launch(needed.toTypedArray())
+        }
     }
 
     /**
@@ -150,10 +136,11 @@ class CableActivity : FragmentActivity() {
     private fun startSessionAndFinish() {
         val uri = fidoUri
         if (uri != null) {
-            val intent = Intent(this, CableService::class.java).apply {
-                putExtra(CableService.EXTRA_FIDO_URI, uri)
-                putExtra(CableService.EXTRA_USER_VERIFIED, true)
-            }
+            val intent =
+                Intent(this, CableService::class.java).apply {
+                    putExtra(CableService.EXTRA_FIDO_URI, uri)
+                    putExtra(CableService.EXTRA_USER_VERIFIED, true)
+                }
             ContextCompat.startForegroundService(this, intent)
         }
         finish()

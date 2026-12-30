@@ -4,9 +4,10 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Parcelable
-import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.platform.CallingAppInfoFactory
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,10 +29,14 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PasskeyAuthGetGuardTest {
-
     @Before fun setUp() {
         FakeAndroidKeyStore.install()
-        DatabaseHelper(RuntimeEnvironment.getApplication()).storePassphrase("test-passphrase")
+        VaultSession.resetForTest()
+        VaultSession.unlockFromPassphrase("test-passphrase")
+    }
+
+    @After fun tearDown() {
+        VaultSession.resetForTest()
     }
 
     @Test fun getFlowWithRequestButNoCredentialIdCancels() {
@@ -49,7 +54,10 @@ class PasskeyAuthGetGuardTest {
     @Test fun resolveCreateRpIdFallsBackToPrivilegedOriginHostWhenOmitted() {
         assertEquals(
             "explicit.example",
-            resolveCreateRpId(org.json.JSONObject("""{"id":"explicit.example","name":"Ex"}"""), "https://other.example"),
+            resolveCreateRpId(
+                org.json.JSONObject("""{"id":"explicit.example","name":"Ex"}"""),
+                "https://other.example",
+            ),
         )
         assertEquals(
             "login.example.com",
@@ -70,29 +78,41 @@ class PasskeyAuthGetGuardTest {
         assertEquals(browserHash.toList(), signedWithHash.toList())
         assertEquals(
             "<placeholder>",
-            String(com.vayunmathur.passwords.platform.PasskeyUtils.decodeB64Url(b64WithHash)),
+            String(
+                com.vayunmathur.passwords.platform.PasskeyUtils
+                    .decodeB64Url(b64WithHash),
+            ),
         )
 
         // When no privileged hash is available, the signed hash must match the returned JSON.
         val (signedFallback, b64Fallback) = PasskeyAuthActivity.resolveGetClientData(json, null)
-        val decodedFallback = com.vayunmathur.passwords.platform.PasskeyUtils.decodeB64Url(b64Fallback)
+        val decodedFallback =
+            com.vayunmathur.passwords.platform.PasskeyUtils
+                .decodeB64Url(b64Fallback)
         assertEquals(json, String(decodedFallback))
         assertEquals(
-            java.security.MessageDigest.getInstance("SHA-256").digest(decodedFallback).toList(),
+            java.security.MessageDigest
+                .getInstance("SHA-256")
+                .digest(decodedFallback)
+                .toList(),
             signedFallback.toList(),
         )
     }
 
-    private fun launch(flow: String, withFrameworkGetRequest: Boolean): PasskeyAuthActivity {
-        val intent = Intent(RuntimeEnvironment.getApplication(), PasskeyAuthActivity::class.java).apply {
-            putExtra(PasskeyAuthActivity.EXTRA_FLOW, flow)
-            if (withFrameworkGetRequest) {
-                putExtra(
-                    "android.service.credentials.extra.GET_CREDENTIAL_REQUEST",
-                    buildFrameworkGetRequest(),
-                )
+    private fun launch(
+        flow: String,
+        withFrameworkGetRequest: Boolean,
+    ): PasskeyAuthActivity {
+        val intent =
+            Intent(RuntimeEnvironment.getApplication(), PasskeyAuthActivity::class.java).apply {
+                putExtra(PasskeyAuthActivity.EXTRA_FLOW, flow)
+                if (withFrameworkGetRequest) {
+                    putExtra(
+                        "android.service.credentials.extra.GET_CREDENTIAL_REQUEST",
+                        buildFrameworkGetRequest(),
+                    )
+                }
             }
-        }
         val controller = Robolectric.buildActivity(PasskeyAuthActivity::class.java, intent)
         controller.create()
         return controller.get()
@@ -100,42 +120,46 @@ class PasskeyAuthGetGuardTest {
 
     private fun buildFrameworkGetRequest(): Parcelable {
         val klass = Class.forName("android.service.credentials.GetCredentialRequest")
-        val ctor = klass.declaredConstructors
-            .filter { ctorCandidate ->
-                ctorCandidate.parameterTypes.isNotEmpty() &&
-                    ctorCandidate.parameterTypes.none { it.name == "android.os.Parcel" }
-            }
-            .minByOrNull { it.parameterTypes.size }!!
+        val ctor =
+            klass.declaredConstructors
+                .filter { ctorCandidate ->
+                    ctorCandidate.parameterTypes.isNotEmpty() &&
+                        ctorCandidate.parameterTypes.none { it.name == "android.os.Parcel" }
+                }.minByOrNull { it.parameterTypes.size }!!
         ctor.isAccessible = true
-        val args = ctor.parameterTypes.map { type ->
-            when {
-                List::class.java.isAssignableFrom(type) -> emptyList<Any>()
-                type == String::class.java -> "com.example.app"
-                type == Boolean::class.javaPrimitiveType -> false
-                type == Bundle::class.java -> Bundle()
-                type.name == "android.service.credentials.CallingAppInfo" -> frameworkCallingAppInfo()
-                else -> null
-            }
-        }.toTypedArray()
+        val args =
+            ctor.parameterTypes
+                .map { type ->
+                    when {
+                        List::class.java.isAssignableFrom(type) -> emptyList<Any>()
+                        type == String::class.java -> "com.example.app"
+                        type == Boolean::class.javaPrimitiveType -> false
+                        type == Bundle::class.java -> Bundle()
+                        type.name == "android.service.credentials.CallingAppInfo" -> frameworkCallingAppInfo()
+                        else -> null
+                    }
+                }.toTypedArray()
         return ctor.newInstance(*args) as Parcelable
     }
 
     private fun frameworkCallingAppInfo(): Any {
         val klass = Class.forName("android.service.credentials.CallingAppInfo")
-        val ctor = klass.declaredConstructors
-            .filter { ctorCandidate ->
-                ctorCandidate.parameterTypes.isNotEmpty() &&
-                    ctorCandidate.parameterTypes.none { it.name == "android.os.Parcel" }
-            }
-            .minByOrNull { it.parameterTypes.size }!!
+        val ctor =
+            klass.declaredConstructors
+                .filter { ctorCandidate ->
+                    ctorCandidate.parameterTypes.isNotEmpty() &&
+                        ctorCandidate.parameterTypes.none { it.name == "android.os.Parcel" }
+                }.minByOrNull { it.parameterTypes.size }!!
         ctor.isAccessible = true
-        val args = ctor.parameterTypes.map { type ->
-            when {
-                type == String::class.java -> "com.example.app"
-                type.name == "android.content.pm.SigningInfo" -> CallingAppInfoFactory.signingInfo()
-                else -> null
-            }
-        }.toTypedArray()
+        val args =
+            ctor.parameterTypes
+                .map { type ->
+                    when {
+                        type == String::class.java -> "com.example.app"
+                        type.name == "android.content.pm.SigningInfo" -> CallingAppInfoFactory.signingInfo()
+                        else -> null
+                    }
+                }.toTypedArray()
         return ctor.newInstance(*args)
     }
 }

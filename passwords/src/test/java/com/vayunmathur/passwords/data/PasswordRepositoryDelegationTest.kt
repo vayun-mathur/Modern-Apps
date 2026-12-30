@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,10 +21,17 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PasswordRepositoryDelegationTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun setUp() = FakeAndroidKeyStore.install()
+    @Before fun setUp() {
+        FakeAndroidKeyStore.install()
+        VaultSession.resetForTest()
+        VaultSession.unlockFromPassphrase("test-passphrase")
+    }
+
+    @After fun tearDown() {
+        VaultSession.resetForTest()
+    }
 
     private fun repo() = PasswordRepository.get(ctx)
 
@@ -75,40 +83,50 @@ class PasswordRepositoryDelegationTest {
 
     private class FakeSnapshotDao : SyncSnapshotDao {
         val store = linkedMapOf<String, SyncSnapshot>()
+
         override suspend fun getAll(): List<SyncSnapshot> = store.values.toList()
-        override suspend fun upsert(snapshot: SyncSnapshot) { store[snapshot.syncId] = snapshot }
-        override suspend fun deleteBySyncId(syncId: String) { store.remove(syncId) }
+
+        override suspend fun upsert(snapshot: SyncSnapshot) {
+            store[snapshot.syncId] = snapshot
+        }
+
+        override suspend fun deleteBySyncId(syncId: String) {
+            store.remove(syncId)
+        }
+
         override suspend fun deleteByKind(kind: String) {
             store.values.removeAll { it.kind == kind }
         }
+
         override suspend fun deleteAll() = store.clear()
     }
 
-    @Test fun snapshotStoreCrudAndKindDeletes() = runBlocking {
-        val dao = FakeSnapshotDao()
-        val store = SnapshotStore(dao)
-        assertTrue(store.getAll().isEmpty())
+    @Test fun snapshotStoreCrudAndKindDeletes() =
+        runBlocking {
+            val dao = FakeSnapshotDao()
+            val store = SnapshotStore(dao)
+            assertTrue(store.getAll().isEmpty())
 
-        store.upsert(SyncSnapshot("a", SyncSnapshot.KIND_PASSWORD, "h1", 1, 2, 3))
-        store.upsert(SyncSnapshot("b", SyncSnapshot.KIND_PASSKEY, "h2", 4, 5, 6))
-        store.upsert(SyncSnapshot("c", SyncSnapshot.KIND_PASSWORD, "h3", 7, 8, 9))
-        assertEquals(listOf("a", "b", "c"), store.getAll().map { it.syncId })
+            store.upsert(SyncSnapshot("a", SyncSnapshot.KIND_PASSWORD, "h1", 1, 2, 3))
+            store.upsert(SyncSnapshot("b", SyncSnapshot.KIND_PASSKEY, "h2", 4, 5, 6))
+            store.upsert(SyncSnapshot("c", SyncSnapshot.KIND_PASSWORD, "h3", 7, 8, 9))
+            assertEquals(listOf("a", "b", "c"), store.getAll().map { it.syncId })
 
-        // Upsert replaces by primary key.
-        store.upsert(SyncSnapshot("a", SyncSnapshot.KIND_PASSWORD, "h1b", 10, 2, 3))
-        assertEquals("h1b", store.getAll().first { it.syncId == "a" }.contentHash)
-        assertEquals(3, store.getAll().size)
+            // Upsert replaces by primary key.
+            store.upsert(SyncSnapshot("a", SyncSnapshot.KIND_PASSWORD, "h1b", 10, 2, 3))
+            assertEquals("h1b", store.getAll().first { it.syncId == "a" }.contentHash)
+            assertEquals(3, store.getAll().size)
 
-        store.deleteByKind(SyncSnapshot.KIND_PASSWORD)
-        assertEquals(listOf("b"), store.getAll().map { it.syncId })
+            store.deleteByKind(SyncSnapshot.KIND_PASSWORD)
+            assertEquals(listOf("b"), store.getAll().map { it.syncId })
 
-        store.deleteBySyncId("b")
-        assertTrue(store.getAll().isEmpty())
+            store.deleteBySyncId("b")
+            assertTrue(store.getAll().isEmpty())
 
-        store.upsert(SyncSnapshot("z", SyncSnapshot.KIND_PASSKEY, "hz", 0, 0, 0))
-        store.deleteAll()
-        assertTrue(store.getAll().isEmpty())
-        // Deleting a missing id is a no-op.
-        store.deleteBySyncId("missing")
-    }
+            store.upsert(SyncSnapshot("z", SyncSnapshot.KIND_PASSKEY, "hz", 0, 0, 0))
+            store.deleteAll()
+            assertTrue(store.getAll().isEmpty())
+            // Deleting a missing id is a no-op.
+            store.deleteBySyncId("missing")
+        }
 }

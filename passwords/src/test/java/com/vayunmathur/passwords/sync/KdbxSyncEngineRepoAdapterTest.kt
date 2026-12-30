@@ -9,8 +9,10 @@ import com.vayunmathur.passwords.data.PasswordDao
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.data.SyncSnapshot
 import com.vayunmathur.passwords.data.SyncSnapshotDao
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,15 +30,30 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class KdbxSyncEngineRepoAdapterTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun setUp() = FakeAndroidKeyStore.install()
-
-    private val codec = object : KdbxCodec {
-        override fun read(password: String, bytes: ByteArray): List<Map<String, String>>? = emptyList()
-        override fun write(password: String, entries: List<Map<String, String>>): ByteArray = byteArrayOf(1)
+    @Before fun setUp() {
+        FakeAndroidKeyStore.install()
+        VaultSession.resetForTest()
+        VaultSession.unlockFromPassphrase("test-passphrase")
     }
+
+    @After fun tearDown() {
+        VaultSession.resetForTest()
+    }
+
+    private val codec =
+        object : KdbxCodec {
+            override fun read(
+                password: String,
+                bytes: ByteArray,
+            ): List<Map<String, String>>? = emptyList()
+
+            override fun write(
+                password: String,
+                entries: List<Map<String, String>>,
+            ): ByteArray = byteArrayOf(1)
+        }
 
     private fun engine() = KdbxSyncEngine(PasswordRepository.get(ctx), codec)
 

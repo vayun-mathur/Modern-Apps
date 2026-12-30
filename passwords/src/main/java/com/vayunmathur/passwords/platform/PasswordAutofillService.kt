@@ -1,15 +1,15 @@
 package com.vayunmathur.passwords.platform
 
 import android.app.PendingIntent
-import android.app.assist.AssistStructure
+import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.graphics.drawable.Icon
 import android.os.CancellationSignal
 import android.service.autofill.AutofillService
 import android.service.autofill.Dataset
 import android.service.autofill.Field
 import android.service.autofill.FillCallback
-import android.service.autofill.FillContext
 import android.service.autofill.FillRequest
 import android.service.autofill.FillResponse
 import android.service.autofill.InlinePresentation
@@ -24,13 +24,15 @@ import android.widget.inline.InlinePresentationSpec
 import androidx.autofill.inline.UiVersions
 import androidx.autofill.inline.v1.InlineSuggestionUi
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.passwords.data.VaultLockedException
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.domain.DomainMatch
 import com.vayunmathur.passwords.sync.KdbxSyncScheduler
 import com.vayunmathur.passwords.sync.KdbxSyncSettings
+import com.vayunmathur.passwords.ui.AutofillAuthActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -38,19 +40,17 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Password Autofill Service: a autofill service implementation for password autofill service. */
+/** Password Autofill Service: biometric-gated autofill and save provider backed by [VaultSession]. */
 class PasswordAutofillService : AutofillService() {
-
     private val tag = "AutofillService"
 
     private val repository by lazy { PasswordRepository.get(applicationContext) }
 
     // Evaluated per request (never `by lazy`): if the service binds before the
-    // user first unlocks MainActivity — or after key recovery deletes the
-    // no-auth key — caching false would disable autofill until process death.
-    private fun isDatabaseAvailable(): Boolean = runCatching {
-        DatabaseHelper(applicationContext).isKeyGenerated()
-    }.getOrDefault(false)
+    // user first configures biometrics or unlocks MainActivity, caching false
+    // would disable autofill until process death.
+    private fun isVaultAvailable(): Boolean =
+        VaultSession.isUnlocked || VaultSession.isBiometricKeyConfigured(applicationContext)
 
     // Owned by the service (no lifecycleScope on a Service): cancelled in
     // onDestroy. All repository work runs on Dispatchers.IO.
@@ -61,270 +61,471 @@ class PasswordAutofillService : AutofillService() {
         super.onDestroy()
     }
 
-    override fun onFillRequest(request: FillRequest, cancellationSignal: CancellationSignal, callback: FillCallback) {
-        if (!isDatabaseAvailable()) {
+    override fun onFillRequest(
+        request: FillRequest,
+        cancellationSignal: CancellationSignal,
+        callback: FillCallback,
+    ) {
+        val unlocked = VaultSession.isUnlocked
+        if (!unlocked && !VaultSession.isBiometricKeyConfigured(applicationContext)) {
             callback.onSuccess(null)
             return
         }
-        val parser = StructureParser(request.fillContexts)
-
+        val parser = AutofillStructureParser(request.fillContexts)
         val usernameId = parser.usernameId
         val passwordId = parser.passwordId
 
-        if (passwordId == null) {
+        if (passwordId == null && usernameId == null) {
             callback.onSuccess(null)
             return
         }
 
-        val targetPackage = request.fillContexts.lastOrNull()?.structure?.activityComponent?.packageName
+        val targetPackage =
+            request.fillContexts
+                .lastOrNull()
+                ?.structure
+                ?.activityComponent
+                ?.packageName
         val targetWebDomain = parser.webDomain
-
         val inlineRequest = request.inlineSuggestionsRequest
         val inlineSpecs = inlineRequest?.inlinePresentationSpecs
         val maxInline = inlineRequest?.maxSuggestionCount ?: 0
 
-        // FillCallback is the autofill framework's async contract: return
-        // without blocking and invoke the callback exactly once when the
-        // IO vault read completes.
-        val job = serviceScope.launch {
-            try {
-                val allPasswords = repository.getAllPasswords()
-
-                val matches = allPasswords.filter { pass ->
-                    pass.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
+        val job =
+            serviceScope.launch {
+                try {
+                    val response =
+                        buildFillResponseForRequest(
+                            unlocked = unlocked,
+                            usernameId = usernameId,
+                            passwordId = passwordId,
+                            targetPackage = targetPackage,
+                            targetWebDomain = targetWebDomain,
+                            inlineSpecs = inlineSpecs,
+                            maxInline = maxInline,
+                        )
+                    callback.onSuccess(response)
+                } catch (expected: CancellationException) {
+                    throw expected
+                } catch (expected: IllegalStateException) {
+                    Log.error(tag, "Error in onFillRequest", expected)
+                    callback.onSuccess(null)
+                } catch (expected: Throwable) {
+                    Log.error(tag, "Error in onFillRequest", expected)
+                    callback.onSuccess(null)
                 }
-
-                val responseBuilder = FillResponse.Builder()
-                    .setSaveInfo(buildAutofillSaveInfo(usernameId, passwordId))
-
-                for ((index, pass) in matches.withIndex()) {
-                    val datasetBuilder = Dataset.Builder()
-                    val identity = pass.username.ifBlank { pass.email }
-                    val label = pass.name.ifBlank { identity }
-                    val inlineSpec = inlineSpecForIndex(inlineSpecs, maxInline, index)
-                    val presentation = createPresentations(label, inlineSpec)
-
-                    if (usernameId != null) {
-                        val field = Field.Builder()
-                            .setValue(AutofillValue.forText(identity))
-                            .setPresentations(presentation)
-                            .build()
-                        datasetBuilder.setField(usernameId, field)
-                    }
-
-                    val passField = Field.Builder()
-                        .setValue(AutofillValue.forText(pass.password))
-                        .setPresentations(presentation)
-                        .build()
-                    datasetBuilder.setField(passwordId, passField)
-
-                    responseBuilder.addDataset(datasetBuilder.build())
-                }
-
-                callback.onSuccess(responseBuilder.build())
-            } catch (expected: CancellationException) {
-                throw expected
-            } catch (expected: IllegalStateException) {
-                Log.error(tag, "Error in onFillRequest", expected)
-                callback.onSuccess(null)
-            } catch (expected: Throwable) {
-                // e.g. SQLCipher native load failure: the callback must
-                // still complete, with the same no-fill outcome.
-                Log.error(tag, "Error in onFillRequest", expected)
-                callback.onSuccess(null)
             }
-        }
         cancellationSignal.setOnCancelListener { job.cancel() }
     }
 
-    override fun onSaveRequest(request: SaveRequest, callback: SaveCallback) {
-        val parser = StructureParser(request.fillContexts)
+    @Suppress("LongParameterList")
+    private suspend fun buildFillResponseForRequest(
+        unlocked: Boolean,
+        usernameId: AutofillId?,
+        passwordId: AutofillId?,
+        targetPackage: String?,
+        targetWebDomain: String?,
+        inlineSpecs: List<InlinePresentationSpec>?,
+        maxInline: Int,
+    ): FillResponse? {
+        if (unlocked) {
+            try {
+                val matches =
+                    repository.getAllPasswords().filter { pass ->
+                        pass.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
+                    }
+                return buildUnlockedFillResponse(
+                    context = applicationContext,
+                    matches = matches,
+                    usernameId = usernameId,
+                    passwordId = passwordId,
+                    inlineSpecs = inlineSpecs,
+                    maxInline = maxInline,
+                )
+            } catch (_: VaultLockedException) {
+                // Session expired between the availability check and repository read;
+                // fall through cleanly to the locked non-secret index auth response.
+            }
+        }
+        return buildLockedFillResponse(
+            usernameId = usernameId,
+            passwordId = passwordId,
+            targetPackage = targetPackage,
+            targetWebDomain = targetWebDomain,
+            inlineSpecs = inlineSpecs,
+            maxInline = maxInline,
+        )
+    }
+
+    @Suppress("LongParameterList")
+    private suspend fun buildLockedFillResponse(
+        usernameId: AutofillId?,
+        passwordId: AutofillId?,
+        targetPackage: String?,
+        targetWebDomain: String?,
+        inlineSpecs: List<InlinePresentationSpec>?,
+        maxInline: Int,
+    ): FillResponse? {
+        val matchedEntries =
+            repository.getAutofillIndex().filter { entry ->
+                entry.websites.any { site -> autofillSiteMatches(site, targetPackage, targetWebDomain) }
+            }
+        if (matchedEntries.isEmpty()) {
+            return passwordId?.let {
+                FillResponse.Builder().setSaveInfo(buildAutofillSaveInfo(usernameId, it)).build()
+            }
+        }
+        val singleEntry = matchedEntries.singleOrNull()
+        val authIntent =
+            buildLockedFillAuthIntent(
+                context = applicationContext,
+                authTarget =
+                    if (singleEntry != null) {
+                        AutofillAuthActivity.AUTH_TARGET_DATASET
+                    } else {
+                        AutofillAuthActivity.AUTH_TARGET_RESPONSE
+                    },
+                entryId = singleEntry?.id,
+                usernameId = usernameId,
+                passwordId = passwordId,
+                targetPackage = targetPackage,
+                targetWebDomain = targetWebDomain,
+                inlineSpecs = inlineSpecs,
+                maxInline = maxInline,
+            )
+        val pendingIntent =
+            PendingIntent.getActivity(
+                applicationContext,
+                autofillRequestCode(targetPackage, targetWebDomain, usernameId, passwordId),
+                authIntent,
+                PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val presentations =
+            createAutofillPresentations(
+                context = applicationContext,
+                text = getString(R.string.unlock_database),
+                inlineSpec = inlineSpecForIndex(inlineSpecs, maxInline, 0),
+            )
+        return assembleLockedFillResponse(
+            singleMatch = singleEntry != null,
+            usernameId = usernameId,
+            passwordId = passwordId,
+            presentations = presentations,
+            authentication = pendingIntent.intentSender,
+        )
+    }
+
+    override fun onSaveRequest(
+        request: SaveRequest,
+        callback: SaveCallback,
+    ) {
+        val parser = AutofillStructureParser(request.fillContexts)
         val username = parser.usernameText
         val password = parser.passwordText
-        val targetPackage = request.fillContexts.lastOrNull()?.structure?.activityComponent?.packageName
+        val targetPackage =
+            request.fillContexts
+                .lastOrNull()
+                ?.structure
+                ?.activityComponent
+                ?.packageName
+        val targetWebDomain = parser.webDomain
 
-        if (!username.isNullOrBlank() && !password.isNullOrBlank()) {
-            // Do not touch the repository while the vault key is absent:
-            // SqlCipher would otherwise generate a fresh random passphrase in
-            // db_no_auth_key that does not match the biometric-encrypted vault.
-            if (!isDatabaseAvailable()) {
-                callback.onFailure("Unable to open vault")
-                return
-            }
-            // SaveCallback is the autofill framework's async contract:
-            // invoke it exactly once when the IO vault write completes.
-            // onSaveRequest has no CancellationSignal; serviceScope
-            // cancellation in onDestroy is the cancellation path here.
+        if (username.isNullOrBlank() || password.isNullOrBlank()) {
+            callback.onSuccess()
+            return
+        }
+
+        if (VaultSession.isUnlocked) {
             serviceScope.launch {
                 try {
-                    val candidates = repository.getAllPasswords()
-                    // Only an entry for THIS site/app may absorb the new
-                    // password. An identity-only match would let a save on
-                    // one site overwrite the same username's password on
-                    // every other site (see findAutofillSaveTarget).
-                    val existing = findAutofillSaveTarget(
-                        candidates, username, targetPackage, parser.webDomain,
+                    saveAutofillCredential(
+                        context = applicationContext,
+                        repository = repository,
+                        username = username,
+                        password = password,
+                        targetPackage = targetPackage,
+                        targetWebDomain = targetWebDomain,
                     )
-                    if (existing != null) {
-                        repository.upsertPassword(existing.copy(password = password))
-                    } else {
-                        repository.upsertPassword(
-                            newAutofillSavedPassword(username, password, targetPackage, parser.webDomain)
-                        )
-                    }
-                    if (KdbxSyncSettings.enabled(applicationContext)) {
-                        KdbxSyncScheduler.scheduleDebounced(applicationContext)
-                    }
                     callback.onSuccess()
                 } catch (expected: CancellationException) {
                     throw expected
+                } catch (_: VaultLockedException) {
+                    completeLockedSave(username, password, targetPackage, targetWebDomain, callback)
                 } catch (expected: IllegalStateException) {
                     Log.error(tag, "Error in onSaveRequest", expected)
                     callback.onFailure("Unable to open vault")
                 } catch (expected: Throwable) {
-                    // e.g. SQLCipher native load failure: complete the
-                    // callback with the same vault-failure outcome.
                     Log.error(tag, "Error in onSaveRequest", expected)
                     callback.onFailure("Unable to open vault")
                 }
             }
             return
         }
-        callback.onSuccess()
+
+        completeLockedSave(username, password, targetPackage, targetWebDomain, callback)
     }
 
-    private fun createPresentations(text: String, inlineSpec: InlinePresentationSpec?): Presentations {
-        val remoteViews = RemoteViews(packageName, android.R.layout.simple_list_item_1)
-        remoteViews.setTextViewText(android.R.id.text1, text)
+    private fun completeLockedSave(
+        username: String,
+        password: String,
+        targetPackage: String?,
+        targetWebDomain: String?,
+        callback: SaveCallback,
+    ) {
+        if (!VaultSession.isBiometricKeyConfigured(applicationContext)) {
+            callback.onFailure("Unable to open vault")
+            return
+        }
+        val token =
+            AutofillPendingSaveStore.put(
+                PendingAutofillSave(
+                    username = username,
+                    password = password,
+                    targetPackage = targetPackage,
+                    targetWebDomain = targetWebDomain,
+                ),
+            )
+        val saveIntent =
+            Intent(applicationContext, AutofillAuthActivity::class.java).apply {
+                action = AutofillAuthActivity.ACTION_SAVE
+                putExtra(AutofillAuthActivity.EXTRA_FLOW, AutofillAuthActivity.FLOW_SAVE)
+                putExtra(AutofillAuthActivity.EXTRA_SAVE_TOKEN, token)
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                applicationContext,
+                token.hashCode(),
+                saveIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        callback.onSuccess(pendingIntent.intentSender)
+    }
 
-        val builder = Presentations.Builder()
+    private fun createPresentations(
+        text: String,
+        inlineSpec: InlinePresentationSpec?,
+    ): Presentations = createAutofillPresentations(applicationContext, text, inlineSpec)
+
+    private fun matchesContext(
+        storedSite: String,
+        currentPkg: String?,
+        currentWeb: String?,
+    ): Boolean = autofillSiteMatches(storedSite, currentPkg, currentWeb)
+}
+
+@Suppress("LongParameterList")
+internal fun buildLockedFillAuthIntent(
+    context: Context,
+    authTarget: String,
+    entryId: Long?,
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+    targetPackage: String?,
+    targetWebDomain: String?,
+    inlineSpecs: List<InlinePresentationSpec>?,
+    maxInline: Int,
+): Intent =
+    Intent(context, AutofillAuthActivity::class.java).apply {
+        action = AutofillAuthActivity.ACTION_FILL
+        putExtra(AutofillAuthActivity.EXTRA_FLOW, AutofillAuthActivity.FLOW_FILL)
+        putExtra(AutofillAuthActivity.EXTRA_AUTH_TARGET, authTarget)
+        entryId?.let { putExtra(AutofillAuthActivity.EXTRA_ENTRY_ID, it) }
+        usernameId?.let { putExtra(AutofillAuthActivity.EXTRA_USERNAME_ID, it) }
+        passwordId?.let { putExtra(AutofillAuthActivity.EXTRA_PASSWORD_ID, it) }
+        targetPackage?.let { putExtra(AutofillAuthActivity.EXTRA_TARGET_PACKAGE, it) }
+        targetWebDomain?.let { putExtra(AutofillAuthActivity.EXTRA_TARGET_WEB_DOMAIN, it) }
+        if (!inlineSpecs.isNullOrEmpty()) {
+            putParcelableArrayListExtra(AutofillAuthActivity.EXTRA_INLINE_SPECS, ArrayList(inlineSpecs))
+        }
+        putExtra(AutofillAuthActivity.EXTRA_MAX_INLINE, maxInline)
+    }
+
+internal fun buildLockedDataset(
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+    presentations: Presentations,
+    authentication: IntentSender,
+): Dataset {
+    val datasetBuilder = Dataset.Builder()
+    if (usernameId != null) {
+        datasetBuilder.setField(usernameId, Field.Builder().setPresentations(presentations).build())
+    }
+    if (passwordId != null) {
+        datasetBuilder.setField(passwordId, Field.Builder().setPresentations(presentations).build())
+    }
+    datasetBuilder.setAuthentication(authentication)
+    return datasetBuilder.build()
+}
+
+internal fun assembleLockedFillResponse(
+    singleMatch: Boolean,
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+    presentations: Presentations,
+    authentication: IntentSender,
+): FillResponse {
+    val responseBuilder = FillResponse.Builder()
+    if (singleMatch) {
+        responseBuilder.addDataset(
+            buildLockedDataset(
+                usernameId = usernameId,
+                passwordId = passwordId,
+                presentations = presentations,
+                authentication = authentication,
+            ),
+        )
+    } else {
+        val authIds = listOfNotNull(usernameId, passwordId).distinct().toTypedArray()
+        responseBuilder.setAuthentication(authIds, authentication, presentations)
+    }
+    if (passwordId != null) {
+        responseBuilder.setSaveInfo(buildAutofillSaveInfo(usernameId, passwordId))
+    }
+    return responseBuilder.build()
+}
+
+private const val REQUEST_CODE_HASH_SEED = 17
+private const val REQUEST_CODE_HASH_MULTIPLIER = 31
+
+internal fun autofillRequestCode(
+    targetPackage: String?,
+    targetWebDomain: String?,
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+): Int {
+    var hash = REQUEST_CODE_HASH_SEED
+    hash = REQUEST_CODE_HASH_MULTIPLIER * hash + (targetPackage?.hashCode() ?: 0)
+    hash = REQUEST_CODE_HASH_MULTIPLIER * hash + (targetWebDomain?.hashCode() ?: 0)
+    hash = REQUEST_CODE_HASH_MULTIPLIER * hash + (usernameId?.hashCode() ?: 0)
+    hash = REQUEST_CODE_HASH_MULTIPLIER * hash + (passwordId?.hashCode() ?: 0)
+    return hash
+}
+
+internal fun createAutofillPresentations(
+    context: Context,
+    text: String,
+    inlineSpec: InlinePresentationSpec?,
+): Presentations {
+    val remoteViews = RemoteViews(context.packageName, android.R.layout.simple_list_item_1)
+    remoteViews.setTextViewText(android.R.id.text1, text)
+
+    val builder =
+        Presentations
+            .Builder()
             .setMenuPresentation(remoteViews)
 
-        if (inlineSpec != null) {
-            try {
-                val styles = UiVersions.getVersions(inlineSpec.style)
-                if (styles.contains(UiVersions.INLINE_UI_VERSION_1)) {
-                    val attributionIntent = PendingIntent.getActivity(
-                        applicationContext, 0, Intent(), PendingIntent.FLAG_IMMUTABLE
+    if (inlineSpec != null) {
+        try {
+            val styles = UiVersions.getVersions(inlineSpec.style)
+            if (styles.contains(UiVersions.INLINE_UI_VERSION_1)) {
+                val attributionIntent =
+                    PendingIntent.getActivity(
+                        context,
+                        0,
+                        Intent(),
+                        PendingIntent.FLAG_IMMUTABLE,
                     )
-                    val inlineBuilder = InlineSuggestionUi.newContentBuilder(attributionIntent)
+                val inlineContent: UiVersions.Content =
+                    InlineSuggestionUi
+                        .newContentBuilder(attributionIntent)
                         .setTitle(text)
-                        .setStartIcon(Icon.createWithResource(applicationContext, R.drawable.key_24px))
-                    val inlineContent: UiVersions.Content = inlineBuilder.build()
-                    builder.setInlinePresentation(
-                        InlinePresentation(inlineContent.slice, inlineSpec, false)
-                    )
-                }
-            } catch (expected: IllegalArgumentException) {
-                Log.dev(tag, "Could not create inline presentation", expected)
+                        .setStartIcon(Icon.createWithResource(context, R.drawable.key_24px))
+                        .build()
+                builder.setInlinePresentation(
+                    InlinePresentation(inlineContent.slice, inlineSpec, false),
+                )
             }
+        } catch (expected: IllegalArgumentException) {
+            Log.dev("AutofillService", "Could not create inline presentation", expected)
         }
-
-        return builder.build()
     }
 
-    private fun matchesContext(storedSite: String, currentPkg: String?, currentWeb: String?): Boolean =
-        autofillSiteMatches(storedSite, currentPkg, currentWeb)
+    return builder.build()
+}
 
-    private class StructureParser(contexts: List<FillContext>) {
-        var usernameId: AutofillId? = null
-        var passwordId: AutofillId? = null
-        var usernameText: String? = null
-        var passwordText: String? = null
-        var webDomain: String? = null
+internal fun buildPasswordDataset(
+    context: Context,
+    pass: Password,
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+    inlineSpec: InlinePresentationSpec?,
+): Dataset {
+    val datasetBuilder = Dataset.Builder()
+    val identity = pass.username.ifBlank { pass.email }
+    val label = pass.name.ifBlank { identity }.ifBlank { "Saved Login" }
+    val presentation = createAutofillPresentations(context, label, inlineSpec)
 
-        init {
-            contexts.forEach { ctx ->
-                val struct = ctx.structure
-                for (i in 0 until struct.windowNodeCount) {
-                    traverse(struct.getWindowNodeAt(i).rootViewNode)
-                }
-            }
-        }
+    if (usernameId != null) {
+        val field =
+            Field
+                .Builder()
+                .setValue(AutofillValue.forText(identity))
+                .setPresentations(presentation)
+                .build()
+        datasetBuilder.setField(usernameId, field)
+    }
 
-        private fun traverse(node: AssistStructure.ViewNode) {
-            captureDomain(node)
-            captureCredentials(node)
+    if (passwordId != null) {
+        val passField =
+            Field
+                .Builder()
+                .setValue(AutofillValue.forText(pass.password))
+                .setPresentations(presentation)
+                .build()
+        datasetBuilder.setField(passwordId, passField)
+    }
 
-            for (i in 0 until node.childCount) {
-                traverse(node.getChildAt(i))
-            }
-        }
+    return datasetBuilder.build()
+}
 
-        private fun captureDomain(node: AssistStructure.ViewNode) {
-            val domain = node.webDomain
-            if (webDomain == null && !domain.isNullOrBlank()) {
-                webDomain = domain
-            }
-        }
-
-        private fun captureCredentials(node: AssistStructure.ViewNode) {
-            val signals = fieldSignals(node)
-            // Check password before username: fields named `user_password` or
-            // `email_pass` match both substrings and must never collide with or
-            // masquerade as the username field.
-            if (isPasswordField(signals, node.inputType)) {
-                if (passwordId == null) {
-                    passwordId = node.autofillId
-                    passwordText = node.autofillValue?.textValue?.toString() ?: node.text?.toString()
-                }
-            } else if (isUsernameField(signals) && usernameId == null) {
-                usernameId = node.autofillId
-                usernameText = node.autofillValue?.textValue?.toString() ?: node.text?.toString()
-            }
-        }
-
-        private data class FieldSignals(
-            val hints: Array<String>?,
-            val htmlName: String?,
-            val htmlType: String?,
-            val idEntry: String?,
+@Suppress("LongParameterList")
+internal fun buildUnlockedFillResponse(
+    context: Context,
+    matches: List<Password>,
+    usernameId: AutofillId?,
+    passwordId: AutofillId?,
+    inlineSpecs: List<InlinePresentationSpec>?,
+    maxInline: Int,
+): FillResponse? {
+    if (matches.isEmpty() && passwordId == null) return null
+    val responseBuilder = FillResponse.Builder()
+    if (passwordId != null) {
+        responseBuilder.setSaveInfo(buildAutofillSaveInfo(usernameId, passwordId))
+    }
+    for ((index, pass) in matches.withIndex()) {
+        responseBuilder.addDataset(
+            buildPasswordDataset(
+                context = context,
+                pass = pass,
+                usernameId = usernameId,
+                passwordId = passwordId,
+                inlineSpec = inlineSpecForIndex(inlineSpecs, maxInline, index),
+            ),
         )
+    }
+    return responseBuilder.build()
+}
 
-        private fun fieldSignals(node: AssistStructure.ViewNode): FieldSignals {
-            val attrs = node.htmlInfo?.attributes
-            return FieldSignals(
-                hints = node.autofillHints,
-                htmlName = attrs?.find { it.first.equals("name", ignoreCase = true) }?.second?.lowercase(),
-                htmlType = attrs?.find { it.first.equals("type", ignoreCase = true) }?.second?.lowercase(),
-                idEntry = node.idEntry?.lowercase(),
-            )
-        }
-
-        private fun isUsernameField(signals: FieldSignals): Boolean =
-            signals.hints?.any {
-                it.contains("username", ignoreCase = true) || it.contains("email", ignoreCase = true)
-            } == true ||
-                signals.htmlType == "email" ||
-                signals.htmlName?.contains("user") == true ||
-                signals.htmlName?.contains("email") == true ||
-                signals.idEntry?.contains("user") == true ||
-                signals.idEntry?.contains("email") == true
-
-        private fun isPasswordField(signals: FieldSignals, inputType: Int): Boolean =
-            signals.hints?.any { it.contains("password", ignoreCase = true) } == true ||
-                signals.htmlType == "password" ||
-                signals.htmlName?.contains("pass") == true ||
-                signals.idEntry?.contains("pass") == true ||
-                isPasswordInputType(inputType)
-
-        private fun isPasswordInputType(inputType: Int): Boolean =
-            when (inputType and INPUT_TYPE_MASK) {
-                INPUT_TYPE_TEXT_PASSWORD,
-                INPUT_TYPE_TEXT_VISIBLE_PASSWORD,
-                INPUT_TYPE_TEXT_WEB_PASSWORD,
-                INPUT_TYPE_NUMBER_PASSWORD,
-                -> true
-                else -> false
-            }
-
-        companion object {
-            private const val INPUT_TYPE_MASK = 0xFFF
-            private const val INPUT_TYPE_TEXT_PASSWORD = 0x81
-            private const val INPUT_TYPE_TEXT_VISIBLE_PASSWORD = 0x91
-            private const val INPUT_TYPE_TEXT_WEB_PASSWORD = 0xE1
-            private const val INPUT_TYPE_NUMBER_PASSWORD = 0x12
-        }
+@Suppress("LongParameterList")
+internal suspend fun saveAutofillCredential(
+    context: Context,
+    repository: PasswordRepository,
+    username: String,
+    password: String,
+    targetPackage: String?,
+    targetWebDomain: String?,
+) {
+    val candidates = repository.getAllPasswords()
+    val existing = findAutofillSaveTarget(candidates, username, targetPackage, targetWebDomain)
+    if (existing != null) {
+        repository.upsertPassword(existing.copy(password = password))
+    } else {
+        repository.upsertPassword(
+            newAutofillSavedPassword(username, password, targetPackage, targetWebDomain),
+        )
+    }
+    if (KdbxSyncSettings.enabled(context)) {
+        KdbxSyncScheduler.scheduleDebounced(context)
     }
 }
 
@@ -334,13 +535,17 @@ class PasswordAutofillService : AutofillService() {
  * Keeping [passwordId] required and [usernameId] optional lets save trigger even
  * on two-step or pre-filled-username forms.
  */
-internal fun buildAutofillSaveInfo(usernameId: AutofillId?, passwordId: AutofillId): SaveInfo {
+internal fun buildAutofillSaveInfo(
+    usernameId: AutofillId?,
+    passwordId: AutofillId,
+): SaveInfo {
     val distinctUserId = usernameId?.takeIf { it != passwordId }
-    val saveType = if (distinctUserId != null) {
-        SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD
-    } else {
-        SaveInfo.SAVE_DATA_TYPE_PASSWORD
-    }
+    val saveType =
+        if (distinctUserId != null) {
+            SaveInfo.SAVE_DATA_TYPE_USERNAME or SaveInfo.SAVE_DATA_TYPE_PASSWORD
+        } else {
+            SaveInfo.SAVE_DATA_TYPE_PASSWORD
+        }
     val builder = SaveInfo.Builder(saveType, arrayOf(passwordId))
     if (distinctUserId != null) {
         builder.setOptionalIds(arrayOf(distinctUserId))
@@ -368,7 +573,11 @@ internal fun inlineSpecForIndex(
  * domain). Pure and framework-free so the save/fill matching rules can be
  * unit tested without the vault.
  */
-internal fun autofillSiteMatches(storedSite: String, currentPkg: String?, currentWeb: String?): Boolean {
+internal fun autofillSiteMatches(
+    storedSite: String,
+    currentPkg: String?,
+    currentWeb: String?,
+): Boolean {
     if (currentPkg != null) {
         val normalized = storedSite.trim().lowercase().removeSuffix("/")
         val pkg = currentPkg.lowercase()
@@ -376,9 +585,6 @@ internal fun autofillSiteMatches(storedSite: String, currentPkg: String?, curren
     }
 
     if (currentWeb != null) {
-        // The stored site is the parent: saving example.com fills on login.example.com, but
-        // saving login.example.com does not fill on bare example.com. normalizeSite
-        // reduces either spelling (bare host or full URL) to the bare host.
         return DomainMatch.isSameSiteOrSubdomain(
             DomainMatch.normalizeSite(currentWeb),
             DomainMatch.normalizeSite(storedSite),
@@ -391,13 +597,6 @@ internal fun autofillSiteMatches(storedSite: String, currentPkg: String?, curren
 /**
  * The existing entry an autofill save for [username] may update, or null when
  * the save must create a new entry.
- *
- * Identity alone is not enough: the same username on a different site is a
- * different credential, and overwriting it would both lose that site's
- * password and leave the new site with no entry of its own. So when the save
- * context names a site/app, only an identity match whose websites match that
- * context may absorb the new password. With no site context at all there is
- * nothing safer to key on, so the historical identity-only update applies.
  */
 internal fun findAutofillSaveTarget(
     candidates: List<Password>,
@@ -427,9 +626,6 @@ internal fun newAutofillSavedPassword(
         email = if (looksLikeEmail) username else "",
         password = password,
         totpSecret = null,
-        // Record where this credential belongs so a later fill can match it:
-        // the web domain when the save came from a page, otherwise the
-        // requesting app (the spelling autofillSiteMatches accepts).
         websites = listOfNotNull(targetWebDomain ?: targetPackage?.let { "android-app://$it" }),
     )
 }

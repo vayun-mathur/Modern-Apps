@@ -4,8 +4,9 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.util.DatabaseHelper
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.passwords.data.VaultLockedException
+import com.vayunmathur.passwords.data.VaultSession
 import kotlinx.coroutines.CancellationException
 
 /** Drives the kdbx sync from WorkManager: periodically, on app open, and after local edits. */
@@ -13,11 +14,10 @@ class KdbxSyncWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-
     override suspend fun doWork(): Result {
-        // The Room passphrase is only mirrored to the non-auth key once the user has
-        // unlocked the app; before that there is no database to sync.
-        if (!DatabaseHelper(applicationContext).isKeyGenerated()) return Result.success()
+        // Background periodic work cannot decrypt a locked vault; sync runs automatically on
+        // biometric unlock in MainActivity and after edits/autofill saves while unlocked.
+        if (!VaultSession.isUnlocked) return Result.success()
 
         return try {
             val repository = PasswordRepository.get(applicationContext)
@@ -35,6 +35,9 @@ class KdbxSyncWorker(
             }
         } catch (expected: CancellationException) {
             throw expected
+        } catch (expected: VaultLockedException) {
+            Log.dev(TAG, "Vault locked during KDBX sync; skipping", expected)
+            Result.success()
         } catch (expected: Exception) {
             Log.error(TAG, "KDBX sync worker failed; retrying", expected)
             Result.retry()

@@ -79,6 +79,12 @@
             android:theme="@style/Theme.General" />
 
         <activity
+            android:name=".ui.AutofillAuthActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.General.Translucent" />
+
+        <activity
             android:name=".platform.cable.CableActivity"
             android:exported="true"
             android:taskAffinity=""

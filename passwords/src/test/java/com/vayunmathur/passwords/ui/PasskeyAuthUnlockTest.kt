@@ -3,8 +3,9 @@ package com.vayunmathur.passwords.ui
 import android.app.Activity
 import android.content.Intent
 import android.os.Parcelable
-import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,18 +29,23 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PasskeyAuthUnlockTest {
-
     @Before fun setUp() {
         FakeAndroidKeyStore.install()
-        DatabaseHelper(RuntimeEnvironment.getApplication()).storePassphrase("test-passphrase")
+        VaultSession.resetForTest()
+        VaultSession.unlockFromPassphrase("test-passphrase")
+    }
+
+    @After fun tearDown() {
+        VaultSession.resetForTest()
     }
 
     @Test fun unlockFlowWithEmptyFrameworkRequestReturnsOk() {
         val frameworkRequest = buildFrameworkBeginRequest()
-        val intent = Intent(RuntimeEnvironment.getApplication(), PasskeyAuthActivity::class.java).apply {
-            putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_UNLOCK)
-            putExtra("android.service.credentials.extra.BEGIN_GET_CREDENTIAL_REQUEST", frameworkRequest)
-        }
+        val intent =
+            Intent(RuntimeEnvironment.getApplication(), PasskeyAuthActivity::class.java).apply {
+                putExtra(PasskeyAuthActivity.EXTRA_FLOW, PasskeyAuthActivity.FLOW_UNLOCK)
+                putExtra("android.service.credentials.extra.BEGIN_GET_CREDENTIAL_REQUEST", frameworkRequest)
+            }
         val controller = Robolectric.buildActivity(PasskeyAuthActivity::class.java, intent)
         controller.create()
         val activity = controller.get()
@@ -64,13 +70,15 @@ class PasskeyAuthUnlockTest {
         ctor.isAccessible = true
         // (List<GetCredentialOption>, String callingPackage) in some order; the
         // framework conversion only reads the option list for our purposes.
-        val args = ctor.parameterTypes.map { type ->
-            when {
-                List::class.java.isAssignableFrom(type) -> emptyList<Any>()
-                type == String::class.java -> "com.example.app"
-                else -> null
-            }
-        }.toTypedArray()
+        val args =
+            ctor.parameterTypes
+                .map { type ->
+                    when {
+                        List::class.java.isAssignableFrom(type) -> emptyList<Any>()
+                        type == String::class.java -> "com.example.app"
+                        else -> null
+                    }
+                }.toTypedArray()
         return ctor.newInstance(*args) as Parcelable
     }
 }

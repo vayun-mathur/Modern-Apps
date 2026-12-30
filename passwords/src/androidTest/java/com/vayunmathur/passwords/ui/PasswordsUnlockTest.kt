@@ -10,7 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 import com.vayunmathur.library.biometric.BiometricDatabaseHelper
-import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.platform.cable.CableActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -95,16 +95,17 @@ class PasswordsUnlockTest {
     @Test
     fun passkeyAuthActivity_withUnknownFlow_returnsCanceledWhenDbKeyPresent() {
         val ctx = PasswordsE2eHarness.targetContext
-        val helper = DatabaseHelper(ctx)
-        if (!helper.isKeyGenerated()) {
-            helper.storePassphrase("e2e-deterministic-passphrase-001")
-        }
-        val intent =
-            Intent(ctx, PasskeyAuthActivity::class.java).apply {
-                putExtra(PasskeyAuthActivity.EXTRA_FLOW, "unknown_flow")
+        VaultSession.unlockFromPassphrase("e2e-deterministic-passphrase-001")
+        try {
+            val intent =
+                Intent(ctx, PasskeyAuthActivity::class.java).apply {
+                    putExtra(PasskeyAuthActivity.EXTRA_FLOW, "unknown_flow")
+                }
+            ActivityScenario.launchActivityForResult<PasskeyAuthActivity>(intent).use { scenario ->
+                assertEquals(Activity.RESULT_CANCELED, scenario.result.resultCode)
             }
-        ActivityScenario.launchActivityForResult<PasskeyAuthActivity>(intent).use { scenario ->
-            assertEquals(Activity.RESULT_CANCELED, scenario.result.resultCode)
+        } finally {
+            VaultSession.lock()
         }
     }
 }

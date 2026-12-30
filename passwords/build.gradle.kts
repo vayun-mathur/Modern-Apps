@@ -80,9 +80,11 @@ rustNativeTests {
     // classes batch.
     isolatedClasses.addAll(
         listOf(
+            "com.vayunmathur.passwords.data.VaultCryptoAndSessionTest",
             "com.vayunmathur.passwords.platform.AutofillServiceDispatchTest",
             "com.vayunmathur.passwords.platform.ImportFailureTest",
             "com.vayunmathur.passwords.platform.MainActivityGateTest",
+            "com.vayunmathur.passwords.platform.MultiWebsiteAutofillTest",
             "com.vayunmathur.passwords.platform.PasswordsViewModelCsvInternalsTest",
             "com.vayunmathur.passwords.platform.PasswordsViewModelExtraTest",
             "com.vayunmathur.passwords.platform.PasswordsViewModelImportTest",

@@ -6,21 +6,22 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.OutcomeReceiver
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.provider.BeginCreateCredentialResponse
-import androidx.credentials.provider.BeginCreatePublicKeyCredentialRequest
-import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.provider.BeginCreateCustomCredentialRequest
+import androidx.credentials.provider.BeginCreatePublicKeyCredentialRequest
 import androidx.credentials.provider.BeginGetCredentialRequest
+import androidx.credentials.provider.BeginGetCredentialResponse
 import androidx.credentials.provider.BeginGetPublicKeyCredentialOption
 import androidx.credentials.provider.ProviderClearCredentialStateRequest
-import androidx.credentials.provider.BeginGetCredentialResponse
-import com.vayunmathur.library.util.DatabaseHelper
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.platform.cable.CableActivity
 import com.vayunmathur.passwords.platform.cable.CableService
 import com.vayunmathur.passwords.platform.cable.CableTunnel
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -35,11 +36,18 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ServicesExtraTest {
+    @Before fun setUp() {
+        FakeAndroidKeyStore.install()
+        VaultSession.resetForTest()
+    }
 
-    @Before fun setUp() = FakeAndroidKeyStore.install()
+    @After fun tearDown() {
+        VaultSession.resetForTest()
+    }
 
     private val app: android.app.Application get() =
-        androidx.test.core.app.ApplicationProvider.getApplicationContext()
+        androidx.test.core.app.ApplicationProvider
+            .getApplicationContext()
 
     // ---- PasskeyCredentialService ----
 
@@ -55,8 +63,13 @@ class ServicesExtraTest {
             ),
             CancellationSignal(),
             object : OutcomeReceiver<BeginCreateCredentialResponse, CreateCredentialException> {
-                override fun onResult(r: BeginCreateCredentialResponse) { response = r }
-                override fun onError(e: CreateCredentialException) { error = e }
+                override fun onResult(r: BeginCreateCredentialResponse) {
+                    response = r
+                }
+
+                override fun onError(e: CreateCredentialException) {
+                    error = e
+                }
             },
         )
         assertEquals(null, error)
@@ -64,14 +77,17 @@ class ServicesExtraTest {
     }
 
     @Test fun credentialServiceGetWithUnlockedVaultAndNoOptionsReturnsEmpty() {
-        DatabaseHelper(app).storePassphrase("db-passphrase")
+        VaultSession.unlockFromPassphrase("db-passphrase")
         val service = Robolectric.buildService(PasskeyCredentialService::class.java).create().get()
         var response: BeginGetCredentialResponse? = null
         service.onBeginGetCredentialRequest(
             BeginGetCredentialRequest(listOf()),
             CancellationSignal(),
             object : OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException> {
-                override fun onResult(r: BeginGetCredentialResponse) { response = r }
+                override fun onResult(r: BeginGetCredentialResponse) {
+                    response = r
+                }
+
                 override fun onError(e: GetCredentialException) = Unit
             },
         )
@@ -151,7 +167,10 @@ class ServicesExtraTest {
             ),
             CancellationSignal(),
             object : OutcomeReceiver<BeginCreateCredentialResponse, CreateCredentialException> {
-                override fun onResult(r: BeginCreateCredentialResponse) { response = r }
+                override fun onResult(r: BeginCreateCredentialResponse) {
+                    response = r
+                }
+
                 override fun onError(e: CreateCredentialException) = Unit
             },
         )
@@ -168,7 +187,10 @@ class ServicesExtraTest {
             ),
             CancellationSignal(),
             object : OutcomeReceiver<Void?, ClearCredentialException> {
-                override fun onResult(r: Void?) { completed = true }
+                override fun onResult(r: Void?) {
+                    completed = true
+                }
+
                 override fun onError(e: ClearCredentialException) = Unit
             },
         )
@@ -176,20 +198,25 @@ class ServicesExtraTest {
     }
 
     @Test fun credentialServiceGetWithBlankRpOptionReturnsEmpty() {
-        DatabaseHelper(app).storePassphrase("db-passphrase")
+        VaultSession.unlockFromPassphrase("db-passphrase")
         val service = Robolectric.buildService(PasskeyCredentialService::class.java).create().get()
         var response: BeginGetCredentialResponse? = null
         service.onBeginGetCredentialRequest(
             BeginGetCredentialRequest(
                 listOf(
                     BeginGetPublicKeyCredentialOption(
-                        Bundle(), "req-blank", """{"challenge":"Y2hhbGxlbmdl"}""",
+                        Bundle(),
+                        "req-blank",
+                        """{"challenge":"Y2hhbGxlbmdl"}""",
                     ),
                 ),
             ),
             CancellationSignal(),
             object : OutcomeReceiver<BeginGetCredentialResponse, GetCredentialException> {
-                override fun onResult(r: BeginGetCredentialResponse) { response = r }
+                override fun onResult(r: BeginGetCredentialResponse) {
+                    response = r
+                }
+
                 override fun onError(e: GetCredentialException) = Unit
             },
         )

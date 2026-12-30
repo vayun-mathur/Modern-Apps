@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import com.vayunmathur.library.log.Log
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
@@ -191,6 +192,7 @@ fun WebViewBrowser(
         factory = { ctx ->
             webViewPool[tabId]?.let { existing ->
                 (existing.parent as? ViewGroup)?.removeView(existing)
+                existing.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
                 existing.onResume()
                 onWebViewApisResumed(existing)
                 val spec = webViewSettingsSpec(viewModel, isPrivateTab)
@@ -212,6 +214,7 @@ fun WebViewBrowser(
             }
 
             WebView(ctx).apply {
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
                 layoutParams = ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT

@@ -6,15 +6,16 @@ import android.content.UriMatcher
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
-import androidx.core.net.toUri
 import android.os.Binder
 import android.os.Process
 import android.util.Base64
+import androidx.core.net.toUri
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.data.SyncSnapshot
+import com.vayunmathur.passwords.data.VaultLockedException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
@@ -60,7 +61,6 @@ import kotlinx.serialization.json.Json
  * this provider only reads/writes the same Room tables it does.
  */
 class RelayPasswordProvider : ContentProvider() {
-
     /** Shared constants and helpers for RelayPasswordProvider. */
     companion object {
         const val AUTHORITY = "com.vayunmathur.passwords.relay"
@@ -90,30 +90,28 @@ class RelayPasswordProvider : ContentProvider() {
 
         private const val TAG = "RelayPasswordProvider"
 
-        private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
-            addURI(AUTHORITY, "vault/*/passwords", CODE_PASSWORDS)
-            addURI(AUTHORITY, "vault/*/passkeys", CODE_PASSKEYS)
-            addURI(AUTHORITY, "vault/*/snapshots", CODE_SNAPSHOTS)
-            addURI(AUTHORITY, "vault/*/passwords/querySince", CODE_PASSWORDS_QUERY)
-            addURI(AUTHORITY, "vault/*/passkeys/querySince", CODE_PASSKEYS_QUERY)
-            addURI(AUTHORITY, "vault/*/passwords/upsertRaw", CODE_PASSWORDS_UPSERT)
-            addURI(AUTHORITY, "vault/*/passkeys/upsertRaw", CODE_PASSKEYS_UPSERT)
-            addURI(AUTHORITY, "vault/*/snapshots/upsertRaw", CODE_SNAPSHOTS_UPSERT)
-            addURI(AUTHORITY, "vault/*/passwords/deleteByVault", CODE_PASSWORDS_PURGE)
-            addURI(AUTHORITY, "vault/*/passkeys/deleteByVault", CODE_PASSKEYS_PURGE)
-            addURI(AUTHORITY, "vault/*/snapshots/deleteByVault", CODE_SNAPSHOTS_PURGE)
-        }
+        private val uriMatcher =
+            UriMatcher(UriMatcher.NO_MATCH).apply {
+                addURI(AUTHORITY, "vault/*/passwords", CODE_PASSWORDS)
+                addURI(AUTHORITY, "vault/*/passkeys", CODE_PASSKEYS)
+                addURI(AUTHORITY, "vault/*/snapshots", CODE_SNAPSHOTS)
+                addURI(AUTHORITY, "vault/*/passwords/querySince", CODE_PASSWORDS_QUERY)
+                addURI(AUTHORITY, "vault/*/passkeys/querySince", CODE_PASSKEYS_QUERY)
+                addURI(AUTHORITY, "vault/*/passwords/upsertRaw", CODE_PASSWORDS_UPSERT)
+                addURI(AUTHORITY, "vault/*/passkeys/upsertRaw", CODE_PASSKEYS_UPSERT)
+                addURI(AUTHORITY, "vault/*/snapshots/upsertRaw", CODE_SNAPSHOTS_UPSERT)
+                addURI(AUTHORITY, "vault/*/passwords/deleteByVault", CODE_PASSWORDS_PURGE)
+                addURI(AUTHORITY, "vault/*/passkeys/deleteByVault", CODE_PASSKEYS_PURGE)
+                addURI(AUTHORITY, "vault/*/snapshots/deleteByVault", CODE_SNAPSHOTS_PURGE)
+            }
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun passwordsUri(vaultId: String): Uri =
-            "content://$AUTHORITY/vault/$vaultId/passwords".toUri()
+        fun passwordsUri(vaultId: String): Uri = "content://$AUTHORITY/vault/$vaultId/passwords".toUri()
 
-        fun passkeysUri(vaultId: String): Uri =
-            "content://$AUTHORITY/vault/$vaultId/passkeys".toUri()
+        fun passkeysUri(vaultId: String): Uri = "content://$AUTHORITY/vault/$vaultId/passkeys".toUri()
 
-        fun snapshotsUri(vaultId: String): Uri =
-            "content://$AUTHORITY/vault/$vaultId/snapshots".toUri()
+        fun snapshotsUri(vaultId: String): Uri = "content://$AUTHORITY/vault/$vaultId/snapshots".toUri()
     }
 
     private fun repo(): PasswordRepository {
@@ -142,9 +140,10 @@ class RelayPasswordProvider : ContentProvider() {
     ): Cursor? {
         enforceRelayCaller()
         // querySince: `?since=<ms>` query parameter first, selectionArgs[0] as fallback.
-        val since = uri.getQueryParameter(PARAM_SINCE)?.toLongOrNull()
-            ?: selectionArgs?.firstOrNull()?.toLongOrNull()
-            ?: 0L
+        val since =
+            uri.getQueryParameter(PARAM_SINCE)?.toLongOrNull()
+                ?: selectionArgs?.firstOrNull()?.toLongOrNull()
+                ?: 0L
         return runBlocking(Dispatchers.IO) {
             try {
                 when (uriMatcher.match(uri)) {
@@ -155,6 +154,9 @@ class RelayPasswordProvider : ContentProvider() {
                     CODE_SNAPSHOTS -> cursorFromSnapshots(repo().snapshots.getAll())
                     else -> null
                 }
+            } catch (e: VaultLockedException) {
+                Log.dev(TAG, "query skipped while vault locked $uri", e)
+                null
             } catch (e: IllegalArgumentException) {
                 Log.error(TAG, "query failed $uri", e)
                 null
@@ -165,17 +167,24 @@ class RelayPasswordProvider : ContentProvider() {
         }
     }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? {
         enforceRelayCaller()
         val v = values ?: return null
         return runBlocking(Dispatchers.IO) {
             try {
                 when (uriMatcher.match(uri)) {
                     CODE_PASSWORDS, CODE_PASSWORDS_UPSERT,
-                    CODE_PASSKEYS, CODE_PASSKEYS_UPSERT -> applyRelayJson(v)
+                    CODE_PASSKEYS, CODE_PASSKEYS_UPSERT,
+                    -> applyRelayJson(v)
                     CODE_SNAPSHOTS, CODE_SNAPSHOTS_UPSERT -> upsertSnapshot(v)
                     else -> null
                 }?.let { Uri.withAppendedPath(uri, it) }
+            } catch (e: VaultLockedException) {
+                Log.dev(TAG, "insert skipped while vault locked $uri", e)
+                null
             } catch (e: IllegalArgumentException) {
                 Log.error(TAG, "insert failed $uri", e)
                 null
@@ -198,12 +207,16 @@ class RelayPasswordProvider : ContentProvider() {
             try {
                 when (uriMatcher.match(uri)) {
                     CODE_PASSWORDS, CODE_PASSWORDS_UPSERT,
-                    CODE_PASSKEYS, CODE_PASSKEYS_UPSERT ->
+                    CODE_PASSKEYS, CODE_PASSKEYS_UPSERT,
+                    ->
                         if (applyRelayJson(v) != null) 1 else 0
                     CODE_SNAPSHOTS, CODE_SNAPSHOTS_UPSERT ->
                         if (upsertSnapshot(v) != null) 1 else 0
                     else -> 0
                 }
+            } catch (e: VaultLockedException) {
+                Log.dev(TAG, "update skipped while vault locked $uri", e)
+                0
             } catch (e: IllegalArgumentException) {
                 Log.error(TAG, "update failed $uri", e)
                 0
@@ -214,12 +227,19 @@ class RelayPasswordProvider : ContentProvider() {
         }
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
         enforceRelayCaller()
         return runBlocking(Dispatchers.IO) {
             try {
                 val repo = repo()
                 deleteMatched(repo, uriMatcher.match(uri), selection, selectionArgs)
+            } catch (e: VaultLockedException) {
+                Log.dev(TAG, "delete skipped while vault locked $uri", e)
+                0
             } catch (e: IllegalArgumentException) {
                 Log.error(TAG, "delete failed $uri", e)
                 0
@@ -229,7 +249,6 @@ class RelayPasswordProvider : ContentProvider() {
             }
         }
     }
-
 
     /** Delete dispatch for the matched provider code. */
     private suspend fun deleteMatched(
@@ -237,41 +256,44 @@ class RelayPasswordProvider : ContentProvider() {
         code: Int,
         selection: String?,
         selectionArgs: Array<out String>?,
-    ): Int = when (code) {
-        CODE_PASSWORDS_PURGE -> {
-            repo.deleteAllPasswords()
-            repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSWORD)
-            0
+    ): Int =
+        when (code) {
+            CODE_PASSWORDS_PURGE -> {
+                repo.deleteAllPasswords()
+                repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSWORD)
+                0
+            }
+            CODE_PASSKEYS_PURGE -> {
+                repo.deleteAllPasskeys()
+                repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSKEY)
+                0
+            }
+            CODE_SNAPSHOTS_PURGE -> {
+                repo.snapshots.deleteAll()
+                0
+            }
+            // Single delete (`syncId = ?`): hard-delete the row but keep
+            // its snapshot — the relay merge reads that as a deletion.
+            // Selection-less base delete is the legacy purge spelling.
+            CODE_PASSWORDS ->
+                deleteBySyncIdOrPurge(selection, selectionArgs) {
+                    repo.deletePasswordBySyncId(it)
+                } ?: run {
+                    repo.deleteAllPasswords()
+                    repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSWORD)
+                    0
+                }
+            CODE_PASSKEYS ->
+                deleteBySyncIdOrPurge(selection, selectionArgs) {
+                    repo.deletePasskeyBySyncId(it)
+                } ?: run {
+                    repo.deleteAllPasskeys()
+                    repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSKEY)
+                    0
+                }
+            CODE_SNAPSHOTS -> deleteSnapshots(repo, selection, selectionArgs)
+            else -> 0
         }
-        CODE_PASSKEYS_PURGE -> {
-            repo.deleteAllPasskeys()
-            repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSKEY)
-            0
-        }
-        CODE_SNAPSHOTS_PURGE -> {
-            repo.snapshots.deleteAll()
-            0
-        }
-        // Single delete (`syncId = ?`): hard-delete the row but keep
-        // its snapshot — the relay merge reads that as a deletion.
-        // Selection-less base delete is the legacy purge spelling.
-        CODE_PASSWORDS -> deleteBySyncIdOrPurge(selection, selectionArgs) {
-            repo.deletePasswordBySyncId(it)
-        } ?: run {
-            repo.deleteAllPasswords()
-            repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSWORD)
-            0
-        }
-        CODE_PASSKEYS -> deleteBySyncIdOrPurge(selection, selectionArgs) {
-            repo.deletePasskeyBySyncId(it)
-        } ?: run {
-            repo.deleteAllPasskeys()
-            repo.snapshots.deleteByKind(SyncSnapshot.KIND_PASSKEY)
-            0
-        }
-        CODE_SNAPSHOTS -> deleteSnapshots(repo, selection, selectionArgs)
-        else -> 0
-    }
 
     private suspend fun deleteSnapshots(
         repo: PasswordRepository,
@@ -292,12 +314,13 @@ class RelayPasswordProvider : ContentProvider() {
         }
     }
 
-    override fun getType(uri: Uri): String? = when (uriMatcher.match(uri)) {
-        CODE_PASSWORDS, CODE_PASSWORDS_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.password"
-        CODE_PASSKEYS, CODE_PASSKEYS_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.passkey"
-        CODE_SNAPSHOTS -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.snapshot"
-        else -> null
-    }
+    override fun getType(uri: Uri): String? =
+        when (uriMatcher.match(uri)) {
+            CODE_PASSWORDS, CODE_PASSWORDS_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.password"
+            CODE_PASSKEYS, CODE_PASSKEYS_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.passkey"
+            CODE_SNAPSHOTS -> "vnd.android.cursor.dir/vnd.com.vayunmathur.passwords.snapshot"
+            else -> null
+        }
 
     /**
      * Applies one pulled record. The only accepted shape is the envelope
@@ -399,9 +422,10 @@ class RelayPasswordProvider : ContentProvider() {
      * sides.
      */
     private fun relayContentHash(e: RelayPasswordJson): String {
-        val canonical = json.encodeToString(
-            e.copy(uid = "", updatedAt = 0L, deleted = false),
-        ) + "\u0000deleted=${e.deleted}"
+        val canonical =
+            json.encodeToString(
+                e.copy(uid = "", updatedAt = 0L, deleted = false),
+            ) + "\u0000deleted=${e.deleted}"
         return sha256Hex(canonical)
     }
 }
@@ -433,42 +457,45 @@ internal data class PasswordPasskeyPayload(
     val updatedAt: Long = 0,
 ) {
     companion object {
-        fun fromPasskey(p: Passkey): PasswordPasskeyPayload = PasswordPasskeyPayload(
-            id = p.id,
-            rpId = p.rpId,
-            rpName = p.rpName,
-            credentialId = p.credentialId,
-            userId = p.userId,
-            userName = p.userName,
-            userDisplayName = p.userDisplayName,
-            privateKeyBase64 = Base64.encodeToString(p.privateKeyBytes, Base64.NO_WRAP),
-            creationTime = p.creationTime,
-            lastUsedTime = p.lastUsedTime,
-            signCount = p.signCount,
-            linkedPasswordSyncId = p.linkedPasswordSyncId,
-            syncId = p.syncId,
-            updatedAt = p.updatedAt,
-        )
+        fun fromPasskey(p: Passkey): PasswordPasskeyPayload =
+            PasswordPasskeyPayload(
+                id = p.id,
+                rpId = p.rpId,
+                rpName = p.rpName,
+                credentialId = p.credentialId,
+                userId = p.userId,
+                userName = p.userName,
+                userDisplayName = p.userDisplayName,
+                privateKeyBase64 = Base64.encodeToString(p.privateKeyBytes, Base64.NO_WRAP),
+                creationTime = p.creationTime,
+                lastUsedTime = p.lastUsedTime,
+                signCount = p.signCount,
+                linkedPasswordSyncId = p.linkedPasswordSyncId,
+                syncId = p.syncId,
+                updatedAt = p.updatedAt,
+            )
     }
 
-    fun toPasskey(): Passkey = Passkey(
-        id = id,
-        rpId = rpId,
-        rpName = rpName,
-        credentialId = credentialId,
-        userId = userId,
-        userName = userName,
-        userDisplayName = userDisplayName,
-        privateKeyBytes = runCatching {
-            Base64.decode(privateKeyBase64, Base64.NO_WRAP)
-        }.getOrDefault(ByteArray(0)),
-        creationTime = creationTime,
-        lastUsedTime = lastUsedTime,
-        signCount = signCount,
-        linkedPasswordSyncId = linkedPasswordSyncId,
-        syncId = syncId,
-        updatedAt = updatedAt,
-    )
+    fun toPasskey(): Passkey =
+        Passkey(
+            id = id,
+            rpId = rpId,
+            rpName = rpName,
+            credentialId = credentialId,
+            userId = userId,
+            userName = userName,
+            userDisplayName = userDisplayName,
+            privateKeyBytes =
+                runCatching {
+                    Base64.decode(privateKeyBase64, Base64.NO_WRAP)
+                }.getOrDefault(ByteArray(0)),
+            creationTime = creationTime,
+            lastUsedTime = lastUsedTime,
+            signCount = signCount,
+            linkedPasswordSyncId = linkedPasswordSyncId,
+            syncId = syncId,
+            updatedAt = updatedAt,
+        )
 }
 
 /**
@@ -515,63 +542,68 @@ internal data class RelayPasswordJson(
 // Envelope mappers: native <-> relay-log bytes. The passkey bytes cross as
 // base64 ([Passkey] itself is not @Serializable); see PasswordPasskeyPayload
 // below, which shares the carrier field names with the sink side.
-internal fun Password.toRelayJson(): RelayPasswordJson = RelayPasswordJson(
-    uid = syncId,
-    name = name,
-    username = username,
-    email = email,
-    password = password,
-    note = note,
-    totpSecret = totpSecret,
-    websites = websites,
-    updatedAt = updatedAt,
-)
+internal fun Password.toRelayJson(): RelayPasswordJson =
+    RelayPasswordJson(
+        uid = syncId,
+        name = name,
+        username = username,
+        email = email,
+        password = password,
+        note = note,
+        totpSecret = totpSecret,
+        websites = websites,
+        updatedAt = updatedAt,
+    )
 
 // Envelope mapper (see above).
-internal fun Passkey.toRelayJson(): RelayPasswordJson = RelayPasswordJson(
-    uid = syncId,
-    isPasskey = true,
-    rpId = rpId,
-    rpName = rpName,
-    credentialId = credentialId,
-    userId = userId,
-    userName = userName,
-    userDisplayName = userDisplayName,
-    privateKeyB64 = Base64.encodeToString(privateKeyBytes, Base64.NO_WRAP),
-    creationTime = creationTime,
-    lastUsedTime = lastUsedTime,
-    signCount = signCount,
-    linkedPasswordSyncId = linkedPasswordSyncId,
-    updatedAt = updatedAt,
-)
+internal fun Passkey.toRelayJson(): RelayPasswordJson =
+    RelayPasswordJson(
+        uid = syncId,
+        isPasskey = true,
+        rpId = rpId,
+        rpName = rpName,
+        credentialId = credentialId,
+        userId = userId,
+        userName = userName,
+        userDisplayName = userDisplayName,
+        privateKeyB64 = Base64.encodeToString(privateKeyBytes, Base64.NO_WRAP),
+        creationTime = creationTime,
+        lastUsedTime = lastUsedTime,
+        signCount = signCount,
+        linkedPasswordSyncId = linkedPasswordSyncId,
+        updatedAt = updatedAt,
+    )
 
-internal fun RelayPasswordJson.toPassword(id: Long): Password = Password(
-    id = id,
-    name = name,
-    username = username,
-    email = email,
-    password = password,
-    note = note,
-    totpSecret = totpSecret,
-    websites = websites,
-    syncId = uid,
-    updatedAt = updatedAt,
-)
+internal fun RelayPasswordJson.toPassword(id: Long): Password =
+    Password(
+        id = id,
+        name = name,
+        username = username,
+        email = email,
+        password = password,
+        note = note,
+        totpSecret = totpSecret,
+        websites = websites,
+        syncId = uid,
+        updatedAt = updatedAt,
+    )
 
-internal fun RelayPasswordJson.toPasskey(id: Long): Passkey = Passkey(
-    id = id,
-    rpId = rpId,
-    rpName = rpName,
-    credentialId = credentialId,
-    userId = userId,
-    userName = userName,
-    userDisplayName = userDisplayName,
-    privateKeyBytes = runCatching { Base64.decode(privateKeyB64, Base64.NO_WRAP) }
-        .getOrDefault(ByteArray(0)),
-    creationTime = creationTime,
-    lastUsedTime = lastUsedTime,
-    signCount = signCount,
-    linkedPasswordSyncId = linkedPasswordSyncId,
-    syncId = uid,
-    updatedAt = updatedAt,
-)
+internal fun RelayPasswordJson.toPasskey(id: Long): Passkey =
+    Passkey(
+        id = id,
+        rpId = rpId,
+        rpName = rpName,
+        credentialId = credentialId,
+        userId = userId,
+        userName = userName,
+        userDisplayName = userDisplayName,
+        privateKeyBytes =
+            runCatching { Base64.decode(privateKeyB64, Base64.NO_WRAP) }
+                .getOrDefault(ByteArray(0)),
+        creationTime = creationTime,
+        lastUsedTime = lastUsedTime,
+        signCount = signCount,
+        linkedPasswordSyncId = linkedPasswordSyncId,
+        syncId = uid,
+        updatedAt = updatedAt,
+    )

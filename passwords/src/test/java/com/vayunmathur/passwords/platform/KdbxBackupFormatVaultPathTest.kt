@@ -5,10 +5,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.passwords.data.Passkey
 import com.vayunmathur.passwords.data.Password
 import com.vayunmathur.passwords.data.PasswordRepository
+import com.vayunmathur.passwords.data.VaultSession
 import com.vayunmathur.passwords.sync.EntryMapper
 import com.vayunmathur.passwords.sync.NativeKdbxCodec
 import com.vayunmathur.testsupport.FakeAndroidKeyStore
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -25,10 +27,17 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class KdbxBackupFormatVaultPathTest {
-
     private val app: Application get() = ApplicationProvider.getApplicationContext()
 
-    @Before fun setUp() = FakeAndroidKeyStore.install()
+    @Before fun setUp() {
+        FakeAndroidKeyStore.install()
+        VaultSession.resetForTest()
+        VaultSession.unlockFromPassphrase("test-passphrase")
+    }
+
+    @After fun tearDown() {
+        VaultSession.resetForTest()
+    }
 
     private fun format() = KdbxBackupFormat(PasswordRepository.get(app))
 

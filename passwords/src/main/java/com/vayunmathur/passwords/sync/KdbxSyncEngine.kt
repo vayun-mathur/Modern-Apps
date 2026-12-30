@@ -14,59 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Contract for kdbx sync result. */
-sealed interface KdbxSyncResult {
-    /** Immutable value describing success. */
-    data class Success(
-        val pushed: Int,
-        val pulled: Int,
-        val deletedLocal: Int,
-        val deletedRemote: Int,
-    ) : KdbxSyncResult
-
-    /** Singleton holding not configured state and operations. */
-    data object NotConfigured : KdbxSyncResult
-    /** Singleton holding file missing state and operations. */
-    data object FileMissing : KdbxSyncResult
-    /** Singleton holding wrong password state and operations. */
-    data object WrongPassword : KdbxSyncResult
-    /** Singleton holding verify failed state and operations. */
-    data object VerifyFailed : KdbxSyncResult
-    /**
-     * Ambiguous foreign absence: baseline entries are missing from the file
-     * without own-client tombstones, so no side can prove deletion. Nothing
-     * was changed on either side; the user must resolve it explicitly (see
-     * `KdbxSyncSettings.recordQuarantine`). [count] is the number of affected
-     * baseline ids, for display only — never logged with content.
-     */
-    data class Quarantined(val count: Int) : KdbxSyncResult
-    /** Immutable value describing error; carries message. */
-    data class Error(val message: String) : KdbxSyncResult
-}
-
-/** Short machine-readable reason, stored in settings and rendered by the settings screen. */
-fun KdbxSyncResult.errorCode(): String = when (this) {
-    KdbxSyncResult.FileMissing -> "file_missing"
-    KdbxSyncResult.WrongPassword -> "wrong_password"
-    KdbxSyncResult.VerifyFailed -> "verify_failed"
-    is KdbxSyncResult.Quarantined -> "quarantined"
-    is KdbxSyncResult.Error -> message
-    else -> ""
-}
-
-/** The kdbx file. Abstracted so the engine can be exercised without SAF. */
-interface KdbxDocument {
-    fun read(): ByteArray
-    fun write(bytes: ByteArray)
-}
-
-/** kdbx (de)serialisation. Abstracted so the engine can be exercised without JNI. */
-interface KdbxCodec {
-    /** Returns null when the password is wrong or the payload is not a vault. */
-    fun read(password: String, bytes: ByteArray): List<Map<String, String>>?
-    fun write(password: String, entries: List<Map<String, String>>): ByteArray?
-}
-
 /**
  * Bidirectional sync between the encrypted Room database and one kdbx file.
  *
@@ -96,95 +43,155 @@ class KdbxSyncEngine(
     )
 
     constructor(repository: PasswordRepository, codec: KdbxCodec) : this(
-        passwordDao = object : PasswordDao() {
-            override fun getAllFlow(): Flow<List<Password>> = repository.passwords
-            override suspend fun getAll(): List<Password> = repository.getAllPasswords()
-            override fun getByIdFlow(id: Long): Flow<Password?> = repository.getPasswordByIdFlow(id)
-            override suspend fun getById(id: Long): Password? = repository.getPasswordById(id)
-            override suspend fun getBySyncId(syncId: String): Password? =
-                repository.getPasswordBySyncId(syncId)
-            override suspend fun getUpdatedSince(since: Long): List<Password> =
-                repository.getPasswordsUpdatedSince(since)
-            override suspend fun upsertRaw(value: Password): Long = repository.upsertPasswordRaw(value)
-            override suspend fun delete(value: Password): Int = repository.deletePassword(value)
-            override suspend fun deleteBySyncId(syncId: String): Int =
-                repository.deletePasswordBySyncId(syncId)
-            override suspend fun deleteAll() = repository.deleteAllPasswords()
-        },
-        passkeyDao = object : PasskeyDao() {
-            override fun getAllFlow(): Flow<List<Passkey>> = repository.passkeys
-            override suspend fun getAll(): List<Passkey> = repository.getAllPasskeys()
-            override suspend fun getByRpId(rpId: String): List<Passkey> = repository.getPasskeysByRpId(rpId)
-            override suspend fun getByCredentialId(credentialId: String): Passkey? =
-                repository.getPasskeyByCredentialId(credentialId)
-            override suspend fun getBySyncId(syncId: String): Passkey? =
-                repository.getPasskeyBySyncId(syncId)
-            override suspend fun getUpdatedSince(since: Long): List<Passkey> =
-                repository.getPasskeysUpdatedSince(since)
-            override suspend fun upsertRaw(passkey: Passkey): Long = repository.upsertPasskeyRaw(passkey)
-            override suspend fun delete(passkey: Passkey): Int = repository.deletePasskey(passkey)
-            override suspend fun deleteBySyncId(syncId: String): Int =
-                repository.deletePasskeyBySyncId(syncId)
-            override suspend fun deleteAll() = repository.deleteAllPasskeys()
-        },
-        snapshotDao = object : SyncSnapshotDao {
-            override suspend fun getAll(): List<SyncSnapshot> = repository.snapshots.getAll()
-            override suspend fun upsert(snapshot: SyncSnapshot) = repository.snapshots.upsert(snapshot)
-            override suspend fun deleteBySyncId(syncId: String) = repository.snapshots.deleteBySyncId(syncId)
-            override suspend fun deleteByKind(kind: String) = repository.snapshots.deleteByKind(kind)
-            override suspend fun deleteAll() = repository.snapshots.deleteAll()
-        },
+        passwordDao =
+            object : PasswordDao() {
+                override suspend fun getAutofillIndex(): List<com.vayunmathur.passwords.data.AutofillIndexEntry> =
+                    repository.getAutofillIndex()
+
+                override fun getAllFlow(): Flow<List<Password>> = repository.passwords
+
+                override suspend fun getAll(): List<Password> = repository.getAllPasswords()
+
+                override fun getByIdFlow(id: Long): Flow<Password?> = repository.getPasswordByIdFlow(id)
+
+                override suspend fun getById(id: Long): Password? = repository.getPasswordById(id)
+
+                override suspend fun getBySyncId(syncId: String): Password? = repository.getPasswordBySyncId(syncId)
+
+                override suspend fun getUpdatedSince(since: Long): List<Password> =
+                    repository.getPasswordsUpdatedSince(since)
+
+                override suspend fun upsertRaw(value: Password): Long = repository.upsertPasswordRaw(value)
+
+                override suspend fun delete(value: Password): Int = repository.deletePassword(value)
+
+                override suspend fun deleteBySyncId(syncId: String): Int = repository.deletePasswordBySyncId(syncId)
+
+                override suspend fun deleteAll() = repository.deleteAllPasswords()
+            },
+        passkeyDao =
+            object : PasskeyDao() {
+                override fun getAllFlow(): Flow<List<Passkey>> = repository.passkeys
+
+                override suspend fun getAll(): List<Passkey> = repository.getAllPasskeys()
+
+                override suspend fun getByRpId(rpId: String): List<Passkey> = repository.getPasskeysByRpId(rpId)
+
+                override suspend fun getByCredentialId(credentialId: String): Passkey? =
+                    repository.getPasskeyByCredentialId(credentialId)
+
+                override suspend fun getBySyncId(syncId: String): Passkey? = repository.getPasskeyBySyncId(syncId)
+
+                override suspend fun getUpdatedSince(since: Long): List<Passkey> =
+                    repository.getPasskeysUpdatedSince(since)
+
+                override suspend fun upsertRaw(passkey: Passkey): Long = repository.upsertPasskeyRaw(passkey)
+
+                override suspend fun delete(passkey: Passkey): Int = repository.deletePasskey(passkey)
+
+                override suspend fun deleteBySyncId(syncId: String): Int = repository.deletePasskeyBySyncId(syncId)
+
+                override suspend fun deleteAll() = repository.deleteAllPasskeys()
+            },
+        snapshotDao =
+            object : SyncSnapshotDao {
+                override suspend fun getAll(): List<SyncSnapshot> = repository.snapshots.getAll()
+
+                override suspend fun upsert(snapshot: SyncSnapshot) = repository.snapshots.upsert(snapshot)
+
+                override suspend fun deleteBySyncId(syncId: String) = repository.snapshots.deleteBySyncId(syncId)
+
+                override suspend fun deleteByKind(kind: String) = repository.snapshots.deleteByKind(kind)
+
+                override suspend fun deleteAll() = repository.snapshots.deleteAll()
+            },
         codec = codec,
         inTransaction = { repository.withTransaction(it) },
     )
 
-    private val passwordKind = object : EntityKind<Password>() {
-        override val kind = SyncSnapshot.KIND_PASSWORD
-        override fun syncId(e: Password) = e.syncId
-        override fun updatedAt(e: Password) = e.updatedAt
-        override fun rowId(e: Password) = e.id
-        override fun fields(e: Password) = EntryMapper.toFields(e)
-        override fun entity(fields: Map<String, String>) = EntryMapper.toPassword(fields)
-        override fun contentKey(e: Password) = EntryMapper.contentKey(e)
-        override fun rebind(e: Password, rowId: Long, syncId: String) = e.copy(id = rowId, syncId = syncId)
-        override suspend fun persist(e: Password) { passwordDao.upsertRaw(e) }
-        override suspend fun delete(e: Password) { passwordDao.delete(e) }
-    }
+    private val passwordKind =
+        object : EntityKind<Password>() {
+            override val kind = SyncSnapshot.KIND_PASSWORD
 
-    private val passkeyKind = object : EntityKind<Passkey>() {
-        override val kind = SyncSnapshot.KIND_PASSKEY
-        override fun syncId(e: Passkey) = e.syncId
-        override fun updatedAt(e: Passkey) = e.updatedAt
-        override fun rowId(e: Passkey) = e.id
-        override fun fields(e: Passkey) = EntryMapper.toFields(e)
-        override fun entity(fields: Map<String, String>) = EntryMapper.toPasskey(fields)
-        override fun contentKey(e: Passkey) = EntryMapper.contentKey(e)
-        override fun rebind(e: Passkey, rowId: Long, syncId: String) = e.copy(id = rowId, syncId = syncId)
-        override suspend fun persist(e: Passkey) { passkeyDao.upsertRaw(e) }
-        override suspend fun delete(e: Passkey) { passkeyDao.delete(e) }
-    }
+            override fun syncId(e: Password) = e.syncId
 
+            override fun updatedAt(e: Password) = e.updatedAt
+
+            override fun rowId(e: Password) = e.id
+
+            override fun fields(e: Password) = EntryMapper.toFields(e)
+
+            override fun entity(fields: Map<String, String>) = EntryMapper.toPassword(fields)
+
+            override fun contentKey(e: Password) = EntryMapper.contentKey(e)
+
+            override fun rebind(
+                e: Password,
+                rowId: Long,
+                syncId: String,
+            ) = e.copy(id = rowId, syncId = syncId)
+
+            override suspend fun persist(e: Password) {
+                passwordDao.upsertRaw(e)
+            }
+
+            override suspend fun delete(e: Password) {
+                passwordDao.delete(e)
+            }
+        }
+
+    private val passkeyKind =
+        object : EntityKind<Passkey>() {
+            override val kind = SyncSnapshot.KIND_PASSKEY
+
+            override fun syncId(e: Passkey) = e.syncId
+
+            override fun updatedAt(e: Passkey) = e.updatedAt
+
+            override fun rowId(e: Passkey) = e.id
+
+            override fun fields(e: Passkey) = EntryMapper.toFields(e)
+
+            override fun entity(fields: Map<String, String>) = EntryMapper.toPasskey(fields)
+
+            override fun contentKey(e: Passkey) = EntryMapper.contentKey(e)
+
+            override fun rebind(
+                e: Passkey,
+                rowId: Long,
+                syncId: String,
+            ) = e.copy(id = rowId, syncId = syncId)
+
+            override suspend fun persist(e: Passkey) {
+                passkeyDao.upsertRaw(e)
+            }
+
+            override suspend fun delete(e: Passkey) {
+                passkeyDao.delete(e)
+            }
+        }
 
     /** Reads the remote file; the failure half is set instead of bytes on error. */
-    private fun readRemote(
-        document: KdbxDocument,
-    ): Pair<ByteArray, KdbxSyncResult?> = try {
-        document.read() to null
-    } catch (_: FileNotFoundException) {
-        ByteArray(0) to KdbxSyncResult.FileMissing
-    } catch (expected: IOException) {
-        ByteArray(0) to KdbxSyncResult.Error(expected.message ?: "Failed to read KDBX file")
-    }
+    private fun readRemote(document: KdbxDocument): Pair<ByteArray, KdbxSyncResult?> =
+        try {
+            document.read() to null
+        } catch (_: FileNotFoundException) {
+            ByteArray(0) to KdbxSyncResult.FileMissing
+        } catch (expected: IOException) {
+            ByteArray(0) to KdbxSyncResult.Error(expected.message ?: "Failed to read KDBX file")
+        }
 
     /** Decodes remote entries; a zero-byte file is an empty vault, not a failure. */
     private fun readFailureEntries(
         remoteBytes: ByteArray,
         vaultPassword: String,
-    ): List<Map<String, String>>? = if (remoteBytes.isEmpty()) {
-        emptyList()
-    } else {
-        codec.read(vaultPassword, remoteBytes)
-    }
+    ): List<Map<String, String>>? =
+        if (remoteBytes.isEmpty()) {
+            emptyList()
+        } else {
+            codec.read(vaultPassword, remoteBytes)
+        }
+
     suspend fun sync(
         document: KdbxDocument,
         vaultPassword: String,
@@ -192,8 +199,9 @@ class KdbxSyncEngine(
     ): KdbxSyncResult {
         val (remoteBytes, readFailure) = readRemote(document)
         if (readFailure != null) return readFailure
-        val remoteEntries = readFailureEntries(remoteBytes, vaultPassword)
-            ?: return KdbxSyncResult.WrongPassword
+        val remoteEntries =
+            readFailureEntries(remoteBytes, vaultPassword)
+                ?: return KdbxSyncResult.WrongPassword
 
         val now = System.currentTimeMillis()
         val baseline = snapshotDao.getAll().associateBy { it.syncId }
@@ -207,30 +215,35 @@ class KdbxSyncEngine(
         // NO own-client tombstone. No side can prove deletion (a foreign
         // client cannot write tombstones; the file may be truncated), so halt
         // the whole sync with zero mutations on either side.
-        val ambiguousIds = baseline.keys -
-            (remotePasswords.mapNotNull { it[EntryMapper.FIELD_SYNC_ID] } +
-                remotePasskeys.mapNotNull { it[EntryMapper.FIELD_SYNC_ID] } +
-                tombstonedIds).toSet()
+        val ambiguousIds =
+            baseline.keys -
+                (
+                    remotePasswords.mapNotNull { it[EntryMapper.FIELD_SYNC_ID] } +
+                        remotePasskeys.mapNotNull { it[EntryMapper.FIELD_SYNC_ID] } +
+                        tombstonedIds
+                ).toSet()
         if (ambiguousIds.isNotEmpty()) {
             return KdbxSyncResult.Quarantined(ambiguousIds.size)
         }
 
-        val passwordPlan = merge(
-            passwordKind,
-            passwordDao.getAll(),
-            remotePasswords,
-            baseline.filterValues { it.kind == SyncSnapshot.KIND_PASSWORD },
-            now,
-            tombstonedIds,
-        )
-        val passkeyPlan = merge(
-            passkeyKind,
-            passkeyDao.getAll(),
-            remotePasskeys,
-            baseline.filterValues { it.kind == SyncSnapshot.KIND_PASSKEY },
-            now,
-            tombstonedIds,
-        )
+        val passwordPlan =
+            merge(
+                passwordKind,
+                passwordDao.getAll(),
+                remotePasswords,
+                baseline.filterValues { it.kind == SyncSnapshot.KIND_PASSWORD },
+                now,
+                tombstonedIds,
+            )
+        val passkeyPlan =
+            merge(
+                passkeyKind,
+                passkeyDao.getAll(),
+                remotePasskeys,
+                baseline.filterValues { it.kind == SyncSnapshot.KIND_PASSKEY },
+                now,
+                tombstonedIds,
+            )
 
         // Fail-closed guard: the pre-merge quarantine check above must have
         // caught every ambiguous absence; if the merge still produced one
@@ -240,9 +253,17 @@ class KdbxSyncEngine(
             return KdbxSyncResult.Quarantined(quarantineIds.size)
         }
 
-        val writeError = writeMerged(
-            document, vaultPassword, passwordPlan, passkeyPlan, tombstones, now, remoteBytes, onBackup,
-        )
+        val writeError =
+            writeMerged(
+                document,
+                vaultPassword,
+                passwordPlan,
+                passkeyPlan,
+                tombstones,
+                now,
+                remoteBytes,
+                onBackup,
+            )
         if (writeError != null) return writeError
 
         inTransaction {
@@ -257,7 +278,6 @@ class KdbxSyncEngine(
             deletedRemote = passwordPlan.deletedRemote + passkeyPlan.deletedRemote,
         )
     }
-
 
     /** Writes the merged file back when either plan changed the remote; null on success. */
     private suspend fun writeMerged(
@@ -276,20 +296,23 @@ class KdbxSyncEngine(
         // Keep every existing own-client tombstone already in the file so a
         // subsequent edit on this device never erases a tombstone before other
         // synced devices observe it (which would quarantine them on their next sync).
-        val tombstoneEntries = newTombstoneIds.map { id ->
-            mapOf(
-                EntryMapper.FIELD_SYNC_ID to id,
-                EntryMapper.FIELD_TYPE to "tombstone",
-                EntryMapper.FIELD_TOMBSTONE to EntryMapper.TOMBSTONE_VALUE,
-                EntryMapper.FIELD_MODIFIED to now.toString(),
-            )
-        } + tombstones.filter { entry ->
-            val id = entry[EntryMapper.FIELD_SYNC_ID]
-            id != null && seenTombstoneIds.add(id)
-        }
+        val tombstoneEntries =
+            newTombstoneIds.map { id ->
+                mapOf(
+                    EntryMapper.FIELD_SYNC_ID to id,
+                    EntryMapper.FIELD_TYPE to "tombstone",
+                    EntryMapper.FIELD_TOMBSTONE to EntryMapper.TOMBSTONE_VALUE,
+                    EntryMapper.FIELD_MODIFIED to now.toString(),
+                )
+            } +
+                tombstones.filter { entry ->
+                    val id = entry[EntryMapper.FIELD_SYNC_ID]
+                    id != null && seenTombstoneIds.add(id)
+                }
         val merged = passwordPlan.remoteFields + passkeyPlan.remoteFields + tombstoneEntries
-        val bytes = codec.write(vaultPassword, merged)
-            ?: return KdbxSyncResult.Error("Failed to encode KDBX")
+        val bytes =
+            codec.write(vaultPassword, merged)
+                ?: return KdbxSyncResult.Error("Failed to encode KDBX")
         // A SAF single-document write truncates, so prove the payload parses first.
         val verified = codec.read(vaultPassword, bytes)
         if (verified == null || verified.size != merged.size) return KdbxSyncResult.VerifyFailed
@@ -302,7 +325,10 @@ class KdbxSyncEngine(
         return null
     }
 
-    private suspend fun <T> applyPlan(kind: EntityKind<T>, plan: Plan<T>) {
+    private suspend fun <T> applyPlan(
+        kind: EntityKind<T>,
+        plan: Plan<T>,
+    ) {
         for (entity in plan.localDeletes) kind.delete(entity)
         for (entity in plan.localUpserts) kind.persist(entity)
         for (syncId in plan.removedSyncIds) snapshotDao.deleteBySyncId(syncId)
@@ -330,8 +356,10 @@ class KdbxSyncEngine(
         val remoteOut = mutableListOf<Map<String, String>>()
         val snapshots = mutableListOf<SyncSnapshot>()
         val removed = mutableListOf<String>()
+
         /** Own-client tombstone ids to write into the file (local deleted, propagating). */
         val tombstones = mutableListOf<String>()
+
         /** Fail-closed guard: baselined ids with neither live nor tombstoned entry. */
         val quarantineIds = mutableListOf<String>()
         val freshlyIdentified = mutableSetOf<String>()
@@ -341,20 +369,21 @@ class KdbxSyncEngine(
         var deletedLocal = 0
         var deletedRemote = 0
 
-        fun toPlan(): Plan<T> = Plan(
-            localUpserts = localUpserts,
-            localDeletes = localDeletes,
-            remoteFields = remoteOut,
-            snapshots = snapshots,
-            removedSyncIds = removed,
-            remoteChanged = remoteChanged,
-            pushed = pushed,
-            pulled = pulled,
-            deletedLocal = deletedLocal,
-            deletedRemote = deletedRemote,
-            tombstoneIds = tombstones,
-            quarantineIds = quarantineIds,
-        )
+        fun toPlan(): Plan<T> =
+            Plan(
+                localUpserts = localUpserts,
+                localDeletes = localDeletes,
+                remoteFields = remoteOut,
+                snapshots = snapshots,
+                removedSyncIds = removed,
+                remoteChanged = remoteChanged,
+                pushed = pushed,
+                pulled = pulled,
+                deletedLocal = deletedLocal,
+                deletedRemote = deletedRemote,
+                tombstoneIds = tombstones,
+                quarantineIds = quarantineIds,
+            )
     }
 
     private fun <T> indexLocal(
@@ -366,12 +395,14 @@ class KdbxSyncEngine(
         val local = LinkedHashMap<String, T>()
         val freshlyIdentified = mutableSetOf<String>()
         for (raw in localEntities) {
-            val entity = if (kind.syncId(raw).isBlank()) {
-                kind.rebind(raw, kind.rowId(raw), newSyncId())
-                    .also { freshlyIdentified += kind.syncId(it) }
-            } else {
-                raw
-            }
+            val entity =
+                if (kind.syncId(raw).isBlank()) {
+                    kind
+                        .rebind(raw, kind.rowId(raw), newSyncId())
+                        .also { freshlyIdentified += kind.syncId(it) }
+                } else {
+                    raw
+                }
             local[kind.syncId(entity)] = entity
         }
         accumulator.freshlyIdentified.addAll(freshlyIdentified)
@@ -412,8 +443,10 @@ class KdbxSyncEngine(
         // Entries written by another client carry no _SyncId. Adopt the identity of the
         // local row they describe, otherwise pointing the app at an existing KeePassXC
         // vault would duplicate every entry in it.
-        val adoptableByContentKey = local.values.filter { kind.syncId(it) !in remote }
-            .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
+        val adoptableByContentKey =
+            local.values
+                .filter { kind.syncId(it) !in remote }
+                .associateBy({ kind.contentKey(it) }, { kind.syncId(it) })
         val claimed = mutableSetOf<String>()
         for (entry in unidentified) {
             val match = adoptableByContentKey[kind.contentKey(kind.entity(entry))]
@@ -493,13 +526,14 @@ class KdbxSyncEngine(
             if (cleaned.size != remoteEntry.size) accumulator.remoteChanged = true
             accumulator.remoteOut += cleaned
             if (id in accumulator.freshlyIdentified) accumulator.localUpserts += localEntity
-            accumulator.snapshots += kind.snapshot(
-                id,
-                localHash,
-                kind.updatedAt(localEntity),
-                kind.updatedAt(remoteEntity),
-                now,
-            )
+            accumulator.snapshots +=
+                kind.snapshot(
+                    id,
+                    localHash,
+                    kind.updatedAt(localEntity),
+                    kind.updatedAt(remoteEntity),
+                    now,
+                )
             return
         }
         reconcileDiverged(kind, id, localEntity, remoteEntity, remoteEntry, localFields, base, now, accumulator)
@@ -520,10 +554,11 @@ class KdbxSyncEngine(
         val remoteHash = EntryMapper.contentHash(kind.fields(remoteEntity))
         val localDirty = base == null || localHash != base.contentHash
         val remoteDirty = base == null || remoteHash != base.contentHash
-        val localWins = when {
-            localDirty && remoteDirty -> kind.updatedAt(localEntity) >= kind.updatedAt(remoteEntity)
-            else -> localDirty
-        }
+        val localWins =
+            when {
+                localDirty && remoteDirty -> kind.updatedAt(localEntity) >= kind.updatedAt(remoteEntity)
+                else -> localDirty
+            }
         if (localWins) {
             applyLocalWins(kind, id, localEntity, remoteEntry, localFields, localHash, now, accumulator)
         } else {
@@ -600,13 +635,14 @@ class KdbxSyncEngine(
         accumulator.pushed++
         if (id in accumulator.freshlyIdentified) accumulator.localUpserts += localEntity
         val stamp = kind.updatedAt(localEntity)
-        accumulator.snapshots += kind.snapshot(
-            id,
-            EntryMapper.contentHash(localFields),
-            stamp,
-            stamp,
-            now,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                EntryMapper.contentHash(localFields),
+                stamp,
+                stamp,
+                now,
+            )
     }
 
     private fun <T> reconcileRemoteOnly(
@@ -640,30 +676,49 @@ class KdbxSyncEngine(
         accumulator.remoteOut += remoteEntry - EntryMapper.FIELD_TOMBSTONE
         accumulator.pulled++
         val stamp = kind.updatedAt(remoteEntity)
-        accumulator.snapshots += kind.snapshot(
-            id,
-            EntryMapper.contentHash(kind.fields(remoteEntity)),
-            stamp,
-            stamp,
-            now,
-        )
+        accumulator.snapshots +=
+            kind.snapshot(
+                id,
+                EntryMapper.contentHash(kind.fields(remoteEntity)),
+                stamp,
+                stamp,
+                now,
+            )
     }
 }
 
 private abstract class EntityKind<T> {
     abstract val kind: String
+
     abstract fun syncId(e: T): String
+
     abstract fun updatedAt(e: T): Long
+
     abstract fun rowId(e: T): Long
+
     abstract fun fields(e: T): Map<String, String>
+
     abstract fun entity(fields: Map<String, String>): T
+
     abstract fun contentKey(e: T): String
-    abstract fun rebind(e: T, rowId: Long, syncId: String): T
+
+    abstract fun rebind(
+        e: T,
+        rowId: Long,
+        syncId: String,
+    ): T
+
     abstract suspend fun persist(e: T)
+
     abstract suspend fun delete(e: T)
 
-    fun snapshot(syncId: String, hash: String, localUpdatedAt: Long, remoteModified: Long, now: Long) =
-        SyncSnapshot(syncId, kind, hash, localUpdatedAt, remoteModified, now)
+    fun snapshot(
+        syncId: String,
+        hash: String,
+        localUpdatedAt: Long,
+        remoteModified: Long,
+        now: Long,
+    ) = SyncSnapshot(syncId, kind, hash, localUpdatedAt, remoteModified, now)
 }
 
 private class Plan<T>(
@@ -680,4 +735,3 @@ private class Plan<T>(
     val tombstoneIds: List<String>,
     val quarantineIds: List<String>,
 )
-

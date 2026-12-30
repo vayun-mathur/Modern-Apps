@@ -13,6 +13,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.DownloadListener
@@ -357,6 +358,7 @@ private fun createPwaWebView(
     launchers: WebPlatformLaunchers,
     onLongPressLink: (String) -> Unit,
 ): WebView = WebView(ctx).apply {
+    importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES
     layoutParams = ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.MATCH_PARENT,
