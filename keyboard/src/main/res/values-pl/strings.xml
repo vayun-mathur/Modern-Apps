@@ -40,4 +40,9 @@
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="search">Szukaj</string>
     <string name="settings">Ustawienia</string>
+    <string name="phone_pause">Pauza</string>
+    <string name="phone_wait">Czekaj</string>
+    <string name="enter_action_go">Idź</string>
+    <string name="clipboard_history_cleared">Wyczyszczono</string>
+    <string name="enter_action_done">Gotowe</string>
 </resources>
