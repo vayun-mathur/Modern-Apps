@@ -277,6 +277,12 @@ private fun TvStoreDetailFacts(app: UnifiedApp, modifier: Modifier = Modifier) {
         if (app.ratingCount > 0) {
             TvStoreFact(stringResource(R.string.detail_rating_count), formatCount(app.ratingCount))
         }
+        if (app.trackers != null) {
+            TvStoreTrackersSection(
+                trackers = app.trackers,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         if (app.permissions.isNotEmpty()) {
             TvStorePermissionsSection(
                 permissions = app.permissions,

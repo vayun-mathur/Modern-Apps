@@ -8,12 +8,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.AppTracker
 import com.vayunmathur.appstore.data.InstalledInfo
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
 import com.vayunmathur.appstore.data.security.VerificationResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -178,5 +180,53 @@ class AppDetailSectionsRichTest {
         assertTrue(exists("Other permissions"))
         assertTrue(exists("Private bridge"))
         assertTrue(exists("Custom app or library permission."))
+    }
+
+    @Test
+    fun `trackers section is omitted when unscanned`() {
+        rule.setContent {
+            AppDetailDetails(app = app().copy(trackers = null))
+        }
+        assertFalse(exists("Trackers"))
+        assertFalse(exists("No trackers detected"))
+    }
+
+    @Test
+    fun `trackers section shows positive pill when scanned clean`() {
+        rule.setContent {
+            AppDetailDetails(app = app().copy(trackers = emptyList()))
+        }
+        assertTrue(exists("Trackers"))
+        assertTrue(exists("No trackers detected"))
+    }
+
+    @Test
+    fun `trackers section shows singular count for one tracker`() {
+        rule.setContent {
+            AppTrackersSection(
+                trackers = listOf(AppTracker("Google Firebase Analytics", listOf("Analytics"))),
+            )
+        }
+        assertTrue(exists("Trackers"))
+        assertTrue(exists("1 tracker"))
+        assertTrue(exists("Google Firebase Analytics"))
+        assertTrue(exists("Analytics"))
+    }
+
+    @Test
+    fun `trackers section shows plural count names and joined categories`() {
+        val trackers =
+            listOf(
+                AppTracker("Google Firebase Analytics", listOf("Analytics")),
+                AppTracker("AppsFlyer", listOf("Analytics", "Advertisement")),
+            )
+        rule.setContent {
+            AppDetailDetails(app = app().copy(trackers = trackers))
+        }
+        assertTrue(exists("Trackers"))
+        assertTrue(exists("2 trackers"))
+        assertTrue(exists("Google Firebase Analytics"))
+        assertTrue(exists("AppsFlyer"))
+        assertTrue(exists("Analytics · Advertisement"))
     }
 }

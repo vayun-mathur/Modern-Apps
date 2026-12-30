@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 /**
  * Sources screen against the real ViewModel and stateless screen checks:
  * top bar + back button, source cards in [AppSource.PRIORITY] order with
- * their repo URLs, and the auto-install row.
+ * concise human-readable descriptions (no raw repo URLs), and the auto-install row.
  */
 @RunWith(RobolectricTestRunner::class)
 class SourcesPageTest {
@@ -84,11 +84,16 @@ class SourcesPageTest {
         // display (further down when a status line is showing): scroll it
         // into view, then require it to actually be displayed.
         rule.onNodeWithText("F-Droid", substring = true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("https://static.maproj.org/mirrors/accrescent/repo", substring = true).assertExists()
-        rule.onNodeWithText("https://static.maproj.org/mirrors/fdroid/repo", substring = true).assertExists()
-        rule.onNodeWithText("https://static.maproj.org/mirrors/izzy/repo", substring = true).assertExists()
-        // Below the scroll fold on the Robolectric display; existence is what matters.
-        rule.onNodeWithText("play.google.com", substring = true).assertExists()
+        rule.onNodeWithText("First-party apps built and signed by Modern Apps", substring = true).assertExists()
+        rule.onNodeWithText("Curated proprietary apps mirrored from Google Play", substring = true).assertExists()
+        rule.onNodeWithText("Developer-signed apps from our verified mirror", substring = true).assertExists()
+        rule.onNodeWithText("Open-source reproducible builds from our verified mirror", substring = true).assertExists()
+        rule.onNodeWithText("Community reproducible builds from our verified mirror", substring = true).assertExists()
+        rule.onNodeWithText("Anonymous Google Play access without an account", substring = true).assertExists()
+        assertTrue(rule.onAllNodesWithText("https://", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("static.maproj.org", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("github.com", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(rule.onAllNodesWithText("play.google.com", substring = true).fetchSemanticsNodes().isEmpty())
         rule.onNodeWithContentDescription("Back").assertIsDisplayed().performClick()
         assertEquals(1, backed)
     }

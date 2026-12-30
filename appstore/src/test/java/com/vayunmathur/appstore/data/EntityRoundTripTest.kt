@@ -48,6 +48,11 @@ class EntityRoundTripTest {
         expectedSigners = listOf("aa".repeat(32)),
         apkSha256 = "bb".repeat(32),
         permissions = listOf("android.permission.CAMERA", "android.permission.INTERNET"),
+        trackers =
+            listOf(
+                AppTracker("Google Firebase Analytics", listOf("Analytics")),
+                AppTracker("AppsFlyer", listOf("Analytics", "Advertisement")),
+            ),
         repoUrl = "https://f-droid.org/repo",
     )
 
@@ -139,15 +144,36 @@ class EntityRoundTripTest {
         assertEquals(0L, unpacked.single().size)
     }
 
+    // --- trackers packing ---
+
+    @Test
+    fun `trackers distinguish null unscanned from empty scanned clean`() {
+        val unscanned = fullApp().copy(trackers = null).toEntity()
+        assertNull(unscanned.trackers)
+        assertNull(unscanned.toUnifiedApp().trackers)
+
+        val scannedClean = fullApp().copy(trackers = emptyList()).toEntity()
+        assertEquals("[]", scannedClean.trackers)
+        assertEquals(emptyList(), scannedClean.toUnifiedApp().trackers)
+    }
+
+    @Test
+    fun `corrupt trackers json recovers as null without throwing`() {
+        assertNull("{not-valid-json".unpackTrackers())
+        assertNull("{}".unpackTrackers())
+        assertNull("".unpackTrackers())
+        assertNull("null".unpackTrackers())
+    }
+
     // --- migrations list ---
 
     @Test
     fun `migrations cover every version from the floor to the current one`() {
         val versions = AppDatabase.migrations.map { it.startVersion to it.endVersion }
 
-        assertEquals(8, versions.size)
+        assertEquals(9, versions.size)
         assertTrue(versions.contains(3 to 4))
-        assertTrue(versions.contains(10 to 11))
+        assertTrue(versions.contains(11 to 12))
         assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
         assertFalse(DB_NAME.isBlank())
     }

@@ -298,6 +298,7 @@ object FDroidRepository {
         var featuresPublished: Boolean = false
         var requiredSplitTypes: List<String> = emptyList()
         var permissions: List<String> = emptyList()
+        var trackers: List<AppTracker>? = null
         fun build(): VersionCandidate? {
             val name = fileName ?: return null
             return VersionCandidate(
@@ -315,6 +316,7 @@ object FDroidRepository {
                 featuresPublished = featuresPublished,
                 requiredSplitTypes = requiredSplitTypes,
                 permissions = permissions,
+                trackers = trackers,
             )
         }
     }
@@ -402,6 +404,7 @@ object FDroidRepository {
             lastUpdated = if (b.lastUpdated != 0L) b.lastUpdated else b.added,
             repoUrl = repoBase,
             permissions = latest.permissions.distinct(),
+            trackers = latest.trackers,
             requiredFeatures = latest.requiredFeatures,
             tvCompatible = tvCompatible,
             containsSplit = latest.requiredSplitTypes.isNotEmpty() || splitFiles.isNotEmpty(),
@@ -533,6 +536,7 @@ object FDroidRepository {
                 "file" -> readVersionFileV2(reader, v)
                 "manifest" -> readVersionManifestV2(reader, v)
                 "whatsNew" -> v.whatsNew = readLocalizedString(reader)
+                "trackers" -> v.trackers = readTrackersV2(reader)
                 else -> reader.skipValue()
             }
         }
@@ -623,6 +627,7 @@ object FDroidRepository {
         val featuresPublished: Boolean = false,
         val requiredSplitTypes: List<String> = emptyList(),
         val permissions: List<String> = emptyList(),
+        val trackers: List<AppTracker>? = null,
     )
 
     /**

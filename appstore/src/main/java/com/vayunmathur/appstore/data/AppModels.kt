@@ -6,6 +6,7 @@ import com.vayunmathur.appstore.domain.SearchRanking
 import com.vayunmathur.library.network.BundledTrust
 import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.library.network.TrustBundle
+import kotlinx.serialization.Serializable
 import javax.net.ssl.SSLSocketFactory
 
 /** The catalog source an app listing came from. */
@@ -154,6 +155,12 @@ data class UnifiedApp(
     /** Permission names the listing declares, before install. */
     val permissions: List<String> = emptyList(),
     /**
+     * Static DEX tracker signatures reported by `index-v2.json` for this version:
+     * `null` when not scanned, `emptyList()` when scanned with 0 trackers detected,
+     * and non-empty when one or more trackers were found.
+     */
+    val trackers: List<AppTracker>? = null,
+    /**
      * Lowercase-hex SHA-256 fingerprints of the certificates the publisher says this
      * APK is signed with, from a source we authenticated (a JAR-signed F-Droid index).
      * Empty when the source can't tell us — notably Play, where Google holds the key.
@@ -186,6 +193,16 @@ data class UnifiedApp(
     /** The single best image to head the detail page with. */
     val heroImage: String? get() = featureGraphic ?: screenshots.firstOrNull()
 }
+
+/**
+ * One static DEX tracker signature detected in an APK during server-side
+ * `index-v2.json` generation.
+ */
+@Serializable
+data class AppTracker(
+    val name: String,
+    val categories: List<String> = emptyList(),
+)
 
 /**
  * One sibling APK of a split-set version ([UnifiedApp.splitFiles]): anything

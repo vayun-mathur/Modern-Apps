@@ -1,8 +1,5 @@
 package com.vayunmathur.appstore.ui.tv
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.platform.TvStoreViewModel
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -13,9 +10,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.DefaultRepos
-import com.vayunmathur.appstore.data.ModernAppsRepo
+import com.vayunmathur.appstore.platform.TvStoreViewModel
 import com.vayunmathur.library.tv.TvGrid
 import com.vayunmathur.library.tv.TvScreenHeader
 import com.vayunmathur.library.tv.TvSwitchRow
@@ -77,7 +74,7 @@ internal fun TvStoreSourcesScreen(
             tvFullWidth(key = "source-${source.source.name}") {
                 TvSwitchRow(
                     headline = stringResource(source.titleRes),
-                    supporting = source.subtitle,
+                    supporting = stringResource(source.subtitleRes),
                     checked = source.source in enabledSources,
                     onCheckedChange = { onSetSourceEnabled(source.source, it) },
                 )
@@ -90,43 +87,50 @@ internal fun TvStoreSourcesScreen(
 private data class TvSourceRow(
     val source: AppSource,
     val titleRes: Int,
-    val subtitle: String,
+    val subtitleRes: Int,
 )
 
-private val SOURCES_IN_ORDER: List<TvSourceRow> = AppSource.PRIORITY
-    .filter { it != AppSource.WATCH_FACES }
-    .map { source ->
-        when (source) {
-            AppSource.MODERN_APPS -> TvSourceRow(
-                source,
-                R.string.source_modern_apps,
-                ModernAppsRepo.PROJECT_URL,
-            )
-            AppSource.PROPRIETARY -> TvSourceRow(
-                source,
-                R.string.source_chip_proprietary,
-                DefaultRepos.PROPRIETARY.url,
-            )
-            AppSource.ACCRESCENT -> TvSourceRow(
-                source,
-                R.string.source_chip_accrescent,
-                DefaultRepos.ACCRESCENT.url,
-            )
-            AppSource.FDROID -> TvSourceRow(
-                source,
-                R.string.source_chip_fdroid,
-                DefaultRepos.FDROID.url,
-            )
-            AppSource.IZZY -> TvSourceRow(
-                source,
-                R.string.source_chip_izzy,
-                DefaultRepos.IZZY.url,
-            )
-            AppSource.PLAYSTORE -> TvSourceRow(
-                source,
-                R.string.source_play,
-                "play.google.com",
-            )
-            AppSource.WATCH_FACES -> error("WATCH_FACES is excluded on TV")
+private val SOURCES_IN_ORDER: List<TvSourceRow> =
+    AppSource.PRIORITY
+        .filter { it != AppSource.WATCH_FACES }
+        .map { source ->
+            when (source) {
+                AppSource.MODERN_APPS ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_modern_apps,
+                        R.string.source_modern_apps_summary,
+                    )
+                AppSource.PROPRIETARY ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_chip_proprietary,
+                        R.string.source_proprietary_summary,
+                    )
+                AppSource.ACCRESCENT ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_chip_accrescent,
+                        R.string.source_accrescent_summary,
+                    )
+                AppSource.FDROID ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_chip_fdroid,
+                        R.string.source_fdroid_summary,
+                    )
+                AppSource.IZZY ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_chip_izzy,
+                        R.string.source_izzy_summary,
+                    )
+                AppSource.PLAYSTORE ->
+                    TvSourceRow(
+                        source,
+                        R.string.source_play,
+                        R.string.source_play_summary,
+                    )
+                AppSource.WATCH_FACES -> error("WATCH_FACES is excluded on TV")
+            }
         }
-    }

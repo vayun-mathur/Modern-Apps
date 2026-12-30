@@ -313,6 +313,12 @@ internal fun AppDetailDetails(app: UnifiedApp) {
         if (app.ratingCount > 0) {
             DetailRow(stringResource(R.string.detail_rating_count), formatCount(app.ratingCount))
         }
+        if (app.trackers != null) {
+            AppTrackersSection(
+                trackers = app.trackers,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
         if (app.permissions.isNotEmpty()) {
             AppPermissionsSection(
                 permissions = app.permissions,

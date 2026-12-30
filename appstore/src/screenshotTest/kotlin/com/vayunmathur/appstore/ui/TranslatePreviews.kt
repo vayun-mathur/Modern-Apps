@@ -19,6 +19,7 @@ import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.AppTracker
 import com.vayunmathur.appstore.data.InstalledInfo
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.installer.InstallStage
@@ -910,6 +911,44 @@ class TranslatePreviews {
                 "com.example.app.permission.CUSTOM_SYNC",
             ),
         )
+    }
+
+    @PreviewTest
+    @Preview(name = "127-trackers", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview127Trackers() {
+        DynamicTheme(darkTheme = true) {
+            AppScaffold(topBar = {}) { padding ->
+                Column(
+                    Modifier.fillMaxSize().padding(padding).padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    AppTrackersSection(trackers = emptyList())
+                    AppTrackersSection(
+                        trackers =
+                            listOf(
+                                AppTracker(
+                                    name = "Google Firebase Analytics",
+                                    categories = listOf("Analytics"),
+                                ),
+                            ),
+                    )
+                    AppTrackersSection(
+                        trackers =
+                            listOf(
+                                AppTracker(
+                                    name = "Google Firebase Analytics",
+                                    categories = listOf("Analytics"),
+                                ),
+                                AppTracker(
+                                    name = "AppsFlyer",
+                                    categories = listOf("Analytics", "Advertisement"),
+                                ),
+                            ),
+                    )
+                }
+            }
+        }
     }
 }
 

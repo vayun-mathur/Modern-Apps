@@ -17,8 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.DefaultRepos
-import com.vayunmathur.appstore.data.ModernAppsRepo
 import com.vayunmathur.appstore.platform.UpdateCheckStatus
 import com.vayunmathur.library.ui.AppBarAlignment
 import com.vayunmathur.library.ui.AppScaffold
@@ -30,7 +28,7 @@ import com.vayunmathur.library.ui.Text
 
 /**
  * Stateless sources screen: which sources the store talks to at all, listed in
- * [AppSource.PRIORITY] order. The source list is fixed — see [DefaultRepos] for
+ * [AppSource.PRIORITY] order. The source list is fixed — see DefaultRepos for
  * why nothing can be added to it.
  */
 @Composable
@@ -104,26 +102,28 @@ fun SourcesScreen(
 }
 
 @Composable
-private fun sourceTitle(source: AppSource): String = when (source) {
-    AppSource.MODERN_APPS -> stringResource(R.string.source_modern_apps)
-    AppSource.PROPRIETARY -> stringResource(R.string.source_chip_proprietary)
-    AppSource.WATCH_FACES -> stringResource(R.string.source_chip_watch_faces)
-    AppSource.ACCRESCENT -> stringResource(R.string.source_chip_accrescent)
-    AppSource.FDROID -> stringResource(R.string.source_chip_fdroid)
-    AppSource.IZZY -> stringResource(R.string.source_chip_izzy)
-    AppSource.PLAYSTORE -> stringResource(R.string.source_play)
-}
+private fun sourceTitle(source: AppSource): String =
+    when (source) {
+        AppSource.MODERN_APPS -> stringResource(R.string.source_modern_apps)
+        AppSource.PROPRIETARY -> stringResource(R.string.source_chip_proprietary)
+        AppSource.WATCH_FACES -> stringResource(R.string.source_chip_watch_faces)
+        AppSource.ACCRESCENT -> stringResource(R.string.source_chip_accrescent)
+        AppSource.FDROID -> stringResource(R.string.source_chip_fdroid)
+        AppSource.IZZY -> stringResource(R.string.source_chip_izzy)
+        AppSource.PLAYSTORE -> stringResource(R.string.source_play)
+    }
 
 @Composable
-private fun sourceSubtitle(source: AppSource): String = when (source) {
-    AppSource.MODERN_APPS -> ModernAppsRepo.PROJECT_URL
-    AppSource.PROPRIETARY -> DefaultRepos.PROPRIETARY.url
-    AppSource.WATCH_FACES -> stringResource(R.string.source_watch_faces_summary)
-    AppSource.ACCRESCENT -> DefaultRepos.ACCRESCENT.url
-    AppSource.FDROID -> DefaultRepos.FDROID.url
-    AppSource.IZZY -> DefaultRepos.IZZY.url
-    AppSource.PLAYSTORE -> "play.google.com"
-}
+private fun sourceSubtitle(source: AppSource): String =
+    when (source) {
+        AppSource.MODERN_APPS -> stringResource(R.string.source_modern_apps_summary)
+        AppSource.PROPRIETARY -> stringResource(R.string.source_proprietary_summary)
+        AppSource.WATCH_FACES -> stringResource(R.string.source_watch_faces_summary)
+        AppSource.ACCRESCENT -> stringResource(R.string.source_accrescent_summary)
+        AppSource.FDROID -> stringResource(R.string.source_fdroid_summary)
+        AppSource.IZZY -> stringResource(R.string.source_izzy_summary)
+        AppSource.PLAYSTORE -> stringResource(R.string.source_play_summary)
+    }
 
 @Composable
 private fun SourceCard(

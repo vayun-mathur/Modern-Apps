@@ -14,6 +14,9 @@ import androidx.sqlite.execSQL
 import android.content.Context
 import com.vayunmathur.library.util.DatabaseHelper
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 const val DB_NAME = "appstore-db"
 
@@ -91,6 +94,11 @@ data class CachedAppEntity(
     val splitFiles: String? = null,
     /** Newline-joined Android manifest permission names declared by the listing. Null when none published. */
     val permissions: String? = null,
+    /**
+     * JSON-encoded [AppTracker] list from index-v2 static DEX scan; null when not scanned,
+     * `"[]"` when scanned with 0 trackers.
+     */
+    val trackers: String? = null,
 )
 
 /** URLs never contain a newline, so this survives values a comma would split apart. */
@@ -118,6 +126,21 @@ internal fun String?.unpackSplits(): List<SplitFile> = unpackList().mapNotNull {
         sha256 = fields[2].ifBlank { null },
         size = fields[3].toLongOrNull() ?: 0L,
     )
+}
+
+private val trackersJson = Json { ignoreUnknownKeys = true }
+
+internal fun List<AppTracker>?.packTrackers(): String? = this?.let { trackersJson.encodeToString(it) }
+
+internal fun String?.unpackTrackers(): List<AppTracker>? {
+    if (this == null) return null
+    return try {
+        trackersJson.decodeFromString<List<AppTracker>>(this)
+    } catch (_: SerializationException) {
+        null
+    } catch (_: IllegalArgumentException) {
+        null
+    }
 }
 
 fun UnifiedApp.toEntity(): CachedAppEntity = CachedAppEntity(
@@ -158,6 +181,7 @@ fun UnifiedApp.toEntity(): CachedAppEntity = CachedAppEntity(
     tvCompatible = tvCompatible,
     splitFiles = splitFiles.packSplits(),
     permissions = permissions.packList(),
+    trackers = trackers.packTrackers(),
 )
 
 fun CachedAppEntity.toUnifiedApp(): UnifiedApp {
@@ -201,6 +225,7 @@ fun CachedAppEntity.toUnifiedApp(): UnifiedApp {
         containsSplit = unpackedSplits.isNotEmpty(),
         splitFiles = unpackedSplits,
         permissions = permissions.unpackList(),
+        trackers = trackers.unpackTrackers(),
     )
 }
 
@@ -394,7 +419,7 @@ interface CachedAppDao {
         CachedAppEntity::class,
         PinnedStampEntity::class,
     ],
-    version = 11,
+    version = 12,
     exportSchema = true
 )
 /** Room database holding repositories, cached apps and trust records. */
@@ -506,6 +531,13 @@ abstract class AppDatabase : RoomDatabase() {
                     // Per-version manifest permissions (`usesPermission` / `usesPermissionSdk23`).
                     // Nullable so existing cached rows stay usable and populate on the next sync.
                     connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN permissions TEXT")
+                }
+            },
+            object : Migration(11, 12) {
+                override suspend fun migrate(connection: SQLiteConnection) {
+                    // Static DEX tracker scan results from index-v2 (`trackers` array).
+                    // Nullable so existing cached rows stay unscanned until the next sync.
+                    connection.execSQL("ALTER TABLE CachedAppEntity ADD COLUMN trackers TEXT DEFAULT NULL")
                 }
             },
         )

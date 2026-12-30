@@ -51,6 +51,7 @@ class CachedAppEntityContractTest {
         tvCompatible = true,
         splitFiles = "https://example.org/s.apk|10|ab",
         permissions = "android.permission.INTERNET\nandroid.permission.CAMERA",
+        trackers = """[{"name":"Google Firebase Analytics","categories":["Analytics"]}]""",
     )
 
     @Test
@@ -61,6 +62,7 @@ class CachedAppEntityContractTest {
         assertEquals(entity.packageName, copy.packageName)
         assertEquals(entity.expectedSigners, copy.expectedSigners)
         assertEquals(entity.splitFiles, copy.splitFiles)
+        assertEquals(entity.trackers, copy.trackers)
         assertNotEquals(entity, copy)
         assertEquals(entity, full())
         assertEquals(entity.hashCode(), full().hashCode())

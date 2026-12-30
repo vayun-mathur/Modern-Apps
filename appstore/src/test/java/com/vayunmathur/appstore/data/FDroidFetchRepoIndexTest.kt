@@ -15,6 +15,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
@@ -38,13 +39,14 @@ class FDroidFetchRepoIndexTest {
     private val signerSha = "bb".repeat(32)
     private val apkSha = "aa".repeat(32)
 
-    private fun indexJson(): String = """
-        {
-          "packages": {
-""" + alphaPackageJson() + otherPackagesJson() + """
-          }
-        }
-    """.trimIndent()
+    private fun indexJson(): String =
+        (
+            "{\n  \"packages\": {\n" +
+                alphaPackageJson() +
+                otherPackagesJson() +
+                formFactorPackagesJson() +
+                "\n  }\n}"
+        )
 
     private fun alphaPackageJson(): String = """
             "com.example.alpha": {
@@ -85,7 +87,11 @@ class FDroidFetchRepoIndexTest {
                       {"name": "android.permission.WAKE_LOCK"}
                     ]
                   },
-                  "whatsNew": {"en-US": "First release"}
+                  "whatsNew": {"en-US": "First release"},
+                  "trackers": [
+                    {"name": "Google Firebase Analytics", "categories": ["Analytics"]},
+                    {"name": "AppsFlyer", "categories": ["Analytics", "Advertisement"]}
+                  ]
                 }
               }
             },
@@ -111,7 +117,8 @@ class FDroidFetchRepoIndexTest {
                   "file": {"name": "/split_base.apk", "sha256": "$apkSha", "size": 100},
                   "manifest": {"versionName": "1.0", "versionCode": 5,
                                "usesSdk": {"targetSdkVersion": 35},
-                               "requiredSplitTypes": ["config"]}
+                               "requiredSplitTypes": ["config"]},
+                  "trackers": []
                 },
                 "cfg": {
                   "added": 1000,
@@ -132,6 +139,10 @@ class FDroidFetchRepoIndexTest {
                 }
               }
             },
+"""
+
+    private fun formFactorPackagesJson(): String =
+        """
             "com.example.watch32": {
               "metadata": {"name": {"en-US": "Watch Native 32"}},
               "versions": {
@@ -268,6 +279,13 @@ class FDroidFetchRepoIndexTest {
             ),
             alpha.permissions,
         )
+        assertEquals(
+            listOf(
+                AppTracker("Google Firebase Analytics", listOf("Analytics")),
+                AppTracker("AppsFlyer", listOf("Analytics", "Advertisement")),
+            ),
+            alpha.trackers,
+        )
 
         // A split-set release advertises its base and gathers the sibling
         // sharing its versionCode; a Dynamite-only package is dropped.
@@ -277,7 +295,12 @@ class FDroidFetchRepoIndexTest {
         assertTrue(splitset.containsSplit)
         assertEquals(listOf("/split_cfg.apk"), splitset.splitFiles.map { it.fileName })
         assertEquals("$repoUrl/split_cfg.apk", splitset.splitFiles.single().url)
+        assertEquals(emptyList(), splitset.trackers)
         assertTrue(result.apps.none { it.packageName == "com.example.dynamite" })
+
+        val tvDual = result.apps.singleOrNull { it.packageName == "com.example.tvdual" }
+        assertTrue(tvDual != null, "tvdual missing from ${result.apps.map { it.packageName }}")
+        assertNull(tvDual.trackers)
 
         // targetSdk below the floor is filtered; versionless and malformed
         // packages never reach the catalogue.

@@ -372,6 +372,62 @@ internal fun readSignerShaV2(reader: JsonReader): List<String> {
     return signers
 }
 
+/**
+ * index-v2 per-version `trackers`:
+ * `[ { "name": "Google Firebase Analytics", "categories": ["Analytics"] }, … ]`.
+ *
+ * Distinguishes scanned-clean (`[]` -> `emptyList()`) from unscanned (`null` or
+ * non-array -> `null`). Non-object elements, entries without a non-blank `name`,
+ * and unknown fields are skipped cleanly so the streaming reader never desyncs.
+ */
+internal fun readTrackersV2(reader: JsonReader): List<AppTracker>? =
+    when (reader.peek()) {
+        JsonToken.NULL -> {
+            reader.nextNull()
+            null
+        }
+        JsonToken.BEGIN_ARRAY -> readTrackerArrayV2(reader)
+        else -> {
+            reader.skipValue()
+            null
+        }
+    }
+
+private fun readTrackerArrayV2(reader: JsonReader): List<AppTracker> {
+    val trackers = mutableListOf<AppTracker>()
+    reader.beginArray()
+    while (reader.hasNext()) {
+        readOneTrackerV2(reader)?.let { trackers.add(it) }
+    }
+    reader.endArray()
+    return trackers
+}
+
+private fun readOneTrackerV2(reader: JsonReader): AppTracker? {
+    if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+        reader.skipValue()
+        return null
+    }
+    var name: String? = null
+    var categories: List<String> = emptyList()
+    reader.beginObject()
+    while (reader.hasNext()) {
+        when (reader.nextName()) {
+            "name" -> name = nextStringOrNull(reader)?.trim()?.takeIf { it.isNotEmpty() }
+            "categories" -> {
+                categories =
+                    readStringArray(reader)
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .distinct()
+            }
+            else -> reader.skipValue()
+        }
+    }
+    reader.endObject()
+    return name?.let { AppTracker(name = it, categories = categories) }
+}
+
 private fun readNamedObjectEntriesV2(reader: JsonReader): List<String> {
     if (reader.peek() != JsonToken.BEGIN_ARRAY) {
         reader.skipValue()

@@ -53,12 +53,16 @@ class EntityDefaultsTest {
         assertNull(entity.requiredFeatures)
         assertNull(entity.tvCompatible)
         assertNull(entity.splitFiles)
-        // The minimal row still round-trips to a UnifiedApp with empty lists.
+        assertNull(entity.permissions)
+        assertNull(entity.trackers)
+        // The minimal row still round-trips to a UnifiedApp with empty lists and unscanned trackers.
         val unified = entity.toUnifiedApp()
         assertEquals("com.example.minimal", unified.packageName)
         assertTrue(unified.categories.isEmpty())
         assertTrue(unified.screenshots.isEmpty())
         assertTrue(unified.splitFiles.isEmpty())
+        assertTrue(unified.permissions.isEmpty())
+        assertNull(unified.trackers)
     }
 
     @Test

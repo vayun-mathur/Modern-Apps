@@ -18,6 +18,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -129,5 +130,15 @@ class TvStoreSourcesScreenTest {
                 "Expected TV source $first ($firstTop) above $second ($secondTop) per AppSource.PRIORITY",
             )
         }
+        assertTrue(exists("First-party apps built and signed by Modern Apps"))
+        assertTrue(exists("Curated proprietary apps mirrored from Google Play"))
+        assertTrue(exists("Developer-signed apps from our verified mirror"))
+        assertTrue(exists("Open-source reproducible builds from our verified mirror"))
+        assertTrue(exists("Community reproducible builds from our verified mirror"))
+        assertTrue(exists("Anonymous Google Play access without an account"))
+        assertFalse(exists("https://"))
+        assertFalse(exists("static.maproj.org"))
+        assertFalse(exists("github.com"))
+        assertFalse(exists("play.google.com"))
     }
 }

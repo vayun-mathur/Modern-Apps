@@ -55,14 +55,14 @@ class AppDatabaseMigrationTest {
     @Test
     fun `migration chain starts at the floor and pre-floor versions are destructive`() {
         assertEquals(
-            listOf(3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, 10 to 11),
+            listOf(3 to 4, 4 to 5, 5 to 6, 6 to 7, 7 to 8, 8 to 9, 9 to 10, 10 to 11, 11 to 12),
             AppDatabase.migrations.map { it.startVersion to it.endVersion },
         )
         assertEquals(setOf(1, 2), AppDatabase.destructiveMigrationFrom)
     }
 
     @Test
-    fun `a floor v3 database upgrades to the v11 shape`() {
+    fun `a floor v3 database upgrades to the v12 shape`() {
         val conn = openV3()
         runBlocking {
             for (migration in AppDatabase.migrations.sortedBy { it.startVersion }) {
@@ -74,21 +74,62 @@ class AppDatabaseMigrationTest {
         assertFalse(tableExists(conn, "AccrescentTrustEntity"))
 
         val cached = columns(conn, "CachedAppEntity")
-        assertTrue(
-            cached.containsAll(
-                setOf(
-                    "targetSdk", "expectedSigners", "apkSha256", "license", "website",
-                    "sourceCode", "screenshots", "featureGraphic", "rating", "ratingCount",
-                    "installs", "updatedOn", "contentRating", "containsAds", "antiFeatures",
-                    "whatsNew", "addedTimestamp", "reproducible", "tvScreenshots",
-                    "requiredFeatures", "tvCompatible", "splitFiles", "permissions",
-                ),
-            ),
-            "columns were $cached",
-        )
+        val expectedColumns =
+            setOf(
+                "targetSdk",
+                "expectedSigners",
+                "apkSha256",
+                "license",
+                "website",
+                "sourceCode",
+                "screenshots",
+                "featureGraphic",
+                "rating",
+                "ratingCount",
+                "installs",
+                "updatedOn",
+                "contentRating",
+                "containsAds",
+                "antiFeatures",
+                "whatsNew",
+                "addedTimestamp",
+                "reproducible",
+                "tvScreenshots",
+                "requiredFeatures",
+                "tvCompatible",
+                "splitFiles",
+                "permissions",
+                "trackers",
+            )
+        assertTrue(cached.containsAll(expectedColumns), "columns were $cached")
         // The pre-verification rows and repo rows are dropped by 3->4, not carried over.
         assertEquals(0, rowCount(conn, "CachedAppEntity"))
         assertEquals(0, rowCount(conn, "RepoEntity"))
+        conn.close()
+    }
+
+    @Test
+    fun `existing v11 rows migrate cleanly to v12 with null trackers`() {
+        val conn = openV3()
+        runBlocking {
+            AppDatabase.migrations
+                .filter { it.startVersion <= 10 }
+                .sortedBy { it.startVersion }
+                .forEach { it.migrate(conn) }
+        }
+        conn.execSQL(
+            "INSERT INTO CachedAppEntity (packageName, name, permissions) " +
+                "VALUES ('com.example.v11', 'V11 App', 'android.permission.INTERNET')",
+        )
+        runBlocking {
+            AppDatabase.migrations.single { it.startVersion == 11 }.migrate(conn)
+        }
+        assertEquals(1, rowCount(conn, "CachedAppEntity"))
+        conn.prepare("SELECT trackers, permissions FROM CachedAppEntity WHERE packageName = 'com.example.v11'").use {
+            assertTrue(it.step())
+            assertTrue(it.isNull(0), "migrated v11 row must default trackers to NULL")
+            assertEquals("android.permission.INTERNET", it.getText(1))
+        }
         conn.close()
     }
 

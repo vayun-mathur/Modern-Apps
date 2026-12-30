@@ -325,6 +325,15 @@
     <string name="detail_rating_count">Ratings</string>
     <!-- App detail section label for Android permissions the app requests. -->
     <string name="detail_permissions">Permissions</string>
+    <!-- App detail section heading for third-party tracking SDKs detected in the APK. -->
+    <string name="detail_trackers">Trackers</string>
+    <!-- App detail tracker badge when static DEX scanning found zero known tracking SDKs. -->
+    <string name="trackers_none_detected">No trackers detected</string>
+    <!-- App detail tracker count badge (plurals). {count} is the number of tracking SDKs detected in the APK. -->
+    <plurals name="trackers_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> tracker</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> trackers</item>
+    </plurals>
     <!-- Permission sensitivity badge: permissions that access personal data, sensors, or privileged system state. -->
     <string name="perm_tier_user_data">Accesses user data</string>
     <!-- Permission sensitivity badge: permissions for device hardware, networking, or background capabilities. -->
@@ -617,8 +626,20 @@
     <string name="source_modern_apps" translatable="false">Modern Apps</string>
     <!-- Sources page row title: Play Store accessed anonymously (no Google account). -->
     <string name="source_play">Play Store (anonymous)</string>
+    <!-- Sources page row summary for Modern Apps: first-party apps built and signed by Modern Apps. -->
+    <string name="source_modern_apps_summary">First-party apps built and signed by Modern Apps</string>
+    <!-- Sources page row summary for Proprietary: curated proprietary apps mirrored from Google Play. -->
+    <string name="source_proprietary_summary">Curated proprietary apps mirrored from Google Play</string>
     <!-- Sources page row summary for Watch Faces: faces for your watch from this store. -->
     <string name="source_watch_faces_summary">Faces for your watch, from this store</string>
+    <!-- Sources page row summary for Accrescent: developer-signed apps from our verified mirror. -->
+    <string name="source_accrescent_summary">Developer-signed apps from our verified mirror</string>
+    <!-- Sources page row summary for F-Droid: open-source reproducible builds from our verified mirror. -->
+    <string name="source_fdroid_summary">Open-source reproducible builds from our verified mirror</string>
+    <!-- Sources page row summary for IzzyOnDroid: community reproducible builds from our verified mirror. -->
+    <string name="source_izzy_summary">Community reproducible builds from our verified mirror</string>
+    <!-- Sources page row summary for Play Store: anonymous Google Play access without an account. -->
+    <string name="source_play_summary">Anonymous Google Play access without an account</string>
 
     <!-- TV browse and detail. -->
     <!-- TV app detail back button. "Back" here means return to the previous screen, not the rear side. -->

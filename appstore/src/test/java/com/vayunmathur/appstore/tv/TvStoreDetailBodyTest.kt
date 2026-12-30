@@ -5,8 +5,10 @@ import com.vayunmathur.appstore.ui.tv.TvStoreDetailBody
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import com.vayunmathur.appstore.data.AppSource
+import com.vayunmathur.appstore.data.AppTracker
 import com.vayunmathur.appstore.data.UnifiedApp
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -116,5 +118,52 @@ class TvStoreDetailBodyTest {
         }
         rule.waitForIdle()
         assertTrue(!exists("Body summary"))
+    }
+
+    @Test
+    fun `trackers section is omitted when unscanned`() {
+        rule.setContent {
+            TvStoreDetailBody(
+                state = TvDetailUiState(app = fullApp().copy(trackers = null)),
+                onOpenInBrowser = {},
+                onOpenInPlayStore = {},
+            )
+        }
+        assertFalse(exists("Trackers"))
+        assertFalse(exists("No trackers detected"))
+    }
+
+    @Test
+    fun `trackers section shows positive badge when scanned clean`() {
+        rule.setContent {
+            TvStoreDetailBody(
+                state = TvDetailUiState(app = fullApp().copy(trackers = emptyList())),
+                onOpenInBrowser = {},
+                onOpenInPlayStore = {},
+            )
+        }
+        assertTrue(exists("Trackers"))
+        assertTrue(exists("No trackers detected"))
+    }
+
+    @Test
+    fun `trackers section shows plural count names and categories on tv`() {
+        val trackers =
+            listOf(
+                AppTracker("Google Firebase Analytics", listOf("Analytics")),
+                AppTracker("AppsFlyer", listOf("Analytics", "Advertisement")),
+            )
+        rule.setContent {
+            TvStoreDetailBody(
+                state = TvDetailUiState(app = fullApp().copy(trackers = trackers)),
+                onOpenInBrowser = {},
+                onOpenInPlayStore = {},
+            )
+        }
+        assertTrue(exists("Trackers"))
+        assertTrue(exists("2 trackers"))
+        assertTrue(exists("Google Firebase Analytics"))
+        assertTrue(exists("AppsFlyer"))
+        assertTrue(exists("Analytics · Advertisement"))
     }
 }

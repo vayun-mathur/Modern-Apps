@@ -223,4 +223,52 @@ class FDroidJsonHelpersTest {
     fun `non-array permissions read as empty`() {
         assertTrue(readPermissionNamesV2(readerOf("{}")).isEmpty())
     }
+
+    // --- readTrackersV2 ---
+
+    @Test
+    fun `null trackers read as null (unscanned)`() {
+        assertNull(readTrackersV2(readerOf("null")))
+    }
+
+    @Test
+    fun `empty array trackers read as empty list (scanned clean)`() {
+        val result = readTrackersV2(readerOf("[]"))
+
+        assertEquals(emptyList(), result)
+    }
+
+    @Test
+    fun `populated trackers trim fields dedupe categories and skip unknown or blank entries`() {
+        val json = """[
+            {"name":" Google Firebase Analytics ","categories":[" Analytics ","","Analytics"],"extra":{"k":1}},
+            {"name":"AppsFlyer","categories":["Analytics","Advertisement"]},
+            {"name":"NoCats"},
+            {"name":"   ","categories":["Analytics"]},
+            {"categories":["Analytics"]},
+            "not-an-object",
+            42,
+            null
+        ]"""
+
+        assertEquals(
+            listOf(
+                AppTracker("Google Firebase Analytics", listOf("Analytics")),
+                AppTracker("AppsFlyer", listOf("Analytics", "Advertisement")),
+                AppTracker("NoCats", emptyList()),
+            ),
+            readTrackersV2(readerOf(json)),
+        )
+    }
+
+    @Test
+    fun `non-array trackers read as null without desyncing the stream`() {
+        val reader = readerOf("""{"trackers":{"bad":true},"after":"ok"}""")
+        reader.beginObject()
+        assertEquals("trackers", reader.nextName())
+        assertNull(readTrackersV2(reader))
+        assertEquals("after", reader.nextName())
+        assertEquals("ok", reader.nextString())
+        reader.endObject()
+    }
 }
