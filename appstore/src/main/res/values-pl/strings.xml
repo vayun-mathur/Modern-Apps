@@ -174,4 +174,38 @@
     <string name="search_failed_title">Błąd wyszukiwania</string>
     <string name="search_prompt_title">Szukaj aplikacji</string>
     <string name="setting_update_check_never">Jeszcze nie sprawdzano</string>
+    <string name="screenshot_open_full_screen">Wyświetl na pełnym ekranie</string>
+    <string name="setting_update_check_active">Zaplanowano — co 12 godzin przez Wi-Fi</string>
+    <string name="setting_update_check_last">Ostatnio sprawdzono: <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
+    <string name="setting_update_check_inactive">Nie zaplanowano — otwórz ponownie App Store, aby wznowić.</string>
+    <string name="action_update">Aktualizuj</string>
+    <string name="setting_update_check_restricted">Aktywność w tle ograniczona w ustawieniach systemowych.</string>
+    <string name="archived_data_kept">Zarchiwizowane — dane aplikacji przechowywane na urządzeniu</string>
+    <string name="action_restore">Przywróć</string>
+    <string name="wear_title">Na zegarku</string>
+    <string name="wear_on_watch">Na zegarku — otwórz tam App Store, aby przeprowadzić instalację.</string>
+    <string name="wear_sending">Wysyłanie do zegarka…</string>
+    <string name="wear_send">Wyślij do zegarka</string>
+    <string name="wear_install_requested">Zlecono instalację — potwierdź na zegarku.</string>
+    <string name="wear_failed">Synchronizacja z zegarkiem nie powiodła się: <xliff:g id="reason" example="Watch not connected">%1$s</xliff:g></string>
+    <string name="wear_request_install">Poproś zegarek o instalację</string>
+    <string name="wear_installed">Zainstalowano na zegarku.</string>
+    <string name="wear_failed_generic">Synchronizacja zegarka nie powiodła się.</string>
+    <string name="wear_not_sent">Nie wysłano na zegarek</string>
+    <string name="fact_installs">Pobrania</string>
+    <string name="source_watch_faces_summary">Tarcze na Twój zegarek z tego sklepu</string>
+    <string name="screenshot_load_failed">Nie udało się wczytać tego zrzutu ekranu</string>
+    <string name="screenshot_counter"><xliff:g id="index" example="1">%1$d</xliff:g> / <xliff:g id="total" example="4">%2$d</xliff:g></string>
+    <string name="screenshot_description"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> – zrzut ekranu <xliff:g id="index" example="1">%2$d</xliff:g> z <xliff:g id="total" example="4">%3$d</xliff:g></string>
+    <string name="perm_tier_user_data">Dostęp do danych użytkownika</string>
+    <string name="perm_tier_no_user_data">Brak dostępu do danych użytkownika</string>
+    <string name="detail_trackers">Elementy śledzące</string>
+    <string name="perm_tier_capability">Urządzenie i sieć</string>
+    <string name="trackers_none_detected">Nie wykryto elementów śledzących</string>
+    <plurals name="trackers_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> element śledzący</item>
+        <item quantity="few"><xliff:g id="count" example="2">%1$d</xliff:g> elementy śledzące</item>
+        <item quantity="many"><xliff:g id="count" example="2">%1$d</xliff:g> elementów śledzących</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> elementu śledzącego</item>
+    </plurals>
 </resources>
