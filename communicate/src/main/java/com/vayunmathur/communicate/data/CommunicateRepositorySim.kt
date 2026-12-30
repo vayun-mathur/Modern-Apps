@@ -9,7 +9,6 @@ import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Telephony
 import android.provider.VoicemailContract
-import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import androidx.core.net.toUri
 import kotlinx.coroutines.Dispatchers
@@ -556,31 +555,6 @@ fun CommunicateRepository.findContactName(context: Context, number: String): Str
             if (cursor.moveToFirst()) cursor.getString(0)?.takeIf { it.isNotBlank() } else null
         }
     }.getOrNull()
-}
-
-internal fun CommunicateRepository.phoneAccountHandleForSub(
-    context: Context,
-    subscriptionId: Int): android.telecom.PhoneAccountHandle? {
-    if (subscriptionId < 0) return null
-    if (!context.hasPermission(Manifest.permission.READ_PHONE_STATE)) return null
-    val tm = context.getSystemService(TelecomManager::class.java) ?: return null
-    return try {
-        tm.callCapablePhoneAccounts.firstOrNull { it.id == subscriptionId.toString() }
-    } catch (error: SecurityException) {
-        com.vayunmathur.library.log.Log.status(
-            "CommunicateRepository",
-            "Cannot read callCapablePhoneAccounts",
-            error,
-        )
-        null
-    } catch (error: Exception) {
-        com.vayunmathur.library.log.Log.status(
-            "CommunicateRepository",
-            "Failed reading callCapablePhoneAccounts",
-            error,
-        )
-        null
-    }
 }
 
 fun CommunicateRepository.openSmsComposer(context: Context, number: String? = null, body: String? = null) {

@@ -1,12 +1,17 @@
 package com.vayunmathur.communicate.data
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
+import android.telephony.SubscriptionInfo
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyManager
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.ExternalIntents
 
@@ -18,6 +23,7 @@ fun CommunicateRepository.placeCall(context: Context, number: String) {
  * Place a call from a chosen line. Google Voice routes through the self-managed account; a SIM
  * choice places via that SIM's [PhoneAccountHandle]; null uses the default outgoing account.
  */
+@SuppressLint("MissingPermission")
 fun CommunicateRepository.placeCall(context: Context, choice: LineChoice?, number: String) {
     if (number.isBlank()) return
     if (choice is LineChoice.GoogleVoice) {
@@ -30,8 +36,11 @@ fun CommunicateRepository.placeCall(context: Context, choice: LineChoice?, numbe
             val telecomManager = context.getSystemService(TelecomManager::class.java)
             if (telecomManager != null) {
                 val extras = Bundle()
-                val handle = (choice as? LineChoice.Sim)?.let { phoneAccountHandleForSub(context, it.subscriptionId) }
-                    ?: telecomManager.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)
+                val handle =
+                    (choice as? LineChoice.Sim)?.let { phoneAccountHandleForSub(context, it.subscriptionId) }
+                        ?: runCatching {
+                            telecomManager.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)
+                        }.getOrNull()
                 handle?.let { extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
                 telecomManager.placeCall(uri, extras)
                 return
@@ -40,13 +49,159 @@ fun CommunicateRepository.placeCall(context: Context, choice: LineChoice?, numbe
             // CALL_PHONE was revoked between the check above and the call:
             // fall through to ACTION_DIAL below.
             Log.status("CommunicateRepository", "Telecom placeCall denied; falling back to ACTION_DIAL", error)
-        } catch (error: Exception) {
+        } catch (expected: Exception) {
             // Fall through to ACTION_DIAL below.
-            Log.status("CommunicateRepository", "Telecom placeCall failed; falling back to ACTION_DIAL", error)
+            Log.status("CommunicateRepository", "Telecom placeCall failed; falling back to ACTION_DIAL", expected)
         }
     }
     ExternalIntents.launch(context, Intent(Intent.ACTION_DIAL, uri))
 }
+
+/**
+ * Resolves the Telecom [PhoneAccountHandle] for a SIM [subscriptionId].
+ *
+ * On AOSP Telephony (Pixel/GrapheneOS), `PhoneAccountHandle.id` is typically the SIM ICCID rather
+ * than `subscriptionId.toString()`. Resolves first via Android 12+'s
+ * `TelephonyManager.createForSubscriptionId(subId).phoneAccountHandle` (preferring the matching
+ * entry in `callCapablePhoneAccounts`), then falls back to matching `callCapablePhoneAccounts` by
+ * active subscription ICCID, subscription id string, or normalized phone number digits.
+ */
+internal fun CommunicateRepository.phoneAccountHandleForSub(
+    context: Context,
+    subscriptionId: Int,
+): PhoneAccountHandle? {
+    if (subscriptionId < 0) return null
+    if (!context.hasPermission(Manifest.permission.READ_PHONE_STATE)) return null
+
+    val telecomManager = runCatching { context.getSystemService(TelecomManager::class.java) }.getOrNull()
+    val callCapable = readCallCapablePhoneAccounts(telecomManager)
+
+    val direct = readTelephonyPhoneAccountHandle(context, subscriptionId)
+    if (direct != null) {
+        return callCapable.firstOrNull { it == direct } ?: direct
+    }
+
+    if (telecomManager == null || callCapable.isEmpty()) return null
+
+    val subscriptionManager = runCatching { context.getSystemService(SubscriptionManager::class.java) }.getOrNull()
+    val info = readActiveSubscriptionInfo(subscriptionManager, subscriptionId)
+    val subNumber =
+        if (subscriptionManager != null && info != null) {
+            SimManager.subscriptionPhoneNumber(subscriptionManager, info)
+        } else {
+            null
+        }
+    return matchCallCapableHandle(
+        telecomManager = telecomManager,
+        callCapable = callCapable,
+        subscriptionId = subscriptionId,
+        iccId = info?.iccId,
+        phoneNumber = subNumber,
+    )
+}
+
+@SuppressLint("MissingPermission")
+private fun readCallCapablePhoneAccounts(telecomManager: TelecomManager?): List<PhoneAccountHandle> {
+    if (telecomManager == null) return emptyList()
+    return try {
+        telecomManager.callCapablePhoneAccounts.orEmpty()
+    } catch (error: SecurityException) {
+        Log.status("CommunicateRepository", "Cannot read callCapablePhoneAccounts", error)
+        emptyList()
+    } catch (expected: Exception) {
+        Log.status("CommunicateRepository", "Failed reading callCapablePhoneAccounts", expected)
+        emptyList()
+    }
+}
+
+private fun readTelephonyPhoneAccountHandle(
+    context: Context,
+    subscriptionId: Int,
+): PhoneAccountHandle? {
+    val telephonyManager =
+        runCatching { context.getSystemService(TelephonyManager::class.java) }.getOrNull()
+            ?: return null
+    return try {
+        val scoped: TelephonyManager? = telephonyManager.createForSubscriptionId(subscriptionId)
+        scoped?.phoneAccountHandle
+    } catch (error: SecurityException) {
+        Log.status("CommunicateRepository", "Cannot read phoneAccountHandle for sub $subscriptionId", error)
+        null
+    } catch (expected: Exception) {
+        Log.status("CommunicateRepository", "Failed reading phoneAccountHandle for sub $subscriptionId", expected)
+        null
+    }
+}
+
+@SuppressLint("MissingPermission")
+private fun readActiveSubscriptionInfo(
+    subscriptionManager: SubscriptionManager?,
+    subscriptionId: Int,
+): SubscriptionInfo? {
+    if (subscriptionManager == null) return null
+    return try {
+        subscriptionManager.getActiveSubscriptionInfo(subscriptionId)
+    } catch (error: SecurityException) {
+        Log.status("CommunicateRepository", "Cannot read active subscription info for sub $subscriptionId", error)
+        null
+    } catch (expected: Exception) {
+        Log.status("CommunicateRepository", "Failed reading active subscription info for sub $subscriptionId", expected)
+        null
+    }
+}
+
+private fun matchCallCapableHandle(
+    telecomManager: TelecomManager,
+    callCapable: List<PhoneAccountHandle>,
+    subscriptionId: Int,
+    iccId: String?,
+    phoneNumber: String?,
+): PhoneAccountHandle? {
+    val normalizedIccId = iccId?.trim()?.takeIf { it.isNotEmpty() }
+    if (normalizedIccId != null) {
+        callCapable
+            .firstOrNull {
+                it.id.trim().equals(normalizedIccId, ignoreCase = true)
+            }?.let { return it }
+    }
+
+    val subIdText = subscriptionId.toString()
+    callCapable.firstOrNull { it.id.trim() == subIdText }?.let { return it }
+
+    val targetDigits = normalizePhoneDigits(phoneNumber) ?: return null
+    return callCapable.firstOrNull { handle ->
+        val accountAddress =
+            try {
+                telecomManager.getPhoneAccount(handle)?.address?.schemeSpecificPart
+            } catch (error: SecurityException) {
+                Log.status("CommunicateRepository", "Cannot read PhoneAccount for handle", error)
+                null
+            } catch (expected: Exception) {
+                Log.status("CommunicateRepository", "Failed reading PhoneAccount for handle", expected)
+                null
+            }
+        val handleDigits = normalizePhoneDigits(accountAddress)
+        handleDigits != null && phoneDigitsMatch(handleDigits, targetDigits)
+    }
+}
+
+private fun normalizePhoneDigits(raw: String?): String? {
+    val digits = raw.orEmpty().filter { it.isDigit() }
+    return digits.takeIf { it.isNotEmpty() }
+}
+
+private fun phoneDigitsMatch(
+    a: String,
+    b: String,
+): Boolean {
+    if (a == b) return true
+    if (a.length >= PHONE_MATCH_SUFFIX_DIGITS && b.length >= PHONE_MATCH_SUFFIX_DIGITS) {
+        return a.takeLast(PHONE_MATCH_SUFFIX_DIGITS) == b.takeLast(PHONE_MATCH_SUFFIX_DIGITS)
+    }
+    return false
+}
+
+private const val PHONE_MATCH_SUFFIX_DIGITS = 10
 
 /** Virtual (network-backed) lines that don't map to a physical SIM subscription. */
 val CommunicateRepository.isVirtualLine get() = setOf(

@@ -14,9 +14,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
- * Single preferences owner for Communicate's call-blocking settings over the
- * shared [DataStoreUtils] backing store (`datastore_default.preferences_pb`,
- * whose corruption handler falls back to empty preferences, i.e. blocking off).
+ * Single preferences owner for Communicate's settings (call-blocking settings and the remembered
+ * dialer line selection) over the shared [DataStoreUtils] backing store
+ * (`datastore_default.preferences_pb`, whose corruption handler falls back to empty preferences,
+ * i.e. blocking off and no persisted dialer line).
  */
 class CommunicatePrefs private constructor(
     val dataStore: DataStoreUtils,
@@ -148,6 +149,27 @@ class CommunicatePrefs private constructor(
         dataStore.setString(KEY_BLOCKED_NUMBERS, kept.sorted().joinToString("\n"))
     }
 
+    /** Synchronously read the last selected dialer line key from the mirrored snapshot, or null if unset. */
+    fun dialerSelectedLineKey(): String? =
+        dataStore.getString(KEY_DIALER_SELECTED_LINE)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** Suspend read of the persisted dialer line key (awaits DataStore hydration). */
+    suspend fun dialerSelectedLineKeyAwait(): String? =
+        dataStore.getStringAwait(KEY_DIALER_SELECTED_LINE)?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** Reactive stream of the persisted dialer line key (null when unset or cleared). */
+    fun dialerSelectedLineKeyFlow(): Flow<String?> =
+        dataStore
+            .stringFlow(KEY_DIALER_SELECTED_LINE)
+            .map<String, String?> { it.trim().takeIf { value -> value.isNotEmpty() } }
+            .onStart { emit(dialerSelectedLineKeyAwait()) }
+            .distinctUntilChanged()
+
+    /** Persist the selected dialer line key, or clear it when [lineKey] is null or blank. */
+    suspend fun setDialerSelectedLineKey(lineKey: String?) {
+        dataStore.setString(KEY_DIALER_SELECTED_LINE, lineKey?.trim().orEmpty())
+    }
+
     private fun resolveMode(snapshot: DataStoreSnapshot): CallBlockingMode {
         val persisted = CallBlockingMode.fromPersisted(snapshot.getString(KEY_CALL_BLOCKING_MODE))
         if (persisted != null) return persisted
@@ -169,6 +191,7 @@ class CommunicatePrefs private constructor(
         const val KEY_BLOCK_HIDDEN_NUMBERS = "block_hidden_numbers"
         const val KEY_BLOCK_UNSAVED_NUMBERS = "block_unsaved_numbers"
         const val KEY_BLOCKED_NUMBERS = "blocked_numbers"
+        const val KEY_DIALER_SELECTED_LINE = "dialer_selected_line"
 
         /** Parse the newline-joined blocked-number list, dropping blank entries. */
         fun parseBlockedNumbers(raw: String?): Set<String> {

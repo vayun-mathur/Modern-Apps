@@ -11,6 +11,7 @@ import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 /** Call-blocking preferences: mode persistence, legacy migration, tile toggle, and blocklist. */
 @RunWith(RobolectricTestRunner::class)
@@ -141,4 +142,34 @@ class CommunicatePrefsTest {
         assertEquals(emptySet(), prefs.blockedNumbersAwait())
         assertEquals(emptySet(), prefs.blockedNumbersFlow().first())
     }
+
+    @Test
+    fun `dialer selected line defaults to null, persists, streams, and clears`() =
+        runTest {
+            val prefs = CommunicatePrefs.from(DataStoreUtils.getInstance(context))
+            prefs.dataStore.removeKeys(listOf(CommunicatePrefs.KEY_DIALER_SELECTED_LINE))
+
+            assertNull(prefs.dialerSelectedLineKeyAwait())
+            assertNull(prefs.dialerSelectedLineKey())
+            assertNull(prefs.dialerSelectedLineKeyFlow().first())
+
+            prefs.setDialerSelectedLineKey("sim:2")
+            assertEquals("sim:2", prefs.dialerSelectedLineKeyAwait())
+            assertEquals("sim:2", prefs.dialerSelectedLineKey())
+            assertEquals("sim:2", prefs.dialerSelectedLineKeyFlow().first { it == "sim:2" })
+
+            prefs.setDialerSelectedLineKey("gv")
+            assertEquals("gv", prefs.dialerSelectedLineKeyAwait())
+            assertEquals("gv", prefs.dialerSelectedLineKeyFlow().first { it == "gv" })
+
+            prefs.setDialerSelectedLineKey(null)
+            assertNull(prefs.dialerSelectedLineKeyAwait())
+            assertNull(prefs.dialerSelectedLineKey())
+            assertNull(prefs.dialerSelectedLineKeyFlow().first { it == null })
+
+            prefs.setDialerSelectedLineKey("   ")
+            assertNull(prefs.dialerSelectedLineKeyAwait())
+
+            prefs.dataStore.removeKeys(listOf(CommunicatePrefs.KEY_DIALER_SELECTED_LINE))
+        }
 }

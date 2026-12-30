@@ -126,6 +126,7 @@ rustNativeTests {
             "com.vayunmathur.communicate.rcs.RcsSlice3Pass2DirectSipAuthTest",
             "com.vayunmathur.communicate.rcs.RcsSlice3Pass2TlsAndFtTest",
             "com.vayunmathur.communicate.rcs.RcsSlice3Pass2TransportTest",
+            "com.vayunmathur.communicate.ui.DialerLinePersistenceTest",
             "com.vayunmathur.communicate.ui.Y2TopLevelScreensTest",
             "com.vayunmathur.communicate.whatsapp.W5Pass2ClientCoreTest",
             "com.vayunmathur.communicate.whatsapp.W5Pass2ContactUtilsTest",
