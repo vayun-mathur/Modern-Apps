@@ -1,8 +1,122 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Wetter</string>
     <string name="search_location">Suche Standort</string>
     <string name="confirm_delete">Löschen bestätigen</string>
     <string name="add_location">Ort hinzufügen</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
+    <string name="current_location">Aktueller Ort</string>
+    <string name="metric_temperature">Temperatur</string>
+    <string name="condition_snow">Schnee</string>
+    <string name="no_locations_yet">Bislang keine Orte</string>
+    <string name="condition_drizzle">Nieselregen</string>
+    <string name="condition_thunderstorm">Unwetter</string>
+    <string name="set_units">Einheiten</string>
+    <string name="no_matches">Keine Treffer</string>
+    <string name="condition_fog">Nebel</string>
+    <string name="error_load_forecast">Vorhersage konnte nicht geladen werden</string>
+    <string name="condition_cloudy">Wolkig</string>
+    <string name="loading">Wird geladen...</string>
+    <string name="locating">Ortung...</string>
+    <string name="car_no_locations">Fügen Sie auf Ihrem Gerät Orte hinzu.</string>
+    <string name="condition_rain">Regen</string>
+    <string name="use_current_location">Aktuellen Ort verwenden</string>
+    <string name="locations">Orte</string>
+    <string name="weather_widget_description">Aktuelle Zeit, aktuelles Datum und aktuelles Wetter</string>
+    <string name="condition_partly_cloudy">Teils wolkig</string>
+    <string name="car_allow_location">Standort-Berechtigung gewähren</string>
+    <string name="detect_your_device_s_current_location_au">Automatische Erkennung</string>
+    <string name="metric_wind_speed">Windgeschwindigkeit</string>
+    <string name="moon_phase_last_quarter">Letztes Quartal</string>
+    <string name="moon_phase_full">Vollmond</string>
+    <string name="aqi_good">Gut</string>
+    <string name="location_permission_denied">Standort-Berechtigung verweigert</string>
+    <string name="level_high">Hoch</string>
+    <string name="level_moderate">Moderat</string>
+    <string name="daily_forecast">Tägliche Vorhersage</string>
+    <string name="block_pollen">Pollen</string>
+    <string name="block_moon">Mond</string>
+    <string name="metric_pressure">Luftdruck</string>
+    <string name="moon_phase_new">Neumond</string>
+    <string name="metric_feels_like">Fühlt sich an wie</string>
+    <string name="level_extreme">Extrem</string>
+    <string name="metric_humidity">Luftfeuchtigkeit</string>
+    <string name="not_enough_data_to_plot">Nicht ausreichend Daten zur Darstellung.</string>
+    <string name="cloud_overcast">Bedeckt</string>
+    <string name="level_very_high">Sehr hoch</string>
+    <string name="metric_uv_index">UV-Index</string>
+    <string name="now">Jetzt</string>
+    <string name="car_location_removed">Ort entfernt.</string>
+    <string name="max_min">Max <xliff:g id="max" example="28°C">%1$s</xliff:g> Min <xliff:g id="min" example="14°C">%2$s</xliff:g></string>
+    <string name="metric_cloud_cover">Wolkenbedeckung</string>
+    <string name="aqi_unhealthy">Ungesund</string>
+    <string name="cloud_mostly_cloudy">Meist bewölkt</string>
+    <string name="condition_mostly_clear">Meist klar</string>
+    <string name="level_severe">Stark</string>
+    <string name="level_low">Niedrig</string>
+    <string name="block_wind">Wind</string>
+    <string name="feels_like">Fühlt sich an wie <xliff:g id="temp" example="26°C">%1$s</xliff:g></string>
+    <string name="block_air_quality">Luft-Qualität</string>
+    <string name="block_sun">Sonne</string>
+    <string name="hourly_forecast">Stundenweise Vorhersage</string>
+    <string name="summary_title">Zusammenfassung</string>
+    <string name="summary_mixed_conditions">Gemischte Bedingungen</string>
+    <string name="duration_h_m"><xliff:g id="hours" example="11">%1$d</xliff:g>h <xliff:g id="minutes" example="30">%2$d</xliff:g>m</string>
+    <string name="no_data_yet">Bislang keine Daten</string>
+    <string name="summary_rain_likely">Regen wahrscheinlich.</string>
+    <string name="just_now">Gerade jetzt</string>
+    <string name="days_ago">Vor <xliff:g id="days" example="3">%1$d</xliff:g>t</string>
+    <string name="precip_rain_starting_now">Regen beginnt jetzt</string>
+    <string name="summary_expect_conditions">Erwarten Sie <xliff:g id="conditions" example="light rain">%1$s</xliff:g>.</string>
+    <string name="hours_ago">Vor <xliff:g id="hours" example="2">%1$d</xliff:g>h</string>
+    <string name="minutes_ago">Vor <xliff:g id="minutes" example="5">%1$d</xliff:g>m </string>
+    <string name="today">Heute</string>
+    <string name="location">Ort</string>
+    <string name="moonset">Monduntergang</string>
+    <string name="moonrise">Mondaufgang</string>
+    <string name="summary_showers_possible">Mögliche Schauer.</string>
+    <string name="medium">Mittel</string>
+    <string name="summary_winds_noticeable">Windig.</string>
+    <string name="sunset">Sonnenuntergang</string>
+    <string name="search">Suchen</string>
+    <string name="clear">Klar</string>
+    <string name="daylight">Tageslicht</string>
+    <string name="precip_no_rain_next_2h">Keine Regen für 2 Stunden</string>
+    <string name="precip_raining_now">Es regnet gerade</string>
+    <string name="none">Keine</string>
+    <string name="time">Zeit</string>
+    <string name="summary_slight_chance_rain">Kleine Möglichkeit von Regen.</string>
+    <string name="unknown">Unbekannt</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="sunrise">Sonnenaufgang</string>
+    <string name="metric_precipitation">Niederschlag</string>
+    <string name="moon_phase_waxing_crescent">Zunehmende Mondsichel</string>
+    <string name="today_short">HEU</string>
+    <string name="metric_visibility">Sicht</string>
+    <string name="moon_phase_waning_crescent">Abnehmende Mondsichel</string>
+    <string name="gusts">Boen <xliff:g id="gusts" example="18 km/h">%1$s</xliff:g></string>
+    <string name="aqi_very_unhealthy">Sehr ungesund</string>
+    <string name="moon_phase_first_quarter">Erstes Quartal</string>
+    <string name="aqi_unhealthy_sensitive">Ungesund (sensibel)</string>
+    <string name="couldn_t_determine_location">Standort konnte nicht ermittelt werden</string>
+    <string name="tomorrow_short">MOR</string>
+    <string name="metric_wind_gusts">Windboen</string>
+    <string name="moon_phase_waning_gibbous">Abnehmender Dreiviertelmond</string>
+    <string name="moon_phase_waxing_gibbous">Zunehmender, fast voll beleuchteter Mond</string>
+    <string name="dew_point">Taupunkt</string>
+    <string name="aqi_hazardous">Gefährlich</string>
+    <string name="summary_high_low">Hoch <xliff:g id="high" example="24°C">%1$s</xliff:g>, niedrig <xliff:g id="low" example="12°C">%2$s</xliff:g></string>
+    <string name="last_updated">Zuletzt vor <xliff:g id="time_ago" example="2h ago">%1$s</xliff:g> aktualisiert</string>
+    <string name="precip_rain_in_min">Regen in ~<xliff:g id="minutes" example="15">%1$d</xliff:g> min</string>
+    <string name="weather_no_data">—</string>
+    <string name="weather_blob_widget_description">Kompakte Temperatur und Wetterlage</string>
+    <string name="error_search_locations">Orte konnten nicht gesucht werden</string>
+    <string name="error_open_settings">Einstellungen konnten nicht geöffnet werden</string>
+    <string name="weather_temp_format"><xliff:g id="temp" example="22">%1$d</xliff:g>°</string>
+    <string name="metric_graph_summary_selected"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> Diagramm, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> bis <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, Minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, Maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g>, ausgewählt <xliff:g id="selected_value" example="22°C">%6$s</xliff:g> um <xliff:g id="selected_time" example="2:00 PM">%7$s</xliff:g></string>
+    <string name="metric_graph_summary"><xliff:g id="metric" example="Temperature">%1$s</xliff:g> Diagramm, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> bis <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, Minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, Maximum <xliff:g id="max_value" example="26°C">%5$s</xliff:g></string>
+    <string name="wind_from">Wind aus <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
+    <string name="map_time_slider">Vorhersage-Zeit</string>
+    <string name="view_chart">Diagramm ansehen</string>
+    <string name="location_options">Standort-Optionen öffnen</string>
 </resources>
