@@ -2,4 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="daily_reminder_title">Dzisiejsza łamigłówka już czeka</string>
     <string name="daily_reminder_text">Dzisiejsza łamigłówka w <xliff:g id="app_name" example="Wordmaker">%1$s</xliff:g> wciąż czeka na rozwiązanie.</string>
+    <string name="daily_reminder_channel_description">Codzienne przypomnienie, gdy nie rozwiązałeś jeszcze dzisiejszej łamigłówki.</string>
+    <string name="daily_reminder_channel_name">Codzienne przypomnienie o łamigłówce</string>
+    <string name="app_name">Aplikacja</string>
 </resources>
