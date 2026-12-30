@@ -98,4 +98,25 @@
     <string name="search">Szukaj</string>
     <string name="today">Dzisiaj</string>
     <string name="unknown">Nieznany</string>
+    <string name="set_units">Jednostki</string>
+    <string name="car_no_locations">Dodaj lokalizacje na telefonie.</string>
+    <string name="error_load_forecast">Nie udało się wczytać prognozy</string>
+    <string name="loading">Wczytywanie...</string>
+    <string name="car_allow_location">Zezwól na dostęp do lokalizacji</string>
+    <string name="car_location_removed">Usunięto lokalizację.</string>
+    <string name="error_open_settings">Nie udało się otworzyć ustawień</string>
+    <string name="moonset">Zachód księżyca</string>
+    <string name="daylight">Długość dnia</string>
+    <string name="sunset">Zachód słońca</string>
+    <string name="time">Czas</string>
+    <string name="sunrise">Wschód słońca</string>
+    <string name="weather_blob_widget_description">Kompaktowa temperatura i warunki pogodowe</string>
+    <string name="moonrise">Wschód księżyca</string>
+    <string name="error_search_locations">Nie udało się wyszukać lokalizacji</string>
+    <string name="metric_graph_summary_selected">wykres: <xliff:g id="metric" example="Temperature">%1$s</xliff:g>, od <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> do <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maksimum <xliff:g id="max_value" example="26°C">%5$s</xliff:g>, wybrano <xliff:g id="selected_value" example="22°C">%6$s</xliff:g> o <xliff:g id="selected_time" example="2:00 PM">%7$s</xliff:g></string>
+    <string name="metric_graph_summary">wykres: <xliff:g id="metric" example="Temperature">%1$s</xliff:g>, od <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> do <xliff:g id="end_time" example="9:00 PM">%3$s</xliff:g>, minimum <xliff:g id="min_value" example="14°C">%4$s</xliff:g>, maksimum <xliff:g id="max_value" example="26°C">%5$s</xliff:g></string>
+    <string name="wind_from">Wiatr z kierunku: <xliff:g id="direction" example="NW">%1$s</xliff:g></string>
+    <string name="location_options">Otwórz opcje lokalizacji</string>
+    <string name="map_time_slider">Czas prognozy</string>
+    <string name="view_chart">Wyświetl wykres</string>
 </resources>
