@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Notes</string>
     <string name="title">Tytuł</string>
     <string name="drawing">Szkic</string>
@@ -18,4 +18,54 @@
     <string name="no_app_found">Żadna aplikacja nie może otworzyć tego linku</string>
     <string name="rename">Zmień nazwę</string>
     <string name="search">Szukaj</string>
+    <string name="no_notes_yet">Brak notatek</string>
+    <string name="untitled">Bez tytułu</string>
+    <string name="add_tag">Dodaj tag</string>
+    <string name="no_results_for">Brak wyników dla „<xliff:g id="query" example="groceries">%1$s</xliff:g>”</string>
+    <plurals name="tag_limit_reached">
+        <item quantity="one">Maksymalnie <xliff:g id="max_tags" example="1">%1$d</xliff:g> tag</item>
+        <item quantity="few">Maksymalnie <xliff:g id="max_tags" example="10">%1$d</xliff:g> tagi</item>
+        <item quantity="many">Maksymalnie <xliff:g id="max_tags" example="10">%1$d</xliff:g> tagów</item>
+        <item quantity="other">Maksymalnie <xliff:g id="max_tags" example="10">%1$d</xliff:g> tagu</item>
+    </plurals>
+    <string name="clear_search">Wyczyść wyszukiwanie</string>
+    <string name="rename_tag_title">Zmień nazwę tagu</string>
+    <string name="tag_name">Nazwa tagu</string>
+    <string name="rename_tag_merges">Łączy się z tagiem „<xliff:g id="tag_name" example="work">%1$s</xliff:g>”</string>
+    <string name="delete_tag_title">Usunąć tag „<xliff:g id="tag_name" example="work">%1$s</xliff:g>”?</string>
+    <plurals name="delete_tag_message">
+        <item quantity="one">Usuwa tag z <xliff:g id="note_count" example="1">%1$d</xliff:g> notatki; notatka zostanie zachowana.</item>
+        <item quantity="few">Usuwa tag z <xliff:g id="note_count" example="5">%1$d</xliff:g> notatek; notatki zostaną zachowane.</item>
+        <item quantity="many">Usuwa tag z <xliff:g id="note_count" example="5">%1$d</xliff:g> notatek; notatki zostaną zachowane.</item>
+        <item quantity="other">Usuwa tag z <xliff:g id="note_count" example="5">%1$d</xliff:g> notatki; notatki zostaną zachowane.</item>
+    </plurals>
+    <string name="delete_note_named_message">Notatka „<xliff:g id="note_title" example="Weekend plans">%1$s</xliff:g>” zostanie trwale usunięta.</string>
+    <plurals name="delete_note_title">
+        <item quantity="one">Usunąć notatkę?</item>
+        <item quantity="few">Usunąć <xliff:g id="note_count" example="3">%1$d</xliff:g> notatki?</item>
+        <item quantity="many">Usunąć <xliff:g id="note_count" example="3">%1$d</xliff:g> notatek?</item>
+        <item quantity="other">Usunąć <xliff:g id="note_count" example="3">%1$d</xliff:g> notatki?</item>
+    </plurals>
+    <string name="new_note">Nowa notatka</string>
+    <string name="select_note_prompt">Wybierz notatkę lub utwórz nową</string>
+    <plurals name="delete_note_message">
+        <item quantity="one">Ta notatka zostanie trwale usunięta.</item>
+        <item quantity="few">Te <xliff:g id="note_count" example="3">%1$d</xliff:g> notatki zostaną trwale usunięte.</item>
+        <item quantity="many">Te <xliff:g id="note_count" example="3">%1$d</xliff:g> notatek zostanie trwale usuniętych.</item>
+        <item quantity="other">Te <xliff:g id="note_count" example="3">%1$d</xliff:g> notatki zostaną trwale usunięte.</item>
+    </plurals>
+    <string name="import_image_failed">Nie udało się zaimportować obrazu</string>
+    <string name="share_note_failed">Nie udało się udostępnić notatki</string>
+    <string name="copy_note_failed">Nie udało się skopiować notatki</string>
+    <string name="import_file_failed">Nie udało się zaimportować pliku</string>
+    <string name="ink_tool_highlighter">Zakreślacz</string>
+    <string name="ink_color_red">Czerwony</string>
+    <string name="ink_tool_eraser">Gumka</string>
+    <string name="ink_color_silver">Srebrny</string>
+    <string name="ink_color_yellow">Żółty</string>
+    <string name="ink_color_green">Zielony</string>
+    <string name="ink_tool_pen">Pióro</string>
+    <string name="ink_color_blue">Niebieski</string>
+    <string name="ink_color_purple">Fioletowy</string>
+    <string name="ink_color_orange">Pomarańczowy</string>
 </resources>
