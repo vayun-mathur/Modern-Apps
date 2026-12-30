@@ -18,8 +18,9 @@ import kotlinx.coroutines.withContext
  * A parsed PDF for the "safe" viewer, backed by the native Rust renderer.
  *
  * Opens the [Uri] through a file descriptor handed to
- * [PdfNative.openDocumentFd] (native dups and mmaps it; no whole-file copy
- * ever exists in the Kotlin heap), and exposes the [pageCount] plus a per-page
+ * [PdfNative.openDocumentFd] (native dups it and streams up to `MAX_PDF_BYTES`
+ * into a bounded native buffer; no whole-file copy ever exists in the Kotlin
+ * heap), and exposes the [pageCount] plus a per-page
  * [renderPage]. Rendered pages are cached so scrolling back does not re-decode.
  * All native work happens on [Dispatchers.IO]; callers must [close] when done.
  *
@@ -400,10 +401,10 @@ class SafePdfDocument private constructor(
          *
          * Preferred path: the provider's own descriptor. Where a provider
          * offers none, the stream is spooled to a cache file in
-         * [READ_CHUNK_BYTES] chunks — memory stays O(chunk) at any file
-         * size — and that file's descriptor is used. Direct descriptor opens
-         * have no size cap; the fallback cache spool caps disk growth at
-         * [MAX_SPOOL_BYTES].
+         * [READ_CHUNK_BYTES] chunks — memory stays O(chunk) in Kotlin — and
+         * that file's descriptor is used. Native enforces `MAX_PDF_BYTES`
+         * (200 MiB) on the bounded read; the fallback cache spool caps disk
+         * growth at [MAX_SPOOL_BYTES].
          */
         internal fun acquireDocumentFd(context: Context, uri: Uri): DocumentFd? {
             runCatching {
@@ -455,8 +456,8 @@ class SafePdfDocument private constructor(
         /**
          * Open [uri] and classify the outcome from that one descriptor open:
          * opened, encrypted (password needed/rejected), or failed. This is
-         * the viewer's open path — one mmap'd open attempt, no Kotlin
-         * whole-file read at any size.
+         * the viewer's open path — one bounded native descriptor read, no
+         * Kotlin whole-file copy.
          */
         suspend fun openOutcome(
             context: Context,

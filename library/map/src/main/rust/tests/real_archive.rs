@@ -141,15 +141,10 @@ fn header_version_and_dictionary_are_accepted() {
 
 #[test]
 fn section_directory_carries_every_kind_the_app_reads() {
-    let (path, _planet) = acquire("sections", |p| {
+    let (path, planet) = acquire("sections", |p| {
         fixture::write_archive(p, &[(0, 0, 0, fixture::rich_body(120))]);
         fixture::append_sidecar(p);
     });
-    let file = std::fs::File::open(&path).unwrap();
-    // SAFETY: read-only mapping of a file nobody writes while the test runs.
-    let bytes = unsafe { memmap2::Mmap::map(&file) }.expect("mmap");
-    let header = Header::parse(&bytes[..tilecodec::mamaps::header::HEADER_LEN]).unwrap();
-    let view = ArchiveView::parse(&bytes, &header).expect("ArchiveView::parse (container checks)");
     let required = [
         (sidecar::ARCHIVE_KIND_GRAPH_META, "graph meta"),
         (sidecar::ARCHIVE_KIND_GRAPH_NODES, "graph nodes"),
@@ -166,6 +161,48 @@ fn section_directory_carries_every_kind_the_app_reads() {
         (sidecar::ARCHIVE_KIND_GRAPH_OVERLAY, "highway overlay"),
         (sidecar::ARCHIVE_KIND_POI_REGION, "poi region"),
     ];
+    if planet {
+        use tilecodec::stream::RangeReader as _;
+        let reader = FileRangeReader::open(&path).expect("FileRangeReader::open");
+        let file_len = std::fs::metadata(&path).unwrap().len();
+        let head = reader.read(0, tilecodec::mamaps::header::HEADER_LEN as u32).unwrap();
+        let header = Header::parse(&head).unwrap();
+        assert_eq!(file_len, header.file_len);
+        let footer_at = file_len.checked_sub(sidecar::ARCHIVE_FOOTER_LEN as u64).unwrap();
+        let footer_bytes = reader.read(footer_at, sidecar::ARCHIVE_FOOTER_LEN as u32).unwrap();
+        let footer = sidecar::ArchiveFooter::parse(&footer_bytes).unwrap();
+        assert_eq!(footer.build_id, header.build_id);
+        let dir_len = u32::try_from(footer.dir_len).unwrap();
+        let dir_bytes = reader.read(footer.dir_offset, dir_len).unwrap();
+        let count =
+            u32::from_le_bytes([dir_bytes[0], dir_bytes[1], dir_bytes[2], dir_bytes[3]]) as usize;
+        let mut entries = Vec::with_capacity(count);
+        for i in 0..count {
+            let at = sidecar::ARCHIVE_DIR_HEADER_LEN + i * sidecar::ARCHIVE_ENTRY_LEN;
+            entries.push(
+                sidecar::ArchiveEntry::parse(&dir_bytes[at..at + sidecar::ARCHIVE_ENTRY_LEN])
+                    .unwrap(),
+            );
+        }
+        for (kind, name) in required {
+            let e = entries
+                .iter()
+                .find(|e| e.kind == kind)
+                .unwrap_or_else(|| panic!("kind {kind} ({name}) missing"));
+            let magic = reader.read(e.offset, 4.min(e.len) as u32).unwrap();
+            println!("kind {kind:2} {name:<18} @{} len {} magic {:02x?}", e.offset, e.len, magic);
+        }
+        // Optional, and absent from planet4 (road_graph ran without --dem): the router reads
+        // a missing elevation section as "no profile".
+        println!(
+            "kind  7 elevation present: {}",
+            entries.iter().any(|e| e.kind == sidecar::ARCHIVE_KIND_GRAPH_ELEVATION)
+        );
+        return;
+    }
+    let bytes = std::fs::read(&path).expect("read archive");
+    let header = Header::parse(&bytes[..tilecodec::mamaps::header::HEADER_LEN]).unwrap();
+    let view = ArchiveView::parse(&bytes, &header).expect("ArchiveView::parse (container checks)");
     for (kind, name) in required {
         let (off, len) =
             view.location(kind).unwrap_or_else(|| panic!("kind {kind} ({name}) missing"));

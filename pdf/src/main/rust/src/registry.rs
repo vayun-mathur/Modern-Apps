@@ -17,9 +17,8 @@ use crate::*;
 const MAX_REG_DOCS: usize = 8;
 #[cfg(test)]
 const MAX_REG_DOCS: usize = 256;
-/// Max PDF size accepted on the byte[] entry points, to prevent zip-bomb /
-/// OOM DoS from a materialised copy (200 MB). The descriptor (mmap) path
-/// does not consult this: it materialises nothing.
+/// Max PDF size accepted across both the byte[] and descriptor entry points
+/// to prevent zip-bomb / OOM DoS (200 MiB).
 pub(crate) const MAX_PDF_BYTES: usize = 200 * 1024 * 1024;
 
 /// Nesting-depth ceiling for the raw pre-scan (see [`nesting_exceeds`]).
@@ -112,23 +111,6 @@ pub(crate) fn open_document_pw(bytes: &[u8], password: &[u8]) -> i64 {
     if bytes.len() > MAX_PDF_BYTES {
         return 0;
     }
-    match open_decrypted_with_meta(bytes, password) {
-        Some((d, enc_meta)) => {
-            let origin = build_saved_origin(bytes, &d, enc_meta);
-            let handle = register_document(d);
-            if let Some(o) = origin {
-                original_state().lock().unwrap_or_else(|e| e.into_inner()).insert(handle, o);
-            }
-            handle
-        }
-        None => 0,
-    }
-}
-
-/// Open with no size ceiling: the caller's bytes are a memory map of the
-/// file (fdopen), so no materialised copy exists for a cap to protect.
-/// Genuine parse failure is the only refusal, exactly as for small files.
-pub(crate) fn open_document_unbounded(bytes: &[u8], password: &[u8]) -> i64 {
     match open_decrypted_with_meta(bytes, password) {
         Some((d, enc_meta)) => {
             let origin = build_saved_origin(bytes, &d, enc_meta);

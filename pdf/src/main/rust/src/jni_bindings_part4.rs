@@ -3,14 +3,31 @@
 // Descriptor-based JNI entry points (#951). Kotlin passes its
 // `ParcelFileDescriptor` and keeps ownership of (and closes) that original;
 // native dups the descriptor on entry and the dup is owned by native and
-// closed exactly once there (see `with_mapped_fd`).
+// closed exactly once there (see `read_bounded_file`).
 // ---------------------------------------------------------------------------
 
-/// Borrow the raw descriptor out of a `ParcelFileDescriptor` and dup it, so
-/// the returned descriptor is owned solely by native while Kotlin keeps (and
-/// closes) the original. `None` when the object carries no descriptor.
-fn dup_pfd_fd<'local>(env: &mut Env<'local>, pfd: &jni::objects::JObject<'local>) -> Option<i32> {
-    use std::os::unix::io::{FromRawFd, IntoRawFd};
+/// Duplicate a borrowed raw descriptor into an exclusively owned `File`.
+/// Returns `None` for negative descriptors or if duplication fails; never
+/// closes `raw`.
+pub(crate) fn dup_raw_fd(raw: i32) -> Option<std::fs::File> {
+    use std::os::fd::BorrowedFd;
+    if raw < 0 {
+        return None;
+    }
+    // SAFETY: `raw` stays owned by the caller (`ParcelFileDescriptor` on the
+    // Kotlin side, which outlives this JNI call); `BorrowedFd` never closes
+    // `raw`, and `try_clone_to_owned` produces a fresh descriptor (`F_DUPFD_CLOEXEC`)
+    // owned solely by native.
+    let borrowed = unsafe { BorrowedFd::borrow_raw(raw) };
+    borrowed.try_clone_to_owned().ok().map(std::fs::File::from)
+}
+
+/// Borrow the raw descriptor out of a `ParcelFileDescriptor` and dup it into an
+/// owned `File` while Kotlin keeps (and closes) the original.
+fn dup_pfd_file<'local>(
+    env: &mut Env<'local>,
+    pfd: &jni::objects::JObject<'local>,
+) -> Option<std::fs::File> {
     if pfd.is_null() {
         return None;
     }
@@ -19,16 +36,7 @@ fn dup_pfd_fd<'local>(env: &mut Env<'local>, pfd: &jni::objects::JObject<'local>
         .ok()?
         .i()
         .ok()?;
-    if raw < 0 {
-        return None;
-    }
-    // SAFETY: `raw` stays owned by the Kotlin-side ParcelFileDescriptor,
-    // which outlives this call; we only dup it and forget the borrow wrapper
-    // so the original is never closed here. The dup is ours alone.
-    let borrowed = unsafe { std::fs::File::from_raw_fd(raw) };
-    let dup = borrowed.try_clone().ok()?;
-    std::mem::forget(borrowed);
-    Some(dup.into_raw_fd())
+    dup_raw_fd(raw)
 }
 
 fn open_document_fd_inner<'local>(
@@ -47,10 +55,10 @@ fn open_document_fd_inner<'local>(
             }
         }
     };
-    let Some(fd) = dup_pfd_fd(env, &pfd) else {
+    let Some(file) = dup_pfd_file(env, &pfd) else {
         return 0;
     };
-    open_document_fd(fd, pw.as_bytes()) as jlong
+    open_document_file(file, pw.as_bytes()) as jlong
 }
 
 // `PdfNative.openDocumentFd(ParcelFileDescriptor, String) -> long`: handle
@@ -75,7 +83,7 @@ jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_openDocumentFd -> jlong; (_cla
 // needs pw, 2 unsupported).
 jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_pdfPasswordStateFd -> jint; (_class: JClass<'l>, fd: jni::objects::JObject<'l>) |env| {
     match catch_unwind(AssertUnwindSafe(|| {
-        dup_pfd_fd(&mut *env, &fd).map_or(0, pdf_password_state_fd)
+        dup_pfd_file(&mut *env, &fd).map_or(0, pdf_password_state_file)
     })) {
         Ok(v) => Ok(v),
         Err(_) => {
@@ -93,7 +101,7 @@ jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_pdfPasswordStateFd -> jint; (_
 jni_fn! { Java_com_vayunmathur_pdf_util_PdfNative_appendPdfFd -> jint; (_class: JClass<'l>, handle: jlong, fd: jni::objects::JObject<'l>) |env| {
     let _invalidate = InvalidateSearchIndex(handle);
     match catch_unwind(AssertUnwindSafe(|| {
-        dup_pfd_fd(&mut *env, &fd).map_or(0, |owned| append_pdf_fd(handle, owned))
+        dup_pfd_file(&mut *env, &fd).map_or(0, |owned| append_pdf_file(handle, owned))
     })) {
         Ok(v) => Ok(v),
         Err(_) => {

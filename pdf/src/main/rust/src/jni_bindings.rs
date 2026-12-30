@@ -9,11 +9,10 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 // Safety / JNI constants
 // ---------------------------------------------------------------------------
 
-/// Maximum Java byte[] size we accept (200 MB) to prevent OOM DoS.
-/// Audit #7: unbounded convert_byte_array copy. An Intent with huge PDF could OOM native heap,
-/// and registry then duplicates via Document::load_mem. This guards only the
-/// byte[] entry points, whose input is already materialised in the Java heap;
-/// the descriptor path (`openDocumentFd`) mmaps instead and has no cap.
+/// Maximum Java byte[] size we accept (200 MiB) to prevent OOM DoS.
+/// Audit #7: unbounded convert_byte_array copy. An Intent with a huge PDF could OOM native heap,
+/// and registry then duplicates via Document::load_mem. The descriptor path (`openDocumentFd`)
+/// enforces the same 200 MiB ceiling (`MAX_PDF_BYTES`) while avoiding a Kotlin heap copy.
 const MAX_JAVA_BYTE_ARRAY_BYTES: usize = 200 * 1024 * 1024;
 /// Drops the cached search index for `handle` on scope exit, so a document-mutating
 /// entry point cannot leave `ensure_index` serving text from before the edit.

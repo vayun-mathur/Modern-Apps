@@ -66,7 +66,7 @@ Outside Google (`com.android.*`, `androidx.*`, `com.google.*` — protobuf, ZXin
 
 Workspace `Cargo.lock` is audited with `deny.toml` (`cargo deny check advisories bans licenses sources`) against RustSec and an explicit SPDX license allowlist (`Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `IJG`, `ISC`, `MIT`, `MPL-2.0`, `Unicode-3.0`, `Zlib`). Notable shipped crate families by risk, size, or licensing:
 
-- **Hardware FFI / OS / JNI:** `ash` (Vulkan), `glow` (GLES), `libc`, `jni`/`jni-sys`, `glam`, `memmap2` (`pdf_render` and `map_renderer` file mappings).
+- **Hardware FFI / OS / JNI:** `ash` (Vulkan), `glow` (GLES), `libc`, `jni`/`jni-sys`, `glam`.
 - **Cryptography & E2EE protocols:** `fips203` (ML-KEM), `fips204` (ML-DSA), `openmls*` (RFC 9420 MLS for RCS), `pgp` (rPGP OpenPGP RFC 9580 for `:securemail`), `keepass` (KDBX4 for `:passwords`), RustCrypto primitives (`aes`, `aes-gcm`, `aes-gcm-siv`, `chacha20poly1305`, `sha2`, `sha3`, `hmac`, `hkdf`, `curve25519-dalek`, `x25519-dalek`, `ed25519-dalek`, `p256`, `subtle`), and vendored Apache-2.0 `third_party/betocore` (Nearby/Quick Share crypto).
 - **Content filtering & document/media codecs:** `adblock` (Brave Shields engine in `:web`, MPL-2.0 file-level copyleft), `lopdf`, `hayro`, `hayro-jbig2`, `hayro-jpeg2000`, `ttf-parser`, `fax`, `jpeg-decoder`, `jpeg-encoder`, `png`, `tiff`, `flate2`, `ruzstd`, `quick-xml`.
 - **Host-only tooling:** `ureq` is used exclusively in host-side build/harvest scripts.

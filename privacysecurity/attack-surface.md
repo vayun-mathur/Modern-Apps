@@ -18,9 +18,8 @@ Only `:communicate` and `:communicate-dev` bundle third-party native code (`org.
 
 Workspace `Cargo.toml` sets `unsafe_code = "deny"` and `unsafe_op_in_unsafe_fn = "deny"` by default. Remaining `unsafe` blocks are concentrated in three categories:
 
-- **Hardware graphics / compute FFI:** Vulkan (`ash`) and GLES/EGL (`glow` / raw GL bindings) across `library/map` (76), `library/avatar` (72), `games/kart` (68), `games/voxels` (40), `maps` (5), and `library/ml`. Risks include driver ABI misuse, lifetime/synchronization errors across GPU command buffers, and malformed geometry or shader inputs reaching vendor GPU drivers.
-- **OS, JNI, and file-mapping shims:**
-  - `memmap2` file-backed `mmap` in `pdf` and `library/map` (undefined-behavior risk if a mapped file is concurrently truncated or modified externally).
+- **Hardware graphics / compute FFI:** Vulkan (`ash`) and GLES/EGL (`glow` / raw GL bindings) across `library/map` (75), `library/avatar` (72), `games/kart` (68), `games/voxels` (40), `maps` (5), and `library/ml`. Risks include driver ABI misuse, lifetime/synchronization errors across GPU command buffers, and malformed geometry or shader inputs reaching vendor GPU drivers.
+- **OS and JNI shims:**
   - `#[allow(unsafe_code)]` kernel filter install and async-signal-safe `SIGSYS` handler in `library/seccomp` (`src/install.rs`, `src/trap.rs`).
   - JNI marshaling boundaries in `library/jni-bridge`, `library/e2ee-p2p`, and `networklocation` (9).
 - **SIMD cryptography:** Constant-time and SIMD intrinsics/assembly inside RustCrypto and `curve25519-dalek`.

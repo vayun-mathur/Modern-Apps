@@ -27,7 +27,6 @@ md-5.workspace = true
 aes.workspace = true
 sha2 = { workspace = true, features = ["oid"] }
 getrandom.workspace = true
-memmap2.workspace = true
 brotli-decompressor = { version = "5.0.0", default-features = false, features = ["std"] }
 skrifa = { version = "0.46.2", default-features = false, features = ["std"] }
 quick-xml.workspace = true

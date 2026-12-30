@@ -68,17 +68,7 @@ impl SavedEncryptMeta {
 /// the empty password does not satisfy. Returns: 0 no, 1 needs password, 2
 /// unsupported encryption (e.g. public-key).
 pub(crate) fn pdf_password_state(bytes: &[u8]) -> i32 {
-    pdf_password_state_capped(bytes, true)
-}
-
-/// As [`pdf_password_state`] with no size ceiling, for the descriptor
-/// (mmap) path whose bytes were never materialised as a heap copy.
-pub(crate) fn pdf_password_state_unbounded(bytes: &[u8]) -> i32 {
-    pdf_password_state_capped(bytes, false)
-}
-
-fn pdf_password_state_capped(bytes: &[u8], capped: bool) -> i32 {
-    if capped && bytes.len() > crate::registry::MAX_PDF_BYTES {
+    if bytes.len() > crate::registry::MAX_PDF_BYTES {
         return 0;
     }
     let mut doc = match crate::registry::load_document_lenient(bytes) {

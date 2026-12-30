@@ -18,11 +18,10 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Issue #951: opening a large PDF crashed the app. The viewer open path
- * used to materialise the whole file in the Kotlin heap (a second capped
- * attempt then failed larger files on an error screen). Opening now hands
- * native a detached descriptor, which Rust mmaps: no whole-file copy exists
- * in Kotlin or across JNI, and file size alone never refuses an open.
+ * Descriptor-based open path bounds: opening hands native a descriptor, which
+ * Rust dups and streams into a bounded native buffer (`MAX_PDF_BYTES` = 200 MiB).
+ * No whole-file copy exists in the Kotlin heap or across JNI, and oversized
+ * files fail cleanly without OOM or `SIGBUS`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -70,9 +69,9 @@ class SafePdfOpenBoundsTest {
     }
 
     /**
-     * A one-page PDF whose file is larger than the old 256 MiB refusal cap,
-     * without materialising that many bytes: one unreferenced stream object
-     * declares a huge length and the gap is a sparse hole (zeros on read).
+     * A one-page PDF whose file exceeds the native 200 MiB `MAX_PDF_BYTES`
+     * cap, without materialising that many bytes on disk: one unreferenced
+     * stream object declares a huge length and the gap is a sparse hole.
      */
     private fun sparseLargePdfFile(): File {
         val content = "BT /F1 12 Tf 72 720 Td (Sparse) Tj ET"
@@ -172,20 +171,15 @@ class SafePdfOpenBoundsTest {
         }
     } }
 
-    @Test fun sparseFileOverOldCapOpensThroughDescriptorPath() { runBlocking {
+    @Test fun oversizedSparseFileIsRefusedCleanlyThroughDescriptorPath() { runBlocking {
         val f = sparseLargePdfFile()
         assertTrue(
-            f.length() > 256L * 1024 * 1024,
-            "fixture must exceed the removed 256 MiB refusal cap: ${f.length()}",
+            f.length() > 200L * 1024 * 1024,
+            "fixture must exceed the native 200 MiB MAX_PDF_BYTES cap: ${f.length()}",
         )
         val outcome = SafePdfDocument.openOutcome(ctx, Uri.fromFile(f))
-        assertTrue(outcome is SafePdfDocument.OpenOutcome.Opened, "outcome=$outcome")
-        try {
-            assertEquals(1, outcome.document.pageCount)
-            assertNotNull(outcome.document.renderPage(0))
-        } finally {
-            outcome.document.close()
-        }
+        assertTrue(outcome is SafePdfDocument.OpenOutcome.Failed, "outcome=$outcome")
+        assertFalse(outcome.notPdf)
     } }
 
     @Test fun viewerOpenPathHasNoWholeFileReadSeam() {
