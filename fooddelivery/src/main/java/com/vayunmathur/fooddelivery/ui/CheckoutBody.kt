@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.stripe.android.paymentsheet.PaymentSheet
 import com.vayunmathur.fooddelivery.data.CartItem
 import com.vayunmathur.fooddelivery.data.CheckoutResponse
 import com.vayunmathur.fooddelivery.data.Deal
@@ -27,6 +26,7 @@ import com.vayunmathur.fooddelivery.data.SavedAddress
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.MaterialTheme
+import com.vayunmathur.library.ui.StripeCheckoutController
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.paneContentMargin
@@ -59,7 +59,7 @@ internal fun CheckoutBody(
     rewardsApplied: Double,
     payTotal: Double?,
     error: String?,
-    paymentSheet: PaymentSheet,
+    stripeCheckout: StripeCheckoutController,
     contentPadding: PaddingValues,
 ) {
     val expanded = isExpandedWidth()
@@ -150,7 +150,7 @@ internal fun CheckoutBody(
                     fetchingPrices = fetchingPrices,
                     payTotal = payTotal,
                     onPayingChange = onPayingChange,
-                    paymentSheet = paymentSheet,
+                    stripeCheckout = stripeCheckout,
                 )
             }
         }
@@ -201,7 +201,7 @@ internal fun CheckoutBody(
                     fetchingPrices = fetchingPrices,
                     payTotal = payTotal,
                     onPayingChange = onPayingChange,
-                    paymentSheet = paymentSheet,
+                    stripeCheckout = stripeCheckout,
                     modifier = Modifier.padding(horizontal = margin, vertical = 16.dp),
                 )
             }

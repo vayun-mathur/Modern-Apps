@@ -8,7 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.vayunmathur.globalesim.platform.EsimViewModel
 import com.vayunmathur.globalesim.platform.openCryptoCheckout
-import com.vayunmathur.globalesim.ui.CardPaymentLaunchers
 import com.vayunmathur.globalesim.ui.GlobalEsimLoadingScreen
 import com.vayunmathur.globalesim.ui.HomeScreen
 import com.vayunmathur.globalesim.ui.PricingScreen
@@ -29,10 +28,7 @@ import com.vayunmathur.library.util.rememberLoadingNavBackStack
  * the host, once, rather than by each tab screen.
  */
 @Composable
-fun Navigation(
-    viewModel: EsimViewModel,
-    launchers: CardPaymentLaunchers? = null,
-) {
+fun Navigation(viewModel: EsimViewModel) {
     val hasLoaded by viewModel.hasLoaded.collectAsState()
     val backStack =
         rememberLoadingNavBackStack<Route>(
@@ -60,24 +56,22 @@ fun Navigation(
         loadingRoute = Route.Loading,
     ) {
         MainNavigation(backStack) {
-            entry<Route.Loading>(metadata = LoadingPage()) {
-                GlobalEsimLoadingScreen()
-            }
+            entry<Route.Loading>(metadata = LoadingPage()) { GlobalEsimLoadingScreen() }
             entry<Route.Purchase>(metadata = SiblingPage()) {
                 HomeScreen(
                     state = viewModel.state,
-                    launchers = launchers,
                     onStartCardPurchase = viewModel::startCardPurchase,
                     onStartCryptoPurchase = { cents ->
                         viewModel.startCryptoPurchase(cents) { url ->
-                            if (!openCryptoCheckout(context, url)) {
-                                messenger.show(noAppFound)
-                            }
+                            if (!openCryptoCheckout(context, url)) messenger.show(noAppFound)
                         }
                     },
                     onClearCryptoInvoice = viewModel::clearPendingInvoice,
                     onClaim = viewModel::claim,
                     onRefresh = viewModel::refresh,
+                    onCardPaymentCompleted = viewModel::completeCardPurchase,
+                    onCardPaymentCanceled = { viewModel.finishCardPurchase(false) },
+                    onCardPaymentFailed = viewModel::finishCardPurchaseWithError,
                     onAbandonCardPurchase = { viewModel.finishCardPurchase(false) },
                 )
             }

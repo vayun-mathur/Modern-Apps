@@ -22,8 +22,6 @@ import com.vayunmathur.globalesim.network.ProfileDto
 import com.vayunmathur.globalesim.network.RateDto
 import com.vayunmathur.globalesim.platform.EsimUiState
 import com.vayunmathur.library.ui.AppScaffold
-import com.vayunmathur.library.ui.BottomSheetDefaults
-import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DynamicTheme
 import com.vayunmathur.library.ui.IconGlobe
 import com.vayunmathur.library.ui.IconSim
@@ -297,74 +295,10 @@ class TranslatePreviews {
     @Composable
     fun Preview97CardPayment() {
         DynamicTheme(darkTheme = true) {
-            Box(Modifier.fillMaxSize()) {
-                DemoHomeScreen(EsimUiState(statusLoaded = true, simId = "demo", profile = demoProfile))
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
-                    shape = BottomSheetDefaults.ExpandedShape,
-                    color = BottomSheetDefaults.ContainerColor,
-                    shadowElevation = 8.dp,
-                ) {
-                    CardPaymentForm(
-                        amountCents = 1000L,
-                        busy = false,
-                        confirming = false,
-                        onPayWithCard = {},
-                        modifier = Modifier.padding(top = 16.dp),
-                        initialFields =
-                            CardPaymentInitialFields(
-                                expiry = stringResource(R.string.expiry_placeholder),
-                            ),
-                    )
-                }
-            }
-        }
-    }
-
-    @PreviewTest
-    @Preview(name = "98-card-payment-errors", device = PHONE, group = "translate", showSystemUi = true)
-    @Composable
-    fun Preview98CardPaymentErrors() {
-        DynamicTheme(darkTheme = true) {
-            AppScaffold(title = stringResource(R.string.purchase_title)) { padding ->
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Card(Modifier.fillMaxWidth()) {
-                        CardPaymentForm(
-                            amountCents = 1000L,
-                            busy = false,
-                            confirming = false,
-                            onPayWithCard = {},
-                            modifier = Modifier.padding(top = 12.dp),
-                            initialFields =
-                                CardPaymentInitialFields(
-                                    number = "4242-abcd",
-                                    expiry = "13/29",
-                                    cvc = "12",
-                                    touched = true,
-                                ),
-                        )
-                    }
-                    Card(Modifier.fillMaxWidth()) {
-                        CardPaymentForm(
-                            amountCents = 1000L,
-                            busy = false,
-                            confirming = true,
-                            onPayWithCard = {},
-                            modifier = Modifier.padding(top = 12.dp),
-                            initialFields =
-                                CardPaymentInitialFields(
-                                    number = "4242 4242 4242 4241",
-                                    expiry = "01/20",
-                                    cvc = "123",
-                                    touched = true,
-                                ),
-                        )
-                    }
-                }
-            }
+            HomeWithSnackbars(
+                state = EsimUiState(statusLoaded = true, simId = "demo", profile = demoProfile),
+                messages = listOf(stringResource(R.string.pay_amount, QuoteMath.formatCents(1000L))),
+            )
         }
     }
 

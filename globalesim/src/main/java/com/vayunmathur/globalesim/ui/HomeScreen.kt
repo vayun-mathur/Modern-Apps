@@ -60,16 +60,17 @@ private val MIN_TOUCH_TARGET = 48.dp
 @Composable
 fun HomeScreen(
     state: EsimUiState,
-    launchers: CardPaymentLaunchers? = null,
     onStartCardPurchase: (amountCents: Long, publishableKey: String?, onKey: (String) -> Unit) -> Unit,
     onStartCryptoPurchase: (Long) -> Unit,
     onClearCryptoInvoice: () -> Unit,
     onClaim: (simId: String) -> Unit,
     onRefresh: () -> Unit,
+    onCardPaymentCompleted: () -> Unit = {},
+    onCardPaymentCanceled: () -> Unit = {},
+    onCardPaymentFailed: (String) -> Unit = {},
     /**
-     * Presents the custom card sheet for a client secret. Hoisted so previews
-     * can render without it: production passes the activity-created
-     * [launchers]; previews pass neither and render launcher-free.
+     * Optional test/preview seam called when a pending client secret is ready
+     * to present instead of mounting the Stripe.js WebView sheet.
      */
     onPresentPaymentSheet: ((secret: String) -> Unit)? = null,
     /** Clear a pending card secret that nothing can confirm anymore. */
@@ -80,15 +81,16 @@ fun HomeScreen(
     val noEsimInstaller = stringResource(R.string.no_esim_installer)
     val simIdCopied = stringResource(R.string.sim_id_copied)
     val simIdCopyFailed = stringResource(R.string.sim_id_copy_failed)
-    // Amount chosen in TopUpCard; the host shows the sheet and confirms.
+    // Amount chosen in TopUpCard; the host fetches the intent and presents Stripe.js checkout.
     var sheetAmountCents by rememberSaveable { mutableStateOf<Long?>(null) }
     CardPaymentHost(
         state = state,
-        launchers = launchers,
-        sheetAmountCents = sheetAmountCents,
-        onDismissSheet = { sheetAmountCents = null },
-        onSheetAmountConsumed = { sheetAmountCents = null },
+        pendingAmountCents = sheetAmountCents,
+        onAmountConsumed = { sheetAmountCents = null },
         onStartCardPurchase = onStartCardPurchase,
+        onCardPaymentCompleted = onCardPaymentCompleted,
+        onCardPaymentCanceled = onCardPaymentCanceled,
+        onCardPaymentFailed = onCardPaymentFailed,
         onPresentPaymentSheet = onPresentPaymentSheet,
         onAbandonCardPurchase = onAbandonCardPurchase,
     )

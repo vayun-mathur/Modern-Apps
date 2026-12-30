@@ -3,7 +3,6 @@ package com.vayunmathur.fooddelivery
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import com.stripe.android.PaymentConfiguration
 import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.fooddelivery.platform.emailVerificationOrNull
 import com.vayunmathur.fooddelivery.platform.isCheckoutDeepLink
@@ -13,7 +12,7 @@ import com.vayunmathur.fooddelivery.ui.FoodDeliveryApp
 import com.vayunmathur.library.ui.MaActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 
-/** Entry activity that initialises Stripe and app state and routes notification and deep-link intents into the UI. */
+/** Entry activity that initialises app state and routes notification and deep-link intents into the UI. */
 class MainActivity : MaActivity() {
     // The order to open on the tracking screen, set from a notification tap. Held as
     // Compose state so onNewIntent can push a new deep link into the running UI.
@@ -30,9 +29,9 @@ class MainActivity : MaActivity() {
 
     private val verifyEmail = mutableStateOf<Route.EmailVerification?>(null)
 
-        /** Holds the Stripe publishable key used to initialise payments. */
+    /** Holds the Stripe publishable key used for checkout and dev intent verification. */
     companion object {
-        private const val STRIPE_PUBLISHABLE_KEY =
+        internal const val STRIPE_PUBLISHABLE_KEY =
             "pk_live_51NQy7lFJFBMK4hv9KubgZcyH2Wy0MsXn9BtrtM7moEi762WE7pcmZ1JL9BrCKPRKw6ZJdGo9YJSA1pidb0KUthlJ00Wr4bcpVD"
     }
 
@@ -48,11 +47,6 @@ class MainActivity : MaActivity() {
         // CheckoutScreen, where order-tracking notifications become relevant.
         // The TLS trust bundle and the saved auth token are warmed up off the main thread by
         // AppInit, so nothing here touches the network or disk.
-
-        PaymentConfiguration.init(
-            applicationContext,
-            STRIPE_PUBLISHABLE_KEY,
-        )
     }
 
     @Composable

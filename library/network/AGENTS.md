@@ -42,6 +42,7 @@ Relay host: `api.maproj.org`, covered by the `FIRST_PARTY` bundle pins (Cloudfla
 - com/vayunmathur/library/network/NativeHttpBridge.kt — Rust JNI bridge
 - com/vayunmathur/library/network/NetworkRetry.kt — opt-in retry policy + `RetryAfter.kt`
 - com/vayunmathur/library/network/Urls.kt — URL host/query helpers
+- com/vayunmathur/library/network/StripeClient.kt — pure-Kotlin Stripe PaymentIntent REST lookup (`retrievePaymentIntent`) and key/secret validation over `NetworkClient`
 - com/vayunmathur/library/network/WebSocketClient.kt — pure Socket/SSLSocket RFC 6455 WebSocket
 - com/vayunmathur/library/util/ConnectivityMonitor.kt
 - com/vayunmathur/library/util/ConnectivityCompose.kt — `OfflineAware` banner

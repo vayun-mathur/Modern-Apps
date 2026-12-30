@@ -109,6 +109,9 @@
 - com/vayunmathur/library/ui/RingtonePicker.kt
 - com/vayunmathur/library/ui/BackupButtons.kt — shared backup export/import buttons; tapping import first shows a warning that importing overwrites all existing data in the app, then the file picker (and password prompt when the format needs one)
 - com/vayunmathur/library/ui/ShareVaultDialog.kt — everysync vault share dialog
+- com/vayunmathur/library/ui/StripeCheckoutDocument.kt — pure Stripe.js v3 HTML/CSP document builder, key/secret validation, and JS bridge outcome parser
+- com/vayunmathur/library/ui/StripeCheckoutSheet.kt — Material 3 `ModalBottomSheet` hosting Stripe's `js.stripe.com/v3` Card Element in a locked-down `WebView` (PCI SAQ A, native 3DS2/SCA)
+- com/vayunmathur/library/ui/StripeCheckoutController.kt — `StripeCheckoutController` and `rememberStripeCheckout` imperative sheet presenter
 ### Reorderable grids
 - com/vayunmathur/library/ui/ReorderableGrid.kt
 - com/vayunmathur/library/ui/ReorderableGridGestures.kt

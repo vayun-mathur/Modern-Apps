@@ -21,10 +21,4 @@ dependencies {
     implementation(project(":library:log"))
     // Anonymous account id persistence.
     implementation(libs.androidx.datastore.preferences)
-    // Credit top-ups via Stripe PaymentSheet (server creates the
-    // PaymentIntent; the secret key never leaves the server).
-    implementation(libs.stripe.android)
-    // stripe-android applies the kotlin-parcelize compiler plugin but never publishes
-    // kotlin-parcelize-runtime in its POM (see fooddelivery/build.gradle.kts).
-    implementation(libs.kotlin.parcelize.runtime)
 }

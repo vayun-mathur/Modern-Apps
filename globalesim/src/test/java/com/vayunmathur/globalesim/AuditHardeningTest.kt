@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.vayunmathur.globalesim.domain.CardValidation
 import com.vayunmathur.globalesim.network.AccountRequest
 import com.vayunmathur.globalesim.network.NetworkDto
 import com.vayunmathur.globalesim.network.NowPayInvoiceRequest
@@ -40,9 +39,13 @@ class AuditHardeningTest {
 
     @Test
     fun sensitiveDtosAndStateRedactSecretsInToString() {
-        val card = CardValidation.ValidCard("4242424242424242", 12, 2099, "987")
-        assertFalse(card.toString().contains("4242"))
-        assertFalse(card.toString().contains("987"))
+        val checkoutReq =
+            com.vayunmathur.library.ui.StripeCheckoutRequest(
+                clientSecret = "pi_123_secret_4242987",
+                publishableKey = "pk_test_1234567890",
+                merchantDisplayName = "Global eSIM",
+            )
+        assertFalse(checkoutReq.toString().contains("4242987"))
 
         val profile =
             ProfileDto(

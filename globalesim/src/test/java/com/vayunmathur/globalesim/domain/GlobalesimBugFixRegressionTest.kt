@@ -2,17 +2,9 @@ package com.vayunmathur.globalesim.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class GlobalesimBugFixRegressionTest {
-    @Test
-    fun `cleanNumber rejects embedded letters instead of stripping them`() {
-        assertNull(CardValidation.cleanNumber("4242 4242 4242 4242abc"))
-        assertNotNull(CardValidation.numberError("4242 4242 4242 4242abc"))
-        assertEquals("4242424242424242", CardValidation.cleanNumber("4242-4242 4242-4242"))
-    }
-
     @Test
     fun `formatCents handles negative amounts cleanly`() {
         assertEquals("-$0.50", QuoteMath.formatCents(-50L))

@@ -20,7 +20,7 @@ _Install: ./install fooddelivery (dev by default)._
 **Architecture / data-flow:** `ui/` flow screens → `platform/AppInit`-wired state (`data/CartStore`, `data/AddressStore`, `data/CheckoutDraftStore`) → `network/Bites*` backend; tracking runs in `notifications/OrderTrackingService` independent of the UI process.
 **Entry points + reading order:** `platform/AppInit.kt` → `MainActivity.kt` → `Navigation.kt` → `ui/HomeScreen.kt` → `ui/RestaurantScreen.kt` → `ui/CartScreen.kt` → `ui/CheckoutScreen.kt` → `network/BitesCore.kt`.
 **Gotchas:**
-- Payment data goes straight to Stripe tokenization — card numbers and client secrets must never hit SavedState or logs
+- Payment confirmation runs inside `:library:ui`'s `StripeCheckoutSheet` (Stripe.js v3 Elements `WebView`, PCI SAQ A) via `rememberStripeCheckout`, and dev-only PaymentIntent amount cross-checks use `:library:network`'s `StripeClient` — card numbers never enter app memory and client secrets never hit SavedState or logs
 - OTP verification codes and auth session state stay in transient memory, never SavedState
 - Tracking must survive the app being killed; keep it in `notifications/OrderTrackingService`, not the ViewModel
 

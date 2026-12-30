@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.stripe.android.PaymentConfiguration
 import com.vayunmathur.globalesim.R
 import com.vayunmathur.globalesim.data.GlobalEsimPrefs
 import com.vayunmathur.globalesim.domain.QuoteMath
@@ -127,19 +126,14 @@ class EsimViewModel
 
         /**
          * Fetch + cache the publishable key at startup (silent on failure — the
-         * purchase flow fetches it on demand anyway). Also initializes
-         * `PaymentConfiguration` from any cached key off the main thread.
+         * purchase flow fetches it on demand anyway).
          */
         private suspend fun prefetchStripeKey() {
-            val cached = withContext(ioDispatcher) { prefs.getCachedStripeKey() }
-            if (cached != null) {
-                PaymentConfiguration.init(getApplication(), cached)
-            }
+            withContext(ioDispatcher) { prefs.getCachedStripeKey() }
             runSuspendCatching { EsimApi.stripeKey().publishableKey }
                 .onSuccess { key ->
                     if (key.isNotBlank()) {
                         withContext(ioDispatcher) { prefs.saveStripeKey(key) }
-                        PaymentConfiguration.init(getApplication(), key)
                     }
                 }.onFailure {
                     Log.debug(TAG, "Stripe key prefetch skipped: ${failureSummary(it)}")
@@ -312,6 +306,12 @@ class EsimViewModel
             }
         }
 
+        /** Mark card checkout complete: surface the confirmation message and watch for the webhook credit. */
+        fun completeCardPurchase() {
+            notifyMessage(text(R.string.payment_complete))
+            finishCardPurchase(true)
+        }
+
         /** Clear the pending sheet secret; on success, watch for the webhook credit. */
         fun finishCardPurchase(paid: Boolean) {
             state = state.copy(pendingClientSecret = null, loading = false)
@@ -320,7 +320,8 @@ class EsimViewModel
 
         /** Launcher failure: surface the error, then clear exactly like a cancel. */
         fun finishCardPurchaseWithError(error: String) {
-            state = state.copy(pendingClientSecret = null, loading = false, message = error)
+            val message = error.ifBlank { text(R.string.payment_failed) }
+            state = state.copy(pendingClientSecret = null, loading = false, message = message)
         }
 
         /**

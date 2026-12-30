@@ -86,26 +86,6 @@
 
     <!-- CardPaymentSheet: Pay heading/button. {amount} is the formatted amount, e.g. $10.00. -->
     <string name="pay_amount">Pay <xliff:g id="amount" example="$10.00">%1$s</xliff:g></string>
-    <!-- CardPaymentSheet: Label of the card number field. Noun phrase. -->
-    <string name="card_number_label">Card number</string>
-    <!-- CardPaymentSheet: Label of the expiry field. Noun. -->
-    <string name="expiry_label">Expiry</string>
-    <!-- CardPaymentSheet: Placeholder format hint for the expiry field. MM/YY are month/year placeholders, keep the format. -->
-    <string name="expiry_placeholder">MM/YY</string>
-    <!-- CardPaymentSheet: Label of the security-code field. CVC is the card verification code abbreviation, keep uppercase. -->
-    <string name="cvc_label">CVC</string>
-    <!-- CardPaymentSheet: Pay button label while payment is being confirmed. -->
-    <string name="confirming">Confirming…</string>
-    <!-- CardPaymentSheet: Inline error when card number contains non-digit characters. -->
-    <string name="card_number_digits_only">Digits only.</string>
-    <!-- CardPaymentSheet: Inline error when card number fails validation. -->
-    <string name="card_number_invalid">Invalid card number.</string>
-    <!-- CardPaymentSheet: Inline error when expiry does not match MM/YY. -->
-    <string name="card_expiry_format">Use MM/YY.</string>
-    <!-- CardPaymentSheet: Inline error when card expiry is in the past. -->
-    <string name="card_expiry_expired">Card expired.</string>
-    <!-- CardPaymentSheet: Inline error when CVC is not 3-4 digits. -->
-    <string name="card_cvc_invalid">Enter 3–4 digits.</string>
 
     <!-- MainActivity: Messenger message after card payment succeeds. -->
     <string name="payment_complete">Payment complete — updating balance.</string>

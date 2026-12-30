@@ -11,11 +11,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import com.stripe.android.PaymentConfiguration
-import com.stripe.android.Stripe
-import com.stripe.android.paymentsheet.PaymentSheetResult
-import com.stripe.android.paymentsheet.rememberPaymentSheet
 import com.vayunmathur.fooddelivery.BuildConfig
+import com.vayunmathur.fooddelivery.MainActivity
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.AddressStore
 import com.vayunmathur.fooddelivery.data.CartItem
@@ -35,11 +32,11 @@ import com.vayunmathur.fooddelivery.network.BitesOrders
 import com.vayunmathur.fooddelivery.notifications.OrderTrackingService
 import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.StripeClient
 import com.vayunmathur.library.ui.AppScaffold
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import com.vayunmathur.library.ui.StripeCheckoutResult
+import com.vayunmathur.library.ui.rememberStripeCheckout
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @Composable
 fun CheckoutScreen(
@@ -237,23 +234,16 @@ fun CheckoutScreen(
 
     // Cross-check against what Stripe will really charge; log loudly if mismatched in dev.
     LaunchedEffect(checkoutResponse?.clientSecret, payTotal) {
+        if (!BuildConfig.DEV_BUILD) return@LaunchedEffect
         val secret = checkoutResponse?.clientSecret?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         val amount =
-            withContext(Dispatchers.IO) {
-                try {
-                    Stripe(context, PaymentConfiguration.getInstance(context).publishableKey)
-                        .retrievePaymentIntentSynchronous(secret)
-                        .amount
-                        ?.toInt()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.status("Checkout", "PaymentIntent lookup failed", expected)
-                    null
-                }
-            } ?: return@LaunchedEffect
+            StripeClient
+                .retrievePaymentIntent(secret, MainActivity.STRIPE_PUBLISHABLE_KEY)
+                ?.amount
+                ?.toInt()
+                ?: return@LaunchedEffect
         val shown = payTotal ?: return@LaunchedEffect
-        if (kotlin.math.abs(amount / 100.0 - shown) > 0.005 && BuildConfig.DEV_BUILD) {
+        if (kotlin.math.abs(amount / 100.0 - shown) > 0.005) {
             Log.status(
                 "Checkout",
                 "MISMATCH: stripe=${amount / 100.0} shown=$shown " +
@@ -262,17 +252,17 @@ fun CheckoutScreen(
         }
     }
 
-    val paymentSheet =
-        rememberPaymentSheet { result ->
+    val stripeCheckout =
+        rememberStripeCheckout { result ->
             when (result) {
-                is PaymentSheetResult.Completed -> {
+                is StripeCheckoutResult.Completed -> {
                     scope.launch { CheckoutDraftStore.clear(context) }
                     orderSuccess = true
                     OrderTrackingService.start(context, checkoutResponse?.order?.id)
                     onOrderCompleted()
                 }
 
-                is PaymentSheetResult.Canceled -> {
+                is StripeCheckoutResult.Canceled -> {
                     scope.launch {
                         CheckoutDraftStore.get(context)?.let {
                             CheckoutDraftStore.save(context, it.copy(paymentPresented = false))
@@ -281,13 +271,13 @@ fun CheckoutScreen(
                     paying = false
                 }
 
-                is PaymentSheetResult.Failed -> {
+                is StripeCheckoutResult.Failed -> {
                     scope.launch {
                         CheckoutDraftStore.get(context)?.let {
                             CheckoutDraftStore.save(context, it.copy(paymentPresented = false))
                         }
                     }
-                    error = result.error.localizedMessage ?: "Payment failed"
+                    error = result.message
                     paying = false
                 }
             }
@@ -335,7 +325,7 @@ fun CheckoutScreen(
             rewardsApplied = rewardsApplied,
             payTotal = payTotal,
             error = error,
-            paymentSheet = paymentSheet,
+            stripeCheckout = stripeCheckout,
             contentPadding = padding,
         )
     }

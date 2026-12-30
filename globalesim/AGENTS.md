@@ -6,7 +6,7 @@ _Install: ./install globalesim (dev by default)._
 - Gradle: :globalesim / dir: globalesim/
 - Package roots present: ui, data, domain, platform, network
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:network, :library:log, :library:ui (via conventions), androidx.datastore.preferences, stripe-android
+- Deps: :library:network, :library:log, :library:ui (via conventions), androidx.datastore.preferences
 - Metadata: metadata_data/globalesim.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -21,13 +21,13 @@ _Install: ./install globalesim (dev by default)._
 **Architecture / data-flow:** `ui/` screens → `platform/EsimViewModel` (single `EsimUiState`) → `network/EsimApi` (own `/esim/v1/*` on api.maproj.org, `TrustBundle.FIRST_PARTY`) with pure `domain/QuoteMath`, `domain/CheckoutUrls`, `domain/EsimActivationCode`, `domain/ApnConfig`, and `data/GlobalEsimPrefs` (sole preferences owner for the `esim_account` DataStore and Stripe key cache, with corruption recovery). The reseller vendor is server-only (`location_share_server/src/handlers/esim*.rs`) and never named here.
 **Entry points + reading order:** `Route.Loading` (startup hold via `rememberLoadingNavBackStack` + `TabbedPagerScaffold(..., loadingRoute = Route.Loading)` until `EsimViewModel.hasLoaded` flips true after initial `GlobalEsimPrefs` load) → `Route.Purchase` / `Route.Pricing` (sibling tab routes) → `MainActivity.kt` → `Navigation.kt` → `platform/EsimViewModel.kt` → `network/EsimApi.kt`.
 **Adaptive layouts & security:**
-- `HomeScreen` constrains content with `DesktopMaxWidthContainer` on compact/medium windows and switches to a two-column layout (`960dp` max width) on expanded tablet/desktop windows. `PricingScreen` renders a single-column `LazyListScaffold` on phones and an adaptive multi-column `LazyVerticalGrid` (`280dp` minimum cell) on medium/expanded windows. `CardPaymentSheet` caps form width at `560dp`.
+- `HomeScreen` constrains content with `DesktopMaxWidthContainer` on compact/medium windows and switches to a two-column layout (`960dp` max width) on expanded tablet/desktop windows. `PricingScreen` renders a single-column `LazyListScaffold` on phones and an adaptive multi-column `LazyVerticalGrid` (`280dp` minimum cell) on medium/expanded windows.
 - `android:allowBackup="false"` and deny-all `res/xml/data_extraction_rules.xml` keep the anonymous account id and cached preferences off cloud backup and implicit device transfer.
-- Payment card fields (`CardPaymentSheet`), SIM ID claim input (`ClaimCard`), and raw Stripe `client_secret` (`CardPaymentHost` saves only a SHA-256 fingerprint) never enter Android `SavedState`. Sensitive DTOs, `ValidCard`, and `EsimUiState` redact secrets in `toString()`, and `Log` error logging records only status codes or exception class names.
+- Card entry runs inside `:library:ui`'s `StripeCheckoutSheet` (Stripe.js v3 Elements `WebView`, PCI SAQ A) so raw card bytes never enter Kotlin code; SIM ID claim input (`ClaimCard`) and raw Stripe `client_secret` (`CardPaymentHost` saves only a SHA-256 fingerprint) never enter Android `SavedState`. Sensitive DTOs, `StripeCheckoutRequest`, and `EsimUiState` redact secrets in `toString()`, and `Log` error logging records only status codes or exception class names.
 **Gotchas:**
 - After any payment the ViewModel polls `/status` until the wallet rises (server-owned pending checkout + `pending_credit_cents` keep it going); pull-to-refresh reloads status on Purchase and rates on Pricing
 - One open crypto checkout per account, owned by the server, validated to `https://` via `sanitizeCheckoutUrl`, and restored from `/status`
-- Card payments use the app's own `CardPaymentSheet` confirmed via activity-registered `PaymentLauncher` (`CardPaymentHost` confirms each client secret once across recreation using its SHA-256 fingerprint and clears on done/cancel)
+- Card payments are confirmed via `:library:ui`'s `rememberStripeCheckout` (`CardPaymentHost` fetches the intent on Card tap, presents each client secret once across recreation using its SHA-256 fingerprint, and clears on done/cancel/abandon)
 - ViewModel messages are shown once by the tab host in `Navigation.kt`, not by the screens
 - Never log the account id / SIM ID, LPA activation codes, or payment secrets; the clipboard copy is flagged sensitive
 - Install shows no QR/code — same-phone QR is unscannable; direct LPA handoff only
@@ -43,7 +43,6 @@ _Install: ./install globalesim (dev by default)._
 - com/vayunmathur/globalesim/data/StripeKeyStore.kt — Stripe publishable key cache facade over `GlobalEsimPrefs`
 ### domain/ — pure logic (no Android)
 - com/vayunmathur/globalesim/domain/QuoteMath.kt — payment bounds, cents formatting/parsing
-- com/vayunmathur/globalesim/domain/CardValidation.kt — pure PAN/expiry/CVC validation (`ValidCard` redacts `toString()`)
 - com/vayunmathur/globalesim/domain/CheckoutUrls.kt — HTTPS upgrade and web-URL validation (`sanitizeCheckoutUrl`)
 - com/vayunmathur/globalesim/domain/EsimActivationCode.kt — SGP.22 LPA code normalization and character validation
 - com/vayunmathur/globalesim/domain/ApnConfig.kt — canonical manual APN field keys and exact values
@@ -63,8 +62,7 @@ _Install: ./install globalesim (dev by default)._
 - com/vayunmathur/globalesim/ui/CountryRateCard.kt — expandable per-country rate and carrier breakdown card
 - com/vayunmathur/globalesim/ui/TopUpCard.kt — custom USD amount + Card / Crypto (+5%) top-up buttons
 - com/vayunmathur/globalesim/ui/ClaimCard.kt — claim an existing eSIM by SIM ID (in-memory only)
-- com/vayunmathur/globalesim/ui/CardPaymentHost.kt — PaymentLauncher confirmation orchestration
-- com/vayunmathur/globalesim/ui/CardPaymentSheet.kt — app-themed card entry bottom sheet (in-memory only, width-capped)
+- com/vayunmathur/globalesim/ui/CardPaymentHost.kt — Stripe.js WebView checkout orchestration over `:library:ui`'s `rememberStripeCheckout`
 
 ## Verify (this module only)
 ```

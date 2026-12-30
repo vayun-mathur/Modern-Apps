@@ -394,4 +394,16 @@
     <string name="settings_support">Support</string>
     <!-- Shared library: UI - SettingsPage: action row to open the rageshake bug report dialog. Verb phrase -->
     <string name="settings_report_problem">Report a problem</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: section label above the Stripe card input element. Noun phrase -->
+    <string name="stripe_checkout_card_details">Card details</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: fallback submit button label when the caller provides no amount-specific label. Verb, keep short -->
+    <string name="stripe_checkout_pay">Pay</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: submit button label while Stripe confirms the card payment. Verb, progressive -->
+    <string name="stripe_checkout_processing">Processing…</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: placeholder text shown while the Stripe.js card element loads. Full sentence -->
+    <string name="stripe_checkout_loading">Loading payment form…</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: error shown when Stripe.js cannot be loaded (e.g. offline). Full sentence -->
+    <string name="stripe_checkout_load_failed">Could not load payment form. Check your connection and try again.</string>
+    <!-- Shared library: UI - StripeCheckoutSheet: fallback error message when card confirmation fails without a specific reason. Full sentence -->
+    <string name="stripe_checkout_payment_failed">Payment failed.</string>
 </resources>

@@ -19,9 +19,8 @@ import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
-import kotlin.test.assertEquals
 
-/** PricingScreen search/expansion and the CardPaymentSheet form. */
+/** PricingScreen search/expansion and tab navigation. */
 @RunWith(RobolectricTestRunner::class)
 class PricingSheetComposeTest {
     @get:Rule
@@ -78,54 +77,6 @@ class PricingSheetComposeTest {
         }
         composeRule.onNodeWithText("France").performClick()
         composeRule.onNodeWithText("Charged at $3.00 / GB").assertIsDisplayed()
-    }
-
-    @Test fun cardSheetValidCardPays() {
-        var paid: com.vayunmathur.globalesim.domain.CardValidation.ValidCard? = null
-        composeRule.setContent {
-            DynamicTheme {
-                CardPaymentSheet(
-                    amountCents = 1000L,
-                    busy = false,
-                    confirming = false,
-                    onPayWithCard = { paid = it },
-                    onDismiss = {},
-                )
-            }
-        }
-        composeRule.onAllNodesWithText("Pay $10.00")[0].assertIsDisplayed()
-        composeRule.onNodeWithText("Card number").performTextInput("4242424242424242")
-        composeRule.onNodeWithText("Expiry").performTextInput("1299")
-        composeRule.onNodeWithText("CVC").performTextInput("123")
-        composeRule
-            .onNode(
-                androidx.compose.ui.test
-                    .hasText("Pay $10.00") and
-                    androidx.compose.ui.test
-                        .hasClickAction(),
-            ).performClick()
-        val card = checkNotNull(paid) { "valid card should pay" }
-        assertEquals("4242424242424242", card.number.replace(" ", ""))
-        assertEquals(12, card.expMonth)
-        assertEquals(2099, card.expYear)
-    }
-
-    @Test fun cardSheetInvalidCardShowsErrors() {
-        composeRule.setContent {
-            DynamicTheme {
-                CardPaymentSheet(
-                    amountCents = 500L,
-                    busy = false,
-                    confirming = false,
-                    onPayWithCard = {},
-                    onDismiss = {},
-                )
-            }
-        }
-        composeRule.onNodeWithText("Card number").performTextInput("1234")
-        composeRule.onAllNodesWithText("Pay $5.00")[0].assertIsDisplayed()
-        // Error text appears once the field has been touched.
-        composeRule.onNodeWithText("Invalid card number.", substring = true).assertIsDisplayed()
     }
 
     @Test fun navigationRendersTabsOffline() {

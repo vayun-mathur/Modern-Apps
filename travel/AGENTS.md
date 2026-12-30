@@ -6,7 +6,7 @@ _Install: ./install travel (dev by default)._
 - Gradle: :travel / dir: travel/
 - Package roots present: ui, data, domain, intents, network, platform
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:room, :library:network, :library:image, :library:xr, Stripe Android SDK (payment sheet)
+- Deps: :library:room, :library:network, :library:image, :library:xr
 - Metadata: metadata_data/travel.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -51,7 +51,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 ### intents/ — assistant IPC
 - com/vayunmathur/travel/intents/GetTripsIntent.kt — `travel_get_trips` over `TravelRepository.getAllBookedTrips`
 - com/vayunmathur/travel/intents/TripSummaries.kt — validated window/limit (max 10), summary mapping + destination count
-### platform/ — in-app card payment (Stripe payment sheet)
+### platform/ — in-app card payment (Stripe.js WebView checkout via `:library:ui`)
 - com/vayunmathur/travel/platform/StripeCheckout.kt
 ### network/ — airline + stays APIs
 - com/vayunmathur/travel/network/TravelApi.kt

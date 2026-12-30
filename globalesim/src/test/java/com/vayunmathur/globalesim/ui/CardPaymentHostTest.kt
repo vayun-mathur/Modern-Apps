@@ -1,13 +1,8 @@
 package com.vayunmathur.globalesim.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.globalesim.MainActivity
 import com.vayunmathur.globalesim.data.StripeKeyStore
@@ -32,7 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** CardPaymentHost secret-presentation and sheet pay flow, plus DTO defaults. */
+/** CardPaymentHost secret-presentation and intent-start flow, plus DTO defaults. */
 @RunWith(RobolectricTestRunner::class)
 class CardPaymentHostTest {
     @get:Rule
@@ -44,10 +39,8 @@ class CardPaymentHostTest {
             DynamicTheme {
                 CardPaymentHost(
                     state = EsimUiState(pendingClientSecret = "secret_123"),
-                    launchers = null,
-                    sheetAmountCents = null,
-                    onDismissSheet = {},
-                    onSheetAmountConsumed = {},
+                    pendingAmountCents = null,
+                    onAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
                     onPresentPaymentSheet = { presented.add(it) },
                 )
@@ -57,22 +50,19 @@ class CardPaymentHostTest {
         assertEquals(listOf("secret_123"), presented)
     }
 
-    @Test fun orphanSecretWithoutCardOrLauncherIsAbandoned() {
-        // Regression: the sheet was dismissed (or recreated) while the
-        // secret fetch was in flight, so it arrives with no pending card
-        // and no launcher to confirm it. The host must abandon it through
-        // the ViewModel clear path instead of consuming it as presented —
-        // an orphaned pendingClientSecret keeps TopUpCard's busy flag on
-        // (both Card and Crypto buttons disabled) with nothing to clear it.
+    @Test fun orphanSecretWithoutPublishableKeyIsAbandoned() {
+        // Regression: a pending secret arrives with no publishable key (or malformed
+        // credentials) to present it. The host must abandon it through the ViewModel
+        // clear path so TopUpCard's busy flag does not stay stuck forever.
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        StripeKeyStore(ctx).save("")
         var abandoned = 0
         composeRule.setContent {
             DynamicTheme {
                 CardPaymentHost(
-                    state = EsimUiState(pendingClientSecret = "secret_orphan"),
-                    launchers = null,
-                    sheetAmountCents = null,
-                    onDismissSheet = {},
-                    onSheetAmountConsumed = {},
+                    state = EsimUiState(pendingClientSecret = "pi_123_secret_orphan"),
+                    pendingAmountCents = null,
+                    onAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
                     onAbandonCardPurchase = { abandoned++ },
                 )
@@ -89,10 +79,8 @@ class CardPaymentHostTest {
             DynamicTheme {
                 CardPaymentHost(
                     state = EsimUiState(pendingClientSecret = "secret_hoisted"),
-                    launchers = null,
-                    sheetAmountCents = null,
-                    onDismissSheet = {},
-                    onSheetAmountConsumed = {},
+                    pendingAmountCents = null,
+                    onAmountConsumed = {},
                     onStartCardPurchase = { _, _, _ -> },
                     onPresentPaymentSheet = { presented.add(it) },
                     onAbandonCardPurchase = { abandoned++ },
@@ -104,16 +92,14 @@ class CardPaymentHostTest {
         assertEquals(0, abandoned)
     }
 
-    @Test fun sheetPayFlowStartsPurchaseAndCachesKey() {
+    @Test fun pendingAmountStartsPurchaseAndCachesKey() {
         var startedAmount: Long? = null
         composeRule.setContent {
             DynamicTheme {
                 CardPaymentHost(
                     state = EsimUiState(),
-                    launchers = null,
-                    sheetAmountCents = 1500L,
-                    onDismissSheet = {},
-                    onSheetAmountConsumed = {},
+                    pendingAmountCents = 1500L,
+                    onAmountConsumed = {},
                     onStartCardPurchase = { amount, _, onKey ->
                         startedAmount = amount
                         onKey("pk_test_host")
@@ -121,11 +107,7 @@ class CardPaymentHostTest {
                 )
             }
         }
-        composeRule.onAllNodesWithText("Pay $15.00")[0].assertIsDisplayed()
-        composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("4242424242424242")
-        composeRule.onAllNodes(hasSetTextAction())[1].performTextInput("12/99")
-        composeRule.onAllNodes(hasSetTextAction())[2].performTextInput("123")
-        composeRule.onNode(hasText("Pay $15.00") and hasClickAction()).performClick()
+        composeRule.waitForIdle()
         assertEquals(1500L, startedAmount)
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         assertEquals("pk_test_host", StripeKeyStore(ctx).getCached())

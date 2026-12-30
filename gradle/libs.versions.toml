@@ -169,9 +169,6 @@ robolectric = "4.18.1"
 # Plain-JVM mocks for Android framework classes (Application, Context) in unit tests.
 mockito = "5.25.0"
 
-# Payments, telephony & auth
-stripe = "23.26.0"
-
 # AppStore – Play install via Aurora
 gplayapi = "3.6.4"
 # Dependency-update reporting (./gradlew dependencyUpdates).
@@ -215,9 +212,6 @@ kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
-# Stripe compiles against kotlin-parcelize but doesn't publish the runtime as a POM
-# dependency, so consumers must add it themselves. See :fooddelivery.
-kotlin-parcelize-runtime = { group = "org.jetbrains.kotlin", name = "kotlin-parcelize-runtime", version.ref = "kotlinGradlePlugin" }
 
 # AndroidX – core & lifecycle
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -383,9 +377,6 @@ kxml2 = { module = "net.sf.kxml:kxml2", version.ref = "kxml2" }
 # Testing
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
-
-# Payments, telephony & auth
-stripe-android = { module = "com.stripe:stripe-android", version.ref = "stripe" }
 
 # AppStore – Play install via Aurora
 auroraoss-gplayapi = { module = "com.auroraoss:gplayapi", version.ref = "gplayapi" }
