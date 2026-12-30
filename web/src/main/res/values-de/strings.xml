@@ -1,9 +1,198 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="search_with_engine_or_enter_address">Mit %1$s suchen oder Adresse eingeben</string>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="search_with_engine_or_enter_address">Mit <xliff:g id="search_engine" example="DuckDuckGo">%1$s</xliff:g> suchen oder Adresse eingeben</string>
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
     <string name="delete">Löschen</string>
     <string name="settings">Einstellungen</string>
+    <string name="private_prefix">Privat •</string>
+    <string name="desktop_mode">Desktop-Modus</string>
+    <string name="search_engine">Suchmaschine</string>
+    <string name="site_data">Website-Daten</string>
+    <string name="javascript">JavaScript</string>
+    <string name="installed_apps">Installierte Apps</string>
+    <string name="general">Allgemein</string>
+    <string name="bookmarks">Lesezeichen</string>
+    <string name="new_private_tab">Neuer privater Tab</string>
+    <string name="recent">Zuletzt besucht</string>
+    <string name="app_name_2">App-Name</string>
+    <string name="app_name">Web</string>
+    <string name="history">Verlauf</string>
+    <string name="downloads">Downloads</string>
+    <string name="search_or_enter_address">Suchen oder Adresse eingeben</string>
+    <string name="no_downloads">Keine Downloads</string>
+    <string name="new_tab">Neuer Tab</string>
+    <string name="delete_folder">Ordner löschen</string>
+    <string name="permissions">Berechtigungen</string>
+    <string name="no_bookmarks_yet">Bislang keine Lesezeichen</string>
+    <string name="block">Blockieren</string>
+    <string name="no_bookmarks_in_this_folder">Keine Lesezeichen in diesem Ordner</string>
+    <string name="no_installed_apps">Keine installierten Apps</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="allow_location">Standort-Berechtigung zulassen?</string>
+    <string name="no_permissions_set">Bislang keine Berechtigungen</string>
+    <string name="allow">Zulassen</string>
+    <string name="clear_history">Verlauf leeren?</string>
+    <string name="delete_bookmark">Lesezeichen löschen?</string>
+    <string name="folder_name">Ordner-Name</string>
+    <string name="storage">Speicher</string>
+    <string name="delete_folder_2">Ordner löschen?</string>
+    <string name="no_history_yet">Bislang kein Verlauf</string>
+    <string name="search_no_results">Keine Ergebnisse gefunden</string>
+    <string name="create">Erstellen</string>
+    <string name="search_tab_images">Bilder</string>
+    <string name="webusb_choose_device">USB-Gerät auswählen</string>
+    <string name="permission_name_notifications">Benachrichtigungen</string>
+    <string name="webserial_choose_port">Seriellen Port auswählen</string>
+    <string name="retry">Neuer Versuch</string>
+    <string name="install_app_description">Öffnet als Standalone-App</string>
+    <string name="permission_name_camera">Kamera</string>
+    <string name="no_site_data_yet_cookies_localstorage_in">Keine Website-Daten</string>
+    <string name="share_link">Link teilen</string>
+    <string name="clear">Leeren</string>
+    <string name="loading">Wird geladen...</string>
+    <string name="shields_level_aggressive">Aggressiv</string>
+    <string name="webshare_chooser_title">Teilen</string>
+    <string name="new_window">Neues Fenster</string>
+    <string name="search_failed">Suche fehlgeschlagen</string>
+    <string name="off">Aus</string>
+    <string name="permission_name_location">Standort</string>
+    <string name="install_app_confirm">App installieren?</string>
+    <string name="shields_level">Schutz-Level</string>
+    <string name="search_tab_news">News</string>
+    <string name="permission_name_microphone">Mikrofon</string>
+    <string name="search_more_results">Mehr Ergebnisse</string>
+    <string name="shields">Schilde</string>
+    <string name="link_copied">Link kopiert</string>
+    <string name="open_link">Link öffnen</string>
+    <string name="search_tab_text">Web</string>
+    <string name="install_app">App installieren</string>
+    <string name="copy_link">Link kopieren</string>
+    <string name="shields_down">Schilde unten für diese Website</string>
+    <string name="add_bookmark">Lesezeichen hinzufügen</string>
+    <string name="shields_block_trackers">Werbung und Tracker blockieren</string>
+    <string name="open_in_new_tab">In neuem Tab öffnen</string>
+    <string name="all">Alle</string>
+    <string name="shields_for_host">Schilde für <xliff:g id="site_host" example="example.com">%1$s</xliff:g></string>
+    <string name="clear_all_tabs">Alle Tabs leeren</string>
+    <string name="add_to_home_screen_confirm">Zu Start-Bildschirm hinzufügen?</string>
+    <string name="shields_level_standard">Standard</string>
+    <string name="add_to_home_screen">Zu Start-Bildschirm hinzufügen</string>
+    <string name="remove_bookmark">Lesezeichen entfernen</string>
+    <string name="new_incognito_tab">Neuen Inkognito-Tab</string>
+    <string name="this_will_permanently_delete_your_browsi">Gesamten Browser-Verlauf löschen.</string>
+    <string name="new_incognito_window">Neues Inkognito-Fenster</string>
+    <string name="shields_level_standard_desc">Blockiert Werbung und Tracker</string>
+    <string name="request_desktop_site">Desktop-Website anfordern</string>
+    <string name="clear_browsing_data">Browser-Daten löschen</string>
+    <string name="required_by_most_sites">Für die meisten Websites erforderlich</string>
+    <string name="toolbar_at_bottom">Werkzeugleiste unten</string>
+    <string name="keeps_the_address_bar_within_thumb_reach">Adressleiste unten</string>
+    <string name="may_break_logins">Dies könnte Logins stören</string>
+    <string name="privacy_data">Privatsphäre und Daten</string>
+    <string name="clear_browsing_data_2">Browser-Daten löschen?</string>
+    <string name="cache_mode">Cache-Modus</string>
+    <string name="clears_cookies_cache_storage_history_dow">Cookies, Cache, Verlauf und Website-Daten löschen; Tabs bleiben geöffnet.</string>
+    <string name="your_choice_is_saved_per_site_change_it">Verwalten Sie dies jederzeit unter \"Website-Daten\".</string>
+    <string name="block_third_party_cookies">Cookies von Dritten blockieren</string>
+    <string name="kilobytes"><xliff:g id="size_kb" example="256">%1$d</xliff:g> KB</string>
+    <string name="cookies_cache_history_storage_permission">Cookies, Cache, Verlauf, Speicher, Berechtigungen\n</string>
+    <plurals name="cookies">
+        <item quantity="one"><xliff:g id="cookie_count" example="1">%1$d</xliff:g> Cookie</item>
+        <item quantity="other"><xliff:g id="cookie_count" example="14">%1$d</xliff:g> Cookies</item>
+    </plurals>
+    <plurals name="entries">
+        <item quantity="one"><xliff:g id="entry_count" example="1">%1$s</xliff:g> Eintrag</item>
+        <item quantity="other"><xliff:g id="entry_count" example="24">%1$s</xliff:g> Einträge</item>
+    </plurals>
+    <plurals name="files">
+        <item quantity="one"><xliff:g id="file_count" example="1">%1$s</xliff:g> Datei</item>
+        <item quantity="other"><xliff:g id="file_count" example="8">%1$s</xliff:g> Dateien</item>
+    </plurals>
+    <plurals name="pwas">
+        <item quantity="one"><xliff:g id="app_count" example="1">%1$s</xliff:g> PWA</item>
+        <item quantity="other"><xliff:g id="app_count" example="3">%1$s</xliff:g> PWAs</item>
+    </plurals>
+    <plurals name="tabs">
+        <item quantity="one"><xliff:g id="tab_count" example="1">%1$s</xliff:g> Tab</item>
+        <item quantity="other"><xliff:g id="tab_count" example="5">%1$s</xliff:g> Tabs</item>
+    </plurals>
+    <string name="sites_permission_grants"><xliff:g id="site_count" example="12">%1$s</xliff:g> Websites • <xliff:g id="permission_count" example="4">%2$s</xliff:g> Berechtigungen</string>
+    <string name="allow_to_access"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> Zugriff erlauben?</string>
+    <string name="bookmarks_inside_will_also_be_deleted">Lesezeichen in \"<xliff:g id="folder_name" example="Reading list">%1$s</xliff:g>\" werden ebenfalls gelöscht.</string>
+    <string name="permission_status_blocked"><xliff:g id="permission_name" example="Location">%1$s</xliff:g>: Blockiert</string>
+    <string name="wants_to_know_your_location"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> fragt Ihren Standort ab.</string>
+    <string name="open_a_site_and_tap_menu_install_app_add">Installieren Sie eine Website vom Browser-Menü.</string>
+    <string name="add_to_home_screen_description">Fügt eine Verknüpfung zu Ihrer Startseite hinzu.</string>
+    <string name="permission_status_allowed"><xliff:g id="permission_name" example="Camera">%1$s</xliff:g>: Gewährt</string>
+    <string name="shields_level_off_desc">Keine Werbung, Tracker oder Fingerabdruck-Blockieren</string>
+    <string name="cleartext_blocked_title">Unsichere Verbindung blockiert</string>
+    <string name="shields_cosmetic">Werbung-Platzhalter verbergen</string>
+    <string name="shields_cosmetic_desc">Entfernt leere Werbebereiche</string>
+    <string name="shields_no_site_exceptions">Keine Website-Ausnahmen</string>
+    <string name="shields_fingerprint">Fingerabdruck Blockieren</string>
+    <string name="shields_clear_exceptions">Alle Website-Ausnahmen löschen</string>
+    <string name="shields_block_trackers_desc">Blockiert bekannte Werbung und Tracker</string>
+    <string name="shields_reload_to_apply">Zur Anwendung neu laden</string>
+    <string name="shields_site_exceptions">Website-Ausnahmen</string>
+    <string name="shields_reset_site">Auf Standards zurücksetzen</string>
+    <string name="webbt_scanning_more">Scannen nach mehr Geräten...</string>
+    <string name="webusb_unknown_device">USB-Gerät</string>
+    <string name="webbt_choose_device">Bluetooth-Gerät auswählen</string>
+    <string name="webhid_choose_device">HID-Gerät auswählen</string>
+    <string name="bookmark_save_failed">Lesezeichen konnte nicht gespeichert werden</string>
+    <string name="web_notifications_channel">Web-Benachrichtigungen?</string>
+    <string name="folder_delete_failed">Ordner konnte nicht gelöscht werden</string>
+    <string name="bookmark_delete_failed">Lesezeichen konnte nicht gelöscht werden</string>
+    <string name="folder_create_failed">Ordner konnte nicht erstellt werden</string>
+    <string name="history_clear_failed">Verlauf konnte nicht geleert werden</string>
+    <string name="webclip_allow_title">Zugriff auf Zwischenablage erlauben?</string>
+    <string name="open_failed">Link konnte nicht geöffnet werden</string>
+    <string name="download_failed">Download fehlgeschlagen</string>
+    <string name="pwa_remove_failed">App konnte nicht entfernt werden</string>
+    <string name="site_data_clear_failed">Website-Daten konnten nicht gelöscht werden</string>
+    <string name="downloads_clear_failed">Downloads konnten nicht geleert werden</string>
+    <string name="pwa_install_failed">App konnte nicht installiert werden</string>
+    <string name="webserial_no_ports">Keine kompatiblen seriellen Ports gefunden. Verbinden Sie ein USB-Serial-Adapter und versuchen Sie es erneut.</string>
+    <string name="local_network_message">Erlauben, dass <xliff:g id="site_host" example="192.168.1.1">%1$s</xliff:g> auf Ihrem lokalen Netzwerk geladen wird.</string>
+    <string name="webhid_no_devices">Keine kompatiblen HID-Geräte gefunden. Verbinden Sie ein USB-HID-Gerät und versuchen Sie es erneut.</string>
+    <string name="webhid_origin_wants_connect"><xliff:g id="site_host" example="usevia.app">%1$s</xliff:g> will sich mit einem HID-Gerät verbinden</string>
+    <string name="local_network_title">Lokalen Netzwerk-Zugriff erlauben?</string>
+    <string name="webserial_origin_wants_connect"><xliff:g id="site_host" example="esphome.github.io">%1$s</xliff:g> will sich mit einem seriellen Port verbinden</string>
+    <string name="shields_https_desc">Verwendet HTTPS und entfernt Tracking-Links</string>
+    <string name="shields_https">Verbindungen auf HTTPS upgraden</string>
+    <string name="webusb_no_devices">Keine kompatiblen USB-Geräte gefunden. Verbinden Sie ein Gerät mit einem USB-Kabel und versuchen Sie es erneut.</string>
+    <string name="webusb_origin_wants_connect"><xliff:g id="site_host" example="flash.android.com">%1$s</xliff:g> will sich mit einem USB-Gerät verbinden</string>
+    <string name="webnotif_allow_title">Benachrichtigungen erlauben?</string>
+    <string name="webmidi_allow_title">MIDI-Zugriff erlauben?</string>
+    <string name="webclip_allow_body"><xliff:g id="site_host" example="docs.example.com">%1$s</xliff:g> will Text lesen, der in Ihre Zwischenablage kopiert wurde.</string>
+    <string name="webnotif_allow_body"><xliff:g id="site_host" example="chat.example.com">%1$s</xliff:g> will Benachrichtigungen anzeigen.</string>
+    <string name="webnfc_allow_title">NFC-Zugriff erlauben?</string>
+    <string name="webbt_scanning">Scannen nach Bluetooth-Geräten in der Nähe...</string>
+    <string name="webmidi_allow_body"><xliff:g id="site_host" example="midi.example.com">%1$s</xliff:g> will sich mit einem Ihrer MIDI-Geräte verbinden.</string>
+    <string name="webmidi_sysex_allow_title">Volle MIDI-Gerät-Kontrolle erlauben?</string>
+    <plurals name="shields_blocked_count">
+        <item quantity="one">1 auf dieser Website blockiert</item>
+        <item quantity="other"><xliff:g id="blocked_count" example="12">%1$d</xliff:g> auf dieser Website blockiert</item>
+    </plurals>
+    <string name="shields_level_aggressive_desc">Strengeres Fingerabdruck- und WebRTC-Blockieren</string>
+    <string name="webbt_origin_wants_connect"><xliff:g id="site_host" example="ble.example.com">%1$s</xliff:g> will sich mit einem Bluetooth-Gerät koppeln</string>
+    <string name="cleartext_blocked_message"><xliff:g id="site_host" example="example.com">%1$s</xliff:g> verwendet unsicheres HTTP, nur auf lokalen Netzwerken zugelassen.</string>
+    <string name="webnfc_allow_body"><xliff:g id="site_host" example="nfc.example.com">%1$s</xliff:g> will NFC-Tags lesen und schreiben, wenn Sie Ihr Gerät in die Nähe halten</string>
+    <string name="shields_fingerprint_desc">Gerät-Fingerabdruck-Daten zufällig anordnen</string>
+    <string name="webmidi_sysex_allow_body"><xliff:g id="site_host" example="synth.example.com">%1$s</xliff:g> will System Exclusive (SysEx)-Nachrichten senden, die verbundene MIDI-Hardware umprogrammieren kann.</string>
+    <string name="remove_installed_app"><xliff:g id="app_name" example="Example App">%1$s</xliff:g> entfernen</string>
+    <string name="close_address_bar">Adressleiste schließen</string>
+    <string name="clear_address">Adresse leeren</string>
+    <string name="close_tab_named">Tab schließen <xliff:g id="tab_title" example="News">%1$s</xliff:g></string>
+    <string name="tab_switcher_open">Tabs wechseln</string>
+    <string name="address_bar_with_url">Adressleiste: <xliff:g id="url" example="https://example.com">%1$s</xliff:g></string>
+    <string name="clear_site_data_for">Für <xliff:g id="site_host" example="example.com">%1$s</xliff:g> Daten leeren</string>
+    <string name="address_bar">Adressleiste</string>
+    <string name="active_tab">Aktiver Tab</string>
+    <plurals name="tab_switcher_desc">
+        <item quantity="one">1 offener Tab, Tab wechseln</item>
+        <item quantity="other"><xliff:g id="tab_count" example="5">%1$d</xliff:g> offene Tabs, Tabs wechseln</item>
+    </plurals>
 </resources>
