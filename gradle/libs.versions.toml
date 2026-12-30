@@ -149,8 +149,6 @@ apksig = "9.4.1"
 # THIRD PARTY
 # =============================================================================
 
-# JavaScript engines & HTML
-quickjs = "1.1.4"
 
 # Crypto, security & credential storage
 sqlcipherAndroid = "4.22.0"
@@ -373,8 +371,6 @@ apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 # THIRD PARTY
 # =============================================================================
 
-# JavaScript engines & HTML
-quickjs-kt = { module = "io.github.dokar3:quickjs-kt", version.ref = "quickjs" }
 
 # Crypto, security & credential storage
 sqlcipher-android = { module = "net.zetetic:sqlcipher-android", version.ref = "sqlcipherAndroid" }

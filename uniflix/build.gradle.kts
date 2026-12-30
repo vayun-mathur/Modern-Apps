@@ -42,6 +42,53 @@ android {
     }
 }
 
+// Pure, safe Rust JS plugin engine (`uniflix/src/main/rust` -> `libuniflix_js.so`,
+// zero C deps). Phone/spatial build arm64-v8a; TV builds arm64-v8a + armeabi-v7a;
+// emulator runs opt into x86_64 automatically via `-PemulatorAbi=x86_64`.
+androidComponents {
+    onVariants { variant ->
+        val rustDir = layout.buildDirectory.dir("rustJniLibs").get().asFile.absolutePath
+        variant.sources.jniLibs?.addStaticSourceDirectory(rustDir)
+    }
+}
+rustNativeLib("uniflix_js", "uniflix", extraAbis = listOf(ABI_ARMV7))
+
+// Test classes that execute JS through JsPluginEngine / JsStreamProvider / JsEngineNative
+// load `libuniflix_js` via NativeLoader; quarantine them into testDevUnitTestNative
+// (forkEvery = 1) so plain JVM tests and Robolectric sandboxes never bind the native
+// library to two classloaders in one JVM.
+rustNativeTests {
+    nativeClasses.addAll(
+        listOf(
+            "com.vayunmathur.uniflix.data.DisneyPlusPluginTest",
+            "com.vayunmathur.uniflix.data.JsArkoseMarkerTest",
+            "com.vayunmathur.uniflix.data.JsEngineCancellationTest",
+            "com.vayunmathur.uniflix.data.JsEngineCdmLeakTest",
+            "com.vayunmathur.uniflix.data.JsEngineDispatcherTest",
+            "com.vayunmathur.uniflix.data.JsEngineFetchBudgetTest",
+            "com.vayunmathur.uniflix.data.JsEngineHardeningTest",
+            "com.vayunmathur.uniflix.data.JsEngineMemoryLimitTest",
+            "com.vayunmathur.uniflix.data.JsEngineResponseCapTest",
+            "com.vayunmathur.uniflix.data.JsEngineSharedDeadlineTest",
+            "com.vayunmathur.uniflix.data.JsPluginEngineTest",
+            "com.vayunmathur.uniflix.data.JsProbeTest",
+            "com.vayunmathur.uniflix.data.JsStreamProviderTest",
+            "com.vayunmathur.uniflix.data.LiveProbeTest",
+            "com.vayunmathur.uniflix.data.MaxPluginTest",
+            "com.vayunmathur.uniflix.data.NetflixPluginTest",
+            "com.vayunmathur.uniflix.data.ParamountPlusPluginTest",
+            "com.vayunmathur.uniflix.data.PluginFileHygieneTest",
+            "com.vayunmathur.uniflix.data.PluginPerfFetchCountTest",
+            "com.vayunmathur.uniflix.data.PluginPlayerMappingE2ETest",
+            "com.vayunmathur.uniflix.data.PluginSessionPersistenceE2ETest",
+            "com.vayunmathur.uniflix.data.PluginSignInFailureE2ETest",
+            "com.vayunmathur.uniflix.platform.AddonsRefreshCoverageTest",
+            "com.vayunmathur.uniflix.platform.ArkoseProbeViewModelTest",
+            "com.vayunmathur.uniflix.platform.PluginReimportE2ETest",
+        ),
+    )
+}
+
 dependencies {
     // Android XR: same APK runs flat on phone/TV and as a spatial panel
     // on headsets; SpatialAppHost decides at runtime.
@@ -56,23 +103,9 @@ dependencies {
     implementation(libs.androidx.media3.exoplayer.dash)
     implementation(libs.androidx.media3.ui.compose.material3)
     implementation(libs.androidx.datastore.preferences)
-    // JS plugin runtime: QuickJS engine.
-    implementation(libs.quickjs.kt)
 
     // Mocked ExoPlayer for WatchPlayerState transport tests.
     testImplementation(libs.mockito.core)
     // Raw-SQLite migration tests (BundledSQLiteDriver), same as notes.
     testImplementation(libs.androidx.sqlite.bundled.jvm)
-}
-
-// Desktop JVM unit tests cannot load the Android QuickJS .so: run them against
-// the -jvm artifact (per quickjs-kt README) while the app keeps the -android AAR.
-// configureEach (not named) so this holds however AGP creates the test configs.
-configurations.configureEach {
-    if (name.endsWith("UnitTestRuntimeClasspath")) {
-        resolutionStrategy.dependencySubstitution {
-            substitute(module("io.github.dokar3:quickjs-kt-android"))
-                .using(module("io.github.dokar3:quickjs-kt-jvm:${libs.versions.quickjs.get()}"))
-        }
-    }
 }

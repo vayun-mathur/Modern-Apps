@@ -1,0 +1,27 @@
+# Pure, safe Rust JavaScript engine for the `uniflix` app (`libuniflix_js.so`, zero C deps).
+#
+# Member of the repo-root workspace (single root Cargo.lock). Exposes JNI entry points
+# under `com.vayunmathur.uniflix.platform.JsEngineNative` and invokes host bindings
+# (`__ufetch`, crypto, Widevine CDM, `__usaveconfig`) through a Kotlin callback object.
+[package]
+name = "uniflix_js"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "uniflix_js"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+base64.workspace = true
+chrono.workspace = true
+indexmap.workspace = true
+jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

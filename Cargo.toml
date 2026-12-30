@@ -24,6 +24,7 @@ members = [
   "communicate-dev/src/main/rust",
   "communicate-dev/src/main/rust-mls",
   "youpipe/src/main/rust",
+  "uniflix/src/main/rust",
   "web/src/main/rust",
   "share/src/main/rust",
   "games/voxels/src/main/rust",
