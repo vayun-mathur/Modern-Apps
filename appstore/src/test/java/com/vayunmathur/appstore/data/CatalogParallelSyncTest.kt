@@ -225,7 +225,6 @@ class CatalogParallelSyncTest {
                 displayName = "Proprietary Test",
                 pinnedFingerprint = fingerprint,
                 source = AppSource.PROPRIETARY,
-                supportsReproducibilityFeed = false,
             )
         modernDescriptor =
             RepoDescriptor(
@@ -233,7 +232,6 @@ class CatalogParallelSyncTest {
                 displayName = "Modern Test",
                 pinnedFingerprint = fingerprint,
                 source = AppSource.MODERN_APPS,
-                supportsReproducibilityFeed = false,
             )
     }
 

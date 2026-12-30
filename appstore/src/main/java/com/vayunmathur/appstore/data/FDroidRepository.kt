@@ -1,5 +1,4 @@
 package com.vayunmathur.appstore.data
-import com.vayunmathur.appstore.platform.reason
 
 import android.content.Context
 import android.os.Build
@@ -8,7 +7,7 @@ import android.util.JsonToken
 import com.vayunmathur.appstore.data.security.ApkCertificates
 import com.vayunmathur.appstore.data.security.SignedJarIndex
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -55,19 +54,17 @@ object FDroidRepository {
         context: Context,
         repoUrl: String,
         pinnedFingerprint: String,
+        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust: Boolean = false,
     ): VerifiedEntry = withContext(Dispatchers.IO) {
         val base = repoUrl.trimEnd('/')
         val work = newWorkDir(context, base)
         try {
             val entryJar = File(work, "entry.jar")
-            downloadToFile("$base/entry.jar", entryJar)
+            downloadToFile("$base/entry.jar", entryJar, context, trustBundle, useSystemTrust)
             val verified = SignedJarIndex.readVerified(entryJar, "entry.json", pinnedFingerprint)
             val ref = entryIndexRef(verified.content)
-            VerifiedEntry(
-                indexName = ref.name,
-                indexSha256 = ref.sha256,
-                signerSha256 = verified.signerSha256,
-            )
+            VerifiedEntry(indexName = ref.name, indexSha256 = ref.sha256, signerSha256 = verified.signerSha256)
         } finally {
             work.deleteRecursively()
         }
@@ -77,8 +74,7 @@ object FDroidRepository {
      * Download, hash-verify, and stream-parse the `index-v2.json` named by [entry].
      *
      * [resolveReproducible] is invoked only after the index file finishes downloading and
-     * passes its SHA-256 check, so callers can fetch reproducibility feeds concurrently
-     * with the index download itself.
+     * passes its SHA-256 check.
      */
     suspend fun fetchIndexFromEntry(
         context: Context,
@@ -86,13 +82,16 @@ object FDroidRepository {
         entry: VerifiedEntry,
         source: AppSource,
         targetAbis: List<String>? = null,
+        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust: Boolean = false,
         resolveReproducible: suspend () -> (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult = withContext(Dispatchers.IO) {
         val base = repoUrl.trimEnd('/')
         val work = newWorkDir(context, base)
         try {
             val indexFile = File(work, "index-v2.json")
-            downloadToFile(base + "/" + entry.indexName.trimStart('/'), indexFile)
+            val indexUrl = base + "/" + entry.indexName.trimStart('/')
+            downloadToFile(indexUrl, indexFile, context, trustBundle, useSystemTrust)
             val actualSha = ApkCertificates.sha256(indexFile)
             if (!actualSha.equals(entry.indexSha256, ignoreCase = true)) {
                 throw java.io.IOException("index-v2.json hash does not match the signed entry.json")
@@ -126,10 +125,14 @@ object FDroidRepository {
         pinnedFingerprint: String,
         source: AppSource,
         targetAbis: List<String>? = null,
+        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust: Boolean = false,
         isReproducible: (packageName: String, versionCode: Long) -> Boolean,
     ): IndexResult {
-        val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint)
-        return fetchIndexFromEntry(context, repoUrl, entry, source, targetAbis) { isReproducible }
+        val entry = fetchVerifiedEntry(context, repoUrl, pinnedFingerprint, trustBundle, useSystemTrust)
+        return fetchIndexFromEntry(context, repoUrl, entry, source, targetAbis, trustBundle, useSystemTrust) {
+            isReproducible
+        }
     }
 
     private fun newWorkDir(context: Context, base: String): File {
@@ -160,15 +163,20 @@ object FDroidRepository {
      */
     internal var downloadOverride: ((String, File) -> Unit)? = null
 
-    internal fun downloadToFile(url: String, outFile: File) {
+    internal fun downloadToFile(
+        url: String,
+        outFile: File,
+        context: Context? = null,
+        trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust: Boolean = false,
+    ) {
         downloadOverride?.let { handler ->
             handler(url, outFile)
             return
         }
         val rawConnection = URL(url).openConnection()
-        val sslSocketFactory = NetworkClient.defaultSslSocketFactory
-        if (sslSocketFactory != null && rawConnection is HttpsURLConnection) {
-            rawConnection.sslSocketFactory = sslSocketFactory
+        if (!useSystemTrust && rawConnection is HttpsURLConnection) {
+            resolveTrustSocketFactory(context, trustBundle)?.let { rawConnection.sslSocketFactory = it }
         }
         val conn = (rawConnection as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS
@@ -398,16 +406,6 @@ object FDroidRepository {
         )
     }
 
-    // Split-set versions install as a set: when the chosen entry requires
-    // splits, every indexed file sharing its versionCode belongs in the
-    // same installer session (base + config splits). Without this the
-    // system refuses with INSTALL_FAILED_MISSING_SPLIT on Android 14+.
-    // Dynamite runtime modules (`*_installtime.apk`) are excluded: they share
-    // the versionCode but are not installable splits, and the system refuses
-    // the whole session when one is included.
-    // Sibling order is deterministic (base first: shortest file name tends
-    // to be the base; ties broken alphabetically) — the session writer
-    // doesn't care about order, but humans reading logs do.
     private fun splitFilesFor(
         versions: List<VersionCandidate>,
         latest: VersionCandidate,
@@ -793,5 +791,4 @@ object FDroidRepository {
         if (nativeCode.isEmpty()) return deviceAbis.size
         return nativeCode.mapNotNull { abi -> deviceAbis.indexOf(abi).takeIf { it >= 0 } }.minOrNull()
     }
-
 }

@@ -152,6 +152,8 @@ class VariantRepository internal constructor(
                 pinnedFingerprint = descriptor.pinnedFingerprint,
                 source = AppSource.MODERN_APPS,
                 targetAbis = targetAbisFor(kind),
+                trustBundle = descriptor.trustBundle,
+                useSystemTrust = descriptor.useSystemTrust,
                 isReproducible = { _, _ -> false },
             ).apps.associateBy { it.packageName }
         } catch (expected: kotlinx.coroutines.CancellationException) {

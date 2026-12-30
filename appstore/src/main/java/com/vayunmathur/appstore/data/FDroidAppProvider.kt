@@ -4,32 +4,24 @@ import android.content.Context
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /**
- * Imports one hard-pinned F-Droid-format repository into the shared offline catalogue.
+ * Imports one hard-pinned first-party F-Droid-format repository into the shared offline catalogue.
  *
- * The whole catalogue is imported (newest version of every app), with two
- * admission gates. IzzyOnDroid ships developers' own binaries, so its rbtlog
- * feed ([IzzyReproducibleBuilds]) is a gate — versions no independent builder
- * reproduced are dropped, and a failed feed fetch imports nothing. The
- * f-droid.org source is gated the same way on developer signing instead:
- * only apps whose advertised version is signed with one of the developer
- * keys f-droid.org allows for that package ([FDroidAllowedSigners], from the
- * signed index-v1) are imported at all — apps f-droid.org signed with its
- * own per-app key never reach the catalogue. That fetch fails closed too.
- * For repositories that support it, F-Droid's reproducibility feed
- * ([ReproducibleBuilds]) is consulted only to badge versions independently
- * reproduced bit-for-bit. Signed-index verification always fails closed, so
- * unauthenticated hashes and signer keys never replace cached rows.
+ * Every catalogue repository is served from `static.maproj.org` over
+ * [RepoDescriptor.trustBundle] (`TrustBundle.FIRST_PARTY`, `useSystemTrust = false`) and signed
+ * with our pinned first-party key. The F-Droid and IzzyOnDroid mirrors are pre-filtered by the
+ * mirror server against upstream developer-signing and reproducibility logs before publishing,
+ * so the client fetches only `entry.jar` and `index-v2.json` and tags listings from
+ * [RepoDescriptor.preFilteredReproducible] mirrors as reproducible. On-device `entry.jar`
+ * signature pinning, `index-v2.json` SHA-256 verification, and [AppProvider.filterTargetSdk]
+ * remain enforced on every sync as defense-in-depth; signed-index verification always fails
+ * closed so unauthenticated hashes and signer keys never replace cached rows.
  *
- * Before downloading the multi-megabyte index or feeds, [prepareSync] verifies
- * the small signed `entry.jar` and compares `entry.json`'s `index.sha256`
- * against the last persisted hash for this repo URL. When they match and Room
- * still holds cached rows for this source, `index-v2.json`, `index-v1.jar`,
- * and reproducibility feeds are skipped completely.
+ * Before downloading the index, [prepareSync] verifies the small signed `entry.jar` and compares
+ * `entry.json`'s `index.sha256` against the last persisted hash for this repo URL. When they
+ * match and Room still holds cached rows for this source, `index-v2.json` is skipped completely.
  */
 class FDroidAppProvider(
     private val db: AppDatabase,
@@ -51,7 +43,7 @@ class FDroidAppProvider(
             override val signerSha256: String,
         ) : PreparedSync
 
-        /** Freshly verified and admission-filtered listings ready for DB upsert. */
+        /** Freshly verified listings ready for DB upsert. */
         data class Updated(
             val apps: List<UnifiedApp>,
             override val signerSha256: String,
@@ -59,13 +51,8 @@ class FDroidAppProvider(
         ) : PreparedSync
     }
 
-    private data class VerifiedFetch(
-        val index: FDroidRepository.IndexResult,
-        val allowedSigners: FDroidAllowedSigners.Allowed?,
-    )
-
     /**
-     * Fetch, verify, and filter [descriptor]'s index without mutating Room.
+     * Fetch, verify, and parse [descriptor]'s index without mutating Room.
      *
      * Designed to run concurrently across all enabled repos inside
      * [CatalogRepository.sync] before [applyPreparedSync] writes rows in
@@ -77,6 +64,8 @@ class FDroidAppProvider(
                 context = appContext,
                 repoUrl = descriptor.url,
                 pinnedFingerprint = descriptor.pinnedFingerprint,
+                trustBundle = descriptor.trustBundle,
+                useSystemTrust = descriptor.useSystemTrust,
             )
             val storedSha = SettingsRepository.readRepoIndexSha256(appContext, descriptor.url)
             val cachedCount = db.cachedAppDao().countBySource(descriptor.source.name)
@@ -97,15 +86,14 @@ class FDroidAppProvider(
             }
 
             val fetched = fetchVerifiedIndex(entry)
-            val filtered = applyAdmissionGates(fetched)
             Log.status(
                 TAG,
-                "sync of ${descriptor.displayName}: fetched ${filtered.apps.size} " +
-                    "apps (signer ${filtered.signerSha256.take(SIGNER_PREFIX_LENGTH)}…)",
+                "sync of ${descriptor.displayName}: fetched ${fetched.apps.size} " +
+                    "apps (signer ${fetched.signerSha256.take(SIGNER_PREFIX_LENGTH)}…)",
             )
             PreparedSync.Updated(
-                apps = filtered.apps,
-                signerSha256 = filtered.signerSha256,
+                apps = fetched.apps,
+                signerSha256 = fetched.signerSha256,
                 indexSha256 = entry.indexSha256,
             )
         } catch (e: CancellationException) {
@@ -170,114 +158,26 @@ class FDroidAppProvider(
         applyPreparedSync(prepareSync())
     }
 
-    private fun applyAdmissionGates(fetched: VerifiedFetch): FDroidRepository.IndexResult {
-        var result = fetched.index
-        // Izzy ships developers' own binaries rather than source builds, so only
-        // versions an independent builder reproduced bit-for-bit are listed at
-        // all (issue #492). The feed callback only badges; the gate is here.
-        // A failed feed fetch imports nothing rather than everything unfiltered.
-        if (descriptor.source == AppSource.IZZY) {
-            val kept = result.apps.filter { it.reproducible }
-            Log.status(
-                TAG,
-                "sync of ${descriptor.displayName}: kept ${kept.size} of " +
-                    "${result.apps.size} apps with reproduced builds",
-            )
-            result = result.copy(apps = kept)
-        }
-        // f-droid.org is listed on a developer-signed claim ("reproducible
-        // builds only"): an app it signed with its own per-app key must not
-        // appear in any listing, not merely fail later. The allowed-keys
-        // fetch inside fetchVerifiedIndex already failed closed, so here the
-        // gate is a pure filter over the verified index's own signer data.
-        // Replacing this repo's rows below then also evicts rows an earlier
-        // unfiltered sync cached for apps the gate now drops.
-        if (descriptor.source == AppSource.FDROID) {
-            val allowed = fetched.allowedSigners
-            val kept = if (allowed == null) {
-                emptyList()
-            } else {
-                result.apps.filter { allowed.admits(it) }
-            }
-            Log.status(
-                TAG,
-                "sync of ${descriptor.displayName}: kept ${kept.size} of " +
-                    "${result.apps.size} apps signed by their developer",
-            )
-            result = result.copy(apps = kept)
-        }
-        return result
-    }
-
     private suspend fun fetchVerifiedIndex(
         entry: FDroidRepository.VerifiedEntry,
-    ): VerifiedFetch = coroutineScope {
-        val verifiedDeferred = if (descriptor.supportsReproducibilityFeed) {
-            async {
-                try {
-                    ReproducibleBuilds.fetch(appContext)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } else {
-            null
-        }
-        // Izzy ships developers' own binaries, so unverified versions are dropped outright
-        // rather than badged: a failed feed fetch then imports nothing, never everything.
-        val izzyVerifiedDeferred = if (descriptor.source == AppSource.IZZY) {
-            async {
-                try {
-                    IzzyReproducibleBuilds.fetch(appContext)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    null
-                }
-            }
-        } else {
-            null
-        }
-        // The developer-signing gate's data comes from the same repo's signed
-        // index-v1. Fetching it concurrently here (not best-effort) means any
-        // failure cancels the scope and throws out of the sync so the previous
-        // catalogue stays in place, rather than importing unfiltered rows.
-        val allowedSignersDeferred = if (descriptor.source == AppSource.FDROID) {
-            async {
-                FDroidAllowedSigners.fetch(appContext, descriptor.url, descriptor.pinnedFingerprint)
-            }
-        } else {
-            null
-        }
-
+    ): FDroidRepository.IndexResult {
         var reproduced = 0
         val result = FDroidRepository.fetchIndexFromEntry(
             context = appContext,
             repoUrl = descriptor.url,
             entry = entry,
             source = descriptor.source,
+            trustBundle = descriptor.trustBundle,
+            useSystemTrust = descriptor.useSystemTrust,
         ) {
-            val verified = verifiedDeferred?.await()
-            val izzyVerified = izzyVerifiedDeferred?.await()
-            val predicate: (String, Long) -> Boolean = { pkg, versionCode ->
-                if (descriptor.source == AppSource.IZZY) {
-                    val ok = IzzyReproducibleBuilds.admits(izzyVerified, pkg, versionCode)
-                    if (ok) reproduced++
-                    ok
-                } else {
-                    val ok = descriptor.supportsReproducibilityFeed &&
-                        verified?.contains(pkg, versionCode) == true
-                    if (ok) reproduced++
-                    ok
-                }
+            { _, _ ->
+                val ok = descriptor.preFilteredReproducible
+                if (ok) reproduced++
+                ok
             }
-            predicate
         }
         lastReproducibleCount = reproduced
-        val allowedSigners = allowedSignersDeferred?.await()
-        VerifiedFetch(result, allowedSigners)
+        return result
     }
 
     private companion object {

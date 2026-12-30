@@ -15,17 +15,17 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * The IzzyOnDroid admission gate in a real sync: Izzy ships developers'
- * own binaries, so only versions an independent builder reproduced may
- * be imported. With the rbtlog feed unreachable (offline), nothing is
- * admitted and the sync imports zero rows — never everything unfiltered.
- * The repo itself is the same loopback signed repo as the other sync tests.
+ * IzzyOnDroid mirror sync: the first-party mirror on `static.maproj.org` pre-filters
+ * upstream listings against reproducibility logs before signing and publishing, so
+ * the client imports verified rows directly from `entry.jar` + `index-v2.json` and
+ * tags them reproducible without contacting any third-party host.
  */
 @RunWith(RobolectricTestRunner::class)
 class IzzyGateTest {
@@ -46,7 +46,7 @@ class IzzyGateTest {
     @BeforeTest
     fun setUp() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
-        work = File.createTempFile("izzy-gate", "dir").let { it.delete(); it.mkdirs(); it }
+        work = File.createTempFile("izzy-mirror", "dir").let { it.delete(); it.mkdirs(); it }
         val index = izzyIndexBytes()
         val (signedBytes, fingerprint) = createSignedEntryJar(index)
         val repoUrl = startIzzyServer(index, signedBytes)
@@ -62,7 +62,7 @@ class IzzyGateTest {
                 displayName = "Izzy Test",
                 pinnedFingerprint = fingerprint,
                 source = AppSource.IZZY,
-                supportsReproducibilityFeed = false,
+                preFilteredReproducible = true,
             ),
         )
     }
@@ -127,9 +127,12 @@ class IzzyGateTest {
     }
 
     @Test
-    fun `with no reachable verdict feed an izzy sync imports nothing`() = runTest {
-        assertEquals(0, provider.syncIntoDb())
-        assertNull(db.cachedAppDao().byPackage("com.example.izzyapp"))
-        assertEquals(0, provider.lastReproducibleCount)
+    fun `pre-filtered izzy mirror imports verified rows tagged reproducible without external fetches`() = runTest {
+        assertEquals(1, provider.syncIntoDb())
+        val row = db.cachedAppDao().byPackage("com.example.izzyapp")
+        assertNotNull(row)
+        assertEquals(AppSource.IZZY.name, row.source)
+        assertTrue(row.reproducible)
+        assertEquals(1, provider.lastReproducibleCount)
     }
 }

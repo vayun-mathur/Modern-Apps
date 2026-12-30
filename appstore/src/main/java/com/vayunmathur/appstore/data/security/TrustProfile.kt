@@ -49,12 +49,11 @@ enum class TrustProfile {
     companion object {
         fun of(source: AppSource): TrustProfile = when (source) {
             AppSource.MODERN_APPS -> MODERN_APPS
-            // Only developer-signed F-Droid versions are ever listed (see
-            // FDroidAllowedSigners); whether a given version was also reproduced
-            // by the verification server is shown per-app as a badge.
+            // Pre-filtered first-party F-Droid mirror on static.maproj.org:
+            // only developer-signed reproducible builds are published.
             AppSource.FDROID -> FDROID
-            // Only reproduced Izzy versions are ever listed, so every Izzy row carries
-            // the badge — the gate is the profile's distinctive fact, not the badge.
+            // Pre-filtered first-party IzzyOnDroid mirror on static.maproj.org:
+            // only independently reproduced builds are published.
             AppSource.IZZY -> IZZY
             AppSource.PLAYSTORE -> PLAY
             // Accrescent apps are signed by their developers, not by Accrescent; trust is the

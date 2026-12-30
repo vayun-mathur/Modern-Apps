@@ -1,5 +1,6 @@
 package com.vayunmathur.appstore.data
 
+import com.vayunmathur.library.network.TrustBundle
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -142,10 +143,22 @@ class AppModelsTest {
     }
 
     @Test
-    fun `own repos are served from the static bucket, legacy origins kept for migration`() {
+    fun `own repos and mirrors are served from static bucket with first-party trust and pin`() {
         assertEquals("https://static.maproj.org/fdroid/repo", DefaultRepos.MODERN_APPS.url)
         assertEquals("https://static.maproj.org/proprietary/repo", DefaultRepos.PROPRIETARY.url)
         assertEquals("https://static.maproj.org/watchfaces/repo", DefaultRepos.WATCH_FACES.url)
+        assertEquals("https://static.maproj.org/mirrors/fdroid/repo", DefaultRepos.FDROID.url)
+        assertEquals("https://static.maproj.org/mirrors/izzy/repo", DefaultRepos.IZZY.url)
+        val allRepos = DefaultRepos.ALL + listOf(
+            DefaultRepos.WATCH_VARIANTS,
+            DefaultRepos.SPATIAL_VARIANTS,
+            DefaultRepos.TV_VARIANTS,
+        )
+        for (repo in allRepos) {
+            assertEquals(DefaultRepos.FIRST_PARTY_FINGERPRINT, repo.pinnedFingerprint, repo.displayName)
+            assertEquals(TrustBundle.FIRST_PARTY, repo.trustBundle, repo.displayName)
+            assertFalse(repo.useSystemTrust, repo.displayName)
+        }
         // The pre-static addresses stay named so stored state keyed by them
         // can be pruned; neither is a current repo any more.
         assertEquals("https://maproj.org/fdroid/repo", DefaultRepos.LEGACY_MODERN_APPS_ORIGIN_URL)
@@ -156,11 +169,12 @@ class AppModelsTest {
     }
 
     @Test
-    fun `only fdroid advertises a reproducibility feed`() {        assertTrue(DefaultRepos.FDROID.supportsReproducibilityFeed)
-        assertFalse(DefaultRepos.MODERN_APPS.supportsReproducibilityFeed)
-        assertFalse(DefaultRepos.PROPRIETARY.supportsReproducibilityFeed)
-        assertFalse(DefaultRepos.IZZY.supportsReproducibilityFeed)
-        assertFalse(DefaultRepos.WATCH_FACES.supportsReproducibilityFeed)
+    fun `only pre-filtered mirror repos tag listings reproducible`() {
+        assertTrue(DefaultRepos.FDROID.preFilteredReproducible)
+        assertTrue(DefaultRepos.IZZY.preFilteredReproducible)
+        assertFalse(DefaultRepos.MODERN_APPS.preFilteredReproducible)
+        assertFalse(DefaultRepos.PROPRIETARY.preFilteredReproducible)
+        assertFalse(DefaultRepos.WATCH_FACES.preFilteredReproducible)
     }
 
     @Test

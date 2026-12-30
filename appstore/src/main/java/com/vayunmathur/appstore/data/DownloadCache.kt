@@ -92,9 +92,7 @@ object DownloadCache {
      * a crash mid-sync), and staged APKs under `wear/` (see below). Returns
      * the number of files/dirs removed.
      *
-     * Small verification downloads (`fdroid-verified.json`,
-     * `izzy-verified-*.json`) are deliberately left alone: they are kilobytes,
-     * overwritten in place each run, and bounded by construction.
+     * Other small non-APK cache files in [cacheDir] are left alone.
      */
     fun sweepStale(
         cacheDir: File,

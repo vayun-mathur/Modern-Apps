@@ -2,7 +2,6 @@ package com.vayunmathur.appstore.data
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -57,16 +56,6 @@ class PlayStoreLinksAndModelsTest {
         assertTrue(PartitionedUpdates().actionable.isEmpty())
         assertTrue(PartitionedUpdates().eligible.isEmpty())
         assertTrue(PartitionedUpdates().foreign.isEmpty())
-    }
-
-    @Test
-    fun `reproducible badge set answers membership`() {
-        val verified = ReproducibleBuilds.Verified(setOf("com.example.app:42"))
-
-        assertTrue(verified.contains("com.example.app", 42))
-        assertFalse(verified.contains("com.example.app", 43))
-        assertFalse(verified.contains("com.example.other", 42))
-        assertEquals(1, verified.size)
     }
 
     @Test

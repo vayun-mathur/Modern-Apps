@@ -1,7 +1,12 @@
 package com.vayunmathur.appstore.data
 import com.vayunmathur.appstore.platform.reason
 
+import android.content.Context
 import com.vayunmathur.appstore.domain.SearchRanking
+import com.vayunmathur.library.network.BundledTrust
+import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
+import javax.net.ssl.SSLSocketFactory
 
 /** The catalog source an app listing came from. */
 enum class AppSource {
@@ -11,10 +16,10 @@ enum class AppSource {
     PLAYSTORE,
 
     /**
-     * IzzyOnDroid (apt.izzysoft.de/fdroid/repo). Ships the developers' own signed
-     * binaries (not source-built), so only apps whose advertised version an
-     * independent verification builder rebuilt bit-for-bit are listed — see
-     * [com.vayunmathur.appstore.data.IzzyReproducibleBuilds]. Off by default.
+     * IzzyOnDroid, consumed from our pre-filtered first-party mirror at
+     * `static.maproj.org/mirrors/izzy/repo`. The mirror server filters upstream
+     * listings against independent reproducibility logs before signing and
+     * publishing. Off by default.
      */
     IZZY,
 
@@ -102,11 +107,9 @@ data class UnifiedApp(
     val targetSdk: Int? = null,
     /**
      * True when this exact version (packageName + versionCode) was independently
-     * reproduced bit-for-bit: by F-Droid's verification server for F-Droid rows, or
-     * by an rbtlog verification builder for IzzyOnDroid rows (where it is also the
-     * admission gate — see [com.vayunmathur.appstore.data.IzzyReproducibleBuilds]).
-     * A badge, not a gate, for F-Droid — apps are listed regardless. See
-     * [com.vayunmathur.appstore.data.ReproducibleBuilds].
+     * reproduced bit-for-bit. Both the F-Droid and IzzyOnDroid first-party mirrors
+     * pre-filter against upstream reproducibility logs before signing and publishing,
+     * so every row imported from those mirrors carries this badge.
      */
     val reproducible: Boolean = false,
     val license: String? = null,
@@ -239,80 +242,90 @@ data class RepoDescriptor(
     val displayName: String,
     val pinnedFingerprint: String,
     val source: AppSource,
-    val supportsReproducibilityFeed: Boolean,
+    val trustBundle: TrustBundle = TrustBundle.FIRST_PARTY,
+    val useSystemTrust: Boolean = false,
+    val preFilteredReproducible: Boolean = false,
 )
 
 /**
- * The only repositories this store will talk to.
+ * The only F-Droid-format repositories this store talks to.
  *
- * Third-party F-Droid-format repos beyond what's listed here are deliberately not
- * supported and cannot be added: they republish binaries built by the upstream developer
- * rather than building from source, so an app from one carries the developer's release
- * pipeline *and* the mirror operator in its trusted set, with no published source to
- * check the binary against. IzzyOnDroid is the controlled exception: it is only listed
- * with its reproducible-builds gate (see [IZZY]), so every app offered from it has had
- * its binary independently rebuilt from published source. The f-droid.org archive is
- * excluded for a different reason: it exists to serve superseded versions, which is
- * the opposite of what we want.
+ * Every repository here is served from `static.maproj.org` over [TrustBundle.FIRST_PARTY]
+ * (`useSystemTrust = false`) and signed with our pinned first-party release key
+ * ([FIRST_PARTY_FINGERPRINT]). Arbitrary third-party F-Droid-format repos are not supported
+ * and cannot be added.
  *
- * [PROPRIETARY] is the deliberate exception to the no-mirror rule: it is operated by
- * the same party that ships this store (not a third party), serves only an explicit
- * allowlist of free-but-proprietary apps that cannot come from source-built repos,
- * and pins each version's developer signing key + APK hash in the signed index, so
- * the install still verifies end to end.
+ * [FDROID] and [IZZY] point to our pre-filtered, verified first-party mirrors: the mirror
+ * server enforces developer-signing and upstream reproducibility-log filters before signing
+ * and publishing each index, eliminating client-side connections to third-party F-Droid,
+ * IzzyOnDroid, and Codeberg hosts while keeping on-device `entry.jar` signature pinning,
+ * `index-v2.json` SHA-256 verification, APK SHA-256 + signing-certificate verification, and
+ * `targetSdk` checks as defense-in-depth.
  *
- * Either of these can be switched off (see [AppSource.TOGGLEABLE]); neither can be replaced.
+ * [PROPRIETARY] serves an explicit allowlist of free-but-proprietary apps fetched by the
+ * server, pinning each version's developer signing key + APK hash in the signed index so
+ * installs verify end to end with no Google contact at runtime.
+ *
+ * Every source can be switched off (see [AppSource.TOGGLEABLE]); none can be replaced.
  */
 object DefaultRepos {
+    /** SHA-256 fingerprint of our first-party `static.maproj.org` F-Droid repo signing key. */
+    const val FIRST_PARTY_FINGERPRINT =
+        "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4"
+
     val FDROID = RepoDescriptor(
-        url = "https://f-droid.org/repo",
+        url = "https://static.maproj.org/mirrors/fdroid/repo",
         displayName = "F-Droid",
-        pinnedFingerprint =
-            "43238d512c1e5eb2d6569f4a3afbf5523418b82e0a3ed1552770abb9a9c9ccab",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.FDROID,
-        supportsReproducibilityFeed = true,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = true,
     )
 
     val MODERN_APPS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid/repo",
         displayName = "Modern Apps",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     val PROPRIETARY = RepoDescriptor(
         url = "https://static.maproj.org/proprietary/repo",
         displayName = "Proprietary",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.PROPRIETARY,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     val IZZY = RepoDescriptor(
-        url = "https://apt.izzysoft.de/fdroid/repo",
+        url = "https://static.maproj.org/mirrors/izzy/repo",
         displayName = "IzzyOnDroid",
-        pinnedFingerprint =
-            "3bf0d6abfeae2f401707b6d966be743bf0eee49c2561b9ba39073711f628937a",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.IZZY,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = true,
     )
 
     /**
      * The Watch Faces repository: signed with the same key as the other
      * first-party repos (same pinned fingerprint), published by the server
-     * from the face APKs committed in `watch-faces/apks/`. Static-only —
-     * this repo is new, so it has no legacy origin address.
+     * from the face APKs committed in `watch-faces/apks/`.
      */
     val WATCH_FACES = RepoDescriptor(
         url = "https://static.maproj.org/watchfaces/repo",
         displayName = "Watch Faces",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.WATCH_FACES,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     /**
@@ -329,30 +342,33 @@ object DefaultRepos {
     val WATCH_VARIANTS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid-watch/repo",
         displayName = "Modern Apps (Watch builds)",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     /** Spatial (Android XR) counterpart of [WATCH_VARIANTS]. */
     val SPATIAL_VARIANTS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid-spatial/repo",
         displayName = "Modern Apps (Spatial builds)",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     /** TV (leanback) counterpart of [MODERN_APPS], synced directly on TVs via [ALL_TV]. */
     val TV_VARIANTS = RepoDescriptor(
         url = "https://static.maproj.org/fdroid-tv/repo",
         displayName = "Modern Apps (TV builds)",
-        pinnedFingerprint =
-            "176fcb2525573e5be8e1cb3a496dd97b137e81ca5b887a1d32cb894b4e5717b4",
+        pinnedFingerprint = FIRST_PARTY_FINGERPRINT,
         source = AppSource.MODERN_APPS,
-        supportsReproducibilityFeed = false,
+        trustBundle = TrustBundle.FIRST_PARTY,
+        useSystemTrust = false,
+        preFilteredReproducible = false,
     )
 
     val ALL: List<RepoDescriptor> = listOf(FDROID, MODERN_APPS, PROPRIETARY, IZZY, WATCH_FACES)
@@ -389,4 +405,23 @@ object DefaultRepos {
 object ModernAppsRepo {
     const val OWNER_REPO = "vayun-mathur/Modern-Apps"
     const val PROJECT_URL = "https://github.com/$OWNER_REPO"
+}
+
+/**
+ * Resolve the pinned [SSLSocketFactory] for [trustBundle], failing closed if a non-SYSTEM
+ * bundle cannot be constructed from bundled CA assets.
+ */
+internal fun resolveTrustSocketFactory(
+    context: Context?,
+    trustBundle: TrustBundle,
+): SSLSocketFactory? {
+    if (trustBundle == TrustBundle.SYSTEM) return null
+    if (context != null) {
+        val appCtx = context.applicationContext ?: context
+        return BundledTrust.createFactory(appCtx, trustBundle)?.first
+            ?: throw IllegalStateException(
+                "TrustBundle $trustBundle produced no SSLSocketFactory; refusing system-trust fallback",
+            )
+    }
+    return NetworkClient.defaultSslSocketFactory
 }

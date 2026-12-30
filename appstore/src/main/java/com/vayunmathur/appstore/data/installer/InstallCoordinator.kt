@@ -13,6 +13,7 @@ import com.vayunmathur.appstore.data.PinnedStampEntity
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
 import com.vayunmathur.appstore.data.WatchCatalogFilter
+import com.vayunmathur.appstore.data.resolveTrustSocketFactory
 import com.vayunmathur.appstore.data.accrescent.AccrescentRepository
 import com.vayunmathur.appstore.data.accrescent.IncompatibleDeviceException
 import com.vayunmathur.appstore.data.play.CertUtil
@@ -20,6 +21,7 @@ import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.VerificationResult
 import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.TrustBundle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -361,19 +363,23 @@ class InstallCoordinator internal constructor(
             // gigabytes (#871).
             try {
                 val files = if (app.splitFiles.isEmpty()) {
-                    downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, null, null)
+                    downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, null, null, TrustBundle.FIRST_PARTY)
                     listOf(file)
                 } else {
                     val totalSize =
                         (app.sizeBytes + app.splitFiles.sumOf { it.size }).takeIf { it > 0 } ?: -1L
                     var downloadedBytes = 0L
-                    downloadVerified(apkUrl, file, app.sizeBytes, app.packageName, totalSize, 0L)
+                    downloadVerified(
+                        apkUrl, file, app.sizeBytes, app.packageName, totalSize, 0L, TrustBundle.FIRST_PARTY,
+                    )
                     downloadedBytes += file.length()
                     val siblings = app.splitFiles.mapIndexed { index, split ->
                         val splitFile =
                             File(context.cacheDir, DownloadCache.splitApkName(app.packageName, index))
                         val start = downloadedBytes
-                        downloadVerified(split.url, splitFile, split.size, app.packageName, totalSize, start)
+                        downloadVerified(
+                            split.url, splitFile, split.size, app.packageName, totalSize, start, TrustBundle.FIRST_PARTY,
+                        )
                         downloadedBytes += splitFile.length()
                         splitFile
                     }
@@ -406,15 +412,16 @@ class InstallCoordinator internal constructor(
         packageName: String,
         totalSize: Long?,
         start: Long?,
+        trustBundle: TrustBundle? = null,
     ) {
         suspend fun once() {
             if (totalSize != null && start != null && totalSize > 0) {
-                download(url, target, expectedSize) { fileFraction ->
+                download(url, target, expectedSize, trustBundle) { fileFraction ->
                     val overall = (start + fileFraction * expectedSize) / totalSize
                     stage(packageName, InstallStage.Downloading(overall.coerceIn(0f, 1f)))
                 }
             } else {
-                download(url, target, expectedSize) { fraction ->
+                download(url, target, expectedSize, trustBundle) { fraction ->
                     stage(packageName, InstallStage.Downloading(fraction))
                 }
             }
@@ -437,12 +444,15 @@ class InstallCoordinator internal constructor(
         url: String,
         target: File,
         expectedSize: Long,
+        trustBundle: TrustBundle? = null,
         onProgress: (Float) -> Unit,
     ) {
         val rawConnection = URL(url).openConnection()
-        val sslSocketFactory = sslSocketFactoryOverride ?: NetworkClient.defaultSslSocketFactory
-        if (sslSocketFactory != null && rawConnection is HttpsURLConnection) {
-            rawConnection.sslSocketFactory = sslSocketFactory
+        if (rawConnection is HttpsURLConnection) {
+            val sslSocketFactory = sslSocketFactoryOverride
+                ?: trustBundle?.let { resolveTrustSocketFactory(context, it) }
+                ?: NetworkClient.defaultSslSocketFactory
+            if (sslSocketFactory != null) rawConnection.sslSocketFactory = sslSocketFactory
         }
         val conn = (rawConnection as HttpURLConnection).apply {
             connectTimeout = CONNECT_TIMEOUT_MS

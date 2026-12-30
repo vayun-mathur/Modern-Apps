@@ -19,16 +19,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * One repo's import into the shared catalogue, against the same loopback
- * signed repo as the fetch test: rows are replaced per repo, the repo's
- * fingerprint/last-sync are recorded, a verified-but-empty index keeps
- * the previous rows, and a failed sync leaves the cache untouched.
+ * One pre-filtered first-party repo's import into the shared catalogue, against
+ * a loopback signed repo: rows are replaced per repo, the repo's fingerprint and
+ * last-sync are recorded, pre-filtered mirrors tag rows reproducible without any
+ * extra index-v1 or third-party HTTP fetches, targetSdk filtering remains active
+ * as defense-in-depth, a verified-but-empty index keeps previous rows, and a
+ * failed sync leaves the cache untouched.
  */
 @RunWith(RobolectricTestRunner::class)
 class FDroidAppProviderSyncTest {
@@ -38,10 +41,8 @@ class FDroidAppProviderSyncTest {
     private lateinit var db: AppDatabase
     private lateinit var provider: FDroidAppProvider
     private val servedIndex = AtomicReference<ByteArray>()
-    private val servedV1Jar = AtomicReference<ByteArray>()
     private val entryRequests = AtomicInteger(0)
     private val v2Requests = AtomicInteger(0)
-    private val v1Requests = AtomicInteger(0)
     private lateinit var repoUrl: String
 
     private fun indexWith(vararg packages: String): String =
@@ -51,28 +52,18 @@ class FDroidAppProviderSyncTest {
     private fun signerFor(name: String): String =
         name.hashCode().toUInt().toString(16).padStart(8, '0').repeat(8)
 
-    private fun pkg(name: String, file: String): String = """
+    private fun pkg(name: String, file: String, targetSdk: Int = 35): String = """
         "com.example.$name": {
           "metadata": {"name": {"en-US": "$name"}},
           "versions": {"v1": {
             "added": 1000,
             "file": {"name": "/$file", "sha256": "${"aa".repeat(32)}", "size": 10},
             "manifest": {"versionName": "1.0", "versionCode": 1,
-                         "usesSdk": {"targetSdkVersion": 35},
+                         "usesSdk": {"targetSdkVersion": $targetSdk},
                          "signer": {"sha256": ["${signerFor(name)}"]}}
           }}
         }
     """.trimIndent()
-
-    /** Serve a signed index-v1.jar allowing only [allowedNames]' fixture signers. */
-    private fun serveV1(allowedNames: Set<String>) {
-        val apps = allowedNames.joinToString(",") { name ->
-            """{"packageName": "com.example.$name", """ +
-                """"allowedAPKSigningKeys": ["${signerFor(name)}"]}"""
-        }
-        val v1 = """{"apps": [$apps], "packages": {}}"""
-        servedV1Jar.set(signJar("index-v1.json", v1.toByteArray(), "index-v1"))
-    }
 
     /** Sign [content] as [entryName] with the test keystore; returns the jar bytes. */
     private fun signJar(entryName: String, content: ByteArray, stem: String): ByteArray {
@@ -118,8 +109,6 @@ class FDroidAppProviderSyncTest {
         servedIndex.set(indexWith(pkg("alpha", "alpha_1.apk")).toByteArray())
 
         val entryJson = """{"index": {"name": "index-v2.json", "sha256": "${ApkCertificates.sha256(servedIndex.get())}"}}"""
-        // The entry hash must track the served index, so the jar is rebuilt
-        // per test in setUpIndex() below; start with the initial index.
         rebuildEntry(entryJson)
     }
 
@@ -129,19 +118,12 @@ class FDroidAppProviderSyncTest {
         val ks = KeyStore.getInstance(KeyStore.getDefaultType())
         keystore.inputStream().use { ks.load(it, "changeit".toCharArray()) }
         val fingerprint = ApkCertificates.sha256(ks.getCertificate("test").encoded)
-        if (servedV1Jar.get() == null) serveV1(setOf("alpha"))
 
         if (!::server.isInitialized) {
             server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
             server.createContext("/repo/entry.jar") { exchange ->
                 entryRequests.incrementAndGet()
                 val bytes = File(work, "entry.jar").readBytes()
-                exchange.sendResponseHeaders(200, bytes.size.toLong())
-                exchange.responseBody.use { it.write(bytes) }
-            }
-            server.createContext("/repo/index-v1.jar") { exchange ->
-                v1Requests.incrementAndGet()
-                val bytes = servedV1Jar.get()
                 exchange.sendResponseHeaders(200, bytes.size.toLong())
                 exchange.responseBody.use { it.write(bytes) }
             }
@@ -162,18 +144,17 @@ class FDroidAppProviderSyncTest {
                     displayName = "Test Repo",
                     pinnedFingerprint = fingerprint,
                     source = AppSource.FDROID,
-                    supportsReproducibilityFeed = false,
+                    preFilteredReproducible = true,
                 ),
             )
         }
     }
 
     /** Point the signed entry at a new index, as a repo publish would. */
-    private fun serveIndex(json: String, allowedNames: Set<String> = setOf("alpha")) {
+    private fun serveIndex(json: String) {
         servedIndex.set(json.toByteArray())
         val entryJson = """{"index": {"name": "index-v2.json", "sha256": "${ApkCertificates.sha256(servedIndex.get())}"}}"""
         rebuildEntry(entryJson)
-        serveV1(allowedNames)
     }
 
     @AfterTest
@@ -184,12 +165,14 @@ class FDroidAppProviderSyncTest {
     }
 
     @Test
-    fun `sync imports rows and records the repo fingerprint`() = runTest {
+    fun `sync imports rows, marks pre-filtered mirror reproducible, and records repo fingerprint`() = runTest {
         assertEquals(1, provider.syncIntoDb())
+        assertEquals(1, provider.lastReproducibleCount)
         val row = db.cachedAppDao().byPackage("com.example.alpha")
         assertNotNull(row)
         assertEquals("alpha", row.name)
         assertEquals(repoUrl, row.repoUrl)
+        assertTrue(row.reproducible)
         val repo = db.repoDao().all().single { it.url == repoUrl }
         assertTrue(repo.lastSync > 0L)
         assertEquals(64, repo.fingerprint?.length)
@@ -201,46 +184,24 @@ class FDroidAppProviderSyncTest {
         db.cachedAppDao().upsert(
             UnifiedApp("com.example.other", AppSource.MODERN_APPS, "Other").toEntity(),
         )
-        serveIndex(indexWith(pkg("beta", "beta_1.apk")), allowedNames = setOf("beta"))
+        serveIndex(indexWith(pkg("beta", "beta_1.apk")))
         assertEquals(1, provider.syncIntoDb())
-        assertEquals(null, db.cachedAppDao().byPackage("com.example.alpha"))
+        assertNull(db.cachedAppDao().byPackage("com.example.alpha"))
         assertNotNull(db.cachedAppDao().byPackage("com.example.beta"))
         assertNotNull(db.cachedAppDao().byPackage("com.example.other"))
     }
 
     @Test
-    fun `only developer-signed apps are imported from fdroid`() = runTest {
-        // Index-fixture entries at import level: "devsigned" carries an
-        // allowed developer key matching its version signer in the signed
-        // index-v1; "fdroidsigned" has no allowed key, so f-droid.org signed
-        // it with its own per-app key and it must never reach the catalogue.
+    fun `targetSdk floor remains enforced as defense-in-depth`() = runTest {
         serveIndex(
             indexWith(
-                pkg("devsigned", "devsigned_1.apk"),
-                pkg("fdroidsigned", "fdroidsigned_1.apk"),
+                pkg("modern", "modern_1.apk", targetSdk = 35),
+                pkg("legacy", "legacy_1.apk", targetSdk = 28),
             ),
-            allowedNames = setOf("devsigned"),
         )
         assertEquals(1, provider.syncIntoDb())
-        assertNotNull(db.cachedAppDao().byPackage("com.example.devsigned"))
-        assertEquals(null, db.cachedAppDao().byPackage("com.example.fdroidsigned"))
-    }
-
-    @Test
-    fun `a later fdroid sync evicts rows the developer-signing gate now drops`() = runTest {
-        serveIndex(indexWith(pkg("alpha", "alpha_1.apk")), allowedNames = setOf("alpha"))
-        provider.syncIntoDb()
-        assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
-        // Same package still in index-v2, but the signed index-v1 no longer
-        // allows its key; with another admitted app present, the row
-        // replacement evicts it.
-        serveIndex(
-            indexWith(pkg("alpha", "alpha_1.apk"), pkg("beta", "beta_1.apk")),
-            allowedNames = setOf("beta"),
-        )
-        assertEquals(1, provider.syncIntoDb())
-        assertEquals(null, db.cachedAppDao().byPackage("com.example.alpha"))
-        assertNotNull(db.cachedAppDao().byPackage("com.example.beta"))
+        assertNotNull(db.cachedAppDao().byPackage("com.example.modern"))
+        assertNull(db.cachedAppDao().byPackage("com.example.legacy"))
     }
 
     @Test
@@ -262,18 +223,16 @@ class FDroidAppProviderSyncTest {
     }
 
     @Test
-    fun `unchanged entry hash skips downloading index-v2 and index-v1`() = runTest {
+    fun `unchanged entry hash skips downloading index-v2`() = runTest {
         assertEquals(1, provider.syncIntoDb())
         assertEquals(1, entryRequests.get())
         assertEquals(1, v2Requests.get())
-        assertEquals(1, v1Requests.get())
 
         // Second sync with the same signed entry.json hash must verify entry.jar
-        // and skip both index-v2.json and index-v1.jar completely.
+        // and skip index-v2.json completely.
         assertEquals(1, provider.syncIntoDb())
         assertEquals(2, entryRequests.get())
         assertEquals(1, v2Requests.get(), "index-v2.json should be skipped when hash matches")
-        assertEquals(1, v1Requests.get(), "index-v1.jar should be skipped when hash matches")
         assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
     }
 
@@ -281,13 +240,11 @@ class FDroidAppProviderSyncTest {
     fun `unchanged entry hash still downloads when cached rows are absent`() = runTest {
         assertEquals(1, provider.syncIntoDb())
         assertEquals(1, v2Requests.get())
-        assertEquals(1, v1Requests.get())
 
         // Clearing Room (or restoring a catalogue-stripped backup) forces a full fetch.
         db.cachedAppDao().clearAll()
         assertEquals(1, provider.syncIntoDb())
         assertEquals(2, v2Requests.get(), "index-v2.json must download when cache is empty")
-        assertEquals(2, v1Requests.get(), "index-v1.jar must download when cache is empty")
         assertNotNull(db.cachedAppDao().byPackage("com.example.alpha"))
     }
 }

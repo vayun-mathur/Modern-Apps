@@ -62,8 +62,9 @@ class MainActivity : MaActivity() {
 
     override fun onCreateBeforeContent() {
         if (routedToWear) return
-        // STANDARD includes GTS R1-R4 (needed for Play Store -> play.google.com / android.clients.google.com)
-        // + ISRG X1/X2 (F-Droid) + DigiCert G2/G3 (GitHub). Covers all appstore hosts without full system ~140 roots.
+        // STANDARD covers opt-in Play Store (play.google.com / android.clients.google.com / auroraoss.com)
+        // and Accrescent without full system ~140 roots; all first-party static.maproj.org repos use
+        // TrustBundle.FIRST_PARTY directly.
         // Wear sync runs over the Watch conduit client: no Bluetooth
         // prompt here — prompting is the Watch app's job.
         NetworkClient.init(this, TrustBundle.STANDARD)
