@@ -91,4 +91,6 @@
     <string name="ar_lost_timeout">Nie udało się przywrócić śledzenia</string>
     <string name="ar_scanning_timeout">Brak śledzenia — sprawdź oświetlenie i powierzchnię</string>
     <string name="ar_camera_error">Nie udało się uruchomić aparatu</string>
+    <string name="ar_anchor_point">Punkt <xliff:g id="index" example="1">%1$d</xliff:g></string>
+    <string name="ar_total">Łącznie <xliff:g id="length" example="4.50 m">%1$s</xliff:g></string>
 </resources>
