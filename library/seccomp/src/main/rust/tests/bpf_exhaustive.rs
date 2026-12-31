@@ -5,7 +5,8 @@
 
 use ma_seccomp::bpf::{
     validate_program, AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, BPF_MAXINSNS,
-    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS,
+    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EACCES, SECCOMP_RET_ERRNO_EAFNOSUPPORT,
+    SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_ERRNO_ENOTTY,
     SECCOMP_RET_KILL_PROCESS, SECCOMP_RET_TRAP,
 };
 use ma_seccomp::ioctl::{
@@ -86,7 +87,7 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         for flags in flag_sets {
             let prog = compile_ok(arch, SeccompProfile::App(flags))?;
             let expected_deny = flags.deny_action().seccomp_ret();
-            assert!(prog.len() <= 380, "{arch:?} {flags:?} too large: {}", prog.len());
+            assert!(prog.len() <= 450, "{arch:?} {flags:?} too large: {}", prog.len());
             let mut max_steps = 0usize;
             for nr in 0..=1024u32 {
                 let args = if nr == arch.ioctl_nr() {
@@ -112,6 +113,8 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                     || nr == arch.recvfrom_nr();
                 let expected = if is_allowed {
                     SECCOMP_RET_ALLOW
+                } else if !flags.allows_network_sockets() && net_socks.contains(&nr) {
+                    SECCOMP_RET_ERRNO_EACCES
                 } else if soft_deny.contains(&nr) {
                     SECCOMP_RET_ERRNO_ENOSYS
                 } else {
@@ -119,7 +122,7 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                 };
                 assert_eq!(ret, expected, "arch={arch:?} flags={flags:?} nr={nr}");
             }
-            assert!(max_steps <= 35, "arch={arch:?} max_steps={max_steps}");
+            assert!(max_steps <= 40, "arch={arch:?} max_steps={max_steps}");
             for nr in 0x000F_0000u32..=0x000F_0010u32 {
                 let (ret, _) = run_ok(&prog, SeccompData::new(arch.audit_arch(), nr))?;
                 let expected =
@@ -201,6 +204,11 @@ fn exhaustive_prctl_opcode_allowlist_and_einval_rejection() -> Result<(), String
 fn exhaustive_offline_socket_trim() -> Result<(), String> {
     for arch in SeccompArch::ALL {
         let offline = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
+        let offline_kill = compile_ok(
+            arch,
+            SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)),
+        )?;
+        let worker = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
         let net = compile_ok(
             arch,
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET)),
@@ -210,26 +218,39 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_BLUETOOTH)),
         )?;
 
-        // Server/batch sockets: denied offline, allowed with ALLOW_NET or ALLOW_BLUETOOTH.
+        // Server/batch sockets: EACCES offline, allowed with ALLOW_NET or ALLOW_BLUETOOTH,
+        // hard-denied (TRAP) in IsolatedWorker.
         for &nr in arch.app_net_socket_syscalls() {
             let data = SeccompData::new(arch.audit_arch(), nr);
-            assert_eq!(run_ok(&offline, data)?.0, SECCOMP_RET_TRAP, "offline nr={nr} {arch:?}");
+            assert_eq!(
+                run_ok(&offline, data)?.0,
+                SECCOMP_RET_ERRNO_EACCES,
+                "offline nr={nr} {arch:?}"
+            );
+            assert_eq!(
+                run_ok(&offline_kill, data)?.0,
+                SECCOMP_RET_ERRNO_EACCES,
+                "offline_kill nr={nr} {arch:?}"
+            );
+            assert_eq!(run_ok(&worker, data)?.0, SECCOMP_RET_TRAP, "worker nr={nr} {arch:?}");
             assert_eq!(run_ok(&net, data)?.0, SECCOMP_RET_ALLOW, "net nr={nr} {arch:?}");
             assert_eq!(run_ok(&bt, data)?.0, SECCOMP_RET_ALLOW, "bt nr={nr} {arch:?}");
         }
 
-        // sendto/recvfrom: offline allows NULL peer addr (args[4]==0) only; denies non-NULL.
+        // sendto/recvfrom: offline allows NULL peer addr (args[4]==0) only; non-NULL returns EACCES.
         for nr in [arch.sendto_nr(), arch.recvfrom_nr()] {
             let null_addr = SeccompData::with_args(arch.audit_arch(), nr, [3, 0, 16, 0, 0, 0]);
             let non_null = SeccompData::with_args(arch.audit_arch(), nr, [3, 0, 16, 0, 0x1000, 16]);
             assert_eq!(run_ok(&offline, null_addr)?.0, SECCOMP_RET_ALLOW);
-            assert_eq!(run_ok(&offline, non_null)?.0, SECCOMP_RET_TRAP);
+            assert_eq!(run_ok(&offline, non_null)?.0, SECCOMP_RET_ERRNO_EACCES);
+            assert_eq!(run_ok(&offline_kill, non_null)?.0, SECCOMP_RET_ERRNO_EACCES);
+            assert_eq!(run_ok(&worker, non_null)?.0, SECCOMP_RET_TRAP);
             assert_eq!(run_ok(&net, non_null)?.0, SECCOMP_RET_ALLOW);
             assert_eq!(run_ok(&bt, non_null)?.0, SECCOMP_RET_ALLOW);
             if arch.is_64bit() {
                 let hi_only =
                     SeccompData::with_args(arch.audit_arch(), nr, [3, 0, 16, 0, 1u64 << 32, 16]);
-                assert_eq!(run_ok(&offline, hi_only)?.0, SECCOMP_RET_TRAP);
+                assert_eq!(run_ok(&offline, hi_only)?.0, SECCOMP_RET_ERRNO_EACCES);
             }
         }
     }
@@ -312,7 +333,7 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
                 let expected = if allowed_set.contains(&domain) {
                     SECCOMP_RET_ALLOW
                 } else {
-                    SECCOMP_RET_TRAP
+                    SECCOMP_RET_ERRNO_EAFNOSUPPORT
                 };
                 assert_eq!(run_ok(&prog, s_data)?.0, expected);
 
@@ -321,8 +342,11 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
                     arch.socketpair_nr(),
                     [u64::from(domain), 1, 0, 0, 0, 0],
                 );
-                let sp_expected =
-                    if domain == AF_UNIX { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                let sp_expected = if domain == AF_UNIX {
+                    SECCOMP_RET_ALLOW
+                } else {
+                    SECCOMP_RET_ERRNO_EAFNOSUPPORT
+                };
                 assert_eq!(run_ok(&prog, sp_data)?.0, sp_expected);
             }
             if arch.is_64bit() {
@@ -332,7 +356,7 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
                     arch.socket_nr(),
                     [smuggled, 1, 0, 0, 0, 0],
                 );
-                assert_eq!(run_ok(&prog, data)?.0, SECCOMP_RET_TRAP);
+                assert_eq!(run_ok(&prog, data)?.0, SECCOMP_RET_ERRNO_EAFNOSUPPORT);
             }
         }
 
@@ -364,21 +388,16 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
 #[test]
 fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String> {
     let denied_aarch64: &[u32] = &[
-        0, 1, 2, 3, 4, 30, 31, 33, 39, 40, 41, 54, 60, 75, 77, 81, 89, 92, 97, 104, 105, 106, 117,
-        118, 142, 154, 217, 218, 219, 224, 225, 228, 229, 230, 231, 241, 267, 268, 271, 273, 274,
-        280, 281, 284, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+        33, 39, 40, 41, 51, 60, 92, 97, 104, 105, 106, 116, 117, 142, 144, 146, 147, 149, 159, 217,
+        218, 219, 224, 225, 241, 268, 271, 273, 280, 281, 425, 426, 427,
     ];
     let denied_x86_64: &[u32] = &[
-        101, 109, 133, 135, 142, 149, 150, 151, 152, 155, 162, 163, 165, 166, 167, 168, 169, 175,
-        176, 179, 206, 207, 208, 209, 210, 246, 248, 249, 250, 251, 252, 259, 260, 272, 276, 278,
-        298, 306, 308, 311, 313, 314, 321, 322, 325, 424, 425, 426, 427, 434, 435, 438, 444, 445,
-        446, 463, 464, 465, 466,
+        101, 103, 105, 106, 116, 117, 119, 135, 155, 161, 165, 166, 167, 168, 169, 175, 176, 179,
+        246, 248, 249, 250, 259, 272, 298, 308, 311, 313, 321, 322, 425, 426, 427,
     ];
     let denied_arm: &[u32] = &[
-        21, 26, 36, 51, 52, 57, 87, 88, 115, 128, 129, 131, 136, 150, 151, 152, 153, 154, 218, 243,
-        244, 245, 246, 247, 309, 310, 311, 314, 315, 324, 325, 337, 342, 343, 347, 364, 373, 375,
-        377, 379, 380, 386, 387, 390, 424, 425, 426, 427, 434, 435, 438, 444, 445, 446, 463, 464,
-        465, 466,
+        21, 23, 26, 46, 52, 61, 81, 87, 88, 103, 115, 128, 129, 131, 136, 164, 170, 218, 309, 310,
+        311, 324, 337, 347, 364, 375, 377, 379, 386, 387, 425, 426, 427,
     ];
     for (arch, denied_list) in [
         (SeccompArch::Aarch64, denied_aarch64),
@@ -406,15 +425,21 @@ fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String>
 
 #[test]
 fn exhaustive_soft_deny_enosys_probes_app_only() -> Result<(), String> {
-    let probes_aarch64: &[u32] =
-        &[5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 55, 71, 76, 91, 119, 157, 232, 270, 282, 285];
+    let probes_aarch64: &[u32] = &[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 30, 31, 54, 55, 71, 75, 76, 77,
+        81, 91, 118, 119, 154, 157, 228, 229, 230, 231, 232, 267, 270, 274, 282, 284, 285, 292,
+        424, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+    ];
     let probes_x86_64: &[u32] = &[
-        27, 40, 93, 112, 126, 144, 188, 189, 190, 191, 192, 193, 194, 195, 196, 197, 198, 199, 275,
-        310, 323, 326,
+        27, 40, 93, 109, 112, 126, 142, 144, 149, 150, 151, 152, 162, 188, 189, 190, 191, 192, 193,
+        194, 195, 196, 197, 198, 199, 206, 207, 208, 209, 210, 251, 252, 260, 275, 276, 278, 306,
+        310, 314, 323, 325, 326, 333, 424, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
     ];
     let probes_arm: &[u32] = &[
-        66, 95, 156, 185, 187, 207, 219, 226, 227, 228, 229, 230, 231, 232, 233, 234, 235, 236,
-        237, 239, 340, 376, 388, 391,
+        36, 57, 66, 95, 150, 151, 152, 153, 154, 156, 185, 187, 207, 219, 226, 227, 228, 229, 230,
+        231, 232, 233, 234, 235, 236, 237, 239, 243, 244, 245, 246, 247, 314, 315, 325, 340, 342,
+        343, 373, 376, 380, 388, 390, 391, 399, 416, 424, 434, 435, 438, 444, 445, 446, 463, 464,
+        465, 466,
     ];
     for (arch, probes) in [
         (SeccompArch::Aarch64, probes_aarch64),
@@ -518,8 +543,11 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
         ("FS_IOC_SET_ENCRYPTION_POLICY", 0x800C_6613),
         ("F2FS_IOC_GARBAGE_COLLECT", 0x4004_F506),
         ("F2FS_IOC_WRITE_CHECKPOINT", 0x0000_F507),
+        ("F2FS_IOC_SET_PIN_FILE (Samsung libsqlite)", 0x4004_F50D),
         ("F2FS_IOC_RESIZE_FS", 0x4008_F510),
-        ("F2FS_IOC_SEC_TRIM_FILE", 0x4018_F514),
+        ("F2FS_IOC_SEC_TRIM_FILE (Samsung libsqlite)", 0x4018_F514),
+        ("F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO (Samsung libsqlite)", 0x8004_F528),
+        ("F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO (sign-extended)", 0xFFFF_FFFF_8004_F528),
         ("FIBMAP", u64::from(IOCTL_FIBMAP)),
         ("FIGETBSZ", u64::from(IOCTL_FIGETBSZ)),
     ];
@@ -577,20 +605,37 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
         let prog_offline = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
         let prog_all = compile_ok(arch, SeccompProfile::App(all_caps))?;
         let prog_kill = compile_ok(arch, SeccompProfile::App(kill_offline))?;
+        let prog_worker_trap = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
+        let prog_worker_kill =
+            compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::KillProcess))?;
 
         for &(label, cmd) in always_denied {
             let data =
                 SeccompData::with_args(arch.audit_arch(), arch.ioctl_nr(), [3, cmd, 0, 0, 0, 0]);
             assert_eq!(
                 run_ok(&prog_offline, data)?.0,
-                SECCOMP_RET_TRAP,
+                SECCOMP_RET_ERRNO_ENOTTY,
                 "{arch:?} offline {label}"
             );
-            assert_eq!(run_ok(&prog_all, data)?.0, SECCOMP_RET_TRAP, "{arch:?} all_caps {label}");
+            assert_eq!(
+                run_ok(&prog_all, data)?.0,
+                SECCOMP_RET_ERRNO_ENOTTY,
+                "{arch:?} all_caps {label}"
+            );
             assert_eq!(
                 run_ok(&prog_kill, data)?.0,
-                SECCOMP_RET_KILL_PROCESS,
+                SECCOMP_RET_ERRNO_ENOTTY,
                 "{arch:?} kill {label}"
+            );
+            assert_eq!(
+                run_ok(&prog_worker_trap, data)?.0,
+                SECCOMP_RET_TRAP,
+                "{arch:?} worker_trap {label}"
+            );
+            assert_eq!(
+                run_ok(&prog_worker_kill, data)?.0,
+                SECCOMP_RET_KILL_PROCESS,
+                "{arch:?} worker_kill {label}"
             );
         }
 
@@ -620,7 +665,7 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                     [3, cmd, 0, 0, 0, 0],
                 );
                 let expected =
-                    if flags.allows_vpn() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                    if flags.allows_vpn() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_ERRNO_ENOTTY };
                 assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} TUN 0x{cmd:x}");
             }
             for &cmd in usb_cmds {
@@ -630,7 +675,7 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                     [3, cmd, 0, 0, 0, 0],
                 );
                 let expected =
-                    if flags.allows_usb() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                    if flags.allows_usb() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_ERRNO_ENOTTY };
                 assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} USB 0x{cmd:x}");
             }
             for &cmd in vid_cmds {
@@ -639,8 +684,11 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                     arch.ioctl_nr(),
                     [3, cmd, 0, 0, 0, 0],
                 );
-                let expected =
-                    if flags.allows_camera() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                let expected = if flags.allows_camera() {
+                    SECCOMP_RET_ALLOW
+                } else {
+                    SECCOMP_RET_ERRNO_ENOTTY
+                };
                 assert_eq!(run_ok(&prog, data)?.0, expected, "{arch:?} {flags:?} VID 0x{cmd:x}");
             }
 
@@ -654,7 +702,7 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                 let expected = if is_app_ioctl_allowed(cmd16, flags) {
                     SECCOMP_RET_ALLOW
                 } else {
-                    SECCOMP_RET_TRAP
+                    SECCOMP_RET_ERRNO_ENOTTY
                 };
                 assert_eq!(
                     run_ok(&prog, data)?.0,
@@ -674,8 +722,11 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                     arch.ioctl_nr(),
                     [3, u64::from(cmd16), 0, 0, 0, 0],
                 );
-                let expected =
-                    if !gated || flags.allows_vpn() { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
+                let expected = if !gated || flags.allows_vpn() {
+                    SECCOMP_RET_ALLOW
+                } else {
+                    SECCOMP_RET_ERRNO_ENOTTY
+                };
                 assert_eq!(run_ok(&prog, data)?.0, expected);
             }
         }

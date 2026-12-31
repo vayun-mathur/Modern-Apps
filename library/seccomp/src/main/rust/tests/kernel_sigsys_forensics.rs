@@ -6,9 +6,8 @@
 //! 1. Disallowed `SYS_bpf` STILL kills the child with `SIGSYS` (`WTERMSIG == SIGSYS`)
 //!    AND persists `arch=`, `syscall=<SYS_bpf>`, `si_arch=0x...`, `pc=0x...`,
 //!    `profile=0`, `flags=0x0`.
-//! 2. Disallowed `socket(AF_PACKET, SOCK_RAW, 0)` STILL kills the child with `SIGSYS`
-//!    AND persists `syscall=<SYS_socket>` with exact `arg0=0x11` (`AF_PACKET = 17`)
-//!    and `arg1=0x3` (`SOCK_RAW = 3`).
+//! 2. Disallowed `clone(CLONE_NEWUSER | SIGCHLD, 0x1234, ...)` STILL kills the child with
+//!    `SIGSYS` AND persists `syscall=<SYS_clone>` with exact `arg0=0x10000011` and `arg1=0x1234`.
 //! 3. A pre-existing `SA_SIGINFO` `SIGSYS` handler (simulating Android `debuggerd`)
 //!    is chained with the exact original `si_syscall`, BOTH files are written, and the
 //!    child STILL terminates with `SIGSYS` even when the chained handler returns.
@@ -18,11 +17,10 @@
 #![cfg(target_os = "linux")]
 
 use core::cell::UnsafeCell;
+use ma_seccomp::policy::CLONE_NEWUSER;
 use ma_seccomp::{install_program_with_trap_unchecked, PolicyFlags, SeccompArch, SeccompProfile};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
-
-const AF_PACKET: libc::c_int = 17;
 
 struct SyncPathBuf(UnsafeCell<[u8; 512]>);
 // SAFETY: Written only in the single-threaded forked child before `sigaction` registers the handler.
@@ -131,12 +129,13 @@ fn sigsys_forensic_handler_records_disallowed_bpf_and_still_kills_with_sigsys() 
 }
 
 #[test]
-fn sigsys_forensic_handler_records_socket_af_packet_arg0_and_kills_with_sigsys(
-) -> Result<(), String> {
-    let trap_path = unique_temp_path("socket_af_packet");
+fn sigsys_forensic_handler_records_clone_newuser_arg0_and_kills_with_sigsys() -> Result<(), String>
+{
+    let trap_path = unique_temp_path("clone_newuser");
     let _ = std::fs::remove_file(&trap_path);
     let path_str = trap_path.to_str().ok_or("non-utf8 temp path")?.to_owned();
     let net_flags = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET);
+    let clone_flags = libc::c_ulong::from(CLONE_NEWUSER) | libc::SIGCHLD as libc::c_ulong;
 
     let outcome = run_in_fork(|| {
         if install_program_with_trap_unchecked(SeccompProfile::App(net_flags), Some(&path_str))
@@ -145,9 +144,10 @@ fn sigsys_forensic_handler_records_socket_af_packet_arg0_and_kills_with_sigsys(
             // SAFETY: Distinct failure code if installation failed.
             unsafe { libc::_exit(91) };
         }
-        // SAFETY: Intentionally invoking disallowed `socket(AF_PACKET, SOCK_RAW, 0)` under ALLOW_NET.
+        // SAFETY: Intentionally invoking disallowed `clone(CLONE_NEWUSER | SIGCHLD, 0x1234, ...)`.
         unsafe {
-            let _ = libc::syscall(libc::SYS_socket, AF_PACKET, libc::SOCK_RAW, 0);
+            let _ =
+                libc::syscall(libc::SYS_clone, clone_flags, 0x1234usize, 0usize, 0usize, 0usize);
             libc::_exit(77);
         }
     })?;
@@ -161,13 +161,11 @@ fn sigsys_forensic_handler_records_socket_af_packet_arg0_and_kills_with_sigsys(
         ChildExit::Signaled(libc::SIGSYS),
         "child must still terminate with SIGSYS; record={content:?}"
     );
-    let expected_syscall = format!("syscall={}", libc::SYS_socket);
+    let expected_syscall = format!("syscall={}", libc::SYS_clone);
+    let expected_arg0 = format!("arg0=0x{clone_flags:x}");
     assert!(content.contains(&expected_syscall), "missing {expected_syscall} in {content:?}");
-    assert!(content.contains("arg0=0x11"), "missing arg0=0x11 (AF_PACKET) in {content:?}");
-    assert!(
-        content.contains(&format!("arg1=0x{:x}", libc::SOCK_RAW)),
-        "missing SOCK_RAW arg1 in {content:?}"
-    );
+    assert!(content.contains(&expected_arg0), "missing {expected_arg0} in {content:?}");
+    assert!(content.contains("arg1=0x1234"), "missing arg1=0x1234 in {content:?}");
     assert!(content.contains("profile=0"), "missing profile=0 in {content:?}");
     assert!(content.contains("flags=0x1"), "missing flags=0x1 (ALLOW_NET) in {content:?}");
     Ok(())

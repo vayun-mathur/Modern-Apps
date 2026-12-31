@@ -91,6 +91,15 @@ pub const SECCOMP_RET_TRAP: u32 = 0x0003_0000;
 /// Fail the syscall with an `errno` encoded in the low 16 bits.
 pub const SECCOMP_RET_ERRNO_BASE: u32 = 0x0005_0000;
 
+/// Linux `EACCES` ("Permission denied") errno constant (`<asm-generic/errno-base.h>`),
+/// identical across `aarch64`, `arm`, and `x86_64`.
+pub const ERRNO_EACCES: u32 = 13;
+
+/// Fail the syscall with `EACCES` (`SECCOMP_RET_ERRNO_BASE | ERRNO_EACCES`) without
+/// executing the kernel syscall handler or raising `SIGSYS`. Used for offline `App`
+/// network-socket restrictions (`APP_NET_SOCKETS` and addressed `sendto`/`recvfrom`).
+pub const SECCOMP_RET_ERRNO_EACCES: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_EACCES;
+
 /// Linux `EINVAL` ("Invalid argument") errno constant (`<asm-generic/errno-base.h>`),
 /// identical across `aarch64`, `arm`, and `x86_64`.
 pub const ERRNO_EINVAL: u32 = 22;
@@ -100,6 +109,16 @@ pub const ERRNO_EINVAL: u32 = 22;
 /// `prctl(2)` options so benign feature probes degrade cleanly.
 pub const SECCOMP_RET_ERRNO_EINVAL: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_EINVAL;
 
+/// Linux `ENOTTY` ("Inappropriate ioctl for device") errno constant
+/// (`<asm-generic/errno-base.h>`), identical across `aarch64`, `arm`, and `x86_64`.
+pub const ERRNO_ENOTTY: u32 = 25;
+
+/// Fail the syscall with `ENOTTY` (`SECCOMP_RET_ERRNO_BASE | ERRNO_ENOTTY`) without
+/// executing the kernel syscall handler or raising `SIGSYS`. Used for denied `App`
+/// `ioctl(2)` commands so vendor libraries probing unsupported filesystem or device
+/// ioctls take their built-in fallback cleanly.
+pub const SECCOMP_RET_ERRNO_ENOTTY: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_ENOTTY;
+
 /// Linux `ENOSYS` ("Function not implemented") errno constant (`<asm-generic/errno.h>`),
 /// identical across `aarch64`, `arm`, and `x86_64`.
 pub const ERRNO_ENOSYS: u32 = 38;
@@ -107,6 +126,15 @@ pub const ERRNO_ENOSYS: u32 = 38;
 /// Fail the syscall with `ENOSYS` (`SECCOMP_RET_ERRNO_BASE | ERRNO_ENOSYS`) without
 /// executing the kernel syscall handler or raising `SIGSYS`.
 pub const SECCOMP_RET_ERRNO_ENOSYS: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_ENOSYS;
+
+/// Linux `EAFNOSUPPORT` ("Address family not supported by protocol") errno constant
+/// (`<asm-generic/errno.h>`), identical across `aarch64`, `arm`, and `x86_64`.
+pub const ERRNO_EAFNOSUPPORT: u32 = 97;
+
+/// Fail the syscall with `EAFNOSUPPORT` (`SECCOMP_RET_ERRNO_BASE | ERRNO_EAFNOSUPPORT`)
+/// without executing the kernel syscall handler or raising `SIGSYS`. Used for disallowed
+/// `socket(2)` / `socketpair(2)` address families in the `App` profile.
+pub const SECCOMP_RET_ERRNO_EAFNOSUPPORT: u32 = SECCOMP_RET_ERRNO_BASE | ERRNO_EAFNOSUPPORT;
 
 /// Allow the syscall to execute normally.
 pub const SECCOMP_RET_ALLOW: u32 = 0x7FFF_0000;

@@ -28,16 +28,14 @@ pub const NR_MPROTECT: u32 = 226;
 ///
 /// Conditional syscalls (`ioctl` = 29, `prctl` = 167, `socket` = 198, `socketpair` = 199,
 /// `sendto` = 206, `recvfrom` = 207, `clone` = 220) and capability-gated tables
-/// (`APP_NET_SOCKETS`) are omitted here and enforced by the compiler. High-risk and unused
+/// (`APP_NET_SOCKETS`) are omitted here and enforced by the compiler. Exploit-only
 /// syscalls (`bpf`, `perf_event_open`, `unshare`, `setns`, `pivot_root`, `quotactl`,
-/// `personality`, `ptrace`, `process_vm_writev`, `pidfd_*`, `landlock_*`, `sync`/`syncfs`,
-/// `setpgid`, `sched_setparam`/`sched_setattr`, `io_*`, `io_uring_*`, `vmsplice`, `tee`,
-/// `mknodat`, `fchownat`, `*xattrat`, `mlock`, `munlock`, `mlock2`, `mlockall`, `munlockall`, `ioprio_*`,
-/// `execveat`, `clone3`, `keyctl`, `add_key`, `request_key`, `mount`, `umount2`, `swapon`,
-/// `swapoff`, `reboot`, `*module`, `kexec_load`, `acct`, `set*uid*`, `set*gid*`,
-/// `setgroups`, `chroot`, `syslog`, `settimeofday`, `clock_settime`, `adjtimex`,
-/// `clock_adjtime`, `sethostname`, `setdomainname`) are hard-denied. Verified cold-path
-/// probes (`APP_SOFT_DENY_ENOSYS`) return `ENOSYS` without executing kernel handlers.
+/// `personality`, `ptrace`, `process_vm_writev`, `io_uring_*`, `mknodat`, `execveat`,
+/// `keyctl`, `add_key`, `request_key`, `mount`, `umount2`, `swapon`, `swapoff`, `reboot`,
+/// `*module`, `kexec_load`, `acct`, `set*uid*`, `set*gid*`, `setgroups`, `chroot`,
+/// `syslog`, `settimeofday`, `clock_settime`, `adjtimex`, `clock_adjtime`,
+/// `sethostname`, `setdomainname`) are hard-denied. AOSP-allowed probe/fallback syscalls
+/// (`APP_SOFT_DENY_ENOSYS`) return `ENOSYS` without executing kernel handlers.
 pub const APP_UNCONDITIONAL: &[u32] = &[
     17,  // getcwd
     19,  // eventfd2
@@ -201,16 +199,17 @@ pub const APP_NET_SOCKETS: &[u32] = &[
     269, // sendmmsg
 ];
 
-/// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
+/// AOSP-allowed probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
 /// in the `App` profile on `aarch64` (strictly sorted).
 ///
-/// The Linux kernel never executes any of these syscall handlers; every caller
-/// (`SQLCipher` `robust_fchown`, Conscrypt libunwind `process_vm_readv`, Android
-/// `ContextImpl`/`StorageManager` xattrs, `FileUtils.copy` `splice`/`sendfile`/
-/// `copy_file_range`, ART GC `mincore`/`userfaultfd`, `libringrtc_rffi`
-/// `pthread_setschedparam` -> `sched_setscheduler`, `debuggerd` `capset`/`setsid`)
-/// handles `ENOSYS` cleanly without `SIGSYS`.
+/// The Linux kernel never executes any of these syscall handlers; callers take their
+/// built-in fallback on `ENOSYS` without `SIGSYS`.
 pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
+    0,   // io_setup
+    1,   // io_destroy
+    2,   // io_submit
+    3,   // io_cancel
+    4,   // io_getevents
     5,   // setxattr
     6,   // lsetxattr
     7,   // fsetxattr
@@ -223,16 +222,43 @@ pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     14,  // removexattr
     15,  // lremovexattr
     16,  // fremovexattr
+    30,  // ioprio_set
+    31,  // ioprio_get
+    54,  // fchownat
     55,  // fchown
     71,  // sendfile
+    75,  // vmsplice
     76,  // splice
+    77,  // tee
+    81,  // sync
     91,  // capset
+    118, // sched_setparam
     119, // sched_setscheduler
+    154, // setpgid
     157, // setsid
+    228, // mlock
+    229, // munlock
+    230, // mlockall
+    231, // munlockall
     232, // mincore
+    267, // syncfs
     270, // process_vm_readv
+    274, // sched_setattr
     282, // userfaultfd
+    284, // mlock2
     285, // copy_file_range
+    292, // io_pgetevents
+    424, // pidfd_send_signal
+    434, // pidfd_open
+    435, // clone3
+    438, // pidfd_getfd
+    444, // landlock_create_ruleset
+    445, // landlock_add_rule
+    446, // landlock_restrict_self
+    463, // setxattrat
+    464, // getxattrat
+    465, // listxattrat
+    466, // removexattrat
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on `aarch64` (strictly sorted).

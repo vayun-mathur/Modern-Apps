@@ -24,7 +24,7 @@ pub const IOCTL_CMD16_MASK: u32 = 0x0000_FFFF;
 /// Shifted `_IOC_TYPE` for Android Binder ioctls (`'b' << 8`, `<linux/android/binder.h>`).
 pub const IOCTL_BINDER_TYPE_SHIFTED: u32 = (b'b' as u32) << 8;
 
-// ---- Exact 32-bit `ioctl` commands always hard-denied in the `App` profile ----
+// ---- Exact 32-bit `ioctl` commands always denied (`ENOTTY`) in the `App` profile ----
 
 /// `FIBMAP` (`_IO(0x00, 1)`, `<linux/fs.h>`): raw filesystem block mapping.
 pub const IOCTL_FIBMAP: u32 = 0x0000_0001;
@@ -35,7 +35,8 @@ pub const IOCTL_TIOCSTI: u32 = 0x0000_5412;
 /// `TIOCLINUX` (`0x541C`, `<asm-generic/ioctls.h>`): Linux virtual console selection/injection.
 pub const IOCTL_TIOCLINUX: u32 = 0x0000_541C;
 
-/// Exact low-32-bit `ioctl` commands always hard-denied in the `App` profile.
+/// Exact low-32-bit `ioctl` commands always denied with `SECCOMP_RET_ERRNO(ENOTTY)`
+/// in the `App` profile.
 pub const APP_DENIED_EXACT_IOCTLS: &[u32] =
     &[IOCTL_FIBMAP, IOCTL_FIGETBSZ, IOCTL_TIOCSTI, IOCTL_TIOCLINUX];
 
@@ -94,8 +95,8 @@ const RANGE_F2FS_ADMIN_HI: (u32, u32) = (0xF51A, 0xF5FF);
 /// Device-mapper `DM_*` (`0xFD`, `<linux/dm-ioctl.h>`).
 const RANGE_DM: (u32, u32) = (0xFD00, 0xFDFF);
 
-/// Build the sorted, coalesced list of inclusive `(cmd & 0xFFFF)` ranges hard-denied
-/// by the `App` profile for `flags`.
+/// Build the sorted, coalesced list of inclusive `(cmd & 0xFFFF)` ranges denied with
+/// `SECCOMP_RET_ERRNO(ENOTTY)` by the `App` profile for `flags`.
 ///
 /// Leaves all Android `SoC` GPU drivers (`DRM` `0x64`, `KGSL` `0x09`, `Mali` `0x80`/`0x82`,
 /// `PowerVR` `0x67`), `Binder`/`dma-buf` (`0x62`), `ashmem` (`0x77`), `sync` (`0x3E`),

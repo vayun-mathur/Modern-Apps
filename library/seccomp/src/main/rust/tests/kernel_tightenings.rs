@@ -1,17 +1,26 @@
 #![allow(unsafe_code)]
-//! Layer 2 verification for the 4 seccomp tightenings on the real Linux kernel:
+//! Layer 2 verification for seccomp tightenings on the real Linux kernel:
 //! 1. `prctl(option, ...)` opcode allowlist (`ALLOW` vs `errno == EINVAL`, no `SIGSYS`)
-//! 2. `userfaultfd`, `sendfile`, `copy_file_range`, `sched_setscheduler`, `setsid` -> `ENOSYS`
+//! 2. AOSP-allowed probe/fallback syscalls (`clone3`, `mlock`/`munlock`, `ioprio_*`,
+//!    `sched_setparam`/`sched_setattr`, `pidfd_*`, `landlock_*`, `fchownat`, `*xattrat`,
+//!    `sync`/`syncfs`, `setpgid`, `vmsplice`/`tee`, `io_*`, `userfaultfd`, `sendfile`,
+//!    `copy_file_range`, `sched_setscheduler`, `setsid`) -> `ENOSYS` in `App` (`SIGSYS`
+//!    in `IsolatedWorker`)
 //! 3. Offline socket syscall trim (`bind`/`listen`/`accept4`/`recvmmsg`/`sendmmsg` and
-//!    addressed `recvfrom`/`sendto` -> `SIGSYS`; connected `recv`/`send` and `ALLOW_NET` -> ok)
-//! 4. `mlock`/`munlock` and dropped unused syscalls unconditionally hard-denied -> `SIGSYS`.
+//!    addressed `recvfrom`/`sendto` -> `errno == EACCES`; connected `recv`/`send` and
+//!    `ALLOW_NET` -> ok)
+//! 4. Exploit-only syscalls (`bpf`, `ptrace`, `unshare`, `setns`, `process_vm_writev`,
+//!    `execveat`, `keyctl`, `io_uring_setup`, `mount`, `mknodat`, etc.) -> `SIGSYS`
+//! 5. `ioctl(2)` command/capability filter: denied `App` ioctls -> `errno == ENOTTY` (no `SIGSYS`,
+//!    intercepted before kernel `EBADF`); `IsolatedWorker` non-Binder ioctls -> `SIGSYS`.
 
 #![cfg(target_os = "linux")]
 
 use ma_seccomp::ioctl::{IOCTL_FIBMAP, IOCTL_TIOCLINUX, IOCTL_TIOCSTI};
 use ma_seccomp::policy::{AF_UNIX, PR_GET_DUMPABLE, PR_GET_NAME, PR_GET_NO_NEW_PRIVS};
 use ma_seccomp::{
-    compile_filter, install_program_unchecked_once, PolicyFlags, SeccompArch, SeccompProfile,
+    compile_filter, install_program_unchecked_once, DenyAction, PolicyFlags, SeccompArch,
+    SeccompProfile,
 };
 
 const PR_SET_KEEPCAPS: libc::c_int = 8;
@@ -123,61 +132,160 @@ fn kernel_prctl_allows_listed_ops_and_returns_einval_for_unlisted() -> Result<()
 }
 
 #[test]
-fn kernel_soft_denies_new_enosys_tier_syscalls() -> Result<(), String> {
-    let outcome = run_in_fork(|| {
-        install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
-        // SAFETY: Calling soft-denied syscalls with arguments that would return EBADF/EINVAL/EPERM
-        // if executed by the kernel; receiving ENOSYS proves seccomp intercepted them first.
-        unsafe {
-            assert_errno(libc::syscall(libc::SYS_userfaultfd, 0), libc::ENOSYS, 30);
-            assert_errno(libc::syscall(libc::SYS_sendfile, -1, -1, 0, 0), libc::ENOSYS, 31);
-            assert_errno(
-                libc::syscall(libc::SYS_copy_file_range, -1, 0, -1, 0, 0, 0),
-                libc::ENOSYS,
-                32,
-            );
-            assert_errno(libc::syscall(libc::SYS_sched_setscheduler, 0, 0, 0), libc::ENOSYS, 33);
-            assert_errno(libc::syscall(libc::SYS_setsid), libc::ENOSYS, 34);
-        }
-    })?;
-    assert_eq!(outcome, ChildExit::Exited(0));
-    Ok(())
-}
+fn kernel_soft_denies_aosp_probe_and_fallback_syscalls_with_enosys() -> Result<(), String> {
+    #[cfg(target_arch = "x86_64")]
+    const SYS_IO_PGETEVENTS: libc::c_long = 333;
+    #[cfg(target_arch = "aarch64")]
+    const SYS_IO_PGETEVENTS: libc::c_long = 292;
+    #[cfg(target_arch = "arm")]
+    const SYS_IO_PGETEVENTS: libc::c_long = 399;
+    const SYS_SETXATTRAT: libc::c_long = 463;
+    const SYS_GETXATTRAT: libc::c_long = 464;
+    const SYS_LISTXATTRAT: libc::c_long = 465;
+    const SYS_REMOVEXATTRAT: libc::c_long = 466;
 
-#[test]
-fn kernel_hard_denies_mlock_and_munlock_with_sigsys() -> Result<(), String> {
-    let all_caps = PolicyFlags::from_bits_truncate(
-        PolicyFlags::ALLOW_NET
-            | PolicyFlags::ALLOW_BLUETOOTH
-            | PolicyFlags::ALLOW_VPN
-            | PolicyFlags::ALLOW_USB
-            | PolicyFlags::ALLOW_CAMERA,
-    );
-    let mlock_cases: &[(&str, fn())] = &[
-        ("mlock", || {
-            // SAFETY: Intentionally invoking hard-denied SYS_mlock.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_mlock, 0usize, 0usize);
-            }
-        }),
-        ("munlock", || {
-            // SAFETY: Intentionally invoking hard-denied SYS_munlock.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_munlock, 0usize, 0usize);
-            }
-        }),
-    ];
-    for &(label, invoke) in mlock_cases {
+    for flags in
+        [PolicyFlags::OFFLINE, PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)]
+    {
         let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::App(all_caps));
-            invoke();
-            // SAFETY: Reachable only if kernel failed to block mlock/munlock.
-            unsafe { libc::_exit(77) };
+            install_in_child(SeccompProfile::App(flags));
+            // SAFETY: Calling soft-denied syscalls with arguments that would return
+            // EBADF/EINVAL/EFAULT/EPERM if executed by the kernel; receiving ENOSYS
+            // proves seccomp intercepted them before kernel execution without SIGSYS.
+            unsafe {
+                assert_errno(libc::syscall(libc::SYS_userfaultfd, 0), libc::ENOSYS, 30);
+                assert_errno(libc::syscall(libc::SYS_sendfile, -1, -1, 0, 0), libc::ENOSYS, 31);
+                assert_errno(
+                    libc::syscall(libc::SYS_copy_file_range, -1, 0, -1, 0, 0, 0),
+                    libc::ENOSYS,
+                    32,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_sched_setscheduler, 0, 0, 0),
+                    libc::ENOSYS,
+                    33,
+                );
+                assert_errno(libc::syscall(libc::SYS_setsid), libc::ENOSYS, 34);
+                assert_errno(libc::syscall(libc::SYS_clone3, 0usize, 0usize), libc::ENOSYS, 35);
+                assert_errno(libc::syscall(libc::SYS_ioprio_set, 0, 0, 0), libc::ENOSYS, 36);
+                assert_errno(libc::syscall(libc::SYS_ioprio_get, 0, 0), libc::ENOSYS, 37);
+                assert_errno(libc::syscall(libc::SYS_sched_setparam, 0, 0usize), libc::ENOSYS, 38);
+                assert_errno(
+                    libc::syscall(libc::SYS_sched_setattr, 0, 0usize, 0),
+                    libc::ENOSYS,
+                    39,
+                );
+                assert_errno(libc::syscall(libc::SYS_mlock, 0usize, 0usize), libc::ENOSYS, 40);
+                assert_errno(libc::syscall(libc::SYS_munlock, 0usize, 0usize), libc::ENOSYS, 41);
+                assert_errno(libc::syscall(libc::SYS_mlock2, 0usize, 0usize, 0), libc::ENOSYS, 42);
+                assert_errno(libc::syscall(libc::SYS_mlockall, 0), libc::ENOSYS, 43);
+                assert_errno(libc::syscall(libc::SYS_munlockall), libc::ENOSYS, 44);
+                assert_errno(libc::syscall(libc::SYS_pidfd_open, 0, 0), libc::ENOSYS, 45);
+                assert_errno(
+                    libc::syscall(libc::SYS_pidfd_send_signal, -1, 0, 0usize, 0),
+                    libc::ENOSYS,
+                    46,
+                );
+                assert_errno(libc::syscall(libc::SYS_pidfd_getfd, -1, -1, 0), libc::ENOSYS, 47);
+                assert_errno(
+                    libc::syscall(libc::SYS_landlock_create_ruleset, 0usize, 0usize, 0),
+                    libc::ENOSYS,
+                    48,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_landlock_add_rule, -1, 0, 0usize, 0),
+                    libc::ENOSYS,
+                    49,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_landlock_restrict_self, -1, 0),
+                    libc::ENOSYS,
+                    50,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_fchownat, -1, 0usize, 0, 0, 0),
+                    libc::ENOSYS,
+                    51,
+                );
+                assert_errno(libc::syscall(libc::SYS_sync), libc::ENOSYS, 52);
+                assert_errno(libc::syscall(libc::SYS_syncfs, -1), libc::ENOSYS, 53);
+                assert_errno(libc::syscall(libc::SYS_setpgid, 0, 0), libc::ENOSYS, 54);
+                assert_errno(
+                    libc::syscall(libc::SYS_vmsplice, -1, 0usize, 0usize, 0),
+                    libc::ENOSYS,
+                    55,
+                );
+                assert_errno(libc::syscall(libc::SYS_tee, -1, -1, 0usize, 0), libc::ENOSYS, 56);
+                assert_errno(libc::syscall(libc::SYS_io_setup, 0, 0usize), libc::ENOSYS, 57);
+                assert_errno(libc::syscall(libc::SYS_io_destroy, 0usize), libc::ENOSYS, 58);
+                assert_errno(
+                    libc::syscall(libc::SYS_io_submit, 0usize, 0, 0usize),
+                    libc::ENOSYS,
+                    59,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_io_cancel, 0usize, 0usize, 0usize),
+                    libc::ENOSYS,
+                    60,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_io_getevents, 0usize, 0, 0, 0usize, 0usize),
+                    libc::ENOSYS,
+                    61,
+                );
+                assert_errno(
+                    libc::syscall(SYS_IO_PGETEVENTS, 0usize, 0, 0, 0usize, 0usize, 0usize),
+                    libc::ENOSYS,
+                    62,
+                );
+                assert_errno(
+                    libc::syscall(SYS_SETXATTRAT, -1, 0usize, 0, 0usize, 0usize, 0usize),
+                    libc::ENOSYS,
+                    63,
+                );
+                assert_errno(
+                    libc::syscall(SYS_GETXATTRAT, -1, 0usize, 0, 0usize, 0usize, 0usize),
+                    libc::ENOSYS,
+                    64,
+                );
+                assert_errno(
+                    libc::syscall(SYS_LISTXATTRAT, -1, 0usize, 0, 0usize, 0usize),
+                    libc::ENOSYS,
+                    65,
+                );
+                assert_errno(
+                    libc::syscall(SYS_REMOVEXATTRAT, -1, 0usize, 0, 0usize),
+                    libc::ENOSYS,
+                    66,
+                );
+            }
+        })?;
+        assert_eq!(
+            outcome,
+            ChildExit::Exited(0),
+            "all AOSP probe/fallback syscalls must return ENOSYS under App({flags:?})"
+        );
+    }
+
+    // IsolatedWorker MUST still hard-deny these probes with SIGSYS.
+    for &(label, sys_nr) in &[
+        ("clone3", libc::SYS_clone3),
+        ("mlock", libc::SYS_mlock),
+        ("pidfd_open", libc::SYS_pidfd_open),
+        ("landlock_create_ruleset", libc::SYS_landlock_create_ruleset),
+    ] {
+        let outcome = run_in_fork(|| {
+            install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
+            // SAFETY: Intentionally invoking disallowed probe under IsolatedWorker.
+            unsafe {
+                let _ = libc::syscall(sys_nr, 0usize, 0usize, 0usize);
+                libc::_exit(77);
+            }
         })?;
         assert_eq!(
             outcome,
             ChildExit::Signaled(libc::SIGSYS),
-            "{label} must unconditionally kill with SIGSYS"
+            "IsolatedWorker must hard-deny `{label}` with SIGSYS"
         );
     }
     Ok(())
@@ -185,44 +293,35 @@ fn kernel_hard_denies_mlock_and_munlock_with_sigsys() -> Result<(), String> {
 
 #[test]
 fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(), String> {
-    let blocked_offline: &[(&str, fn())] = &[
+    type SyscallProbe = (&'static str, fn() -> libc::c_long);
+    let blocked_offline: &[SyscallProbe] = &[
         ("bind", || {
-            // SAFETY: Intentionally invoking disallowed SYS_bind on offline profile.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_bind, -1, 0usize, 0usize);
-            }
+            // SAFETY: Calling SYS_bind on fd=-1 under offline profile; EACCES proves seccomp blocked it.
+            unsafe { libc::syscall(libc::SYS_bind, -1, 0usize, 0usize) }
         }),
         ("listen", || {
-            // SAFETY: Intentionally invoking disallowed SYS_listen on offline profile.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_listen, -1, 1);
-            }
+            // SAFETY: Calling SYS_listen on fd=-1 under offline profile.
+            unsafe { libc::syscall(libc::SYS_listen, -1, 1) }
         }),
         ("accept4", || {
-            // SAFETY: Intentionally invoking disallowed SYS_accept4 on offline profile.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_accept4, -1, 0usize, 0usize, 0);
-            }
+            // SAFETY: Calling SYS_accept4 on fd=-1 under offline profile.
+            unsafe { libc::syscall(libc::SYS_accept4, -1, 0usize, 0usize, 0) }
         }),
         ("recvmmsg", || {
-            // SAFETY: Intentionally invoking disallowed SYS_recvmmsg on offline profile.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_recvmmsg, -1, 0usize, 0usize, 0, 0usize);
-            }
+            // SAFETY: Calling SYS_recvmmsg on fd=-1 under offline profile.
+            unsafe { libc::syscall(libc::SYS_recvmmsg, -1, 0usize, 0usize, 0, 0usize) }
         }),
         ("sendmmsg", || {
-            // SAFETY: Intentionally invoking disallowed SYS_sendmmsg on offline profile.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_sendmmsg, -1, 0usize, 0usize, 0);
-            }
+            // SAFETY: Calling SYS_sendmmsg on fd=-1 under offline profile.
+            unsafe { libc::syscall(libc::SYS_sendmmsg, -1, 0usize, 0usize, 0) }
         }),
         ("addressed recvfrom", || {
-            // SAFETY: Intentionally invoking recvfrom with non-NULL src_addr on offline profile.
+            // SAFETY: Calling recvfrom with non-NULL src_addr on fd=-1 under offline profile.
             unsafe {
                 let mut buf = [0u8; 4];
                 let mut addr = [0u8; 16];
                 let mut alen: libc::socklen_t = 16;
-                let _ = libc::syscall(
+                libc::syscall(
                     libc::SYS_recvfrom,
                     -1,
                     buf.as_mut_ptr(),
@@ -230,15 +329,15 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
                     0,
                     addr.as_mut_ptr(),
                     core::ptr::addr_of_mut!(alen),
-                );
+                )
             }
         }),
         ("addressed sendto", || {
-            // SAFETY: Intentionally invoking sendto with non-NULL dest_addr on offline profile.
+            // SAFETY: Calling sendto with non-NULL dest_addr on fd=-1 under offline profile.
             unsafe {
                 let buf = [0u8; 4];
                 let addr = [0u8; 16];
-                let _ = libc::syscall(
+                libc::syscall(
                     libc::SYS_sendto,
                     -1,
                     buf.as_ptr(),
@@ -246,23 +345,26 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
                     0,
                     addr.as_ptr(),
                     addr.len(),
-                );
+                )
             }
         }),
     ];
 
-    for &(label, invoke) in blocked_offline {
-        let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
-            invoke();
-            // SAFETY: Reachable only if kernel failed to block the socket syscall.
-            unsafe { libc::_exit(77) };
-        })?;
-        assert_eq!(
-            outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "offline profile must kill `{label}` with SIGSYS"
-        );
+    for flags in
+        [PolicyFlags::OFFLINE, PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)]
+    {
+        for &(label, invoke) in blocked_offline {
+            let outcome = run_in_fork(|| {
+                install_in_child(SeccompProfile::App(flags));
+                // EACCES on fd=-1 proves seccomp intercepted before kernel (which returns EBADF).
+                assert_errno(invoke(), libc::EACCES, 55);
+            })?;
+            assert_eq!(
+                outcome,
+                ChildExit::Exited(0),
+                "offline profile ({flags:?}) must return -1/EACCES for `{label}` without SIGSYS"
+            );
+        }
     }
 
     // Connected-socket AF_UNIX send()/recv() (args[4] == NULL) MUST still work offline
@@ -291,7 +393,7 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
     assert_eq!(offline_unix_ok, ChildExit::Exited(0));
 
     // ALLOW_NET permits bind, listen, accept4, recvfrom, sendto, recvmmsg, sendmmsg
-    // (kernel executes them and returns EBADF on fd=-1 rather than SIGSYS).
+    // (kernel executes them and returns EBADF on fd=-1 rather than EACCES/SIGSYS).
     let net_ok = run_in_fork(|| {
         let flags = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET);
         install_in_child(SeccompProfile::App(flags));
@@ -333,18 +435,25 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
 }
 
 #[test]
-fn kernel_kills_dropped_unused_syscalls_with_sigsys() -> Result<(), String> {
-    let dropped: &[(&str, libc::c_long)] = &[
-        ("landlock_create_ruleset", libc::SYS_landlock_create_ruleset),
-        ("landlock_add_rule", libc::SYS_landlock_add_rule),
-        ("landlock_restrict_self", libc::SYS_landlock_restrict_self),
-        ("pidfd_open", libc::SYS_pidfd_open),
-        ("pidfd_send_signal", libc::SYS_pidfd_send_signal),
-        ("sync", libc::SYS_sync),
-        ("syncfs", libc::SYS_syncfs),
-        ("setpgid", libc::SYS_setpgid),
-        ("sched_setparam", libc::SYS_sched_setparam),
-        ("sched_setattr", libc::SYS_sched_setattr),
+fn kernel_hard_denies_exploit_only_syscalls_with_sigsys() -> Result<(), String> {
+    let exploit_only: &[(&str, libc::c_long)] = &[
+        ("bpf", libc::SYS_bpf),
+        ("perf_event_open", libc::SYS_perf_event_open),
+        ("ptrace", libc::SYS_ptrace),
+        ("process_vm_writev", libc::SYS_process_vm_writev),
+        ("unshare", libc::SYS_unshare),
+        ("setns", libc::SYS_setns),
+        ("pivot_root", libc::SYS_pivot_root),
+        ("mount", libc::SYS_mount),
+        ("umount2", libc::SYS_umount2),
+        ("execveat", libc::SYS_execveat),
+        ("keyctl", libc::SYS_keyctl),
+        ("add_key", libc::SYS_add_key),
+        ("request_key", libc::SYS_request_key),
+        ("io_uring_setup", libc::SYS_io_uring_setup),
+        ("quotactl", libc::SYS_quotactl),
+        ("personality", libc::SYS_personality),
+        ("mknodat", libc::SYS_mknodat),
     ];
     let all_caps = PolicyFlags::from_bits_truncate(
         PolicyFlags::ALLOW_NET
@@ -353,10 +462,10 @@ fn kernel_kills_dropped_unused_syscalls_with_sigsys() -> Result<(), String> {
             | PolicyFlags::ALLOW_USB
             | PolicyFlags::ALLOW_CAMERA,
     );
-    for &(name, sys_nr) in dropped {
+    for &(name, sys_nr) in exploit_only {
         let outcome = run_in_fork(|| {
             install_in_child(SeccompProfile::App(all_caps));
-            // SAFETY: Intentionally invoking dropped syscall to prove kernel SIGSYS kill.
+            // SAFETY: Intentionally invoking exploit-only syscall to prove kernel SIGSYS kill.
             unsafe {
                 let _ = libc::syscall(sys_nr, 0usize, 0usize, 0usize, 0usize);
                 libc::_exit(77);
@@ -365,7 +474,7 @@ fn kernel_kills_dropped_unused_syscalls_with_sigsys() -> Result<(), String> {
         assert_eq!(
             outcome,
             ChildExit::Signaled(libc::SIGSYS),
-            "dropped syscall `{name}` must be killed with SIGSYS"
+            "exploit-only syscall `{name}` must be killed with SIGSYS"
         );
     }
     Ok(())
@@ -391,8 +500,13 @@ fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), S
     const FS_IOC_MEASURE_VERITY: libc::c_ulong = 0xC004_6686;
     const F2FS_IOC_GET_FEATURES: libc::c_ulong = 0x8004_F50C;
     const F2FS_IOC_GARBAGE_COLLECT: libc::c_ulong = 0x4004_F506;
+    const F2FS_IOC_SET_PIN_FILE: libc::c_ulong = 0x4004_F50D;
+    const F2FS_IOC_SEC_TRIM_FILE: libc::c_ulong = 0x4018_F514;
+    const F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO: libc::c_ulong = 0x8004_F528;
 
-    // 1. Always-blocked + capability-gated ioctls MUST kill with SIGSYS under default OFFLINE.
+    // 1. Always-blocked + ungated capability ioctls MUST return -1 / ENOTTY without SIGSYS
+    //    (proving seccomp intercepted them before the kernel ioctl handler, since fd=-1
+    //    would otherwise return EBADF), under both default Trap and KILL_ON_VIOLATION.
     let blocked_without_caps: &[(&str, libc::c_ulong)] = &[
         ("TIOCSTI", libc::c_ulong::from(IOCTL_TIOCSTI)),
         ("TIOCLINUX", libc::c_ulong::from(IOCTL_TIOCLINUX)),
@@ -405,31 +519,41 @@ fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), S
         ("FS_IOC_SETFLAGS", FS_IOC_SETFLAGS_64),
         ("FS_IOC_FIEMAP", FS_IOC_FIEMAP),
         ("F2FS_IOC_GARBAGE_COLLECT", F2FS_IOC_GARBAGE_COLLECT),
+        ("F2FS_IOC_SET_PIN_FILE (Samsung libsqlite)", F2FS_IOC_SET_PIN_FILE),
+        ("F2FS_IOC_SEC_TRIM_FILE (Samsung libsqlite)", F2FS_IOC_SEC_TRIM_FILE),
+        (
+            "F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO (Samsung libsqlite)",
+            F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO,
+        ),
         ("FIBMAP", libc::c_ulong::from(IOCTL_FIBMAP)),
         ("TUNSETIFF (no ALLOW_VPN)", TUNSETIFF),
         ("USBDEVFS_RESET (no ALLOW_USB)", USBDEVFS_RESET),
         ("VIDIOC_QUERYCAP (no ALLOW_CAMERA)", VIDIOC_QUERYCAP),
     ];
-    for &(label, cmd) in blocked_without_caps {
-        let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
-            // SAFETY: Intentionally invoking blocked ioctl on fd=-1 to prove seccomp SIGSYS kill.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_ioctl, -1, cmd, 0usize);
-                libc::_exit(77);
-            }
-        })?;
-        assert_eq!(
-            outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "App profile without capability must kill ioctl `{label}` with SIGSYS"
-        );
+    for app_flags in
+        [PolicyFlags::OFFLINE, PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)]
+    {
+        for &(label, cmd) in blocked_without_caps {
+            let outcome = run_in_fork(|| {
+                install_in_child(SeccompProfile::App(app_flags));
+                // SAFETY: Calling blocked ioctl on fd=-1; ENOTTY proves seccomp intercepted
+                // before the kernel handler (which would return EBADF on fd=-1).
+                unsafe {
+                    assert_errno(libc::syscall(libc::SYS_ioctl, -1, cmd, 0usize), libc::ENOTTY, 80);
+                }
+            })?;
+            assert_eq!(
+                outcome,
+                ChildExit::Exited(0),
+                "App profile ({app_flags:?}) must return ENOTTY (not SIGSYS/EBADF) for `{label}`"
+            );
+        }
     }
 
     // 2. Benign TTY / fs-verity / FS_IOC_GETFLAGS ioctls MUST pass seccomp and return -1/EBADF on fd=-1.
     let benign_ok = run_in_fork(|| {
         install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
-        // SAFETY: Allowed ioctls on fd=-1 reach the kernel and fail with EBADF (not SIGSYS).
+        // SAFETY: Allowed ioctls on fd=-1 reach the kernel and fail with EBADF (not ENOTTY/SIGSYS).
         unsafe {
             assert_errno(libc::syscall(libc::SYS_ioctl, -1, FIONREAD, 0usize), libc::EBADF, 70);
             assert_errno(libc::syscall(libc::SYS_ioctl, -1, TIOCGWINSZ, 0usize), libc::EBADF, 71);
@@ -453,7 +577,8 @@ fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), S
     })?;
     assert_eq!(benign_ok, ChildExit::Exited(0));
 
-    // 3. Capability-gated ioctls reach the kernel (-1/EBADF) ONLY when their flag is granted.
+    // 3. Capability-gated ioctls reach the kernel (-1/EBADF) ONLY when their flag is granted;
+    //    unrelated gated ioctls return -1/ENOTTY without SIGSYS.
     let cap_cases: &[(&str, u32, libc::c_ulong, libc::c_ulong)] = &[
         ("ALLOW_VPN", PolicyFlags::ALLOW_VPN, TUNSETIFF, USBDEVFS_RESET),
         ("ALLOW_USB", PolicyFlags::ALLOW_USB, USBDEVFS_RESET, VIDIOC_QUERYCAP),
@@ -480,16 +605,43 @@ fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), S
 
         let denied_out = run_in_fork(|| {
             install_in_child(SeccompProfile::App(flags));
-            // SAFETY: Unrelated capability-gated ioctl must still be killed with SIGSYS.
+            // SAFETY: Unrelated capability-gated ioctl must return ENOTTY (not EBADF/SIGSYS).
             unsafe {
-                let _ = libc::syscall(libc::SYS_ioctl, -1, denied_cmd, 0usize);
-                libc::_exit(77);
+                assert_errno(
+                    libc::syscall(libc::SYS_ioctl, -1, denied_cmd, 0usize),
+                    libc::ENOTTY,
+                    76,
+                );
             }
         })?;
         assert_eq!(
             denied_out,
+            ChildExit::Exited(0),
+            "{label} must return ENOTTY for unrelated gated ioctl"
+        );
+    }
+
+    // 4. IsolatedWorker MUST still hard-deny non-Binder ioctls with SIGSYS (no ENOTTY tier).
+    let worker_blocked: &[(&str, libc::c_ulong)] = &[
+        ("TIOCSTI", libc::c_ulong::from(IOCTL_TIOCSTI)),
+        ("F2FS_IOC_SET_PIN_FILE", F2FS_IOC_SET_PIN_FILE),
+        ("F2FS_IOC_SEC_TRIM_FILE", F2FS_IOC_SEC_TRIM_FILE),
+        ("F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO", F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO),
+        ("FIONREAD", FIONREAD),
+    ];
+    for &(label, cmd) in worker_blocked {
+        let outcome = run_in_fork(|| {
+            install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
+            // SAFETY: Intentionally invoking non-Binder ioctl under IsolatedWorker to prove SIGSYS.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_ioctl, -1, cmd, 0usize);
+                libc::_exit(77);
+            }
+        })?;
+        assert_eq!(
+            outcome,
             ChildExit::Signaled(libc::SIGSYS),
-            "{label} must NOT permit unrelated gated ioctl"
+            "IsolatedWorker must hard-deny non-Binder ioctl `{label}` with SIGSYS"
         );
     }
 

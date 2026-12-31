@@ -12,7 +12,8 @@
 
 use crate::bpf::{
     offset_arg_hi, offset_arg_lo, FilterError, SockFilter, OFFSET_ARCH, OFFSET_NR,
-    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS,
+    SECCOMP_RET_ALLOW, SECCOMP_RET_ERRNO_EACCES, SECCOMP_RET_ERRNO_EAFNOSUPPORT,
+    SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_ERRNO_ENOTTY,
     SECCOMP_RET_KILL_PROCESS,
 };
 use crate::ioctl::{
@@ -136,7 +137,7 @@ fn emit_prctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId) -> Resul
 
 /// On offline apps, restrict `sendto`/`recvfrom` to NULL peer address (`args[4] == 0`),
 /// permitting connected-socket `send()`/`recv()` (Android `InputChannel` and `LocalSocket`)
-/// while hard-denying addressed datagram `sendto`/`recvfrom`.
+/// while denying addressed datagram `sendto`/`recvfrom` with `SECCOMP_RET_ERRNO(EACCES)`.
 fn emit_null_addr_socket_check(
     b: &mut Builder,
     arch: SeccompArch,
@@ -155,22 +156,22 @@ fn emit_null_addr_socket_check(
     b.bind(skip);
 }
 
-fn emit_app_ioctl_check(
-    b: &mut Builder,
-    arch: SeccompArch,
-    flags: PolicyFlags,
-    allow: LabelId,
-    deny: LabelId,
-) {
+/// Filter `ioctl(fd, cmd, arg)` in the `App` profile; denied exact commands, denied
+/// `cmd16` ranges, and ungated capability ranges return `SECCOMP_RET_ERRNO(ENOTTY)`
+/// without executing the kernel handler.
+fn emit_app_ioctl_check(b: &mut Builder, arch: SeccompArch, flags: PolicyFlags, allow: LabelId) {
     let skip = b.new_label();
+    let enotty = b.new_label();
     b.jeq(arch.ioctl_nr(), Target::Next, Target::Label(skip));
     b.ld_abs(offset_arg_lo(1));
     for &cmd in APP_DENIED_EXACT_IOCTLS {
-        b.jeq(cmd, Target::Label(deny), Target::Next);
+        b.jeq(cmd, Target::Label(enotty), Target::Next);
     }
     b.alu_and_k(IOCTL_CMD16_MASK);
     let denied_ranges = app_denied_cmd16_ranges(flags);
-    emit_range_bst(b, &denied_ranges, deny, allow);
+    emit_range_bst(b, &denied_ranges, enotty, allow);
+    b.bind(enotty);
+    b.ret_k(SECCOMP_RET_ERRNO_ENOTTY);
     b.bind(skip);
 }
 
@@ -289,6 +290,8 @@ fn emit_app_policy(
 
     let allow_ranges = coalesce_ranges(&allow_nrs)?;
     let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
+    let offline_net_ranges =
+        if flags.allows_network_sockets() { Vec::new() } else { coalesce_ranges(net_socks)? };
     let mut conditional = vec![
         arch.ioctl_nr(),
         arch.socket_nr(),
@@ -301,6 +304,8 @@ fn emit_app_policy(
         conditional.push(arch.recvfrom_nr());
     }
     check_disjoint_ranges(&allow_ranges, &soft_ranges, &conditional)?;
+    check_disjoint_ranges(&allow_ranges, &offline_net_ranges, &conditional)?;
+    check_disjoint_ranges(&soft_ranges, &offline_net_ranges, &[])?;
 
     // Rule 2: Hot-path balanced range BST over effective unconditional allowlist.
     // Emit a local ALLOW return right after the allow-BST so every BST branch delta
@@ -313,20 +318,30 @@ fn emit_app_policy(
 
     // Conditional handlers run on allow-BST miss (accumulator A still holds nr).
     b.bind(cond_check);
-    emit_app_ioctl_check(b, arch, flags, allow, deny);
+    emit_app_ioctl_check(b, arch, flags, allow);
+    let eafnosupport = b.new_label();
     let domains = flags.allowed_socket_domains();
-    emit_socket_check(b, arch, arch.socket_nr(), &domains, allow, deny);
-    emit_socket_check(b, arch, arch.socketpair_nr(), &[AF_UNIX], allow, deny);
+    emit_socket_check(b, arch, arch.socket_nr(), &domains, allow, eafnosupport);
+    emit_socket_check(b, arch, arch.socketpair_nr(), &[AF_UNIX], allow, eafnosupport);
     emit_clone_namespace_check(b, arch, allow, deny);
     emit_prctl_check(b, arch, allow)?;
     if !flags.allows_network_sockets() {
-        emit_null_addr_socket_check(b, arch, arch.sendto_nr(), allow, deny);
-        emit_null_addr_socket_check(b, arch, arch.recvfrom_nr(), allow, deny);
+        let eacces = b.new_label();
+        let after_offline_net = b.new_label();
+        emit_null_addr_socket_check(b, arch, arch.sendto_nr(), allow, eacces);
+        emit_null_addr_socket_check(b, arch, arch.recvfrom_nr(), allow, eacces);
+        emit_range_bst(b, &offline_net_ranges, eacces, after_offline_net);
+        b.bind(eacces);
+        b.ret_k(SECCOMP_RET_ERRNO_EACCES);
+        b.bind(after_offline_net);
     }
 
-    // Soft-deny tier: verified cold-path probes return ENOSYS without running kernel handlers.
+    // Soft-deny tier: AOSP-allowed probe/fallback syscalls return ENOSYS without running kernel handlers.
     let soft_deny_ret = b.new_label();
     emit_range_bst(b, &soft_ranges, soft_deny_ret, deny);
+
+    b.bind(eafnosupport);
+    b.ret_k(SECCOMP_RET_ERRNO_EAFNOSUPPORT);
 
     b.bind(soft_deny_ret);
     b.ret_k(SECCOMP_RET_ERRNO_ENOSYS);

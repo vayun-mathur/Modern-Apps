@@ -21,6 +21,8 @@ use std::sync::Arc;
 
 const AF_PACKET: libc::c_int = 17;
 const AF_ALG: libc::c_int = 38;
+const AF_VSOCK: libc::c_int = 40;
+const AF_QIPCRTR: libc::c_int = 42;
 const TIOCSTI: libc::c_ulong = 0x5412;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -248,22 +250,28 @@ fn kernel_kills_disallowed_high_risk_syscalls_with_sigsys() -> Result<(), String
                 let _ = libc::syscall(libc::SYS_io_uring_setup, 1, 0);
             }
         }),
-        ("vmsplice", || {
-            // SAFETY: Intentionally invoking disallowed `SYS_vmsplice`.
+        ("process_vm_writev", || {
+            // SAFETY: Intentionally invoking disallowed `SYS_process_vm_writev`.
             unsafe {
-                let _ = libc::syscall(libc::SYS_vmsplice, -1, 0, 0, 0);
+                let _ = libc::syscall(libc::SYS_process_vm_writev, 0, 0, 0, 0, 0, 0);
+            }
+        }),
+        ("setns", || {
+            // SAFETY: Intentionally invoking disallowed `SYS_setns`.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_setns, -1, 0);
+            }
+        }),
+        ("keyctl", || {
+            // SAFETY: Intentionally invoking disallowed `SYS_keyctl`.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_keyctl, 0, 0, 0, 0, 0);
             }
         }),
         ("execveat", || {
             // SAFETY: Intentionally invoking disallowed `SYS_execveat`.
             unsafe {
                 let _ = libc::syscall(libc::SYS_execveat, -1, 0, 0, 0, 0);
-            }
-        }),
-        ("clone3", || {
-            // SAFETY: Intentionally invoking disallowed `SYS_clone3`.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_clone3, 0, 0);
             }
         }),
     ];
@@ -286,50 +294,83 @@ fn kernel_kills_disallowed_high_risk_syscalls_with_sigsys() -> Result<(), String
     Ok(())
 }
 
+fn assert_errno(rc: libc::c_long, expected_errno: i32, code: i32) {
+    if rc != -1 || std::io::Error::last_os_error().raw_os_error() != Some(expected_errno) {
+        // SAFETY: Child failure exit with distinct code per probe.
+        unsafe { libc::_exit(code) };
+    }
+}
+
 #[test]
 fn kernel_enforces_socket_domain_and_clone_namespace_restrictions() -> Result<(), String> {
-    // Offline profile must kill AF_INET, AF_INET6, AF_NETLINK, AF_PACKET, AF_BLUETOOTH.
+    // Offline profile must return -1 / EAFNOSUPPORT (not SIGSYS) for AF_INET, AF_INET6,
+    // AF_NETLINK, AF_PACKET, AF_BLUETOOTH, AF_VSOCK, and AF_QIPCRTR, and for non-AF_UNIX
+    // socketpair().
     for &(label, domain) in &[
         ("offline AF_INET", AF_INET as libc::c_int),
         ("offline AF_INET6", AF_INET6 as libc::c_int),
         ("offline AF_NETLINK", AF_NETLINK as libc::c_int),
         ("offline AF_PACKET", AF_PACKET),
         ("offline AF_BLUETOOTH", AF_BLUETOOTH as libc::c_int),
+        ("offline AF_VSOCK", AF_VSOCK),
+        ("offline AF_QIPCRTR", AF_QIPCRTR),
     ] {
         let outcome = run_in_fork(|| {
             install_in_child(SeccompProfile::App(PolicyFlags::OFFLINE));
-            // SAFETY: Intentionally invoking disallowed socket domain under Offline profile.
+            // SAFETY: Calling disallowed socket/socketpair domain under Offline profile;
+            // EAFNOSUPPORT proves seccomp blocked socket creation without SIGSYS.
             unsafe {
-                let _ = libc::syscall(libc::SYS_socket, domain, libc::SOCK_DGRAM, 0);
-                libc::_exit(77);
+                assert_errno(
+                    libc::syscall(libc::SYS_socket, domain, libc::SOCK_DGRAM, 0),
+                    libc::EAFNOSUPPORT,
+                    50,
+                );
+                let mut sv = [-1i32; 2];
+                assert_errno(
+                    libc::syscall(
+                        libc::SYS_socketpair,
+                        domain,
+                        libc::SOCK_STREAM,
+                        0,
+                        sv.as_mut_ptr(),
+                    ),
+                    libc::EAFNOSUPPORT,
+                    51,
+                );
             }
         })?;
         assert_eq!(
             outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "{label} must be killed with SIGSYS"
+            ChildExit::Exited(0),
+            "{label} must return -1/EAFNOSUPPORT without SIGSYS"
         );
     }
 
-    // Network profile (no BT) must kill AF_PACKET, AF_ALG, and AF_BLUETOOTH.
+    // Network profile (no BT) must return -1 / EAFNOSUPPORT for AF_PACKET, AF_ALG,
+    // AF_VSOCK, AF_QIPCRTR, and AF_BLUETOOTH.
     let net_only = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET);
     for &(label, domain) in &[
         ("net AF_PACKET", AF_PACKET),
         ("net AF_ALG", AF_ALG),
+        ("net AF_VSOCK", AF_VSOCK),
+        ("net AF_QIPCRTR", AF_QIPCRTR),
         ("net AF_BLUETOOTH", AF_BLUETOOTH as libc::c_int),
     ] {
         let outcome = run_in_fork(|| {
             install_in_child(SeccompProfile::App(net_only));
-            // SAFETY: Intentionally invoking disallowed socket domain under ALLOW_NET profile.
+            // SAFETY: Calling disallowed socket domain under ALLOW_NET profile.
             unsafe {
-                let _ = libc::syscall(libc::SYS_socket, domain, libc::SOCK_RAW, 0);
-                libc::_exit(77);
+                assert_errno(
+                    libc::syscall(libc::SYS_socket, domain, libc::SOCK_RAW, 0),
+                    libc::EAFNOSUPPORT,
+                    52,
+                );
             }
         })?;
         assert_eq!(
             outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "{label} must be killed with SIGSYS"
+            ChildExit::Exited(0),
+            "{label} must return -1/EAFNOSUPPORT without SIGSYS"
         );
     }
 
@@ -470,6 +511,24 @@ fn kernel_enforces_isolated_worker_restrictions() -> Result<(), String> {
             unsafe {
                 let empty = b"\0";
                 let _ = libc::syscall(libc::SYS_getxattr, empty.as_ptr(), empty.as_ptr(), 0, 0);
+            }
+        }),
+        ("clone3", || {
+            // SAFETY: IsolatedWorker must hard-deny clone3 with SIGSYS (no ENOSYS soft-deny).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_clone3, 0usize, 0usize);
+            }
+        }),
+        ("mlock", || {
+            // SAFETY: IsolatedWorker must hard-deny mlock with SIGSYS (no ENOSYS soft-deny).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_mlock, 0usize, 0usize);
+            }
+        }),
+        ("bind", || {
+            // SAFETY: IsolatedWorker must hard-deny bind with SIGSYS (no EACCES soft-deny).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_bind, -1, 0usize, 0usize);
             }
         }),
     ];

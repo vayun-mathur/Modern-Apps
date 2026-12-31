@@ -329,6 +329,16 @@ def parse_ndk_unistd(abi: str, sysroot_inc: Path) -> tuple[dict[int, str], dict[
         name_to_nr["__ARM_NR_cacheflush"] = 0x000F_0002
         name_to_nr["__ARM_NR_set_tls"] = 0x000F_0005
 
+    # Linux 6.13+ unified syscall numbers (not yet present in NDK 29 headers).
+    for nr, name in (
+        (463, "setxattrat"),
+        (464, "getxattrat"),
+        (465, "listxattrat"),
+        (466, "removexattrat"),
+    ):
+        nr_to_name.setdefault(nr, name)
+        name_to_nr.setdefault(name, nr)
+
     return nr_to_name, name_to_nr
 
 

@@ -233,14 +233,21 @@ pub const APP_NET_SOCKETS: &[u32] = &[
     417, // recvmmsg_time64
 ];
 
-/// Cold-path probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
+/// AOSP-allowed probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
 /// in the `App` profile on 32-bit ARM (strictly sorted).
 ///
-/// The Linux kernel never executes any of these syscall handlers; every caller
-/// handles `ENOSYS` via its built-in fallback without `SIGSYS`.
+/// The Linux kernel never executes any of these syscall handlers; callers take their
+/// built-in fallback on `ENOSYS` without `SIGSYS`.
 pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
+    36,  // sync
+    57,  // setpgid
     66,  // setsid
     95,  // fchown
+    150, // mlock
+    151, // munlock
+    152, // mlockall
+    153, // munlockall
+    154, // sched_setparam
     156, // sched_setscheduler
     185, // capset
     187, // sendfile
@@ -259,10 +266,36 @@ pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
     236, // lremovexattr
     237, // fremovexattr
     239, // sendfile64
+    243, // io_setup
+    244, // io_destroy
+    245, // io_getevents
+    246, // io_submit
+    247, // io_cancel
+    314, // ioprio_set
+    315, // ioprio_get
+    325, // fchownat
     340, // splice
+    342, // tee
+    343, // vmsplice
+    373, // syncfs
     376, // process_vm_readv
+    380, // sched_setattr
     388, // userfaultfd
+    390, // mlock2
     391, // copy_file_range
+    399, // io_pgetevents
+    416, // io_pgetevents_time64
+    424, // pidfd_send_signal
+    434, // pidfd_open
+    435, // clone3
+    438, // pidfd_getfd
+    444, // landlock_create_ruleset
+    445, // landlock_add_rule
+    446, // landlock_restrict_self
+    463, // setxattrat
+    464, // getxattrat
+    465, // listxattrat
+    466, // removexattrat
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on 32-bit ARM (strictly sorted).
