@@ -39,7 +39,7 @@
     <string name="cd_record_voice">Sprachnachricht aufnehmen</string>
     <string name="cd_remove_image">Anliegendes Bild entfernen</string>
     <string name="error_open_link_failed">Link konnte nicht geöffnet werden</string>
-    <string name="wear_listening">Höre zu...</string>
+    <string name="wear_listening">Warte auf Spracheingabe...</string>
     <string name="wear_phone_unreachable">Telefon nicht erreichbar</string>
     <string name="inference_service_label">Zugang auf den Inference-Dienst</string>
     <string name="wear_thinking">Denke nach...</string>
@@ -58,7 +58,7 @@
     <string name="system_prompt">System-Prompt</string>
     <string name="enrollment_progress">Aufnahme <xliff:g id="current" example="1">%1$d</xliff:g> von <xliff:g id="total" example="5">%2$d</xliff:g></string>
     <string name="enrollment_title">Aktivierungswort trainieren</string>
-    <string name="enrollment_listening">Höre zu... sagen Sie jetzt die Phrase</string>
+    <string name="enrollment_listening">Warte... sagen Sie jetzt die Phrase</string>
     <string name="enrollment_mic_denied">Mikrofon-Berechtigung ist für das Training mit Ihrer Stimme erforderlich.</string>
     <string name="enrollment_failed">Training fehlgeschlagen. Die Schlüsselphrase wurde nicht gespeichert.</string>
     <string name="enrollment_done">Trainiert. Das Aktivierungswort wird jetzt erkannt.\n</string>
@@ -68,5 +68,25 @@
     <string name="wake_word_state_error">Aktivierungswort nicht verfügbar (Fehler im Erkennungsmodul)</string>
     <string name="wake_word_state_permission_denied">Aktivierungswort erfordert MAOS-System-Installation (Aktivierungswort-Berechtigung für diese Installation nicht gewährt)</string>
     <string name="enrollment_instructions">Sagen Sie \"<xliff:g id="keyphrase" example="Hey Assistant">%1$s</xliff:g>\", wenn Sie dazu aufgefordert werden. Jede Aufzeichnung wird nur auf diesem Gerät als Teil des Erkennungs-Stimmenmoduls gespeichert.</string>
-    <string name="wake_word_summary">Achte auf \"Hey Assistant\" über das energiesparende DSP, während OpenAssistant der Standard-Assistent ist. Nichts wird aufgenommen, bis die Phrase gehört wird.</string>
+    <string name="wake_word_summary">Warte auf \"Hey Assistant\" über das energiesparende DSP, während OpenAssistant der Standard-Assistent ist. Nichts wird aufgenommen, bis die Phrase gehört wird.</string>
+    <string name="car_voice_action_allow_mic">Mikrofon-Berechtigung gewähren</string>
+    <string name="car_voice_speaking">Spreche...</string>
+    <string name="car_voice_error">Anfrage konnte nicht abgeschlossen werden</string>
+    <string name="car_voice_permission_needed">Mikrofon-Berechtigung erforderlich</string>
+    <string name="car_voice_thinking">Denke nach...</string>
+    <string name="car_voice_action_stop">Stop</string>
+    <string name="car_voice_model_not_ready">Modell nicht heruntergeladen</string>
+    <string name="car_voice_action_speak">Sprechen</string>
+    <string name="car_voice_listening">Warte auf Spracheingabe...</string>
+    <string name="car_voice_tap_to_speak">Tippen, um zu sprechen</string>
+    <string name="car_voice_tts_model_not_ready">OpenAssistant muss zunächst den Download seines Modells auf Ihrem Gerät abschließen.</string>
+    <string name="car_voice_tts_failed">Entschuldigung, es ist etwas schiefgegangen. Bitte versuchen Sie es erneut.</string>
+    <string name="car_voice_tts_permission_needed">Bitte gewähren Sie die Mikrofon-Berechtigung, um OpenAssistent zu verwenden.</string>
+    <string name="car_voice_tts_empty_reply">Ich konnte keine Antwort finden. Bitte versuchen Sie es erneut.</string>
+    <string name="car_voice_tts_no_speech">Es wurden keine Sprache erfasst. Tippen Sie \"Sprache\", um es erneut zu versuchen.</string>
+    <string name="car_voice_tts_confirm_on_phone">Bitte bestätigen Sie dies auf Ihrem Telefon, sobald dies sicher möglich ist.</string>
+    <string name="car_voice_tts_mic_unavailable">Spracherkennung ist derzeit nicht verfügbar.</string>
+    <string name="car_voice_tts_timeout">Dies dauerte zu lang. Bitte versuchen Sie es erneut.</string>
+    <string name="system_prompt_additional_placeholder">Optionaler Ton, Stil oder persönliche Präferenzen</string>
+    <string name="system_prompt_additional_description">Zusätzlich zum eingebauten Standard für System-Prompt und Tool-Regeln hinzugefügt. Leer lassen, um nur den eingebauten Prompt zu verwenden.</string>
 </resources>
