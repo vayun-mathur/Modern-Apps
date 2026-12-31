@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name">Kalender</string>
     <string name="no_title">(Kein Titel)</string>
     <string name="event_not_found">Termin nicht gefunden</string>
-    <string name="month_year_format">%1$s %2$d</string>
-    <string name="date_range_format">%1$s - %2$s</string>
+    <string name="month_year_format"><xliff:g id="month_name" example="January">%1$s</xliff:g> <xliff:g id="year" example="2025">%2$d</xliff:g></string>
+    <string name="date_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%2$s</xliff:g></string>
     <string name="label_title">Titel</string>
     <string name="label_description">Beschreibung</string>
     <string name="label_location">Standort</string>
@@ -13,26 +13,26 @@
     <string name="does_not_repeat">Wiederholt sich nicht</string>
     <string name="repeats">Wiederholt sich</string>
     <string name="no_account">(Kein Konto)</string>
-    <string name="calendar_id_label">ID: %1$d</string>
+    <string name="calendar_id_label">ID: <xliff:g id="calendar_id" example="1">%1$d</xliff:g></string>
     <string name="choose_calendar">Kalender auswählen</string>
     <string name="local_account">(Lokal)</string>
     <string name="go_to_date">Gehe zu Datum</string>
     <string name="repeat">Wiederholung</string>
-    <string name="every">Jeden</string>
-    <string name="dropdown_freq_format">%1$s ▼</string>
+    <string name="every">Alle</string>
+    <string name="dropdown_freq_format"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> ▼</string>
     <string name="on_days_of_week">An Wochentagen</string>
     <string name="end">Ende</string>
     <string name="never">Nie</string>
     <string name="count">Anzahl</string>
     <string name="until">Bis</string>
-    <string name="until_date">Bis: %1$s</string>
+    <string name="until_date">Bis: <xliff:g id="date" example="Dec 31, 2025">%1$s</xliff:g></string>
     <string name="new_local_calendar">Neuer lokaler Kalender</string>
-    <string name="calendar_name">Kalendername</string>
-    <string name="choose_color">Farbe auswählen:</string>
+    <string name="calendar_name">Kalender-Name</string>
+    <string name="choose_color">Farbe</string>
     <string name="change_color">Farbe ändern</string>
     <string name="delete_calendar">Kalender löschen</string>
-    <string name="delete_calendar_confirm">Sind sie sich sicher, dass sie diesen Kalender löschen wollen? Alle Termine in diesem Kalender werden gelöscht.</string>
-    <string name="delete_calendar_name_confirm">Sind sie sich sicher, dass sie \"%1$s\" löschen wollen? Alle Termine in diesem Kalender werden gelöscht.</string>
+    <string name="delete_calendar_confirm">Diesen Kalender und alle seine Termine löschen?</string>
+    <string name="delete_calendar_name_confirm">\"<xliff:g id="calendar_name" example="Work">%1$s</xliff:g>\" und alle seine Termine löschen?</string>
     <string name="rename_calendar">Kalender umbenennen</string>
     <string name="new_name">Neuer Name</string>
     <string name="create_a_calendar">Kalender erstellen</string>
@@ -42,16 +42,182 @@
     <string name="delete_all_events">Alle Termine löschen</string>
     <string name="create_new_calendar">+ Neuen Kalender erstellen</string>
     <string name="add_reminder">Erinnerung hinzufügen</string>
-    <string name="calendar_widget_description">Zukünftige Termine im Überblick - tippe um Kalender zu öffnen</string>
+    <string name="calendar_widget_description">Anstehende Kalender-Termine</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="add">Hinzufügen</string>
     <string name="cancel">Abbrechen</string>
     <string name="close">Schließen</string>
     <string name="delete">Löschen</string>
-    <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
-    <string name="ok">Ok</string>
+    <string name="no_app_found">Keine App kann diesen Link öffnen</string>
+    <string name="ok">OK</string>
     <string name="remove">Entfernen</string>
     <string name="rename">Umbenennen</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="layout_full_week">Ganze Woche</string>
+    <string name="layout_month">Monat</string>
+    <string name="layout_work_week">Arbeitswoche</string>
+    <string name="layout_agenda">Agenda</string>
+    <string name="layout_day">Tag</string>
+    <string name="freq_days">Tage</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="layout_short_month">M</string>
+    <string name="repeat_add_date">Datum hinzufügen</string>
+    <string name="layout_short_work_week_summary">W5Z</string>
+    <string name="layout_short_work_week">W5</string>
+    <string name="layout_short_day">T</string>
+    <string name="repeat_mode_pattern">Muster</string>
+    <string name="on_label">An</string>
+    <string name="layout_short_full_week_summary">W7Z</string>
+    <string name="freq_years">Jahre</string>
+    <string name="layout_short_agenda">A</string>
+    <string name="theme_system_default">System-Standard</string>
+    <string name="layout_short_year">J</string>
+    <string name="save_this_event">Diesen Termin speichern</string>
+    <string name="freq_weeks">Wochen</string>
+    <string name="layout_year">Jahr</string>
+    <string name="default_calendar_name">Mein Kalender</string>
+    <string name="freq_months">Monate</string>
+    <string name="layout_short_work_week_compact">W5K</string>
+    <string name="layout_short_full_week_compact">W7K</string>
+    <string name="layout_short_full_week">W7</string>
+    <string name="repeat_mode_dates">Spezifische Daten</string>
+    <string name="save_all_events">Alle Termine speichern</string>
+    <string name="layout_short_month_agenda">MA</string>
+    <string name="rrule_monthly">Monatlich</string>
+    <string name="tomorrow">Morgen</string>
+    <string name="reminders">Erinnerungen</string>
+    <string name="reminder_unit_hours">Stunden</string>
+    <string name="reminder_notification_default_title">Termin-Erinnerung</string>
+    <string name="reminder_unit_minutes">Minuten</string>
+    <string name="apply_to_existing_events">Auf bestehende Termine anwenden</string>
+    <string name="create_event_action">Termin erstellen</string>
+    <string name="calendars_section">Kalender</string>
+    <string name="rrule_yearly">Jährlich</string>
+    <string name="today">Heute</string>
+    <string name="reminder_custom">Benutzerdefiniert</string>
+    <string name="create">Erstellen</string>
+    <string name="rrule_daily">Täglich</string>
+    <string name="rrule_weekly">Wöchentlich</string>
+    <string name="search">Suchen</string>
+    <string name="repeat_on_dates">Wiederholt sich an diesen Daten</string>
+    <string name="layout_full_week_summary">Zusammenfassung der ganzen Woche</string>
+    <string name="layout_work_week_summary">Zusammenfassung der Arbeitswoche</string>
+    <string name="layout_month_agenda">Monat + Agenda</string>
+    <string name="event_delete_failed">Dieser Termin konnte nicht gelöscht werden</string>
+    <string name="change_color_for">Kalender-Farbe</string>
+    <string name="no_results">Keine Ergebnisse</string>
+    <string name="loading">Wird geladen...</string>
+    <string name="calendar_not_found">Kalender nicht gefunden</string>
+    <string name="import_ics_file">.ics-Datei importieren</string>
+    <string name="export_ics_success">Kalender exportiert</string>
+    <string name="export_ics_file">.ics-Datei exportieren</string>
+    <string name="no_editable_calendars">Keine bearbeitbare Kalender</string>
+    <string name="default_reminders">Standard-Erinnerungen</string>
+    <string name="theme">Thema</string>
+    <string name="create_new_calendar_option">Neuen Kalender erstellen</string>
+    <string name="holiday_calendars">Feiertags-Kalender</string>
+    <string name="no_events_found">Keine Termine gefunden</string>
+    <string name="default_layout">Standard-Layout</string>
+    <string name="choose_language">Sprache wählen</string>
+    <string name="month_option_last_weekday">Am letzten <xliff:g id="weekday" example="Friday">%1$s</xliff:g></string>
+    <string name="year_option_day_of_year">An Tag <xliff:g id="day_of_year" example="100">%1$d</xliff:g> des Jahres</string>
+    <string name="calendar_month_widget_description">Monatliches Kalender-Raster</string>
+    <string name="month_option_nth_weekday">Am <xliff:g id="ordinal" example="second">%1$s</xliff:g> <xliff:g id="weekday" example="Monday">%2$s</xliff:g></string>
+    <string name="month_option_day_of_month">An Tag <xliff:g id="day" example="15">%1$d</xliff:g> des Monats</string>
+    <string name="layout_work_week_compact">Arbeitswoche Kompakt</string>
+    <string name="layout_full_week_compact">Ganze Woche Kompakt</string>
+    <string name="year_option_month_day">Am <xliff:g id="day" example="15">%2$d</xliff:g> <xliff:g id="month" example="March">%1$s</xliff:g></string>
+    <string name="date_time_range_format"><xliff:g id="date" example="Jan 1">%1$s</xliff:g> • <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_time" example="10:00 AM">%3$s</xliff:g></string>
+    <string name="year_option_week">In Woche <xliff:g id="week_num" example="12">%1$d</xliff:g> des Jahres am <xliff:g id="weekday" example="Monday">%2$s</xliff:g></string>
+    <plurals name="month_widget_more_events">
+        <item quantity="one">+<xliff:g id="count" example="1">%1$d</xliff:g> mehr</item>
+        <item quantity="other">+<xliff:g id="count" example="3">%1$d</xliff:g> mehr</item>
+    </plurals>
+    <string name="repeat_date_first"><xliff:g id="date" example="Mon, Dec 1">%1$s</xliff:g> (Termin-Datum)</string>
+    <string name="save_this_and_following_events">Diesen und nachfolgende Termin(e) speichern</string>
+    <plurals name="repeat_dates_summary">
+        <item quantity="one">An <xliff:g id="count" example="1">%1$d</xliff:g> Datum</item>
+        <item quantity="other">An <xliff:g id="count" example="4">%1$d</xliff:g> Daten</item>
+    </plurals>
+    <string name="import_to_existing_calendar">In bestehenden Kalender importieren</string>
+    <string name="please_grant_calendar_permission">Bitte gewähren Sie die Kalender-Berechtigung</string>
+    <string name="reminder_at_time_of_event">Zur Zeit des Termins</string>
+    <string name="default_reminders_description">In <xliff:g id="calendar_name" example="Work">%1$s</xliff:g> zu neuen Terminen hinzugefügt</string>
+    <string name="add_public_holidays_for_countries">Feiertage nach Ländern</string>
+    <string name="import_events">Termine importieren</string>
+    <plurals name="import_summary">
+        <item quantity="one"><xliff:g id="count" example="5">%1$d</xliff:g> Termin bereit zum Importieren</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Termine bereit zum Importieren</item>
+    </plurals>
+    <plurals name="reminder_days_before">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Tag vorher</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Tage vorher</item>
+    </plurals>
+    <plurals name="reminder_hours_before">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Stunde vorher</item>
+        <item quantity="other"><xliff:g id="count" example="5">%1$d</xliff:g> Stunden vorher</item>
+    </plurals>
+    <plurals name="reminder_minutes_before">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Minute vorher</item>
+        <item quantity="other"><xliff:g id="count" example="15">%1$d</xliff:g> Minuten vorher</item>
+    </plurals>
+    <string name="widget_preview_event_3_title">Design Meeting</string>
+    <string name="reminder_notification_text">Beginnt um <xliff:g id="start_time" example="3:00 PM">%1$s</xliff:g></string>
+    <string name="import_ics_failed">Events konnten nicht importiert werden</string>
+    <string name="reminder_channel_description">Anstehende Termin-Erinnerungen</string>
+    <string name="reminder_channel_name">Termin-Erinnerungen</string>
+    <string name="event_save_failed">Das Event konnte nicht gespeichert werden</string>
+    <string name="widget_preview_event_1_time">9:00 – 9:30</string>
+    <string name="widget_preview_event_2_time">12:30 – 13:30</string>
+    <string name="widget_preview_event_3_time">15:00 – 16:00</string>
+    <string name="widget_preview_event_2_title">Mittagessen mit Sam</string>
+    <plurals name="rrule_every_days">
+        <item quantity="one">Jeden <xliff:g id="count" example="1">%1$d</xliff:g> Tag</item>
+        <item quantity="other">Alle <xliff:g id="count" example="3">%1$d</xliff:g> Tage</item>
+    </plurals>
+    <plurals name="rrule_every_months">
+        <item quantity="one">Jeden <xliff:g id="count" example="1">%1$d</xliff:g> Monat</item>
+        <item quantity="other">Alle <xliff:g id="count" example="6">%1$d</xliff:g> Monate</item>
+    </plurals>
+    <plurals name="rrule_every_weeks">
+        <item quantity="one">Jede <xliff:g id="count" example="1">%1$d</xliff:g> Woche</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%1$d</xliff:g> Wochen</item>
+    </plurals>
+    <plurals name="rrule_every_years">
+        <item quantity="one">Jedes <xliff:g id="count" example="1">%1$d</xliff:g> Jahr</item>
+        <item quantity="other">Alle <xliff:g id="count" example="2">%1$d</xliff:g> Jahre</item>
+    </plurals>
+    <string name="widget_preview_event_1_title">Team-Meeting</string>
+    <string name="calendar_create_failed">Kalender konnte nicht erstellt werden</string>
+    <string name="select_event_prompt">Wählen Sie einen Termin, um Details zu sehen</string>
+    <string name="calendar_update_failed">Kalender konnte nicht aktualisiert werden</string>
+    <string name="views_section">Ansichten</string>
+    <string name="rrule_on_days"><xliff:g id="frequency" example="Weekly">%1$s</xliff:g> an <xliff:g id="days" example="Mon, Wed">%2$s</xliff:g></string>
+    <string name="rrule_until_suffix">, bis <xliff:g id="date" example="Dec 31, 2025">%1$s</xliff:g></string>
+    <string name="reminder_custom_title">Benutzerdefinierte Erinnerung</string>
+    <string name="export_ics_failed_format">Kalender-Export fehlgeschlagen: <xliff:g id="error" example="permission denied">%1$s</xliff:g></string>
+    <string name="permission_exact_alarms_rationale">Für zeitgenaue Erinnerungen in Einstellungen exakte Benachrichtigungen erlauben.</string>
+    <plurals name="rrule_count_suffix">
+        <item quantity="one">, <xliff:g id="count" example="1">%1$d</xliff:g> Mal</item>
+        <item quantity="other">, <xliff:g id="count" example="5">%1$d</xliff:g> Malen</item>
+    </plurals>
+    <string name="edit_occurrence_not_found">Auftreten nicht gefunden; nichts gespeichert</string>
+    <string name="full_date_time_range_format"><xliff:g id="start_date" example="Jan 1">%1$s</xliff:g>, <xliff:g id="start_time" example="9:00 AM">%2$s</xliff:g> - <xliff:g id="end_date" example="Jan 2">%3$s</xliff:g>, <xliff:g id="end_time" example="10:00 AM">%4$s</xliff:g></string>
+    <string name="a11y_end_date_format">Enddatum: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_start_date_format">Start-Datum: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_create_event_on_date">An diesem Tag Termin erstellen</string>
+    <string name="a11y_day_today_format"><xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g>, heute</string>
+    <string name="a11y_end_time_format">Endzeit: <xliff:g id="time" example="10:00 AM">%1$s</xliff:g></string>
+    <string name="a11y_start_time_format">Startzeit: <xliff:g id="time" example="9:00 AM">%1$s</xliff:g></string>
+    <string name="a11y_select_date">Datum auswählen</string>
+    <string name="a11y_calendar_view_format">Kalender-Ansicht: <xliff:g id="layout" example="Full Week">%1$s</xliff:g></string>
+    <string name="a11y_go_to_date_format">Gehe zu Datum, <xliff:g id="month_year" example="Dec 2026">%1$s</xliff:g></string>
+    <string name="a11y_remove_recurrence">Wiederauftreten entfernen </string>
+    <string name="a11y_remove_date_format">Datum entfernen: <xliff:g id="date" example="Mon, Dec 10">%1$s</xliff:g></string>
+    <string name="a11y_toggle_calendar_visibility_format">Kalender <xliff:g id="name" example="Work">%1$s</xliff:g> anzeigen</string>
+    <string name="a11y_timezone_format">Zeitzone: <xliff:g id="timezone" example="America/Los_Angeles">%1$s</xliff:g></string>
+    <string name="a11y_color_option_format">Farbe <xliff:g id="index" example="1">%1$d</xliff:g> von <xliff:g id="total" example="11">%2$d</xliff:g></string>
+    <string name="a11y_remove_reminder_format">Erinnerung entfernen: <xliff:g id="reminder" example="15 minutes before">%1$s</xliff:g></string>
 </resources>
