@@ -3,9 +3,12 @@ plugins {
 }
 
 android {
-    // The convention plugin derives the namespace from the module name, which contains a hyphen
-    // ("e2ee-p2p") and is not a valid package segment — so set it explicitly.
-    namespace = "com.vayunmathur.e2ee"
+    // Distinct from :library:e2ee-openpgp's Android namespace so apps linking
+    // both do not collide in manifest merging. Kotlin sources stay in
+    // `package com.vayunmathur.e2ee` so JNI entry points
+    // (`Java_com_vayunmathur_e2ee_PqcNative_*`) and consumer imports are
+    // unaffected.
+    namespace = "com.vayunmathur.e2ee.p2p"
 }
 
 androidComponents {

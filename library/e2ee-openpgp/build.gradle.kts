@@ -3,12 +3,13 @@ plugins {
 }
 
 android {
-    // The convention plugin derives the namespace from the module name, which contains a hyphen
-    // ("e2ee-openpgp") and is not a valid package segment — so set it explicitly.
-    // Same package as :library:e2ee-p2p's PQC surface on purpose: the JNI entry
-    // points below (`Java_com_vayunmathur_e2ee_PgpNative_*`) are bound to this
-    // package, and consumers keep importing `com.vayunmathur.e2ee.Pgp`.
-    namespace = "com.vayunmathur.e2ee"
+    // Distinct from :library:e2ee-p2p's Android namespace so apps linking both
+    // (e.g. :securemail, which pulls :library:e2ee-p2p transitively via
+    // :library:ui -> :library:rageshake) do not collide in manifest merging.
+    // Kotlin sources stay in `package com.vayunmathur.e2ee` so JNI entry points
+    // (`Java_com_vayunmathur_e2ee_PgpNative_*`) and consumer imports
+    // (`com.vayunmathur.e2ee.Pgp`) are unaffected.
+    namespace = "com.vayunmathur.e2ee.openpgp"
 }
 
 androidComponents {
