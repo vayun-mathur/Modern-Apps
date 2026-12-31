@@ -1,5 +1,4 @@
 package com.vayunmathur.clock.platform
-import android.app.NotificationManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -11,7 +10,6 @@ import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.Alarm
 import com.vayunmathur.clock.data.ClockRepository
-import com.vayunmathur.clock.service.AlarmSoundService
 import com.vayunmathur.clock.ui.components.AlarmRingingScreen
 import com.vayunmathur.clock.ui.components.formatAlarmTime
 import com.vayunmathur.library.log.Log
@@ -30,12 +28,22 @@ class AlarmActivity : ComponentActivity() {
     private var alarm: Alarm? by mutableStateOf(null)
     private var loadJob: Job? = null
     private var actionHandled: Boolean = false
+    private var lastSeenCloseSeq: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         super.onCreate(savedInstanceState)
         alarmId = intent.getLongExtra("ALARM_ID", -1L)
+        lastSeenCloseSeq = AlarmActionReceiver.closeSignal.value.seq
+        lifecycleScope.launch {
+            AlarmActionReceiver.closeSignal.collect { signal ->
+                if (shouldFinishForCloseSignal(signal)) {
+                    actionHandled = true
+                    finish()
+                }
+            }
+        }
         loadAlarm(intent)
         setContent {
             DynamicTheme {
@@ -63,6 +71,7 @@ class AlarmActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         actionHandled = false
+        lastSeenCloseSeq = AlarmActionReceiver.closeSignal.value.seq
         alarmId = intent.getLongExtra("ALARM_ID", -1L)
         loadAlarm(intent)
     }
@@ -105,8 +114,7 @@ class AlarmActivity : ComponentActivity() {
         val ringing = alarm
         val id = ringing?.id ?: alarmId
         val appCtx = applicationContext
-        stopService(Intent(appCtx, AlarmSoundService::class.java))
-        getSystemService(NotificationManager::class.java)?.cancel(ALARM_RING_NOTIFICATION_ID)
+        stopAlarmRinging(appCtx)
         if (id != -1L) {
             // Cancel the armed snooze synchronously before finishing, and persist
             // snoozedUntil=null on an independent IO scope so finish() destroying
@@ -139,8 +147,7 @@ class AlarmActivity : ComponentActivity() {
         // Stop the sound first so the snooze tap never overlaps the old ring, and
         // clear the insistent notification the receiver posted: it keeps sounding
         // on the system side after the service dies.
-        stopService(Intent(appCtx, AlarmSoundService::class.java))
-        getSystemService(NotificationManager::class.java)?.cancel(ALARM_RING_NOTIFICATION_ID)
+        stopAlarmRinging(appCtx)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 AlarmScheduler.scheduleSnooze(
@@ -156,6 +163,11 @@ class AlarmActivity : ComponentActivity() {
             }
             withContext(Dispatchers.Main) { finish() }
         }
+    }
+
+    private fun shouldFinishForCloseSignal(signal: AlarmCloseSignal): Boolean {
+        if (signal.seq == lastSeenCloseSeq || isFinishing || isDestroyed) return false
+        return signal.alarmId == -1L || signal.alarmId == alarmId
     }
 
     private companion object {

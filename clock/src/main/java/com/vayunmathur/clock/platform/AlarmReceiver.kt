@@ -36,37 +36,27 @@ class AlarmReceiver : BroadcastReceiver() {
             return
         }
         val isSnooze = intent.getBooleanExtra(AlarmScheduler.EXTRA_IS_SNOOZE, false)
+        val label = intent.getStringExtra(AlarmScheduler.EXTRA_LABEL).orEmpty()
         Log.status(TAG, "Alarm $alarmId fired (snooze=$isSnooze)")
 
-        // 1. Create the Intent for your "Ringing" Activity
-        val ringIntent =
-            Intent(context, AlarmActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("ALARM_ID", alarmId)
-            }
-
-        // 2. Wrap it in a PendingIntent
-        val pendingIntent =
-            PendingIntent.getActivity(
-                context,
-                alarmId.toInt(),
-                ringIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+        // 1. Create the Intent and PendingIntent for the ringing Activity
+        val ringIntent = buildAlarmRingIntent(context, alarmId)
+        val pendingIntent = buildAlarmRingPendingIntent(context, alarmId)
 
         // Only one alarm can ring at a time: retire whatever the previous ring left
         // behind (stale notification, second service start) before posting our own.
         stopPreviousRing(context)
 
-        postRingNotification(context, intent, pendingIntent)
+        postRingNotification(context, intent, alarmId, pendingIntent)
         rescheduleAlarm(context, alarmId, isSnooze)
-        startSoundService(context, alarmId)
+        startSoundService(context, alarmId, label)
         startRingActivity(context, alarmId, ringIntent)
     }
 
     private fun postRingNotification(
         context: Context,
         intent: Intent,
+        alarmId: Long,
         pendingIntent: PendingIntent,
     ) {
         // 3. Build the Notification. For most alarms this is the backstop: FLAG_INSISTENT
@@ -121,6 +111,7 @@ class AlarmReceiver : BroadcastReceiver() {
             // Show the alarm's own label; omit the line entirely when it is empty.
             builder.setContentText(label)
         }
+        addAlarmRingingActions(context, builder, alarmId)
 
         val notificationManager =
             context.getSystemService(NotificationManager::class.java) ?: return
@@ -137,10 +128,7 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun stopPreviousRing(context: Context) {
         // The service owns the sound once it is up; a second fire while it is still
         // playing used to leave both alarms ringing on top of each other.
-        context.stopService(Intent(context, AlarmSoundService::class.java))
-        context
-            .getSystemService(NotificationManager::class.java)
-            ?.cancel(ALARM_RING_NOTIFICATION_ID)
+        stopAlarmRinging(context)
     }
 
     private fun canUseFullScreenIntent(context: Context): Boolean {
@@ -194,11 +182,13 @@ class AlarmReceiver : BroadcastReceiver() {
     private fun startSoundService(
         context: Context,
         alarmId: Long,
+        label: String,
     ) {
         // 4. Start the Sound Service immediately so we hear it even if Activity doesn't launch
         val serviceIntent =
             Intent(context, AlarmSoundService::class.java).apply {
                 putExtra("ALARM_ID", alarmId)
+                putExtra(AlarmScheduler.EXTRA_LABEL, label)
             }
         try {
             context.startForegroundService(serviceIntent)

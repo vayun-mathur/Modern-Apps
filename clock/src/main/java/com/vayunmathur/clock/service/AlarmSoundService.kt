@@ -19,6 +19,9 @@ import com.vayunmathur.clock.R
 import com.vayunmathur.clock.data.ClockRepository
 import com.vayunmathur.clock.platform.ALARM_CHANNEL_ID
 import com.vayunmathur.clock.platform.ALARM_RING_NOTIFICATION_ID
+import com.vayunmathur.clock.platform.AlarmScheduler
+import com.vayunmathur.clock.platform.addAlarmRingingActions
+import com.vayunmathur.clock.platform.buildAlarmRingPendingIntent
 import com.vayunmathur.clock.platform.createAlarmChannel
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.ui.RINGTONE_SILENT
@@ -64,20 +67,36 @@ class AlarmSoundService : Service() {
         // which the receiver cannot see or catch.
         startForeground(
             NOTIFICATION_ID,
-            ongoingNotification(),
+            ongoingNotification(alarmId = -1L, label = ""),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
         )
     }
 
-    private fun ongoingNotification(): Notification =
-        NotificationCompat
-            .Builder(this, ALARM_CHANNEL_ID)
-            .setSmallIcon(R.drawable.baseline_access_alarm_24)
-            .setContentTitle(getString(R.string.alarm_ringing_notification_title))
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setOngoing(true)
-            .build()
+    private fun ongoingNotification(
+        alarmId: Long,
+        label: String,
+    ): Notification {
+        val contentPendingIntent = buildAlarmRingPendingIntent(this, alarmId)
+        val builder =
+            NotificationCompat
+                .Builder(this, ALARM_CHANNEL_ID)
+                .setSmallIcon(R.drawable.baseline_access_alarm_24)
+                .setContentTitle(getString(R.string.alarm_ringing_notification_title))
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(contentPendingIntent)
+
+        if (alarmId != -1L) {
+            builder.setFullScreenIntent(contentPendingIntent, true)
+        }
+        if (label.isNotBlank()) {
+            builder.setContentText(label)
+        }
+        addAlarmRingingActions(this, builder, alarmId)
+        return builder.build()
+    }
 
     override fun onStartCommand(
         intent: Intent?,
@@ -95,6 +114,16 @@ class AlarmSoundService : Service() {
             return START_NOT_STICKY
         }
 
+        val label = intent?.getStringExtra(AlarmScheduler.EXTRA_LABEL).orEmpty()
+        // Update the foreground banner immediately with this alarm's content/full-screen
+        // intents, Snooze/Dismiss actions, and label so the banner stays interactive even
+        // after cancelRingNotification() retires ALARM_RING_NOTIFICATION_ID (#1042).
+        startForeground(
+            NOTIFICATION_ID,
+            ongoingNotification(alarmId = alarmId, label = label),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
+
         // Always retire any prior ring (including a duplicate start for the same
         // alarmId) and cancel its coroutines so old ramp/prepare jobs cannot leak
         // a MediaPlayer or adjust the new ring's volume.
@@ -108,7 +137,7 @@ class AlarmSoundService : Service() {
                 ++ringGeneration
             }
 
-        ringJob = scope.launch { runRing(alarmId, token) }
+        ringJob = scope.launch { runRing(alarmId, label, token) }
 
         // NOT_STICKY: a service killed mid-ring must stay dead. The insistent ring
         // notification is system-side and keeps sounding without us; a sticky restart
@@ -118,10 +147,13 @@ class AlarmSoundService : Service() {
 
     private suspend fun runRing(
         alarmId: Long,
+        initialLabel: String,
         token: Long,
     ) {
         val alarm = loadAlarmOrNull(alarmId)
-        if (destroyed || ringGeneration != token) return
+        if (!isRingActive(token)) return
+
+        updateNotificationLabelIfNeeded(alarmId, initialLabel, alarm?.name.orEmpty(), token)
 
         val ringtoneUri = alarm?.ringtoneUri
         val vibrate = alarm?.vibrate ?: true
@@ -130,11 +162,11 @@ class AlarmSoundService : Service() {
         if (vibrate) {
             withContext(Dispatchers.Main) { startVibration(token) }
         }
-        if (destroyed || ringGeneration != token) return
+        if (!isRingActive(token)) return
 
         val silent = ringtoneUri == RINGTONE_SILENT
         val didSound = startAudioIfNotSilent(silent, ringtoneUri, gradualSeconds, alarmId, token)
-        if (destroyed || ringGeneration != token) return
+        if (!isRingActive(token)) return
         sounding = didSound
 
         if (didSound) {
@@ -144,9 +176,26 @@ class AlarmSoundService : Service() {
         }
 
         delay(RING_TIMEOUT_MS)
-        if (!destroyed && ringGeneration == token) {
+        if (isRingActive(token)) {
             Log.status(TAG, "Alarm $alarmId: ringing timed out; stopping")
             stopSelf()
+        }
+    }
+
+    private fun isRingActive(token: Long): Boolean = !destroyed && ringGeneration == token
+
+    private suspend fun updateNotificationLabelIfNeeded(
+        alarmId: Long,
+        initialLabel: String,
+        loadedLabel: String,
+        token: Long,
+    ) {
+        if (initialLabel.isNotBlank() || loadedLabel.isBlank()) return
+        withContext(Dispatchers.Main) {
+            if (isRingActive(token)) {
+                getSystemService(NotificationManager::class.java)
+                    ?.notify(NOTIFICATION_ID, ongoingNotification(alarmId = alarmId, label = loadedLabel))
+            }
         }
     }
 

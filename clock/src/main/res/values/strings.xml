@@ -81,6 +81,12 @@
     <!-- Stopwatch notification action. “Lap”: record the current lap split now. -->
     <!-- STRING SCREENSHOT EXCEPTION: notification action button label (StopwatchNotificationHelper) -->
     <string name="action_lap">Lap</string>
+    <!-- Alarm ringing notification action. “Dismiss” verb: stop the ringing alarm without snoozing. -->
+    <!-- STRING SCREENSHOT EXCEPTION: notification action button label (NotificationUtils, AlarmReceiver, AlarmSoundService) -->
+    <string name="action_dismiss">Dismiss</string>
+    <!-- Alarm ringing notification action. “Snooze” verb: stop ringing now and delay the alarm. -->
+    <!-- STRING SCREENSHOT EXCEPTION: notification action button label (NotificationUtils, AlarmReceiver, AlarmSoundService) -->
+    <string name="action_snooze">Snooze</string>
     <!-- NewTimerDialog title. “New Timer”: create a new countdown timer. -->
     <string name="label_new_timer">New Timer</string>
     <!-- Name text-field label in alarm/timer dialogs and AlarmCard. “Label”: user-chosen name. -->

@@ -3,10 +3,16 @@ package com.vayunmathur.clock.platform
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.provider.AlarmClock
+import androidx.core.app.NotificationCompat
+import com.vayunmathur.clock.MainActivity
 import com.vayunmathur.clock.R
+import com.vayunmathur.clock.service.AlarmSoundService
 
 /**
  * The silent channel the ringing service posts its ongoing notification to. Silent because
@@ -46,6 +52,108 @@ const val ALARM_RING_CHANNEL_ID = "alarm_ring_channel"
 const val ALARM_RING_NOTIFICATION_ID = 100_002
 
 private const val LEGACY_ALARM_CHANNEL_ID = "ALARM_CHANNEL_ID"
+private const val ALARM_NOTIFICATION_REQUEST_STRIDE = 4
+private const val REQUEST_ALARM_CONTENT = 0
+private const val REQUEST_ALARM_DISMISS = 1
+private const val REQUEST_ALARM_SNOOZE = 2
+
+internal fun alarmRingRequestCode(alarmId: Long): Int =
+    alarmId.toInt() * ALARM_NOTIFICATION_REQUEST_STRIDE + REQUEST_ALARM_CONTENT
+
+internal fun alarmDismissRequestCode(alarmId: Long): Int =
+    alarmId.toInt() * ALARM_NOTIFICATION_REQUEST_STRIDE + REQUEST_ALARM_DISMISS
+
+internal fun alarmSnoozeRequestCode(alarmId: Long): Int =
+    alarmId.toInt() * ALARM_NOTIFICATION_REQUEST_STRIDE + REQUEST_ALARM_SNOOZE
+
+/** Builds the activity launch intent for a ringing alarm (falls back to alarms list when [alarmId] is unknown). */
+fun buildAlarmRingIntent(
+    context: Context,
+    alarmId: Long,
+): Intent =
+    if (alarmId != -1L) {
+        Intent(context, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("ALARM_ID", alarmId)
+        }
+    } else {
+        Intent(context, MainActivity::class.java).apply {
+            action = AlarmClock.ACTION_SHOW_ALARMS
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+    }
+
+/** Builds the content / full-screen [PendingIntent] opening the ringing screen for [alarmId]. */
+fun buildAlarmRingPendingIntent(
+    context: Context,
+    alarmId: Long,
+): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        alarmRingRequestCode(alarmId),
+        buildAlarmRingIntent(context, alarmId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** Builds the broadcast [PendingIntent] that dismisses the ringing alarm via [AlarmActionReceiver]. */
+fun buildAlarmDismissPendingIntent(
+    context: Context,
+    alarmId: Long,
+): PendingIntent =
+    PendingIntent.getBroadcast(
+        context,
+        alarmDismissRequestCode(alarmId),
+        Intent(context, AlarmActionReceiver::class.java).apply {
+            action = AlarmActionReceiver.ACTION_DISMISS
+            putExtra("ALARM_ID", alarmId)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** Builds the broadcast [PendingIntent] that snoozes the ringing alarm via [AlarmActionReceiver]. */
+fun buildAlarmSnoozePendingIntent(
+    context: Context,
+    alarmId: Long,
+): PendingIntent =
+    PendingIntent.getBroadcast(
+        context,
+        alarmSnoozeRequestCode(alarmId),
+        Intent(context, AlarmActionReceiver::class.java).apply {
+            action = AlarmActionReceiver.ACTION_SNOOZE
+            putExtra("ALARM_ID", alarmId)
+        },
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+/** Attaches direct Snooze (when [alarmId] is known) and Dismiss actions to an alarm ringing notification. */
+fun addAlarmRingingActions(
+    context: Context,
+    builder: NotificationCompat.Builder,
+    alarmId: Long,
+) {
+    if (alarmId != -1L) {
+        builder.addAction(
+            0,
+            context.getString(R.string.action_snooze),
+            buildAlarmSnoozePendingIntent(context, alarmId),
+        )
+    }
+    builder.addAction(
+        0,
+        context.getString(R.string.action_dismiss),
+        buildAlarmDismissPendingIntent(context, alarmId),
+    )
+}
+
+/** Stops [AlarmSoundService] and cancels both alarm ringing notifications. */
+fun stopAlarmRinging(context: Context) {
+    val appCtx = context.applicationContext
+    appCtx.stopService(Intent(appCtx, AlarmSoundService::class.java))
+    appCtx.getSystemService(NotificationManager::class.java)?.apply {
+        cancel(ALARM_RING_NOTIFICATION_ID)
+        cancel(AlarmSoundService.NOTIFICATION_ID)
+    }
+}
 
 fun createNotificationChannels(context: Context) {
     val nm = context.getSystemService(NotificationManager::class.java) ?: return

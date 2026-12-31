@@ -13,10 +13,10 @@ _Install: ./install clock (dev by default)._
 ## Overview
 **Purpose:** Offline clock — alarms (exact, survive reboot pre-unlock), timer, stopwatch, world clock, analog widget; answers system alarm/timer intents so assistants can set them.
 **Key features:**
-- Alarms with full-screen lockscreen surface + sound service; timer + stopwatch controllable from notifications
+- Alarms with full-screen lockscreen surface, interactive ringing banner/notification (tap to open, Snooze, Dismiss), and sound service; timer + stopwatch controllable from notifications
 - World-clock city picker; analog Glance widget (`AnalogClockGlanceWidget` + `AnalogClockWidgetProvider` receiver)
 - Assistant `intents/` (`SetAlarm` / `SetTimer`) wired to the same schedulers as the UI
-**Architecture / data-flow:** `ui/` tab pages (phone: four sibling tabs — clock (main clock face above world clocks) / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Timer/stopwatch actions arrive from notifications via `*ActionReceiver`s.
+**Architecture / data-flow:** `ui/` tab pages (phone: four sibling tabs — clock (main clock face above world clocks) / alarms / timer / stopwatch — with a horizontal swipe on the content region switching between the clock and alarm routes only, the bottom bar staying still) → `platform/ClockViewModel` (+ `ClockUiContract`) → `data/ClockRepository` over Room; scheduling via `platform/AlarmScheduler` → `AlarmReceiver` → `AlarmActivity` + `service/AlarmSoundService`, re-armed by `BootReceiver`. Alarm, timer, and stopwatch actions arrive from notifications via `*ActionReceiver`s.
 **Entry points + reading order:** `Route` (clock/alarm swipe group plus timer/stopwatch tabs) → `MainActivity.kt` → `Navigation.kt` → `ui/ClockTabs.kt` → `platform/ClockViewModel.kt` → `platform/AlarmScheduler.kt`.
 
 ## One module, per-form-factor APKs (phone + watch)
@@ -63,9 +63,10 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/clock/platform/ClockUiContract.kt
 - com/vayunmathur/clock/platform/AlarmScheduler.kt
 - com/vayunmathur/clock/platform/AlarmReceiver.kt
+- com/vayunmathur/clock/platform/AlarmActionReceiver.kt — handles ringing-alarm notification Dismiss and Snooze actions (stops sound service, cancels ringing notifications, clears/schedules snooze, finishes open `AlarmActivity`)
 - com/vayunmathur/clock/platform/AlarmActivity.kt
 - com/vayunmathur/clock/platform/BootReceiver.kt — re-arm alarms on boot and on MY_PACKAGE_REPLACED (app update / Android 15 unarchive, which fires no boot broadcast) (gated to phones)
-- com/vayunmathur/clock/platform/NotificationUtils.kt
+- com/vayunmathur/clock/platform/NotificationUtils.kt — notification channels plus shared ringing-alarm PendingIntents, Snooze/Dismiss actions, and ring cleanup
 - com/vayunmathur/clock/platform/StopwatchActionReceiver.kt
 - com/vayunmathur/clock/platform/StopwatchNotificationHelper.kt
 - com/vayunmathur/clock/platform/TimerActionReceiver.kt
