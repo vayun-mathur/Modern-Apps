@@ -1,56 +1,326 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
     <string name="all_apps_up_to_date">Alles ist auf dem neusten Stand</string>
     <string name="app_name">App Store</string>
     <string name="uninstall">Deinstallieren</string>
     <string name="view_in_play_store">Im Play Store öffnen</string>
     <string name="installed">Installiert</string>
-    <string name="installed_2">Installiert %1$s</string>
-    <string name="uninstall_3">Deinstallieren %1$s?</string>
-    <string name="this_will_uninstall_you_can_reinstall_la">%1$s wird entfernt. Du kannst es jederzeit wieder installieren.</string>
+    <string name="installed_2"><xliff:g id="version" example="1.2.3">%1$s</xliff:g> installiert </string>
+    <string name="uninstall_3"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> deinstallieren?</string>
+    <string name="this_will_uninstall_you_can_reinstall_la"><xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g> wird entfernt. Sie können es jederzeit wieder installieren.</string>
     <string name="nav_home">Start</string>
     <string name="nav_search">Suchen</string>
-    <string name="nav_updates">Aktualisierungen</string>
+    <string name="nav_updates">Updates</string>
     <string name="nav_library">Bibliothek</string>
     <string name="source_chip_fdroid">F-Droid</string>
     <string name="source_chip_play">Play Store</string>
     <string name="filter_all">Alle</string>
-    <string name="filter_with_count">%1$s (%2$d)</string>
+    <string name="filter_with_count"><xliff:g id="filter" example="F-Droid">%1$s</xliff:g> (<xliff:g id="count" example="12">%2$d</xliff:g>)</string>
     <string name="section_modern_apps">Von Modern Apps</string>
-    <string name="section_modern_apps_subtitle">In diesem Repo gebaut und mit dem gleichen Schlüssel signiert wie dieser Store</string>
+    <string name="section_modern_apps_subtitle">Kompiliert und signiert von Modern Apps</string>
     <string name="section_play_top_charts">Top im Play Store</string>
-    <string name="home_empty_title">Noch nichts hier</string>
-    <string name="home_empty_message">Synchronisiere deine Quellen, um dies zu füllen, oder suche nach einer App nach Name.</string>
-    <string name="updates_banner_subtitle">Tippen zum überprüfen und installieren</string>
+    <string name="home_empty_title">Derzeit leer</string>
+    <string name="home_empty_message">Synchronisierung der Quellen oder Suche nach einer App</string>
+    <string name="updates_banner_subtitle">Tippen zum Überprüfen und Installieren</string>
     <string name="sync_in_progress">Synchronisieren…</string>
-    <string name="sync_step_fdroid">F-Droid Builds werden geprüft…</string>
+    <string name="sync_step_fdroid">F-Droid wird überprüft…</string>
     <string name="sync_step_modern_apps">Modern Apps wird überprüft…</string>
     <plurals name="sync_done">
-        <item quantity="one">Katalog aktualisiert — %1$d Apps</item>
-        <item quantity="other">Katalog aktualisiert — %1$d Apps</item>
+        <item quantity="one">Katalog aktualisiert — <xliff:g id="count" example="1">%1$d</xliff:g> Apps</item>
+        <item quantity="other">Katalog aktualisiert — <xliff:g id="count" example="42">%1$d</xliff:g> Apps</item>
     </plurals>
-    <string name="sync_failed_all">Keine der Quellen konnte synchronisiert werden. Ihr bestehender Katalog bleibt unverändert.</string>
-    <string name="sync_failed_fdroid">F-Droid wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
-    <string name="sync_failed_modern_apps">Modern Apps wurde nicht synchronisiert. Die vorhandenen Apps bleiben unverändert.</string>
-    <string name="play_unavailable">Play Store Ergebnisse nicht verfügbar: %1$s</string>
-    <string name="search_prompt_message">Modern Apps und F-Droid antworten direkt von diesem Handy; Play Store Ergebnisse folgen einen Moment später.</string>
-    <string name="search_no_results_title">Keine Ergebnisse für \"%1$s\"</string>
-    <string name="search_no_results_message">Versuche es mit einer kürzeren Suchanfrage oder einem Teil des Paketnamens.</string>
-    <string name="library_empty_title">Nichts trifft auf diesen Filter zu</string>
-    <string name="library_empty_message">Apps die du installierst werden hier aufgelistet, gruppiert nach der Quelle die sie anbietet.</string>
-    <string name="update_all">Alle aktualisieren (%1$d)</string>
-    <string name="action_check_again">Nochmal prüfen</string>
-    <string name="source_chip_accrescent">Accrescent Store</string>
-    <string name="section_accrescent">Bei Accrescend</string>
-    <string name="section_accrescent_subtitle">Entwicklersignierte Apps von der Accrescend Liste signierter Apps</string>
-    <string name="updates_checking">Überprüfe auf Aktualisierungen…</string>
-    <string name="updates_empty_message">Eine Überprüfung der Quellen findet bei Wi-Fi Verbindung alle zwölf Stunden im Hintergrund statt.</string>
-    <string name="updates_last_checked">Letzte Prüfung %1$s</string>
-    <string name="updates_notification_body">Öffne den App Store zur Überprüfung und Installation.</string>
-    <string name="updates_channel_name">App aktualisierungen</string>
-    <string name="updates_channel_description">Informiert über vorhandene Aktualisierungen ihrer installierten Apps</string>
+    <string name="sync_failed_all">Quellen konnten nicht synchronisiert werden.</string>
+    <string name="sync_failed_fdroid">F-Droid konnte nicht synchronisiert werden.</string>
+    <string name="sync_failed_modern_apps">Modern Apps konnte nicht synchronisiert werden.</string>
+    <string name="play_unavailable">Play-Store-Ergebnisse nicht verfügbar: <xliff:g id="error" example="Network error">%1$s</xliff:g></string>
+    <string name="search_prompt_message">Über App- oder Paketname suchen.</string>
+    <string name="search_no_results_title">Keine Ergebnisse für \"<xliff:g id="query" example="weather">%1$s</xliff:g>\"</string>
+    <string name="search_no_results_message">Versuchen Sie einen anderen Namen oder eine andere Paket-ID.</string>
+    <string name="library_empty_title">Keine Treffer zu diesem Filter</string>
+    <string name="library_empty_message">Installierte Apps von aktivierten Quellen erscheinen hier.</string>
+    <string name="update_all">Alle aktualisieren (<xliff:g id="count" example="3">%1$d</xliff:g>)</string>
+    <string name="action_check_again">Erneut prüfen</string>
+    <string name="source_chip_accrescent">Accrescent</string>
+    <string name="section_accrescent">Bei Accrescent</string>
+    <string name="section_accrescent_subtitle">Entwicklersignierte Apps</string>
+    <string name="updates_checking">Überprüfe auf Updates...</string>
+    <string name="updates_empty_message">Überprüfung im WLAN alle 12 Stunden.</string>
+    <string name="updates_last_checked">Letzte Überprüfung <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
+    <string name="updates_notification_body">Tippen zur Überprüfung und Installation.</string>
+    <string name="updates_channel_name">App-Updates</string>
+    <string name="updates_channel_description">Benachrichtigungen über verfügbare App-Updates.</string>
     <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="close">Schließen</string>
     <string name="no_app_found">Keine App kann  diesen Link öffnen</string>
+    <string name="screenshot_open_full_screen">Im Vollbild anzeigen</string>
+    <string name="tv_detail_back">Zurück</string>
+    <string name="tv_search_prompt_tv">Suchen über App- oder Paketname</string>
+    <string name="search">Suchen</string>
+    <string name="open">Öffnen</string>
+    <string name="tv_detail_author">Entwickler</string>
+    <string name="tv_updates_with_count">Updates · <xliff:g id="count" example="3">%1$d</xliff:g></string>
+    <string name="tv_detail_screenshots">Screenshots</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="trust_play_title">Google Play</string>
+    <string name="source_chip_watch_faces">Uhr-Ziffernblätter</string>
+    <string name="stage_installing">Wird installiert...</string>
+    <string name="action_install">Installieren</string>
+    <string name="section_category_subtitle">Apps in dieser Kategorie</string>
+    <string name="section_proprietary_recent_subtitle">Brandneu im Play-Mirror</string>
+    <string name="search_failed_title">Suche fehlgeschlagen</string>
+    <string name="browse_empty_message">Synchronisieren Sie Quellen oder suchen Sie nach einer App.</string>
+    <string name="search_prompt_title">Apps durchsuchen</string>
+    <string name="section_watch_faces_subtitle">Für Ihre Uhr</string>
+    <string name="action_browse">Stöbern</string>
+    <string name="wear_sending">Wird an Uhr gesendet...</string>
+    <string name="section_proprietary_recent">Neu in Proprietär</string>
+    <string name="setting_update_check_last">Zuletzt überprüft <xliff:g id="time" example="5 minutes ago">%1$s</xliff:g></string>
+    <string name="section_watch_faces">Uhr-Ziffernblätter</string>
+    <string name="action_show_less">Weniger zeigen</string>
+    <string name="action_update">Update</string>
+    <string name="action_read_more">Mehr lesen</string>
+    <string name="section_izzy_recent_subtitle">Neueste reproduzierbare Kompilationen</string>
+    <string name="wear_installed">Auf Uhr installiert.</string>
+    <string name="wear_send">An Uhr senden</string>
+    <string name="setting_update_check_never">Bislang nie überprüft</string>
+    <string name="source_chip_izzy">IzzyOnDroid</string>
+    <string name="source_chip_proprietary">Proprietär</string>
+    <string name="action_dismiss">Verwerfen</string>
+    <string name="section_izzy_recent">Neu auf IzzyOnDroid</string>
+    <string name="section_modern_apps_recent">Neu von Modern Apps</string>
+    <string name="wear_title">Auf Ihrer Uhr</string>
+    <string name="nav_sources">Quellen</string>
+    <string name="section_modern_apps_recent_subtitle">Neueste Releases</string>
+    <string name="browse_empty_title">Derzeit leer</string>
+    <string name="sources_all_disabled">Alle Quellen sind deaktiviert. Aktivieren sie eine eine, um Apps zu durchstöbern.</string>
+    <string name="section_fdroid_recent">Neu auf F-Droid</string>
+    <string name="wear_not_sent">Nicht an Uhr gesendet.</string>
+    <string name="action_restore">Wiederherstellen</string>
+    <string name="section_fdroid_recent_subtitle">Brandneu auf F-Droid</string>
+    <string name="detail_license">Lizenz</string>
+    <string name="detail_package">Paket</string>
+    <string name="fact_rated">Bewertet</string>
+    <string name="fact_size">Größe</string>
+    <string name="link_privacy">Datenschutz-Richtlinie</string>
+    <string name="link_source">Quellcode</string>
+    <string name="detail_install_blocked">Installation blockiert: <xliff:g id="reason" example="Signature mismatch">%1$s</xliff:g></string>
+    <string name="detail_rating_count">Bewertungen</string>
+    <string name="detail_permissions">Berechtigungen</string>
+    <string name="source_play">Play Store (anonym)</string>
+    <string name="link_website">Website</string>
+    <string name="fact_rating">Bewertung</string>
+    <string name="detail_whats_new">Neuerungen</string>
+    <string name="chip_contains_ads">Enthält Werbung</string>
+    <string name="fact_version">Version</string>
+    <string name="fact_installs">Installationen</string>
+    <string name="sync_failed_proprietary">Proprietär konnte nicht synchronisiert werden.</string>
+    <string name="sync_step_watch_faces">Überprüfe Uhr-Ziffernblätter...</string>
+    <string name="setting_update_check_title">Update-Prüfungen im Hintergrund</string>
+    <string name="sync_failed_izzy">IzzyOnDroid konnte nicht synchronisiert werden.</string>
+    <string name="wear_request_install">Auf Uhr Installation anstoßen</string>
+    <string name="updates_foreign_title">Von anderer App installiert</string>
+    <string name="stage_preparing">Vorbereitung...</string>
+    <string name="setting_auto_install_updates_title">Updates automatisch installieren</string>
+    <string name="updates_confirm_notification_body">Tippen, um zu bestätigen und Updates zu installieren.\n</string>
+    <string name="sync_all_sources_off">Alle Quellen sind deaktiviert.</string>
+    <string name="updates_foreign_subtitle">\"Update\" einzeln tippen, um hier zu aktualisieren.</string>
+    <string name="setting_update_check_restricted">Hintergrund-Aktivität ist in Systemeinstellungen eingeschränkt.</string>
+    <string name="stage_verifying">Prüfe den Download...</string>
+    <string name="install_started">Installiere <xliff:g id="app_name" example="Notes">%1$s</xliff:g></string>
+    <string name="setting_update_check_inactive">Nicht geplant — öffnen Sie zum Fortfahren App Store erneut.</string>
+    <string name="install_started_unverified">Installiere <xliff:g id="app_name" example="Notes">%1$s</xliff:g>, nicht verifiziert</string>
+    <string name="stage_downloading"><xliff:g id="percent" example="45">%1$d</xliff:g> % heruntergeladen</string>
+    <string name="stage_failed">Fehlgeschlagen: <xliff:g id="reason" example="Network error">%1$s</xliff:g></string>
+    <plurals name="updates_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Update verfügbar</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Updates verfügbar</item>
+    </plurals>
+    <string name="setting_auto_install_updates_summary">Play Store-Updates werden automatisch installiert; über andere wird benachrichtigt.</string>
+    <string name="setting_update_check_active">Geplant — alle 12 Stunden im WLAN</string>
+    <string name="sync_step_izzy">IzzyOnDroid wird überprüft...</string>
+    <string name="play_rate_limited">Play Store-Abrufe begrenzt — Warten…</string>
+    <string name="sync_step_proprietary">Proprietärer Mirror wird überprüft...</string>
+    <plurals name="updates_confirm_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Update erfordert Ihre Bestätigung</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Updates erfordern Ihre Bestätigung</item>
+    </plurals>
+    <string name="wear_install_requested">Installation angefragt — auf der Uhr bestätigen.</string>
+    <string name="wear_on_watch">Auf der Uhr — zur Installation dort den App Store öffnen.</string>
+    <string name="wear_failed_generic">Uhr-Synchronisierung fehlgeschlagen</string>
+    <string name="archived_data_kept">Archiviert — App-Daten sind auf dem Gerät verblieben</string>
+    <string name="install_blocked"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> wurde blockiert: <xliff:g id="reason" example="Signature mismatch">%2$s</xliff:g></string>
+    <string name="wear_failed">Uhr-Synchronisierung fehlgeschlagen: <xliff:g id="reason" example="Watch not connected">%1$s</xliff:g></string>
+    <string name="install_confirm_channel_name">Installations-Bestätigungen</string>
+    <string name="share_app_text"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> — <xliff:g id="url" example="https://f-droid.org/packages/org.example.notes">%2$s</xliff:g></string>
+    <string name="install_failure_incompatible">Nicht mit diesem Gerät kompatibel</string>
+    <string name="uninstaller_unavailable">Uninstaller konnte nicht geöffnet werden</string>
+    <string name="install_failure_conflict">Konflikt mit bereits installierter Version</string>
+    <string name="install_confirm_title">Update bereit für <xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g></string>
+    <string name="install_confirm_body">Zur Bestätigung des Updates tippen.</string>
+    <string name="install_failure_storage">Nicht ausreichend Speicherplatz</string>
+    <string name="install_failure_unknown">Vom System abgelehnt</string>
+    <string name="screenshot_counter"><xliff:g id="index" example="1">%1$d</xliff:g> / <xliff:g id="total" example="4">%2$d</xliff:g></string>
+    <string name="detail_target_sdk">Für Android API konzipiert</string>
+    <string name="detail_installed_unverified">Ohne Verifizierung installiert: <xliff:g id="reason" example="No signing metadata">%1$s</xliff:g></string>
+    <string name="source_watch_faces_summary">Ziffernblätter für Ihre Uhr, aus diesem Store</string>
+    <string name="screenshot_load_failed">Dieser Screenshot konnte nicht geladen werden</string>
+    <string name="detail_checked_on_install">Bei Installation geprüft: <xliff:g id="detail" example="SHA-256 verified">%1$s</xliff:g></string>
+    <string name="chip_reproducible">Reproduzierbare Kompilierung</string>
+    <string name="install_failed"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> konnte nicht installiert werden.</string>
+    <plurals name="updates_installed">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Update installiert</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Updates installiert</item>
+    </plurals>
+    <plurals name="updates_installing">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Update wird installiert...</item>
+        <item quantity="other"><xliff:g id="count" example="3">%1$d</xliff:g> Updates werden installiert...</item>
+    </plurals>
+    <string name="updates_progress"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> wird aktualisiert — <xliff:g id="current" example="1">%2$d</xliff:g> von <xliff:g id="total" example="4">%3$d</xliff:g></string>
+    <plurals name="updates_batch_installed">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> App aktualisiert</item>
+        <item quantity="other"><xliff:g id="count" example="4">%1$d</xliff:g> Apps aktualisiert</item>
+    </plurals>
+    <string name="install_failed_reason"><xliff:g id="package_name" example="org.example.notes">%1$s</xliff:g> konnte nicht installiert werden: <xliff:g id="reason" example="Not enough storage">%2$s</xliff:g></string>
+    <string name="updates_batch_partial"><xliff:g id="updated_count" example="2">%1$d</xliff:g> von <xliff:g id="total" example="3">%2$d</xliff:g> aktualisiert; fehlgeschlagen: <xliff:g id="reason" example="Network error">%3$s</xliff:g></string>
+    <string name="version_update"><xliff:g id="current_version" example="1.2">%1$s</xliff:g> → <xliff:g id="new_version" example="1.3">%2$s</xliff:g></string>
+    <string name="screenshot_description"><xliff:g id="app_name" example="Notes">%1$s</xliff:g> Screenshot <xliff:g id="index" example="1">%2$d</xliff:g> von <xliff:g id="total" example="4">%3$d</xliff:g></string>
+    <string name="install_confirm_channel_description">Eingabe zur Bestätigung von Hintergrund-Updates</string>
+    <string name="perm_phone_calls_title">Anrufe tätigen und annehmen</string>
+    <string name="perm_approximate_location_desc">Schätzt Ihr ungefähres Gebiet über WLAN oder Mobilfunkzellen ein</string>
+    <string name="perm_write_contacts_title">Kontakte ändern</string>
+    <string name="perm_tier_capability">Gerät und Netzwerk</string>
+    <string name="perm_calendar_title">Kalender</string>
+    <string name="perm_microphone_title">Mikrofon</string>
+    <string name="perm_media_location_title">Foto- und Video-Standort</string>
+    <string name="detail_trackers">Tracker</string>
+    <string name="perm_accounts_title">Geräte-Konten</string>
+    <string name="perm_approximate_location_title">Ungefährer Standort</string>
+    <string name="perm_storage_title">Geteilter Speicher</string>
+    <string name="perm_background_location_title">Hintergrund-Standort</string>
+    <string name="perm_photos_videos_title">Fotos &amp; Videos</string>
+    <string name="perm_read_contacts_desc">Liest Namen, Telefonnummern und E-Mail-Adressen in Ihrem Adressbuch.</string>
+    <string name="perm_precise_location_title">Exakter Standort</string>
+    <string name="perm_call_log_title">Anruf-Verlauf</string>
+    <string name="perm_tier_user_data">Greift auf Nutzerdaten zu</string>
+    <string name="perm_camera_title">Kamera</string>
+    <string name="perm_precise_location_desc">Liest Ihren exakten GPS-Standort</string>
+    <string name="perm_sms_title">Text-Nachrichten (SMS/MMS)</string>
+    <string name="perm_tier_other">Andere Berechtigungen</string>
+    <string name="perm_tier_no_user_data">Keine Nutzerdaten</string>
+    <string name="perm_all_files_title">Zugriff auf alle Dateien</string>
+    <string name="perm_read_contacts_title">Liest Kontakte</string>
+    <string name="trackers_none_detected">Keine Tracker erkannt</string>
+    <string name="perm_phone_state_title">Telefon-Status &amp; Nummer</string>
+    <plurals name="trackers_count">
+        <item quantity="one"><xliff:g id="count" example="1">%1$d</xliff:g> Tracker</item>
+        <item quantity="other"><xliff:g id="count" example="2">%1$d</xliff:g> Tracker</item>
+    </plurals>
+    <string name="perm_exact_alarms_title">Wecker und exakte Timer</string>
+    <string name="perm_wake_lock_title">Gerät entsperrt halten</string>
+    <string name="perm_billing_title">In-App-Käufe</string>
+    <string name="perm_network_status_title">Netzwerk-Status</string>
+    <string name="perm_vibrate_title">Vibration</string>
+    <string name="perm_ignore_battery_title">Batterie-Optimierung ignorieren</string>
+    <string name="perm_exact_alarms_desc">Wecker oder Erinnerungen planen, um zu einer exakten Zeit zu erscheinen</string>
+    <string name="perm_full_screen_intent_title">Vollbild-Benachrichtigungen</string>
+    <string name="perm_foreground_service_title">Vordergrund-Dienst</string>
+    <string name="perm_audio_settings_title">Audio-Einstellungen</string>
+    <string name="perm_start_at_boot_title">Beim Hochfahren starten</string>
+    <string name="perm_wifi_status_title">WLAN-Status</string>
+    <string name="perm_flashlight_title">Taschenlampe</string>
+    <string name="perm_vpn_title">VPN-Dienst</string>
+    <string name="perm_change_network_title">Netzwerk-Status ändern</string>
+    <string name="perm_wallpaper_title">Hintergrund</string>
+    <string name="perm_sync_settings_title">Synchronisierungs-Einstellungen</string>
+    <string name="perm_camera_desc">Fotos und Video aufnehmen.</string>
+    <string name="perm_write_contacts_desc">Einträge im Adressbuch hinzufügen, bearbeiten oder löschen.</string>
+    <string name="perm_accounts_desc">Konten ansehen, die auf diesem Gerät angemeldet sind</string>
+    <string name="perm_microphone_desc">Audio über das Mikrofon aufnehmen.</string>
+    <string name="perm_call_log_desc">Ihren Anrufverlauf lesen oder ändern.</string>
+    <string name="perm_internet_title">Internet-Zugriff</string>
+    <string name="perm_device_admin_title">Geräte-Administrator</string>
+    <string name="perm_draw_over_apps_title">Über anderen Apps anzeigen</string>
+    <string name="perm_app_usage_title">App-Nutzungs-Verlauf</string>
+    <string name="perm_photos_videos_desc">Fotos und Videos sehen, die auf diesem Gerät gespeichert sind.</string>
+    <string name="perm_body_sensors_title">Körper-Sensoren</string>
+    <string name="perm_notification_access_title">Benachrichtigungs-Zugriff</string>
+    <string name="perm_nearby_scan_title">Geräte in der Nähe scannen</string>
+    <string name="perm_read_logs_title">System-Logs</string>
+    <string name="perm_ad_id_title">Werbe-ID</string>
+    <string name="perm_health_data_title">Gesundheitsdaten</string>
+    <string name="perm_activity_recognition_desc">Gehen, Radfahren, Autofahren und Schrittzählen erkennen.</string>
+    <string name="perm_query_all_packages_title">Alle installierte Apps sehen</string>
+    <string name="perm_activity_recognition_title">Physische Aktivität</string>
+    <string name="perm_audio_files_title">Musik und Audio-Dateien</string>
+    <string name="perm_install_apps_title">Apps installieren oder entfernen</string>
+    <string name="perm_modify_settings_title">Systemeinstellungen ändern</string>
+    <string name="perm_biometrics_title">Biometrisches Entsperren</string>
+    <string name="perm_nfc_title">NFC</string>
+    <string name="perm_license_check_title">Lizenz-Verifizierung</string>
+    <string name="perm_bluetooth_title">Bluetooth</string>
+    <string name="perm_notifications_title">Benachrichtigungen</string>
+    <string name="perm_sms_desc">Lesen, Empfangen oder Senden von SMS und MMS-Nachrichten</string>
+    <string name="perm_media_location_desc">Lesen der GPS-Location-Tags, die in Fotos und Videos gespeichert sind.</string>
+    <string name="perm_phone_state_desc">Lesen von Telefonnummer, Netzwerkstatus und aktivem Anruf-Status.</string>
+    <string name="perm_background_location_desc">Zugriff auf Ihren Standort selbst wenn die App nicht geöffnet ist.</string>
+    <string name="source_play_summary">Anonymer Google-Play-Zugriff ohne Konto</string>
+    <string name="perm_home_shortcuts_desc">App-Verknüpfungen zu Ihrem Start-Bildschirm hinzufügen.</string>
+    <string name="perm_install_apps_desc">Anstoßen der Installation oder Deinstallation von anderen Apps.</string>
+    <string name="perm_notification_access_desc">Lesen und Verwerfen von Benachrichtigungen von allen Apps.</string>
+    <string name="perm_all_files_desc">Lesen und ändern aller Dateien im gemeinsamen Gerätespeicher.</string>
+    <string name="perm_nearby_scan_desc">Entdecken von Bluetooth- oder WLAN-Geräten in der Nähe, die den Standort mitteilen können.</string>
+    <string name="perm_audio_files_desc">Zugriff auf Musik und Audio-Dateien auf diesem Gerät.</string>
+    <string name="perm_phone_calls_desc">Anrufe tätigen oder annehmen, ohne die Telefon-App zu öffnen.</string>
+    <string name="perm_calendar_desc">Lesen, erstellen oder bearbeiten von Events in Ihrem Kalender.</string>
+    <string name="perm_app_usage_desc">Sehen, welche Apps Sie verwenden und für wie lange.</string>
+    <string name="perm_health_data_desc">Lesen oder Schreiben von persönlichen Gesundheits- und Fitness-Aufzeichnungen.</string>
+    <string name="perm_query_all_packages_desc">Auflisten aller auf diesem Gerät installierten Apps.</string>
+    <string name="perm_accessibility_title">Bedienungshilfen-Dienst</string>
+    <string name="perm_accessibility_desc">Bildschirminhalt lesen und für Sie über Apps hinweg handeln.</string>
+    <string name="perm_body_sensors_desc">Lesen des Herzschlags und anderer Körper-Sensor-Messungen.</string>
+    <string name="perm_storage_desc">Lesen oder Speichern von Dateien im gemeinsamen Gerätespeicher.</string>
+    <string name="perm_draw_over_apps_desc">Schwebende Fenster über anderen Apps generieren.</string>
+    <string name="perm_full_screen_intent_desc">Anzeigen von Vollbild-Benachrichtigungen für Wecker oder eingehende Anrufe.</string>
+    <string name="perm_notifications_desc">Anzeigen von Benachrichtigungen in der Status-Leiste.</string>
+    <string name="perm_nfc_desc">Kommunizieren mit NFC-Tags in der Nähe und Terminals zum kontaktlosen Zahlen.</string>
+    <string name="perm_bluetooth_desc">Verbinden mit gekoppelten Bluetooth-Geräten oder Werben über Bluetooth.</string>
+    <string name="perm_internet_desc">Verbinden mit dem Internet und Senden oder Empfangen von Netzwerkdaten.</string>
+    <string name="perm_start_at_boot_desc">Automatischer Start nach Gerät-Reboot</string>
+    <string name="perm_device_admin_desc">Verwalten der Geräte-Sicherheits-Richtlinien wie Sperren oder Löschen.</string>
+    <string name="perm_change_network_desc">Aktivieren des WLANs, Wechseln des Netzwerks oder Beitritt zu einer lokalen Multicast-Community.</string>
+    <string name="perm_vpn_desc">Erstellen eines VPN-Tunnels, um darüber den Geräte-Netzwerk-Datenverkehr zu leiten.</string>
+    <string name="perm_read_logs_desc">Lesen von Diagnostik-Logs, die sensible App-Aktivität beinhalten könnten.</string>
+    <string name="perm_ad_id_desc">Lesen der Werbe-ID des Geräts, die für Werbe-Tracking verwendet wird.</string>
+    <string name="perm_modify_settings_desc">Ändern der systemweiten Einstellungen wie Helligkeit oder Klingelton.</string>
+    <string name="perm_sync_settings_desc">Überprüfen oder Aktivieren der Android-Hintergrund-Kontensynchronisierung.</string>
+    <string name="perm_audio_settings_desc">Anpassen der Lautstärke, Lautsprecher-Ausgabe oder der Audio-Ausgabe-Einstellungen.</string>
+    <string name="perm_home_shortcuts_title">Startbildschirm-Verknüpfungen</string>
+    <string name="perm_ignore_battery_desc">Nachfrage, ohne Hintergrund-Akku-Einschränkungen zu laufen.</string>
+    <string name="perm_biometrics_desc">Verifizieren Sie Ihre Identität mit Fingerabdruck oder Face ID.</string>
+    <string name="source_proprietary_summary">Kuratierte proprietäre Apps (Mirror von Google Play)</string>
+    <string name="source_accrescent_summary">Entwickler-signierte Apps von unserem verifizierten Mirror</string>
+    <string name="source_fdroid_summary">Open Source reproduzierbare Builds von unserem verifizierten Mirror</string>
+    <string name="perm_push_channel_title">Kanal für Push-Benachrichtigungen</string>
+    <string name="source_izzy_summary">Community reproduzierbare Builds von unserem verifizierten Mirror</string>
+    <string name="source_modern_apps_summary">Direkt von Modern Apps erstellte und signierte Apps</string>
+    <string name="perm_custom_desc">Berechtigung für benutzerdefinierte Apps oder Bibliotheken.</string>
+    <string name="perm_network_status_desc">Prüfen, ob mobile Daten oder WLAN aktiv ist — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_wallpaper_desc">Den Hintergrund des Start- oder Sperrbildschirms ändern — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_flashlight_desc">Den Kamera-LED-Blitz an- oder ausschalten — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_wifi_status_desc">Prüfen, ob WLAN ist aktiviert oder verbunden — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_billing_desc">Käufe und Abonnements über den Abrechnungsservice verarbeiten.</string>
+    <string name="perm_androidx_broadcast_desc">Standard-AndroidX-Funktionalität, um interne Sendungen privat zu halten — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_androidx_broadcast_title">Interne Sende-Isolierung</string>
+    <string name="perm_install_referrer_title">Verweisungsquellen-Prüfung installieren</string>
+    <string name="perm_task_management_title">Fenster- und Statusleiste-Kontrollen</string>
+    <string name="perm_push_channel_desc">Push-Benachrichtigungen empfangen — greift nicht auf lokale Nutzerdaten zu.</string>
+    <string name="perm_wake_lock_desc">Sperren des Telefons bei Aktivität verhindern — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_foreground_service_desc">Im Hintergrund weiter laufen lassen während des Zeigens einer Benachrichtigung.</string>
+    <string name="perm_vibrate_desc">Vibration bei Benachrichtigung oder haptischer Reaktion — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_install_referrer_desc">Prüfen, welcher Store-Link die Installation gestartet hat — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_high_rate_sensors_desc">Schnelleres Lesen der Bewegungssensoren für Spiele oder VR — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_high_rate_sensors_title">Taktrate der Bewegungssensoren erhöhen</string>
+    <string name="perm_task_management_desc">Fenster-Reihenfolge anpassen oder Statusleiste ausklappen — greift nicht auf Nutzerdaten zu.</string>
+    <string name="perm_license_check_desc">Verifizieren einer Play-Kauf-Lizenz — greift nicht auf lokale Nutzerdaten zu.</string>
 </resources>
