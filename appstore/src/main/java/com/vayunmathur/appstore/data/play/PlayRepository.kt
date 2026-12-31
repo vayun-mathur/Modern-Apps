@@ -62,8 +62,10 @@ sealed interface PlayAuthState {
  */
 open class PlayRepository(
     private val context: Context,
-    private val anonAuthRepo: AnonymousAuthRepository = AnonymousAuthRepository(),
+    private val anonAuthRepo: AnonymousAuthRepository = AnonymousAuthRepository.shared,
+    private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
+    private val useSharedSession: Boolean = anonAuthRepo === AnonymousAuthRepository.shared
     private val httpClient = PlayHttpClient()
     private val authClient = PlayAuthClient(httpClient)
     private val json =
@@ -92,29 +94,30 @@ open class PlayRepository(
 
     /** Reloads a persisted account if it is young enough and still accepted by Play. */
     suspend fun restore() {
-        try {
-            val prefs = context.authDataStore.data.first()
-            val jsonStr = prefs[PLAY_AUTH_JSON_KEY]?.takeIf { it.isNotBlank() } ?: return
-            val storedAt = prefs[PLAY_AUTH_DISPENSED_AT_KEY] ?: 0L
-            if (System.currentTimeMillis() - storedAt > PLAY_AUTH_MAX_AGE_MS) {
-                invalidate()
-                return
+        authMutex.withLock {
+            if (adoptFreshSessionLocked() != null) return@withLock
+            try {
+                val prefs = context.authDataStore.data.first()
+                val jsonStr = prefs[PLAY_AUTH_JSON_KEY]?.takeIf { it.isNotBlank() } ?: return@withLock
+                val storedAt = prefs[PLAY_AUTH_DISPENSED_AT_KEY] ?: 0L
+                if (nowMillis() - storedAt > PLAY_AUTH_MAX_AGE_MS) {
+                    invalidate()
+                    return@withLock
+                }
+                val authData =
+                    runCatching {
+                        json.decodeFromString(PlayAuthData.serializer(), jsonStr)
+                    }.getOrNull() ?: return@withLock
+                if (isValid(authData)) {
+                    cacheSessionLocked(authData, storedAt)
+                } else {
+                    invalidate()
+                }
+            } catch (expected: IOException) {
+                Log.status(TAG, "restore auth failed", expected)
+            } catch (expected: IllegalStateException) {
+                Log.status(TAG, "restore auth failed", expected)
             }
-            val authData =
-                runCatching {
-                    json.decodeFromString(PlayAuthData.serializer(), jsonStr)
-                }.getOrNull() ?: return
-            if (isValid(authData)) {
-                cachedAuthData = authData
-                dispensedAt = storedAt
-                _authState.value = PlayAuthState.Authenticated(authData)
-            } else {
-                invalidate()
-            }
-        } catch (expected: IOException) {
-            Log.status(TAG, "restore auth failed", expected)
-        } catch (expected: IllegalStateException) {
-            Log.status(TAG, "restore auth failed", expected)
         }
     }
 
@@ -157,17 +160,17 @@ open class PlayRepository(
 
     /** Like [withApi], but dispenses an account first if none is cached. */
     suspend fun <T> withFreshApi(block: suspend (PlayStoreApi) -> T): T? {
-        if (cachedAuthData == null && ensureAuth().isFailure) return null
+        val cached = cachedAuthData
+        val fresh = cached != null && nowMillis() - dispensedAt <= PLAY_AUTH_MAX_AGE_MS
+        if (!fresh && ensureAuth().isFailure) return null
         return withApi(block)
     }
 
-    /** Ensures a fresh, validated anonymous [PlayAuthData] session is cached and persisted. */
+    /** Ensures a fresh anonymous [PlayAuthData] session is cached and persisted. */
     suspend fun ensureAuth(): Result<PlayAuthData> =
         authMutex.withLock {
-            cachedAuthData?.let { cached ->
-                if (System.currentTimeMillis() - dispensedAt <= PLAY_AUTH_MAX_AGE_MS && isValid(cached)) {
-                    return@withLock Result.success(cached)
-                }
+            adoptFreshSessionLocked()?.let { return@withLock Result.success(it) }
+            if (cachedAuthData != null) {
                 invalidate()
             }
 
@@ -191,9 +194,7 @@ open class PlayRepository(
                     return@withLock Result.failure(err)
                 }
 
-            cachedAuthData = authData
-            dispensedAt = System.currentTimeMillis()
-            _authState.value = PlayAuthState.Authenticated(authData)
+            cacheSessionLocked(authData, nowMillis())
             persist(authData)
             Result.success(authData)
         }
@@ -251,6 +252,37 @@ open class PlayRepository(
 
     // --- Internals ----------------------------------------------------------------
 
+    private fun adoptFreshSessionLocked(): PlayAuthData? {
+        val now = nowMillis()
+        cachedAuthData?.let { cached ->
+            if (now - dispensedAt <= PLAY_AUTH_MAX_AGE_MS) return cached
+        }
+        if (useSharedSession) {
+            val shared = synchronized(sharedSessionLock) { sharedSession }
+            if (shared != null && now - shared.second <= PLAY_AUTH_MAX_AGE_MS) {
+                cachedAuthData = shared.first
+                dispensedAt = shared.second
+                _authState.value = PlayAuthState.Authenticated(shared.first)
+                return shared.first
+            }
+        }
+        return null
+    }
+
+    private fun cacheSessionLocked(
+        authData: PlayAuthData,
+        atMs: Long,
+    ) {
+        cachedAuthData = authData
+        dispensedAt = atMs
+        _authState.value = PlayAuthState.Authenticated(authData)
+        if (useSharedSession) {
+            synchronized(sharedSessionLock) {
+                sharedSession = authData to atMs
+            }
+        }
+    }
+
     private suspend fun isValid(authData: PlayAuthData): Boolean =
         withContext(Dispatchers.IO) {
             authClient.isValid(authData)
@@ -265,9 +297,15 @@ open class PlayRepository(
     }
 
     private suspend fun invalidate() {
+        val previous = cachedAuthData
         cachedAuthData = null
         dispensedAt = 0L
         _authState.value = PlayAuthState.Idle
+        if (useSharedSession && previous != null) {
+            synchronized(sharedSessionLock) {
+                if (sharedSession?.first === previous) sharedSession = null
+            }
+        }
         try {
             context.authDataStore.edit { prefs ->
                 prefs.remove(PLAY_AUTH_JSON_KEY)
@@ -302,6 +340,9 @@ open class PlayRepository(
         }
     }
 
+    /** Formats a user-facing reason for a Play FDFE failure. */
+    internal fun failureMessage(e: PlayException): String = playFailureMessage(e)
+
     private fun playFailureMessage(e: PlayException): String =
         when (e.code) {
             TOO_MANY_REQUESTS -> "too many requests — try again shortly"
@@ -314,5 +355,7 @@ open class PlayRepository(
         const val TOO_MANY_REQUESTS = 429
         const val SERVICE_UNAVAILABLE = 503
         const val SEARCH_MAX_PAGES = 3
+        val sharedSessionLock = Any()
+        var sharedSession: Pair<PlayAuthData, Long>? = null
     }
 }

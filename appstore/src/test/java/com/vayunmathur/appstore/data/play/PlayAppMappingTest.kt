@@ -96,7 +96,7 @@ class PlayAppMappingTest {
     @Test
     fun `blank play fields fall back instead of rendering empty`() {
         val unified = PlayApp(packageName = "com.example.bare").toUnifiedApp()
-        assertEquals("bare", unified.name)
+        assertEquals("com.example.bare", unified.name)
         assertEquals("", unified.summary)
         assertEquals("", unified.description)
         assertNull(unified.iconUrl)

@@ -7,6 +7,7 @@ import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
+import com.vayunmathur.appstore.data.play.PlayAuthState
 import com.vayunmathur.appstore.data.priority
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
@@ -18,16 +19,23 @@ import kotlinx.coroutines.yield
 // ---- TV home + first-sync bodies ----
 // Moved from TvStoreViewModel.kt (LargeClass split); behavior identical.
 
-private val TV_OFFLINE_SOURCES = setOf(
-    DefaultRepos.FDROID.source, DefaultRepos.MODERN_APPS.source,
-    DefaultRepos.PROPRIETARY.source, DefaultRepos.IZZY.source,
-    DefaultRepos.ACCRESCENT.source,
-)
+private val TV_OFFLINE_SOURCES =
+    setOf(
+        DefaultRepos.FDROID.source,
+        DefaultRepos.MODERN_APPS.source,
+        DefaultRepos.PROPRIETARY.source,
+        DefaultRepos.IZZY.source,
+        DefaultRepos.ACCRESCENT.source,
+    )
 
-private val TV_OFFLINE_CATALOG_SOURCES = listOf(
-    AppSource.FDROID, AppSource.MODERN_APPS, AppSource.PROPRIETARY, AppSource.IZZY,
-    AppSource.ACCRESCENT,
-)
+private val TV_OFFLINE_CATALOG_SOURCES =
+    listOf(
+        AppSource.FDROID,
+        AppSource.MODERN_APPS,
+        AppSource.PROPRIETARY,
+        AppSource.IZZY,
+        AppSource.ACCRESCENT,
+    )
 
 /**
  * Cold-start initialisation for TV, mirroring the phone's `initializeStore`:
@@ -52,18 +60,20 @@ internal suspend fun TvStoreViewModel.initializeStore() {
         // otherwise survive every restart underneath the toggle (#845).
         catalog.purgeDisabled(enabled)
         coroutineScope {
-            val installedJob = async {
-                installedRepo.refresh()
-                hasLoadedLibraryFlow.value = true
-            }
+            val installedJob =
+                async {
+                    installedRepo.refresh()
+                    hasLoadedLibraryFlow.value = true
+                }
             val categoriesJob = async { catalog.categories() }
             val localSectionsJob = async { buildLocalTvHomeSections(enabled) }
             installedJob.await()
             categoriesFlow.value = categoriesJob.await()
             val localSections = localSectionsJob.await()
-            hasLocalOffline = localSections.any {
-                it.source != null && it.source in TV_OFFLINE_SOURCES
-            }
+            hasLocalOffline =
+                localSections.any {
+                    it.source != null && it.source in TV_OFFLINE_SOURCES
+                }
             publishTvSections(localSections)
         }
         val needsFirstSync = !hasLocalOffline && enabled.intersect(TV_OFFLINE_SOURCES).isNotEmpty()
@@ -118,31 +128,41 @@ private suspend fun TvStoreViewModel.runFirstSync(
     manageLoading: Boolean,
 ) {
     if (manageLoading) isLoadingFlow.value = true
-    val report = try {
-        catalog.sync(enabled) { step ->
-            statusMessageFlow.value = context.getString(tvSyncStepStringRes(step))
+    val report =
+        try {
+            catalog.sync(enabled) { step ->
+                statusMessageFlow.value = context.getString(tvSyncStepStringRes(step))
+            }
+        } finally {
+            statusMessageFlow.value = ""
+            if (manageLoading) isLoadingFlow.value = false
         }
-    } finally {
-        statusMessageFlow.value = ""
-        if (manageLoading) isLoadingFlow.value = false
-    }
     AppMessages.show(tvSyncReportMessage(report, enabled))
 }
 
-private fun tvSyncStepStringRes(step: SyncStep): Int = when (step) {
-    SyncStep.FDROID -> R.string.sync_step_fdroid
-    SyncStep.IZZY -> R.string.sync_step_izzy
-    SyncStep.ACCRESCENT -> R.string.sync_in_progress
-    SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
-    SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
-    SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
-}
+private fun tvSyncStepStringRes(step: SyncStep): Int =
+    when (step) {
+        SyncStep.FDROID -> R.string.sync_step_fdroid
+        SyncStep.IZZY -> R.string.sync_step_izzy
+        SyncStep.ACCRESCENT -> R.string.sync_in_progress
+        SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
+        SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
+        SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
+    }
 
-internal fun TvStoreViewModel.tvSyncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
-    val counts = listOf(
-        report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
-        report.accrescentCount, report.watchFacesCount,
-    )
+internal fun TvStoreViewModel.tvSyncReportMessage(
+    report: SyncReport,
+    enabled: Set<AppSource>,
+): String {
+    val counts =
+        listOf(
+            report.fdroidCount,
+            report.modernCount,
+            report.proprietaryCount,
+            report.izzyCount,
+            report.accrescentCount,
+            report.watchFacesCount,
+        )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
         !report.anyFailed -> {
@@ -201,51 +221,53 @@ private suspend fun TvStoreViewModel.refreshHomeSections(enabled: Set<AppSource>
 private fun TvStoreViewModel.publishTvSections(sections: List<TvSection>) {
     // Same precedence the phone uses: the surviving row's source decides the
     // download-and-verify path, so cross-source duplicates resolve identically.
-    sectionsFlow.value = sections.map { section ->
-        section.copy(
-            apps = section.apps.sortedBy { it.source.priority }
-                .distinctBy { it.packageName },
-        )
-    }
+    sectionsFlow.value =
+        sections.map { section ->
+            section.copy(
+                apps =
+                    section.apps
+                        .sortedBy { it.source.priority }
+                        .distinctBy { it.packageName },
+            )
+        }
 }
 
 private suspend fun TvStoreViewModel.showCategoryHome(category: String) {
     val apps = categoryAppsFlow.value.ifEmpty { catalog.allByCategory(category) }
     categoryAppsFlow.value = apps
-    sectionsFlow.value = listOf(
-        TvSection(
-            id = "category",
-            title = category,
-            subtitle = context.getString(R.string.section_category_subtitle),
-            apps = apps,
-        ),
-    )
+    sectionsFlow.value =
+        listOf(
+            TvSection(
+                id = "category",
+                title = category,
+                subtitle = context.getString(R.string.section_category_subtitle),
+                apps = apps,
+            ),
+        )
 }
 
 /** Local-only TV home rows (Room catalogue): zero network work. */
-private suspend fun TvStoreViewModel.buildLocalTvHomeSections(
-    enabled: Set<AppSource>,
-): List<TvSection> = coroutineScope {
-    val modernJob = async { modernHomeSection(enabled) }
-    val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
-    buildList {
-        modernJob.await()?.let { add(it) }
-        addAll(offlineJob.await())
+private suspend fun TvStoreViewModel.buildLocalTvHomeSections(enabled: Set<AppSource>): List<TvSection> =
+    coroutineScope {
+        val modernJob = async { modernHomeSection(enabled) }
+        val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
+        buildList {
+            modernJob.await()?.let { add(it) }
+            addAll(offlineJob.await())
+        }
     }
-}
 
-private suspend fun TvStoreViewModel.buildTvHomeSections(
-    enabled: Set<AppSource>,
-): List<TvSection> = coroutineScope {
-    val modernJob = async { modernHomeSection(enabled) }
-    val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
-    val playJob = async { playHomeSections(enabled) }
-    buildList {
-        modernJob.await()?.let { add(it) }
-        addAll(offlineJob.await())
-        addAll(playJob.await())
+private suspend fun TvStoreViewModel.buildTvHomeSections(enabled: Set<AppSource>): List<TvSection> =
+    coroutineScope {
+        val modernJob = async { modernHomeSection(enabled) }
+        val offlineJob = async { offlineRows(enabled, TvStoreViewModel.ROW_LIMIT) }
+        val playJob = async { playHomeSections(enabled) }
+        buildList {
+            modernJob.await()?.let { add(it) }
+            addAll(offlineJob.await())
+            addAll(playJob.await())
+        }
     }
-}
 
 private suspend fun TvStoreViewModel.modernHomeSection(enabled: Set<AppSource>): TvSection? {
     if (AppSource.MODERN_APPS !in enabled) return null
@@ -259,8 +281,11 @@ private suspend fun TvStoreViewModel.modernHomeSection(enabled: Set<AppSource>):
             apps = recent,
         )
     }
-    return catalog.allBySource(AppSource.MODERN_APPS).take(TvStoreViewModel.ROW_LIMIT)
-        .takeIf { it.isNotEmpty() }?.let {
+    return catalog
+        .allBySource(AppSource.MODERN_APPS)
+        .take(TvStoreViewModel.ROW_LIMIT)
+        .takeIf { it.isNotEmpty() }
+        ?.let {
             TvSection(
                 id = "modern",
                 title = context.getString(R.string.section_modern_apps),
@@ -273,11 +298,15 @@ private suspend fun TvStoreViewModel.modernHomeSection(enabled: Set<AppSource>):
 
 private suspend fun TvStoreViewModel.playHomeSections(enabled: Set<AppSource>): List<TvSection> {
     if (AppSource.PLAYSTORE !in enabled) return emptyList()
-    val clusters = play.homeClusters().filter { it.apps.isNotEmpty() }
-        .take(TvStoreViewModel.CLUSTER_LIMIT)
+    val clusters =
+        play
+            .homeClusters()
+            .filter { it.apps.isNotEmpty() }
+            .take(TvStoreViewModel.CLUSTER_LIMIT)
     playFullClustersFlow.value = clusters.associate { "play-${it.title}" to it.apps }
     if (clusters.isEmpty()) {
-        // No account, or Play changed its stream shape. A top chart is one
+        if (play.authState.value is PlayAuthState.Error) return emptyList()
+        // Play changed its stream shape while authenticated. A top chart is one
         // request and still gives the screen something beyond this repo's
         // own dozen apps. Mirrors the phone's fallback.
         return play.topChart().takeIf { it.isNotEmpty() }?.let { chart ->
@@ -288,7 +317,7 @@ private suspend fun TvStoreViewModel.playHomeSections(enabled: Set<AppSource>): 
                     title = context.getString(R.string.section_play_top_charts),
                     source = AppSource.PLAYSTORE,
                     apps = chart.take(TvStoreViewModel.ROW_LIMIT),
-                )
+                ),
             )
         } ?: emptyList()
     }

@@ -93,7 +93,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/data/UpdateCheckWorker.kt
 - com/vayunmathur/appstore/data/FDroidRepository.kt
 - com/vayunmathur/appstore/data/FDroidAppProvider.kt
-- com/vayunmathur/appstore/data/play/PlayRepository.kt — anonymous Play session cache, persistence, cycling, and TV filtering
+- com/vayunmathur/appstore/data/play/PlayRepository.kt — anonymous Play session cache (process-shared fresh-session reuse across foreground/background callers), persistence, cycling, and TV filtering
 - com/vayunmathur/appstore/data/play/PlayStoreApi.kt — high-level Play details, search, top chart, home clusters, and purchase facade over [PlayDfeClient]
 - com/vayunmathur/appstore/data/play/PlayDfeClient.kt — pure-Kotlin Google Play FDFE client (details, bulkDetails, search, getHomeStream, listTopChartItems, acquire/purchase/delivery)
 - com/vayunmathur/appstore/data/play/PlayAuthClient.kt — Google Play checkin, device config upload, ToC/ToS acceptance, and session validity probe
@@ -103,7 +103,7 @@ stays outside it, so the watch and TV experiences are untouched.
 - com/vayunmathur/appstore/data/play/PlayHeaders.kt — Play checkin and FDFE HTTP header builders
 - com/vayunmathur/appstore/data/play/PlayModels.kt — serializable `PlayAuthData`, `PlayDeviceProfile`, `PlayApp`, `PlayFile`, `PlayStreamBundle`, `PlayException`, and `PlayTransport`
 - com/vayunmathur/appstore/data/play/PlayHttpClient.kt — paced, retry-aware `PlayTransport` backed by `:library:network`'s `NetworkClient.execute`
-- com/vayunmathur/appstore/data/play/AnonymousAuthRepository.kt — anonymous Play dispenser client over `NetworkClient.execute`
+- com/vayunmathur/appstore/data/play/AnonymousAuthRepository.kt — anonymous Play dispenser client over `NetworkClient.execute` with single-flight coalescing, `Retry-After` parsing, and shared 429/5xx exponential cooldown
 - com/vayunmathur/appstore/data/play/DeviceInfoProvider.kt — bundled Pixel 9a profile (`res/raw/play_device_px_9a.properties`) and native device fallback
 - com/vayunmathur/appstore/data/play/GsfVersionProvider.kt
 - com/vayunmathur/appstore/data/play/EglExtensionProvider.kt

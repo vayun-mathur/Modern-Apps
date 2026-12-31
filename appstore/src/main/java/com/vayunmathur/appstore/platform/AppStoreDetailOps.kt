@@ -22,42 +22,60 @@ import kotlinx.coroutines.launch
  * package Play also lists. It is the row an install would actually use — it
  * carries the signer and hash an authenticated index published — so showing
  * the Play listing here would describe a download this store is not going to
- * make. Next, Play fills in a listing for anything it hosts. A package none of
- * them knows (e.g. a `market://` link) settles as a Play shell named by its
- * last segment while Play is asked, and stays that shell if Play cannot answer.
+ * make. Next, any already-known in-memory Play listing or installed app label
+ * preserves the real display name while Play is asked; an unknown package
+ * (e.g. a `market://` link) settles as a Play shell named by its full package
+ * ID rather than truncating to its last segment.
  */
 fun AppStoreViewModel.loadDetail(packageName: String) {
     detailJob?.cancel()
     detailAppFlow.value = null
     isLoadingDetailsFlow.value = true
-    detailJob = viewModelScope.launch {
-        try {
-            val enabled = settings.readEnabledSources()
-            val cached = catalog.byPackage(packageName)?.takeIf { app ->
-                app.source != AppSource.WATCH_FACES ||
-                    com.vayunmathur.appstore.data.WatchFaces.visible(
-                        enabled,
-                        wearSync.watchConnected.value,
-                    )
+    detailJob =
+        viewModelScope.launch {
+            try {
+                val enabled = settings.readEnabledSources()
+                val cached =
+                    catalog.byPackage(packageName)?.takeIf { app ->
+                        app.source != AppSource.WATCH_FACES ||
+                            com.vayunmathur.appstore.data.WatchFaces.visible(
+                                enabled,
+                                wearSync.watchConnected.value,
+                            )
+                    }
+                if (cached != null) {
+                    detailAppFlow.value = cached
+                    return@launch
+                }
+                // Play listings from a cluster are shells: no description, no
+                // screenshots, no version code. Reuse any already-known listing or
+                // installed display name before falling back to the full package ID.
+                val knownListing = findKnownListing(packageName)
+                val fallbackName =
+                    installedRepo.apps.value
+                        .find { it.packageName == packageName }
+                        ?.name
+                        ?.takeIf { it.isNotBlank() }
+                        ?: packageName
+                detailAppFlow.value = knownListing ?: UnifiedApp(
+                    packageName = packageName,
+                    source = AppSource.PLAYSTORE,
+                    name = fallbackName,
+                )
+                if (AppSource.PLAYSTORE in enabled) {
+                    val details = play.details(packageName)
+                    if (details != null) detailAppFlow.value = details
+                }
+            } finally {
+                isLoadingDetailsFlow.value = false
             }
-            if (cached != null) {
-                detailAppFlow.value = cached
-                return@launch
-            }
-            // Play listings from a cluster are shells: no description, no
-            // screenshots, no version code. Fill them in before the page settles;
-            // the shell keeps the page addressable by its package while it loads.
-            detailAppFlow.value = UnifiedApp(
-                packageName = packageName,
-                source = AppSource.PLAYSTORE,
-                name = packageName.substringAfterLast('.'),
-            )
-            if (AppSource.PLAYSTORE in enabled) {
-                val details = play.details(packageName)
-                if (details != null) detailAppFlow.value = details
-            }
-        } finally {
-            isLoadingDetailsFlow.value = false
         }
-    }
 }
+
+private fun AppStoreViewModel.findKnownListing(packageName: String): UnifiedApp? =
+    playUpdatesFlow.value.find { it.packageName == packageName }
+        ?: searchResultsFlow.value.find { it.packageName == packageName }
+        ?: playFullClustersFlow.value.values
+            .asSequence()
+            .flatten()
+            .find { it.packageName == packageName }

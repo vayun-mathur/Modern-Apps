@@ -1,8 +1,4 @@
 package com.vayunmathur.appstore.util
-import com.vayunmathur.appstore.platform.AppStoreViewModel
-import com.vayunmathur.appstore.platform.loadBrowse
-import com.vayunmathur.appstore.platform.loadDetail
-
 import android.app.Application
 import android.os.Looper
 import androidx.room3.Room
@@ -13,14 +9,17 @@ import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.toEntity
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertTrue
+import com.vayunmathur.appstore.platform.AppStoreViewModel
+import com.vayunmathur.appstore.platform.loadBrowse
+import com.vayunmathur.appstore.platform.loadDetail
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Route-argument loading for Detail and Browse: `loadDetail` resolves a
@@ -32,47 +31,49 @@ import org.robolectric.Shadows
  */
 @RunWith(RobolectricTestRunner::class)
 class DetailAndBrowseOpsTest {
-
     private lateinit var db: AppDatabase
     private lateinit var vm: AppStoreViewModel
 
     @BeforeTest
     fun setUp() {
         val app = ApplicationProvider.getApplicationContext<Application>()
-        db = Room.inMemoryDatabaseBuilder(app, AppDatabase::class.java)
-            .setDriver(BundledSQLiteDriver())
-            .allowMainThreadQueries()
-            .build()
+        db =
+            Room
+                .inMemoryDatabaseBuilder(app, AppDatabase::class.java)
+                .setDriver(BundledSQLiteDriver())
+                .allowMainThreadQueries()
+                .build()
         seedCatalogue()
         vm = AppStoreViewModel(app, db)
     }
 
-    private fun seedCatalogue() = runBlocking {
-        db.cachedAppDao().upsertAll(
-            listOf(
-                UnifiedApp(
-                    packageName = "com.example.cached",
-                    source = AppSource.FDROID,
-                    name = "Cached Name",
-                    versionCode = 9L,
-                    categories = listOf("Games"),
-                    repoUrl = DefaultRepos.FDROID.url,
-                ).toEntity(),
-                UnifiedApp(
-                    packageName = "com.example.zmodern",
-                    source = AppSource.MODERN_APPS,
-                    name = "Zulu Modern",
-                    repoUrl = DefaultRepos.MODERN_APPS.url,
-                ).toEntity(),
-                UnifiedApp(
-                    packageName = "com.example.amodern",
-                    source = AppSource.MODERN_APPS,
-                    name = "Alpha Modern",
-                    repoUrl = DefaultRepos.MODERN_APPS.url,
-                ).toEntity(),
-            ),
-        )
-    }
+    private fun seedCatalogue() =
+        runBlocking {
+            db.cachedAppDao().upsertAll(
+                listOf(
+                    UnifiedApp(
+                        packageName = "com.example.cached",
+                        source = AppSource.FDROID,
+                        name = "Cached Name",
+                        versionCode = 9L,
+                        categories = listOf("Games"),
+                        repoUrl = DefaultRepos.FDROID.url,
+                    ).toEntity(),
+                    UnifiedApp(
+                        packageName = "com.example.zmodern",
+                        source = AppSource.MODERN_APPS,
+                        name = "Zulu Modern",
+                        repoUrl = DefaultRepos.MODERN_APPS.url,
+                    ).toEntity(),
+                    UnifiedApp(
+                        packageName = "com.example.amodern",
+                        source = AppSource.MODERN_APPS,
+                        name = "Alpha Modern",
+                        repoUrl = DefaultRepos.MODERN_APPS.url,
+                    ).toEntity(),
+                ),
+            )
+        }
 
     /**
      * Settle-then-reseed (the LoadHomeTest arrangement): ViewModel init
@@ -88,12 +89,16 @@ class DetailAndBrowseOpsTest {
      */
     private fun settleInit() {
         await("init home") {
-            vm.home.value.sections.any { it.id == "modern-recent" }
+            vm.home.value.sections
+                .any { it.id == "modern-recent" }
         }
         seedCatalogue()
     }
 
-    private fun await(description: String, condition: () -> Boolean) {
+    private fun await(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         try {
             pumpUntil(description, condition)
         } catch (e: AssertionError) {
@@ -111,18 +116,23 @@ class DetailAndBrowseOpsTest {
      * previous 10-30s System.currentTimeMillis deadlines fired early
      * under a 5-CPU cap while the terminal state was still landing).
      */
-    private fun pumpUntil(description: String, condition: () -> Boolean) {
+    private fun pumpUntil(
+        description: String,
+        condition: () -> Boolean,
+    ) {
         var steps = 0
         while (true) {
             // Pump first, then check: the loops this replaces always
             // idled at least once before judging the condition, and a
             // condition that is already true at entry can still need
             // that one pump for the work behind it to settle.
-            Shadows.shadowOf(Looper.getMainLooper())
+            Shadows
+                .shadowOf(Looper.getMainLooper())
                 .idleFor(PUMP_STEP_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
             if (condition()) break
             java.util.concurrent.locks.LockSupport.parkNanos(
-                java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(PARK_MS),
+                java.util.concurrent.TimeUnit.MILLISECONDS
+                    .toNanos(PARK_MS),
             )
             if (++steps >= MAX_PUMP_STEPS) {
                 throw AssertionError("timed out (step-bounded): $description after $MAX_PUMP_STEPS pumps")
@@ -142,17 +152,39 @@ class DetailAndBrowseOpsTest {
         // Even a package Play also lists: the catalogue row an install
         // would use wins over any shell listing.
         vm.loadDetail("com.example.cached")
-        await("cached detail") { vm.detail.value.app?.name == "Cached Name" }
-        assertEquals(9L, vm.detail.value.app?.versionCode)
-        assertEquals(AppSource.FDROID, vm.detail.value.app?.source)
+        await("cached detail") {
+            vm.detail.value.app
+                ?.name == "Cached Name"
+        }
+        assertEquals(
+            9L,
+            vm.detail.value.app
+                ?.versionCode,
+        )
+        assertEquals(
+            AppSource.FDROID,
+            vm.detail.value.app
+                ?.source,
+        )
     }
 
     @Test
-    fun `loadDetail shells an unknown package by its last segment`() {
+    fun `loadDetail shells an unknown package by its full package id`() {
         vm.loadDetail("com.example.unknown")
-        await("shell by package") { vm.detail.value.app?.packageName == "com.example.unknown" }
-        assertEquals("unknown", vm.detail.value.app?.name)
-        assertEquals(AppSource.PLAYSTORE, vm.detail.value.app?.source)
+        await("shell by package") {
+            vm.detail.value.app
+                ?.packageName == "com.example.unknown"
+        }
+        assertEquals(
+            "com.example.unknown",
+            vm.detail.value.app
+                ?.name,
+        )
+        assertEquals(
+            AppSource.PLAYSTORE,
+            vm.detail.value.app
+                ?.source,
+        )
     }
 
     @Test
@@ -162,14 +194,25 @@ class DetailAndBrowseOpsTest {
         // must never render package A's listing, not even briefly from a
         // stale flow — loadDetail drops the old app synchronously.
         vm.loadDetail("com.example.cached")
-        await("first detail") { vm.detail.value.app?.packageName == "com.example.cached" }
+        await("first detail") {
+            vm.detail.value.app
+                ?.packageName == "com.example.cached"
+        }
         vm.loadDetail("com.example.zmodern")
         assertTrue(
-            vm.detail.value.app?.packageName != "com.example.cached",
+            vm.detail.value.app
+                ?.packageName != "com.example.cached",
             "stale detail survived a new route argument: ${vm.detail.value}",
         )
-        await("second detail") { vm.detail.value.app?.packageName == "com.example.zmodern" }
-        assertEquals("Zulu Modern", vm.detail.value.app?.name)
+        await("second detail") {
+            vm.detail.value.app
+                ?.packageName == "com.example.zmodern"
+        }
+        assertEquals(
+            "Zulu Modern",
+            vm.detail.value.app
+                ?.name,
+        )
     }
 
     @Test
@@ -180,9 +223,13 @@ class DetailAndBrowseOpsTest {
         assertEquals("modern-recent", vm.browse.value.sectionId)
         assertEquals(
             listOf("Alpha Modern", "Zulu Modern"),
-            vm.browse.value.apps.map { it.name },
+            vm.browse.value.apps
+                .map { it.name },
         )
-        assertTrue(vm.browse.value.title.isNotBlank())
+        assertTrue(
+            vm.browse.value.title
+                .isNotBlank(),
+        )
     }
 
     @Test
@@ -192,24 +239,31 @@ class DetailAndBrowseOpsTest {
         // category home is currently showing.
         vm.selectCategory("Games")
         await("category section on home") {
-            vm.home.value.sections.any { it.id == "category" && it.title == "Games" }
+            vm.home.value.sections
+                .any { it.id == "category" && it.title == "Games" }
         }
         vm.loadBrowse("category")
         await("category browse") {
-            vm.browse.value.apps.map { it.packageName } == listOf("com.example.cached")
+            vm.browse.value.apps
+                .map { it.packageName } == listOf("com.example.cached")
         }
 
-        val clusterApps = listOf(
-            UnifiedApp("com.example.b", AppSource.PLAYSTORE, "Beta"),
-            UnifiedApp("com.example.a", AppSource.PLAYSTORE, "Alpha"),
-        )
+        val clusterApps =
+            listOf(
+                UnifiedApp("com.example.b", AppSource.PLAYSTORE, "Beta"),
+                UnifiedApp("com.example.a", AppSource.PLAYSTORE, "Alpha"),
+            )
         vm.playFullClustersFlow.value = mapOf("play-cluster" to clusterApps)
         vm.loadBrowse("play-cluster")
         await("play browse") {
-            vm.browse.value.apps.map { it.name } == listOf("Alpha", "Beta")
+            vm.browse.value.apps
+                .map { it.name } == listOf("Alpha", "Beta")
         }
         assertEquals("play-cluster", vm.browse.value.sectionId)
-        assertTrue(vm.browse.value.apps.all { it.source == AppSource.PLAYSTORE })
+        assertTrue(
+            vm.browse.value.apps
+                .all { it.source == AppSource.PLAYSTORE },
+        )
     }
 
     @Test

@@ -1,14 +1,14 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
-import com.vayunmathur.appstore.data.UpdateCheckWorker
-
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.DownloadCache
 import com.vayunmathur.appstore.data.SyncReport
 import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
+import com.vayunmathur.appstore.data.UpdateCheckWorker
+import com.vayunmathur.appstore.data.play.PlayAuthState
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -45,14 +45,16 @@ internal suspend fun AppStoreViewModel.initializeStore() {
         catalog.purgeDisabled(enabled)
         val selectedCategory = selectedCategoryFlow.value
         coroutineScope {
-            val installedJob = async {
-                installedRepo.refresh()
-                hasLoadedLibraryFlow.value = true
-            }
+            val installedJob =
+                async {
+                    installedRepo.refresh()
+                    hasLoadedLibraryFlow.value = true
+                }
             val categoriesJob = async { catalog.categories() }
-            val categoryAppsJob = selectedCategory?.let { category ->
-                async { catalog.byCategory(category) }
-            }
+            val categoryAppsJob =
+                selectedCategory?.let { category ->
+                    async { catalog.byCategory(category) }
+                }
             val recentsJob = async { loadOfflineRecents(enabled) }
             installedJob.await()
             categoriesFlow.value = categoriesJob.await()
@@ -90,9 +92,7 @@ internal suspend fun AppStoreViewModel.initializeStore() {
  * previous answer in place rather than emptying the library, so a transient
  * failure can't hide apps Play was known to host.
  */
-internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(
-    enabled: Set<AppSource> = enabledSources.value,
-) {
+internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(enabled: Set<AppSource> = enabledSources.value) {
     if (AppSource.PLAYSTORE !in enabled) {
         playInstalledPackagesFlow.value = emptySet()
         return
@@ -101,9 +101,10 @@ internal suspend fun AppStoreViewModel.refreshPlayInstalledPackages(
     // until Room emits, so a cold-start read of .value would ask Play about every
     // installed package, including ones the offline catalogue already attributes.
     val index = catalog.indexSnapshot()
-    val candidates = installedRepo.apps.value
-        .map { it.packageName }
-        .filter { it !in index }
+    val candidates =
+        installedRepo.apps.value
+            .map { it.packageName }
+            .filter { it !in index }
     if (candidates.isEmpty()) {
         playInstalledPackagesFlow.value = emptySet()
         return
@@ -134,60 +135,65 @@ internal suspend fun AppStoreViewModel.loadHome(enabled: Set<AppSource> = enable
     }
 }
 
-internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) = coroutineScope {
-    fun recentAsync(source: AppSource) = async {
-        if (source in enabled) {
-            catalog.recentlyUpdatedBySource(source, AppStoreViewModel.RECENT_PER_SOURCE_LIMIT)
-        } else {
-            emptyList()
-        }
+internal suspend fun AppStoreViewModel.loadOfflineRecents(enabled: Set<AppSource>) =
+    coroutineScope {
+        fun recentAsync(source: AppSource) =
+            async {
+                if (source in enabled) {
+                    catalog.recentlyUpdatedBySource(source, AppStoreViewModel.RECENT_PER_SOURCE_LIMIT)
+                } else {
+                    emptyList()
+                }
+            }
+        val modern = recentAsync(AppSource.MODERN_APPS)
+        val fdroid = recentAsync(AppSource.FDROID)
+        val izzy = recentAsync(AppSource.IZZY)
+        val accrescent = recentAsync(AppSource.ACCRESCENT)
+        val proprietary = recentAsync(AppSource.PROPRIETARY)
+        val watchFaces = recentAsync(AppSource.WATCH_FACES)
+
+        val modernList = modern.await()
+        val fdroidList = fdroid.await()
+        val izzyList = izzy.await()
+        val accrescentList = accrescent.await()
+        val proprietaryList = proprietary.await()
+        val watchFacesList = watchFaces.await()
+
+        modernRecentFlow.value = modernList
+        fdroidRecentFlow.value = fdroidList
+        izzyRecentFlow.value = izzyList
+        accrescentAppsFlow.value = accrescentList
+        proprietaryRecentFlow.value = proprietaryList
+        watchFacesRecentFlow.value = watchFacesList
+        recentlyUpdatedFlow.value = modernList + proprietaryList + accrescentList + fdroidList + izzyList
     }
-    val modern = recentAsync(AppSource.MODERN_APPS)
-    val fdroid = recentAsync(AppSource.FDROID)
-    val izzy = recentAsync(AppSource.IZZY)
-    val accrescent = recentAsync(AppSource.ACCRESCENT)
-    val proprietary = recentAsync(AppSource.PROPRIETARY)
-    val watchFaces = recentAsync(AppSource.WATCH_FACES)
-
-    val modernList = modern.await()
-    val fdroidList = fdroid.await()
-    val izzyList = izzy.await()
-    val accrescentList = accrescent.await()
-    val proprietaryList = proprietary.await()
-    val watchFacesList = watchFaces.await()
-
-    modernRecentFlow.value = modernList
-    fdroidRecentFlow.value = fdroidList
-    izzyRecentFlow.value = izzyList
-    accrescentAppsFlow.value = accrescentList
-    proprietaryRecentFlow.value = proprietaryList
-    watchFacesRecentFlow.value = watchFacesList
-    recentlyUpdatedFlow.value = modernList + proprietaryList + accrescentList + fdroidList + izzyList
-}
 
 internal suspend fun AppStoreViewModel.loadPlayHomeSections() {
     val clusters = play.homeClusters()
-    playFullClustersFlow.value = clusters
-        .filter { it.apps.isNotEmpty() }
-        .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
-        .associate { "play-${it.title}" to it.apps }
-    playSectionsFlow.value = clusters
-        .filter { it.apps.isNotEmpty() }
-        .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
-        .map { AppSection("play-${it.title}", it.title, it.apps.take(AppStoreViewModel.CAROUSEL_LIMIT)) }
-    if (playSectionsFlow.value.isEmpty()) {
-        // No account, or Play changed its stream shape. A top chart is one request and
+    playFullClustersFlow.value =
+        clusters
+            .filter { it.apps.isNotEmpty() }
+            .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
+            .associate { "play-${it.title}" to it.apps }
+    playSectionsFlow.value =
+        clusters
+            .filter { it.apps.isNotEmpty() }
+            .take(AppStoreViewModel.PLAY_CLUSTER_LIMIT)
+            .map { AppSection("play-${it.title}", it.title, it.apps.take(AppStoreViewModel.CAROUSEL_LIMIT)) }
+    if (playSectionsFlow.value.isEmpty() && play.authState.value !is PlayAuthState.Error) {
+        // Play changed its stream shape while authenticated. A top chart is one request and
         // still gives the screen something beyond this repo's own dozen apps.
         val chart = play.topChart()
         if (chart.isNotEmpty()) {
             playFullClustersFlow.value = mapOf("play-top" to chart)
-            playSectionsFlow.value = listOf(
-                AppSection(
-                    id = "play-top",
-                    title = context.getString(R.string.section_play_top_charts),
-                    apps = chart.take(AppStoreViewModel.CAROUSEL_LIMIT),
+            playSectionsFlow.value =
+                listOf(
+                    AppSection(
+                        id = "play-top",
+                        title = context.getString(R.string.section_play_top_charts),
+                        apps = chart.take(AppStoreViewModel.CAROUSEL_LIMIT),
+                    ),
                 )
-            )
         }
     }
 }
@@ -220,10 +226,11 @@ internal fun AppStoreViewModel.observeWearCatalog() {
 internal fun buildWearCatalogApps(
     modern: List<UnifiedApp>,
     watchFeatureApps: List<UnifiedApp>,
-): List<UnifiedApp> = buildList {
-    addAll(modern)
-    addAll(watchFeatureApps)
-}.distinctBy { it.packageName }
+): List<UnifiedApp> =
+    buildList {
+        addAll(modern)
+        addAll(watchFeatureApps)
+    }.distinctBy { it.packageName }
 
 internal fun AppStoreViewModel.buildSections(
     modern: List<UnifiedApp>,
@@ -247,7 +254,7 @@ internal fun AppStoreViewModel.buildSections(
                 apps = categoryApps,
                 layout = SectionLayout.LIST,
                 subtitle = context.getString(R.string.section_category_subtitle),
-            )
+            ),
         )
     }
     // Each offline repo gets its own row — Modern Apps, the proprietary mirror and
@@ -258,37 +265,45 @@ internal fun AppStoreViewModel.buildSections(
         // Watch faces: the caller passes rows only while a watch is
         // connected and the source is on, so empty simply omits the row.
         recentSection(
-            "watch-faces", R.string.section_watch_faces, watchFaces,
+            "watch-faces",
+            R.string.section_watch_faces,
+            watchFaces,
             subtitleRes = R.string.section_watch_faces_subtitle,
         ),
-    ) + playSections + listOfNotNull(
-        recentSection(
-            "accrescent", R.string.section_accrescent, accrescent,
-            subtitleRes = R.string.section_accrescent_subtitle,
-        ),
-        recentSection("fdroid-recent", R.string.section_fdroid_recent, fdroidRecent),
-        recentSection("izzy-recent", R.string.section_izzy_recent, izzyRecent),
-    )
+    ) + playSections +
+        listOfNotNull(
+            recentSection(
+                "accrescent",
+                R.string.section_accrescent,
+                accrescent,
+                subtitleRes = R.string.section_accrescent_subtitle,
+            ),
+            recentSection("fdroid-recent", R.string.section_fdroid_recent, fdroidRecent),
+            recentSection("izzy-recent", R.string.section_izzy_recent, izzyRecent),
+        )
 }
 
 private fun AppStoreViewModel.modernSection(
     modern: List<UnifiedApp>,
     modernRecent: List<UnifiedApp>,
-): AppSection? = when {
-    modernRecent.isNotEmpty() -> AppSection(
-        id = "modern-recent",
-        title = context.getString(R.string.section_modern_apps_recent),
-        apps = modernRecent,
-        subtitle = context.getString(R.string.section_modern_apps_recent_subtitle),
-    )
-    modern.isNotEmpty() -> AppSection(
-        id = "modern",
-        title = context.getString(R.string.section_modern_apps),
-        apps = modern,
-        subtitle = context.getString(R.string.section_modern_apps_subtitle),
-    )
-    else -> null
-}
+): AppSection? =
+    when {
+        modernRecent.isNotEmpty() ->
+            AppSection(
+                id = "modern-recent",
+                title = context.getString(R.string.section_modern_apps_recent),
+                apps = modernRecent,
+                subtitle = context.getString(R.string.section_modern_apps_recent_subtitle),
+            )
+        modern.isNotEmpty() ->
+            AppSection(
+                id = "modern",
+                title = context.getString(R.string.section_modern_apps),
+                apps = modern,
+                subtitle = context.getString(R.string.section_modern_apps_subtitle),
+            )
+        else -> null
+    }
 
 private fun AppStoreViewModel.recentSection(
     id: String,
@@ -323,10 +338,10 @@ internal fun AppStoreViewModel.syncIfNeverSynced(enabled: Set<AppSource>) {
     // every offline source is empty together.
     val missingEnabledOffline =
         (AppSource.MODERN_APPS in enabled && modernRecentFlow.value.isEmpty()) ||
-        (AppSource.PROPRIETARY in enabled && proprietaryRecentFlow.value.isEmpty()) ||
-        (AppSource.ACCRESCENT in enabled && accrescentAppsFlow.value.isEmpty()) ||
-        (AppSource.FDROID in enabled && fdroidRecentFlow.value.isEmpty()) ||
-        (AppSource.IZZY in enabled && izzyRecentFlow.value.isEmpty())
+            (AppSource.PROPRIETARY in enabled && proprietaryRecentFlow.value.isEmpty()) ||
+            (AppSource.ACCRESCENT in enabled && accrescentAppsFlow.value.isEmpty()) ||
+            (AppSource.FDROID in enabled && fdroidRecentFlow.value.isEmpty()) ||
+            (AppSource.IZZY in enabled && izzyRecentFlow.value.isEmpty())
     if (!missingEnabledOffline) return
     syncSources()
 }
@@ -353,67 +368,72 @@ fun AppStoreViewModel.loadBrowse(sectionId: String) {
     browseJob?.cancel()
     val section = home.value.sections.find { it.id == sectionId }
     val title = section?.title ?: browseFallbackTitle(sectionId)
-    browseContentFlow.value = BrowseUiState(
-        sectionId = sectionId,
-        title = title,
-        apps = emptyList(),
-        isLoading = true,
-    )
-    browseJob = viewModelScope.launch {
-        val apps = when {
-            sectionId == "category" ->
-                // The row's own list is the fallback: a sync pruning the
-                // cache mid-load must not empty a section the user is in.
-                section?.let { catalog.allByCategory(it.title).ifEmpty { it.apps } }
-                    ?: emptyList()
-            sectionId == "modern" || sectionId == "modern-recent" ->
-                catalog.allBySource(AppSource.MODERN_APPS)
-            sectionId == "proprietary-recent" ->
-                catalog.allBySource(AppSource.PROPRIETARY)
-            sectionId == "fdroid-recent" ->
-                catalog.allBySource(AppSource.FDROID)
-            sectionId == "izzy-recent" ->
-                catalog.allBySource(AppSource.IZZY)
-            sectionId == "accrescent" ->
-                catalog.allBySource(AppSource.ACCRESCENT)
-            sectionId == "watch-faces" ->
-                // Same gate as the home row: a Browse entry restored after
-                // the watch disconnected (or the source was switched off)
-                // settles empty rather than listing unavailable faces.
-                if (com.vayunmathur.appstore.data.WatchFaces.visible(
-                        settings.readEnabledSources(),
-                        wearSync.watchConnected.value,
-                    )
-                ) {
-                    catalog.allBySource(AppSource.WATCH_FACES)
-                } else {
-                    emptyList()
-                }
-            else ->
-                playFullClustersFlow.value[sectionId] ?: section?.apps ?: emptyList()
-        }
-        // A section tapped twice in a row re-resolves: the visible row may predate a
-        // sync, and stale full lists are worse than a re-read.
-        browseContentFlow.value = BrowseUiState(
+    browseContentFlow.value =
+        BrowseUiState(
             sectionId = sectionId,
             title = title,
-            apps = apps.sortedBy { it.name.lowercase() },
-            isLoading = false,
+            apps = emptyList(),
+            isLoading = true,
         )
-    }
+    browseJob =
+        viewModelScope.launch {
+            val apps =
+                when {
+                    sectionId == "category" ->
+                        // The row's own list is the fallback: a sync pruning the
+                        // cache mid-load must not empty a section the user is in.
+                        section?.let { catalog.allByCategory(it.title).ifEmpty { it.apps } }
+                            ?: emptyList()
+                    sectionId == "modern" || sectionId == "modern-recent" ->
+                        catalog.allBySource(AppSource.MODERN_APPS)
+                    sectionId == "proprietary-recent" ->
+                        catalog.allBySource(AppSource.PROPRIETARY)
+                    sectionId == "fdroid-recent" ->
+                        catalog.allBySource(AppSource.FDROID)
+                    sectionId == "izzy-recent" ->
+                        catalog.allBySource(AppSource.IZZY)
+                    sectionId == "accrescent" ->
+                        catalog.allBySource(AppSource.ACCRESCENT)
+                    sectionId == "watch-faces" ->
+                        // Same gate as the home row: a Browse entry restored after
+                        // the watch disconnected (or the source was switched off)
+                        // settles empty rather than listing unavailable faces.
+                        if (com.vayunmathur.appstore.data.WatchFaces.visible(
+                                settings.readEnabledSources(),
+                                wearSync.watchConnected.value,
+                            )
+                        ) {
+                            catalog.allBySource(AppSource.WATCH_FACES)
+                        } else {
+                            emptyList()
+                        }
+                    else ->
+                        playFullClustersFlow.value[sectionId] ?: section?.apps ?: emptyList()
+                }
+            // A section tapped twice in a row re-resolves: the visible row may predate a
+            // sync, and stale full lists are worse than a re-read.
+            browseContentFlow.value =
+                BrowseUiState(
+                    sectionId = sectionId,
+                    title = title,
+                    apps = apps.sortedBy { it.name.lowercase() },
+                    isLoading = false,
+                )
+        }
 }
 
 /** Title for a known section id when home has not (re)built its row yet. */
-private fun AppStoreViewModel.browseFallbackTitle(sectionId: String): String = when (sectionId) {
-    "modern", "modern-recent" -> context.getString(R.string.section_modern_apps_recent)
-    "proprietary-recent" -> context.getString(R.string.section_proprietary_recent)
-    "fdroid-recent" -> context.getString(R.string.section_fdroid_recent)
-    "izzy-recent" -> context.getString(R.string.section_izzy_recent)
-    "accrescent" -> context.getString(R.string.section_accrescent)
-    "watch-faces" -> context.getString(R.string.section_watch_faces)
-    "play-top" -> context.getString(R.string.section_play_top_charts)
-    else -> sectionId.removePrefix("play-")
-}
+private fun AppStoreViewModel.browseFallbackTitle(sectionId: String): String =
+    when (sectionId) {
+        "modern", "modern-recent" -> context.getString(R.string.section_modern_apps_recent)
+        "proprietary-recent" -> context.getString(R.string.section_proprietary_recent)
+        "fdroid-recent" -> context.getString(R.string.section_fdroid_recent)
+        "izzy-recent" -> context.getString(R.string.section_izzy_recent)
+        "accrescent" -> context.getString(R.string.section_accrescent)
+        "watch-faces" -> context.getString(R.string.section_watch_faces)
+        "play-top" -> context.getString(R.string.section_play_top_charts)
+        else -> sectionId.removePrefix("play-")
+    }
 
 /** Re-download both offline catalogues, then reload the home rows from them. */
 fun AppStoreViewModel.syncSources() {
@@ -423,23 +443,25 @@ fun AppStoreViewModel.syncSources() {
         // The persisted choice, not the flow's optimistic default: a manual sync fired
         // on a cold start must not re-fetch a source the user switched off (#845).
         var enabled = emptySet<AppSource>()
-        val report = try {
-            enabled = settings.readEnabledSources()
-            catalog.sync(enabled) { step ->
-                statusMessageFlow.value = context.getString(syncStepStringRes(step))
+        val report =
+            try {
+                enabled = settings.readEnabledSources()
+                catalog.sync(enabled) { step ->
+                    statusMessageFlow.value = context.getString(syncStepStringRes(step))
+                }
+            } finally {
+                statusMessageFlow.value = ""
+                isSyncingFlow.value = false
             }
-        } finally {
-            statusMessageFlow.value = ""
-            isSyncingFlow.value = false
-        }
         AppMessages.show(syncReportMessage(report, enabled))
 
         // Prune stale Play attribution/updates for packages now owned by an offline repo.
         val syncedIndex = catalog.indexSnapshot()
         playUpdatesFlow.value = playUpdatesFlow.value.filterNot { it.packageName in syncedIndex }
-        playInstalledPackagesFlow.value = playInstalledPackagesFlow.value.filterNotTo(mutableSetOf()) {
-            it in syncedIndex
-        }
+        playInstalledPackagesFlow.value =
+            playInstalledPackagesFlow.value.filterNotTo(mutableSetOf()) {
+                it in syncedIndex
+            }
 
         categoriesFlow.value = catalog.categories()
         loadHome(enabled)
@@ -448,20 +470,29 @@ fun AppStoreViewModel.syncSources() {
     }
 }
 
-private fun syncStepStringRes(step: SyncStep): Int = when (step) {
-    SyncStep.FDROID -> R.string.sync_step_fdroid
-    SyncStep.IZZY -> R.string.sync_step_izzy
-    SyncStep.ACCRESCENT -> R.string.sync_in_progress
-    SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
-    SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
-    SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
-}
+private fun syncStepStringRes(step: SyncStep): Int =
+    when (step) {
+        SyncStep.FDROID -> R.string.sync_step_fdroid
+        SyncStep.IZZY -> R.string.sync_step_izzy
+        SyncStep.ACCRESCENT -> R.string.sync_in_progress
+        SyncStep.MODERN_APPS -> R.string.sync_step_modern_apps
+        SyncStep.PROPRIETARY -> R.string.sync_step_proprietary
+        SyncStep.WATCH_FACES -> R.string.sync_step_watch_faces
+    }
 
-internal fun AppStoreViewModel.syncReportMessage(report: SyncReport, enabled: Set<AppSource>): String {
-    val counts = listOf(
-        report.fdroidCount, report.modernCount, report.proprietaryCount, report.izzyCount,
-        report.accrescentCount, report.watchFacesCount,
-    )
+internal fun AppStoreViewModel.syncReportMessage(
+    report: SyncReport,
+    enabled: Set<AppSource>,
+): String {
+    val counts =
+        listOf(
+            report.fdroidCount,
+            report.modernCount,
+            report.proprietaryCount,
+            report.izzyCount,
+            report.accrescentCount,
+            report.watchFacesCount,
+        )
     return when {
         report.allSkipped -> context.getString(R.string.sync_all_sources_off)
         !report.anyFailed -> {

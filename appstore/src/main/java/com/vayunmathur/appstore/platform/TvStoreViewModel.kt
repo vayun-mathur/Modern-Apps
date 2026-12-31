@@ -1,16 +1,12 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
-import androidx.core.net.toUri
-import com.vayunmathur.appstore.ui.tv.TvStoreRoute
-
 import android.app.Application
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import com.vayunmathur.library.log.Log
-import com.vayunmathur.library.ui.ExternalIntents
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
 import com.vayunmathur.appstore.data.CatalogRepository
@@ -19,14 +15,15 @@ import com.vayunmathur.appstore.data.PlayStoreLinks
 import com.vayunmathur.appstore.data.SettingsRepository
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.VariantRepository
+import com.vayunmathur.appstore.data.highestPriorityOwners
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
 import com.vayunmathur.appstore.data.installer.InstallStage
-import com.vayunmathur.appstore.data.highestPriorityOwners
 import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.play.PlayRepository
 import com.vayunmathur.appstore.data.security.ApkCertificates
-import com.vayunmathur.appstore.data.security.VerificationResult
+import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.ExternalIntents
 import com.vayunmathur.library.util.AppMessages
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,21 +54,21 @@ class TvStoreViewModel(
     // fail deterministically; production uses the default.
     playOverride: PlayRepository? = null,
 ) : ViewModel() {
-
     internal val catalog = CatalogRepository(context, db, viewModelScope, isTvDevice = { true })
     internal val play = playOverride ?: PlayRepository(context)
     internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
-    internal val installer = InstallCoordinator(
-        context = context,
-        db = db,
-        play = play,
-        scope = viewModelScope,
-        variantRepository = VariantRepository(context),
-        localKindOverride = { VariantRepository.Kind.TV },
-        isTvOverride = { true },
-        ownSigningCertificates = { ApkCertificates.selfSigners(context) },
-    )
+    internal val installer =
+        InstallCoordinator(
+            context = context,
+            db = db,
+            play = play,
+            scope = viewModelScope,
+            variantRepository = VariantRepository(context),
+            localKindOverride = { VariantRepository.Kind.TV },
+            isTvOverride = { true },
+            ownSigningCertificates = { ApkCertificates.selfSigners(context) },
+        )
 
     val autoInstallUpdates = settings.autoInstallUpdates
 
@@ -82,12 +79,14 @@ class TvStoreViewModel(
     internal val categoryAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
     internal val isLoadingFlow = MutableStateFlow(true)
     internal val statusMessageFlow = MutableStateFlow("")
+
     /** The listing loaded for the package the Detail route names; see loadDetail. */
     internal val detailAppFlow = MutableStateFlow<UnifiedApp?>(null)
     internal val isLoadingDetailsFlow = MutableStateFlow(false)
     internal var detailJob: Job? = null
 
     // --- Browse (one home section's full catalogue) -----------------------------------
+
     /** Loaded Browse content for the section the Browse route names; see loadBrowse. */
     internal val browseContentFlow = MutableStateFlow(TvBrowseUiState())
     internal var browseJob: Job? = null
@@ -98,6 +97,7 @@ class TvStoreViewModel(
     internal val searchFilterFlow = MutableStateFlow(SourceFilter.ALL)
     internal val isSearchingFlow = MutableStateFlow(false)
     internal val hasSearchedFlow = MutableStateFlow(false)
+
     /** Play's half of the last search failed (e.g. 429); shown above the list. */
     internal val searchPlayErrorFlow = MutableStateFlow("")
     internal var searchJob: Job? = null
@@ -115,32 +115,35 @@ class TvStoreViewModel(
     val hasLoaded: StateFlow<Boolean> = hasLoadedFlow.asStateFlow()
     internal val hasLoadedLibraryFlow = MutableStateFlow(false)
     val hasLoadedLibrary: StateFlow<Boolean> = hasLoadedLibraryFlow.asStateFlow()
+
     /** Installed packages Play confirmed it hosts; tells a Play app from a sideload. */
     internal val playInstalledPackagesFlow = MutableStateFlow<Set<String>>(emptySet())
+
     /** Full Play clusters by section id, so Browse can list a whole cluster, not the slice. */
     internal val playFullClustersFlow = MutableStateFlow<Map<String, List<UnifiedApp>>>(emptyMap())
 
-    val detail: StateFlow<TvDetailUiState> = combine(
+    val detail: StateFlow<TvDetailUiState> =
         combine(
-            detailAppFlow,
-            isLoadingDetailsFlow,
-            combine(installedRepo.apps, installedRepo.icons) { installed, icons -> installed to icons },
-        ) { app, loading, installedPair -> Triple(app, loading, installedPair) },
-        installer.stages,
-        installer.verification,
-    ) { appTriple, stages, verification ->
-        val (app, loading, installedPair) = appTriple
-        val (installed, icons) = installedPair
-        val pkg = app?.packageName
-        TvDetailUiState(
-            app = app,
-            installedInfo = installed.find { it.packageName == pkg },
-            stage = stages[pkg],
-            installedIcon = icons[pkg],
-            verification = verification[pkg],
-            isLoadingDetails = loading,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvDetailUiState())
+            combine(
+                detailAppFlow,
+                isLoadingDetailsFlow,
+                combine(installedRepo.apps, installedRepo.icons) { installed, icons -> installed to icons },
+            ) { app, loading, installedPair -> Triple(app, loading, installedPair) },
+            installer.stages,
+            installer.verification,
+        ) { appTriple, stages, verification ->
+            val (app, loading, installedPair) = appTriple
+            val (installed, icons) = installedPair
+            val pkg = app?.packageName
+            TvDetailUiState(
+                app = app,
+                installedInfo = installed.find { it.packageName == pkg },
+                stage = stages[pkg],
+                installedIcon = icons[pkg],
+                verification = verification[pkg],
+                isLoadingDetails = loading,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvDetailUiState())
 
     /**
      * Everything the TV search hub draws.
@@ -148,30 +151,35 @@ class TvStoreViewModel(
      * Same shape as the phone's `SearchUiState`: the raw two-wave results plus the
      * selected [SourceFilter], so the screen is a pure filter over the ranked merge.
      */
-    val search: StateFlow<TvSearchUiState> = combine(
-        queryFlow,
-        combine(searchResultsFlow, searchFilterFlow) { results, filter ->
-            results to filter
-        },
-        isSearchingFlow,
-        hasSearchedFlow,
-        combine(searchPlayErrorFlow, installedRepo.apps, installedRepo.icons, installer.stages) {
-                error, installed, icons, stages ->
-            TvSearchAux(error, installed.map { it.packageName }.toSet(), icons, stages)
-        },
-    ) { query, (results, filter), searching, searched, aux ->
-        TvSearchUiState(
-            query = query,
-            results = results.filter { filter.source == null || it.source == filter.source },
-            filter = filter,
-            isSearching = searching,
-            hasSearched = searched,
-            playError = aux.playError,
-            installedPackages = aux.installed,
-            installedIcons = aux.icons,
-            stages = aux.stages,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvSearchUiState())
+    val search: StateFlow<TvSearchUiState> =
+        combine(
+            queryFlow,
+            combine(searchResultsFlow, searchFilterFlow) { results, filter ->
+                results to filter
+            },
+            isSearchingFlow,
+            hasSearchedFlow,
+            combine(searchPlayErrorFlow, installedRepo.apps, installedRepo.icons, installer.stages) {
+                error,
+                installed,
+                icons,
+                stages,
+                ->
+                TvSearchAux(error, installed.map { it.packageName }.toSet(), icons, stages)
+            },
+        ) { query, (results, filter), searching, searched, aux ->
+            TvSearchUiState(
+                query = query,
+                results = results.filter { filter.source == null || it.source == filter.source },
+                filter = filter,
+                isSearching = searching,
+                hasSearched = searched,
+                playError = aux.playError,
+                installedPackages = aux.installed,
+                installedIcons = aux.icons,
+                stages = aux.stages,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvSearchUiState())
 
     /**
      * Everything the TV updates hub draws.
@@ -180,70 +188,73 @@ class TvStoreViewModel(
      * installed versions behind it, so each row can show old → new. The foreign
      * partition mirrors the phone: Update All runs the eligible batch only.
      */
-    val updatesUi: StateFlow<TvUpdatesUiState> = combine(
+    val updatesUi: StateFlow<TvUpdatesUiState> =
         combine(
-            catalogUpdatesFlow,
-            playUpdatesFlow,
-            catalog.packageIndex,
-        ) { catalogUpdates, playUpdates, index ->
-            Triple(catalogUpdates, playUpdates, index)
-        },
-        combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
-            Triple(installed, icons, stages)
-        },
-        combine(isCheckingUpdatesFlow, lastUpdateCheckFlow, statusMessageFlow) { checking, checkedAt, message ->
-            Triple(checking, checkedAt, message)
-        },
-        enabledSourcesFlow,
-    ) { (catalogUpdates, playUpdates, index), installedTriple, statusTriple, enabled ->
-        val (installed, icons, stages) = installedTriple
-        val (checking, checkedAt, message) = statusTriple
-        val owners = highestPriorityOwners(index, enabled)
-        val partitioned = partitionUpdates(
-            pending = catalogUpdates + playUpdates,
-            installed = installed.associateBy { it.packageName },
-            enabled = enabled,
-            ownPackage = context.packageName,
-            knownOwners = owners,
-        )
-        TvUpdatesUiState(
-            updates = partitioned.eligible,
-            foreignUpdates = partitioned.foreign,
-            installedIcons = icons,
-            installedInfos = installed.associateBy { it.packageName },
-            stages = stages,
-            isChecking = checking,
-            lastCheckedAt = checkedAt,
-            statusMessage = message,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvUpdatesUiState())
+            combine(
+                catalogUpdatesFlow,
+                playUpdatesFlow,
+                catalog.packageIndex,
+            ) { catalogUpdates, playUpdates, index ->
+                Triple(catalogUpdates, playUpdates, index)
+            },
+            combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
+                Triple(installed, icons, stages)
+            },
+            combine(isCheckingUpdatesFlow, lastUpdateCheckFlow, statusMessageFlow) { checking, checkedAt, message ->
+                Triple(checking, checkedAt, message)
+            },
+            enabledSourcesFlow,
+        ) { (catalogUpdates, playUpdates, index), installedTriple, statusTriple, enabled ->
+            val (installed, icons, stages) = installedTriple
+            val (checking, checkedAt, message) = statusTriple
+            val owners = highestPriorityOwners(index, enabled)
+            val partitioned =
+                partitionUpdates(
+                    pending = catalogUpdates + playUpdates,
+                    installed = installed.associateBy { it.packageName },
+                    enabled = enabled,
+                    ownPackage = context.packageName,
+                    knownOwners = owners,
+                )
+            TvUpdatesUiState(
+                updates = partitioned.eligible,
+                foreignUpdates = partitioned.foreign,
+                installedIcons = icons,
+                installedInfos = installed.associateBy { it.packageName },
+                stages = stages,
+                isChecking = checking,
+                lastCheckedAt = checkedAt,
+                statusMessage = message,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvUpdatesUiState())
 
     // Declared after [updatesUi], which it reads: property initialisers run in order.
-    val home: StateFlow<TvHomeUiState> = combine(
-        combine(sectionsFlow, categoriesFlow, selectedCategoryFlow) { sections, categories, selected ->
-            Triple(sections, categories, selected)
-        },
-        combine(isLoadingFlow, hasLoadedFlow, statusMessageFlow) { loading, loaded, message ->
-            (!loaded || loading) to message
-        },
-        combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
-            Triple(installed, icons, stages)
-        },
-        updatesUi,
-    ) { (sections, categories, selected), (loading, message), (installed, icons, stages), updates ->
-        TvHomeUiState(
-            sections = sections,
-            categories = categories,
-            selectedCategory = selected,
-            updateCount = updates.updates.size,
-            updatePackages = updates.updates.map { it.packageName }.toSet(),
-            installedPackages = installed.map { it.packageName }.toSet(),
-            installedIcons = icons,
-            stages = stages,
-            isLoading = loading,
-            statusMessage = message,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvHomeUiState(isLoading = true))
+    val home: StateFlow<TvHomeUiState> =
+        combine(
+            combine(sectionsFlow, categoriesFlow, selectedCategoryFlow) { sections, categories, selected ->
+                Triple(sections, categories, selected)
+            },
+            combine(isLoadingFlow, hasLoadedFlow, statusMessageFlow) { loading, loaded, message ->
+                (!loaded || loading) to message
+            },
+            combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
+                Triple(installed, icons, stages)
+            },
+            updatesUi,
+        ) { (sections, categories, selected), (loading, message), (installed, icons, stages), updates ->
+            TvHomeUiState(
+                sections = sections,
+                categories = categories,
+                selectedCategory = selected,
+                updateCount = updates.updates.size,
+                updatePackages = updates.updates.map { it.packageName }.toSet(),
+                installedPackages = installed.map { it.packageName }.toSet(),
+                installedIcons = icons,
+                stages = stages,
+                isLoading = loading,
+                statusMessage = message,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvHomeUiState(isLoading = true))
 
     /**
      * Every installed app the store can attribute to a source, in catalogue order.
@@ -253,53 +264,57 @@ class TvStoreViewModel(
      * it hosts, so a sideload is left out rather than mislabelled. Every branch is
      * gated on the source still being enabled (#845).
      */
-    val library: StateFlow<TvLibraryUiState> = combine(
-        catalog.packageIndex,
-        installedRepo.apps,
-        installedRepo.icons,
+    val library: StateFlow<TvLibraryUiState> =
         combine(
-            libraryFilterFlow,
-            playInstalledPackagesFlow,
-            enabledSourcesFlow,
-        ) { filter, playPackages, enabled ->
-            TvLibraryInputs(filter, playPackages, enabled)
-        },
-        hasLoadedLibraryFlow,
-    ) { index, installed, icons, inputs, hasLoaded ->
-        fun sourceOf(pkg: String): AppSource? =
-            com.vayunmathur.appstore.data.highestPrioritySource(
-                pkg = pkg,
-                offlineIndex = index,
-                playPackages = inputs.playPackages,
-                enabled = inputs.enabled - AppSource.WATCH_FACES,
-            )
-        val all = installed.mapNotNull { info ->
-            sourceOf(info.packageName)?.let { info.toTvListing(it) }
-        }
-        TvLibraryUiState(
-            apps = all.filter { inputs.filter.source == null || it.source == inputs.filter.source },
-            filter = inputs.filter,
-            counts = SourceFilter.entries.associateWith { f ->
-                if (f.source == null) all.size else all.count { it.source == f.source }
+            catalog.packageIndex,
+            installedRepo.apps,
+            installedRepo.icons,
+            combine(
+                libraryFilterFlow,
+                playInstalledPackagesFlow,
+                enabledSourcesFlow,
+            ) { filter, playPackages, enabled ->
+                TvLibraryInputs(filter, playPackages, enabled)
             },
-            installedIcons = icons,
-            hasLoaded = hasLoaded,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvLibraryUiState(hasLoaded = false))
+            hasLoadedLibraryFlow,
+        ) { index, installed, icons, inputs, hasLoaded ->
+            fun sourceOf(pkg: String): AppSource? =
+                com.vayunmathur.appstore.data.highestPrioritySource(
+                    pkg = pkg,
+                    offlineIndex = index,
+                    playPackages = inputs.playPackages,
+                    enabled = inputs.enabled - AppSource.WATCH_FACES,
+                )
+            val all =
+                installed.mapNotNull { info ->
+                    sourceOf(info.packageName)?.let { info.toTvListing(it) }
+                }
+            TvLibraryUiState(
+                apps = all.filter { inputs.filter.source == null || it.source == inputs.filter.source },
+                filter = inputs.filter,
+                counts =
+                    SourceFilter.entries.associateWith { f ->
+                        if (f.source == null) all.size else all.count { it.source == f.source }
+                    },
+                installedIcons = icons,
+                hasLoaded = hasLoaded,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvLibraryUiState(hasLoaded = false))
 
     /** One home section's full catalogue, A–Z. Same shape as the phone's `BrowseUiState`. */
-    val browse: StateFlow<TvBrowseUiState> = combine(
-        browseContentFlow,
-        combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
-            Triple(installed, icons, stages)
-        },
-    ) { content, (installed, icons, stages) ->
-        content.copy(
-            installedPackages = installed.map { it.packageName }.toSet(),
-            installedIcons = icons,
-            stages = stages,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, TvBrowseUiState())
+    val browse: StateFlow<TvBrowseUiState> =
+        combine(
+            browseContentFlow,
+            combine(installedRepo.apps, installedRepo.icons, installer.stages) { installed, icons, stages ->
+                Triple(installed, icons, stages)
+            },
+        ) { content, (installed, icons, stages) ->
+            content.copy(
+                installedPackages = installed.map { it.packageName }.toSet(),
+                installedIcons = icons,
+                stages = stages,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, TvBrowseUiState())
 
     init {
         viewModelScope.launch { initializeStore() }
@@ -344,14 +359,15 @@ class TvStoreViewModel(
         viewModelScope.launch {
             isLoadingFlow.value = true
             categoryAppsFlow.value = catalog.allByCategory(category)
-            sectionsFlow.value = listOf(
-                TvSection(
-                    id = "category",
-                    title = category,
-                    subtitle = context.getString(R.string.section_category_subtitle),
-                    apps = categoryAppsFlow.value,
+            sectionsFlow.value =
+                listOf(
+                    TvSection(
+                        id = "category",
+                        title = category,
+                        subtitle = context.getString(R.string.section_category_subtitle),
+                        apps = categoryAppsFlow.value,
+                    ),
                 )
-            )
             isLoadingFlow.value = false
         }
     }
@@ -369,28 +385,35 @@ class TvStoreViewModel(
      */
     fun loadBrowse(sectionId: String) {
         browseJob?.cancel()
-        val section = home.value.sections.find { it.id == sectionId }
-            ?: sectionsFlow.value.find { it.id == sectionId }
+        val section =
+            home.value.sections.find { it.id == sectionId }
+                ?: sectionsFlow.value.find { it.id == sectionId }
         val title = section?.title ?: browseFallbackTitle(sectionId)
-        browseContentFlow.value = TvBrowseUiState(
-            sectionId = sectionId,
-            title = title,
-            apps = emptyList(),
-            isLoading = true,
-        )
-        browseJob = viewModelScope.launch {
-            val apps = browseApps(section, sectionId)
-            browseContentFlow.value = TvBrowseUiState(
+        browseContentFlow.value =
+            TvBrowseUiState(
                 sectionId = sectionId,
                 title = title,
-                apps = apps.sortedBy { it.name.lowercase() },
-                isLoading = false,
+                apps = emptyList(),
+                isLoading = true,
             )
-        }
+        browseJob =
+            viewModelScope.launch {
+                val apps = browseApps(section, sectionId)
+                browseContentFlow.value =
+                    TvBrowseUiState(
+                        sectionId = sectionId,
+                        title = title,
+                        apps = apps.sortedBy { it.name.lowercase() },
+                        isLoading = false,
+                    )
+            }
     }
 
     /** The full catalogue behind one Browse section; see [loadBrowse]. */
-    private suspend fun browseApps(section: TvSection?, sectionId: String): List<UnifiedApp> {
+    private suspend fun browseApps(
+        section: TvSection?,
+        sectionId: String,
+    ): List<UnifiedApp> {
         if (sectionId == "category") {
             return section?.let { catalog.allByCategory(it.title).ifEmpty { it.apps } } ?: emptyList()
         }
@@ -402,7 +425,10 @@ class TvStoreViewModel(
     }
 
     /** The catalogue behind a section named by id, when not by category/source. */
-    private suspend fun browseAppsBySectionId(section: TvSection?, sectionId: String): List<UnifiedApp> =
+    private suspend fun browseAppsBySectionId(
+        section: TvSection?,
+        sectionId: String,
+    ): List<UnifiedApp> =
         when (sectionId) {
             "modern", "modern-recent" -> catalog.allBySource(AppSource.MODERN_APPS)
             "proprietary-recent" -> catalog.allBySource(AppSource.PROPRIETARY)
@@ -413,15 +439,16 @@ class TvStoreViewModel(
         }
 
     /** Title for a known section id when home has not (re)built its row yet. */
-    private fun browseFallbackTitle(sectionId: String): String = when (sectionId) {
-        "modern", "modern-recent" -> context.getString(R.string.section_modern_apps_recent)
-        "proprietary-recent" -> context.getString(R.string.section_proprietary_recent)
-        "fdroid-recent" -> context.getString(R.string.section_fdroid_recent)
-        "izzy-recent" -> context.getString(R.string.section_izzy_recent)
-        "accrescent" -> context.getString(R.string.section_accrescent)
-        "play-top" -> context.getString(R.string.section_play_top_charts)
-        else -> sectionId.removePrefix("play-")
-    }
+    private fun browseFallbackTitle(sectionId: String): String =
+        when (sectionId) {
+            "modern", "modern-recent" -> context.getString(R.string.section_modern_apps_recent)
+            "proprietary-recent" -> context.getString(R.string.section_proprietary_recent)
+            "fdroid-recent" -> context.getString(R.string.section_fdroid_recent)
+            "izzy-recent" -> context.getString(R.string.section_izzy_recent)
+            "accrescent" -> context.getString(R.string.section_accrescent)
+            "play-top" -> context.getString(R.string.section_play_top_charts)
+            else -> sectionId.removePrefix("play-")
+        }
 
     /**
      * Load the detail page for [packageName] — the argument of
@@ -438,27 +465,41 @@ class TvStoreViewModel(
         detailJob?.cancel()
         detailAppFlow.value = null
         isLoadingDetailsFlow.value = true
-        detailJob = viewModelScope.launch {
-            try {
-                val enabled = enabledSourcesFlow.value
-                val cached = catalog.byPackage(packageName)
-                if (cached != null) {
-                    detailAppFlow.value = cached
-                    return@launch
+        detailJob =
+            viewModelScope.launch {
+                try {
+                    val enabled = enabledSourcesFlow.value
+                    val cached = catalog.byPackage(packageName)
+                    if (cached != null) {
+                        detailAppFlow.value = cached
+                        return@launch
+                    }
+                    val knownListing =
+                        playUpdatesFlow.value.find { it.packageName == packageName }
+                            ?: searchResultsFlow.value.find { it.packageName == packageName }
+                            ?: playFullClustersFlow.value.values
+                                .asSequence()
+                                .flatten()
+                                .find { it.packageName == packageName }
+                    val fallbackName =
+                        installedRepo.apps.value
+                            .find { it.packageName == packageName }
+                            ?.name
+                            ?.takeIf { it.isNotBlank() }
+                            ?: packageName
+                    detailAppFlow.value = knownListing ?: UnifiedApp(
+                        packageName = packageName,
+                        source = AppSource.PLAYSTORE,
+                        name = fallbackName,
+                    )
+                    if (AppSource.PLAYSTORE in enabled) {
+                        val details = play.details(packageName)
+                        if (details != null) detailAppFlow.value = details
+                    }
+                } finally {
+                    isLoadingDetailsFlow.value = false
                 }
-                detailAppFlow.value = UnifiedApp(
-                    packageName = packageName,
-                    source = AppSource.PLAYSTORE,
-                    name = packageName.substringAfterLast('.'),
-                )
-                if (AppSource.PLAYSTORE in enabled) {
-                    val details = play.details(packageName)
-                    if (details != null) detailAppFlow.value = details
-                }
-            } finally {
-                isLoadingDetailsFlow.value = false
             }
-        }
     }
 
     // --- Search hub: body in TvStoreOps.kt -------------------------------------------------
@@ -473,21 +514,25 @@ class TvStoreViewModel(
 
     fun updateAll() = updateAllImpl()
 
-
     // --- Sources tab ------------------------------------------------------------------
+
     /**
      * Turn a source on or off, and make the rest of the store agree immediately.
      * Mirrors the phone's `setSourceEnabled`: disabling drops the source's cached
      * rows and whatever it had already contributed to the screens.
      */
-    fun setSourceEnabled(source: AppSource, enabled: Boolean) {
+    fun setSourceEnabled(
+        source: AppSource,
+        enabled: Boolean,
+    ) {
         if (source == AppSource.WATCH_FACES) return
         viewModelScope.launch {
             // In-memory state first: the screens (and anything observing the
             // flows) agree with the toggle as soon as this coroutine runs,
             // instead of after the DataStore write and cache purge below.
-            val next = (if (enabled) enabledSourcesFlow.value + source else enabledSourcesFlow.value - source) -
-                AppSource.WATCH_FACES
+            val next =
+                (if (enabled) enabledSourcesFlow.value + source else enabledSourcesFlow.value - source) -
+                    AppSource.WATCH_FACES
             enabledSourcesFlow.value = next
             if (!enabled) forgetSource(source)
             settings.setSourceEnabled(source, enabled)
@@ -500,7 +545,6 @@ class TvStoreViewModel(
     fun setAutoInstallUpdates(enabled: Boolean) {
         viewModelScope.launch { settings.setAutoInstallUpdates(enabled) }
     }
-
 
     /** Drop what a source had already contributed to the screens. Mirrors the phone. */
     private fun forgetSource(source: AppSource) {
@@ -522,41 +566,24 @@ class TvStoreViewModel(
     fun install(app: UnifiedApp) {
         viewModelScope.launch {
             val outcome = installer.install(app)
-            val verdict = outcome.verification
-            AppMessages.show(
-                when (verdict) {
-                    is VerificationResult.Rejected ->
-                        context.getString(
-                            R.string.install_blocked,
-                            app.name,
-                            verdict.reason,
-                        )
-                    else ->
-                        if (outcome.started) context.getString(
-                            R.string.install_started,
-                            app.name,
-                        )
-                        else context.getString(
-                            R.string.install_failed,
-                            app.name,
-                        )
-                },
-            )
+            AppMessages.show(formatInstallOutcomeMessage(context, app, outcome))
             if (outcome.started) installedRepo.refresh()
         }
     }
 
     fun openApp(packageName: String) {
         val pm = context.packageManager
-        val leanbackIntent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
-            setPackage(packageName)
-        }
-        val intent = if (leanbackIntent.resolveActivity(pm) != null) {
-            leanbackIntent
-        } else {
-            runCatching { pm.getLaunchIntentForPackage(packageName) }.getOrNull() ?: return
-        }
+        val leanbackIntent =
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+                setPackage(packageName)
+            }
+        val intent =
+            if (leanbackIntent.resolveActivity(pm) != null) {
+                leanbackIntent
+            } else {
+                runCatching { pm.getLaunchIntentForPackage(packageName) }.getOrNull() ?: return
+            }
         launchActivity(intent)
     }
 
@@ -587,8 +614,9 @@ class TvStoreViewModel(
      */
     fun uninstallApp(packageName: String) {
         launchActivity(
-            intent = Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
-                .putExtra(Intent.EXTRA_RETURN_RESULT, true),
+            intent =
+                Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())
+                    .putExtra(Intent.EXTRA_RETURN_RESULT, true),
             failureMessage = context.getString(R.string.uninstaller_unavailable),
         )
     }
@@ -597,35 +625,36 @@ class TvStoreViewModel(
         intent: Intent,
         failureMessage: String? = null,
         reportFailure: Boolean = true,
-    ): Boolean = if (reportFailure) {
-        try {
-            ExternalIntents.launch(context, intent, failureMessage)
-        } catch (expected: SecurityException) {
-            Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
-            AppMessages.show(
-                failureMessage ?: context.getString(R.string.no_app_found),
-            )
-            false
+    ): Boolean =
+        if (reportFailure) {
+            try {
+                ExternalIntents.launch(context, intent, failureMessage)
+            } catch (expected: SecurityException) {
+                Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
+                AppMessages.show(
+                    failureMessage ?: context.getString(R.string.no_app_found),
+                )
+                false
+            }
+        } else {
+            try {
+                context.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            } catch (expected: ActivityNotFoundException) {
+                Log.dev(TV_TAG, "No handler for ${intent.action}: ${expected.message}")
+                false
+            } catch (expected: SecurityException) {
+                Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
+                false
+            }
         }
-    } else {
-        try {
-            context.startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            true
-        } catch (expected: ActivityNotFoundException) {
-            Log.dev(TV_TAG, "No handler for ${intent.action}: ${expected.message}")
-            false
-        } catch (expected: SecurityException) {
-            Log.status(TV_TAG, "Refused to launch ${intent.action}: ${expected.message}")
-            false
-        }
-    }
 
     /** Clear a failed install's stage so the detail screen offers install again. */
-    fun dismissInstallFailure(packageName: String) =
-        installer.dismissFailure(packageName)
+    fun dismissInstallFailure(packageName: String) = installer.dismissFailure(packageName)
 
     internal companion object {
         private const val TV_TAG = "TvStoreViewModel"
+
         /** Two grid rows per home section: the phone's rows become dense grids, not walls. */
         const val ROW_LIMIT = 6
         const val CLUSTER_LIMIT = 4

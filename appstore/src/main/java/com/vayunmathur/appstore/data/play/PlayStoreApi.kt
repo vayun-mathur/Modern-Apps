@@ -169,7 +169,7 @@ internal fun PlayApp.toUnifiedApp(): UnifiedApp {
     return UnifiedApp(
         packageName = packageName,
         source = AppSource.PLAYSTORE,
-        name = displayName.takeIf { it.isNotBlank() } ?: packageName.substringAfterLast('.'),
+        name = displayName.takeIf { it.isNotBlank() } ?: packageName,
         summary = shortDescription,
         description = description.takeIf { it.isNotBlank() } ?: shortDescription,
         iconUrl = iconUrl.takeIf { it.isNotBlank() },

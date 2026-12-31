@@ -1,6 +1,4 @@
 package com.vayunmathur.appstore.data.installer
-import com.vayunmathur.appstore.platform.reason
-
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -9,10 +7,11 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Process
 import androidx.core.app.ActivityCompat
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.appstore.data.security.InstallRequirement
 import com.vayunmathur.appstore.data.security.InstallVerifier
 import com.vayunmathur.appstore.data.security.VerificationResult
+import com.vayunmathur.appstore.platform.reason
+import com.vayunmathur.library.log.Log
 import java.io.File
 
 /**
@@ -26,21 +25,29 @@ import java.io.File
 class SessionInstaller(
     private val context: Context,
 ) {
-
     /** Holds the logging tag for the session-based installer. */
     companion object {
         private const val TAG = "SessionInstaller"
     }
 
-    /** Outcome of an install attempt, including why it was refused. */
-    data class Outcome(val started: Boolean, val verification: VerificationResult)
+    /**
+     * Outcome of an install attempt, including why it was refused.
+     *
+     * [transientFailure] is true when the install failed due to a download, network, or
+     * dispenser error rather than a security/compatibility verification block.
+     */
+    data class Outcome(
+        val started: Boolean,
+        val verification: VerificationResult,
+        val transientFailure: Boolean = false,
+    )
 
     suspend fun installSplits(
         packageName: String,
         files: List<File>,
         requirement: InstallRequirement,
         totalSize: Long = -1L,
-        unarchiveId: Int? = null
+        unarchiveId: Int? = null,
     ): Outcome {
         if (files.isEmpty()) {
             Log.status(TAG, "No files to install for $packageName")
@@ -58,9 +65,10 @@ class SessionInstaller(
         return Outcome(started, verification)
     }
 
-    private fun isInstalled(packageName: String): Boolean = runCatching {
-        context.packageManager.getPackageInfo(packageName, 0)
-    }.isSuccess
+    private fun isInstalled(packageName: String): Boolean =
+        runCatching {
+            context.packageManager.getPackageInfo(packageName, 0)
+        }.isSuccess
 
     /**
      * Whether the OS actually granted the privileged INSTALL_PACKAGES permission
@@ -71,12 +79,13 @@ class SessionInstaller(
      * returns false there and every install keeps the user-confirmed flow. Public
      * API check only; never throws.
      */
-    private fun hasSilentInstallPermission(): Boolean = runCatching {
-        ActivityCompat.checkSelfPermission(
-            context,
-            android.Manifest.permission.INSTALL_PACKAGES,
-        ) == PackageManager.PERMISSION_GRANTED
-    }.getOrDefault(false)
+    private fun hasSilentInstallPermission(): Boolean =
+        runCatching {
+            ActivityCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.INSTALL_PACKAGES,
+            ) == PackageManager.PERMISSION_GRANTED
+        }.getOrDefault(false)
 
     private fun commit(
         packageName: String,
@@ -100,12 +109,13 @@ class SessionInstaller(
             val params = sessionParams(computedSize, packageName, unarchiveId)
 
             val sessionId = installer.createSession(params)
-            val session = try {
-                installer.openSession(sessionId)
-            } catch (expected: Exception) {
-                runCatching { installer.abandonSession(sessionId) }
-                throw expected
-            }
+            val session =
+                try {
+                    installer.openSession(sessionId)
+                } catch (expected: Exception) {
+                    runCatching { installer.abandonSession(sessionId) }
+                    throw expected
+                }
 
             try {
                 writeFiles(session, files)
@@ -167,8 +177,8 @@ class SessionInstaller(
         computedSize: Long,
         packageName: String,
         unarchiveId: Int? = null,
-    ): PackageInstaller.SessionParams {
-        return PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+    ): PackageInstaller.SessionParams =
+        PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             if (computedSize > 0) setSize(computedSize)
             setAppPackageName(packageName)
             // Unarchival (API 35+): stamping the session with the system's
@@ -203,9 +213,11 @@ class SessionInstaller(
             setInstallLocation(android.content.pm.PackageInfo.INSTALL_LOCATION_AUTO)
             setOriginatingUid(Process.myUid())
         }
-    }
 
-    private fun writeFiles(session: PackageInstaller.Session, files: List<File>) {
+    private fun writeFiles(
+        session: PackageInstaller.Session,
+        files: List<File>,
+    ) {
         for (file in files) {
             val name = file.name
             session.openWrite(name, 0, file.length()).use { out ->
@@ -232,15 +244,19 @@ class SessionInstaller(
         session: PackageInstaller.Session,
         sessionId: Int,
     ) {
-        val intent = Intent(context, InstallStatusReceiver::class.java).apply {
-            action = InstallStatusReceiver.ACTION_INSTALL_STATUS
-        }
+        val intent =
+            Intent(context, InstallStatusReceiver::class.java).apply {
+                action = InstallStatusReceiver.ACTION_INSTALL_STATUS
+            }
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-        val pendingIntent = PendingIntent.getBroadcast(
-            context, sessionId, intent, pendingFlags
-        )
+        val pendingIntent =
+            PendingIntent.getBroadcast(
+                context,
+                sessionId,
+                intent,
+                pendingFlags,
+            )
         session.commit(pendingIntent.intentSender)
         session.close()
     }
-
 }
