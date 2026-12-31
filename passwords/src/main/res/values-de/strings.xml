@@ -1,7 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
         <!-- App-owned UI strings for this app (formerly borrowed from library/ui; kept separate so this app's translations follow this app's context). -->
     <string name="cancel">Abbrechen</string>
     <string name="save">Speichern</string>
     <string name="settings">Einstellungen</string>
+    <string name="add_password">Passwort hinzufügen</string>
+    <string name="label_password">Passwort</string>
+    <string name="label_totp_secret">TOTP Geheim</string>
+    <string name="hide">Verbergen</string>
+    <string name="show">Anzeigen</string>
+    <string name="totp_refreshes_in">Wird in <xliff:g id="seconds" example="15">%1$d</xliff:g> sek aktualisiert</string>
+    <string name="app_name">Passwörter</string>
+    <string name="label_username">Benutzername</string>
+    <string name="section_totp">TOTP</string>
+    <string name="totp_not_configured">(nicht konfiguriert)</string>
+    <string name="edit_password">Passwort bearbeiten</string>
+    <string name="label_add_website">Website hinzufügen</string>
+    <string name="no_user">(kein Benutzer)</string>
+    <string name="passkey_link_none">Nicht verknüpft</string>
+    <string name="passkey_link_manual">Von Ihnen verknüpft</string>
+    <string name="passkey_last_used">Zuletzt verwendet</string>
+    <string name="websites_none">(keine)</string>
+    <string name="passkey_created">Erstellt</string>
+    <string name="no_name">(kein Name)</string>
+    <string name="passkey_link_section">Verknüpfter Eintrag</string>
+    <string name="passkey_detail_title">Passkey</string>
+    <string name="passkey_user_display_name">Name anzeigen</string>
+    <string name="section_websites">Websites</string>
+    <string name="passkey_link_auto">Automatisch verknüpft</string>
+    <string name="section_passkeys">Passkeys</string>
+    <string name="passkey_user_name">Benutzername</string>
+    <string name="passkey_link_detached">Unverknüpft (Auto-Verknüpfung aus)</string>
+    <string name="passkey_link_dialog_empty">Keine Einträge zur Verknüpfung</string>
+    <string name="passkey_linked_message">Verknüpft mit <xliff:g id="entry" example="Example Mail">%1$s</xliff:g></string>
+    <string name="passkey_link_use_auto">Automatisch verknüpfen</string>
+    <string name="passkey_count"><xliff:g id="count" example="2">%1$d</xliff:g></string>
+    <string name="passkey_disconnect">Verknüpfung aufheben</string>
+    <string name="import_source_chrome">Google Chrome</string>
+    <string name="import_source_dashlane">Dashlane</string>
+    <string name="cable_status_connecting">Verbindungsaufbau</string>
+    <string name="import_source_lastpass">LastPass</string>
+    <string name="import_source_one_password">1Password</string>
+    <string name="import_source_proton_pass">Proton Pass</string>
+    <string name="import_source_apple">Apple Passwords</string>
+    <string name="import_source_firefox">Firefox</string>
+    <string name="import_source_bitwarden">Bitwarden</string>
+    <string name="sync_create_file">Neue Datei erstellen</string>
+    <string name="name_required">Namensfeld kann nicht leer sein</string>
+    <string name="totp_copied">TOTP kopiert</string>
+    <string name="sync_section">KDBY-Synchronisierung</string>
+    <string name="importing">Wird importiert...</string>
+    <string name="sync_file">KDBX-Datei</string>
+    <string name="sync_choose_file">Bestehende Datei auswählen</string>
+    <string name="sync_never">Nie</string>
+    <string name="sync_file_none">(keine ausgewählt)</string>
+    <string name="import_passwords">Passwörter importieren</string>
+    <string name="sync_error_wrong_password">Falsches Safe-Passwort</string>
+    <string name="copy_field_action"><xliff:g id="field" example="Username">%1$s</xliff:g> kopieren</string>
+    <string name="sync_error_generic">Synchronisierung fehlgeschlagen: <xliff:g id="reason" example="No space left on device">%1$s</xliff:g></string>
+    <string name="name">Name</string>
+    <string name="sync_vault_password_unset">(nicht gesetzt)</string>
+    <string name="email">E-Mail</string>
+    <string name="saved">Gespeichert</string>
+    <string name="search">Suchen</string>
+    <string name="note">Notiz</string>
+    <string name="sync_quarantine_description">Pausiert <xliff:g id="when" example="Oct 14, 2026 9:41 PM">%1$s</xliff:g></string>
+    <string name="cable_bluetooth_disabled_message">Zum Fortfahren Bluetooth aktiveren.</string>
+    <string name="cable_status_advertising">Werbung über Bluetooth</string>
+    <string name="cable_status_signed_in">Auf anderem Gerät angemeldet</string>
+    <string name="cable_status_waiting">Warten auf anderes Gerät</string>
+    <string name="unlock_database">Passwörter entsperren</string>
+    <string name="cable_status_failed">Anfrage fehlgeschlagen</string>
+    <string name="cable_status_cancelled">Durch anderes Gerät abgebrochen</string>
+    <string name="cable_prompt_title">Auf Ihrem anderen Gerät fortfahren?</string>
+    <string name="cable_status_registered">Passkey erstellt</string>
+    <string name="passkey_link_dialog_title">Verknüpfung mit Eintrag</string>
+    <string name="cable_bluetooth_unsupported_message">Bluetooth wird auf diesem Gerät nicht unterstützt.</string>
+    <string name="sync_error_quarantined">Synchronisierung pausiert; aus Datei fehlen Einträge.</string>
+    <string name="select_credential_prompt">Passwort oder Passkey auswählen</string>
+    <string name="sync_error_file_missing">KDBX-Datei konnte nicht geöffnet werden.</string>
+    <string name="sync_quarantine_resolve">Erneut prüfen und fortfahren</string>
+    <string name="sync_quarantine_title">Pausierte Synchronisierung überprüfen</string>
+    <string name="sync_last">Letzte Synchronisierung</string>
+    <string name="sync_vault_password">Safe-Passwort</string>
+    <string name="sync_now">Jetzt synchronisieren</string>
+    <string name="sync_error_verify_failed">Safe-Verifizierung fehlgeschlagen; Datei nicht geschrieben.</string>
+    <string name="sync_quarantine_dialog">Einträge fehlen aus Sync-Datei (<xliff:g id="reason" example="foreign_delete">%1$s</xliff:g>). Fahren Sie fort, um nochmals zu überprüfen.</string>
+    <string name="copy_totp_action">TOTP-Code kopieren</string>
+    <string name="remove_website_action"><xliff:g id="website" example="example.com">%1$s</xliff:g> entfernen</string>
+    <string name="file_picker_unavailable">Keine Datei-Auswahl-App</string>
+    <string name="cable_status_handshake">Sicherer Handshake wird durchgeführt</string>
+    <string name="sync_enable">Mit KDBY-Datei synchronisieren</string>
+    <string name="website_invalid">Website ohne Leerzeichen eingeben, z.B. example.com</string>
+    <string name="cable_starting">Geräteübergreifende Anfrage wird gestartet</string>
+    <string name="cable_channel_name">Geräteübergreifende Passkeys</string>
+    <string name="cable_prompt_subtitle">Verifizieren, um dieser Passkey-Anfrage zuzustimmen</string>
+    <string name="sync_enable_description">Synchronisierung alle 15 min und bei Änderungen.</string>
+    <string name="passkey_rp_id">ID der vertrauenden Partei</string>
+    <string name="import_csv_warning">Nach dem Import Text-CSV-Datei löschen.</string>
+    <string name="passkey_unlinked_message">Unverknüpfter Passkey</string>
+    <string name="passkey_rp_name">Vertrauende Partei</string>
+    <string name="passkey_credential_id">Credential-ID</string>
+    <string name="password_hidden_state">Passwort verborgen</string>
+    <string name="password_visible_state">Passwort sichtbar</string>
 </resources>
