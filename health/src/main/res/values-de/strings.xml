@@ -53,7 +53,7 @@
     <string name="unit_km">km</string>
     <string name="unit_pushes">Schübe</string>
     <string name="unit_min">min</string>
-    <string name="unit_cal">cal</string>
+    <string name="unit_cal">kcal\n</string>
     <string name="label_blood_pressure_unit">mmHg</string>
     <string name="recipes">Rezepte</string>
     <string name="ingredients">Zutaten</string>
@@ -78,7 +78,7 @@
     <string name="save">Speichern</string>
     <string name="health_connect_required_title">Health Connect ist erforderlich</string>
     <string name="section_body_composition">Körper-Zusammensetzung</string>
-    <string name="log_meal">Mahlzeit aufzeichnen</string>
+    <string name="log_meal">Mahlzeit eintragen</string>
     <string name="health_connect_update_title">Health Connect muss aktualisiert werden</string>
     <string name="food_database">Lebensmittel-Datenbank</string>
     <string name="nutrition_breakdown">Ernährungsanalyse</string>
@@ -93,7 +93,7 @@
     <string name="health_connect_update_subtitle">Aktualisieren Sie Health Connect um fortzufahren.</string>
     <string name="saved_locally">Lokal gespeichert</string>
     <string name="vaccinations">Impfungen</string>
-    <string name="nav_medical">Medizinisches</string>
+    <string name="nav_medical">Medizinisch</string>
     <string name="add_vaccination">Impfung hinzufügen</string>
     <string name="hydration_liters">Liter</string>
     <string name="conditions">Erkrankungen</string>
@@ -124,7 +124,7 @@
     <string name="audit_monthly_or_less">Monatlich oder weniger</string>
     <string name="about_you_smoking_question">Rauchen Sie?</string>
     <string name="field_unit">Einheit</string>
-    <string name="smoking_current">Raucht aktuell</string>
+    <string name="smoking_current">Aktueller Raucher</string>
     <string name="about_you_pregnancy_question">Sind Sie schwanger?</string>
     <string name="permissions_rationale_heading">Ihre Gesundheitsdaten bleiben auf diesem Gerät</string>
     <string name="lab_import_source_pdf">Ursprungs-PDF</string>
@@ -276,10 +276,10 @@
     <string name="lab_results">Laborwerte</string>
     <string name="housing_steady">Ich habe eine festen Wohnort</string>
     <string name="a11y_expanded">Ausgeklappt</string>
-    <string name="transport_non_medical">Ja, über die Arbeit oder andere erforderliche Dinge</string>
+    <string name="transport_non_medical">Ja, soweit es die Arbeit oder das Besorgen erforderlicher Dinge betrifft</string>
     <string name="audit_2_3_week">2 bis 3 Mal wöchtenlich</string>
     <string name="audit_4_plus_week">4 Mal oder mehr pro Woche</string>
-    <string name="transport_medical">Ja, über Arzttermine oder Medikamente</string>
+    <string name="transport_medical">Ja, soweit es Arzttermine oder das Besorgen von Medikamenten betrifft</string>
     <string name="hvs_sometimes_true">Trifft manchmal zu</string>
     <string name="transport_no">Nein</string>
     <string name="housing_worried">Ich habe heute einen Ort, mache mir aber Sorgen darüber, ihn zu verlieren</string>
