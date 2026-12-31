@@ -6,9 +6,9 @@
     {"shot": "translate/22.png", "preview": "111-feed-curated-empty", "box": [509, 1249, 63, 63], "img_size": [1079, 2339]}
   ],
   "bookmark_remove": [
-    {"shot": "phone/2.png", "preview": "2-reader", "box": [575, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "2-reader", "box": [449, 32, 105, 105], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-saved", "box": [922, 221, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1632, 18, 60, 60], "img_size": [1920, 1200]}
+    {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1560, 18, 60, 60], "img_size": [1920, 1200]}
   ],
   "bookmark_save": [
     {"shot": "phone/1.png", "preview": "1-feed", "box": [922, 389, 105, 105], "img_size": [1079, 2339]},
@@ -18,8 +18,9 @@
     {"shot": "translate/8.png", "preview": "97-saved-detail-placeholder", "box": [509, 1091, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-saved-empty", "box": [509, 1175, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "99-story-timeline", "box": [922, 948, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [575, 32, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/16.png", "preview": "105-feed-bookmark-error", "box": [922, 389, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [449, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/16.png", "preview": "105-feed-bookmark-error", "box": [922, 389, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [449, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "category_local": [
     {"shot": "large-tablet/1.png", "preview": "4-feed-expanded", "box": [641, 129, 52, 30], "img_size": [1920, 1200]},
@@ -223,25 +224,39 @@
     {"shot": "translate/14.png", "preview": "103-local-location-typed", "box": [42, 315, 303, 63], "img_size": [1079, 2339]}
   ],
   "reader_font_style": [
-    {"shot": "phone/2.png", "preview": "2-reader", "box": [701, 32, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1704, 18, 60, 60], "img_size": [1920, 1200]},
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [701, 32, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "2-reader", "box": [575, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1632, 18, 60, 60], "img_size": [1920, 1200]},
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [575, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [575, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "reader_loading_failed": [
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [285, 1143, 510, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [285, 1138, 510, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [285, 1138, 510, 63], "img_size": [1079, 2339]}
   ],
-  "reader_text_larger": [
+  "reader_open_in_browser": [
     {"shot": "phone/2.png", "preview": "2-reader", "box": [953, 32, 105, 105], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1848, 18, 60, 60], "img_size": [1920, 1200]},
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [953, 32, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [529, 1280, 267, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [529, 1280, 267, 53], "img_size": [1079, 2339]}
   ],
-  "reader_text_smaller": [
+  "reader_open_in_browser_failed": [
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [84, 2186, 911, 53], "img_size": [1079, 2339]}
+  ],
+  "reader_text_larger": [
     {"shot": "phone/2.png", "preview": "2-reader", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
     {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1776, 18, 60, 60], "img_size": [1920, 1200]},
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [827, 32, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [827, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [827, 32, 105, 105], "img_size": [1079, 2339]}
+  ],
+  "reader_text_smaller": [
+    {"shot": "phone/2.png", "preview": "2-reader", "box": [701, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "large-tablet/2.png", "preview": "5-reader-expanded", "box": [1704, 18, 60, 60], "img_size": [1920, 1200]},
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [701, 32, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [701, 32, 105, 105], "img_size": [1079, 2339]}
   ],
   "retry": [
-    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [496, 1275, 88, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/12.png", "preview": "101-reader-error", "box": [283, 1280, 88, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-reader-browser-error", "box": [283, 1280, 88, 53], "img_size": [1079, 2339]}
   ],
   "saved_empty": [
     {"shot": "translate/9.png", "preview": "98-saved-empty", "box": [364, 1301, 351, 63], "img_size": [1079, 2339]}

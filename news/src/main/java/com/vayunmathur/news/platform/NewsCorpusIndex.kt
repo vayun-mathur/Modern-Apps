@@ -10,12 +10,19 @@ import com.vayunmathur.news.data.NewsPrefs
 import com.vayunmathur.news.data.NewsRepository
 import com.vayunmathur.news.data.toCachedArticle
 import com.vayunmathur.news.data.toFeedArticle
+import com.vayunmathur.news.domain.ArticleExtra
+import com.vayunmathur.news.domain.CuratedFeed
+import com.vayunmathur.news.domain.CuratedFeedQuery
 import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.FeedArticle
+import com.vayunmathur.news.domain.FeedRanking
+import com.vayunmathur.news.domain.LocalRelevance
 import com.vayunmathur.news.domain.NewsCategory
+import com.vayunmathur.news.domain.ParseResult
 import com.vayunmathur.news.domain.SourceCatalog
 import com.vayunmathur.news.domain.Story
 import com.vayunmathur.news.domain.StoryGrouping
+import com.vayunmathur.news.domain.TopicRelevance
 
 internal class CorpusIndex(
     val allStories: List<Story>,
@@ -186,4 +193,81 @@ class NewsViewModelFactory(
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T =
         NewsViewModel(application, repository, NewsPrefs(application)) as T
+}
+
+internal data class CuratedFilterState(
+    val activeFeed: CuratedFeed?,
+    val articleExtras: Map<String, ArticleExtra>,
+)
+
+internal data class FeedFilterKey(
+    val index: CorpusIndex,
+    val category: NewsCategory?,
+    val location: String?,
+    val curated: CuratedFilterState,
+)
+
+private fun splitCsvTerms(raw: String): List<String> =
+    if (raw.isEmpty()) emptyList() else raw.split(",").mapNotNull { it.trim().takeIf(String::isNotEmpty) }
+
+internal fun matchesSearchCategoryFilter(
+    article: CachedArticle,
+    category: NewsCategory?,
+    location: String?,
+    localIds: Set<String>?,
+): Boolean =
+    when (category) {
+        NewsCategory.LOCAL ->
+            localIds != null &&
+                article.sourceId in localIds &&
+                !LocalRelevance.isExcludedArticleAsNonLocalWire(
+                    title = article.title,
+                    url = article.url,
+                    location = location,
+                    summary = article.storyOneLiner,
+                    keywords = splitCsvTerms(article.keywords),
+                )
+        NewsCategory.SCIENCE -> {
+            val topics = splitCsvTerms(article.topics)
+            SourceCatalog.matchesCategory(article.sourceId, NewsCategory.SCIENCE) ||
+                ("science" in topics && !TopicRelevance.isScienceFalsePositive(article.title, topics))
+        }
+        NewsCategory.TECHNOLOGY -> {
+            val topics = splitCsvTerms(article.topics)
+            SourceCatalog.matchesCategory(article.sourceId, NewsCategory.TECHNOLOGY) ||
+                "technology" in topics
+        }
+        else -> SourceCatalog.matchesFeedFilter(article.sourceId, category, location)
+    }
+
+internal fun filterAndRankStories(
+    languageMatchedStories: List<Story>,
+    category: NewsCategory?,
+    location: String?,
+    curated: CuratedFilterState,
+    nowEpochMs: Long = System.currentTimeMillis(),
+): List<Story> {
+    if (languageMatchedStories.isEmpty()) return emptyList()
+    val activeFeed = curated.activeFeed
+    val localIds =
+        if (activeFeed == null && category == NewsCategory.LOCAL) {
+            SourceCatalog.localSourceIdsFor(location)
+        } else {
+            null
+        }
+    val filtered =
+        if (activeFeed != null) {
+            when (val parsed = CuratedFeedQuery.parse(activeFeed.query)) {
+                is ParseResult.Error -> return emptyList()
+                is ParseResult.Success ->
+                    languageMatchedStories.filter { parsed.expr.matches(it, nowEpochMs, curated.articleExtras) }
+            }
+        } else if (category == null) {
+            languageMatchedStories
+        } else {
+            if (category == NewsCategory.LOCAL && localIds.isNullOrEmpty()) return emptyList()
+            languageMatchedStories.filter { it.matchesFeedFilter(category, location, localIds) }
+        }
+    val activeLocalLocation = if (activeFeed == null && category == NewsCategory.LOCAL) location else null
+    return FeedRanking.rankGroupedStories(filtered, activeLocalLocation, localIds)
 }

@@ -211,7 +211,9 @@ data class Story(
             // substituted).
             NewsCategory.LOCAL -> {
                 val allowedIds = localSourceIds ?: SourceCatalog.localSourceIdsFor(location)
-                allowedIds.isNotEmpty() && representative.sourceId in allowedIds
+                allowedIds.isNotEmpty() &&
+                    representative.sourceId in allowedIds &&
+                    !LocalRelevance.isExcludedAsNonLocalWire(this, location, allowedIds)
             }
             // Topic tabs follow the representative, like the
             // geographic tabs: any-member filing put the Journey
@@ -220,19 +222,18 @@ data class Story(
             // members was a topic-tagged outlet or had a classifier
             // hit on a variant headline. The representative files by
             // its source tag OR its own headline topics, so a
-            // generalist's science/tech story still files here.
-            NewsCategory.SCIENCE, NewsCategory.TECHNOLOGY ->
-                SourceCatalog.matchesCategory(representative.sourceId, category) ||
+            // generalist's science/tech story still files here, with
+            // TopicRelevance blocking music/entertainment/sports false
+            // positives from leaking into Science.
+            NewsCategory.SCIENCE ->
+                SourceCatalog.matchesCategory(representative.sourceId, NewsCategory.SCIENCE) ||
                     (
-                        representative.topics.isNotEmpty() &&
-                            (
-                                if (category == NewsCategory.SCIENCE) {
-                                    "science" in representative.topics
-                                } else {
-                                    "technology" in representative.topics
-                                }
-                            )
+                        "science" in representative.topics &&
+                            !TopicRelevance.isScienceFalsePositive(title, representative.topics)
                     )
+            NewsCategory.TECHNOLOGY ->
+                SourceCatalog.matchesCategory(representative.sourceId, NewsCategory.TECHNOLOGY) ||
+                    "technology" in representative.topics
             // Geographic tabs follow the representative (lead)
             // article's source: any-member union filed a Spanish
             // World-source Chelsea-Liverpool live blog under US

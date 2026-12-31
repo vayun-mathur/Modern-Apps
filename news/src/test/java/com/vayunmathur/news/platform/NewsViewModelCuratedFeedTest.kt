@@ -82,7 +82,7 @@ class NewsViewModelCuratedFeedTest {
             repository.articleBody("https://curated.example/tech")
         }
         val handle = SavedStateHandle()
-        val viewModel = NewsViewModel(context, repository, prefs, handle)
+        val viewModel = NewsViewModel(context, repository, prefs, handle, clockMillis = { fixedNowMs })
         val collectors = CoroutineScope(Dispatchers.Default)
         collectors.launch { viewModel.articles.collect {} }
         try {

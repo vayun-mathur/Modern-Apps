@@ -63,7 +63,11 @@ object FeedRanking {
     )
 
     /** Order already-grouped [stories] (grouping done once, ordering/filtering many times). */
-    fun rankGroupedStories(stories: List<Story>): List<Story> {
+    fun rankGroupedStories(
+        stories: List<Story>,
+        localLocation: String? = null,
+        localSourceIds: Set<String>? = null,
+    ): List<Story> {
         val size = stories.size
         if (size <= 1) return stories
         var referenceMillis = Long.MIN_VALUE
@@ -72,18 +76,33 @@ object FeedRanking {
             if (latest > referenceMillis) referenceMillis = latest
         }
         if (referenceMillis == Long.MIN_VALUE) referenceMillis = 0L
+        val useLocalRelevance = !localLocation.isNullOrBlank()
         val ranked =
             Array(size) { i ->
                 val story = stories[i]
                 val latest = story.latestMillis
-                val effectiveCount = story.rankSourceCount + if (story.hasCuratedSource) CURATED_BONUS else 0
+                val sourceWeight =
+                    if (useLocalRelevance && localSourceIds != null) {
+                        story.sources.count { it in localSourceIds }.coerceAtLeast(1)
+                    } else {
+                        story.rankSourceCount
+                    }
+                val effectiveCount = sourceWeight + if (story.hasCuratedSource) CURATED_BONUS else 0
                 val ageHours = (referenceMillis - latest).coerceAtLeast(0L) / 3_600_000.0
                 val baseScore =
                     effectiveCount * Math.pow(0.5, ageHours / FRESHNESS_HALF_LIFE_HOURS) +
                         if (story.heroImageUrl != null) IMAGE_BONUS else 0.0
+                val afterEntertainment =
+                    if (story.entertainmentOnly) baseScore * ENTERTAINMENT_FACTOR else baseScore
+                val finalScore =
+                    if (useLocalRelevance) {
+                        afterEntertainment * LocalRelevance.rankMultiplier(story, localLocation)
+                    } else {
+                        afterEntertainment
+                    }
                 Ranked(
                     story = story,
-                    score = if (story.entertainmentOnly) baseScore * ENTERTAINMENT_FACTOR else baseScore,
+                    score = finalScore,
                     latestMillis = latest,
                     firstSeenMillis = story.firstSeenMillis,
                 )

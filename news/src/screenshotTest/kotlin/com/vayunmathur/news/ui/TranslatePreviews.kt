@@ -401,6 +401,27 @@ class TranslatePreviews {
             )
         }
     }
+
+    @PreviewTest
+    @Preview(name = "112-reader-browser-error", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview112ReaderBrowserError() {
+        TranslateTheme {
+            WithSnackbar(message = stringResource(R.string.reader_open_in_browser_failed)) {
+                ReaderContent(
+                    body = null,
+                    error = true,
+                    bookmarked = false,
+                    textSp = 18,
+                    serif = true,
+                    onToggleBookmark = {},
+                    onTextSp = {},
+                    onSerif = {},
+                    onBack = {},
+                )
+            }
+        }
+    }
 }
 
 @Composable

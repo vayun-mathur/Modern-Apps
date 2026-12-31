@@ -181,4 +181,34 @@ class LocalNewsTest {
                 .map { it.sourceId },
         )
     }
+
+    @Test fun localRelevanceStripsPublisherSuffixAndAllowsGenuineLocalImpact() {
+        val seattle = "Seattle, Washington, United States"
+        assertEquals(
+            "EU leaders meet in Brussels over trade deal",
+            LocalRelevance.stripPublisherSuffix("EU leaders meet in Brussels over trade deal — The Seattle Times"),
+        )
+        assertTrue(
+            LocalRelevance.isExcludedArticleAsNonLocalWire(
+                title = "EU leaders meet in Brussels over trade deal — The Seattle Times",
+                url = "https://www.seattletimes.com/nation-world/world/eu-trade-deal/",
+                location = seattle,
+            ),
+        )
+        assertFalse(
+            LocalRelevance.isExcludedArticleAsNonLocalWire(
+                title = "EU trade deal impacts Seattle port exports and aerospace suppliers",
+                url = "https://www.seattletimes.com/business/seattle-port-exports/",
+                location = seattle,
+            ),
+        )
+        assertTrue(
+            LocalRelevance.relevanceScore(
+                title = "Seattle City Council approves Light Rail expansion in Ballard",
+                summary = null,
+                url = "https://www.seattletimes.com/seattle-news/transportation/ballard-light-rail/",
+                location = seattle,
+            ) > 10,
+        )
+    }
 }

@@ -6,6 +6,34 @@ import kotlinx.serialization.Serializable
 internal fun isHttpUrl(url: String): Boolean =
     url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
+/**
+ * Whether [url] is strictly safe to launch in an external browser via `ACTION_VIEW`:
+ * `http://` or `https://` scheme, non-blank host, and no whitespace or ASCII control chars.
+ */
+fun isValidBrowserUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    if (trimmed.isEmpty()) return false
+    if (trimmed.any { it.code <= 0x20 || it.code == 0x7F }) return false
+    val afterScheme =
+        when {
+            trimmed.startsWith("https://", ignoreCase = true) -> trimmed.substring(8)
+            trimmed.startsWith("http://", ignoreCase = true) -> trimmed.substring(7)
+            else -> return false
+        }
+    val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+    if (authority.isEmpty()) return false
+    val hostPort = authority.substringAfterLast('@')
+    val host =
+        if (hostPort.startsWith('[')) {
+            val end = hostPort.indexOf(']')
+            if (end <= 1) return false
+            hostPort.substring(0, end + 1)
+        } else {
+            hostPort.substringBefore(':')
+        }
+    return host.isNotEmpty() && !host.startsWith('.') && !host.endsWith('.')
+}
+
 /** One article stub from the static server feed, before its body is fetched. */
 data class FeedArticle(
     val url: String,

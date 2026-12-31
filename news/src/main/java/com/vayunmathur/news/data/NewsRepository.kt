@@ -1,6 +1,7 @@
 package com.vayunmathur.news.data
 
 import android.content.Context
+import androidx.sqlite.SQLiteException
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.room.RoomRepository
 import com.vayunmathur.news.domain.ArticleExtra
@@ -10,13 +11,17 @@ import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
 import com.vayunmathur.news.domain.ServerFeedParser
+import com.vayunmathur.news.domain.isHttpUrl
 import com.vayunmathur.news.network.Networking
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Owns the Room cache and all feed/article fetching. The [fetch] seam
@@ -76,6 +82,9 @@ class NewsRepository internal constructor(
 
     private val dao get() = db.newsDao()
     private val json = Json { ignoreUnknownKeys = true }
+
+    /** Single-flight registry deduplicating concurrent body fetches per article URL. */
+    private val inFlightBodies = ConcurrentHashMap<String, CompletableDeferred<ExtractedArticle>>()
 
     val articles: Flow<List<CachedArticle>> get() = dao.observeArticles()
     val bookmarked: Flow<List<CachedArticle>> get() = dao.observeBookmarked()
@@ -553,11 +562,13 @@ class NewsRepository internal constructor(
 
     /**
      * Cached body if present and non-empty, otherwise fetch + extract
-     * + cache. A page that extracts to nothing (JS shell, paywall wall
-     * with no prose, homepage URL) is retried against its AMP /
-     * `?output=1` variant before giving up, and an empty result is
-     * never cached or returned as a blank reader: it throws
-     * [IOException] so the reader shows its error + retry state.
+     * + cache. Concurrent callers for the same [url] (for example, a
+     * background bookmark prefetch and an immediate reader open) share
+     * one in-flight network fetch. A page that extracts to nothing (JS
+     * shell, paywall wall with no prose, homepage URL) is retried
+     * against its AMP / `?output=1` variant before giving up, and an
+     * empty result is never cached or returned as a blank reader: it
+     * throws [IOException] so the reader shows its error + retry state.
      * Throws on fetch failure with no usable cache.
      */
     suspend fun articleBody(url: String): ExtractedArticle {
@@ -565,6 +576,88 @@ class NewsRepository internal constructor(
             val extracted = cached.toExtracted(json)
             if (extracted.blocks.isNotEmpty()) return extracted
         }
+        val mine = CompletableDeferred<ExtractedArticle>()
+        val existing = inFlightBodies.putIfAbsent(url, mine)
+        if (existing != null) {
+            return awaitInFlightOrRetry(url, existing)
+        }
+        return runInFlightBody(url, mine)
+    }
+
+    private suspend fun runInFlightBody(
+        url: String,
+        mine: CompletableDeferred<ExtractedArticle>,
+    ): ExtractedArticle {
+        var failure: Exception? = null
+        try {
+            val extracted = fetchAndCacheArticleBody(url)
+            mine.complete(extracted)
+            return extracted
+        } catch (e: CancellationException) {
+            mine.completeExceptionally(e)
+            throw e
+        } catch (e: IOException) {
+            failure = e
+        } catch (e: SQLiteException) {
+            failure = e
+        } catch (e: IllegalArgumentException) {
+            failure = e
+        } catch (e: IllegalStateException) {
+            failure = e
+        } finally {
+            failure?.let { mine.completeExceptionally(it) }
+            if (!mine.isCompleted) mine.cancel()
+            inFlightBodies.remove(url, mine)
+        }
+        throw failure
+    }
+
+    /**
+     * Best-effort off-main prefetch for a bookmarked/saved article:
+     * downloads, extracts, and caches [url] in Room if not already cached
+     * so saved articles open cleanly offline even if never opened while
+     * online. Deduplicates in-flight fetches with [articleBody] and fails
+     * silently (returning `false`) when offline or unextractable.
+     */
+    suspend fun prefetchArticleBody(url: String): Boolean {
+        if (!isHttpUrl(url)) return false
+        return try {
+            withContext(feedDispatcher) {
+                articleBody(url)
+            }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.dev(TAG, "offline save prefetch failed url=$url", e)
+            false
+        } catch (e: SQLiteException) {
+            Log.dev(TAG, "offline save prefetch db failed url=$url", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            Log.dev(TAG, "offline save prefetch invalid url=$url", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.dev(TAG, "offline save prefetch state failed url=$url", e)
+            false
+        }
+    }
+
+    private suspend fun awaitInFlightOrRetry(
+        url: String,
+        existing: CompletableDeferred<ExtractedArticle>,
+    ): ExtractedArticle =
+        try {
+            existing.await()
+        } catch (e: CancellationException) {
+            // Re-throw if THIS caller was cancelled; if only the owner of
+            // `existing` was cancelled, run our own fetch cleanly.
+            currentCoroutineContext().ensureActive()
+            Log.dev(TAG, "in-flight owner cancelled, retrying url=$url", e)
+            articleBody(url)
+        }
+
+    private suspend fun fetchAndCacheArticleBody(url: String): ExtractedArticle {
         // Extraction is CPU-heavy HTML work: never on the caller's (Main) dispatcher.
         val html = fetch(url)
         var extracted = withContext(feedDispatcher) { ArticleExtractor.extract(html, url) }

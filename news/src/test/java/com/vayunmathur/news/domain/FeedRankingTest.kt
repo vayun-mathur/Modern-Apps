@@ -123,6 +123,79 @@ class FeedRankingTest {
         assertEquals(true, filed.matchesFeedFilter(NewsCategory.SCIENCE, null))
     }
 
+    @Test fun frankOceanMusicStoryNeverMatchesScienceTab() {
+        val frank =
+            FeedArticle(
+                url = "https://e/frank-ocean",
+                sourceId = "guardian",
+                title = "Frank Ocean drops surprise new music album",
+                publishedAtMillis = hoursAgo(0.5),
+                topics = listOf("science"),
+            )
+        val frankStory = Story(id = "frank", representative = frank, articles = listOf(frank))
+        assertEquals(false, frankStory.matchesFeedFilter(NewsCategory.SCIENCE, null))
+
+        val marineScience =
+            FeedArticle(
+                url = "https://e/oceanography",
+                sourceId = "guardian",
+                title = "Oceanography survey finds deep ocean currents warming rapidly",
+                publishedAtMillis = hoursAgo(1.0),
+                topics = listOf("science"),
+            )
+        val scienceStory = Story(id = "marine", representative = marineScience, articles = listOf(marineScience))
+        assertEquals(true, scienceStory.matchesFeedFilter(NewsCategory.SCIENCE, null))
+    }
+
+    @Test fun localSeattleExcludesAndDemotesWorldWireNewsOnSeattleOutlets() {
+        val seattleLocation = "Seattle, Washington, United States"
+        val seattleIds = SourceCatalog.localSourceIdsFor(seattleLocation)
+        val worldWire =
+            FeedArticle(
+                url = "https://www.seattletimes.com/nation-world/world/eu-trade-deal/",
+                sourceId = "seattle-times",
+                title = "EU leaders meet in Brussels over trade deal — The Seattle Times",
+                publishedAtMillis = hoursAgo(0.2),
+                imageUrl = "https://www.seattletimes.com/img/eu.jpg",
+            )
+        val worldWirePlainUrl =
+            FeedArticle(
+                url = "https://www.seattletimes.com/2026/12/eu-trade-deal/",
+                sourceId = "seattle-times",
+                title = "EU leaders meet in Brussels over trade deal — The Seattle Times",
+                publishedAtMillis = hoursAgo(0.1),
+            )
+        val localSeattle =
+            FeedArticle(
+                url = "https://www.seattletimes.com/seattle-news/transportation/ballard-light-rail/",
+                sourceId = "seattle-times",
+                title = "Seattle City Council approves Light Rail expansion in Ballard",
+                publishedAtMillis = hoursAgo(4.0),
+            )
+        val worldWireStory = Story(id = "wire", representative = worldWire, articles = listOf(worldWire))
+        val worldPlainStory =
+            Story(
+                id = "wire-plain",
+                representative = worldWirePlainUrl,
+                articles = listOf(worldWirePlainUrl),
+            )
+        val localStory = Story(id = "local-ballard", representative = localSeattle, articles = listOf(localSeattle))
+
+        // Filtering excludes syndicated world wire news even when published on seattletimes.com.
+        assertEquals(false, worldWireStory.matchesFeedFilter(NewsCategory.LOCAL, seattleLocation, seattleIds))
+        assertEquals(false, worldPlainStory.matchesFeedFilter(NewsCategory.LOCAL, seattleLocation, seattleIds))
+        assertEquals(true, localStory.matchesFeedFilter(NewsCategory.LOCAL, seattleLocation, seattleIds))
+
+        // Even if passed directly into ranking, genuine Seattle local stories outrank world wire stories.
+        val ranked =
+            FeedRanking.rankGroupedStories(
+                stories = listOf(worldWireStory, worldPlainStory, localStory),
+                localLocation = seattleLocation,
+                localSourceIds = seattleIds,
+            )
+        assertEquals("local-ballard", ranked.first().id)
+    }
+
     @Test fun entertainmentOnlyStoriesAreDemotedNotHidden() {
         fun entStory(
             id: String,

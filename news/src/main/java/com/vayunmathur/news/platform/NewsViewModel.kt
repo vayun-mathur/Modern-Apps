@@ -19,7 +19,6 @@ import com.vayunmathur.news.domain.CuratedFeedQuery
 import com.vayunmathur.news.domain.DeviceLanguages
 import com.vayunmathur.news.domain.ExtractedArticle
 import com.vayunmathur.news.domain.FeedArticle
-import com.vayunmathur.news.domain.FeedRanking
 import com.vayunmathur.news.domain.NewsCategory
 import com.vayunmathur.news.domain.ParseResult
 import com.vayunmathur.news.domain.SourceCatalog
@@ -46,6 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * UI state and actions for feed, curated feeds, reader and saved screens.
@@ -64,6 +64,7 @@ class NewsViewModel(
     private val savedStateHandle: SavedStateHandle = SavedStateHandle(),
     /** Every language installed on the device (not just the selected UI language). */
     val allowedLanguages: Set<String> = deviceLanguagePrimaries(application),
+    private val clockMillis: () -> Long = System::currentTimeMillis,
 ) : AndroidViewModel(application) {
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
@@ -162,16 +163,7 @@ class NewsViewModel(
                 ) {
                     return@filter false
                 }
-                if (category == NewsCategory.LOCAL) {
-                    localIds != null && article.sourceId in localIds
-                } else if ((category == NewsCategory.SCIENCE || category == NewsCategory.TECHNOLOGY) &&
-                    article.topics.isNotEmpty() &&
-                    category.name.lowercase() in article.topics.split(",").map { it.trim() }
-                ) {
-                    true
-                } else {
-                    SourceCatalog.matchesFeedFilter(article.sourceId, category, location)
-                }
+                matchesSearchCategoryFilter(article, category, location, localIds)
             }
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -193,7 +185,7 @@ class NewsViewModel(
             when (val parsed = CuratedFeedQuery.parse(feed.query)) {
                 is ParseResult.Error -> emptyList()
                 is ParseResult.Success -> {
-                    val now = System.currentTimeMillis()
+                    val now = clockMillis()
                     expanded.filter { parsed.expr.matches(it, now, curated.articleExtras) }
                 }
             }
@@ -284,6 +276,7 @@ class NewsViewModel(
     val readerBookmarked: StateFlow<Boolean> = _readerBookmarked.asStateFlow()
     private var readerUrl: String? = null
     private var readerJob: Job? = null
+    private val prefetchJobs = ConcurrentHashMap<String, Job>()
 
     init {
         viewModelScope.launch {
@@ -323,11 +316,12 @@ class NewsViewModel(
                 if (key == lastPublishedFilterKey) return@collectLatest
                 val ranked =
                     withContext(Dispatchers.Default) {
-                        filterAndRank(
+                        filterAndRankStories(
                             languageMatchedStories = key.index.languageMatchedStories,
                             category = key.category,
                             location = key.location,
                             curated = key.curated,
+                            nowEpochMs = clockMillis(),
                         )
                     }
                 lastPublishedFilterKey = key
@@ -376,11 +370,12 @@ class NewsViewModel(
                         )
                     val phase1Ranked =
                         withContext(Dispatchers.Default) {
-                            filterAndRank(
+                            filterAndRankStories(
                                 languageMatchedStories = phase1Index.languageMatchedStories,
                                 category = phase1Category,
                                 location = initialLocation,
                                 curated = phase1Curated,
+                                nowEpochMs = clockMillis(),
                             )
                         }
                     lastPublishedFilterKey = FeedFilterKey(phase1Index, phase1Category, initialLocation, phase1Curated)
@@ -453,38 +448,6 @@ class NewsViewModel(
         _cachedByUrl.value = index.cachedByUrl
         _suggestedSources.value = index.suggestedSources
         _suggestedTopics.value = index.suggestedTopics
-    }
-
-    private fun filterAndRank(
-        languageMatchedStories: List<Story>,
-        category: NewsCategory?,
-        location: String?,
-        curated: CuratedFilterState,
-    ): List<Story> {
-        if (languageMatchedStories.isEmpty()) return emptyList()
-        val activeFeed = curated.activeFeed
-        val filtered =
-            if (activeFeed != null) {
-                when (val parsed = CuratedFeedQuery.parse(activeFeed.query)) {
-                    is ParseResult.Error -> return emptyList()
-                    is ParseResult.Success -> {
-                        val now = System.currentTimeMillis()
-                        languageMatchedStories.filter {
-                            parsed.expr.matches(it, now, curated.articleExtras)
-                        }
-                    }
-                }
-            } else if (category == null) {
-                languageMatchedStories
-            } else {
-                val localIds =
-                    if (category == NewsCategory.LOCAL) SourceCatalog.localSourceIdsFor(location) else null
-                if (category == NewsCategory.LOCAL && localIds.isNullOrEmpty()) {
-                    return emptyList()
-                }
-                languageMatchedStories.filter { it.matchesFeedFilter(category, location, localIds) }
-            }
-        return FeedRanking.rankGroupedStories(filtered)
     }
 
     /** Single-select category filter; null is "All". Clears any active curated feed selection. */
@@ -638,7 +601,8 @@ class NewsViewModel(
                         bookmarkedUrls = currentBookmarks,
                         allowedLanguages = allowedLanguages,
                     )
-                val ordered = filterAndRank(built.languageMatchedStories, category, location, curated)
+                val ordered =
+                    filterAndRankStories(built.languageMatchedStories, category, location, curated, clockMillis())
                 built to ordered
             }
         lastPublishedFilterKey = FeedFilterKey(index, category, location, curated)
@@ -691,6 +655,7 @@ class NewsViewModel(
             val next = !repository.isBookmarked(url)
             repository.setBookmarked(url, next)
             if (readerUrl == url) _readerBookmarked.value = next
+            if (next) prefetchSavedArticle(url)
         }
     }
 
@@ -698,7 +663,7 @@ class NewsViewModel(
         toggleBookmarkByUrl(article.url, currentBookmarked = article.bookmarked)
     }
 
-    /** Toggles bookmark for [url] without copying or reloading the story corpus. */
+    /** Toggles bookmark for [url] and prefetches the article body for offline reading when saved. */
     fun toggleBookmarkByUrl(
         url: String,
         currentBookmarked: Boolean? = null,
@@ -708,7 +673,22 @@ class NewsViewModel(
             val next = !current
             repository.setBookmarked(url, next)
             if (readerUrl == url) _readerBookmarked.value = next
+            if (next) {
+                prefetchSavedArticle(url)
+            } else if (readerUrl != url) {
+                prefetchJobs.remove(url)?.cancel()
+            }
         }
+    }
+
+    private fun prefetchSavedArticle(url: String) {
+        if (prefetchJobs[url]?.isActive == true) return
+        val job =
+            viewModelScope.launch(Dispatchers.IO) {
+                repository.prefetchArticleBody(url)
+            }
+        prefetchJobs[url] = job
+        job.invokeOnCompletion { prefetchJobs.remove(url, job) }
     }
 
     fun setReaderTextSp(sp: Int) {
@@ -763,15 +743,3 @@ class NewsViewModel(
         }
     }
 }
-
-private data class CuratedFilterState(
-    val activeFeed: CuratedFeed?,
-    val articleExtras: Map<String, ArticleExtra>,
-)
-
-private data class FeedFilterKey(
-    val index: CorpusIndex,
-    val category: NewsCategory?,
-    val location: String?,
-    val curated: CuratedFilterState,
-)

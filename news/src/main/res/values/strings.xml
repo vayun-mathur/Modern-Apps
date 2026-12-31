@@ -61,6 +61,10 @@
     <string name="reader_sans">Sans</string>
     <!-- ReaderScreen error state when an article body cannot be loaded. -->
     <string name="reader_loading_failed">Could not load this article.</string>
+    <!-- ReaderScreen button and top-bar action to open the article URL in an external web browser. -->
+    <string name="reader_open_in_browser">Open in browser</string>
+    <!-- ReaderScreen snackbar shown when no browser can open the article link or the URL is invalid. -->
+    <string name="reader_open_in_browser_failed">Could not open this article in a browser.</string>
     <!-- LocalLocationScreen title for choosing the local-news location. -->
     <string name="local_location_title">Local news location</string>
     <!-- LocalLocationScreen row showing the current location. {location} = location name. -->

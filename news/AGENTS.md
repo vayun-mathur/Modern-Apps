@@ -82,12 +82,17 @@ kept and nothing is pruned by article count (there is no article
 maximum at any stage — server pool, published feed, or Room cache).
 All tabs file by the story representative: Science/Technology by
 its source tag or headline `topics` classification
-(`FeedArticle.topics`, Room v3), World/US by its source, and Local
-by its source's region matching the user's set location
-(`LocalNews.matches`: the source's most-specific component must be
-among the chosen components, so a city pick gets that city's
-outlets plus statewide ones — not every outlet in the state; a
-state typed alone gets the whole state).
+(`FeedArticle.topics`, Room v3; `domain/TopicRelevance` blocks
+entertainment/music/celebrity/sports false positives on Science),
+World/US by its source, and Local by its source's region matching
+the user's set location (`LocalNews.matches`: the source's
+most-specific component must be among the chosen components, so a
+city pick gets that city's outlets plus statewide ones — not every
+outlet in the state; a state typed alone gets the whole state)
+combined with `domain/LocalRelevance` geographic scoring that
+excludes syndicated non-local world/national wire stories carried
+by local metro outlets and ranks genuine local city/metro/civic
+reporting first.
 Every feed item is a story (`domain/Story`, mechanical grouping by
 exact server `storyId` only — singletons included), shown as a card
 labelled only with its source count ("1 source" / "N sources", no
@@ -137,7 +142,12 @@ source names, feed keywords, downloaded bodies (`domain/NewsSearch`).
   `region` is present on every Local-tagged source and on no other
   source; non-US outlets harvested under a same-named US state (e.g.
   `.ge` Georgia-country feeds) are World, not Local.
-- Room-cached feed + extracted article bodies (offline reading), bookmarks
+- Room-cached feed + extracted article bodies (offline reading) and
+  bookmarks: saving/bookmarking an article immediately persists the
+  bookmark row and launches an off-main background prefetch
+  (`NewsRepository.prefetchArticleBody`, deduplicating in-flight
+  fetches with `articleBody` and failing silently when offline) so
+  saved articles open offline even when never opened online.
 - Multi-stage article extraction in `domain/ArticleExtractor` over a
   tolerant HTML5-style DOM (`domain/HtmlDom`, with implicit `<p>`/`<li>`
   auto-closing and block-boundary-only spacing), full HTML5 named/numeric
@@ -146,8 +156,10 @@ source names, feed keywords, downloaded bodies (`domain/NewsSearch`).
   (`domain/ArticleBoilerplate`), and structured-data extraction
   (`domain/StructuredArticleExtractor`: JSON-LD `NewsArticle`/`@graph`/
   `LiveBlogPosting`, Arc `Fusion.globalContent`, and Next.js `__NEXT_DATA__`);
-  reader with text size and serif/sans (extracted-text only — no original-page
-  WebView or open-in-browser). DOM scoring skips chrome subtrees, supports
+  reader with text size, serif/sans, and an `Open in browser` fallback
+  beside `Retry` in the extraction error state (plus a top-bar browser
+  action), strictly validating `http`/`https` URLs (`isValidBrowserUrl`)
+  and launching via `ExternalIntents.launch`. DOM scoring skips chrome subtrees, supports
   leaf prose `<div>` containers, multi-sibling text-block aggregation,
   React Streaming SSR `<div hidden id="S:...">` Suspense chunks, CJK
   character weighting, and title-overlap re-ranking, while protecting

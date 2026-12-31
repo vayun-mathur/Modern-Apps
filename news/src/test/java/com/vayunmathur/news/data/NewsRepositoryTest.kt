@@ -2,11 +2,14 @@ package com.vayunmathur.news.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -155,5 +158,96 @@ class NewsRepositoryTest {
             assertEquals("AMP Story", extracted.title)
             assertEquals(2, extracted.blocks.size)
             assertTrue("https://amp.fake.example/amp-story" in calls)
+        }
+
+    private val longArticleHtml =
+        """
+        <html><head><meta property="og:title" content="Fake Story"/></head><body><article>
+        <p>This is the opening paragraph of the fake story, written with enough detail and prose length to comfortably
+        exceed the minimum usable article extraction threshold without triggering AMP variant retries.</p>
+        <p>And a second substantial paragraph continues the report with additional context, quotes, and details so the
+        extracted body has two complete blocks cached in Room for offline reading.</p>
+        </article></body></html>
+        """.trimIndent()
+
+    @Test
+    fun prefetchArticleBodyDownloadsAndCachesForOfflineReading() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            var online = true
+            val fetchCount = AtomicInteger(0)
+            val url = "https://fake.example/prefetch-story"
+            val repo =
+                NewsRepository(
+                    context,
+                    fetch = { requested ->
+                        fetchCount.incrementAndGet()
+                        if (!online) throw IOException("offline")
+                        if (requested == url) longArticleHtml else throw IOException("404")
+                    },
+                    serverFeedFetch = { throw IOException("offline") },
+                )
+            repo.clearCache()
+            assertTrue(repo.prefetchArticleBody(url))
+            assertEquals(1, fetchCount.get())
+
+            // Simulate going offline: the saved article opens cleanly from Room.
+            online = false
+            val cached = repo.articleBody(url)
+            assertEquals("Fake Story", cached.title)
+            assertEquals(2, cached.blocks.size)
+            assertEquals(1, fetchCount.get(), "offline read must use cached body without hitting network")
+        }
+
+    @Test
+    fun prefetchArticleBodyFailsGracefullyWhenOffline() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val repo =
+                NewsRepository(
+                    context,
+                    fetch = { throw IOException("offline") },
+                    serverFeedFetch = { throw IOException("offline") },
+                )
+            repo.clearCache()
+            assertFalse(repo.prefetchArticleBody("https://fake.example/offline-story"))
+        }
+
+    @Test
+    fun concurrentPrefetchAndArticleBodyDeduplicateInFlightFetch() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val fetchStarted = CompletableDeferred<Unit>()
+            val allowFinish = CompletableDeferred<Unit>()
+            val fetchCount = AtomicInteger(0)
+            val url = "https://fake.example/dedup-story"
+            val repo =
+                NewsRepository(
+                    context,
+                    fetch = {
+                        fetchCount.incrementAndGet()
+                        fetchStarted.complete(Unit)
+                        allowFinish.await()
+                        longArticleHtml
+                    },
+                    serverFeedFetch = { throw IOException("offline") },
+                )
+            repo.clearCache()
+            val first =
+                async(kotlinx.coroutines.Dispatchers.Default) {
+                    repo.prefetchArticleBody(url)
+                }
+            fetchStarted.await()
+            val second =
+                async(kotlinx.coroutines.Dispatchers.Default) {
+                    repo.articleBody(url)
+                }
+            // Give `second` a moment to register on the in-flight deferred before releasing the fetch.
+            kotlinx.coroutines.delay(50)
+            allowFinish.complete(Unit)
+
+            assertTrue(first.await())
+            assertEquals("Fake Story", second.await().title)
+            assertEquals(1, fetchCount.get(), "concurrent callers must share a single in-flight fetch")
         }
 }
