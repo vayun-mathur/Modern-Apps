@@ -1,4 +1,19 @@
 impl<'a> Builder<'a> {
+    /// Standalone per-channel `PRelu` (`x < 0 ? slope[c] * x : x`) after a non-conv op such as
+    /// a residual `Add`. `slope_index` points to a `[channels, 1, 1]` weight tensor.
+    pub fn prelu(&mut self, input: Id, slope_index: usize) -> Id {
+        let shape = self.shape_of(input);
+        let slope = self.weight(slope_index, &[shape.c, 1, 1]);
+        let out = self.tensor(shape);
+        self.nodes.push(Node::Activate {
+            input,
+            out,
+            act: Act::PRelu(slope_index),
+            slope,
+        });
+        out
+    }
+
     /// A learned tensor copied into the arena, so it can be an operand rather than a kernel.
     ///
     /// The only op that reads nothing from the arena. See [`Kind::Constant`] for why it exists

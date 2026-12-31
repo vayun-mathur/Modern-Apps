@@ -369,6 +369,8 @@ pub(crate) enum Node {
         input: Id,
         out: Id,
         act: Act,
+        /// Per-channel slope offset for standalone [`Act::PRelu`], zero otherwise.
+        slope: u32,
     },
     /// `activate(gate) * up` over a fused projection. See [`Kind::GatedActivate`].
     GatedActivate {

@@ -23,6 +23,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Shutter-timer countdown tick (1s). */
 internal const val TIMER_TICK_MS = 1000L
 
+/** Automatic countdown length (seconds) fired by an open-palm gesture without changing manual timer. */
+internal const val PALM_COUNTDOWN_SECONDS = 3
+
 /** Poll step while waiting for AE to converge before a ZSL capture. */
 private const val AE_CONVERGENCE_POLL_MS = 50L
 
@@ -93,6 +96,32 @@ fun CameraViewModel.takePhoto() {
     } else {
         capturePhoto()
     }
+}
+
+/**
+ * Starts a one-shot countdown (default 3 seconds) triggered by the offline open-palm gesture without
+ * modifying the user's persisted [CameraViewModel.timerDuration] setting. Ignored if a countdown,
+ * capture, or burst is already active, or outside PHOTO/PORTRAIT modes.
+ */
+fun CameraViewModel.triggerPalmCountdown(
+    seconds: Int = PALM_COUNTDOWN_SECONDS,
+    onCapture: () -> Unit = { capturePhoto() },
+) {
+    if (seconds <= 0) return
+    val mode = cameraModeMutable.value
+    if (mode != CameraMode.PHOTO && mode != CameraMode.PORTRAIT) return
+    if (timerCountdownMutable.value > 0 || isCapturingMutable.value || burstActiveMutable.value) return
+    palmHoldProgressMutable.value = 0f
+    timerCountdownJob =
+        viewModelScope.launch {
+            for (i in seconds downTo 1) {
+                timerCountdownMutable.value = i
+                kotlinx.coroutines.delay(TIMER_TICK_MS)
+            }
+            timerCountdownMutable.value = 0
+            timerCountdownJob = null
+            onCapture()
+        }
 }
 
 internal fun CameraViewModel.capturePhoto() {

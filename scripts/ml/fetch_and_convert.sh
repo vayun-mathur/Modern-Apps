@@ -57,6 +57,7 @@ set -euo pipefail
 MODELS=(
   "camera/src/main/assets/selfie_segmentation.maml selfie 3241ac4ad8aa35bdaf33946776db29f7c283a413aa0b0dacb9483594b4531aad https://huggingface.co/onnx-community/mediapipe_selfie_segmentation/resolve/be49485c8e027524be38591817fc5cd31bd9d00e/onnx/model.onnx"
   "camera/src/main/assets/modnet.maml                 modnet 07c308cf0fc7e6e8b2065a12ed7fc07e1de8feb37dc7839d7b7f15dd66584df9 https://huggingface.co/DavG25/modnet-pretrained-models/resolve/main/models/modnet_photographic_portrait_matting.onnx modnet_fold.py"
+  "camera/src/main/assets/palm_detection.maml         palm_detection a88a05b5d2dcfab787baeb760fd6334f1e17b72ab533e87a91552165f292f634 https://raw.githubusercontent.com/fearmikey/Aspicio-Camera/2ed1c63c7ca6decc782129fe05b9d74cd4e73e20/app/src/main/assets/models/palm_detection_full.onnx"
   "photos/src/main/assets/u2netp.maml             u2netp 309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8 https://huggingface.co/BritishWerewolf/U-2-Netp/resolve/7112208dbac3a3642496c8d54e2f0f9bb3dc1dc8/onnx/model.onnx"
   "photos/src/main/assets/scrfd_500m.maml         scrfd  5e4447f50245bbd7966bd6c0fa52938c61474a04ec7def48753668a9d8b4ea3a https://huggingface.co/immich-app/buffalo_s/resolve/0ff1751885575e62e084dff70549ce24a11fa5dc/detection/model.onnx"
   "photos/src/main/assets/w600k_mbf.maml          mobilefacenet 9cc6e4a75f0e2bf0b1aed94578f144d15175f357bdc05e815e5c4a02b319eb4f https://huggingface.co/immich-app/buffalo_s/resolve/0ff1751885575e62e084dff70549ce24a11fa5dc/recognition/model.onnx"

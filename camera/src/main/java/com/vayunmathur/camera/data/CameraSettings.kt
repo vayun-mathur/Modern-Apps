@@ -77,7 +77,13 @@ private fun CameraViewModel.loadPreferenceToggles() {
     ds.getString("camera_mirror_front")?.let { mirrorFrontMutable.value = it.toBoolean() }
     ds.getString("camera_noise_reduction")?.let { noiseReductionEnabledMutable.value = it.toBoolean() }
     ds.getString("camera_edge_sharpening")?.let { edgeSharpeningEnabledMutable.value = it.toBoolean() }
+    palmGestureEnabledMutable.value = parsePalmGestureSetting(ds.getString(KEY_PALM_GESTURE))
 }
+
+internal const val KEY_PALM_GESTURE = "camera_palm_gesture"
+
+/** Parses the persisted palm-gesture shutter toggle (defaults to off when absent or malformed). */
+internal fun parsePalmGestureSetting(stored: String?): Boolean = stored?.toBoolean() ?: false
 
 /**
  * Resolves the single Motion Photo setting from stored values. The current
@@ -227,6 +233,18 @@ fun CameraViewModel.toggleLevel() {
     levelEnabledMutable.value = !levelEnabledMutable.value
     if (levelEnabledMutable.value) registerLevelSensor() else unregisterLevelSensor()
     viewModelScope.launch { ds.setString("camera_level", levelEnabledMutable.value.toString()) }
+}
+
+/** Enables or disables the offline open-palm 3-second photo shutter trigger and persists it. */
+fun CameraViewModel.setPalmGestureEnabled(enabled: Boolean) {
+    palmGestureEnabledMutable.value = enabled
+    if (!enabled) palmHoldProgressMutable.value = 0f
+    viewModelScope.launch { ds.setString(KEY_PALM_GESTURE, enabled.toString()) }
+}
+
+/** Quick-bar toggle for the offline open-palm 3-second photo shutter trigger. */
+fun CameraViewModel.togglePalmGesture() {
+    setPalmGestureEnabled(!palmGestureEnabledMutable.value)
 }
 
 /** Maps the 0..1 blur-strength UI value to the bokeh shader's blurScale multiplier. */

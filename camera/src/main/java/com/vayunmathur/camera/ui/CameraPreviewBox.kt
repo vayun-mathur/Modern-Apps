@@ -209,6 +209,7 @@ internal fun BoxWithConstraintsScope.CameraPreviewBox(
         extensionStrength = state.visibleExtensionStrength,
         photoSessionActive = state.photoSessionActive,
         analysisStreamActive = state.analysisStreamActive,
+        palmHoldProgress = state.palmHoldProgress,
     )
 
     // Above the grid/level overlays so the ring is never drawn under them;

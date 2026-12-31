@@ -71,6 +71,7 @@ fun CameraViewModel.teardownSession() {
     recordingPausedMutable.value = false
     recordingDurationSecMutable.value = 0
     timerCountdownMutable.value = 0
+    palmHoldProgressMutable.value = 0f
     isCapturingMutable.value = false
     burstActiveMutable.value = false
     stopLongExposureCountdown()

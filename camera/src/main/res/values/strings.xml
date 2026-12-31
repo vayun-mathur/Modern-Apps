@@ -42,6 +42,12 @@
     <string name="settings_mirror_front">Selfie mirroring</string>
     <!-- SettingsPage: summary explaining front-camera mirroring toggle -->
     <string name="settings_mirror_front_description">Mirror front camera preview and selfies</string>
+    <!-- SettingsPage: section title for offline open-palm selfie timer trigger -->
+    <string name="settings_palm_gesture">Palm gesture shutter</string>
+    <!-- SettingsPage: summary explaining open-palm 3-second photo countdown toggle -->
+    <string name="settings_palm_gesture_description">Show an open palm to start a 3-second photo timer</string>
+    <!-- CameraPreviewOverlays: status pill shown beneath the palm-hold progress ring while an open palm is held steady -->
+    <string name="palm_gesture_hold_steady">Hold palm steady</string>
 
     <!-- SettingsPage: section title for noise-reduction toggle -->
     <string name="settings_noise_reduction">Noise reduction</string>
@@ -207,6 +213,9 @@
     <!-- Accessibility: timer control label. "Timer" here means the self-timer delay before the shutter fires, not a stopwatch -->
     <!-- STRING CATEGORY: accessibility -->
     <string name="a11y_timer">Timer</string>
+    <!-- Accessibility: top-bar toggle for offline open-palm 3-second photo countdown -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="a11y_palm_gesture">Palm gesture shutter</string>
     <!-- Accessibility: timer control label when the self-timer is off -->
     <!-- STRING SCREENSHOT EXCEPTION: TalkBack-only SemanticsProperties.stateDescription on CameraTopBar timer control (never rendered visually and not emitted by PreviewStringCapture) -->
     <!-- STRING CATEGORY: accessibility -->

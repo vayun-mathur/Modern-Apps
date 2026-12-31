@@ -28,6 +28,7 @@ internal fun CameraViewModel.dispatchAnalysisFrame(frame: AnalysisFrame) {
     // failure-isolated and performs only a fast watch-sized copy.
     wearPreviewTap?.let { tap -> runCatching { tap(frame) } }
     analysisSink?.invoke(frame)
+    palmAnalysisTap?.let { tap -> runCatching { tap(frame) } }
 }
 
 /** Routes one TextureView preview bitmap to the watch preview tap (recycles if unused). */

@@ -115,6 +115,9 @@ class MetadataPreviews {
                     onMicToggle = {},
                     onTimerCycle = {},
                     iconRotation = 0f,
+                    palmGestureAvailable = true,
+                    palmGestureEnabled = false,
+                    onPalmGestureToggle = {},
                 )
                 Box(Modifier.fillMaxWidth().weight(1f)) {
                     FakeCameraPreview(Modifier.fillMaxSize())
@@ -148,6 +151,7 @@ class MetadataPreviews {
                         audioInputDevice = FIXTURE_AUDIO_DEVICE,
                         audioInputDeviceOptions = listOf(FIXTURE_AUDIO_DEVICE_OPTION),
                         mirrorFront = true,
+                        palmGestureEnabled = true,
                         photoFormat = PhotoFormat.JPEG,
                         noiseReductionEnabled = true,
                         edgeSharpeningEnabled = true,
@@ -158,6 +162,7 @@ class MetadataPreviews {
                         onVideoCodecChange = {},
                         onAudioInputDeviceChange = {},
                         onMirrorFrontChange = {},
+                        onPalmGestureEnabledChange = {},
                         onPhotoFormatChange = {},
                         onNoiseReductionChange = {},
                         onEdgeSharpeningChange = {},

@@ -172,7 +172,6 @@ pub mod graph {
     /// The next free id after NLLB's 18, with 7..10 and 15 staying retired.
     /// `maml_convert.py` has `GRAPHS["maia"]` at the same number.
     pub const MAIA: u32 = 19;
-
     /// Gemma 4 E2B instruction-tuned, the text decoder. See [`crate::nets::gemma4`].
     ///
     /// The next free id after Maia's 19, with 7..10 and 15 staying retired. **Not 19**: the port
@@ -180,14 +179,12 @@ pub mod graph {
     /// `.maml` parse as the wrong net rather than be refused.
     /// `maml_convert.py` has `GRAPHS["gemma4_text"]` at the same number.
     pub const GEMMA4_TEXT: u32 = 20;
-
     /// Gemma 4's two embedding tables, gathered on the host. See [`crate::nets::gemma4`].
     ///
     /// Its own file rather than tensors in [`GEMMA4_TEXT`] because nothing on the device reads
     /// it: a decode step needs one row of each table, and binding 4.7 GB to gather 1536 values
     /// would be absurd. Splitting it also lets the text model load while the embedding streams.
     pub const GEMMA4_EMBED: u32 = 21;
-
     /// Gemma 4's vision tower. See [`crate::nets::gemma4_vision`].
     ///
     /// Its own file because it is optional: a device that never sends an image never downloads
@@ -249,6 +246,8 @@ pub mod graph {
     pub const GEMMA_MINI_EMBED: u32 = 34;
     /// Parameterized Gemma Mini standalone GPU logits head (`head_chunks` I8 or I4 triples).
     pub const GEMMA_MINI_HEAD: u32 = 35;
+    /// MediaPipe Hands palm detector ("full", 192x192 RGB). See [`crate::nets::palm_detector`].
+    pub const PALM_DETECTION: u32 = 36;
 }
 
 /// One tensor's entry in the table: where it is and what shape it is.

@@ -58,3 +58,30 @@ camera/src/main/assets/modnet.maml`, which reports a moved digest to re-pin.
 If the ordered layer table changed too, the converter says so
 and the hardcoded forward pass in
 `library/ml/src/main/rust/src/nets/modnet.rs` has to be updated with it.
+
+## `palm_detection.maml`
+
+Apache-2.0, Google's MediaPipe Hands palm detector ("full" variant,
+https://github.com/google-ai-edge/mediapipe, originally
+`https://storage.googleapis.com/mediapipe-assets/palm_detection_full.tflite`,
+SHA-256 `1b14e942…3f89a54`), exported losslessly to fp32 ONNX via
+https://github.com/fearmikey/Aspicio-Camera @
+`2ed1c63c7ca6decc782129fe05b9d74cd4e73e20`
+(`app/src/main/assets/models/palm_detection_full.onnx`, 4,562,648 B fp32,
+SHA-256 `a88a05b5…92f634`).
+
+Not the ONNX itself: `scripts/ml/maml_convert.py --graph palm_detection`
+converts it to the 2.17 MiB fp16 `.maml` weights container (94 layers,
+157 tensors, graph id 36) that `:library:ml` reads. The source ONNX SHA-256
+is baked into the `.maml` header.
+
+Run at 192×192 letterboxed RGB, rescaled by 1/255 with **no** mean/std and
+zero (black) padding, emitting stride-8 (24×24, 2 anchors/cell) and stride-16
+(12×12, 6 anchors/cell) SSD score logits and 18-value box+7-keypoint maps
+(2,016 anchors total). Consumed by `PalmDetector` from `PalmGestureAnalyzer`
+for the offline open-palm selfie timer.
+
+Update: `./scripts/ml/fetch_and_convert.sh --update`, which reports any moved
+SHA-256 to re-pin. If the ordered layer table changed too, the converter says
+so and the hardcoded forward pass in
+`library/ml/src/main/rust/src/nets/palm_detector.rs` has to be updated with it.

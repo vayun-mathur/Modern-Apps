@@ -6,13 +6,13 @@
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [280, 11, 126, 126], "img_size": [1079, 2339]}
   ],
   "a11y_flash_off": [
-    {"shot": "phone/1.png", "preview": "2-camera", "box": [215, 11, 126, 126], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [149, 11, 126, 126], "img_size": [1079, 2339]}
   ],
   "a11y_flash_on": [
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [280, 11, 126, 126], "img_size": [1079, 2339]}
   ],
   "a11y_grid": [
-    {"shot": "phone/1.png", "preview": "2-camera", "box": [346, 11, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [280, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [411, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [411, 11, 126, 126], "img_size": [1079, 2339]}
   ],
@@ -20,7 +20,7 @@
     {"shot": "translate/10.png", "preview": "99-qr-and-settings-snackbars", "box": [84, 2038, 911, 53], "img_size": [1079, 2339]}
   ],
   "a11y_level": [
-    {"shot": "phone/1.png", "preview": "2-camera", "box": [608, 11, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [542, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [608, 159, 126, 126], "img_size": [1079, 2339]}
   ],
   "a11y_mic_muted": [
@@ -28,6 +28,9 @@
   ],
   "a11y_mic_on": [
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [673, 11, 126, 126], "img_size": [1079, 2339]}
+  ],
+  "a11y_palm_gesture": [
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [804, 11, 126, 126], "img_size": [1079, 2339]}
   ],
   "a11y_pause_recording": [
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [84, 1860, 126, 126], "img_size": [1079, 2339]}
@@ -79,7 +82,7 @@
     {"shot": "phone/1.png", "preview": "2-camera", "box": [454, 1837, 173, 173], "img_size": [1079, 2339]}
   ],
   "a11y_timer": [
-    {"shot": "phone/1.png", "preview": "2-camera", "box": [739, 11, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [673, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [542, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [542, 11, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/4.png", "preview": "93-manual-controls", "box": [79, 1701, 53, 53], "img_size": [1079, 2339]}
@@ -202,7 +205,7 @@
     {"shot": "translate/1.png", "preview": "90-video-recording", "box": [331, 2097, 100, 63], "img_size": [1079, 2339]}
   ],
   "motion_duration": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [105, 1899, 806, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [105, 2183, 806, 53], "img_size": [1079, 2339]}
   ],
   "night": [
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [529, 360, 90, 63], "img_size": [1079, 2339]}
@@ -227,6 +230,9 @@
   ],
   "open_url": [
     {"shot": "translate/5.png", "preview": "94-qr-overlays", "box": [244, 654, 162, 53], "img_size": [1079, 2339]}
+  ],
+  "palm_gesture_hold_steady": [
+    {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [397, 1123, 285, 63], "img_size": [1079, 2339]}
   ],
   "panorama_stitch_failed": [
     {"shot": "translate/9.png", "preview": "98-capture-snackbars", "box": [84, 2186, 911, 53], "img_size": [1079, 2339]}
@@ -268,7 +274,7 @@
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [148, 47, 208, 74], "img_size": [1079, 2339]}
   ],
   "settings_aspect_ratio": [
-    {"shot": "phone/1.png", "preview": "2-camera", "box": [513, 43, 54, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/1.png", "preview": "2-camera", "box": [447, 43, 54, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-night-and-recording-states", "box": [513, 191, 54, 63], "img_size": [1079, 2339]}
   ],
   "settings_audio_input_device": [
@@ -279,18 +285,19 @@
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [105, 755, 806, 53], "img_size": [1079, 2339]}
   ],
   "settings_edge_sharpening": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1525, 272, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1809, 272, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1149, 272, 53], "img_size": [1079, 2339]}
   ],
   "settings_edge_sharpening_description": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1641, 695, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1925, 695, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1265, 695, 63], "img_size": [1079, 2339]}
   ],
   "settings_location": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 2030, 141, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 2314, 141, 25], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1654, 141, 53], "img_size": [1079, 2339]}
   ],
   "settings_location_description": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 2146, 642, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1770, 642, 63], "img_size": [1079, 2339]}
   ],
   "settings_mirror_front": [
     {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 757, 252, 53], "img_size": [1079, 2339]}
@@ -299,22 +306,28 @@
     {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 873, 780, 63], "img_size": [1079, 2339]}
   ],
   "settings_motion_photo": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1788, 217, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 2072, 217, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1412, 217, 53], "img_size": [1079, 2339]}
   ],
   "settings_motion_photo_off": [
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [105, 1523, 806, 53], "img_size": [1079, 2339]}
   ],
   "settings_noise_reduction": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1262, 259, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1546, 259, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 886, 259, 53], "img_size": [1079, 2339]}
   ],
   "settings_noise_reduction_description": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1378, 650, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1662, 650, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 1002, 650, 63], "img_size": [1079, 2339]}
   ],
+  "settings_palm_gesture": [
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1020, 343, 53], "img_size": [1079, 2339]}
+  ],
+  "settings_palm_gesture_description": [
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1115, 816, 126], "img_size": [1079, 2339]}
+  ],
   "settings_photo_format": [
-    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1020, 216, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/2.png", "preview": "3-settings", "box": [42, 1304, 216, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-settings-format-and-defaults", "box": [42, 210, 216, 53], "img_size": [1079, 2339]}
   ],
   "settings_save_location": [

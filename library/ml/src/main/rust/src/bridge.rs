@@ -180,6 +180,7 @@ fn build<'l>(env: &Env, weights: JByteArray<'l>, graph_id: u32) -> Result<Handle
         graph::SCRFD => (scrfd::build(&parsed, scrfd::LONG_SIDE, scrfd::LONG_SIDE)?, SCRFD),
         graph::MOBILEFACENET => (mobilefacenet::build(&parsed)?, FACE_EMBED),
         graph::MODNET => (modnet::build(&parsed)?, MODNET),
+        graph::PALM_DETECTION => (crate::nets::palm_detector::build(&parsed)?, RESCALE_ONLY),
         other => return Err(format!("no forward pass for graph {other}")),
     };
     Ok(Handle { net: Net::new(shared, plan, &parsed, normalise)?, pixels: Vec::new() })
@@ -388,3 +389,4 @@ include!("bridge_part12.rs");
 include!("bridge_silero_vad.rs");
 include!("bridge_zipformer.rs");
 include!("bridge_eres2net.rs");
+include!("bridge_palm.rs");

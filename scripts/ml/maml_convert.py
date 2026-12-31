@@ -262,6 +262,10 @@ GRAPHS = {
     "gemma_mini_text": 33,
     "gemma_mini_embed": 34,
     "gemma_mini_head": 35,
+    # MediaPipe Hands palm detector ("full" variant, 192x192 RGB in [0, 1]),
+    # for `:camera`'s offline open-palm selfie timer. Next free id after 35,
+    # with 7..10 and 15 staying retired.
+    "palm_detection": 36,
 }
 
 # Graphs read from a GGUF file rather than safetensors/ONNX/TFLite. The Q2_K port reads
@@ -345,6 +349,9 @@ EXPECTED_DIGEST = {
     # Silero VAD v5 16 kHz branch (`silero_vad_v5.onnx`), pinned against `nets::silero_vad`
     # (7 layers, 15 fp16 tensors).
     "silero_vad_v5": "b881c2a9a5736422933898b588c90ca767f26dbc020fec95675fb1e194fa65f8",
+    # MediaPipe Hands palm detector ("full", `palm_detection_full.onnx`), pinned against
+    # `nets::palm_detector` (94 layers, 157 fp16 tensors).
+    "palm_detection": "50b6eef9a50a6b210cc40eb396bc68bc1c512601ef7b38f35f3127a682149b21",
 }
 
 # Graphs that are one **module** of a larger export, keyed by the node-name prefix that
@@ -398,6 +405,14 @@ GEOMETRY = {
         "input": "input",
         "outputs": ["output"],
         "shape": [3, None, None],
+    },
+    # MediaPipe Hands palm detector ("full", NHWC input transposed to NCHW in node 0).
+    # The Rust forward pass takes NCHW `[3, 192, 192]` directly and emits the four
+    # pre-reshape head maps (stride-8 24x24 and stride-16 12x12 scores + boxes).
+    "palm_detection": {
+        "input": "input_1",
+        "outputs": ["Identity", "Identity_1"],
+        "shape": [192, 192, 3],
     },
 }
 
@@ -477,6 +492,11 @@ EXPECTED_OPS = {
     # Subgraph structure and all 15 16 kHz weights are validated inside `collect_silero_vad_v5`.
     "silero_vad_v5": {
         "Constant": 1, "Equal": 1, "Identity": 2, "If": 1,
+    },
+    # MediaPipe Hands palm detector ("full"). 63 Convs + 31 PRelus = 94 weighted layers (157 tensors).
+    "palm_detection": {
+        "Add": 30, "Concat": 2, "Conv": 63, "Identity": 2, "MaxPool": 4,
+        "PRelu": 31, "Pad": 3, "Reshape": 4, "Resize": 2, "Transpose": 5,
     },
 }
 

@@ -44,6 +44,7 @@ import com.vayunmathur.camera.data.setLocationEnabled
 import com.vayunmathur.camera.data.setMirrorFront
 import com.vayunmathur.camera.data.setMotionPhotoDuration
 import com.vayunmathur.camera.data.setNoiseReductionEnabled
+import com.vayunmathur.camera.data.setPalmGestureEnabled
 import com.vayunmathur.camera.data.setSaveTreeUri
 import com.vayunmathur.camera.data.setPhotoFormat
 import com.vayunmathur.camera.data.setVideoCodec
@@ -64,6 +65,7 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
     val photoFormat by viewModel.photoFormat.collectAsState()
     val audioInputDevice by viewModel.audioInputDevice.collectAsState()
     val mirrorFront by viewModel.mirrorFront.collectAsState()
+    val palmGestureEnabled by viewModel.palmGestureEnabled.collectAsState()
     val noiseReductionEnabled by viewModel.noiseReductionEnabled.collectAsState()
     val edgeSharpeningEnabled by viewModel.edgeSharpeningEnabled.collectAsState()
     val motionPhotoDuration by viewModel.motionPhotoDuration.collectAsState()
@@ -154,6 +156,7 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
                 audioInputDevice = effectiveAudioDevice,
                 audioInputDeviceOptions = audioDeviceOptions,
                 mirrorFront = mirrorFront,
+                palmGestureEnabled = palmGestureEnabled,
                 photoFormat = photoFormat,
                 noiseReductionEnabled = noiseReductionEnabled,
                 edgeSharpeningEnabled = edgeSharpeningEnabled,
@@ -162,31 +165,23 @@ fun <T : NavKey> SettingsPage(backStack: NavBackStack<T>, viewModel: CameraViewM
                 onChooseFolder = {
                     val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
                         addFlags(
-                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                                Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION,
                         )
                     }
-                    runCatching { folderPicker.launch(intent) }
-                        .onFailure {
-                            messenger.show(saveLocationError)
-                        }
+                    runCatching { folderPicker.launch(intent) }.onFailure { messenger.show(saveLocationError) }
                 },
                 onResetSaveLocation = { viewModel.clearSaveTreeUri() },
                 onVideoCodecChange = { viewModel.setVideoCodec(it); noteIfDeferred() },
                 onAudioInputDeviceChange = { viewModel.setAudioInputDevice(it); noteIfDeferred() },
                 onMirrorFrontChange = { viewModel.setMirrorFront(it); noteIfDeferred() },
+                onPalmGestureEnabledChange = { viewModel.setPalmGestureEnabled(it) },
                 onPhotoFormatChange = { viewModel.setPhotoFormat(it); noteIfDeferred() },
                 onNoiseReductionChange = { viewModel.setNoiseReductionEnabled(it) },
                 onEdgeSharpeningChange = { viewModel.setEdgeSharpeningEnabled(it) },
                 onMotionDurationChange = { viewModel.setMotionPhotoDuration(it) },
                 onLocationEnabledChange = { enabled ->
-                    if (enabled) {
-                        requestLocation()
-                    } else {
-                        viewModel.setLocationEnabled(false)
-                    }
+                    if (enabled) requestLocation() else viewModel.setLocationEnabled(false)
                 },
             )
         }
@@ -209,6 +204,7 @@ internal fun CameraSettingsContent(
     audioInputDevice: AudioInputDeviceSelection,
     audioInputDeviceOptions: List<AudioInputDeviceOption>,
     mirrorFront: Boolean,
+    palmGestureEnabled: Boolean = false,
     photoFormat: PhotoFormat,
     noiseReductionEnabled: Boolean,
     edgeSharpeningEnabled: Boolean,
@@ -219,6 +215,7 @@ internal fun CameraSettingsContent(
     onVideoCodecChange: (VideoCodec) -> Unit,
     onAudioInputDeviceChange: (AudioInputDeviceSelection) -> Unit,
     onMirrorFrontChange: (Boolean) -> Unit,
+    onPalmGestureEnabledChange: (Boolean) -> Unit = {},
     onPhotoFormatChange: (PhotoFormat) -> Unit,
     onNoiseReductionChange: (Boolean) -> Unit,
     onEdgeSharpeningChange: (Boolean) -> Unit,
@@ -251,6 +248,7 @@ internal fun CameraSettingsContent(
                 onCheckedChange = onMirrorFrontChange,
             )
         }
+        CameraPalmGestureSettings(palmGestureEnabled, onPalmGestureEnabledChange)
 
         CameraPhotoFormatSettings(
             photoFormat = photoFormat,

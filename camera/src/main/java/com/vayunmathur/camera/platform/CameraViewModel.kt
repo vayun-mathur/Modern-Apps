@@ -343,6 +343,15 @@ class CameraViewModel(
     internal val levelEnabledMutable = MutableStateFlow(false)
     val levelEnabled = levelEnabledMutable.asStateFlow()
 
+    internal val palmGestureEnabledMutable = MutableStateFlow(false)
+    val palmGestureEnabled = palmGestureEnabledMutable.asStateFlow()
+    internal val palmHoldProgressMutable = MutableStateFlow(0f)
+    val palmHoldProgress = palmHoldProgressMutable.asStateFlow()
+
+    @Volatile internal var palmAnalysisTap: ((com.vayunmathur.camera.platform.camera2.AnalysisFrame) -> Unit)? = null
+
+    internal val palmExecutor: ExecutorService = Executors.newSingleThreadExecutor()
+
     private val _roll = MutableStateFlow(0f)
     val roll = _roll.asStateFlow()
 
@@ -765,6 +774,11 @@ class CameraViewModel(
             analysisExecutor.shutdown()
         } catch (e: SecurityException) {
             Log.debug("CameraViewModel", "analysisExecutor.shutdown failed", e)
+        }
+        try {
+            palmExecutor.shutdown()
+        } catch (e: SecurityException) {
+            Log.debug("CameraViewModel", "palmExecutor.shutdown failed", e)
         }
         try {
             stillBokeh.close()

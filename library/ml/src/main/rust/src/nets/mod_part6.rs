@@ -216,7 +216,7 @@ impl<'a> Builder<'a> {
         }
         let shape = self.shape_of(input);
         let out = self.tensor(shape);
-        self.nodes.push(Node::Activate { input, out, act });
+        self.nodes.push(Node::Activate { input, out, act, slope: 0 });
         out
     }
 

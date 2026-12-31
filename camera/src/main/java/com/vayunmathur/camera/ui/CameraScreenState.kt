@@ -50,6 +50,8 @@ import com.vayunmathur.camera.platform.VideoCodec
     val lastCaptureUri: android.net.Uri?,
     val gridEnabled: Boolean,
     val levelEnabled: Boolean,
+    val palmGestureEnabled: Boolean = false,
+    val palmHoldProgress: Float = 0f,
     val roll: Float,
     val blurStrength: Float,
     val exposureComp: Float,

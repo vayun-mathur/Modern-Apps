@@ -46,6 +46,8 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
     val lastCaptureUri by viewModel.lastCaptureUri.collectAsState()
     val gridEnabled by viewModel.gridEnabled.collectAsState()
     val levelEnabled by viewModel.levelEnabled.collectAsState()
+    val palmGestureEnabled by viewModel.palmGestureEnabled.collectAsState()
+    val palmHoldProgress by viewModel.palmHoldProgress.collectAsState()
     val roll by viewModel.roll.collectAsState()
     val blurStrength by viewModel.blurStrength.collectAsState()
     val exposureComp by viewModel.exposureCompensation.collectAsState()
@@ -111,6 +113,8 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
         timerCountdown, qrResult, aspectRatio, zoomRatio, timerDuration,
         isCapturing, burstActive, burstCount, focusLocked, recordingPaused, micMuted,
         videoSnapshotSupported, lastCaptureUri, gridEnabled, levelEnabled, roll,
+        palmGestureEnabled,
+        palmHoldProgress,
         blurStrength, exposureComp, warmth, shadows, exposureTimeIndex, manualIsoIndex,
         isoStops, longExposureProgress, longExposureRemaining, lowLightDetected,
         nightModeActive, bindNightModeActive, extensionStrength, sloMoSupported, highSpeedActive,
@@ -155,6 +159,8 @@ internal fun rememberCameraScreenState(viewModel: CameraViewModel): CameraScreen
             lastCaptureUri = lastCaptureUri,
             gridEnabled = gridEnabled,
             levelEnabled = levelEnabled,
+            palmGestureEnabled = palmGestureEnabled,
+            palmHoldProgress = palmHoldProgress,
             roll = roll,
             blurStrength = blurStrength,
             exposureComp = exposureComp,

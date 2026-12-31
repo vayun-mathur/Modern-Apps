@@ -55,6 +55,17 @@ internal object MlNative {
     /** Bring up SCRFD 500M face detection. Returns 0 on failure, as [createSelfie]. */
     external fun createScrfd(weights: ByteArray): Long
 
+    /** Bring up MediaPipe palm detection (`palm_detection.maml`, 192×192). Returns 0 on failure. */
+    external fun createPalmDetector(weights: ByteArray): Long
+
+    /** Detect palms in upright ARGB [pixels]; 12 floats per palm, or null on failure. */
+    external fun detectPalms(
+        handle: Long,
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+    ): FloatArray?
+
     /** Bring up MobileFaceNet face embedding. Returns 0 on failure, as [createSelfie]. */
     external fun createMobilefacenet(weights: ByteArray): Long
     /**

@@ -98,6 +98,7 @@ IconFlashOff	S	Filled.FlashOff	Flash off
 IconFlashAuto	S	Filled.FlashAuto	Flash auto	
 IconGrid	S	Filled.GridOn	Grid	
 IconTimer	S	Filled.Timer	Timer	
+IconFrontHand	S	Filled.FrontHand	Palm gesture	An open palm facing forward — palm-gesture camera shutter trigger.
 IconMic	S	Filled.Mic	Mic	
 IconMicOff	S	Filled.MicOff	Mic off	
 IconBedtime	S	Filled.Bedtime	Sleep	

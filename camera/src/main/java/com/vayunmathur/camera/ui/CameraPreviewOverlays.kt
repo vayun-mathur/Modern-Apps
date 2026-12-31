@@ -45,6 +45,7 @@ internal fun BoxScope.CameraPreviewOverlays(
     extensionStrength: Int?,
     photoSessionActive: Boolean,
     analysisStreamActive: Boolean,
+    palmHoldProgress: Float = 0f,
 ) {
     if (gridEnabled) {
         GridOverlay(
@@ -65,6 +66,12 @@ internal fun BoxScope.CameraPreviewOverlays(
             fontSize = 96.sp,
             color = Color.White,
             textAlign = TextAlign.Center
+        )
+    } else if (palmHoldProgress > 0f) {
+        PalmHoldOverlay(
+            progress = palmHoldProgress,
+            iconRotation = iconRotation,
+            modifier = Modifier.align(Alignment.Center),
         )
     }
 

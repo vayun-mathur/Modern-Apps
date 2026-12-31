@@ -24,6 +24,7 @@ import com.vayunmathur.camera.data.setFlashMode
 import com.vayunmathur.camera.data.setTimerDuration
 import com.vayunmathur.camera.data.toggleGrid
 import com.vayunmathur.camera.data.toggleLevel
+import com.vayunmathur.camera.data.togglePalmGesture
 import com.vayunmathur.camera.data.toggleTorch
 import com.vayunmathur.camera.platform.CameraMode
 import com.vayunmathur.camera.platform.CameraViewModel
@@ -98,6 +99,22 @@ fun CameraScreen(
     val currentCapture by rememberUpdatedState(performCapture)
 
     CameraScreenEffects(state = state, viewModel = viewModel, onCapture = { currentCapture() })
+    PalmGestureEffect(
+        state = state,
+        viewModel = viewModel,
+        onCountdownCapture =
+            onCaptureResult?.let { callback ->
+                {
+                    viewModel.capturePhotoForResult(
+                        onSaved = { thumbnail -> callback(thumbnail) },
+                        onError = {
+                            com.vayunmathur.library.util.AppMessages
+                                .show(captureFailedMessage)
+                        },
+                    )
+                }
+            },
+    )
 
     // Tracks physical orientation purely to rotate the on-screen control icons.
     val animatedRotation =
@@ -160,6 +177,10 @@ fun CameraScreen(
                         viewModel.setTimerDuration(next)
                     },
                     iconRotation = animatedRotation,
+                    palmGestureAvailable =
+                        state.cameraMode == CameraMode.PHOTO || state.cameraMode == CameraMode.PORTRAIT,
+                    palmGestureEnabled = state.palmGestureEnabled,
+                    onPalmGestureToggle = { viewModel.togglePalmGesture() },
                 )
 
                 BoxWithConstraints(

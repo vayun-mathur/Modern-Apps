@@ -213,6 +213,7 @@ class TranslatePreviews {
                         extensionStrength = 75,
                         photoSessionActive = true,
                         analysisStreamActive = false,
+                        palmHoldProgress = 0.65f,
                     )
                 }
                 CameraShutterPane(
@@ -535,6 +536,13 @@ class TranslatePreviews {
                             onEdgeSharpeningChange = {},
                             onMotionDurationChange = {},
                         )
+                        SettingsSection(title = stringResource(R.string.settings_location)) {
+                            com.vayunmathur.library.ui.SettingsSwitchRow(
+                                title = stringResource(R.string.settings_location_description),
+                                checked = true,
+                                onCheckedChange = {},
+                            )
+                        }
                     }
                 }
             }

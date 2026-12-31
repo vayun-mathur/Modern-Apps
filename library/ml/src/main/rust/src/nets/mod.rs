@@ -44,6 +44,7 @@ pub mod nllb;
 pub mod nllb_extra;
 pub mod nllb_extra2;
 pub mod nnfp;
+pub mod palm_detector;
 pub mod ppocr_det;
 pub mod ppocr_det_extra;
 pub mod ppocr_rec;

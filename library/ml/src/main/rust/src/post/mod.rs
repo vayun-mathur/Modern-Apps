@@ -19,6 +19,8 @@ pub mod maia;
 pub mod nms;
 pub mod nms_extra;
 pub mod ocr;
+pub mod palm;
+pub mod palm_verify;
 pub mod sentencepiece;
 pub mod sentencepiece_extra;
 pub mod sentencepiece_flavours;

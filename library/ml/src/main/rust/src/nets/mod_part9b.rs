@@ -241,7 +241,7 @@ impl<'a> Builder<'a> {
                     invocations: so.len(),
                 });
             }
-            Node::Activate { input, out, act } => {
+            Node::Activate { input, out, act, slope } => {
                 let so = shape(*out);
                 ops.push(Op::Dispatch {
                     kind: Kind::Activate,
@@ -255,6 +255,7 @@ impl<'a> Builder<'a> {
                         out_h: so.h,
                         out_w: so.w,
                         act: act.code(),
+                        act_weight: *slope,
                         count: so.len(),
                         ..Push::default()
                     },

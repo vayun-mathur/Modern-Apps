@@ -40,6 +40,7 @@ import com.vayunmathur.library.ui.IconFlashAuto
 import com.vayunmathur.library.ui.IconFlashOff
 import com.vayunmathur.library.ui.IconFlashOn
 import com.vayunmathur.library.ui.IconFlashlight
+import com.vayunmathur.library.ui.IconFrontHand
 import com.vayunmathur.library.ui.IconGrid
 import com.vayunmathur.library.ui.IconMic
 import com.vayunmathur.library.ui.IconMicOff
@@ -69,7 +70,10 @@ internal fun CameraTopBar(
     onAspectCycle: () -> Unit,
     onMicToggle: () -> Unit,
     onTimerCycle: () -> Unit,
-    iconRotation: Float
+    iconRotation: Float,
+    palmGestureAvailable: Boolean = false,
+    palmGestureEnabled: Boolean = false,
+    onPalmGestureToggle: () -> Unit = {},
 ) {
     val onLabel = stringResource(R.string.a11y_on)
     val offLabel = stringResource(R.string.a11y_off)
@@ -249,6 +253,31 @@ internal fun CameraTopBar(
                                 softWrap = false,
                             )
                         }
+                    }
+                }
+            }
+
+            if (palmGestureAvailable) {
+                val palmBg = if (palmGestureEnabled) Color(0xFF3C3C3C) else Color.Transparent
+                val palmLabel = stringResource(R.string.a11y_palm_gesture)
+                IconButton(
+                    onClick = onPalmGestureToggle,
+                    modifier =
+                        Modifier
+                            .size(48.dp)
+                            .semantics {
+                                contentDescription = palmLabel
+                                stateDescription = if (palmGestureEnabled) onLabel else offLabel
+                            },
+                ) {
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(40.dp)
+                                .background(palmBg, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        IconFrontHand(Modifier.size(22.dp).rotate(iconRotation), Color.White)
                     }
                 }
             }
