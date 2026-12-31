@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.openassistant.data.Message
+import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import com.vayunmathur.openassistant.platform.ChatResult
 import com.vayunmathur.openassistant.util.InferenceServiceFakeEngineTest.FakeConversationDao
@@ -82,10 +83,11 @@ class InferenceServiceToolActivityTest {
         val fake =
             FakeEngine(
                 chatWithToolsBehavior = { _, onStart, onEnd, onText ->
-                    onStart("web_search")
+                    val call = ParsedToolCall("web_search", mapOf("query" to "bitcoin", "kind" to "text"))
+                    onStart(call)
                     toolStarted.countDown()
                     allowToolFinish.await(10, TimeUnit.SECONDS)
-                    onEnd("web_search", "results")
+                    onEnd(call, "results")
                     onText("Bitcoin is at \$95,000.")
                     ChatResult.Reply("Bitcoin is at \$95,000.", halted = false)
                 },
@@ -120,12 +122,43 @@ class InferenceServiceToolActivityTest {
     }
 
     @Test
+    fun newsWebSearchDisplaysDistinctNewsActivityLabel() {
+        val convId = 73L
+        val toolStarted = CountDownLatch(1)
+        val allowToolFinish = CountDownLatch(1)
+        val fake =
+            FakeEngine(
+                chatWithToolsBehavior = { _, onStart, onEnd, onText ->
+                    val call = ParsedToolCall("web_search", mapOf("query" to "bitcoin price", "kind" to "news"))
+                    onStart(call)
+                    toolStarted.countDown()
+                    allowToolFinish.await(10, TimeUnit.SECONDS)
+                    onEnd(call, "news results")
+                    onText("Bitcoin is at \$51,189.")
+                    ChatResult.Reply("Bitcoin is at \$51,189.", halted = false)
+                },
+            )
+        val service = startService(fake)
+        service.onStartCommand(standardIntent(convId, "What is the price of Bitcoin today?"), 0, 1)
+
+        assertTrue(toolStarted.await(10, TimeUnit.SECONDS), "onToolStart should fire")
+        val liveOrdered = runBlocking { messageDao.getByConversation(convId) }
+        assertEquals("Searching the news…", liveOrdered.first { it.role == TOOL_ACTIVITY_ROLE }.text)
+
+        allowToolFinish.countDown()
+        await("news reply completed") { messageDao.assistantTexts(convId).contains("Bitcoin is at \$51,189.") }
+
+        val finalOrdered = runBlocking { messageDao.getByConversation(convId) }
+        assertEquals("Searched the news", finalOrdered.first { it.role == TOOL_ACTIVITY_ROLE }.text)
+    }
+
+    @Test
     fun haltedTurnRemovesToolActivityRow() {
         val convId = 72L
         val fake =
             FakeEngine(
                 chatWithToolsBehavior = { _, onStart, _, _ ->
-                    onStart("get_contacts")
+                    onStart(ParsedToolCall("get_contacts", emptyMap()))
                     ChatResult.Reply("partial", halted = true)
                 },
             )

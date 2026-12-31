@@ -106,4 +106,69 @@ class ChatMarkdownLinksTest {
             )
         assertEquals("Bitcoin is trading at $92,450.", spoken)
     }
+
+    @Test fun resolvesModelAuthoredSourceCitationsAndKeepsPlainBracketsUntouched() {
+        val urls =
+            mapOf(
+                1 to "https://coinpedia.org/crypto-live-news/why-is-bitcoin-price-going-up-today/",
+                2 to "https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web",
+            )
+        val input =
+            "Bitcoin rose to $51,189 [[1]](source:1), see [Wikipedia](source:2) and [[2]] (SOURCE:2). " +
+                "Plain [1] and [[2]] stay plain, and [Direct](https://example.com/ok) stays untouched."
+        val resolved = ChatMarkdownLinks.resolveSourceCitations(input, urls)
+        assertEquals(
+            "Bitcoin rose to $51,189 " +
+                "[[1]](https://coinpedia.org/crypto-live-news/why-is-bitcoin-price-going-up-today/), " +
+                "see [Wikipedia](https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web) " +
+                "and [[2]](https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web). " +
+                "Plain [1] and [[2]] stay plain, and [Direct](https://example.com/ok) stays untouched.",
+            resolved,
+        )
+        val extracted = ChatMarkdownLinks.extract(resolved)
+        assertEquals(4, extracted.links.size)
+        assertEquals(
+            ExtractedMarkdownLink(
+                "[1]",
+                "https://coinpedia.org/crypto-live-news/why-is-bitcoin-price-going-up-today/",
+                true,
+            ),
+            extracted.links[0],
+        )
+        assertEquals(
+            ExtractedMarkdownLink(
+                "Wikipedia",
+                "https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web",
+                false,
+            ),
+            extracted.links[1],
+        )
+        assertEquals(
+            ExtractedMarkdownLink(
+                "[2]",
+                "https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web",
+                true,
+            ),
+            extracted.links[2],
+        )
+    }
+
+    @Test fun flattensOutOfRangeInvalidAndUnsafeSourceTargetsAndSkipsCode() {
+        val urls =
+            mapOf(
+                1 to "https://example.com/good",
+                2 to "javascript:alert(1)",
+            )
+        val input =
+            "Good [[1]](source:1), missing [[99]](source:99), bad [Name](source:0), " +
+                "non-numeric [[3]](source:abc), unsafe [[2]](source:2), " +
+                "inline `[[1]](source:1)` and:\n```\n[[1]](source:1)\n```"
+        val resolved = ChatMarkdownLinks.resolveSourceCitations(input, urls)
+        assertEquals(
+            "Good [[1]](https://example.com/good), missing [99], bad Name, " +
+                "non-numeric [3], unsafe [2], " +
+                "inline `[[1]](source:1)` and:\n```\n[[1]](source:1)\n```",
+            resolved,
+        )
+    }
 }

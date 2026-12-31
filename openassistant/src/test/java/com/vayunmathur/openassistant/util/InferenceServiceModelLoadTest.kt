@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.downloadservice.ModelUrls
 import com.vayunmathur.library.ml.GEMMA4_EXPECTED_BYTES
+import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.platform.AssistantTools
 import com.vayunmathur.openassistant.platform.ChatRequest
 import com.vayunmathur.openassistant.platform.ChatResult
@@ -41,8 +42,8 @@ class InferenceServiceModelLoadTest {
         override suspend fun chat(
             request: ChatRequest,
             tools: AssistantTools,
-            onToolStart: suspend (String) -> Unit,
-            onToolEnd: suspend (String, String) -> Unit,
+            onToolStart: suspend (ParsedToolCall) -> Unit,
+            onToolEnd: suspend (ParsedToolCall, String) -> Unit,
             onText: (String) -> Boolean,
         ): ChatResult = ChatResult.Unavailable
     }

@@ -6,6 +6,7 @@ import android.annotation.SuppressLint
 import com.vayunmathur.openassistant.data.ConversationDao
 import com.vayunmathur.openassistant.data.MessageDao
 import com.vayunmathur.openassistant.data.PendingToolCallEntity
+import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.PendingToolCall
 import com.vayunmathur.openassistant.domain.TOOL_ACTIVITY_ROLE
 import com.vayunmathur.openassistant.domain.ToolActivityTracker
@@ -134,12 +135,14 @@ internal class ToolActivityWriter(
     private val tracker = ToolActivityTracker()
     private var messageId: Long? = null
 
-    suspend fun onStart(toolName: String) {
-        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, tracker.onStart(toolName))
+    suspend fun onStart(call: ParsedToolCall) {
+        val text = tracker.onStart(call.name, call.arguments)
+        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, text)
     }
 
-    suspend fun onEnd(toolName: String) {
-        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, tracker.onEnd(toolName))
+    suspend fun onEnd(call: ParsedToolCall) {
+        val text = tracker.onEnd(call.name, call.arguments)
+        messageId = store.upsertToolActivity(conversationId, messageId, timestamp, text)
     }
 
     suspend fun deleteIfPresent() {

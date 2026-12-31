@@ -97,7 +97,80 @@ object ChatMarkdownLinks {
         return if (changed) ExtractedMarkdownText(out.toString(), links) else ExtractedMarkdownText(text, emptyList())
     }
 
+    /**
+     * Resolves explicit model-authored `source:N` Markdown links (e.g. `[[1]](source:1)` or
+     * `[Coinpedia](source:1)`) against [urlsByIndex], replacing the target with the exact stored
+     * `http`/`https` URL.
+     *
+     * - Plain `[1]` / `[[1]]` without `(source:N)` are never rewritten.
+     * - Explicit `http://` / `https://` Markdown links written by the model are kept untouched.
+     * - Out-of-range or invalid `source:` targets flatten cleanly to their plain display label
+     *   (e.g. `[[99]](source:99)` -> `[99]`) so no dead `source:` link ever renders.
+     * - Code blocks and inline code spans are skipped untouched.
+     */
+    fun resolveSourceCitations(
+        text: String,
+        urlsByIndex: Map<Int, String>,
+    ): String {
+        if ('[' !in text || !text.contains("source:", ignoreCase = true)) return text
+        val out = StringBuilder(text.length)
+        var i = 0
+        var changed = false
+        while (i < text.length) {
+            val fenceEnd = matchCodeFence(text, i)
+            if (fenceEnd != null) {
+                out.append(text, i, fenceEnd)
+                i = fenceEnd
+                continue
+            }
+            if (text[i] == '`') {
+                val codeEnd = matchInlineCode(text, i)
+                out.append(text, i, codeEnd)
+                i = codeEnd
+                continue
+            }
+            if (text[i] == '!' && i + 1 < text.length && text[i + 1] == '[') {
+                out.append("![")
+                i += 2
+                continue
+            }
+            if (text[i] == '[') {
+                val parsed = parseLinkAt(text, i, allowSourceTarget = true)
+                if (parsed != null && isSourceTarget(parsed.url)) {
+                    changed = true
+                    val index = parseSourceIndex(parsed.url)
+                    val resolved = index?.let { urlsByIndex[it] }?.trim()?.takeIf { isAllowedWebUrl(it) }
+                    if (resolved != null) {
+                        if (parsed.isCitation) {
+                            out.append("[[${parsed.rawLabel}]]($resolved)")
+                        } else {
+                            out.append("[${parsed.rawLabel}]($resolved)")
+                        }
+                    } else {
+                        out.append(parsed.displayLabel)
+                    }
+                    i = parsed.nextIndex
+                    continue
+                }
+            }
+            out.append(text[i])
+            i++
+        }
+        return if (changed) out.toString() else text
+    }
+
+    private fun isSourceTarget(rawTarget: String): Boolean = rawTarget.trim().startsWith("source:", ignoreCase = true)
+
+    private fun parseSourceIndex(rawTarget: String): Int? {
+        val trimmed = rawTarget.trim()
+        if (!trimmed.startsWith("source:", ignoreCase = true)) return null
+        val digits = trimmed.substring("source:".length).trim()
+        if (digits.isEmpty() || digits.any { !it.isDigit() }) return null
+        return digits.toIntOrNull()?.takeIf { it > 0 }
+    }
+
     private data class ParsedLink(
+        val rawLabel: String,
         val displayLabel: String,
         val url: String,
         val isCitation: Boolean,
@@ -107,10 +180,11 @@ object ChatMarkdownLinks {
     private fun parseLinkAt(
         text: String,
         start: Int,
+        allowSourceTarget: Boolean = false,
     ): ParsedLink? {
         val isDouble = start + 1 < text.length && text[start + 1] == '['
         return if (isDouble) {
-            parseDoubleBracketLink(text, start) ?: parseSingleBracketLink(text, start)
+            parseDoubleBracketLink(text, start, allowSourceTarget) ?: parseSingleBracketLink(text, start)
         } else {
             parseSingleBracketLink(text, start)
         }
@@ -119,6 +193,7 @@ object ChatMarkdownLinks {
     private fun parseDoubleBracketLink(
         text: String,
         start: Int,
+        allowSourceTarget: Boolean = false,
     ): ParsedLink? {
         val labelStart = start + 2
         val labelEnd = findLabelEnd(text, labelStart) ?: return null
@@ -132,11 +207,14 @@ object ChatMarkdownLinks {
                 else -> return null
             }
         val (url, closeParen) = readParenUrl(text, openParen) ?: return null
-        // Only tolerate a space before '(' when the parenthesized token is an actual web URL,
-        // avoiding false matches on prose like "[[note]] (see below)".
-        if (hadSpace && !isAllowedWebUrl(url)) return null
+        // Only tolerate a space before '(' when the parenthesized token is an actual web URL
+        // (or a `source:` target during citation resolution), avoiding false matches on prose
+        // like "[[note]] (see below)".
+        val spaceAllowed = isAllowedWebUrl(url) || (allowSourceTarget && isSourceTarget(url))
+        if (hadSpace && !spaceAllowed) return null
         val rawLabel = text.substring(labelStart, labelEnd)
         return ParsedLink(
+            rawLabel = rawLabel,
             displayLabel = "[$rawLabel]",
             url = url,
             isCitation = true,
@@ -155,6 +233,7 @@ object ChatMarkdownLinks {
         val (url, closeParen) = readParenUrl(text, openParen) ?: return null
         val rawLabel = text.substring(labelStart, labelEnd)
         return ParsedLink(
+            rawLabel = rawLabel,
             displayLabel = rawLabel,
             url = url,
             isCitation = false,

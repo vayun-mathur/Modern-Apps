@@ -665,7 +665,7 @@ class InferenceService : Service() {
             // Stop writer before writing a timeout error or deleting aiMsgId.
             try {
                 withTimeout(standardInferenceTimeoutMillis) {
-                    chat.chat(request, tools, toolActivity::onStart, { name, _ -> toolActivity.onEnd(name) }) { text ->
+                    chat.chat(request, tools, toolActivity::onStart, { call, _ -> toolActivity.onEnd(call) }) { text ->
                         if (halt || job?.isActive == false) {
                             false
                         } else {

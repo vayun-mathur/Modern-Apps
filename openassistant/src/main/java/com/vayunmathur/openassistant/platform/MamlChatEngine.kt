@@ -11,6 +11,7 @@ import com.vayunmathur.library.ml.Sampling
 import com.vayunmathur.library.ml.shortFiles
 import com.vayunmathur.openassistant.domain.ASSISTANT_TOOL_SPECS
 import com.vayunmathur.openassistant.domain.ChatGenerator
+import com.vayunmathur.openassistant.domain.ChatMarkdownLinks
 import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.domain.RuntimeContext
 import com.vayunmathur.openassistant.domain.ToolCallNormalizer
@@ -222,8 +223,8 @@ open class MamlChatEngine(
     open suspend fun chat(
         request: ChatRequest,
         tools: AssistantTools,
-        onToolStart: suspend (String) -> Unit = {},
-        onToolEnd: suspend (String, String) -> Unit = { _, _ -> },
+        onToolStart: suspend (ParsedToolCall) -> Unit = {},
+        onToolEnd: suspend (ParsedToolCall, String) -> Unit = { _, _ -> },
         onText: (String) -> Boolean,
     ): ChatResult {
         val timing = TtftTiming { System.currentTimeMillis() }
@@ -352,16 +353,22 @@ open class MamlChatEngine(
                 pendingFor = { call -> tools.createPending(call) },
                 onToolStart = onToolStart,
                 onToolEnd = onToolEnd,
-                onVisible = onText,
+                onVisible = { visible ->
+                    onText(ChatMarkdownLinks.resolveSourceCitations(visible, tools.webTools().citationUrls()))
+                },
             )
         Log.status(TAG, timing.summary())
+        val resolveCitations: (String) -> String = { raw ->
+            ChatMarkdownLinks.resolveSourceCitations(raw, tools.webTools().citationUrls())
+        }
         return when (outcome) {
             is ToolLoopOutcome.Finished -> {
                 // A render_ui call stashed its envelope on the tools (it cannot write
                 // the DB); append it as an a2ui fence so storeReply/splitA2ui persists
                 // it on this assistant message.
                 val pendingUi = tools.consumePendingRenderUi()
-                val text = if (pendingUi != null) withA2uiBlock(outcome.text, pendingUi) else outcome.text
+                val resolved = resolveCitations(outcome.text)
+                val text = if (pendingUi != null) withA2uiBlock(resolved, pendingUi) else resolved
                 val degenerate = containsDegenerateUnusedTokens(text)
                 if (text.isNotBlank() && !degenerate) {
                     ChatResult.Reply(text, halted = false)
@@ -389,7 +396,7 @@ open class MamlChatEngine(
             }
             is ToolLoopOutcome.Halted -> {
                 tools.consumePendingRenderUi()
-                ChatResult.Reply(outcome.text, halted = true)
+                ChatResult.Reply(resolveCitations(outcome.text), halted = true)
             }
             is ToolLoopOutcome.Failed -> {
                 tools.consumePendingRenderUi()

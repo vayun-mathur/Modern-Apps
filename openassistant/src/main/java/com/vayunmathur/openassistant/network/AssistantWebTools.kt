@@ -12,9 +12,9 @@ import kotlinx.serialization.json.Json
 import java.net.URI
 
 /**
- * Wire contract for GET https://api.maproj.org/api/search
+ * Wire contract for GET https://api.maproj.org/api/search and /api/search/news
  * (copied from web/data/WebSearch.kt shapes; openassistant must not depend on the web app).
- * Search stays server-backed via /api/search (also used by the Web app);
+ * Search stays server-backed via /api/search (text) and /api/search/news (news);
  * results are reshaped on device into the {title,url,snippet} hits the
  * tools consume. Page reading is fully on-device (see [webRead]).
  */
@@ -94,8 +94,23 @@ class AssistantWebTools(
 ) {
     @Volatile private var lastSearch: SearchSnapshot = SearchSnapshot.EMPTY
 
+    @Volatile private var lastDirectRead: DirectReadSnapshot? = null
+
     /** Snapshot for tests / host code. */
     fun lastResults(): List<WebHit> = lastSearch.hits
+
+    /** 1-based citation index to exact URL map for resolving model-authored `source:N` links. */
+    fun citationUrls(): Map<Int, String> {
+        val hits = resolveHits()
+        if (!hits.isNullOrEmpty()) {
+            return hits.associate { it.index to it.url }
+        }
+        val read = lastDirectRead
+        if (read != null && nowMillis() - read.atMillis <= EXPIRY_MILLIS) {
+            return mapOf(1 to read.url)
+        }
+        return emptyMap()
+    }
 
     suspend fun webSearch(
         query: String,
@@ -152,25 +167,69 @@ class AssistantWebTools(
         query: String,
         type: String,
     ): SearchFetchResult {
-        val url =
-            Urls.appendQuery(
-                SEARCH_URL,
-                mapOf(
-                    "q" to query,
-                    "type" to type,
-                    "safe_search" to "moderate",
-                    "page" to "1",
-                ),
-            )
         val body =
-            try {
-                transport(url)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (expected: Exception) {
-                return SearchFetchResult.Error(
-                    "Error: search unavailable: ${expected.message ?: "network error"}",
-                )
+            if (type == "news") {
+                val newsUrl =
+                    Urls.appendQuery(
+                        SEARCH_NEWS_URL,
+                        mapOf(
+                            "q" to query,
+                            "safe_search" to "moderate",
+                            "page" to "1",
+                        ),
+                    )
+                try {
+                    transport(newsUrl)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    if (!isHttp404(expected)) {
+                        return SearchFetchResult.Error(
+                            "Error: search unavailable: ${expected.message ?: "network error"}",
+                        )
+                    }
+                    // Graceful fallback to legacy /api/search?type=news when /api/search/news
+                    // is not yet deployed on the server.
+                    val legacyUrl =
+                        Urls.appendQuery(
+                            SEARCH_URL,
+                            mapOf(
+                                "q" to query,
+                                "type" to "news",
+                                "safe_search" to "moderate",
+                                "page" to "1",
+                            ),
+                        )
+                    try {
+                        transport(legacyUrl)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (fallbackErr: Exception) {
+                        return SearchFetchResult.Error(
+                            "Error: search unavailable: ${fallbackErr.message ?: "network error"}",
+                        )
+                    }
+                }
+            } else {
+                val url =
+                    Urls.appendQuery(
+                        SEARCH_URL,
+                        mapOf(
+                            "q" to query,
+                            "type" to type,
+                            "safe_search" to "moderate",
+                            "page" to "1",
+                        ),
+                    )
+                try {
+                    transport(url)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (expected: Exception) {
+                    return SearchFetchResult.Error(
+                        "Error: search unavailable: ${expected.message ?: "network error"}",
+                    )
+                }
             }
         val response =
             try {
@@ -188,6 +247,10 @@ class AssistantWebTools(
             }
         return SearchFetchResult.Ok(hits)
     }
+
+    private fun isHttp404(error: Exception): Boolean =
+        (error is HttpStatusException && error.status == 404) ||
+            error.message?.contains("HTTP 404") == true
 
     private fun mergeDeduplicatedHits(
         primary: List<RawHit>,
@@ -233,7 +296,8 @@ class AssistantWebTools(
                 val hasMoreBeyondCache = entry.fullLength > cachedLen && safeOffset + slice.length >= cachedLen
                 val truncated = sliceTruncated || hasMoreBeyondCache
                 val nextOffset = sliceNext ?: if (hasMoreBeyondCache) cachedLen else null
-                return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset, citationIndex)
+                val effectiveIndex = recordDirectReadIndex(entry.finalUrl, citationIndex)
+                return formatReadResult(entry.page.title, entry.finalUrl, slice, truncated, nextOffset, effectiveIndex)
             }
         }
         val fetched =
@@ -268,8 +332,21 @@ class AssistantWebTools(
             }
         storeCachedPage(checked, page, finalUrl)
         if (finalUrl != checked) storeCachedPage(finalUrl, page, finalUrl)
+        val effectiveIndex = recordDirectReadIndex(finalUrl, citationIndex)
         val (slice, truncated, nextOffset) = paginate(page.text, safeOffset)
-        return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset, citationIndex)
+        return formatReadResult(page.title, finalUrl, slice, truncated, nextOffset, effectiveIndex)
+    }
+
+    private fun recordDirectReadIndex(
+        finalUrl: String,
+        citationIndex: Int?,
+    ): Int? {
+        if (citationIndex != null) return citationIndex
+        val key = canonicalUrlKey(finalUrl)
+        val matched = resolveHits()?.firstOrNull { canonicalUrlKey(it.url) == key }?.index
+        if (matched != null) return matched
+        lastDirectRead = DirectReadSnapshot(finalUrl, nowMillis())
+        return null
     }
 
     private fun cachedPage(url: String): PageCache.Entry? = PageCache.get(url)
@@ -324,6 +401,7 @@ class AssistantWebTools(
     /** Endpoints, limits, and shared search state for [AssistantWebTools]. */
     companion object {
         const val SEARCH_URL = "https://api.maproj.org/api/search"
+        const val SEARCH_NEWS_URL = "https://api.maproj.org/api/search/news"
         const val EXPIRY_MILLIS: Long = 30 * 60_000L
         const val MAX_SEARCH_CHARS = 3000
         const val MAX_READ_CHARS = 6000
@@ -334,13 +412,12 @@ class AssistantWebTools(
         /** Compact sliding-window-visible hint appended to formatted search results. */
         const val SEARCH_RESULTS_HINT =
             "Use web_read_result(index=N) to read full text if snippets are insufficient. " +
-                "Cite sources inline as [[n]](exact_url) copying the exact URL verbatim, " +
-                "e.g. [[1]](https://example.com)."
+                "Cite sources inline as [[1]](source:1), [[2]](source:2), etc. matching the result numbers above."
 
         /** Compact citation reminder appended to formatted page reads. */
         fun readResultHint(citationIndex: Int? = null): String {
             val number = citationIndex?.takeIf { it > 0 } ?: 1
-            return "Cite inline as [[$number]](exact URL above)."
+            return "Cite inline as [[$number]](source:$number)."
         }
 
         /** Hard cap on the fetched page body we will extract from (chars). */
@@ -360,6 +437,11 @@ class AssistantWebTools(
                 ignoreUnknownKeys = true
                 isLenient = true
             }
+
+        private data class DirectReadSnapshot(
+            val url: String,
+            val atMillis: Long,
+        )
 
         private data class SearchSnapshot(
             val hits: List<WebHit>,
@@ -389,7 +471,7 @@ class AssistantWebTools(
         suspend fun defaultTransport(url: String): String {
             val response = NetworkClient.performRequest(url)
             if (!response.isSuccess) {
-                throw java.io.IOException("HTTP ${response.status}")
+                throw HttpStatusException(response.status)
             }
             return response.body
         }
@@ -509,7 +591,7 @@ class AssistantWebTools(
             val bodyBudget = (MAX_SEARCH_CHARS - footer.length).coerceAtLeast(0)
             val out = StringBuilder()
             for (hit in hits) {
-                val line = "[${hit.index}] ${hit.title} — ${hit.domain}\n${hit.url}\n${hit.snippet}\n"
+                val line = "[${hit.index}] ${hit.title} — ${hit.domain}\nsource:${hit.index}\n${hit.snippet}\n"
                 if (out.length + line.length > bodyBudget) break
                 out.append(line)
             }
@@ -556,6 +638,10 @@ class AssistantWebTools(
         val url: String = "",
         val status: Int = 200,
     )
+
+    internal class HttpStatusException(
+        val status: Int,
+    ) : java.io.IOException("HTTP $status")
 
     internal class BlockedRedirectException(
         val refusal: com.vayunmathur.openassistant.domain.UrlRefusal,

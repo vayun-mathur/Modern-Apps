@@ -193,8 +193,8 @@ class ToolLoopTest {
                         "ok"
                     },
                     render,
-                    onToolStart = { name -> events += "start:$name" },
-                    onToolEnd = { name, result -> events += "end:$name=$result" },
+                    onToolStart = { call -> events += "start:${call.name}" },
+                    onToolEnd = { call, result -> events += "end:${call.name}=$result" },
                 ) { true }
             assertIs<ToolLoopOutcome.Finished>(outcome)
             assertEquals(listOf("start:web_search", "exec:web_search", "end:web_search=ok"), events)

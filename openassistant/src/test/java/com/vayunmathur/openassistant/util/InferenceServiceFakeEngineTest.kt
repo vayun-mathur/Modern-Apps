@@ -15,6 +15,7 @@ import com.vayunmathur.openassistant.data.Memory
 import com.vayunmathur.openassistant.data.MemoryDao
 import com.vayunmathur.openassistant.data.Message
 import com.vayunmathur.openassistant.data.MessageDao
+import com.vayunmathur.openassistant.domain.ParsedToolCall
 import com.vayunmathur.openassistant.platform.AssistantTools
 import com.vayunmathur.openassistant.platform.ChatRequest
 import com.vayunmathur.openassistant.platform.ChatResult
@@ -106,7 +107,12 @@ class InferenceServiceFakeEngineTest {
     class FakeEngine(
         var chatBehavior: suspend (ChatRequest, (String) -> Boolean) -> ChatResult = { _, _ -> ChatResult.Reply("default reply", false) },
         var chatWithToolsBehavior: (
-            suspend (ChatRequest, suspend (String) -> Unit, suspend (String, String) -> Unit, (String) -> Boolean) -> ChatResult
+            suspend (
+                ChatRequest,
+                suspend (ParsedToolCall) -> Unit,
+                suspend (ParsedToolCall, String) -> Unit,
+                (String) -> Boolean,
+            ) -> ChatResult
         )? = null,
         var extractBehavior: (String, (String) -> Boolean) -> String? = { _, _ -> null },
         var loadBehavior: suspend () -> Boolean = { true },
@@ -119,8 +125,8 @@ class InferenceServiceFakeEngineTest {
         override suspend fun chat(
             request: ChatRequest,
             tools: AssistantTools,
-            onToolStart: suspend (String) -> Unit,
-            onToolEnd: suspend (String, String) -> Unit,
+            onToolStart: suspend (ParsedToolCall) -> Unit,
+            onToolEnd: suspend (ParsedToolCall, String) -> Unit,
             onText: (String) -> Boolean,
         ): ChatResult {
             lastRequest = request

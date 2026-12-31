@@ -59,8 +59,8 @@ suspend fun runToolLoop(
     renderToolResponse: (name: String, value: String) -> String,
     maxRounds: Int = MAX_TOOL_ROUNDS,
     pendingFor: (ParsedToolCall) -> PendingToolCall? = { null },
-    onToolStart: suspend (String) -> Unit = {},
-    onToolEnd: suspend (String, String) -> Unit = { _, _ -> },
+    onToolStart: suspend (ParsedToolCall) -> Unit = {},
+    onToolEnd: suspend (ParsedToolCall, String) -> Unit = { _, _ -> },
     onVisible: (String) -> Boolean,
 ): ToolLoopOutcome {
     var continuation = ""
@@ -90,10 +90,10 @@ suspend fun runToolLoop(
             if (call == null) {
                 toolCallNameGuess(reply) to "Error: malformed tool call; use name{arg:value}"
             } else {
-                onToolStart(call.name)
+                onToolStart(call)
                 val output = executeTool(call)
                 executedTools += ExecutedToolCall(call.name, output)
-                onToolEnd(call.name, output)
+                onToolEnd(call, output)
                 call.name to output
             }
         continuation += reply.substringBefore(TOOL_CALL_CLOSE) + TOOL_CALL_CLOSE +

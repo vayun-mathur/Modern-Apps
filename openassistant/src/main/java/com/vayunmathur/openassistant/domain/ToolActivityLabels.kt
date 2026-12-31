@@ -99,13 +99,30 @@ object ToolActivityLabels {
         )
 
     /** Label shown while [toolName] is actively running (e.g., `"Searching the internet…"`). */
-    fun inProgressLabel(toolName: String): String = LABELS[toolName.trim()]?.first ?: "Using ${humanize(toolName)}…"
+    fun inProgressLabel(
+        toolName: String,
+        args: Map<String, String> = emptyMap(),
+    ): String {
+        val normalized = toolName.trim()
+        if (normalized == "web_search" && isNewsSearch(args)) return "Searching the news…"
+        return LABELS[normalized]?.first ?: "Using ${humanize(toolName)}…"
+    }
 
     /** Label shown once [toolName] completes (e.g., `"Searched the internet"`). */
-    fun completedLabel(toolName: String): String = LABELS[toolName.trim()]?.second ?: "Used ${humanize(toolName)}"
+    fun completedLabel(
+        toolName: String,
+        args: Map<String, String> = emptyMap(),
+    ): String {
+        val normalized = toolName.trim()
+        if (normalized == "web_search" && isNewsSearch(args)) return "Searched the news"
+        return LABELS[normalized]?.second ?: "Used ${humanize(toolName)}"
+    }
 
     /** True when [toolName] has a curated label rather than the generic humanized fallback. */
     internal fun hasCuratedLabel(toolName: String): Boolean = toolName.trim() in LABELS
+
+    internal fun isNewsSearch(args: Map<String, String>): Boolean =
+        args["kind"]?.trim().equals("news", ignoreCase = true)
 
     private fun humanize(toolName: String): String =
         toolName
@@ -121,28 +138,52 @@ object ToolActivityLabels {
 /** Tracks live and completed tool-activity labels across a single assistant turn. */
 class ToolActivityTracker {
     private data class Entry(
-        val toolName: String,
+        val key: String,
         var label: String,
         var completed: Boolean,
     )
 
     private val entries = mutableListOf<Entry>()
 
+    private fun entryKey(
+        toolName: String,
+        args: Map<String, String>,
+    ): String {
+        val normalized = toolName.trim()
+        return if (normalized == "web_search" && ToolActivityLabels.isNewsSearch(args)) {
+            "web_search:news"
+        } else {
+            normalized
+        }
+    }
+
     @Synchronized
-    fun onStart(toolName: String): String {
-        entries += Entry(toolName, ToolActivityLabels.inProgressLabel(toolName), completed = false)
+    fun onStart(
+        toolName: String,
+        args: Map<String, String> = emptyMap(),
+    ): String {
+        entries +=
+            Entry(
+                key = entryKey(toolName, args),
+                label = ToolActivityLabels.inProgressLabel(toolName, args),
+                completed = false,
+            )
         return format()
     }
 
     @Synchronized
-    fun onEnd(toolName: String): String {
-        val completed = ToolActivityLabels.completedLabel(toolName)
-        val idx = entries.indexOfLast { it.toolName == toolName && !it.completed }
+    fun onEnd(
+        toolName: String,
+        args: Map<String, String> = emptyMap(),
+    ): String {
+        val key = entryKey(toolName, args)
+        val completed = ToolActivityLabels.completedLabel(toolName, args)
+        val idx = entries.indexOfLast { it.key == key && !it.completed }
         if (idx >= 0) {
             entries[idx].label = completed
             entries[idx].completed = true
         } else {
-            entries += Entry(toolName, completed, completed = true)
+            entries += Entry(key, completed, completed = true)
         }
         return format()
     }

@@ -31,6 +31,22 @@ class ToolActivityLabelsTest {
     fun coreToolsUseExactExpectedWording() {
         assertEquals("Searching the internet…", ToolActivityLabels.inProgressLabel("web_search"))
         assertEquals("Searched the internet", ToolActivityLabels.completedLabel("web_search"))
+        assertEquals(
+            "Searching the internet…",
+            ToolActivityLabels.inProgressLabel("web_search", mapOf("kind" to "text")),
+        )
+        assertEquals(
+            "Searched the internet",
+            ToolActivityLabels.completedLabel("web_search", mapOf("kind" to "text")),
+        )
+        assertEquals(
+            "Searching the news…",
+            ToolActivityLabels.inProgressLabel("web_search", mapOf("kind" to "news")),
+        )
+        assertEquals(
+            "Searched the news",
+            ToolActivityLabels.completedLabel("web_search", mapOf("kind" to "NEWS")),
+        )
         assertEquals("Reading webpage…", ToolActivityLabels.inProgressLabel("web_read"))
         assertEquals("Read webpage", ToolActivityLabels.completedLabel("web_read"))
         assertEquals("Reading contacts…", ToolActivityLabels.inProgressLabel("get_contacts"))
@@ -65,5 +81,13 @@ class ToolActivityLabelsTest {
             tracker.onStart("web_search"),
         )
         assertEquals("Searched the internet\nRead webpage", tracker.onEnd("web_search"))
+        assertEquals(
+            "Searched the internet\nRead webpage\nSearching the news…",
+            tracker.onStart("web_search", mapOf("kind" to "news")),
+        )
+        assertEquals(
+            "Searched the internet\nRead webpage\nSearched the news",
+            tracker.onEnd("web_search", mapOf("kind" to "news")),
+        )
     }
 }

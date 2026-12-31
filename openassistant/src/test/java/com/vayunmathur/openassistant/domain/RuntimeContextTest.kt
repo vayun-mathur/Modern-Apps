@@ -14,10 +14,12 @@ class RuntimeContextTest {
         val prefix = RuntimeContext.formatPrefix(fixedDate)
         assertTrue(prefix.startsWith("[Date: 2026-12-28. "), prefix)
         assertTrue(prefix.contains("web_search"), prefix)
+        assertTrue(prefix.contains("kind set to news"), prefix)
+        assertTrue(prefix.contains("kind set to text"), prefix)
         assertTrue(prefix.contains("timeless") && prefix.contains("plain text"), prefix)
         assertTrue(prefix.contains("delete, edit, update, or cancel"), prefix)
         assertTrue(prefix.contains("never claim it succeeded"), prefix)
-        assertTrue(prefix.contains("[[1]](https://example.com)"), prefix)
+        assertTrue(prefix.contains("[[1]](source:1)"), prefix)
         assertTrue(prefix.endsWith("]\n"), prefix)
     }
 

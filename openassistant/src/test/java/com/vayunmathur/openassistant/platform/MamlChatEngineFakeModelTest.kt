@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.library.ml.Gemma4Handle
 import com.vayunmathur.library.ml.Gemma4VisionHandle
 import com.vayunmathur.library.ml.Sampling
+import com.vayunmathur.openassistant.network.AssistantWebTools
 import com.vayunmathur.openassistant.util.InferenceServiceFakeEngineTest
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -136,8 +137,8 @@ class MamlChatEngineFakeModelTest {
                 e.chat(
                     ChatRequest("sys", emptyList(), "what do you know?"),
                     tools(),
-                    onToolStart = { events += "start:$it" },
-                    onToolEnd = { name, _ -> events += "end:$name" },
+                    onToolStart = { call -> events += "start:${call.name}" },
+                    onToolEnd = { call, _ -> events += "end:${call.name}" },
                 ) { text ->
                     shown += text
                     true
@@ -1049,5 +1050,45 @@ class MamlChatEngineFakeModelTest {
             } finally {
                 com.vayunmathur.openassistant.MainActivity.intentLauncher = savedLauncher
             }
+        }
+
+    @Test fun webSearchResolvesModelAuthoredSourceCitationsEndToEnd() =
+        runBlocking {
+            AssistantWebTools.clearSharedForTest()
+            val exactUrl = "https://en.wikipedia.org/wiki/History%20of%20the%20World%20Wide%20Web"
+            val webTools =
+                AssistantWebTools(
+                    transport = {
+                        """{"type":"text","query":"www","text":[""" +
+                            """{"title":"History of the World Wide Web","url":"$exactUrl",""" +
+                            """"snippet":"Tim Berners-Lee invented the World Wide Web in 1989."}]}"""
+                    },
+                    nowMillis = { 10_000L },
+                )
+            val toolSet = AssistantTools(ctx, InferenceServiceFakeEngineTest.FakeMemoryDao(), webTools = webTools)
+            var calls = 0
+            val fake =
+                FakeTextModel(script = { _, onToken ->
+                    calls++
+                    if (calls == 1) {
+                        "<|tool_call>call:web_search{query:<|\"|>who invented WWW<|\"|>," +
+                            "kind:<|\"|>text<|\"|>}<tool_call|>"
+                    } else {
+                        val reply = "Tim Berners-Lee invented it in 1989 [[1]](source:1), plain [1], bad [[9]](source:9)."
+                        onToken(reply)
+                        reply
+                    }
+                })
+            val e = engine(fake)
+            val streamed = mutableListOf<String>()
+            val result =
+                e.chat(ChatRequest("sys", emptyList(), "Who invented the Web?"), toolSet) { visible ->
+                    streamed += visible
+                    true
+                }
+            val expected = "Tim Berners-Lee invented it in 1989 [[1]]($exactUrl), plain [1], bad [9]."
+            assertEquals(ChatResult.Reply(expected, halted = false), result)
+            assertEquals(expected, streamed.last())
+            e.close()
         }
 }
