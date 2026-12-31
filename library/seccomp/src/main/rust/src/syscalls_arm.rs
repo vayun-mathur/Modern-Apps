@@ -227,75 +227,85 @@ pub const APP_UNCONDITIONAL: &[u32] = &[
 pub const APP_NET_SOCKETS: &[u32] = &[
     282, // bind
     284, // listen
+    285, // accept
     365, // recvmmsg
     366, // accept4
     374, // sendmmsg
     417, // recvmmsg_time64
 ];
 
-/// AOSP-allowed probe/fallback syscalls soft-denied with `SECCOMP_RET_ERRNO(ENOSYS)`
-/// in the `App` profile on 32-bit ARM (strictly sorted).
+/// Exploit-only, privilege-escalation, and container-escape syscalls hard-denied
+/// (`SECCOMP_RET_TRAP` / `SECCOMP_RET_KILL_PROCESS`) in the `App` profile on 32-bit ARM
+/// (strictly sorted).
 ///
-/// The Linux kernel never executes any of these syscall handlers; callers take their
-/// built-in fallback on `ENOSYS` without `SIGSYS`.
-pub const APP_SOFT_DENY_ENOSYS: &[u32] = &[
-    36,  // sync
-    57,  // setpgid
-    66,  // setsid
-    95,  // fchown
-    150, // mlock
-    151, // munlock
-    152, // mlockall
-    153, // munlockall
-    154, // sched_setparam
-    156, // sched_setscheduler
-    185, // capset
-    187, // sendfile
-    207, // fchown32
-    219, // mincore
-    226, // setxattr
-    227, // lsetxattr
-    228, // fsetxattr
-    229, // getxattr
-    230, // lgetxattr
-    231, // fgetxattr
-    232, // listxattr
-    233, // llistxattr
-    234, // flistxattr
-    235, // removexattr
-    236, // lremovexattr
-    237, // fremovexattr
-    239, // sendfile64
-    243, // io_setup
-    244, // io_destroy
-    245, // io_getevents
-    246, // io_submit
-    247, // io_cancel
-    314, // ioprio_set
-    315, // ioprio_get
-    325, // fchownat
-    340, // splice
-    342, // tee
-    343, // vmsplice
-    373, // syncfs
-    376, // process_vm_readv
-    380, // sched_setattr
-    388, // userfaultfd
-    390, // mlock2
-    391, // copy_file_range
-    399, // io_pgetevents
-    416, // io_pgetevents_time64
-    424, // pidfd_send_signal
-    434, // pidfd_open
-    435, // clone3
-    438, // pidfd_getfd
-    444, // landlock_create_ruleset
-    445, // landlock_add_rule
-    446, // landlock_restrict_self
-    463, // setxattrat
-    464, // getxattrat
-    465, // listxattrat
-    466, // removexattrat
+/// Every other unlisted syscall (including OEM HAL/GPU probes and future Linux 6.15+
+/// syscalls) returns `SECCOMP_RET_ERRNO(ENOSYS)` without executing any kernel handler.
+pub const APP_HARD_DENY: &[u32] = &[
+    14,  // mknod
+    21,  // mount
+    23,  // setuid
+    26,  // ptrace
+    46,  // setgid
+    51,  // acct
+    52,  // umount2
+    61,  // chroot
+    70,  // setreuid
+    71,  // setregid
+    74,  // sethostname
+    79,  // settimeofday
+    81,  // setgroups
+    87,  // swapon
+    88,  // reboot
+    103, // syslog
+    115, // swapoff
+    121, // setdomainname
+    124, // adjtimex
+    128, // init_module
+    129, // delete_module
+    131, // quotactl
+    136, // personality
+    138, // setfsuid
+    139, // setfsgid
+    164, // setresuid
+    170, // setresgid
+    203, // setreuid32
+    204, // setregid32
+    206, // setgroups32
+    208, // setresuid32
+    210, // setresgid32
+    213, // setuid32
+    214, // setgid32
+    215, // setfsuid32
+    216, // setfsgid32
+    218, // pivot_root
+    262, // clock_settime
+    309, // add_key
+    310, // request_key
+    311, // keyctl
+    324, // mknodat
+    337, // unshare
+    347, // kexec_load
+    364, // perf_event_open
+    372, // clock_adjtime
+    375, // setns
+    377, // process_vm_writev
+    379, // finit_module
+    386, // bpf
+    387, // execveat
+    401, // kexec_file_load
+    404, // clock_settime64
+    405, // clock_adjtime64
+    425, // io_uring_setup
+    426, // io_uring_enter
+    427, // io_uring_register
+    428, // open_tree
+    429, // move_mount
+    430, // fsopen
+    431, // fsconfig
+    432, // fsmount
+    433, // fspick
+    442, // mount_setattr
+    443, // quotactl_fd
 ];
 
 /// Unconditional allowed syscalls for `IsolatedWorker` on 32-bit ARM (strictly sorted).

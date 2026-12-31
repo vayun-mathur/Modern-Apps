@@ -531,6 +531,30 @@ fn kernel_enforces_isolated_worker_restrictions() -> Result<(), String> {
                 let _ = libc::syscall(libc::SYS_bind, -1, 0usize, 0usize);
             }
         }),
+        ("accept", || {
+            // SAFETY: IsolatedWorker must hard-deny accept with SIGSYS.
+            unsafe {
+                let _ = libc::syscall(libc::SYS_accept, -1, 0usize, 0usize);
+            }
+        }),
+        ("kcmp", || {
+            // SAFETY: IsolatedWorker must hard-deny kcmp with SIGSYS (no ENOSYS fallback).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_kcmp, 0, 0, 0, 0, 0);
+            }
+        }),
+        ("rseq", || {
+            // SAFETY: IsolatedWorker must hard-deny rseq with SIGSYS (no ENOSYS fallback).
+            unsafe {
+                let _ = libc::syscall(libc::SYS_rseq, 0usize, 0, 0, 0);
+            }
+        }),
+        ("future_syscall_500", || {
+            // SAFETY: IsolatedWorker must hard-deny future unlisted syscalls with SIGSYS.
+            unsafe {
+                let _ = libc::syscall(500);
+            }
+        }),
     ];
 
     for &(label, invoke) in blocked {

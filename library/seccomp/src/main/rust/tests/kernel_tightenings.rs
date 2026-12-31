@@ -1,14 +1,15 @@
 #![allow(unsafe_code)]
 //! Layer 2 verification for seccomp tightenings on the real Linux kernel:
 //! 1. `prctl(option, ...)` opcode allowlist (`ALLOW` vs `errno == EINVAL`, no `SIGSYS`)
-//! 2. AOSP-allowed probe/fallback syscalls (`clone3`, `mlock`/`munlock`, `ioprio_*`,
-//!    `sched_setparam`/`sched_setattr`, `pidfd_*`, `landlock_*`, `fchownat`, `*xattrat`,
-//!    `sync`/`syncfs`, `setpgid`, `vmsplice`/`tee`, `io_*`, `userfaultfd`, `sendfile`,
-//!    `copy_file_range`, `sched_setscheduler`, `setsid`) -> `ENOSYS` in `App` (`SIGSYS`
-//!    in `IsolatedWorker`)
-//! 3. Offline socket syscall trim (`bind`/`listen`/`accept4`/`recvmmsg`/`sendmmsg` and
+//! 2. Unlisted OEM/AOSP/future syscalls (`kcmp`, `rseq`, `set_robust_list`, `futex_waitv`,
+//!    `pkey_alloc`, `map_shadow_stack`, `cachestat`, `lsm_get_self_attr`, `clone3`,
+//!    `mlock`/`munlock`, `ioprio_*`, `sched_setparam`/`sched_setattr`, `pidfd_*`, `landlock_*`,
+//!    `fchownat`, `*xattrat`, `sync`/`syncfs`, `setpgid`, `vmsplice`/`tee`, `io_*`, `userfaultfd`,
+//!    `sendfile`, `copy_file_range`, `sched_setscheduler`, `setsid`, and future Android 18+
+//!    syscalls `500`/`999`) -> `ENOSYS` in `App` (`SIGSYS` in `IsolatedWorker`)
+//! 3. Offline socket syscall trim (`bind`/`listen`/`accept`/`accept4`/`recvmmsg`/`sendmmsg` and
 //!    addressed `recvfrom`/`sendto` -> `errno == EACCES`; connected `recv`/`send` and
-//!    `ALLOW_NET` -> ok)
+//!    `ALLOW_NET`/`ALLOW_BLUETOOTH` -> ok)
 //! 4. Exploit-only syscalls (`bpf`, `ptrace`, `unshare`, `setns`, `process_vm_writev`,
 //!    `execveat`, `keyctl`, `io_uring_setup`, `mount`, `mknodat`, etc.) -> `SIGSYS`
 //! 5. `ioctl(2)` command/capability filter: denied `App` ioctls -> `errno == ENOTTY` (no `SIGSYS`,
@@ -139,20 +140,52 @@ fn kernel_soft_denies_aosp_probe_and_fallback_syscalls_with_enosys() -> Result<(
     const SYS_IO_PGETEVENTS: libc::c_long = 292;
     #[cfg(target_arch = "arm")]
     const SYS_IO_PGETEVENTS: libc::c_long = 399;
+    const SYS_FUTEX_WAITV: libc::c_long = 449;
+    const SYS_CACHESTAT: libc::c_long = 451;
+    const SYS_MAP_SHADOW_STACK: libc::c_long = 453;
+    const SYS_LSM_GET_SELF_ATTR: libc::c_long = 459;
     const SYS_SETXATTRAT: libc::c_long = 463;
     const SYS_GETXATTRAT: libc::c_long = 464;
     const SYS_LISTXATTRAT: libc::c_long = 465;
     const SYS_REMOVEXATTRAT: libc::c_long = 466;
+    const SYS_FUTURE_500: libc::c_long = 500;
+    const SYS_FUTURE_999: libc::c_long = 999;
 
     for flags in
         [PolicyFlags::OFFLINE, PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)]
     {
         let outcome = run_in_fork(|| {
             install_in_child(SeccompProfile::App(flags));
-            // SAFETY: Calling soft-denied syscalls with arguments that would return
+            // SAFETY: Calling unlisted OEM/AOSP/future syscalls with arguments that would return
             // EBADF/EINVAL/EFAULT/EPERM if executed by the kernel; receiving ENOSYS
             // proves seccomp intercepted them before kernel execution without SIGSYS.
             unsafe {
+                assert_errno(libc::syscall(libc::SYS_kcmp, 0, 0, 0, 0, 0), libc::ENOSYS, 21);
+                assert_errno(libc::syscall(libc::SYS_rseq, 0usize, 0, 0, 0), libc::ENOSYS, 22);
+                assert_errno(
+                    libc::syscall(libc::SYS_set_robust_list, 0usize, 0usize),
+                    libc::ENOSYS,
+                    23,
+                );
+                assert_errno(
+                    libc::syscall(SYS_FUTEX_WAITV, 0usize, 0, 0, 0usize, 0),
+                    libc::ENOSYS,
+                    24,
+                );
+                assert_errno(libc::syscall(libc::SYS_pkey_alloc, 0, 0), libc::ENOSYS, 25);
+                assert_errno(
+                    libc::syscall(SYS_MAP_SHADOW_STACK, 0usize, 0usize, 0),
+                    libc::ENOSYS,
+                    26,
+                );
+                assert_errno(libc::syscall(SYS_CACHESTAT, -1, 0usize, 0usize, 0), libc::ENOSYS, 27);
+                assert_errno(
+                    libc::syscall(SYS_LSM_GET_SELF_ATTR, 0, 0usize, 0usize, 0),
+                    libc::ENOSYS,
+                    28,
+                );
+                assert_errno(libc::syscall(SYS_FUTURE_500), libc::ENOSYS, 29);
+                assert_errno(libc::syscall(SYS_FUTURE_999), libc::ENOSYS, 67);
                 assert_errno(libc::syscall(libc::SYS_userfaultfd, 0), libc::ENOSYS, 30);
                 assert_errno(libc::syscall(libc::SYS_sendfile, -1, -1, 0, 0), libc::ENOSYS, 31);
                 assert_errno(
@@ -267,12 +300,16 @@ fn kernel_soft_denies_aosp_probe_and_fallback_syscalls_with_enosys() -> Result<(
         );
     }
 
-    // IsolatedWorker MUST still hard-deny these probes with SIGSYS.
+    // IsolatedWorker MUST still hard-deny these probes (and OEM/future syscalls) with SIGSYS.
     for &(label, sys_nr) in &[
+        ("kcmp", libc::SYS_kcmp),
+        ("rseq", libc::SYS_rseq),
         ("clone3", libc::SYS_clone3),
         ("mlock", libc::SYS_mlock),
         ("pidfd_open", libc::SYS_pidfd_open),
         ("landlock_create_ruleset", libc::SYS_landlock_create_ruleset),
+        ("future_500", SYS_FUTURE_500),
+        ("future_999", SYS_FUTURE_999),
     ] {
         let outcome = run_in_fork(|| {
             install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
@@ -302,6 +339,10 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
         ("listen", || {
             // SAFETY: Calling SYS_listen on fd=-1 under offline profile.
             unsafe { libc::syscall(libc::SYS_listen, -1, 1) }
+        }),
+        ("accept", || {
+            // SAFETY: Calling SYS_accept on fd=-1 under offline profile.
+            unsafe { libc::syscall(libc::SYS_accept, -1, 0usize, 0usize) }
         }),
         ("accept4", || {
             // SAFETY: Calling SYS_accept4 on fd=-1 under offline profile.
@@ -392,50 +433,72 @@ fn kernel_enforces_offline_socket_trim_and_permits_under_allow_net() -> Result<(
     })?;
     assert_eq!(offline_unix_ok, ChildExit::Exited(0));
 
-    // ALLOW_NET permits bind, listen, accept4, recvfrom, sendto, recvmmsg, sendmmsg
-    // (kernel executes them and returns EBADF on fd=-1 rather than EACCES/SIGSYS).
-    let net_ok = run_in_fork(|| {
-        let flags = PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET);
-        install_in_child(SeccompProfile::App(flags));
-        // SAFETY: Invoking allowed socket syscalls on invalid fd=-1 to confirm kernel reaches EBADF.
-        unsafe {
-            assert_errno(libc::syscall(libc::SYS_bind, -1, 0usize, 0usize), libc::EBADF, 60);
-            assert_errno(libc::syscall(libc::SYS_listen, -1, 1), libc::EBADF, 61);
-            assert_errno(libc::syscall(libc::SYS_accept4, -1, 0usize, 0usize, 0), libc::EBADF, 62);
-            let mut addr = [0u8; 16];
-            let mut alen: libc::socklen_t = 16;
-            assert_errno(
-                libc::syscall(
-                    libc::SYS_recvfrom,
-                    -1,
-                    0usize,
-                    0usize,
-                    0,
-                    addr.as_mut_ptr(),
-                    core::ptr::addr_of_mut!(alen),
-                ),
-                libc::EBADF,
-                63,
-            );
-            assert_errno(
-                libc::syscall(libc::SYS_sendto, -1, 0usize, 0usize, 0, addr.as_ptr(), addr.len()),
-                libc::EBADF,
-                64,
-            );
-            assert_errno(
-                libc::syscall(libc::SYS_recvmmsg, -1, 0usize, 0usize, 0, 0usize),
-                libc::EBADF,
-                65,
-            );
-            assert_errno(libc::syscall(libc::SYS_sendmmsg, -1, 0usize, 0usize, 0), libc::EBADF, 66);
-        }
-    })?;
-    assert_eq!(net_ok, ChildExit::Exited(0));
+    // ALLOW_NET and ALLOW_BLUETOOTH permit bind, listen, accept, accept4, recvfrom, sendto,
+    // recvmmsg, sendmmsg (kernel executes them and returns EBADF on fd=-1 rather than EACCES/SIGSYS).
+    for cap_flag in [PolicyFlags::ALLOW_NET, PolicyFlags::ALLOW_BLUETOOTH] {
+        let net_ok = run_in_fork(|| {
+            let flags = PolicyFlags::from_bits_truncate(cap_flag);
+            install_in_child(SeccompProfile::App(flags));
+            // SAFETY: Invoking allowed socket syscalls on invalid fd=-1 to confirm kernel reaches EBADF.
+            unsafe {
+                assert_errno(libc::syscall(libc::SYS_bind, -1, 0usize, 0usize), libc::EBADF, 60);
+                assert_errno(libc::syscall(libc::SYS_listen, -1, 1), libc::EBADF, 61);
+                assert_errno(libc::syscall(libc::SYS_accept, -1, 0usize, 0usize), libc::EBADF, 67);
+                assert_errno(
+                    libc::syscall(libc::SYS_accept4, -1, 0usize, 0usize, 0),
+                    libc::EBADF,
+                    62,
+                );
+                let mut addr = [0u8; 16];
+                let mut alen: libc::socklen_t = 16;
+                assert_errno(
+                    libc::syscall(
+                        libc::SYS_recvfrom,
+                        -1,
+                        0usize,
+                        0usize,
+                        0,
+                        addr.as_mut_ptr(),
+                        core::ptr::addr_of_mut!(alen),
+                    ),
+                    libc::EBADF,
+                    63,
+                );
+                assert_errno(
+                    libc::syscall(
+                        libc::SYS_sendto,
+                        -1,
+                        0usize,
+                        0usize,
+                        0,
+                        addr.as_ptr(),
+                        addr.len(),
+                    ),
+                    libc::EBADF,
+                    64,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_recvmmsg, -1, 0usize, 0usize, 0, 0usize),
+                    libc::EBADF,
+                    65,
+                );
+                assert_errno(
+                    libc::syscall(libc::SYS_sendmmsg, -1, 0usize, 0usize, 0),
+                    libc::EBADF,
+                    66,
+                );
+            }
+        })?;
+        assert_eq!(net_ok, ChildExit::Exited(0));
+    }
     Ok(())
 }
 
 #[test]
 fn kernel_hard_denies_exploit_only_syscalls_with_sigsys() -> Result<(), String> {
+    const SYS_OPEN_TREE: libc::c_long = 428;
+    const SYS_MOUNT_SETATTR: libc::c_long = 442;
+    const SYS_QUOTACTL_FD: libc::c_long = 443;
     let exploit_only: &[(&str, libc::c_long)] = &[
         ("bpf", libc::SYS_bpf),
         ("perf_event_open", libc::SYS_perf_event_open),
@@ -444,14 +507,32 @@ fn kernel_hard_denies_exploit_only_syscalls_with_sigsys() -> Result<(), String> 
         ("unshare", libc::SYS_unshare),
         ("setns", libc::SYS_setns),
         ("pivot_root", libc::SYS_pivot_root),
+        ("chroot", libc::SYS_chroot),
         ("mount", libc::SYS_mount),
         ("umount2", libc::SYS_umount2),
+        ("open_tree", SYS_OPEN_TREE),
+        ("mount_setattr", SYS_MOUNT_SETATTR),
         ("execveat", libc::SYS_execveat),
         ("keyctl", libc::SYS_keyctl),
         ("add_key", libc::SYS_add_key),
         ("request_key", libc::SYS_request_key),
         ("io_uring_setup", libc::SYS_io_uring_setup),
+        ("io_uring_enter", libc::SYS_io_uring_enter),
+        ("io_uring_register", libc::SYS_io_uring_register),
+        ("setuid", libc::SYS_setuid),
+        ("setgid", libc::SYS_setgid),
+        ("setgroups", libc::SYS_setgroups),
+        ("settimeofday", libc::SYS_settimeofday),
+        ("clock_settime", libc::SYS_clock_settime),
+        ("sethostname", libc::SYS_sethostname),
+        ("syslog", libc::SYS_syslog),
+        ("init_module", libc::SYS_init_module),
+        ("finit_module", libc::SYS_finit_module),
+        ("delete_module", libc::SYS_delete_module),
+        ("kexec_load", libc::SYS_kexec_load),
+        ("reboot", libc::SYS_reboot),
         ("quotactl", libc::SYS_quotactl),
+        ("quotactl_fd", SYS_QUOTACTL_FD),
         ("personality", libc::SYS_personality),
         ("mknodat", libc::SYS_mknodat),
     ];

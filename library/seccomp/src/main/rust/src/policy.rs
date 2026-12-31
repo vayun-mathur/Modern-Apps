@@ -277,7 +277,7 @@ impl SeccompArch {
         }
     }
 
-    /// Server/batch socket syscalls (`bind`, `listen`, `accept4`, `recvmmsg`, `sendmmsg`,
+    /// Server/batch socket syscalls (`bind`, `listen`, `accept`, `accept4`, `recvmmsg`, `sendmmsg`,
     /// plus `recvmmsg_time64` on 32-bit `arm`) permitted only when `ALLOW_NET` or
     /// `ALLOW_BLUETOOTH` is set.
     #[must_use]
@@ -289,14 +289,15 @@ impl SeccompArch {
         }
     }
 
-    /// Cold-path probe/fallback syscalls in the `App` profile that return
-    /// `SECCOMP_RET_ERRNO(ENOSYS)` without executing the kernel handler or raising `SIGSYS`.
+    /// Exploit-only, privilege-escalation, and container-escape syscalls in the `App` profile
+    /// that hard-deny with `SECCOMP_RET_TRAP` / `SECCOMP_RET_KILL_PROCESS`. Every other unlisted
+    /// syscall returns `SECCOMP_RET_ERRNO(ENOSYS)` without executing any kernel syscall handler.
     #[must_use]
-    pub const fn app_soft_deny_enosys_syscalls(self) -> &'static [u32] {
+    pub const fn app_hard_deny_syscalls(self) -> &'static [u32] {
         match self {
-            Self::Aarch64 => syscalls_aarch64::APP_SOFT_DENY_ENOSYS,
-            Self::Arm => syscalls_arm::APP_SOFT_DENY_ENOSYS,
-            Self::X86_64 => syscalls_x86_64::APP_SOFT_DENY_ENOSYS,
+            Self::Aarch64 => syscalls_aarch64::APP_HARD_DENY,
+            Self::Arm => syscalls_arm::APP_HARD_DENY,
+            Self::X86_64 => syscalls_x86_64::APP_HARD_DENY,
         }
     }
 
@@ -374,7 +375,7 @@ impl PolicyFlags {
         (self.0 & Self::ALLOW_BLUETOOTH) != 0
     }
 
-    /// Whether server/datagram socket syscalls (`bind`, `listen`, `accept4`, `recvmmsg`,
+    /// Whether server/datagram socket syscalls (`bind`, `listen`, `accept`, `accept4`, `recvmmsg`,
     /// `sendmmsg`, and addressed `sendto`/`recvfrom`) are permitted.
     #[must_use]
     pub const fn allows_network_sockets(self) -> bool {

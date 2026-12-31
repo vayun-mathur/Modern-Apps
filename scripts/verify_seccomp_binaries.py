@@ -6,7 +6,7 @@ directly (single source of truth), scans all `.so` libraries across repo build
 outputs and Gradle AAR caches for `arm64-v8a`, `armeabi-v7a`, and `x86_64`, and
 verifies using Android NDK `llvm-nm` + `llvm-objdump`:
   1. 0 hard-denied libc syscall imports (distinguishing ALLOW vs
-     SOFT_DENY(ENOSYS) vs HARD_DENY).
+     ENOSYS_FALLBACK(unlisted) vs HARD_DENY).
   2. 0 hard-denied or unresolved `syscall(NR, ...)` call sites on `arm64-v8a`
      and `x86_64`.
   3. 0 raw inline `svc #0` (`arm64-v8a`) or `syscall` (`x86_64`) instructions
@@ -251,16 +251,16 @@ class AbiPolicy:
     abi: str
     allow_nrs: set[int]
     net_socket_nrs: set[int]
-    soft_deny_nrs: set[int]
+    hard_deny_nrs: set[int]
     nr_to_name: dict[int, str]
     name_to_nr: dict[str, int]
 
     def classify_nr(self, nr: int) -> str:
         if nr in self.allow_nrs or nr in self.net_socket_nrs:
             return "ALLOW"
-        if nr in self.soft_deny_nrs:
-            return "SOFT_DENY(ENOSYS)"
-        return "HARD_DENY"
+        if nr in self.hard_deny_nrs or (self.abi == "x86_64" and nr >= 0x4000_0000):
+            return "HARD_DENY"
+        return "ENOSYS_FALLBACK"
 
     def nr_name(self, nr: int) -> str:
         return self.nr_to_name.get(nr, f"unknown_{nr}")
@@ -272,10 +272,10 @@ class BinaryFinding:
     lib_name: str
     source_path: str
     allow_imports: set[str] = field(default_factory=set)
-    soft_deny_imports: set[str] = field(default_factory=set)
+    enosys_imports: set[str] = field(default_factory=set)
     hard_deny_imports: set[str] = field(default_factory=set)
     syscall_sites_allow: list[tuple[str, int, str]] = field(default_factory=list)
-    syscall_sites_soft: list[tuple[str, int, str]] = field(default_factory=list)
+    syscall_sites_enosys: list[tuple[str, int, str]] = field(default_factory=list)
     syscall_sites_hard: list[tuple[str, int, str]] = field(default_factory=list)
     syscall_sites_unresolved: list[tuple[str, str]] = field(default_factory=list)
     raw_syscall_insns: list[tuple[str, str]] = field(default_factory=list)
@@ -385,13 +385,13 @@ def load_policies(repo_root: Path, sysroot_inc: Path) -> dict[str, AbiPolicy]:
         ):
             allow_nrs.add(parse_rust_const_u32(src, cname))
         net_socket_nrs = parse_rust_array(src, "APP_NET_SOCKETS")
-        soft_deny_nrs = parse_rust_array(src, "APP_SOFT_DENY_ENOSYS")
+        hard_deny_nrs = parse_rust_array(src, "APP_HARD_DENY")
         nr_to_name, name_to_nr = parse_ndk_unistd(abi, sysroot_inc)
         policies[abi] = AbiPolicy(
             abi=abi,
             allow_nrs=allow_nrs,
             net_socket_nrs=net_socket_nrs,
-            soft_deny_nrs=soft_deny_nrs,
+            hard_deny_nrs=hard_deny_nrs,
             nr_to_name=nr_to_name,
             name_to_nr=name_to_nr,
         )
@@ -655,8 +655,8 @@ def analyze_binary(
         label = f"{base}->{sc_name}({nr})" if base != sc_name else f"{sc_name}({nr})"
         if tier == "ALLOW":
             finding.allow_imports.add(label)
-        elif tier == "SOFT_DENY(ENOSYS)":
-            finding.soft_deny_imports.add(label)
+        elif tier == "ENOSYS_FALLBACK":
+            finding.enosys_imports.add(label)
         else:
             finding.hard_deny_imports.add(label)
 
@@ -709,8 +709,8 @@ def analyze_binary(
                     entry = (site, nr, policy.nr_name(nr))
                     if tier == "ALLOW":
                         finding.syscall_sites_allow.append(entry)
-                    elif tier == "SOFT_DENY(ENOSYS)":
-                        finding.syscall_sites_soft.append(entry)
+                    elif tier == "ENOSYS_FALLBACK":
+                        finding.syscall_sites_enosys.append(entry)
                     else:
                         finding.syscall_sites_hard.append(entry)
             elif abi == "x86_64" and mnemonic in ("call", "callq", "jmp", "jmpq"):
@@ -723,8 +723,8 @@ def analyze_binary(
                     entry = (site, nr, policy.nr_name(nr))
                     if tier == "ALLOW":
                         finding.syscall_sites_allow.append(entry)
-                    elif tier == "SOFT_DENY(ENOSYS)":
-                        finding.syscall_sites_soft.append(entry)
+                    elif tier == "ENOSYS_FALLBACK":
+                        finding.syscall_sites_enosys.append(entry)
                     else:
                         finding.syscall_sites_hard.append(entry)
 
@@ -744,7 +744,7 @@ def main() -> int:
         default=[],
         help="Additional directory to scan for .so/.aar/.apk files.",
     )
-    ap.add_argument("--verbose", action="store_true", help="Print per-library soft-deny details.")
+    ap.add_argument("--verbose", action="store_true", help="Print per-library ENOSYS-fallback details.")
     args = ap.parse_args()
 
     repo_root = Path(__file__).resolve().parent.parent
@@ -757,7 +757,8 @@ def main() -> int:
         print(
             f"Policy [{abi}]: {len(p.allow_nrs)} BASE_ALLOW, "
             f"+{len(p.net_socket_nrs)} NET_SOCKETS, "
-            f"{len(p.soft_deny_nrs)} SOFT_DENY(ENOSYS)"
+            f"{len(p.hard_deny_nrs)} HARD_DENY, "
+            "other unlisted -> ENOSYS"
         )
 
     with tempfile.TemporaryDirectory(prefix="seccomp-verify-") as td:
@@ -792,13 +793,13 @@ def main() -> int:
         abi_findings = [f for f in findings if f.abi == abi]
         unique_names = sorted({f.lib_name for f in abi_findings})
         allow_imp = sum(len(f.allow_imports) for f in abi_findings)
-        soft_imp = sorted({f"{f.lib_name}:{s}" for f in abi_findings for s in f.soft_deny_imports})
+        enosys_imp = sorted({f"{f.lib_name}:{s}" for f in abi_findings for s in f.enosys_imports})
         hard_imp = sorted({f"{f.lib_name}:{s}" for f in abi_findings for s in f.hard_deny_imports})
         sc_allow = sum(len(f.syscall_sites_allow) for f in abi_findings)
-        sc_soft = [
+        sc_enosys = [
             f"{f.lib_name}:{site}={name}({nr})"
             for f in abi_findings
-            for site, nr, name in f.syscall_sites_soft
+            for site, nr, name in f.syscall_sites_enosys
         ]
         sc_hard = [
             f"{f.lib_name}:{site}={name}({nr})"
@@ -823,19 +824,19 @@ def main() -> int:
 
         print(f"--- ABI: {abi} ({len(abi_findings)} binaries, {len(unique_names)} unique .so names) ---")
         print(
-            f"  libc imports:     {allow_imp} ALLOW, {len(soft_imp)} SOFT_DENY(ENOSYS), "
+            f"  libc imports:     {allow_imp} ALLOW, {len(enosys_imp)} ENOSYS_FALLBACK(unlisted), "
             f"{len(hard_imp)} HARD_DENY"
         )
         if abi in ("arm64-v8a", "x86_64"):
             print(
-                f"  syscall() sites:  {sc_allow} ALLOW, {len(sc_soft)} SOFT_DENY(ENOSYS), "
+                f"  syscall() sites:  {sc_allow} ALLOW, {len(sc_enosys)} ENOSYS_FALLBACK(unlisted), "
                 f"{len(sc_hard)} HARD_DENY, {len(sc_unres)} UNRESOLVED"
             )
             print(f"  raw svc/syscall:  {len(raw_insns)} (outside libma_seccomp.so)")
-        if soft_imp:
-            print(f"  soft-deny imports: {', '.join(soft_imp)}")
-        if sc_soft:
-            print(f"  soft-deny sites:   {', '.join(sc_soft)}")
+        if enosys_imp:
+            print(f"  enosys-fallback imports: {', '.join(enosys_imp)}")
+        if sc_enosys:
+            print(f"  enosys-fallback sites:   {', '.join(sc_enosys)}")
         if hard_imp:
             print("  FAIL hard-deny imports:")
             for item in hard_imp:

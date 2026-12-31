@@ -64,8 +64,7 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
     for arch in SeccompArch::ALL {
         let base: BTreeSet<u32> = arch.app_unconditional_syscalls().iter().copied().collect();
         let net_socks: BTreeSet<u32> = arch.app_net_socket_syscalls().iter().copied().collect();
-        let soft_deny: BTreeSet<u32> =
-            arch.app_soft_deny_enosys_syscalls().iter().copied().collect();
+        let hard_deny: BTreeSet<u32> = arch.app_hard_deny_syscalls().iter().copied().collect();
         let cond = [
             arch.ioctl_nr(),
             arch.socket_nr(),
@@ -78,11 +77,11 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
         for nr in cond {
             assert!(!base.contains(&nr));
             assert!(!net_socks.contains(&nr));
-            assert!(!soft_deny.contains(&nr));
+            assert!(!hard_deny.contains(&nr));
         }
         assert!(base.is_disjoint(&net_socks));
-        assert!(base.is_disjoint(&soft_deny));
-        assert!(net_socks.is_disjoint(&soft_deny));
+        assert!(base.is_disjoint(&hard_deny));
+        assert!(net_socks.is_disjoint(&hard_deny));
 
         for flags in flag_sets {
             let prog = compile_ok(arch, SeccompProfile::App(flags))?;
@@ -115,10 +114,10 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                     SECCOMP_RET_ALLOW
                 } else if !flags.allows_network_sockets() && net_socks.contains(&nr) {
                     SECCOMP_RET_ERRNO_EACCES
-                } else if soft_deny.contains(&nr) {
-                    SECCOMP_RET_ERRNO_ENOSYS
-                } else {
+                } else if hard_deny.contains(&nr) {
                     expected_deny
+                } else {
+                    SECCOMP_RET_ERRNO_ENOSYS
                 };
                 assert_eq!(ret, expected, "arch={arch:?} flags={flags:?} nr={nr}");
             }
@@ -129,13 +128,18 @@ fn exhaustive_app_4way_dispatch_all_arches_and_profiles() -> Result<(), String> 
                     if arch == SeccompArch::Arm && (nr == 0x000F_0002 || nr == 0x000F_0005) {
                         SECCOMP_RET_ALLOW
                     } else {
-                        expected_deny
+                        SECCOMP_RET_ERRNO_ENOSYS
                     };
                 assert_eq!(ret, expected, "arch={arch:?} arm-private nr=0x{nr:x}");
             }
             for nr in 0x4000_0000u32..=0x4000_0200u32 {
                 let (ret, _) = run_ok(&prog, SeccompData::new(arch.audit_arch(), nr))?;
-                assert_eq!(ret, expected_deny, "arch={arch:?} x32 nr=0x{nr:x}");
+                let expected = if arch == SeccompArch::X86_64 {
+                    expected_deny
+                } else {
+                    SECCOMP_RET_ERRNO_ENOSYS
+                };
+                assert_eq!(ret, expected, "arch={arch:?} x32 nr=0x{nr:x}");
             }
         }
     }
@@ -218,8 +222,17 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_BLUETOOTH)),
         )?;
 
-        // Server/batch sockets: EACCES offline, allowed with ALLOW_NET or ALLOW_BLUETOOTH,
-        // hard-denied (TRAP) in IsolatedWorker.
+        // Server/batch sockets (including legacy `accept`): EACCES offline, allowed with
+        // ALLOW_NET or ALLOW_BLUETOOTH, hard-denied (TRAP) in IsolatedWorker.
+        let accept_nr = match arch {
+            SeccompArch::Aarch64 => 202,
+            SeccompArch::Arm => 285,
+            SeccompArch::X86_64 => 43,
+        };
+        assert!(
+            arch.app_net_socket_syscalls().contains(&accept_nr),
+            "legacy accept ({accept_nr}) must be in APP_NET_SOCKETS for {arch:?}"
+        );
         for &nr in arch.app_net_socket_syscalls() {
             let data = SeccompData::new(arch.audit_arch(), nr);
             assert_eq!(
@@ -386,37 +399,51 @@ fn exhaustive_socket_domain_and_clone_restrictions() -> Result<(), String> {
 }
 
 #[test]
-fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String> {
+fn exhaustive_hard_deny_exploit_syscalls_all_arches() -> Result<(), String> {
     let denied_aarch64: &[u32] = &[
-        33, 39, 40, 41, 51, 60, 92, 97, 104, 105, 106, 116, 117, 142, 144, 146, 147, 149, 159, 217,
-        218, 219, 224, 225, 241, 268, 271, 273, 280, 281, 425, 426, 427,
+        33, 39, 40, 41, 51, 60, 89, 92, 97, 104, 105, 106, 112, 116, 117, 142, 143, 144, 145, 146,
+        147, 149, 151, 152, 159, 161, 162, 170, 171, 217, 218, 219, 224, 225, 241, 266, 268, 271,
+        273, 280, 281, 294, 425, 426, 427, 428, 429, 430, 431, 432, 433, 442, 443,
     ];
     let denied_x86_64: &[u32] = &[
-        101, 103, 105, 106, 116, 117, 119, 135, 155, 161, 165, 166, 167, 168, 169, 175, 176, 179,
-        246, 248, 249, 250, 259, 272, 298, 308, 311, 313, 321, 322, 425, 426, 427,
+        101, 103, 105, 106, 113, 114, 116, 117, 119, 122, 123, 133, 135, 155, 159, 161, 163, 164,
+        165, 166, 167, 168, 169, 170, 171, 175, 176, 179, 227, 246, 248, 249, 250, 259, 272, 298,
+        305, 308, 311, 313, 320, 321, 322, 425, 426, 427, 428, 429, 430, 431, 432, 433, 442, 443,
     ];
     let denied_arm: &[u32] = &[
-        21, 23, 26, 46, 52, 61, 81, 87, 88, 103, 115, 128, 129, 131, 136, 164, 170, 218, 309, 310,
-        311, 324, 337, 347, 364, 375, 377, 379, 386, 387, 425, 426, 427,
+        14, 21, 23, 26, 46, 51, 52, 61, 70, 71, 74, 79, 81, 87, 88, 103, 115, 121, 124, 128, 129,
+        131, 136, 138, 139, 164, 170, 203, 204, 206, 208, 210, 213, 214, 215, 216, 218, 262, 309,
+        310, 311, 324, 337, 347, 364, 372, 375, 377, 379, 386, 387, 401, 404, 405, 425, 426, 427,
+        428, 429, 430, 431, 432, 433, 442, 443,
     ];
     for (arch, denied_list) in [
         (SeccompArch::Aarch64, denied_aarch64),
         (SeccompArch::X86_64, denied_x86_64),
         (SeccompArch::Arm, denied_arm),
     ] {
-        let flags = PolicyFlags::from_bits_truncate(
+        assert_eq!(arch.app_hard_deny_syscalls(), denied_list);
+        let all_caps = PolicyFlags::from_bits_truncate(
             PolicyFlags::ALLOW_NET
                 | PolicyFlags::ALLOW_BLUETOOTH
                 | PolicyFlags::ALLOW_VPN
                 | PolicyFlags::ALLOW_USB
                 | PolicyFlags::ALLOW_CAMERA,
         );
-        let prog = compile_ok(arch, SeccompProfile::App(flags))?;
+        let all_caps_kill =
+            PolicyFlags::from_bits_truncate(all_caps.bits() | PolicyFlags::KILL_ON_VIOLATION);
+        let prog_trap = compile_ok(arch, SeccompProfile::App(all_caps))?;
+        let prog_kill = compile_ok(arch, SeccompProfile::App(all_caps_kill))?;
         for &nr in denied_list {
+            let data = SeccompData::new(arch.audit_arch(), nr);
             assert_eq!(
-                run_ok(&prog, SeccompData::new(arch.audit_arch(), nr))?.0,
+                run_ok(&prog_trap, data)?.0,
                 SECCOMP_RET_TRAP,
-                "syscall nr={nr} must be hard-denied on {arch:?}"
+                "syscall nr={nr} must be hard-denied (TRAP) on {arch:?}"
+            );
+            assert_eq!(
+                run_ok(&prog_kill, data)?.0,
+                SECCOMP_RET_KILL_PROCESS,
+                "syscall nr={nr} must be hard-denied (KILL_PROCESS) on {arch:?}"
             );
         }
     }
@@ -424,29 +451,31 @@ fn exhaustive_high_risk_and_dropped_syscalls_hard_denied() -> Result<(), String>
 }
 
 #[test]
-fn exhaustive_soft_deny_enosys_probes_app_only() -> Result<(), String> {
+fn exhaustive_oem_and_future_unlisted_syscalls_enosys_app_only() -> Result<(), String> {
+    // Representative OEM vendor probes (Samsung Exynos Xclipse `kcmp`, ARMv9.4 `pkey_*` /
+    // `map_shadow_stack` / `rseq` / `futex2`), AOSP fallback probes (`clone3`, `mlock`,
+    // `set_robust_list`, `cachestat`, `lsm_get_self_attr`, `mbind`, `process_mrelease`,
+    // `*xattr*`), and arbitrary future Android 18+ syscalls (`467`, `500`, `999`, `10_000`).
     let probes_aarch64: &[u32] = &[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 30, 31, 54, 55, 71, 75, 76, 77,
-        81, 91, 118, 119, 154, 157, 228, 229, 230, 231, 232, 267, 270, 274, 282, 284, 285, 292,
-        424, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+        0, 5, 30, 54, 55, 71, 76, 81, 91, 99, 118, 154, 228, 232, 235, 236, 237, 270, 272, 282,
+        288, 289, 290, 293, 434, 435, 444, 447, 448, 449, 451, 453, 454, 455, 456, 459, 463, 466,
+        467, 500, 999, 10_000,
     ];
     let probes_x86_64: &[u32] = &[
-        27, 40, 93, 109, 112, 126, 142, 144, 149, 150, 151, 152, 162, 188, 189, 190, 191, 192, 193,
-        194, 195, 196, 197, 198, 199, 206, 207, 208, 209, 210, 251, 252, 260, 275, 276, 278, 306,
-        310, 314, 323, 325, 326, 333, 424, 434, 435, 438, 444, 445, 446, 463, 464, 465, 466,
+        27, 40, 93, 109, 126, 142, 149, 162, 188, 206, 237, 238, 239, 251, 260, 273, 275, 310, 312,
+        323, 329, 330, 331, 334, 434, 435, 444, 447, 448, 449, 451, 453, 454, 455, 456, 459, 463,
+        466, 467, 500, 999, 10_000,
     ];
     let probes_arm: &[u32] = &[
-        36, 57, 66, 95, 150, 151, 152, 153, 154, 156, 185, 187, 207, 219, 226, 227, 228, 229, 230,
-        231, 232, 233, 234, 235, 236, 237, 239, 243, 244, 245, 246, 247, 314, 315, 325, 340, 342,
-        343, 373, 376, 380, 388, 390, 391, 399, 416, 424, 434, 435, 438, 444, 445, 446, 463, 464,
-        465, 466,
+        36, 57, 95, 150, 154, 185, 187, 207, 219, 226, 243, 314, 319, 320, 321, 325, 338, 340, 376,
+        378, 388, 394, 395, 396, 398, 434, 435, 444, 448, 449, 451, 453, 454, 455, 456, 459, 463,
+        466, 467, 500, 999, 10_000,
     ];
     for (arch, probes) in [
         (SeccompArch::Aarch64, probes_aarch64),
         (SeccompArch::X86_64, probes_x86_64),
         (SeccompArch::Arm, probes_arm),
     ] {
-        assert_eq!(arch.app_soft_deny_enosys_syscalls(), probes);
         let app_trap = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
         let app_kill = compile_ok(
             arch,
@@ -457,10 +486,10 @@ fn exhaustive_soft_deny_enosys_probes_app_only() -> Result<(), String> {
             compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::KillProcess))?;
         for &nr in probes {
             let data = SeccompData::new(arch.audit_arch(), nr);
-            assert_eq!(run_ok(&app_trap, data)?.0, SECCOMP_RET_ERRNO_ENOSYS);
-            assert_eq!(run_ok(&app_kill, data)?.0, SECCOMP_RET_ERRNO_ENOSYS);
-            assert_eq!(run_ok(&worker_trap, data)?.0, SECCOMP_RET_TRAP);
-            assert_eq!(run_ok(&worker_kill, data)?.0, SECCOMP_RET_KILL_PROCESS);
+            assert_eq!(run_ok(&app_trap, data)?.0, SECCOMP_RET_ERRNO_ENOSYS, "{arch:?} nr={nr}");
+            assert_eq!(run_ok(&app_kill, data)?.0, SECCOMP_RET_ERRNO_ENOSYS, "{arch:?} nr={nr}");
+            assert_eq!(run_ok(&worker_trap, data)?.0, SECCOMP_RET_TRAP, "{arch:?} nr={nr}");
+            assert_eq!(run_ok(&worker_kill, data)?.0, SECCOMP_RET_KILL_PROCESS, "{arch:?} nr={nr}");
         }
     }
     Ok(())

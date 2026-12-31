@@ -204,7 +204,9 @@ fn emit_no_prot_exec_check(
 ///
 /// The returned program is guaranteed to pass [`validate_program`] and enforce:
 /// - Rule 1: `AUDIT_ARCH` mismatch -> `SECCOMP_RET_KILL_PROCESS`
-/// - Rule 2: Explicit syscall allowlist (everything unlisted -> `profile.deny_action()`)
+/// - Rule 2: Explicit syscall allowlist (`App`: `APP_HARD_DENY` and `x86_64` x32 ABI ->
+///   `profile.deny_action()`, every other unlisted syscall -> `SECCOMP_RET_ERRNO(ENOSYS)`;
+///   `IsolatedWorker`: every unlisted syscall -> `profile.deny_action()`)
 /// - Rule 3: `App`: `socket(domain, ...)` restricted to profile's allowed domains;
 ///   `socketpair(domain, ...)` restricted to `AF_UNIX`
 /// - Rule 4: `App`: `clone(flags, ...)` rejects all `CLONE_NEW*` namespace bits
@@ -252,15 +254,15 @@ fn range_contains(ranges: &[(u32, u32)], nr: u32) -> bool {
 
 fn check_disjoint_ranges(
     allow: &[(u32, u32)],
-    soft_deny: &[(u32, u32)],
+    other: &[(u32, u32)],
     conditional: &[u32],
 ) -> Result<(), FilterError> {
     for &nr in conditional {
-        if range_contains(allow, nr) || range_contains(soft_deny, nr) {
+        if range_contains(allow, nr) || range_contains(other, nr) {
             return Err(FilterError::DuplicateSyscall(nr));
         }
     }
-    for &(lo, hi) in soft_deny {
+    for &(lo, hi) in other {
         for nr in lo..=hi {
             if range_contains(allow, nr) {
                 return Err(FilterError::DuplicateSyscall(nr));
@@ -269,6 +271,10 @@ fn check_disjoint_ranges(
     }
     Ok(())
 }
+
+/// x32 ABI syscall bit on `x86_64` (`__X32_SYSCALL_BIT`); all `nr >= X32_SYSCALL_BIT` are
+/// hard-denied on `x86_64`.
+const X32_SYSCALL_BIT: u32 = 0x4000_0000;
 
 fn emit_app_policy(
     b: &mut Builder,
@@ -289,7 +295,7 @@ fn emit_app_policy(
     }
 
     let allow_ranges = coalesce_ranges(&allow_nrs)?;
-    let soft_ranges = coalesce_ranges(arch.app_soft_deny_enosys_syscalls())?;
+    let hard_deny_ranges = coalesce_ranges(arch.app_hard_deny_syscalls())?;
     let offline_net_ranges =
         if flags.allows_network_sockets() { Vec::new() } else { coalesce_ranges(net_socks)? };
     let mut conditional = vec![
@@ -303,9 +309,9 @@ fn emit_app_policy(
         conditional.push(arch.sendto_nr());
         conditional.push(arch.recvfrom_nr());
     }
-    check_disjoint_ranges(&allow_ranges, &soft_ranges, &conditional)?;
+    check_disjoint_ranges(&allow_ranges, &hard_deny_ranges, &conditional)?;
     check_disjoint_ranges(&allow_ranges, &offline_net_ranges, &conditional)?;
-    check_disjoint_ranges(&soft_ranges, &offline_net_ranges, &[])?;
+    check_disjoint_ranges(&hard_deny_ranges, &offline_net_ranges, &[])?;
 
     // Rule 2: Hot-path balanced range BST over effective unconditional allowlist.
     // Emit a local ALLOW return right after the allow-BST so every BST branch delta
@@ -336,14 +342,19 @@ fn emit_app_policy(
         b.bind(after_offline_net);
     }
 
-    // Soft-deny tier: AOSP-allowed probe/fallback syscalls return ENOSYS without running kernel handlers.
-    let soft_deny_ret = b.new_label();
-    emit_range_bst(b, &soft_ranges, soft_deny_ret, deny);
+    // Hard-deny tier: exploit-only / privilege-escalation / container-escape syscalls
+    // (plus x32 ABI syscalls on x86_64) return `deny` (TRAP / KILL_PROCESS).
+    // Every other unlisted syscall defaults to ENOSYS without running any kernel handler.
+    if arch == SeccompArch::X86_64 {
+        b.jge(X32_SYSCALL_BIT, Target::Label(deny), Target::Next);
+    }
+    let enosys = b.new_label();
+    emit_range_bst(b, &hard_deny_ranges, deny, enosys);
 
     b.bind(eafnosupport);
     b.ret_k(SECCOMP_RET_ERRNO_EAFNOSUPPORT);
 
-    b.bind(soft_deny_ret);
+    b.bind(enosys);
     b.ret_k(SECCOMP_RET_ERRNO_ENOSYS);
     Ok(())
 }
