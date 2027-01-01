@@ -10,6 +10,12 @@ launcherIcon {
     symbol = "robot_2"
 }
 
+networkSecurity {
+    // `web_read` fetches arbitrary public HTTPS pages; pin first-party search & model mirror.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("api.maproj.org", "data.maproj.org")
+}
+
 // Pixel Watch is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
 // The watch experience never loads the Gemma engine (it answers on the phone),
 // so no armv7 native build is needed — the filter only makes the APK installable.

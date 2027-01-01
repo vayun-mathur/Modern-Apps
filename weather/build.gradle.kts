@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "partly_cloudy_day"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "data.maproj.org", "static.maproj.org")
+}
+
 // Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

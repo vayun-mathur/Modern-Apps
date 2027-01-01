@@ -9,6 +9,11 @@ launcherIcon {
     symbol = "code"
 }
 
+networkSecurity {
+    // User-configured Smart HTTP Git remotes.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.code"

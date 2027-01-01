@@ -10,6 +10,12 @@ launcherIcon {
     symbol = "record_voice_over"
 }
 
+networkSecurity {
+    // Arbitrary user-subscribed private RSS feeds, podcast audio & artwork; pin first-party catalog.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("api.maproj.org", "static.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.podcasts"

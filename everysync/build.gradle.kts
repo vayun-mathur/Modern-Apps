@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "sync"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.everysync"

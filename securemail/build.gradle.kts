@@ -8,6 +8,12 @@ launcherIcon {
     symbol = "lock"
 }
 
+networkSecurity {
+    // Arbitrary external recipient domains for RFC 7929 WKD/VKS; pin first-party mail relay.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("mail.maemail.org")
+}
+
 // Pixel Watch is armeabi-v7a (32-bit) only; the PGP native lib must ship armv7.
 nativeAbis {
     armv7 = true

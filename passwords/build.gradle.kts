@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "key_vertical"
 }
 
+networkSecurity {
+    allowFirstParty("cable.ua5v.com")
+}
+
 android {
     defaultConfig {
         minSdk = 35

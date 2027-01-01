@@ -56,11 +56,6 @@ ROOTS[amazon-root-ca2]="Amazon Root CA 2"
 ROOTS[amazon-root-ca3]="Amazon Root CA 3"
 ROOTS[amazon-root-ca4]="Amazon Root CA 4"
 ROOTS[usertrust-rsa]="USERTrust RSA Certification Authority"
-# EXTENDED
-ROOTS[microsoft-rsa-2017]="Microsoft RSA Root Certificate Authority 2017"
-ROOTS[apple-root-g2]="Apple Root CA - G2"
-ROOTS[apple-root-g3]="Apple Root CA - G3"
-ROOTS[apple-ist-ca2-g1]="Apple IST CA 2 - G1"
 ROOTS[globalsign-root-r3]="GlobalSign Root CA - R3"
 ROOTS[godaddy-root-g2]="Go Daddy Root Certificate Authority - G2"
 
@@ -70,9 +65,6 @@ PINS[amazon-root-ca1]="8ecde6884f3d87b1125ba31ac3fcb13d7016de7f57cc904fe1cb97c6a
 PINS[amazon-root-ca2]="1ba5b2aa8c65401a82960118f80bec4f62304d83cec4713a19c39c011ea46db4"
 PINS[amazon-root-ca3]="18ce6cfe7bf14e60b2e347b8dfe868cb31d02ebb3ada271569f50343b46db3a4"
 PINS[amazon-root-ca4]="e35d28419ed02025cfa69038cd623962458da5c695fbdea3c22b0bfb25897092"
-PINS[apple-ist-ca2-g1]="b0d40aa5f024f98e7adc0b10f19764f71030cfaf3dcc4ddc6600869499c9baaa"
-PINS[apple-root-g2]="c2b9b042dd57830e7d117dac55ac8ae19407d38e41d88f3215bc3a890444a050"
-PINS[apple-root-g3]="63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179"
 PINS[baltimore-cybertrust]="16af57a9f676b0ab126095aa5ebadef22ab31119d644ac95cd4b93dbf3f26aeb"
 PINS[digicert-global-g2]="cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f"
 PINS[digicert-global-g3]="31ad6648f8104138c738f39ea4320133393e3a18cc02296ef97c2ac9ef6731d0"
@@ -86,7 +78,6 @@ PINS[gts-root-r3]="34d8a73ee208d9bcdb0d956520934b4e40e69482596e8b6f73c8426b010a6
 PINS[gts-root-r4]="349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d"
 PINS[isrgrootx1]="96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6"
 PINS[isrgrootx2]="69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470"
-PINS[microsoft-rsa-2017]="c741f70f4b2a8d88bf2e71c14122ef53ef10eba0cfa5e64cfa20f418853073e0"
 PINS[usertrust-rsa]="e793c9b02fd8aa13e21c31228accb08119643b749c898964b1746d46c3d4cbd2"
 
 # Fallback sources for roots the bundle may drop. Partial by design: a root with no entry

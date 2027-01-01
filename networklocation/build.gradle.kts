@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "my_location"
 }
 
+networkSecurity {
+    allowFirstParty("data.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.networklocation"
@@ -67,6 +71,8 @@ dependencies {
     // Resumable, checksummed, unmetered-only fetch of the offline databases, which are no
     // longer bundled (see OfflineDatabases). Also supplies the progress UI on the status screen.
     implementation(project(":library:downloadservice"))
+    // Pins offline database downloads from data.maproj.org to TrustBundle.FIRST_PARTY.
+    implementation(project(":library:network"))
     // Observe ModelDownloadWorker state across screen reopens and surface failures for retry.
     implementation(libs.androidx.work.runtime.ktx)
     // The provider stubs are compile-only in production (the framework supplies them

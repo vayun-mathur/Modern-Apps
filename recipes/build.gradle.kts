@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "menu_book"
 }
 
+networkSecurity {
+    allowFirstParty("data.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.recipes"

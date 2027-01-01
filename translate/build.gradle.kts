@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "translate"
 }
 
+networkSecurity {
+    allowFirstParty("data.maproj.org")
+}
+
 // This module has no rustNativeLib of its own: the native load arrives
 // transitively from :library:ml (libmodelrunner, via :library:ocr too),
 // which is what puts this module's tests on the forkEvery = 1 path at

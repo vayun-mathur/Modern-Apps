@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "description"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.office"

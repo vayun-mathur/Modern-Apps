@@ -9,6 +9,11 @@ launcherIcon {
     symbol = "call"
 }
 
+networkSecurity {
+    // Signal, Google Voice, WhatsApp, plus arbitrary carrier RCS provisioning endpoints.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+}
+
 // Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

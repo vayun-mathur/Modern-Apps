@@ -9,6 +9,12 @@ launcherIcon {
     symbol = "shopping_bag"
 }
 
+networkSecurity {
+    // UCP Embedded Checkout WebView loads arbitrary merchant continue_url; pin first-party backend.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("api.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.shop"

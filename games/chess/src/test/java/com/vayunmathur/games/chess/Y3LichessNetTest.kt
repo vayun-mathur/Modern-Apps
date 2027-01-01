@@ -30,7 +30,7 @@ class Y3LichessNetTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
 
     @BeforeTest fun setUp() {
-        NetworkClient.init(app, TrustBundle.STANDARD)
+        NetworkClient.init(app, TrustBundle.FIRST_PARTY)
         runBlocking { LichessTokenStore(app).clear() }
     }
 

@@ -9,6 +9,13 @@ launcherIcon {
     symbol = "restaurant"
 }
 
+networkSecurity {
+    // Dynamic restaurant image CDNs + Bites API + Stripe; pin first-party map tiles & Stripe.
+    allowAnyHost(trust = TrustTier.STANDARD)
+    allowFirstParty("data.maproj.org")
+    allowDomains("api.stripe.com", trust = TrustTier.STRIPE)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.fooddelivery"

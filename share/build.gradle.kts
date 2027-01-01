@@ -7,6 +7,10 @@ launcherIcon {
     symbol = "share"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.share"

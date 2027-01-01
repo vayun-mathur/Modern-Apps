@@ -11,7 +11,7 @@ _Install: ./install <device> games/chess (release by default)._
 - Rust: no / screenshotTest: yes
 
 ## Overview
-**Purpose:** Chess — local 2-player, human-like Maia3 AI (4 levels, `:library:ml`), online play via the Lichess Board API + PKCE OAuth (`:library:network`, `TrustBundle.STANDARD`), ~50k offline Lichess puzzles by rating, and staged Learn mode. 20 languages.
+**Purpose:** Chess — local 2-player, human-like Maia3 AI (4 levels, `:library:ml`), online play via the Lichess Board API + PKCE OAuth (`:library:network`, `TrustBundle.FIRST_PARTY`), ~50k offline Lichess puzzles by rating, and staged Learn mode. 20 languages.
 **Game shape:** Root-level screens (`ChessGameScreens`, `ChessOnlineScreens`, `ChessPuzzleScreens`, `ChessLearnScreens`, shared `BoardGrid`) → `util/*ViewModel` / `platform/OnlineChessViewModel` → `data/` models/lessons/puzzles/tokens & `network/LichessApi`; achievements via `:library`'s `AchievementsManager` → `:sdk:games` → hub.
 **Entry points:** `Route` → `MainActivity.kt` → `ChessGameScreens.kt` / `ChessOnlineScreens.kt` / `ChessPuzzleScreens.kt` / `ChessLearnScreens.kt`; external `modernapps://lichess-callback` redirects validate through `intents/LichessOAuthRedirect.kt`.
 **Gotchas:**

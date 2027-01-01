@@ -12,9 +12,6 @@ package com.vayunmathur.library.network
  *   (DigiCert), api.stripe.com (DigiCert), Play/Aurora (Google GTS), DuckDuckGo
  *   (DigiCert), open-meteo (ISRG), and the Cover Art Archive redirect chain
  *   (coverartarchive.org -> archive.org / ia*.us.archive.org, served on GoDaddy certs).
- * - EXTENDED: STANDARD + Microsoft RSA 2017, Apple Root G2/G3, Apple IST CA 2 G1 — for
- *   everysync (Google + Apple CalDAV) and legacy message transports.
- *
  * - SYSTEM: platform default; email/web/vpn dynamic hosts.
  * - ESIM: system roots PLUS the GSMA RSP2 CI root. SM-DP+ servers authenticate
  *   their TLS layer with certificates issued under the GSMA CI PKI (a closed
@@ -30,7 +27,6 @@ package com.vayunmathur.library.network
 enum class TrustBundle {
     FIRST_PARTY,
     STANDARD,
-    EXTENDED,
     SYSTEM,
     ESIM,
     ;
@@ -66,14 +62,6 @@ enum class TrustBundle {
                         // archive.org and ia*.us.archive.org (Cover Art Archive redirect targets)
                         // serve GoDaddy-issued certs, so their root is required to fetch/embed cover art.
                         "ca/godaddy-root-g2.der",
-                    )
-            EXTENDED ->
-                STANDARD.assetPaths() +
-                    listOf(
-                        "ca/microsoft-rsa-2017.der",
-                        "ca/apple-root-g2.der",
-                        "ca/apple-root-g3.der",
-                        "ca/apple-ist-ca2-g1.der",
                     )
             SYSTEM -> emptyList()
         }

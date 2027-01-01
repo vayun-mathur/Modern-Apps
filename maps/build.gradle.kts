@@ -9,6 +9,13 @@ launcherIcon {
     symbol = "location_on"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "data.maproj.org", "static.maproj.org")
+    // Opt-in Google POI / Street View (Google Trust Services -> FIRST_PARTY).
+    allowDomains("www.google.com", "maps.googleapis.com", "streetviewpixels-pa.googleapis.com", trust = TrustTier.FIRST_PARTY)
+    allowSubdomains("googleusercontent.com", trust = TrustTier.FIRST_PARTY)
+}
+
 // Pixel Watch 5 is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

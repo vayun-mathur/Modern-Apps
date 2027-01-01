@@ -10,6 +10,11 @@ launcherIcon {
     symbol = "travel"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org")
+    allowDomains("api.stripe.com", trust = TrustTier.STRIPE)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.travel"

@@ -77,6 +77,7 @@ object TestSysProps {
      * Call from `@AfterTest` in every test that mutates system properties.
      */
     fun reset() {
+        if (System.getProperty(backupDone) != "true") return
         for (key in managedKeys) {
             sysPropsSet(key, System.getProperty(backupPrefix + key) ?: "")
         }

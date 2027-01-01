@@ -7,6 +7,11 @@ launcherIcon {
     symbol = "mail"
 }
 
+networkSecurity {
+    // User-configured IMAP/SMTP servers and OAuth providers.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+}
+
 // Pixel Watch is armeabi-v7a (32-bit) only: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

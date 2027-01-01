@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "vpn_lock"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.vpn"

@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "directions_car"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.games.kart"

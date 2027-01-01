@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "stadia_controller"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.games.hub"

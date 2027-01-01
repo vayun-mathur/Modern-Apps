@@ -13,6 +13,27 @@ launcherIcon {
     symbol = "play_arrow"
 }
 
+networkSecurity {
+    allowFirstParty(
+        "api.maproj.org",
+        "static.maproj.org",
+        "youtu.be",
+        "youtubei.googleapis.com",
+        "jnn-pa.googleapis.com",
+        "suggestqueries.google.com",
+        "www.google.com",
+    )
+    allowSubdomains(
+        "youtube.com",
+        "googlevideo.com",
+        "ytimg.com",
+        "ggpht.com",
+        "googleusercontent.com",
+        "gstatic.com",
+        trust = TrustTier.FIRST_PARTY,
+    )
+}
+
 // Google TV hardware runs a 32-bit userspace: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

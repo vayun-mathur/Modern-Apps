@@ -36,11 +36,8 @@ class LibraryNetworkTrustTest {
         val standard = TrustBundle.STANDARD.assetPaths()
         assertTrue(standard.containsAll(firstParty))
         assertTrue(standard.size > firstParty.size)
-        val extended = TrustBundle.EXTENDED.assetPaths()
-        assertTrue(extended.containsAll(standard))
-        assertEquals(standard.size + 4, extended.size)
         // No duplicates at any level (a duplicated root would double-count in the keystore).
-        assertEquals(extended.size, extended.toSet().size)
+        assertEquals(standard.size, standard.toSet().size)
         assertTrue(TrustBundle.ESIM.includeSystemIssuers())
         assertTrue(!TrustBundle.FIRST_PARTY.includeSystemIssuers())
         assertTrue(!TrustBundle.SYSTEM.includeSystemIssuers())
@@ -64,8 +61,7 @@ class LibraryNetworkTrustTest {
     }
 
     @Test
-    fun bundledTrustExtendedAndEsimBuild() {
-        assertNotNull(BundledTrust.createFactory(context, TrustBundle.EXTENDED))
+    fun bundledTrustStandardAndEsimBuild() {
         assertNotNull(BundledTrust.createFactory(context, TrustBundle.ESIM))
         assertNotNull(BundledTrust.createFactory(context, TrustBundle.STANDARD))
     }

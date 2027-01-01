@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "calculate"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "static.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.calculator"

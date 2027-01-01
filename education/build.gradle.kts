@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "school"
 }
 
+networkSecurity {
+    allowFirstParty("education.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.education"

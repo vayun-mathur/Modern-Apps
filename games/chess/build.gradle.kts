@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "chess"
 }
 
+networkSecurity {
+    allowFirstParty("lichess.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.games.chess"

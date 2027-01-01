@@ -37,8 +37,8 @@ import com.vayunmathur.library.util.rememberNavBackStack
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
     override fun onCreateBeforeContent() {
-        // lichess.org serves public-CA certs; STANDARD covers its chain without system trust.
-        NetworkClient.init(this, TrustBundle.STANDARD)
+        // lichess.org chains to ISRG Root X1, covered by FIRST_PARTY.
+        NetworkClient.init(this, TrustBundle.FIRST_PARTY)
         // Cold start straight into the OAuth redirect (process died mid-sign-in): forward it like
         // onNewIntent would. Sign-in can't complete without the in-memory verifier, but the
         // attempt clears instead of hanging on "waiting for approval".

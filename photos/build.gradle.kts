@@ -10,6 +10,10 @@ launcherIcon {
     symbol = "photo_library"
 }
 
+networkSecurity {
+    allowFirstParty("data.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.photos"

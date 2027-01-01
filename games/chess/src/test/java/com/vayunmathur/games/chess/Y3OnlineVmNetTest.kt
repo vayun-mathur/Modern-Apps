@@ -34,7 +34,7 @@ class Y3OnlineVmNetTest {
 
     @BeforeTest fun setUp() {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        com.vayunmathur.library.network.NetworkClient.init(app, com.vayunmathur.library.network.TrustBundle.STANDARD)
+        com.vayunmathur.library.network.NetworkClient.init(app, com.vayunmathur.library.network.TrustBundle.FIRST_PARTY)
         runBlocking { LichessTokenStore(app).clear() }
     }
     @AfterTest fun tearDown() { runBlocking { LichessTokenStore(app).clear() }; Dispatchers.resetMain() }

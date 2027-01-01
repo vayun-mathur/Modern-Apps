@@ -14,6 +14,14 @@ launcherIcon {
     symbol = "store"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "static.maproj.org")
+    // Opt-in Google Play Store source (Google Trust Services -> FIRST_PARTY; Aurora dispenser -> STANDARD).
+    allowDomains("android.clients.google.com", "play.google.com", trust = TrustTier.FIRST_PARTY)
+    allowSubdomains("gvt1.com", "googleusercontent.com", "ggpht.com", "googleapis.com", trust = TrustTier.FIRST_PARTY)
+    allowDomains("auroraoss.com", trust = TrustTier.STANDARD)
+}
+
 // Google TV hardware runs a 32-bit userspace: an arm64-only APK is rejected at install.
 nativeAbis {
     armv7 = true

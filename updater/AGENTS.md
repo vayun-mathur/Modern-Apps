@@ -6,7 +6,7 @@ _Install: ./install updater (dev by default)._
 - Gradle: :updater / dir: updater/
 - Package roots present: ui, domain, platform, service, notifications
 - Entry files: MainActivity.kt, Route.kt, Navigation.kt
-- Deps: :library:work, :library:aosp-stubs
+- Deps: :library:work, :library:network, :library:aosp-stubs
 - Metadata: metadata_data/updater.md (present)
 - Rust: no / screenshotTest: yes
 
@@ -31,7 +31,7 @@ _Install: ./install updater (dev by default)._
 - com/vayunmathur/updater/domain/UpdateEngineOutcome.kt
 - com/vayunmathur/updater/domain/AutoInstallPolicy.kt
 ### platform/ — check, download, install, reboot
-- com/vayunmathur/updater/platform/UpdaterApplication.kt — WorkManager on-demand `Configuration.Provider` with a JobScheduler id range disjoint from `IdleReboot`
+- com/vayunmathur/updater/platform/UpdaterApplication.kt — WorkManager on-demand `Configuration.Provider` with a JobScheduler id range disjoint from `IdleReboot`, and pins `NetworkClient` to `TrustBundle.FIRST_PARTY` for `ota.maproj.org`
 - com/vayunmathur/updater/platform/UpdateChecker.kt — HTTPS-only (no redirects), bounded single-line metadata fetch with safe device-segment checks
 - com/vayunmathur/updater/platform/UpdateCheckWorker.kt
 - com/vayunmathur/updater/platform/OtaDownloader.kt — HTTPS-only (no redirects), safe artifact-segment checks, resumable range download to `/data/ota_package/update.zip`

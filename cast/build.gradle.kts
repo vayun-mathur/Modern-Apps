@@ -8,6 +8,10 @@ launcherIcon {
     symbol = "cast"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.cast"

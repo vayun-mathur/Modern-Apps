@@ -1,6 +1,7 @@
 package com.vayunmathur.updater.platform
 
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
 import com.vayunmathur.updater.domain.OtaArtifacts
 import com.vayunmathur.updater.domain.UpdateComparison
 import com.vayunmathur.updater.domain.UpdateMetadata
@@ -118,7 +119,9 @@ object UpdateChecker {
         val connection = parsed.openConnection() as? HttpsURLConnection
         if (connection == null) {
             Log.status(TAG, "refusing a non-HTTPS OTA URL")
+            return null
         }
+        NetworkClient.defaultSslSocketFactory?.let { connection.sslSocketFactory = it }
         return connection
     }
 

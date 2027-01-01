@@ -12,6 +12,10 @@ launcherIcon {
     symbol = "view_in_ar"
 }
 
+networkSecurity {
+    allowFirstParty("api.maproj.org", "maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.games.voxels"

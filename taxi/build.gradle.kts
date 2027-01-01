@@ -7,6 +7,13 @@ launcherIcon {
     symbol = "local_taxi"
 }
 
+networkSecurity {
+    // Lyft, Braintree, Uber API + WebView CDN subresources; pin first-party map tiles & Stripe.
+    allowAnyHost(trust = TrustTier.STANDARD)
+    allowFirstParty("data.maproj.org")
+    allowDomains("api.stripe.com", trust = TrustTier.STRIPE)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.taxi"

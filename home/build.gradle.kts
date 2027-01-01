@@ -9,6 +9,10 @@ launcherIcon {
     symbol = "home"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 // Google TV hardware runs a 32-bit userspace; transitive AndroidX native libs
 // would otherwise ship arm64-only and fail with INSTALL_FAILED_NO_MATCHING_ABIS.
 nativeAbis {

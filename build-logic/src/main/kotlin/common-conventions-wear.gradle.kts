@@ -73,6 +73,16 @@ val launcherIcon = extensions.create("launcherIcon", LauncherIconExtension::clas
 val materialSymbolsRef = "819d78680a849ceef4c78f863d8753e3160b7c89"
 val materialSymbolsCache = File(gradle.gradleUserHomeDir, "material-symbols-cache")
 
+val networkSecurity = extensions.create("networkSecurity", NetworkSecurityExtension::class.java).apply {
+    baseTrust.convention("")
+    baseCleartext.convention(false)
+    domainRules.convention(emptyList())
+}
+val networkCaAssetsDir = File(rootDir, "library/network/src/main/assets/ca")
+val mainManifestFile = File(projectDir, "src/main/AndroidManifest.xml")
+val hasManualNetworkSecurityConfig =
+    mainManifestFile.isFile && mainManifestFile.readText().contains("android:networkSecurityConfig")
+
 extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
     // Only `dev` and `release` ship, mirroring common-conventions-app and
     // common-conventions-library. Disabling `debug` ensures unit tests and
@@ -91,11 +101,26 @@ extensions.configure<com.android.build.api.variant.ApplicationAndroidComponentsE
             cacheDir.set(materialSymbolsCache)
         }
         variant.sources.res?.addGeneratedSourceDirectory(gen, GenerateLauncherIconTask::outputDir)
+        if (!hasManualNetworkSecurityConfig) {
+            val genNsc = tasks.register(
+                "generate${variant.name.replaceFirstChar { it.uppercase() }}NetworkSecurityConfig",
+                GenerateNetworkSecurityConfigTask::class.java,
+            ) {
+                baseTrust.set(networkSecurity.baseTrust)
+                baseCleartext.set(networkSecurity.baseCleartext)
+                domainRules.set(networkSecurity.domainRules)
+                caAssetsDir.set(networkCaAssetsDir)
+            }
+            variant.sources.res?.addGeneratedSourceDirectory(genNsc, GenerateNetworkSecurityConfigTask::outputDir)
+        }
         val genHardeningManifest = tasks.register(
             "generate${variant.name.replaceFirstChar { it.uppercase() }}HardeningManifest",
             GenerateHardeningManifestTask::class.java,
         ) {
             memtagMode.set("sync")
+            if (!hasManualNetworkSecurityConfig) {
+                networkSecurityConfig.set("@xml/network_security_config")
+            }
         }
         variant.sources.manifests.addGeneratedManifestFile(
             genHardeningManifest,

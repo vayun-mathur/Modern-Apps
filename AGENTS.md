@@ -29,7 +29,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | :--- | :--- | :--- |
 | base | `library/` | nav keys, `AssistantIntent`, IPC DTOs (`library.intents.<app>`), `RoomRepository` base |
 | ui | `library/ui/` | `Icons.kt` + generated wrappers from `library/ui/icons.tsv` (ONLY `Icon()`/`painterResource()` allowed there and in the generated source), `AppScaffold` family, `DynamicTheme`, messenger/`AppMessages`, motion helpers |
-| network | `library/network/` | `NetworkClient`, pinned CAs in `assets/ca/`, `TrustBundle` (FIRST_PARTY/STANDARD/EXTENDED/SYSTEM/ESIM), `OfflineAware` banner |
+| network | `library/network/` | `NetworkClient`, pinned CAs in `assets/ca/`, `TrustBundle` (FIRST_PARTY/STANDARD/SYSTEM/ESIM), `OfflineAware` banner |
 | room | `library/room/` | Room 3 + OS `sqlite-framework` (`AndroidSQLiteDriver`) + SQLCipher v4 migrator (`implementRoom(libs)`) |
 | map / ml / ocr | `library/map/`, `library/ml/`, `library/ocr/` | vector maps (INTERNET itself) / inference / OCR |
 | image/media | `library/image/`, `library/media/` | image loading (offline-local; network apps opt into HTTP via `Builder.remote()` with a `NetworkClient` fetch fn) / AV playback |
@@ -49,7 +49,7 @@ Monorepo: ~100 Gradle modules + Rust workspace. Do scoped work only.
 | js-engine | `library/js-engine/` | Pure, safe Rust JavaScript engine crate (`ma_js_engine`, `#![forbid(unsafe_code)]`, zero C deps, no JNI symbols) shared by `uniflix_js` and `youpipe_extractor` |
 | aosp-stubs | `library/aosp-stubs/` | compile-only hidden-API stubs |
 | sdk:games/cast/openassistant | `sdk/games/`, `sdk/cast/`, `sdk/openassistant/` | achievements / casting / assistant tools |
-| build-logic | `build-logic/` | `common-conventions-app`, `common-conventions-library`, `common-conventions-wear`, `VersionInfo` (shared `version.txt` read), `launcherIcon`, `rustNativeLib` |
+| build-logic | `build-logic/` | `common-conventions-app`, `common-conventions-library`, `common-conventions-wear`, `VersionInfo` (shared `version.txt` read), `launcherIcon`, `networkSecurity`, `rustNativeLib` |
 | lint-rules | `lint-rules/` | ToastUsage + DirectComposeAnimation + FileLength + DirectAndroidLog + DialogAsRoute + RouteScreenshotCoverage + FixtureDeterminism + NoDeadClick + LibraryUiString + StringScreenshotCoverage + XliffPlaceholder + StringCategory (fatal) + others |
 
 ### Apps (Gradle key → dir)
@@ -77,7 +77,7 @@ The backend (relay server for findfamily/everysync/office/voxels) lives outside 
 - Screen-level search goes through the scaffold's `search` parameter (`search = ScaffoldSearch(query, onQueryChange, placeholder)` on `AppScaffold`/`DetailScaffold`/`DetailLazyColumn`/`LazyListScaffold`; the field renders AS the top app bar in its title slot, title replaced, above the refresh box), never a standalone `CommonSearchBar`/`SearchBar`/`SearchBarInputField` or search-identified `TextField`/`OutlinedTextField` in app UI (fatal `ScaffoldSearch` lint). The `AppScaffold(topBar=...)` overload, `SetupScaffold`, and `TabbedPagerScaffold` (pages own their scaffolds) have no search slot by design; TV uses its own text field. Dialog/sheet/drawer-local filters and expandable overlay search with no scaffold host use the exception marker only.
 - Search hints say "Search" unless they convey valuable info such as the active search engine in web.
 - Room 3 only. Literal `androidx.room.` flagged even in comments. Never `buildDatabase()` at call site — subclass `library.room.RoomRepository`.
-- Network only via `library.network.NetworkClient` + `TrustBundle` narrowest (`FIRST_PARTY/STANDARD/EXTENDED/SYSTEM/ESIM`).
+- Network only via `library.network.NetworkClient` + `TrustBundle` narrowest (`FIRST_PARTY/STANDARD/SYSTEM/ESIM`) and per-app `networkSecurity { ... }` OS-level `network_security_config.xml` allowlists.
 - Package roots closed set: `ui data domain platform network intents service provider widget notifications sync telephony`. No `util/`. One public `@Composable` per file, named as file. `domain/` pure (no Android/Compose).
 - Package grammar is normative in `docs/architecture/package-structure.md`: package segments name responsibilities/features, never generic buckets (`util`, `common`, `helper`, `manager`, `api`, `viewmodel`, …) or UI toolkits. Widget code is flat in `widget/` — never `widgets/`, `widget/glance/`, `glance/`, or any `widget.<child>/`.
 - Every app with networking has exactly one public `network.Networking` entry point. It owns `NetworkClient`, the narrowest `TrustBundle`, URLs, endpoint paths, auth headers, retries, and status mapping. No package outside `network/` (and `library.network`) may construct raw API requests.

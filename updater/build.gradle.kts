@@ -7,6 +7,10 @@ launcherIcon {
     symbol = "system_update"
 }
 
+networkSecurity {
+    allowFirstParty("ota.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.updater"
@@ -18,6 +22,7 @@ dependencies {
     // worker - see UpdateInstallService for why.
     implementation(libs.androidx.work.runtime.ktx)
     implementation(project(":library:work"))
+    implementation(project(":library:network"))
 
     // Compile-only stubs for @SystemApi android.os.UpdateEngine / UpdateEngineCallback — the
     // A/B slot writer. Present at runtime on a MAOS image because this app is privileged;

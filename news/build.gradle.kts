@@ -10,6 +10,12 @@ launcherIcon {
     symbol = "newspaper"
 }
 
+networkSecurity {
+    // Direct publisher article/image fetches on arbitrary hosts; pin first-party feed mirror.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("static.maproj.org")
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.news"

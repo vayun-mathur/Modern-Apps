@@ -7,6 +7,10 @@ launcherIcon {
     symbol = "settings_remote"
 }
 
+networkSecurity {
+    blockAllPublicHttps()
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.remote"

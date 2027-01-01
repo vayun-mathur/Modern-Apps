@@ -10,6 +10,12 @@ launcherIcon {
     symbol = "movie"
 }
 
+networkSecurity {
+    // User-installed JS plugins/addons and provider Arkose challenge WebViews; pin first-party TMDB mirror.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+    allowFirstParty("api.maproj.org", "static.maproj.org")
+}
+
 // Uniflix targets phone, TV (-PformFactor=tv), and XR (-PformFactor=spatial),
 // never watches. Guard at task execution time (not configuration time) so
 // building other watch apps with -PformFactor=watch still configures cleanly.

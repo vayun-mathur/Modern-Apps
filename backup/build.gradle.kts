@@ -9,6 +9,11 @@ launcherIcon {
     symbol = "backup"
 }
 
+networkSecurity {
+    // User-configured WebDAV remote backup servers.
+    allowAnyHost(trust = TrustTier.SYSTEM)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.backup"

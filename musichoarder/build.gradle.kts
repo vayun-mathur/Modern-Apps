@@ -10,6 +10,18 @@ launcherIcon {
     symbol = "music_note"
 }
 
+networkSecurity {
+    allowFirstParty(
+        "music.youtube.com",
+        "www.youtube.com",
+        "youtube.com",
+        "m.youtube.com",
+        "youtu.be",
+        "youtubei.googleapis.com",
+    )
+    allowSubdomains("googlevideo.com", "googleusercontent.com", "ytimg.com", "ggpht.com", trust = TrustTier.FIRST_PARTY)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.musichoarder"

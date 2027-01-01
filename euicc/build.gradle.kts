@@ -9,6 +9,11 @@ launcherIcon {
     symbol = "sim_card"
 }
 
+networkSecurity {
+    // Arbitrary carrier SM-DP+ servers using system CAs plus GSMA RSP2 Root CI1.
+    allowAnyHost(trust = TrustTier.ESIM)
+}
+
 android {
     defaultConfig {
         applicationId = "com.vayunmathur.euicc"

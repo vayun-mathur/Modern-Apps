@@ -16,7 +16,7 @@ class LichessAuthExpired(message: String) : IOException(message)
 
 /**
  * Lichess Board API client (`https://lichess.org/api#tag/Board`), built only on [NetworkClient]
- * primitives (`getJson` / `performRequest` / `stream`) with `TrustBundle.STANDARD` (set once in
+ * primitives (`getJson` / `performRequest` / `stream`) with `TrustBundle.FIRST_PARTY` (set once in
  * `MainActivity.onCreateBeforeContent`). No raw OkHttp/Retrofit/`HttpURLConnection`.
  *
  * Mutating calls use [NetworkClient.performRequest] (which never throws on HTTP status) so a 401
