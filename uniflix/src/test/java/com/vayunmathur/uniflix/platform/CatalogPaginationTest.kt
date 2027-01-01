@@ -33,7 +33,7 @@ class CatalogPaginationTest {
         uniflixTransport = { url ->
             requests++
             when {
-                url.contains("page=2") -> fakeHttpResponse(
+                url.contains("page=2") || url.contains("/page/2.json") -> fakeHttpResponse(
                     200,
                     "{\"page\":2,\"total_pages\":2,\"results\":[{\"id\":2,\"title\":\"Dup\"},{\"id\":3,\"title\":\"Third\"}]}",
                 )

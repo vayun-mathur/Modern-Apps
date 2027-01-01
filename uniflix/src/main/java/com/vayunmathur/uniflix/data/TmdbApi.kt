@@ -14,22 +14,28 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * TMDB catalog client via the self-hosted proxy. Keyless: the server holds the TMDB API key.
+ * TMDB catalog client via R2 static copies and the self-hosted proxy. Keyless: the server holds
+ * the TMDB API key.
  *
- * Catalog pages are the same for every user, so the server also publishes them to R2
- * (location_share_server `src/handlers/tmdb.rs`): lists hourly, title pages whenever
- * someone fetches them. Every page except search is read from that static copy first
- * ([STATIC_BASE] + the same path + `.json`) and from the proxy when the copy is missing
- * or older than the page's freshness window.
+ * Catalog pages are the same for every user, so the server publishes them to R2
+ * (location_share_server `src/handlers/tmdb.rs`): all 6 catalog lists (`trending/{movie,tv}`,
+ * `top/{movie,tv}`, `discover/{movie,tv}`, pages 1..5) hourly, and per-title pages whenever
+ * someone fetches them. List endpoints read strictly from [STATIC_BASE] with no proxy fallback
+ * (page 1 at `[STATIC_BASE]<path>.json`, pages 2..5 at `[STATIC_BASE]<path>/page/<n>.json`).
+ * Per-title pages read the static copy first and fall back to the proxy when missing or older
+ * than [DETAIL_MAX_AGE_MS]; free-text search always uses the proxy.
  */
 /** Length of the yyyy prefix of an ISO date. */
 private const val YEAR_LENGTH = 4
 
-/** Keyless TMDB catalog client; reads static catalog copies before the proxy. */
+/** Keyless TMDB catalog client; reads static catalog lists from R2 and per-title pages static-first. */
 class TmdbApi {
     private val json = Json { ignoreUnknownKeys = true }
 
     private fun url(path: String): String = "$BASE$path"
+
+    private fun staticListUrl(path: String, page: Int): String =
+        if (page <= 1) "$STATIC_BASE$path.json" else "$STATIC_BASE$path/page/$page.json"
 
     /** Static copy of [path] when present and fresh, else the proxy's answer. */
     private suspend fun catalogGet(path: String, maxAgeMs: Long): RawResponse {
@@ -62,44 +68,44 @@ class TmdbApi {
             .map { it.toMediaItem() }
     }
 
-    private suspend fun getList(path: String): List<MediaItem> = decodeItems(catalogGet(path, LIST_MAX_AGE_MS))
+    private suspend fun getStaticList(path: String): List<MediaItem> =
+        decodeItems(uniflixGet(staticListUrl(path, 1)))
 
     private fun pagedPath(path: String, page: Int): String =
         if (page <= 1) path else path + (if ("?" in path) "&" else "?") + "page=" + page
 
-    /** Page [page] of a list path; only page 1 has a static copy. */
+    /** Page [page] of a static catalog list (pages 1..[STATIC_LIST_MAX_PAGE], R2-only). */
     private suspend fun getListPage(path: String, page: Int): TmdbPage {
         val requested = page.coerceAtLeast(1)
-        val resp = if (requested == 1) {
-            catalogGet(path, LIST_MAX_AGE_MS)
-        } else {
-            uniflixGet(url(pagedPath(path, requested)))
+        if (requested > STATIC_LIST_MAX_PAGE) {
+            return TmdbPage(items = emptyList(), page = requested, totalPages = STATIC_LIST_MAX_PAGE)
         }
-        return decodePage(resp, requested)
+        val decoded = decodePage(uniflixGet(staticListUrl(path, requested)), requested)
+        return decoded.copy(totalPages = decoded.totalPages.coerceAtMost(STATIC_LIST_MAX_PAGE))
     }
 
     suspend fun trendingMovies(): List<MediaItem> =
-        getList("/trending/movie")
+        getStaticList("/trending/movie")
 
     suspend fun trendingTv(): List<MediaItem> =
-        getList("/trending/tv")
+        getStaticList("/trending/tv")
 
     suspend fun topRatedMovies(): List<MediaItem> =
-        getList("/top/movie")
+        getStaticList("/top/movie")
 
     suspend fun topRatedTv(): List<MediaItem> =
-        getList("/top/tv")
+        getStaticList("/top/tv")
 
     suspend fun discoverMovies(): List<MediaItem> =
-        getList("/discover/movie")
+        getStaticList("/discover/movie")
 
     suspend fun discoverTv(): List<MediaItem> =
-        getList("/discover/tv")
+        getStaticList("/discover/tv")
 
-    /** One discover page; [TmdbPage.hasMore] says whether another page exists. */
+    /** One discover page (pages 1..5 from R2); [TmdbPage.hasMore] says whether another page exists. */
     suspend fun discoverMoviesPage(page: Int): TmdbPage = getListPage("/discover/movie", page)
 
-    /** One discover page; [TmdbPage.hasMore] says whether another page exists. */
+    /** One discover page (pages 1..5 from R2); [TmdbPage.hasMore] says whether another page exists. */
     suspend fun discoverTvPage(page: Int): TmdbPage = getListPage("/discover/tv", page)
 
     /** Free-text search has unbounded keys: always the proxy. */
@@ -188,8 +194,8 @@ class TmdbApi {
         private const val BASE = "https://api.maproj.org/api/tmdb"
         private const val STATIC_BASE = "${StaticMirror.BASE}/tmdb/v1"
 
-        /** Lists are republished hourly; older means the server stopped. */
-        private const val LIST_MAX_AGE_MS = 6L * 60 * 60 * 1000
+        /** Pages published to R2 per catalog list; lists never paginate past this cap. */
+        private const val STATIC_LIST_MAX_PAGE = 5
 
         /** Title pages are rewritten when fetched after 3 days; refresh weekly. */
         private const val DETAIL_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000

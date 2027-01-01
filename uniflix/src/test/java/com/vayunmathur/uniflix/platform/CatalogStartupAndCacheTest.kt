@@ -312,13 +312,13 @@ class CatalogStartupAndCacheTest {
         ShadowLooper.idleMainLooper()
         assertFalse(vm.movies.loading)
         assertEquals(listOf("Fresh Browse Movie"), vm.movies.items.map { it.title })
-        assertEquals(6, vm.movies.totalPages)
+        assertEquals(5, vm.movies.totalPages)
         assertFalse(vm.series.loading)
         assertEquals(listOf("Fresh Browse Series"), vm.series.items.map { it.title })
         assertEquals(5, vm.series.totalPages)
 
         assertEquals(listOf("Fresh Browse Movie"), cache.readBrowseMovies()?.items?.map { it.title })
-        assertEquals(6, cache.readBrowseMovies()?.totalPages)
+        assertEquals(5, cache.readBrowseMovies()?.totalPages)
         assertEquals(listOf("Fresh Browse Series"), cache.readBrowseTv()?.items?.map { it.title })
         assertEquals(5, cache.readBrowseTv()?.totalPages)
     }
