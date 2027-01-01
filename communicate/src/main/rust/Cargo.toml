@@ -1,0 +1,30 @@
+[package]
+name = "communicate_rtc"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Pure-Rust WebRTC audio engine (str0m + dimpl DTLS-SRTP, STUN, adaptive jitter buffer, G.711 PCMU/PCMA, RFC 4733 DTMF) for Communicate."
+license = "Apache-2.0"
+
+[lib]
+name = "communicate_rtc"
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+str0m = { version = "0.26.0", default-features = false }
+str0m-proto = { version = "0.8.0", default-features = false, features = ["dtls"] }
+dimpl = { version = "0.9.0", default-features = false, features = ["rust-crypto"] }
+aes.workspace = true
+aes-gcm.workspace = true
+ctr.workspace = true
+hmac.workspace = true
+sha1 = { version = "0.11.0", default-features = false }
+sha2.workspace = true
+p256 = { workspace = true, features = ["ecdsa", "pkcs8"] }
+rand.workspace = true
+jni.workspace = true
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
+log.workspace = true

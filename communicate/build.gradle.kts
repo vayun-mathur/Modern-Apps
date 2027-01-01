@@ -41,6 +41,18 @@ android {
     }
 }
 
+androidComponents {
+    onVariants { variant ->
+        variant.sources.jniLibs?.addStaticSourceDirectory(
+            layout.buildDirectory.dir("rustJniLibs").get().asFile.absolutePath,
+        )
+    }
+}
+
+// Pure-Rust WebRTC audio engine (str0m + dimpl DTLS 1.2 + SRTP + STUN + jitter buffer +
+// G.711 PCMU/PCMA + RFC 4733 DTMF). Replaces RingRTC/libwebrtc in release :communicate.
+rustNativeLib("communicate_rtc", "communicate_rtc", extraAbis = listOf(ABI_ARMV7))
+
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     // Dev-only line library (WhatsApp/Signal/RCS). Linked only into the
@@ -48,6 +60,9 @@ dependencies {
     // `dev` is a repo-custom build type, so there is no static
     // `devImplementation` accessor; use add() like the convention does.
     add("devImplementation", project(":communicate-dev"))
+    // RingRTC stays dev-only for Phase B-D WhatsApp/Signal dev builds; release
+    // :communicate uses the pure-Rust communicate_rtc engine with zero ringrtc/webrtc.
+    add("devImplementation", libs.ringrtc.android)
 }
 
 rustNativeTests {
@@ -55,6 +70,7 @@ rustNativeTests {
         listOf(
             "com.vayunmathur.communicate.data.Y3MergedGvTest",
             "com.vayunmathur.communicate.data.Y3RcsSendSuccessTest",
+            "com.vayunmathur.communicate.googlevoice.CommunicateRtcNativeTest",
             "com.vayunmathur.communicate.rcs.MlsLifecycleRcsPass3Test",
             "com.vayunmathur.communicate.rcs.RcsSlice3E2ESupportTest",
             "com.vayunmathur.communicate.rcs.RcsSlice3Pass2E2ETest",
@@ -168,11 +184,6 @@ dependencies {
     implementation(project(":library:xr"))
     // Local Compose image loading for Google Voice MMS previews (remote https + content://).
     implementation(project(":library:image"))
-    // RingRTC supplies both Signal's calling engine and the org.webrtc classes every line's calling
-    // uses. It bundles its own WebRTC, so no other WebRTC distribution can be on the classpath: the two
-    // ship ~368 identical org.webrtc class names, and RingRTC's native library binds to that exact
-    // package via JNI symbol names and FindClass descriptors, so relocating it is not an option either.
-    implementation(libs.ringrtc.android)
     // E.164 normalization to reconcile SIM vs Google Voice numbers.
     implementation(libs.libphonenumber)
     // Compile-only stubs for the framework's @SystemApi app-data backup transport

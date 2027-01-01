@@ -24,45 +24,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.library.ui.Spacing
-import org.webrtc.RendererCommon
-import org.webrtc.SurfaceViewRenderer
-
-/**
- * The self-view: draggable anywhere on screen and pinch-resizable, like a picture-in-picture window.
- *
- * Position and scale are kept in this composable rather than in call state — they are a view preference, not
- * something the call or the other participant cares about. Both are clamped to [bounds] so the window cannot
- * be dragged or grown off-screen where it could not be recovered.
- */
-@Composable
-internal fun SelfView(
-    eglContext: org.webrtc.EglBase.Context,
-    bounds: DpSize,
-    onRenderer: (SurfaceViewRenderer) -> Unit,
-    onRelease: () -> Unit,
-) {
-    SelfViewFrame(bounds = bounds) {
-        AndroidView(
-            factory = { context ->
-                SurfaceViewRenderer(context).apply {
-                    init(eglContext, null)
-                    setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                    setMirror(true)
-                    // Both renderers are SurfaceViews, which the system composites as their own layers
-                    // rather than in Compose's draw order. Without this the full-screen remote view covers
-                    // the self-view the moment it appears — i.e. exactly when the call is answered.
-                    setZOrderMediaOverlay(true)
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-            onRelease = { renderer ->
-                onRelease()
-                renderer.release()
-            },
-            update = onRenderer,
-        )
-    }
-}
 
 /** Cross-process self-view backed by a plain [SurfaceView] whose [Surface] renders in `:webrtc`. */
 @Composable
@@ -84,8 +45,14 @@ internal fun SelfViewSurface(
     }
 }
 
+/**
+ * Shared draggable, pinch-resizable picture-in-picture container for self-view renderers.
+ *
+ * Position and scale stay local to the composable and clamp to [bounds] so the window cannot be
+ * dragged or scaled off-screen.
+ */
 @Composable
-private fun SelfViewFrame(bounds: DpSize, content: @Composable () -> Unit) {
+internal fun SelfViewFrame(bounds: DpSize, content: @Composable () -> Unit) {
     val density = LocalDensity.current
     var scale by remember { mutableFloatStateOf(1f) }
     val width = (SELF_VIEW_WIDTH.dp * scale).coerceIn(SELF_VIEW_MIN.dp, bounds.width * 0.6f)

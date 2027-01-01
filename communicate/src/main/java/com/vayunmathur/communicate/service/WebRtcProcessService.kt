@@ -26,11 +26,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
 /**
- * Dedicated WebRTC / RingRTC worker process (`android:process=":webrtc"`).
+ * Dedicated WebRTC worker process (`android:process=":webrtc"`).
  *
- * Hosts `libringrtc.so` and all `org.webrtc.*` / `org.signal.ringrtc.*` execution out of the main
- * app process: Google Voice audio directly in `src/main`, and WhatsApp + Signal calling via the
- * variant-scoped [WebRtcProcessDevDelegate].
+ * Isolates native WebRTC execution out of the main app process: Google Voice audio runs on the
+ * pure-Rust `libcommunicate_rtc.so` (`str0m` + `dimpl`) engine directly in `src/main`, while dev
+ * builds also host WhatsApp + Signal calling via [WebRtcProcessDevDelegate].
  */
 class WebRtcProcessService : Service() {
 

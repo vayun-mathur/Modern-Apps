@@ -8,7 +8,7 @@ _Install: ./install communicate (dev by default)._
 - Entry files: MainActivity.kt (sole launcher; routes watches to WearMainActivity), Route.kt, Navigation.kt, ui/WearMainActivity.kt
 - Deps: :library:network, :library:image, :library:aosp-stubs (compileOnly), :library:wearlink, :library:log, :library:xr, Wear Compose (material + foundation)
 - Metadata: metadata_data/communicate.md (present)
-- Rust: no (both crates live in `:communicate-dev`) / screenshotTest: yes
+- Rust: yes (`communicate_rtc` pure-Rust WebRTC crate in `src/main/rust/`; dev-only Signal/MLS crates live in `:communicate-dev`) / screenshotTest: yes
 
 ## Overview
 **Purpose:** Multi-line messenger + dialer: SIM (SMS/MMS/calls), Google Voice, WhatsApp, Signal and RCS lines unified in one conversation list, with E2EE on the closed-loop lines. Requires internet + telephony permissions.
@@ -54,9 +54,9 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - Watch state persists in `data/WearCommunicateStore` (snapshot, thread-page and pending-op JSON files).
 - Watch listing screenshots are the `group = "wear"` previews in `src/screenshotTest/.../ui/WearMetadataPreviews.kt`, collected by `:communicate:metadata` into `metadata_data/photos/communicate/wear/`.
 **Gotchas:**
-- Both Rust crates (`communicate_signal`, `communicate_mls`) and their guarded wrappers live in `:communicate-dev`; never call them unguarded and never merge the crates (own dependency trees).
+- Both dev-only Rust crates (`communicate_signal`, `communicate_mls`) and their guarded wrappers live in `:communicate-dev`; release `:communicate` ships only the pure-Rust `communicate_rtc` crate (`src/main/rust/`, `str0m` + `dimpl` DTLS-SRTP) with zero `org.signal:ringrtc-android` / `org.webrtc.*` dependency (`libs.ringrtc.android` is `devImplementation`-only).
 - Protobuf is hand-rolled in `:communicate-dev` (AGP 9 breaks both Wire and protobuf Gradle plugins): its `build.gradle.kts` resolves `protoc` from Maven and runs `GenerateProtoTask` over its `src/main/proto/` (11 Signal/WhatsApp protos) — don't add a proto plugin.
-- RingRTC is the ONLY WebRTC distribution allowed on the classpath (it bundles `org.webrtc` and binds it via JNI names); never add another WebRTC dep. libsignal desktop natives (`*.dylib`/`*.dll`) and `libsignal_jni_testing.so` are stripped in packaging — keep those excludes.
+- libsignal desktop natives (`*.dylib`/`*.dll`) and `libsignal_jni_testing.so` are stripped in packaging — keep those excludes.
 - `:library:aosp-stubs` is `compileOnly` only (framework `@SystemApi` RCS/backup transport stubs) — it must never be packaged.
 - Registration wizards are route sub-stacks (`Route.WhatsAppRegistration`, `Route.SignalRegistration`) carrying cc/number in arguments; reaching `Done` replaces the sub-stack — keep step state in route args, not in held selection state.
 - Car code (`service/car/`) is the only car-app-library consumer here; phone UI, sync services and crypto paths must stay car-free.

@@ -4,20 +4,15 @@ import android.app.Application
 import android.content.Context
 import android.os.Build
 import com.vayunmathur.library.log.Log
-import org.webrtc.NativeLibraryLoader
-import org.webrtc.PeerConnectionFactory
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * One-time WebRTC initialization shared by every calling line.
+ * One-time WebRTC runtime initialization for the release variant.
  *
- * WebRTC here comes from RingRTC, which compiles its WebRTC **into** `libringrtc_rffi.so` rather than
- * shipping a standalone `libjingle_peerconnection_so`. So the stock native loader has nothing to find:
- * loading `ringrtc` pulls the WebRTC natives in as a side effect, and `PeerConnectionFactory` must then
- * be initialized with a loader that does nothing.
- *
- * On Android ART, `libringrtc.so` is strictly isolated to the `:webrtc` process (`WebRtcProcessService`);
- * calling [ensureInitialized] from any other Android process fails closed with [IllegalStateException].
+ * Release `:communicate` uses the pure-Rust `libcommunicate_rtc.so` engine (`str0m` + `dimpl`)
+ * with zero `org.signal:ringrtc-android` / `org.webrtc.*` dependency. On Android ART, native
+ * loading is strictly isolated to the `:webrtc` process (`WebRtcProcessService`); calling
+ * [ensureInitialized] from any other Android process fails closed with [IllegalStateException].
  */
 object WebRtcInit {
     private const val TAG = "WebRtcInit"
@@ -32,40 +27,27 @@ object WebRtcInit {
             !fingerprint.equals("robolectric", ignoreCase = true)
     }
 
-    /** True once [ensureInitialized] has successfully loaded `libringrtc.so` in this process. */
+    /** True once [ensureInitialized] has successfully loaded `libcommunicate_rtc.so` in this process. */
     fun isInitialized(): Boolean = initialized.get()
 
     /** True when [processName] identifies the dedicated `:webrtc` worker process. */
-    fun isWebRtcProcessName(processName: String?): Boolean =
-        processName != null && processName.endsWith(":webrtc")
+    fun isWebRtcProcessName(processName: String?): Boolean = processName != null && processName.endsWith(":webrtc")
 
     /** Idempotent; safe to call before every call setup inside `:webrtc` (or host JVM tests). */
-    fun ensureInitialized(context: Context) {
+    fun ensureInitialized(ignored: Context) {
         if (isAndroidArtRuntime) {
             val processName = runCatching { Application.getProcessName() }.getOrNull()
-            if (!isWebRtcProcessName(processName)) {
-                throw IllegalStateException("WebRtcInit may only run in the :webrtc process")
+            check(isWebRtcProcessName(processName)) {
+                "WebRtcInit may only run in the :webrtc process"
             }
         }
         if (!initialized.compareAndSet(false, true)) return
         try {
-            // Brings in the WebRTC natives along with RingRTC's own.
-            System.loadLibrary("ringrtc")
-            PeerConnectionFactory.initialize(
-                PeerConnectionFactory.InitializationOptions.builder(context.applicationContext)
-                    .setNativeLibraryLoader(AlreadyLoaded)
-                    .setEnableInternalTracer(false)
-                    .createInitializationOptions(),
-            )
+            CommunicateRtcNative.ensureLoaded()
         } catch (expected: Throwable) {
-            // Let the next attempt retry rather than leaving the flag set on a half-initialized stack.
             initialized.set(false)
-            Log.error(TAG, "WebRTC initialization failed", expected)
+            Log.error(TAG, "communicate_rtc initialization failed", expected)
             throw expected
         }
-    }
-
-    private object AlreadyLoaded : NativeLibraryLoader {
-        override fun load(name: String): Boolean = true
     }
 }

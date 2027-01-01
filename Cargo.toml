@@ -23,6 +23,7 @@ members = [
   "library/seccomp/src/main/rust",
   "library/vision/src/main/rust",
   "measure/src/main/rust",
+  "communicate/src/main/rust",
   "communicate-dev/src/main/rust",
   "communicate-dev/src/main/rust-mls",
   "youpipe/src/main/rust",

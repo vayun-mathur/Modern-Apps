@@ -140,8 +140,8 @@ object GoogleVoiceCallManager {
         val ctx = appContext ?: return
         scope.launch {
             runCatching {
+                val offer = checkNotNull(pendingInviteSdp) { "no pending inbound invite" }
                 val a = audio ?: createGoogleVoiceMediaLeg(ctx).also { it.initialize(); audio = it }
-                val offer = pendingInviteSdp ?: return@launch
                 val answerSdp = a.createAnswer(offer)
                 sip?.answerInbound(answerSdp)
                 setActive()

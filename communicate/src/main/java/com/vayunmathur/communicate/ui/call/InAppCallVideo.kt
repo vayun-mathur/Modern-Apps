@@ -6,21 +6,18 @@ import android.view.SurfaceView
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
-import org.webrtc.RendererCommon
-import org.webrtc.SurfaceViewRenderer
 
 /**
  * Renders the call's video.
  *
  * When the line runs in the isolated `:webrtc` process (`usesCrossProcessSurface()`), this renders
- * plain [SurfaceView]s whose [Surface]s are parcelled over Binder to `:webrtc`'s `EglRenderer` —
- * keeping EGL and `org.webrtc.*` completely out of the main app process. On host JVM / direct
- * controllers, falls back to [SurfaceViewRenderer].
+ * plain [SurfaceView]s whose [Surface]s are parcelled over Binder to `:webrtc` — keeping EGL and
+ * native video renderers completely out of the main app process. Dev-variant direct controllers
+ * fall back via [LegacyCallVideoFallback].
  */
 @Composable
 internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
@@ -49,35 +46,7 @@ internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
         }
         return
     }
-
-    val eglContext = remember(controller) { controller.eglContext() } ?: return
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (showRemote) {
-            AndroidView(
-                factory = { context ->
-                    SurfaceViewRenderer(context).apply {
-                        init(eglContext, null)
-                        setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
-                        setEnableHardwareScaler(true)
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-                onRelease = { renderer ->
-                    controller.attachRemoteRenderer(null)
-                    renderer.release()
-                },
-                update = { renderer -> controller.attachRemoteRenderer(renderer) },
-            )
-        }
-        if (showLocal) {
-            SelfView(
-                eglContext = eglContext,
-                bounds = DpSize(maxWidth, maxHeight),
-                onRenderer = { renderer -> controller.attachLocalRenderer(renderer) },
-                onRelease = { controller.attachLocalRenderer(null) },
-            )
-        }
-    }
+    LegacyCallVideoFallback(controller = controller, showRemote = showRemote, showLocal = showLocal)
 }
 
 internal fun surfaceAttachmentCallback(onSurface: (Surface?) -> Unit): SurfaceHolder.Callback =
