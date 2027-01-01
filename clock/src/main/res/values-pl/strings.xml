@@ -71,4 +71,6 @@
     <string name="no_ringtone_picker_found">Na tym urządzeniu nie ma dostępnego selektora dzwonków</string>
     <string name="cannot_open_exact_alarm_settings">Nie można otworzyć ustawień dokładnych alarmów</string>
     <string name="add_city">Dodaj miasto</string>
+    <string name="action_snooze">Drzemka</string>
+    <string name="action_dismiss">Wyłącz</string>
 </resources>
