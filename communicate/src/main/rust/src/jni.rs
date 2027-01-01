@@ -10,6 +10,7 @@ use jni::sys::{jboolean, jbyteArray, jint, jlong, jstring};
 use jni_bridge::jni_fn;
 
 use crate::engine::{NegotiatedCodec, PulledAudio, RtcAudioSession, SessionConfig};
+use crate::video::{pack_video_frame, NegotiatedVideoCodec};
 
 const RC_OK: jint = 0;
 const RC_INVALID_HANDLE: jint = -1;
@@ -30,36 +31,58 @@ fn lookup(handle: jlong) -> Option<Arc<RtcAudioSession>> {
     registry().lock().ok()?.get(&handle).cloned()
 }
 
+fn start_and_register(stun_urls: Vec<String>, loopback_only: bool, enable_video: bool) -> jlong {
+    let config = SessionConfig {
+        stun_urls,
+        loopback_only,
+        allowed_codecs: None,
+        enable_video,
+        allowed_video_codecs: None,
+    };
+    let Ok(session) = RtcAudioSession::start(config) else {
+        return 0;
+    };
+    let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
+    if let Ok(mut map) = registry().lock() {
+        let _ = map.insert(handle, Arc::new(session));
+        handle
+    } else {
+        0
+    }
+}
+
+fn parse_stun_lines(raw: &str) -> Vec<String> {
+    raw.lines().map(str::trim).filter(|s| !s.is_empty()).map(ToOwned::to_owned).collect()
+}
+
 jni_fn! {
-    /// Create a new pure-Rust WebRTC audio session. Returns a positive handle, or `0` on failure.
+    /// Create a new pure-Rust WebRTC audio-only session. Returns a positive handle, or `0` on error.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeCreateSession -> jlong;
     (_class: JClass<'l>, stun_urls_newline: JString<'l>, loopback_only: jboolean) |env| {
-        let stun_urls: Vec<String> = if stun_urls_newline.is_null() {
+        let stun_urls = if stun_urls_newline.is_null() {
             Vec::new()
         } else {
-            stun_urls_newline
-                .try_to_string(env)?
-                .lines()
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .map(ToOwned::to_owned)
-                .collect()
+            parse_stun_lines(&stun_urls_newline.try_to_string(env)?)
         };
-        let config = SessionConfig {
-            stun_urls,
-            loopback_only,
-            allowed_codecs: None,
-        };
-        let Ok(session) = RtcAudioSession::start(config) else {
-            return Ok(0);
-        };
-        let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
-        if let Ok(mut map) = registry().lock() {
-            let _ = map.insert(handle, Arc::new(session));
-            Ok(handle)
+        Ok(start_and_register(stun_urls, loopback_only, false))
+    }
+}
+
+jni_fn! {
+    /// Create a new pure-Rust WebRTC audio (+ optional video) session. Returns handle > 0 or `0`.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeCreateSessionWithConfig -> jlong;
+    (
+        _class: JClass<'l>,
+        stun_urls_newline: JString<'l>,
+        loopback_only: jboolean,
+        enable_video: jboolean
+    ) |env| {
+        let stun_urls = if stun_urls_newline.is_null() {
+            Vec::new()
         } else {
-            Ok(0)
-        }
+            parse_stun_lines(&stun_urls_newline.try_to_string(env)?)
+        };
+        Ok(start_and_register(stun_urls, loopback_only, enable_video))
     }
 }
 
@@ -132,6 +155,22 @@ jni_fn! {
 }
 
 jni_fn! {
+    /// Drain newly gathered local ICE candidates as newline-separated `candidate:...` lines,
+    /// or `null` when none are pending.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePollLocalIceCandidates -> jstring;
+    (_class: JClass<'l>, handle: jlong) |env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(std::ptr::null_mut());
+        };
+        let cands = session.poll_local_ice_candidates();
+        if cands.is_empty() {
+            return Ok(std::ptr::null_mut());
+        }
+        Ok(env.new_string(cands.join("\n"))?.into_raw())
+    }
+}
+
+jni_fn! {
     /// Push one outgoing 20 ms audio frame (Opus bytes when `is_pcm48 == false`, else 48 kHz LE PCM).
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePushOutgoingAudio -> jint;
     (_class: JClass<'l>, handle: jlong, data: JByteArray<'l>, is_pcm48: jboolean) |env| {
@@ -178,6 +217,109 @@ jni_fn! {
         let arr = env.byte_array_from_slice(&tagged)?;
         tagged.clear();
         Ok(arr.into_raw())
+    }
+}
+
+jni_fn! {
+    /// Push one outgoing encoded video frame (Annex-B H.264 or VP8) with 90 kHz timestamp and CVO rotation.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePushOutgoingVideo -> jint;
+    (
+        _class: JClass<'l>,
+        handle: jlong,
+        data: JByteArray<'l>,
+        timestamp_90khz: jlong,
+        is_keyframe: jboolean,
+        rotation_deg: jint
+    ) |env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(RC_INVALID_HANDLE);
+        };
+        if data.is_null() {
+            return Ok(RC_OPERATION_FAILED);
+        }
+        let bytes = env.convert_byte_array(&data)?;
+        let ts = u64::try_from(timestamp_90khz).unwrap_or(0);
+        let rot = u16::try_from(rotation_deg.rem_euclid(360)).unwrap_or(0);
+        match session.push_outgoing_video(bytes, ts, is_keyframe, rot) {
+            Ok(()) => Ok(RC_OK),
+            Err(_) => Ok(RC_OPERATION_FAILED),
+        }
+    }
+}
+
+jni_fn! {
+    /// Pull the next assembled incoming video frame in 12-byte-header big-endian wire format, or `null`.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePullIncomingVideo -> jbyteArray;
+    (_class: JClass<'l>, handle: jlong) |env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(std::ptr::null_mut());
+        };
+        let Some(frame) = session.pull_incoming_video() else {
+            return Ok(std::ptr::null_mut());
+        };
+        let mut packed = pack_video_frame(&frame);
+        let arr = env.byte_array_from_slice(&packed)?;
+        packed.clear();
+        Ok(arr.into_raw())
+    }
+}
+
+jni_fn! {
+    /// Atomically poll whether the remote peer requested a keyframe (RTCP PLI/FIR).
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePollKeyframeRequest -> jboolean;
+    (_class: JClass<'l>, handle: jlong) |_env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(false);
+        };
+        Ok(session.poll_keyframe_request())
+    }
+}
+
+jni_fn! {
+    /// Return latest TWCC/REMB egress bitrate estimate in bits/second, or `-1` if unavailable.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeEgressBitrateBps -> jlong;
+    (_class: JClass<'l>, handle: jlong) |_env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(-1);
+        };
+        Ok(session.egress_bitrate_bps())
+    }
+}
+
+jni_fn! {
+    /// Send an RTCP PLI (or FIR fallback) requesting a keyframe from the remote video sender.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeRequestRemoteKeyframe -> jint;
+    (_class: JClass<'l>, handle: jlong) |_env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(RC_INVALID_HANDLE);
+        };
+        match session.request_remote_keyframe() {
+            Ok(()) => Ok(RC_OK),
+            Err(_) => Ok(RC_OPERATION_FAILED),
+        }
+    }
+}
+
+jni_fn! {
+    /// Enable or pause outgoing video transmission on a session. Returns `0` on success.
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeSetVideoEnabled -> jint;
+    (_class: JClass<'l>, handle: jlong, enabled: jboolean) |_env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(RC_INVALID_HANDLE);
+        };
+        session.set_video_enabled(enabled);
+        Ok(RC_OK)
+    }
+}
+
+jni_fn! {
+    /// Return the negotiated primary video codec (`0=Unknown, 1=H264, 2=VP8`).
+    Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeNegotiatedVideoCodec -> jint;
+    (_class: JClass<'l>, handle: jlong) |_env| {
+        let Some(session) = lookup(handle) else {
+            return Ok(jint::from(NegotiatedVideoCodec::Unknown as u8));
+        };
+        Ok(jint::from(session.negotiated_video_codec() as u8))
     }
 }
 

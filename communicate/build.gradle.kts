@@ -84,6 +84,7 @@ rustNativeTests {
             "com.vayunmathur.communicate.signal.Y3SignalPipelineServerTest",
             "com.vayunmathur.communicate.signal.Y3SignalServerApiTest",
             "com.vayunmathur.communicate.telephony.WelcomeJoinRcsPass3Test",
+            "com.vayunmathur.communicate.telephony.Y2CallSessionsTest",
             "com.vayunmathur.communicate.ui.Y3GroupCreatePickerTest",
             "com.vayunmathur.communicate.whatsapp.W5Slice1AttestationTest",
             "com.vayunmathur.communicate.whatsapp.W5Slice1MexRouterTest",

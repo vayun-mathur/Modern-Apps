@@ -9,7 +9,6 @@ import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallSystemBridge
 import com.vayunmathur.communicate.data.call.InAppCallVideoController
-import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -109,11 +108,8 @@ object WhatsAppCallBridge {
     private val videoController = object : InAppCallVideoController {
         override fun setVideoEnabled(enabled: Boolean) = WhatsAppCallManager.setVideoEnabled(enabled)
         override fun flipCamera() = WhatsAppCallManager.switchCamera()
-        override fun eglContext(): org.webrtc.EglBase.Context? = null
-        override fun attachLocalRenderer(sink: org.webrtc.VideoSink?) = Unit
-        override fun attachRemoteRenderer(sink: org.webrtc.VideoSink?) = Unit
         override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) = Unit
-        override fun usesCrossProcessSurface(): Boolean = WebRtcProcessClient.useRemoteProcess
+        override fun usesCrossProcessSurface(): Boolean = true
         override fun attachLocalSurface(surface: Surface?) = WhatsAppCallManager.attachLocalVideoSurface(surface)
         override fun attachRemoteSurface(surface: Surface?) = WhatsAppCallManager.attachRemoteVideoSurface(surface)
     }

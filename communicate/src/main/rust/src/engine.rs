@@ -1,8 +1,9 @@
 #![forbid(unsafe_code)]
-//! Public session API for the pure-Rust `str0m` + `dimpl` WebRTC audio engine.
+//! Public session API for the pure-Rust `str0m` + `dimpl` WebRTC audio + video engine.
 
+use std::collections::VecDeque;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 
@@ -10,6 +11,7 @@ use crate::driver::SessionDriver;
 use crate::g711::{self, decode_alaw, decode_ulaw, pcm16_to_le_bytes, upsample_8k_to_48k};
 use crate::jitter::{AdaptiveJitterBuffer, FrameCodec, PcmPlc, PopOutcome};
 use crate::stun;
+use crate::video::{IncomingVideoQueue, NegotiatedVideoCodec, VideoFrame};
 
 /// Negotiated primary audio codec for a session.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,8 +58,13 @@ pub struct SessionConfig {
     pub stun_urls: Vec<String>,
     /// Bind directly to `127.0.0.1:0` (used for deterministic loopback tests).
     pub loopback_only: bool,
-    /// Optional codec filter restricting offered codecs (`None` offers Opus + PCMU + PCMA + CN).
+    /// Optional audio codec filter (`None` offers Opus + PCMU + PCMA + CN).
     pub allowed_codecs: Option<Vec<NegotiatedCodec>>,
+    /// When `true`, offer/accept a bidirectional video m-line (H.264 Constrained Baseline + VP8)
+    /// and enable TWCC bandwidth estimation.
+    pub enable_video: bool,
+    /// Optional video codec filter (`None` offers H.264 Constrained Baseline + VP8 when video is on).
+    pub allowed_video_codecs: Option<Vec<NegotiatedVideoCodec>>,
 }
 
 impl Default for SessionConfig {
@@ -66,6 +73,8 @@ impl Default for SessionConfig {
             stun_urls: vec!["stun:stun.l.google.com:19302".to_owned()],
             loopback_only: false,
             allowed_codecs: None,
+            enable_video: false,
+            allowed_video_codecs: None,
         }
     }
 }
@@ -76,26 +85,37 @@ pub(crate) enum Command {
     SetRemoteOfferCreateAnswer(String, mpsc::Sender<Result<String, String>>),
     AddIceCandidate(String, mpsc::Sender<Result<(), String>>),
     PushAudio { payload: Vec<u8>, is_pcm48: bool },
+    PushVideo { data: Vec<u8>, timestamp_90khz: u64, is_keyframe: bool, rotation_deg: u16 },
+    RequestRemoteKeyframe,
     SendDtmf(String),
     Close,
 }
 
 pub(crate) struct SharedState {
     pub(crate) muted: AtomicBool,
+    pub(crate) video_enabled: AtomicBool,
     pub(crate) connected: AtomicBool,
     pub(crate) codec: AtomicU8,
+    pub(crate) video_codec: AtomicU8,
+    pub(crate) keyframe_requested: AtomicBool,
+    pub(crate) egress_bitrate_bps: AtomicI64,
     pub(crate) jitter: Mutex<AdaptiveJitterBuffer>,
     pub(crate) plc: Mutex<PcmPlc>,
     pub(crate) upsample_prev: Mutex<i16>,
     pub(crate) received_dtmf: Mutex<Vec<u8>>,
+    pub(crate) incoming_video: Mutex<IncomingVideoQueue>,
+    pub(crate) local_candidates: Mutex<VecDeque<String>>,
 }
 
-/// Pure-Rust WebRTC audio session backed by `str0m` + `dimpl` on one dedicated thread.
+/// Pure-Rust WebRTC audio + video session backed by `str0m` + `dimpl` on one dedicated thread.
 pub struct RtcAudioSession {
     cmd_tx: mpsc::Sender<Command>,
     shared: Arc<SharedState>,
     worker: Mutex<Option<JoinHandle<()>>>,
 }
+
+/// Alias emphasizing audio+video capability of [`RtcAudioSession`].
+pub type RtcSession = RtcAudioSession;
 
 impl RtcAudioSession {
     /// Spawn a new session with its own UDP socket and dedicated sans-I/O driver thread.
@@ -112,12 +132,18 @@ impl RtcAudioSession {
 
         let shared = Arc::new(SharedState {
             muted: AtomicBool::new(false),
+            video_enabled: AtomicBool::new(config.enable_video),
             connected: AtomicBool::new(false),
             codec: AtomicU8::new(NegotiatedCodec::Unknown as u8),
+            video_codec: AtomicU8::new(NegotiatedVideoCodec::Unknown as u8),
+            keyframe_requested: AtomicBool::new(false),
+            egress_bitrate_bps: AtomicI64::new(-1),
             jitter: Mutex::new(AdaptiveJitterBuffer::new()),
             plc: Mutex::new(PcmPlc::default()),
             upsample_prev: Mutex::new(0),
             received_dtmf: Mutex::new(Vec::new()),
+            incoming_video: Mutex::new(IncomingVideoQueue::new()),
+            local_candidates: Mutex::new(VecDeque::new()),
         });
 
         let (cmd_tx, cmd_rx) = mpsc::channel();
@@ -165,6 +191,15 @@ impl RtcAudioSession {
             .send(Command::AddIceCandidate(candidate, tx))
             .map_err(|_| "rtc session closed".to_owned())?;
         rx.recv().map_err(|_| "rtc driver terminated".to_owned())?
+    }
+
+    /// Drain newly gathered local ICE candidate strings (`candidate:...`) for trickle ICE signaling.
+    #[must_use]
+    pub fn poll_local_ice_candidates(&self) -> Vec<String> {
+        self.shared
+            .local_candidates
+            .lock()
+            .map_or_else(|_| Vec::new(), |mut q| q.drain(..).collect())
     }
 
     /// Enqueue one outgoing 20 ms audio frame.
@@ -223,6 +258,59 @@ impl RtcAudioSession {
                 NegotiatedCodec::Unknown => None,
             },
         }
+    }
+
+    /// Enqueue one outgoing encoded video frame (Annex-B H.264 access unit or VP8 frame) with
+    /// 90 kHz RTP timestamp and CVO rotation in clockwise degrees (`0`/`90`/`180`/`270`).
+    pub fn push_outgoing_video(
+        &self,
+        data: Vec<u8>,
+        timestamp_90khz: u64,
+        is_keyframe: bool,
+        rotation_deg: u16,
+    ) -> Result<(), String> {
+        if !self.shared.video_enabled.load(Ordering::Relaxed) || data.is_empty() {
+            return Ok(());
+        }
+        self.cmd_tx
+            .send(Command::PushVideo { data, timestamp_90khz, is_keyframe, rotation_deg })
+            .map_err(|_| "rtc session closed".to_owned())
+    }
+
+    /// Pull the next assembled incoming video frame (Annex-B H.264 or VP8), or `None` if empty.
+    #[must_use]
+    pub fn pull_incoming_video(&self) -> Option<VideoFrame> {
+        self.shared.incoming_video.lock().ok()?.pop()
+    }
+
+    /// Atomically consume any pending remote keyframe request (RTCP PLI or FIR).
+    #[must_use]
+    pub fn poll_keyframe_request(&self) -> bool {
+        self.shared.keyframe_requested.swap(false, Ordering::AcqRel)
+    }
+
+    /// Latest TWCC/REMB egress bitrate estimate in bits/second, or `-1` if unavailable.
+    #[must_use]
+    pub fn egress_bitrate_bps(&self) -> i64 {
+        self.shared.egress_bitrate_bps.load(Ordering::Relaxed)
+    }
+
+    /// Send an RTCP PLI (falling back to FIR) to request a keyframe from the remote video sender.
+    pub fn request_remote_keyframe(&self) -> Result<(), String> {
+        self.cmd_tx
+            .send(Command::RequestRemoteKeyframe)
+            .map_err(|_| "rtc session closed".to_owned())
+    }
+
+    /// Enable or pause outgoing video transmission.
+    pub fn set_video_enabled(&self, enabled: bool) {
+        self.shared.video_enabled.store(enabled, Ordering::Relaxed);
+    }
+
+    /// Current negotiated primary video codec.
+    #[must_use]
+    pub fn negotiated_video_codec(&self) -> NegotiatedVideoCodec {
+        NegotiatedVideoCodec::from_u8(self.shared.video_codec.load(Ordering::Relaxed))
     }
 
     /// Enqueue one or more RFC 4733 DTMF digits (`0-9`, `*`, `#`, `A-D`).

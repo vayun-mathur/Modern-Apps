@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Automatically dispatches between Android OS [OpusMediaCodec] (`audio/opus`) when Opus is
  * negotiated and pure-Rust G.711 (`PCMU`/`PCMA`) when the remote PBX selects G.711.
  */
-internal class AndroidVoiceAudioEngine(
+class AndroidVoiceAudioEngine(
     private val appContext: Context,
     private val sessionHandle: Long,
 ) {

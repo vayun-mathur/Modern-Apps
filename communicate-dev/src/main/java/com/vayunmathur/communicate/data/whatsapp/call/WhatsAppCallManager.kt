@@ -201,12 +201,7 @@ object WhatsAppCallManager {
         session?.setVideoEnabled(enabled)
     }
 
-    /** Attach UI renderers for a video call (no-op for audio or remote `:webrtc` sessions). */
-    fun attachVideoRenderers(local: org.webrtc.SurfaceViewRenderer?, remote: org.webrtc.SurfaceViewRenderer?) {
-        session?.attachRenderers(local, remote)
-    }
-
-    /** Attach cross-process [Surface]s for a WhatsApp video call running in `:webrtc`. */
+    /** Attach cross-process or direct [Surface]s for a WhatsApp video call. */
     fun attachVideoSurfaces(local: Surface?, remote: Surface?) {
         session?.attachSurfaces(local, remote)
     }

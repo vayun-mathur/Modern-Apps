@@ -7,9 +7,12 @@ use std::sync::atomic::Ordering;
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
 
+use str0m::bwe::{Bitrate, BweKind};
 use str0m::change::{SdpAnswer, SdpOffer, SdpPendingOffer};
 use str0m::format::{Codec, CodecExtra, FormatParams};
-use str0m::media::{Direction, Frequency, MediaKind, MediaTime, Mid, Pt};
+use str0m::media::{
+    Direction, Frequency, KeyframeRequestKind, MediaData, MediaKind, MediaTime, Mid, Pt,
+};
 use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc};
 use str0m_proto::crypto::DtlsVersion;
@@ -20,27 +23,34 @@ use crate::engine::{Command, NegotiatedCodec, SessionConfig, SharedState};
 use crate::g711::{self, downsample_48k_to_8k, encode_alaw, encode_ulaw, le_bytes_to_pcm16};
 use crate::jitter::FrameCodec;
 use crate::stun;
+use crate::video::{self, NegotiatedVideoCodec, VideoRxState};
 
 const PT_TELE_8K: u8 = 101;
 const PT_TELE_48K: u8 = 110;
 const POLL_SLICE_MAX: Duration = Duration::from_millis(5);
 const STUN_GATHER_BUDGET: Duration = Duration::from_millis(900);
+const BWE_MIN_KBPS: u64 = 150;
+const BWE_DESIRED_KBPS: u64 = 2_500;
 
 pub(crate) struct SessionDriver {
     rtc: Rtc,
     socket: UdpSocket,
     local_host_addr: SocketAddr,
     stun_urls: Vec<String>,
+    enable_video: bool,
     shared: Arc<SharedState>,
     start_time: Instant,
     candidates_gathered: bool,
     audio_mid: Option<Mid>,
+    video_mid: Option<Mid>,
     pending_offer: Option<SdpPendingOffer>,
     tx_pt: Option<(Pt, Frequency, NegotiatedCodec)>,
+    tx_video_pt: Option<(Pt, NegotiatedVideoCodec)>,
     tx_timestamp: u64,
     dtmf: DtmfScheduler,
     downsample_scratch: Vec<i16>,
     last_rx_tele_event: Option<(u8, u64)>,
+    video_rx: VideoRxState,
 }
 
 impl SessionDriver {
@@ -70,50 +80,50 @@ impl SessionDriver {
         }
         builder = builder.enable_comfort_noise(true);
 
-        builder.codec_config().add_config(
-            PT_TELE_8K.into(),
-            None,
-            Codec::Tele,
-            Frequency::EIGHT_KHZ,
-            None,
-            FormatParams::default(),
-        );
-        builder.codec_config().add_config(
-            PT_TELE_48K.into(),
-            None,
-            Codec::Tele,
-            Frequency::FORTY_EIGHT_KHZ,
-            None,
-            FormatParams::default(),
-        );
+        for (pt, freq) in
+            [(PT_TELE_8K, Frequency::EIGHT_KHZ), (PT_TELE_48K, Frequency::FORTY_EIGHT_KHZ)]
+        {
+            builder.codec_config().add_config(
+                pt.into(),
+                None,
+                Codec::Tele,
+                freq,
+                None,
+                FormatParams::default(),
+            );
+        }
 
-        let rtc = builder.build(start_time);
+        if config.enable_video {
+            builder =
+                video::configure_video_codecs(builder, config.allowed_video_codecs.as_deref());
+        }
 
         Self {
-            rtc,
+            rtc: builder.build(start_time),
             socket,
             local_host_addr,
             stun_urls: config.stun_urls,
+            enable_video: config.enable_video,
             shared,
             start_time,
             candidates_gathered: false,
             audio_mid: None,
+            video_mid: None,
             pending_offer: None,
             tx_pt: None,
+            tx_video_pt: None,
             tx_timestamp: 0,
             dtmf: DtmfScheduler::default(),
             downsample_scratch: Vec::with_capacity(g711::FRAME_SAMPLES_8K),
             last_rx_tele_event: None,
+            video_rx: VideoRxState::default(),
         }
     }
 
     pub(crate) fn run(&mut self, cmd_rx: mpsc::Receiver<Command>) {
         let mut recv_buf = vec![0u8; 2048];
         loop {
-            if self.drain_commands(&cmd_rx) {
-                break;
-            }
-            if !self.rtc.is_alive() {
+            if self.drain_commands(&cmd_rx) || !self.rtc.is_alive() {
                 break;
             }
             let now = Instant::now();
@@ -123,36 +133,15 @@ impl SessionDriver {
             let Some(next_timeout) = self.poll_rtc_outputs() else {
                 break;
             };
-            let dtmf_wake = self.dtmf.next_wake(now);
-            let effective_deadline = match dtmf_wake {
-                Some(w) => w.min(next_timeout),
-                None => next_timeout,
-            };
-            let wait = effective_deadline
+            let deadline = self.dtmf.next_wake(now).map_or(next_timeout, |w| w.min(next_timeout));
+            let wait = deadline
                 .saturating_duration_since(Instant::now())
                 .min(POLL_SLICE_MAX)
                 .max(Duration::from_millis(1));
             let _ = self.socket.set_read_timeout(Some(wait));
 
             match self.socket.recv_from(&mut recv_buf) {
-                Ok((n, source)) => {
-                    if let Some(bytes) = recv_buf.get(..n) {
-                        if let Ok(contents) = bytes.try_into() {
-                            let input = Input::Receive(
-                                Instant::now(),
-                                Receive {
-                                    proto: Protocol::Udp,
-                                    source,
-                                    destination: self.local_host_addr,
-                                    contents,
-                                },
-                            );
-                            if self.rtc.accepts(&input) {
-                                let _ = self.rtc.handle_input(input);
-                            }
-                        }
-                    }
-                }
+                Ok((n, source)) => self.handle_udp_packet(&recv_buf, n, source),
                 Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
                     let _ = self.rtc.handle_input(Input::Timeout(Instant::now()));
                 }
@@ -162,6 +151,22 @@ impl SessionDriver {
             }
         }
         let _ = self.rtc.close();
+    }
+
+    fn handle_udp_packet(&mut self, recv_buf: &[u8], n: usize, source: SocketAddr) {
+        let Some(bytes) = recv_buf.get(..n) else {
+            return;
+        };
+        let Ok(contents) = bytes.try_into() else {
+            return;
+        };
+        let input = Input::Receive(
+            Instant::now(),
+            Receive { proto: Protocol::Udp, source, destination: self.local_host_addr, contents },
+        );
+        if self.rtc.accepts(&input) {
+            let _ = self.rtc.handle_input(input);
+        }
     }
 
     fn drain_commands(&mut self, cmd_rx: &mpsc::Receiver<Command>) -> bool {
@@ -180,11 +185,13 @@ impl SessionDriver {
                     let _ = reply.send(self.handle_add_ice_candidate(&cand));
                 }
                 Command::PushAudio { payload, is_pcm48 } => {
-                    self.handle_push_audio(&payload, is_pcm48);
+                    self.handle_push_audio(&payload, is_pcm48)
                 }
-                Command::SendDtmf(digits) => {
-                    self.dtmf.enqueue(&digits);
+                Command::PushVideo { data, timestamp_90khz, is_keyframe, rotation_deg } => {
+                    self.handle_push_video(data, timestamp_90khz, is_keyframe, rotation_deg);
                 }
+                Command::RequestRemoteKeyframe => self.handle_request_remote_keyframe(),
+                Command::SendDtmf(digits) => self.dtmf.enqueue(&digits),
                 Command::Close => {
                     self.rtc.disconnect();
                     return true;
@@ -194,13 +201,22 @@ impl SessionDriver {
         false
     }
 
+    fn record_local_candidate(&mut self, cand: Candidate) {
+        if let Some(added) = self.rtc.add_local_candidate(cand) {
+            let line = added.to_sdp_string();
+            if let Ok(mut queue) = self.shared.local_candidates.lock() {
+                queue.push_back(line);
+            }
+        }
+    }
+
     fn ensure_candidates_gathered(&mut self) {
         if self.candidates_gathered {
             return;
         }
         self.candidates_gathered = true;
         if let Ok(host) = Candidate::host(self.local_host_addr, "udp") {
-            let _ = self.rtc.add_local_candidate(host);
+            self.record_local_candidate(host);
         }
         if let Some(srflx_addr) =
             stun::gather_srflx(&self.socket, &self.stun_urls, STUN_GATHER_BUDGET)
@@ -209,7 +225,7 @@ impl SessionDriver {
                 if let Ok(srflx) =
                     Candidate::server_reflexive(srflx_addr, self.local_host_addr, "udp")
                 {
-                    let _ = self.rtc.add_local_candidate(srflx);
+                    self.record_local_candidate(srflx);
                 }
             }
         }
@@ -218,17 +234,29 @@ impl SessionDriver {
     fn handle_create_offer(&mut self) -> Result<String, String> {
         self.ensure_candidates_gathered();
         let mut sdp_api = self.rtc.sdp_api();
-        let mid = sdp_api.add_media(
+        let audio_mid = sdp_api.add_media(
             MediaKind::Audio,
             Direction::SendRecv,
-            Some("gv_stream".to_owned()),
-            Some("gv_audio".to_owned()),
+            Some("rtc_stream".to_owned()),
+            Some("rtc_audio".to_owned()),
             None,
         );
+        let video_mid = self.enable_video.then(|| {
+            sdp_api.add_media(
+                MediaKind::Video,
+                Direction::SendRecv,
+                Some("rtc_stream".to_owned()),
+                Some("rtc_video".to_owned()),
+                None,
+            )
+        });
         let Some((offer, pending)) = sdp_api.apply() else {
             return Err("SDP offer had no pending changes".to_owned());
         };
-        self.audio_mid = Some(mid);
+        self.audio_mid = Some(audio_mid);
+        if video_mid.is_some() {
+            self.video_mid = video_mid;
+        }
         self.pending_offer = Some(pending);
         Ok(offer.to_sdp_string())
     }
@@ -242,7 +270,7 @@ impl SessionDriver {
             .sdp_api()
             .accept_answer(pending, answer)
             .map_err(|e| format!("failed to accept SDP answer: {e}"))?;
-        self.refresh_negotiated_codec();
+        self.refresh_negotiated_codecs();
         Ok(())
     }
 
@@ -256,7 +284,7 @@ impl SessionDriver {
             .accept_offer(offer)
             .map_err(|e| format!("failed to accept SDP offer: {e}"))?;
         let _ = self.poll_rtc_outputs();
-        self.refresh_negotiated_codec();
+        self.refresh_negotiated_codecs();
         Ok(answer.to_sdp_string())
     }
 
@@ -265,7 +293,8 @@ impl SessionDriver {
         if trimmed.is_empty() {
             return Ok(());
         }
-        let cand = Candidate::from_sdp_string(trimmed)
+        let normalized = trimmed.strip_prefix("a=").unwrap_or(trimmed);
+        let cand = Candidate::from_sdp_string(normalized)
             .map_err(|e| format!("invalid ICE candidate: {e}"))?;
         self.rtc.add_remote_candidate(cand);
         Ok(())
@@ -310,28 +339,68 @@ impl SessionDriver {
         }
     }
 
-    fn refresh_negotiated_codec(&mut self) {
-        let Some(mid) = self.audio_mid else {
+    fn handle_push_video(
+        &mut self,
+        data: Vec<u8>,
+        timestamp_90khz: u64,
+        is_keyframe: bool,
+        rotation_deg: u16,
+    ) {
+        if !self.shared.video_enabled.load(Ordering::Relaxed)
+            || !self.rtc.is_connected()
+            || data.is_empty()
+        {
+            return;
+        }
+        let (Some(mid), Some((pt, _))) = (self.video_mid, self.tx_video_pt) else {
             return;
         };
-        let Some(media) = self.rtc.media(mid) else {
+        if is_keyframe {
+            self.shared.keyframe_requested.store(false, Ordering::Release);
+        }
+        let media_time = MediaTime::new(timestamp_90khz, Frequency::NINETY_KHZ);
+        let orientation = video::degrees_to_orientation(rotation_deg);
+        if let Some(writer) = self.rtc.writer(mid) {
+            let _ =
+                writer.video_orientation(orientation).write(pt, Instant::now(), media_time, data);
+        }
+    }
+
+    fn handle_request_remote_keyframe(&mut self) {
+        let Some(mid) = self.video_mid else {
             return;
         };
-        let remote_pts = media.remote_pts();
-        for pt in remote_pts {
-            if let Some(param) = self.rtc.codec_config().find(|p| p.pt() == *pt) {
-                let mapped = match param.spec().codec {
-                    Codec::Opus => Some(NegotiatedCodec::Opus),
-                    Codec::PCMU => Some(NegotiatedCodec::Pcmu),
-                    Codec::PCMA => Some(NegotiatedCodec::Pcma),
-                    _ => None,
-                };
-                if let Some(codec) = mapped {
-                    self.tx_pt = Some((*pt, param.spec().clock_rate, codec));
-                    self.shared.codec.store(codec as u8, Ordering::Relaxed);
-                    return;
-                }
+        if let Some(mut writer) = self.rtc.writer(mid) {
+            if writer.is_request_keyframe_possible(KeyframeRequestKind::Pli) {
+                let _ = writer.request_keyframe(None, KeyframeRequestKind::Pli);
+            } else if writer.is_request_keyframe_possible(KeyframeRequestKind::Fir) {
+                let _ = writer.request_keyframe(None, KeyframeRequestKind::Fir);
             }
+        }
+    }
+
+    fn refresh_negotiated_codecs(&mut self) {
+        if let Some(media) = self.audio_mid.and_then(|mid| self.rtc.media(mid)) {
+            for pt in media.remote_pts() {
+                let Some(param) = self.rtc.codec_config().find(|p| p.pt() == *pt) else {
+                    continue;
+                };
+                let codec = match param.spec().codec {
+                    Codec::Opus => NegotiatedCodec::Opus,
+                    Codec::PCMU => NegotiatedCodec::Pcmu,
+                    Codec::PCMA => NegotiatedCodec::Pcma,
+                    _ => continue,
+                };
+                self.tx_pt = Some((*pt, param.spec().clock_rate, codec));
+                self.shared.codec.store(codec as u8, Ordering::Relaxed);
+                break;
+            }
+        }
+        if let Some((pt, codec)) =
+            self.video_mid.and_then(|m| video::select_tx_video_pt(&self.rtc, m))
+        {
+            self.tx_video_pt = Some((pt, codec));
+            self.shared.video_codec.store(codec as u8, Ordering::Relaxed);
         }
     }
 
@@ -352,32 +421,51 @@ impl SessionDriver {
         match ev {
             Event::Connected => {
                 self.shared.connected.store(true, Ordering::Relaxed);
-                self.refresh_negotiated_codec();
-            }
-            Event::IceConnectionStateChange(state) => {
-                if state == IceConnectionState::Disconnected {
-                    self.shared.connected.store(false, Ordering::Relaxed);
+                self.refresh_negotiated_codecs();
+                if self.enable_video {
+                    self.rtc
+                        .bwe()
+                        .set_bitrate(Bitrate::kbps(BWE_MIN_KBPS), Bitrate::kbps(BWE_DESIRED_KBPS));
                 }
+            }
+            Event::IceConnectionStateChange(IceConnectionState::Disconnected) => {
+                self.shared.connected.store(false, Ordering::Relaxed);
             }
             Event::MediaAdded(added) => {
                 if added.kind == MediaKind::Audio && self.audio_mid.is_none() {
                     self.audio_mid = Some(added.mid);
+                } else if added.kind == MediaKind::Video && self.video_mid.is_none() {
+                    self.video_mid = Some(added.mid);
                 }
-                self.refresh_negotiated_codec();
+                self.refresh_negotiated_codecs();
             }
-            Event::MediaData(data) => {
-                if let CodecExtra::Tele(tele) = data.codec_extra {
-                    if tele.end {
-                        let key = (tele.event, data.time.numer());
-                        if self.last_rx_tele_event != Some(key) {
-                            self.last_rx_tele_event = Some(key);
-                            if let Ok(mut rx_dtmf) = self.shared.received_dtmf.lock() {
-                                rx_dtmf.push(tele.event);
-                            }
-                        }
-                    }
-                    return;
+            Event::KeyframeRequest(_) => {
+                self.shared.keyframe_requested.store(true, Ordering::Release);
+            }
+            Event::EgressBitrateEstimate(
+                BweKind::Twcc { estimate, .. } | BweKind::Remb { estimate, .. },
+            ) => {
+                let bps = i64::try_from(estimate.as_u64()).unwrap_or(i64::MAX);
+                self.shared.egress_bitrate_bps.store(bps, Ordering::Relaxed);
+            }
+            Event::MediaData(data) => self.handle_media_data(&data),
+            _ => {}
+        }
+    }
+
+    fn handle_media_data(&mut self, data: &MediaData) {
+        if let CodecExtra::Tele(tele) = data.codec_extra {
+            let key = (tele.event, data.time.numer());
+            if tele.end && self.last_rx_tele_event != Some(key) {
+                self.last_rx_tele_event = Some(key);
+                if let Ok(mut rx_dtmf) = self.shared.received_dtmf.lock() {
+                    rx_dtmf.push(tele.event);
                 }
+            }
+            return;
+        }
+        match data.params.spec().codec {
+            Codec::Opus | Codec::PCMU | Codec::PCMA => {
                 let frame_codec = match data.params.spec().codec {
                     Codec::Opus => FrameCodec::Opus,
                     Codec::PCMU => FrameCodec::Pcmu,
@@ -391,6 +479,16 @@ impl SessionDriver {
                 .unwrap_or(i64::MAX);
                 if let Ok(mut jb) = self.shared.jitter.lock() {
                     jb.push(seq16, arrival_ms, frame_codec, data.data.to_vec());
+                }
+            }
+            Codec::H264 | Codec::Vp8 => {
+                if let Some(frame) = self.video_rx.process_media_data(data) {
+                    if let Ok(mut q) = self.shared.incoming_video.lock() {
+                        q.push(frame);
+                    }
+                }
+                if self.video_rx.should_auto_request_keyframe(data.contiguous, Instant::now()) {
+                    self.handle_request_remote_keyframe();
                 }
             }
             _ => {}

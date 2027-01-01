@@ -3,11 +3,12 @@ package com.vayunmathur.communicate.data.whatsapp.call
 import android.content.Context
 import android.view.Surface
 import com.vayunmathur.communicate.data.call.WebRtcProcessClient
-import org.webrtc.SurfaceViewRenderer
 
 /**
- * Media leg for a WhatsApp WebRTC call. Runs remotely in the `:webrtc` process on Android ART (or
- * when [WebRtcProcessClient.binderOverrideForTest] is set), and directly on host JVM tests.
+ * Media leg for a WhatsApp WebRTC call backed by pure-Rust `communicate_rtc` (`str0m` + `dimpl`).
+ *
+ * Runs remotely in the `:webrtc` process on Android ART (or when
+ * [WebRtcProcessClient.binderOverrideForTest] is set), and directly on host JVM tests.
  */
 internal interface WhatsAppMediaLeg {
     fun initialize()
@@ -19,7 +20,6 @@ internal interface WhatsAppMediaLeg {
     fun setSpeaker(on: Boolean)
     fun switchCamera()
     fun setVideoEnabled(enabled: Boolean)
-    fun attachRenderers(local: SurfaceViewRenderer?, remote: SurfaceViewRenderer?)
     fun attachSurfaces(local: Surface?, remote: Surface?)
     fun attachLocalSurface(local: Surface?)
     fun attachRemoteSurface(remote: Surface?)
@@ -45,7 +45,6 @@ private class RemoteWhatsAppMediaLeg(private val video: Boolean) : WhatsAppMedia
     override fun setSpeaker(on: Boolean) = WebRtcProcessClient.waSetSpeaker(on)
     override fun switchCamera() = WebRtcProcessClient.waSwitchCamera()
     override fun setVideoEnabled(enabled: Boolean) = WebRtcProcessClient.waSetVideoEnabled(enabled)
-    override fun attachRenderers(local: SurfaceViewRenderer?, remote: SurfaceViewRenderer?) = Unit
     override fun attachSurfaces(local: Surface?, remote: Surface?) = WebRtcProcessClient.waAttachSurfaces(local, remote)
     override fun attachLocalSurface(local: Surface?) = WebRtcProcessClient.waAttachLocalSurface(local)
     override fun attachRemoteSurface(remote: Surface?) = WebRtcProcessClient.waAttachRemoteSurface(remote)
@@ -69,9 +68,6 @@ private class DirectWhatsAppMediaLeg(context: Context, video: Boolean) : WhatsAp
     }
     override fun setVideoEnabled(enabled: Boolean) {
         (session as? WhatsAppVideoCallSession)?.setVideoEnabled(enabled)
-    }
-    override fun attachRenderers(local: SurfaceViewRenderer?, remote: SurfaceViewRenderer?) {
-        (session as? WhatsAppVideoCallSession)?.attachRenderers(local, remote)
     }
     override fun attachSurfaces(local: Surface?, remote: Surface?) {
         (session as? WhatsAppVideoCallSession)?.attachSurfaces(local, remote)

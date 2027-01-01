@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
  * Android OS `MediaCodec` (`audio/opus`, guaranteed API 29+) 48 kHz mono encoder & decoder for
  * raw RFC 7587 RTP Opus packets, paired with smooth fade-out PCM packet-loss concealment (PLC).
  */
-internal class OpusMediaCodec {
+class OpusMediaCodec {
 
     private var encoder: MediaCodec? = null
     private var decoder: MediaCodec? = null
@@ -175,7 +175,7 @@ internal class OpusMediaCodec {
         consecutiveLosses = 0
     }
 
-    internal companion object {
+    companion object {
         private const val TAG = "OpusMediaCodec"
         const val SAMPLE_RATE_HZ = 48_000
         const val CHANNEL_COUNT = 1
@@ -199,7 +199,7 @@ internal class OpusMediaCodec {
          * Build the 19-byte RFC 7845 `OpusHead` CSD-0 header required by Android's `audio/opus`
          * `MediaCodec` decoder (48 kHz mono, 312-sample pre-skip, 0 dB gain, mapping family 0).
          */
-        internal fun buildOpusHead(): ByteArray = ByteBuffer.allocate(OPUS_HEAD_LEN)
+        fun buildOpusHead(): ByteArray = ByteBuffer.allocate(OPUS_HEAD_LEN)
             .order(ByteOrder.LITTLE_ENDIAN)
             .put("OpusHead".toByteArray(Charsets.US_ASCII))
             .put(1.toByte()) // version

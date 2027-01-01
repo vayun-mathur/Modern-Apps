@@ -3,7 +3,7 @@ name = "communicate_rtc"
 version = "0.1.0"
 edition = "2021"
 publish = false
-description = "Pure-Rust WebRTC audio engine (str0m + dimpl DTLS-SRTP, STUN, adaptive jitter buffer, G.711 PCMU/PCMA, RFC 4733 DTMF) for Communicate."
+description = "Pure-Rust WebRTC audio + video engine (str0m + dimpl DTLS-SRTP, STUN, adaptive jitter buffer, G.711 PCMU/PCMA, RFC 4733 DTMF, H.264/VP8 video, RTCP PLI/FIR, TWCC/BWE) for Communicate."
 license = "Apache-2.0"
 
 [lib]

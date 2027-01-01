@@ -35,7 +35,13 @@ fn wait_until(timeout: Duration, mut pred: impl FnMut() -> bool) -> bool {
 }
 
 fn loopback_config(allowed: Option<Vec<NegotiatedCodec>>) -> SessionConfig {
-    SessionConfig { stun_urls: Vec::new(), loopback_only: true, allowed_codecs: allowed }
+    SessionConfig {
+        stun_urls: Vec::new(),
+        loopback_only: true,
+        allowed_codecs: allowed,
+        enable_video: false,
+        allowed_video_codecs: None,
+    }
 }
 
 #[test]

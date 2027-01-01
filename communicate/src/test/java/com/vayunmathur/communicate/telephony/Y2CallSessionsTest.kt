@@ -69,7 +69,6 @@ import org.signal.ringrtc.GroupCall
 import org.signal.ringrtc.Remote
 import org.webrtc.CapturerObserver
 import org.webrtc.EglBase
-import org.webrtc.MediaConstraints
 import org.webrtc.PeerConnection
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
@@ -176,12 +175,6 @@ class Y2CallSessionsTest {
         override fun setSpeaker(on: Boolean) { calls.add("speaker=$on") }
     }
 
-    /** Subclass probe: the base session's protected test surface. */
-    private class ProbeWaSession(context: Context) : WhatsAppCallSession(context) {
-        fun constraints(): MediaConstraints = offerConstraints()
-        fun iceDone(): Boolean = iceComplete.isCompleted
-    }
-
     @Suppress("UNCHECKED_CAST")
     private fun <T> allocate(cls: Class<T>): T {
         val field = sun.misc.Unsafe::class.java.getDeclaredField("theUnsafe")
@@ -229,21 +222,18 @@ class Y2CallSessionsTest {
 
     @Test
     fun whatsAppSessionPreInitGuardsAndStateHolders() = runBlocking {
-        val session = ProbeWaSession(ctx)
-        // ICE never completes before a peer connection exists.
-        assertFalse(session.iceDone())
-        // Offer constraints: audio in/out, no video.
-        val pairs = session.constraints().mandatory.associate { it.key to it.value }
-        assertEquals("true", pairs["OfferToReceiveAudio"])
-        assertEquals("false", pairs["OfferToReceiveVideo"])
+        val session = WhatsAppCallSession(ctx)
+        assertFalse(session.enableVideo)
+        assertFalse(session.isConnected())
         // Every media op before initialize() fails with the explicit guard.
         assertFailsWith<IllegalStateException> { session.createOffer() }
         assertFailsWith<IllegalStateException> { session.createAnswer("v=0 offer") }
         assertFailsWith<IllegalStateException> { session.setRemoteAnswer("v=0 answer") }
-        // No-track / no-peerconnection ops are safe no-ops.
+        // No-session ops are safe no-ops.
         session.setMuted(true)
         session.setMuted(false)
         session.addRemoteCandidate("candidate:1 1 udp 1 127.0.0.1 9 typ host")
+        assertTrue(session.pollLocalIceCandidates().isEmpty())
         session.close()
         session.close() // idempotent
     }
@@ -264,27 +254,25 @@ class Y2CallSessionsTest {
     @Test
     fun whatsAppVideoSessionConstraintsAndNoCapturerOps() = runBlocking {
         val session = WhatsAppVideoCallSession(ctx)
-        val probe = ProbeWaSession(ctx)
-        assertFalse(probe.iceDone())
+        assertTrue(session.enableVideo)
         // Inherited guards still fire before init.
         assertFailsWith<IllegalStateException> { session.setRemoteAnswer("v=0 answer") }
-        // Renderer / camera ops with nothing captured are safe no-ops.
-        session.attachRenderers(null, null)
+        // Surface / camera ops before init are safe no-ops.
+        session.attachSurfaces(null, null)
         session.switchCamera()
         session.setVideoEnabled(true)
         session.setVideoEnabled(false)
+        assertFalse(session.requestRemoteKeyframe())
+        assertEquals(-1L, session.egressBitrateBps())
         session.close()
         session.close()
     }
 
     @Test
     fun whatsAppVideoOfferConstraintsRequestVideo() {
-        // Read the override through a probe subclass instance is not possible for
-        // the final class; assert via the base-class probe that audio stays off
-        // and rely on attach/no-op coverage above for the video session. The
-        // video=true constraint is exercised by construction below.
         val session = WhatsAppVideoCallSession(ctx)
-        session.setVideoEnabled(true) // no track yet: no-op, must not throw
+        assertTrue(session.enableVideo)
+        session.setVideoEnabled(true) // no active camera yet: no-op, must not throw
         session.close()
     }
 
@@ -321,7 +309,7 @@ class Y2CallSessionsTest {
     }
 
     @Test
-    fun whatsAppManagerPlaceCallFailsClosedWithoutNativeMedia() {
+    fun whatsAppManagerPlaceCallSendsPureRustOfferAndHangupEnds() {
         val bridge = waManagerWithBridge()
         WhatsAppCallManager.placeCall("peer@s.whatsapp.net", video = false)
         // Synchronously Outgoing with a bridge-minted id and resolved name.
@@ -330,12 +318,22 @@ class Y2CallSessionsTest {
         assertEquals("peer@s.whatsapp.net", dialing.peerJid)
         assertEquals("Peer", dialing.peerName)
         assertTrue(dialing.callId.isNotEmpty())
-        // Media init needs libringrtc: the call fails closed to Ended and the
-        // bridge sees a CallEnded, never an offer stanza.
-        awaitUntil(what = "place failure ends call") {
+        // Pure-Rust communicate_rtc initializes on host JVM and sends a real <offer> stanza with SDP.
+        awaitUntil(what = "pure-Rust offer stanza sent") {
+            bridge.sent.isNotEmpty()
+        }
+        val offerNode = bridge.sent.first()
+        assertEquals("call", offerNode.tag)
+        val parsed = assertNotNull(WhatsAppCallSignaling.parse(offerNode.copy(attrs = offerNode.attrs + ("from" to "peer@s.whatsapp.net"))))
+        assertEquals(WhatsAppCallSignaling.InboundCall.Kind.OFFER, parsed.kind)
+        val offerSdp = assertNotNull(parsed.sdp)
+        assertTrue(offerSdp.contains("UDP/TLS/RTP/SAVPF"), "expected DTLS-SRTP SDP offer")
+        assertTrue(offerSdp.contains("opus/48000/2"), "expected Opus in SDP offer")
+
+        WhatsAppCallManager.hangup("done")
+        awaitUntil(what = "hangup ends call") {
             WhatsAppCallManager.state.value.phase == WhatsAppCallPhase.Ended
         }
-        assertTrue(bridge.sent.isEmpty(), "no stanza may be sent when media init fails")
         assertTrue(bridge.events.filterIsInstance<WhatsAppEvent.CallEnded>().isNotEmpty())
         WhatsAppCallManager.clearEnded()
         assertEquals(WhatsAppCallPhase.Idle, WhatsAppCallManager.state.value.phase)
@@ -451,7 +449,7 @@ class Y2CallSessionsTest {
         assertTrue(WhatsAppCallManager.state.value.speaker)
         WhatsAppCallManager.switchCamera() // no session: no-op
         WhatsAppCallManager.setVideoEnabled(true) // no session: no-op
-        WhatsAppCallManager.attachVideoRenderers(null, null) // no session: no-op
+        WhatsAppCallManager.attachVideoSurfaces(null, null) // no session: no-op
         WhatsAppCallManager.setMuted(false)
         WhatsAppCallManager.setSpeaker(false)
     }
