@@ -119,127 +119,42 @@ internal fun AccountAddressesSection(
         Text(
             stringResource(R.string.no_saved_addresses_tap_to_add_one),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 
     addresses.forEach { addr ->
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(12.dp)) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        IconHome(
-                            modifier = Modifier.size(20.dp),
-                            tint = if (addr.isDefault) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    addr.label.ifEmpty { "Address" },
-                                    fontWeight = FontWeight.Bold,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                if (addr.isDefault) {
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        stringResource(R.string.default_address),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                            Text(
-                                addr.addressStreet,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val cityStateZip = listOfNotNull(
-                                addr.addressCity.ifEmpty { null },
-                                listOfNotNull(
-                                    addr.addressState.ifEmpty { null },
-                                    addr.addressZip.ifEmpty { null },
-                                ).joinToString(" ").ifEmpty { null },
-                            ).joinToString(", ")
-                            if (cityStateZip.isNotEmpty()) {
-                                Text(
-                                    cityStateZip,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                    }
-                    val deleteLabel = "Delete ${addr.label.ifEmpty { addr.addressStreet }}"
-                    IconButton(
-                        onClick = {
-                            scope.launch {
-                                AddressStore.delete(context, addr.id)
-                                onAddressesChange(AddressStore.getAll(context))
-                            }
-                        },
-                        modifier = Modifier.semantics { contentDescription = deleteLabel },
-                    ) {
-                        IconDelete(
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    }
+        SavedAddressCard(
+            addr = addr,
+            onDelete = {
+                scope.launch {
+                    AddressStore.delete(context, addr.id)
+                    onAddressesChange(AddressStore.getAll(context))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!addr.isDefault) {
-                        TextButton(onClick = {
-                            scope.launch {
-                                AddressStore.setDefault(context, addr.id)
-                                onAddressesChange(AddressStore.getAll(context))
-                            }
-                        }) {
-                            Text(
-                                stringResource(R.string.set_default),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                    TextButton(onClick = {
-                        onFormChange(
-                            AddressFormState(
-                                label = addr.label,
-                                street = addr.addressStreet,
-                                city = addr.addressCity,
-                                state = addr.addressState,
-                                zip = addr.addressZip,
-                                aptUnit = addr.aptUnit,
-                                gateCode = addr.gateCode,
-                                instructions = addr.deliveryInstructions,
-                                editing = addr,
-                                showing = true,
-                            )
-                        )
-                    }) {
-                        Text(
-                            stringResource(R.string.edit),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
+            },
+            onSetDefault = {
+                scope.launch {
+                    AddressStore.setDefault(context, addr.id)
+                    onAddressesChange(AddressStore.getAll(context))
                 }
-            }
-        }
+            },
+            onEdit = {
+                onFormChange(
+                    AddressFormState(
+                        label = addr.label,
+                        street = addr.addressStreet,
+                        city = addr.addressCity,
+                        state = addr.addressState,
+                        zip = addr.addressZip,
+                        aptUnit = addr.aptUnit,
+                        gateCode = addr.gateCode,
+                        instructions = addr.deliveryInstructions,
+                        editing = addr,
+                        showing = true,
+                    ),
+                )
+            },
+        )
     }
 
     if (form.showing) {
@@ -249,41 +164,35 @@ internal fun AccountAddressesSection(
             onCancel = onResetForm,
             onSave = {
                 onFormChange(form.copy(triedSubmit = true))
-                if (form.street.isBlank() || form.city.isBlank() ||
-                    form.state.isBlank() || form.zip.isBlank()
-                ) return@AddressFormCard
+                if (form.street.isBlank() ||
+                    form.city.isBlank() ||
+                    form.state.isBlank() ||
+                    form.zip.isBlank()
+                ) {
+                    return@AddressFormCard
+                }
                 scope.launch {
                     onFormChange(form.copy(saving = true, error = null, triedSubmit = true))
                     val street = form.street.trim()
                     val city = form.city.trim()
                     val state = form.state.trim()
                     val zip = form.zip.trim()
-                    val fullAddress = "$street, $city, $state $zip"
-                    val coords = geocodeAddress(context, fullAddress)
-                    if (coords == null) {
-                        onFormChange(
-                            form.copy(
-                                error = "Couldn't verify this address",
-                                saving = false,
-                                triedSubmit = true,
-                            )
+                    val coords = geocodeAddress(context, "$street, $city, $state $zip")
+                    val addr =
+                        SavedAddress(
+                            id = form.editing?.id ?: Uuid.random().toString(),
+                            label = form.label.trim(),
+                            addressStreet = street,
+                            addressCity = city,
+                            addressState = state,
+                            addressZip = zip,
+                            aptUnit = form.aptUnit.trim(),
+                            gateCode = form.gateCode.trim(),
+                            deliveryInstructions = form.instructions.trim(),
+                            latitude = coords?.first ?: form.editing?.latitude ?: 0.0,
+                            longitude = coords?.second ?: form.editing?.longitude ?: 0.0,
+                            isDefault = form.editing?.isDefault ?: addresses.isEmpty(),
                         )
-                        return@launch
-                    }
-                    val addr = SavedAddress(
-                        id = form.editing?.id ?: Uuid.random().toString(),
-                        label = form.label.trim(),
-                        addressStreet = street,
-                        addressCity = city,
-                        addressState = state,
-                        addressZip = zip,
-                        aptUnit = form.aptUnit.trim(),
-                        gateCode = form.gateCode.trim(),
-                        deliveryInstructions = form.instructions.trim(),
-                        latitude = coords.first,
-                        longitude = coords.second,
-                        isDefault = form.editing?.isDefault ?: addresses.isEmpty()
-                    )
                     AddressStore.save(context, addr)
                     onAddressesChange(AddressStore.getAll(context))
                     onResetForm()
@@ -293,7 +202,98 @@ internal fun AccountAddressesSection(
     }
 }
 
-// AddressFormCard lives in AddressFormCard.kt.
+@Composable
+private fun SavedAddressCard(
+    addr: SavedAddress,
+    onDelete: () -> Unit,
+    onSetDefault: () -> Unit,
+    onEdit: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    IconHome(
+                        modifier = Modifier.size(20.dp),
+                        tint =
+                            if (addr.isDefault) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                addr.label.ifEmpty { stringResource(R.string.address_fallback_label) },
+                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (addr.isDefault) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    stringResource(R.string.default_address),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                        Text(
+                            addr.addressStreet,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val cityStateZip =
+                            listOfNotNull(
+                                addr.addressCity.ifEmpty { null },
+                                listOfNotNull(
+                                    addr.addressState.ifEmpty { null },
+                                    addr.addressZip.ifEmpty { null },
+                                ).joinToString(" ").ifEmpty { null },
+                            ).joinToString(", ")
+                        if (cityStateZip.isNotEmpty()) {
+                            Text(
+                                cityStateZip,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                val deleteLabel = "Delete ${addr.label.ifEmpty { addr.addressStreet }}"
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.semantics { contentDescription = deleteLabel },
+                ) {
+                    IconDelete(modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.error)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!addr.isDefault) {
+                    TextButton(onClick = onSetDefault) {
+                        Text(stringResource(R.string.set_default), style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+                TextButton(onClick = onEdit) {
+                    Text(stringResource(R.string.edit), style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
 
 /** Test seam: offline tests install a deterministic geocoder here; null uses Android's [Geocoder]. */
 internal var geocoderForTest: (suspend (Context, String) -> Pair<Double, Double>?)? = null

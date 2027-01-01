@@ -3,6 +3,7 @@ package com.vayunmathur.fooddelivery.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,115 +11,105 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
-import com.vayunmathur.fooddelivery.data.Order
-import com.vayunmathur.fooddelivery.network.BitesAuth
-import com.vayunmathur.fooddelivery.network.BitesOrders
+import com.vayunmathur.fooddelivery.data.FoodOrderRecord
+import com.vayunmathur.fooddelivery.data.OrderStore
+import com.vayunmathur.fooddelivery.domain.ExternalUrls
+import com.vayunmathur.fooddelivery.domain.MoneyFormat
+import com.vayunmathur.fooddelivery.network.foodBackend
 import com.vayunmathur.fooddelivery.platform.AppInit
-import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.fooddelivery.platform.BrowserHandoff
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.DateString
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.IconButton
+import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconPackage
-import com.vayunmathur.library.ui.IconPerson
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.adaptiveGridCells
 import com.vayunmathur.library.ui.paneContentMargin
-import com.vayunmathur.library.ui.rememberIs24Hour
-import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.library.util.sharedText
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlinx.datetime.toLocalDateTime
-import java.util.Locale
 
 @Composable
-fun OrdersScreen(
-    onTrackOrder: (Int) -> Unit = {},
-    onRateOrder: (Order) -> Unit = {},
-) {
-    var isLoggedIn by remember { mutableStateOf(false) }
-
-    var orders by remember { mutableStateOf<List<Order>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
+fun OrdersScreen(onTrackOrder: (String) -> Unit = {}) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var orders by remember { mutableStateOf<List<FoodOrderRecord>>(emptyList()) }
+    var loading by remember { mutableStateOf(true) }
+    var refreshNonce by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
-        // The saved token is restored by the background warm-up, so wait for it before
-        // deciding whether this is a signed-in session.
+    LaunchedEffect(refreshNonce) {
+        loading = true
         AppInit.awaitReady()
-        isLoggedIn = BitesAuth.isLoggedIn()
-        if (isLoggedIn) {
-            orders = BitesOrders.getOrders()
+        val stored = OrderStore.getAll(context)
+        orders = stored
+        stored.filterNot { it.isTerminal }.forEach { record ->
+            foodBackend()
+                .getOrderStatus(record.sessionId)
+                .onSuccess { status ->
+                    OrderStore.applyStatus(context, record.sessionId, status)
+                }
         }
+        orders = OrderStore.getAll(context)
         loading = false
     }
 
     OrdersContent(
         orders = orders,
         loading = loading,
-        isLoggedIn = isLoggedIn,
+        onRefresh = { refreshNonce++ },
         onTrackOrder = onTrackOrder,
-        onRateOrder = onRateOrder,
-        onPickUp = { order ->
+        onOpenUrl = { url -> BrowserHandoff.openExternalHttps(context = context, url = url) },
+        onDeleteOrder = { sessionId ->
             scope.launch {
-                val uuid = order.uuid.orEmpty()
-                if (uuid.isNotBlank() && BitesOrders.pickUpOrder(uuid)) {
-                    orders = BitesOrders.getOrders()
-                } else {
-                    AppMessages.show("Couldn't mark order picked up")
-                }
+                orders = OrderStore.remove(context, sessionId)
             }
         },
     )
 }
 
-/** Stateless orders list for previews; [OrdersScreen] owns loading and state. */
+/** Stateless orders list for [OrdersScreen] and screenshot previews. */
 @Composable
 internal fun OrdersContent(
-    orders: List<Order>,
+    orders: List<FoodOrderRecord>,
     loading: Boolean,
-    isLoggedIn: Boolean,
-    onTrackOrder: (Int) -> Unit = {},
-    onRateOrder: (Order) -> Unit = {},
-    onPickUp: (Order) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onTrackOrder: (String) -> Unit = {},
+    onOpenUrl: (String) -> Unit = {},
+    onDeleteOrder: (String) -> Unit = {},
 ) {
     val margin = paneContentMargin()
-    AppScaffold(topBar = {}, isRefreshing = loading) { padding ->
-        if (loading) {
+    AppScaffold(
+        topBar = {},
+        isRefreshing = loading,
+        onRefresh = onRefresh,
+    ) { padding ->
+        if (loading && orders.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(padding))
-        } else if (!isLoggedIn) {
-            EmptyState(
-                title = stringResource(R.string.sign_in_to_view_your_orders),
-                message = stringResource(R.string.go_to_account_to_sign_in),
-                icon = { IconPerson() },
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
         } else if (orders.isEmpty()) {
             EmptyState(
                 title = stringResource(R.string.no_orders_yet),
@@ -127,23 +118,6 @@ internal fun OrdersContent(
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         } else {
-            // uuid is the server's per-order key (every /orders/{uuid}/... endpoint is keyed by
-            // it) and the id is already load-bearing as a unique lookup elsewhere
-            // (OrderTrackingScreen/Service re-find an order by id in this very list), so the pair
-            // identifies a row. Rows that decode without either — both fields have lenient
-            // defaults — would still collide, and Compose throws on a duplicate key, so any
-            // repeat gets an ordinal. Keying is worth it here because marking a pickup collected
-            // replaces the whole list.
-            val orderKeys =
-                remember(orders) {
-                    val seen = mutableMapOf<String, Int>()
-                    orders.map { order ->
-                        val base = "${order.uuid.orEmpty()}#${order.id}"
-                        val n = (seen[base] ?: 0) + 1
-                        seen[base] = n
-                        if (n == 1) base else "$base~$n"
-                    }
-                }
             LazyVerticalGrid(
                 columns = adaptiveGridCells(minCellSize = 340.dp),
                 contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
@@ -151,27 +125,21 @@ internal fun OrdersContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.padding(padding),
             ) {
-                itemsIndexed(orders, key = { index, _ -> orderKeys[index] }) { _, order ->
+                items(orders, key = { it.sessionId }) { order ->
                     OrderCard(
                         order = order,
-                        // Only in-flight deliveries have anything to track.
-                        onTrack =
-                            if (!order.isDone && order.isDelivery) {
-                                { onTrackOrder(order.id) }
-                            } else {
-                                null
-                            },
-                        // Only finished orders can be rated; pickup orders that haven't been
-                        // collected get the pick-up action instead.
-                        onRate =
-                            if (order.isDone && order.uuid != null) {
-                                { onRateOrder(order) }
-                            } else {
-                                null
-                            },
-                        onPickUp =
-                            if (!order.isDone && !order.isDelivery && order.uuid != null) {
-                                { onPickUp(order) }
+                        onTrack = { onTrackOrder(order.sessionId) },
+                        onContinueCheckout =
+                            order.continueUrl
+                                .takeIf { order.isPendingCheckout && ExternalUrls.httpsUrl(it) != null }
+                                ?.let { url -> { onOpenUrl(url) } },
+                        onOpenTrackingUrl =
+                            order.trackingUrl
+                                ?.takeIf { ExternalUrls.httpsUrl(it) != null }
+                                ?.let { url -> { onOpenUrl(url) } },
+                        onDelete =
+                            if (order.isPendingCheckout) {
+                                { onDeleteOrder(order.sessionId) }
                             } else {
                                 null
                             },
@@ -182,35 +150,14 @@ internal fun OrdersContent(
     }
 }
 
-private fun formatDate(
-    iso: String?,
-    is24Hour: Boolean,
-): String {
-    if (iso.isNullOrEmpty()) return ""
-    return try {
-        val ldt =
-            LocalDateTime
-                .parse(iso.substringBefore(".").substringBefore("Z"))
-                .toInstant(TimeZone.UTC)
-                .toLocalDateTime(TimeZone.currentSystemDefault())
-        DateString.monthDayYear(ldt.date, Locale.US) + ", " +
-            DateString.time(ldt.time, is24Hour = is24Hour, locale = Locale.US)
-    } catch (_: IllegalArgumentException) {
-        iso
-    }
-}
-
 @Composable
 private fun OrderCard(
-    order: Order,
-    onTrack: (() -> Unit)? = null,
-    onRate: (() -> Unit)? = null,
-    onPickUp: (() -> Unit)? = null,
+    order: FoodOrderRecord,
+    onTrack: () -> Unit,
+    onContinueCheckout: (() -> Unit)?,
+    onOpenTrackingUrl: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
 ) {
-    val merchantName = order.merchant?.name ?: ""
-    val merchantImage = order.merchant?.imageUrl ?: order.merchant?.logoUrl ?: ""
-    val is24 = rememberIs24Hour()
-
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Row(
@@ -218,95 +165,93 @@ private fun OrderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    if (merchantImage.isNotEmpty()) {
-                        AsyncImage(
-                            model = merchantImage,
-                            contentDescription = null,
-                            modifier = Modifier.size(36.dp).clip(CircleShape),
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Column {
-                        Text(
-                            merchantName,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.sharedText("food-order-merchant-${order.id}"),
-                        )
-                        Text(
-                            formatDate(order.createdAt, is24),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        order.displayTitle,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.sharedText("food-order-merchant-${order.sessionId}"),
+                    )
+                    val modeText =
+                        if (order.isDelivery) {
+                            stringResource(R.string.delivery)
+                        } else {
+                            stringResource(R.string.pickup)
+                        }
+                    val subtitle =
+                        listOfNotNull(
+                            order.label.ifBlank { null },
+                            modeText,
+                            order.eta?.takeIf { it.isNotBlank() && !order.isTerminal },
+                        ).joinToString(" · ")
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 Spacer(Modifier.width(8.dp))
-                OrdersScreenSection(order.displayStatus)
+                OrdersScreenSection(order.stage.label)
+                if (onDelete != null) {
+                    val removeLabel = stringResource(R.string.remove_pending_order)
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.semantics { contentDescription = removeLabel },
+                    ) {
+                        IconDelete(tint = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            order.orderItems.forEach { item ->
+            if (order.items.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                order.items.forEach { item ->
+                    Text(
+                        "${item.quantity}x ${item.title}",
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (order.totalCents > 0L) {
+                Spacer(Modifier.height(8.dp))
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "${item.quantity}x ${item.name ?: ""}",
-                            style = MaterialTheme.typography.bodySmall,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (item.modifiers.isNotEmpty()) {
-                            Text(
-                                item.modifiers.mapNotNull { it.name }.joinToString(", "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
                     Text(
-                        "$%.2f".format(Locale.US, item.priceDollars * item.quantity),
-                        style = MaterialTheme.typography.bodySmall,
+                        stringResource(R.string.total),
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        MoneyFormat.formatCents(order.totalCents),
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    stringResource(R.string.total),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Text(
-                    "$%.2f".format(Locale.US, order.displayTotal),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-
-            if (onRate != null || onPickUp != null || onTrack != null) {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (onTrack != null) {
-                        Button(onClick = onTrack) { Text(stringResource(R.string.track_order)) }
+                if (onContinueCheckout != null) {
+                    Button(onClick = onContinueCheckout) {
+                        Text(stringResource(R.string.continue_checkout))
                     }
-                    if (onPickUp != null) {
-                        Button(onClick = onPickUp) { Text(stringResource(R.string.mark_picked_up)) }
+                }
+                if (onOpenTrackingUrl != null) {
+                    Button(onClick = onOpenTrackingUrl) {
+                        Text(stringResource(R.string.open_live_tracking))
                     }
-                    if (onRate != null) {
-                        OutlinedButton(onClick = onRate) { Text(stringResource(R.string.rate_order)) }
-                    }
+                }
+                OutlinedButton(onClick = onTrack) {
+                    Text(stringResource(R.string.track_order))
                 }
             }
         }

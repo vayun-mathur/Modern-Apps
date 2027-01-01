@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
     <!-- This app uses no motion/environment sensors; MAOS withholds the -->
@@ -48,25 +47,6 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="fooddelivery" android:host="checkout" />
             </intent-filter>
-            <!-- Email verification links, in both forms the official Bites app accepts: the
-                 custom scheme the withbites.com verify page hands off to, and the web link in
-                 the email itself. Not autoVerify — we can't serve assetlinks on withbites.com,
-                 so the https form shows up as a choice in the "Open with" sheet. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="com.deliverycollective.storefront" android:host="email-verification" />
-            </intent-filter>
-            <intent-filter tools:ignore="AppLinkWarning">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" />
-                <data android:host="withbites.com" />
-                <data android:host="www.withbites.com" />
-                <data android:pathPrefix="/email-verification/" />
-            </intent-filter>
         </activity>
 
         <activity
@@ -75,9 +55,9 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:permission="com.vayunmathur.fooddelivery.permissions.ACCESS_ORDERS" />
 
-        <!-- Assistant provider intents (P4): same ACCESS_ORDERS signature
-             permission as OrderLookupIntent. The assistant never creates
-             orders; checkout happens in-app via fooddelivery://checkout. -->
+        <!-- Assistant provider intents: signature-guarded behind ACCESS_ORDERS.
+             The assistant never creates checkout sessions; hosted checkout handoff
+             happens in-app via fooddelivery://checkout. -->
         <activity
             android:name=".intents.FindRestaurantsIntent"
             android:exported="true"

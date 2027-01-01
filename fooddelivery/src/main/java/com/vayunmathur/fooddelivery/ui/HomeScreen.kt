@@ -10,16 +10,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -30,8 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.AddressStore
-import com.vayunmathur.fooddelivery.data.Merchant
-import com.vayunmathur.fooddelivery.network.BitesMerchants
+import com.vayunmathur.fooddelivery.domain.MoneyFormat
+import com.vayunmathur.fooddelivery.network.FoodEstablishmentSummary
+import com.vayunmathur.fooddelivery.network.FoodSearchRequest
+import com.vayunmathur.fooddelivery.network.foodBackend
 import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.Card
@@ -42,66 +44,108 @@ import com.vayunmathur.library.util.sharedContainer
 import com.vayunmathur.library.util.sharedText
 import java.util.Locale
 
+private const val HIGH_RATING_THRESHOLD = 4.5
+
 @Composable
-fun HomeScreen(onMerchantClick: (Int) -> Unit) {
+fun HomeScreen(
+    onEstablishmentClick: (String) -> Unit,
+    onOpenLocation: () -> Unit = {},
+) {
     val context = LocalContext.current
-    var merchants by remember { mutableStateOf<List<Merchant>>(emptyList()) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var submittedQuery by rememberSaveable { mutableStateOf("") }
+    var selectedCuisine by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedDietary by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    var highRatedOnly by rememberSaveable { mutableStateOf(false) }
+    var refreshNonce by remember { mutableIntStateOf(0) }
+
+    var establishments by remember { mutableStateOf<List<FoodEstablishmentSummary>>(emptyList()) }
+    var locationDisplay by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     var noAddress by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(Unit) {
-        // The saved token is restored by the background warm-up; wait for it so a signed-in
-        // session isn't asked for the catalog anonymously.
+    LaunchedEffect(submittedQuery, selectedCuisine, selectedDietary, highRatedOnly, refreshNonce) {
+        loading = true
+        errorMessage = null
         AppInit.awaitReady()
         val defaultAddr = AddressStore.getDefault(context)
-        if (defaultAddr != null) {
-            merchants =
-                BitesMerchants
-                    .getMerchants(
-                        lat = defaultAddr.latitude,
-                        lng = defaultAddr.longitude,
-                    ).sortedBy { it.distance ?: Double.MAX_VALUE }
-            noAddress = false
-        } else {
+        val location = defaultAddr?.searchLocation.orEmpty()
+        if (location.isBlank()) {
+            establishments = emptyList()
+            locationDisplay = ""
             noAddress = true
+            loading = false
+            return@LaunchedEffect
         }
+        noAddress = false
+        locationDisplay = defaultAddr?.shortSummary.orEmpty()
+        foodBackend()
+            .search(
+                FoodSearchRequest(
+                    query = submittedQuery.trim().ifBlank { null },
+                    cuisine = selectedCuisine,
+                    location = location,
+                    dietaryOptions = selectedDietary.ifEmpty { null },
+                    minRating = if (highRatedOnly) HIGH_RATING_THRESHOLD else null,
+                    lat = defaultAddr?.takeIf { it.hasCoordinates }?.latitude,
+                    lng = defaultAddr?.takeIf { it.hasCoordinates }?.longitude,
+                ),
+            ).onSuccess { response ->
+                establishments = response.establishments
+                if (response.locationDisplay.isNotBlank()) {
+                    locationDisplay = response.locationDisplay
+                }
+            }.onFailure { err ->
+                errorMessage = err.message
+            }
         loading = false
     }
 
     HomeContent(
-        merchants = merchants,
+        establishments = establishments,
+        query = query,
+        onQueryChange = { query = it },
+        onSearch = { submittedQuery = query.trim() },
+        locationDisplay = locationDisplay,
+        selectedCuisine = selectedCuisine,
+        onCuisineSelect = { cuisine ->
+            selectedCuisine = if (selectedCuisine == cuisine) null else cuisine
+        },
+        selectedDietary = selectedDietary,
+        onDietaryToggle = { option ->
+            selectedDietary =
+                if (option in selectedDietary) selectedDietary - option else selectedDietary + option
+        },
+        highRatedOnly = highRatedOnly,
+        onHighRatedToggle = { highRatedOnly = !highRatedOnly },
         loading = loading,
         noAddress = noAddress,
-        onMerchantClick = onMerchantClick,
+        errorMessage = errorMessage,
+        onRefresh = { refreshNonce++ },
+        onOpenLocation = onOpenLocation,
+        onEstablishmentClick = onEstablishmentClick,
     )
 }
 
 @Composable
-internal fun MerchantCard(
-    merchant: Merchant,
+internal fun EstablishmentCard(
+    establishment: FoodEstablishmentSummary,
     onClick: () -> Unit,
 ) {
+    val image = establishment.imageUrl.orEmpty()
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column {
-            if (merchant.displayImage.isNotEmpty()) {
+            if (image.isNotEmpty()) {
                 AsyncImage(
-                    model = merchant.displayImage,
+                    model = image,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    // Keyed on imageUrl, not displayImage: the restaurant header draws that same
-                    // server field and draws nothing when it is empty, so the brand fallback shown
-                    // here in that case has no counterpart to travel to.
                     modifier =
                         Modifier
                             .fillMaxWidth()
                             .aspectRatio(16f / 9f)
-                            .then(
-                                if (merchant.imageUrl.isEmpty()) {
-                                    Modifier
-                                } else {
-                                    Modifier.sharedContainer("food-merchant-${merchant.id}")
-                                },
-                            ),
+                            .sharedContainer("food-establishment-${establishment.id}"),
                 )
             }
             Column(Modifier.padding(12.dp)) {
@@ -110,38 +154,34 @@ internal fun MerchantCard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        if (merchant.displayLogo.isNotEmpty()) {
-                            AsyncImage(
-                                model = merchant.displayLogo,
-                                contentDescription = null,
-                                modifier = Modifier.size(40.dp).clip(CircleShape),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Column {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            establishment.name,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.sharedText("food-establishment-name-${establishment.id}"),
+                        )
+                        val subtitle =
+                            listOfNotNull(
+                                establishment.cuisine.ifBlank { null },
+                                establishment.priceLevel?.ifBlank { null },
+                            ).joinToString(" · ")
+                        if (subtitle.isNotEmpty()) {
                             Text(
-                                merchant.name,
-                                fontWeight = FontWeight.Bold,
-                                style = MaterialTheme.typography.titleSmall,
-                                maxLines = 2,
+                                subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedText("food-merchant-name-${merchant.id}"),
+                                modifier = Modifier.sharedText("food-establishment-tags-${establishment.id}"),
                             )
-                            if (merchant.merchantTags.isNotEmpty()) {
-                                Text(
-                                    merchant.merchantTags.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.sharedText("food-merchant-tags-${merchant.id}"),
-                                )
-                            }
                         }
                     }
-                    if (merchant.displayRating > 0) {
-                        val ratingText = "%.1f".format(Locale.US, merchant.displayRating)
+                    val rating = establishment.rating
+                    if (rating != null && rating > 0.0) {
+                        val ratingText = "%.1f".format(Locale.US, rating)
                         Spacer(Modifier.width(8.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -159,57 +199,32 @@ internal fun MerchantCard(
                         }
                     }
                 }
-                if (!merchant.isOpen) {
+                if (!establishment.isOpen) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        merchant.closingTime.ifEmpty { "Closed" },
+                        stringResource(R.string.closed),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                } else if (merchant.nextOpenWindow.isNotEmpty()) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        merchant.nextOpenWindow,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (merchant.distance != null) {
+                    if (establishment.deliveryEtaText.isNotBlank()) {
                         Text(
-                            "%.1f mi".format(Locale.US, merchant.distance),
+                            establishment.deliveryEtaText,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else if (merchant.address.isNotEmpty()) {
-                        Text(
-                            merchant.addressCity.ifEmpty { merchant.address },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
                     }
-                    if ((merchant.doordashMarkup ?: 0) > 0) {
-                        val saving =
-                            ((merchant.doordashMarkupComparison ?: 0) - (merchant.doordashMarkup ?: 0)) / 100.0
-                        if (saving > 0) {
-                            Text(
-                                "Save $%.0f vs DoorDash".format(Locale.US, saving),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
-                    if (merchant.displayRewardsPercentage > 0) {
+                    establishment.deliveryFeeCents?.let { fee ->
                         Text(
-                            stringResource(R.string.back, merchant.displayRewardsPercentage.toInt()),
+                            if (fee == 0L) {
+                                stringResource(R.string.free_delivery)
+                            } else {
+                                stringResource(R.string.delivery_fee_label, MoneyFormat.formatCents(fee))
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )

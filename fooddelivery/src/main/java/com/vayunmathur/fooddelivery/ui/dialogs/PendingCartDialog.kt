@@ -1,14 +1,16 @@
 package com.vayunmathur.fooddelivery.ui.dialogs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.library.ui.AlertDialog
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.TextButton
 
 /**
- * Stateless "start a new cart?" confirmation: ordering is from one restaurant
- * at a time, so confirming clears the cart from [currentName] for [newName].
+ * Single-establishment cart confirmation: UCP checkout sessions scope to one establishment,
+ * so adding from [newName] clears the existing cart from [currentName].
  */
 @Composable
 fun PendingCartDialog(
@@ -17,17 +19,21 @@ fun PendingCartDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
+    val bodyText =
+        if (currentName.isNotBlank() && newName.isNotBlank()) {
+            stringResource(R.string.start_new_cart_body, newName, currentName)
+        } else {
+            stringResource(R.string.start_new_cart_body_generic)
+        }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Start a new cart?") },
-        text = {
-            Text("Adding from $newName will clear your $currentName cart.")
-        },
+        title = { Text(stringResource(R.string.start_new_cart_title)) },
+        text = { Text(bodyText) },
         confirmButton = {
-            Button(onClick = onConfirm) { Text("Start new cart") }
+            Button(onClick = onConfirm) { Text(stringResource(R.string.start_new_cart_confirm)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Keep cart") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.keep_cart)) }
         },
     )
 }

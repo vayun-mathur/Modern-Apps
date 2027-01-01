@@ -11,10 +11,16 @@ package com.vayunmathur.fooddelivery.data
 internal fun parseIsoMillis(iso: String?): Long? {
     if (iso.isNullOrBlank()) return null
     fastParseIsoMillis(iso)?.let { return it }
-    return runCatching { java.time.Instant.parse(iso).toEpochMilli() }.getOrNull()
+    return runCatching {
+        java.time.Instant
+            .parse(iso)
+            .toEpochMilli()
+    }.getOrNull()
         ?: runCatching {
-            java.time.LocalDateTime.parse(iso.substringBefore('Z'))
-                .toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+            java.time.LocalDateTime
+                .parse(iso.substringBefore('Z'))
+                .toInstant(java.time.ZoneOffset.UTC)
+                .toEpochMilli()
         }.getOrNull()
 }
 
@@ -60,29 +66,47 @@ private fun hasDateSeparators(iso: String): Boolean =
 private fun hasTimeSeparators(iso: String): Boolean =
     iso[HOUR_SEP_POS] == ISO_TIME_SEP && iso[MINUTE_SEP_POS] == ISO_TIME_SEP
 
-private fun isValidTime(year: Int, month: Int, hour: Int, minute: Int, second: Int): Boolean =
-    month in 1..MONTHS_PER_YEAR && isValidClock(hour, minute, second) && year >= 0
+private fun isValidTime(
+    year: Int,
+    month: Int,
+    hour: Int,
+    minute: Int,
+    second: Int,
+): Boolean = month in 1..MONTHS_PER_YEAR && isValidClock(hour, minute, second) && year >= 0
 
-private fun isValidClock(hour: Int, minute: Int, second: Int): Boolean =
-    hour in 0..HOURS_PER_DAY_LAST && minute in 0..MINUTES_PER_HOUR_LAST &&
+private fun isValidClock(
+    hour: Int,
+    minute: Int,
+    second: Int,
+): Boolean =
+    hour in 0..HOURS_PER_DAY_LAST &&
+        minute in 0..MINUTES_PER_HOUR_LAST &&
         second in 0..SECONDS_PER_MINUTE_LAST
 
-private fun isValidDay(year: Int, month: Int, day: Int): Boolean =
-    day in 1..daysInMonth(year, month)
+private fun isValidDay(
+    year: Int,
+    month: Int,
+    day: Int,
+): Boolean = day in 1..daysInMonth(year, month)
 
-private fun daysInMonth(year: Int, month: Int): Int {
+private fun daysInMonth(
+    year: Int,
+    month: Int,
+): Int {
     if (month == FEBRUARY && isLeapYear(year)) return FEBRUARY_LEAP_DAYS
     return DAYS_IN_MONTH[month - 1]
 }
 
-private fun isLeapYear(year: Int): Boolean =
-    year % LEAP_CYCLE == 0 && (year % CENTURY != 0 || year % LEAP_CENTURY == 0)
+private fun isLeapYear(year: Int): Boolean = year % LEAP_CYCLE == 0 && (year % CENTURY != 0 || year % LEAP_CENTURY == 0)
 
 /**
  * The optional `.fff` fractional part. Returns the unconsumed tail, or null when a `.`
  * is present but no digits follow it.
  */
-private fun parseFraction(iso: String, dateTime: IsoDateTime): String? {
+private fun parseFraction(
+    iso: String,
+    dateTime: IsoDateTime,
+): String? {
     var rest = iso.substring(ISO_DATETIME_LENGTH)
     if (!rest.startsWith('.')) return rest
     val fraction = rest.drop(1).takeWhile { it in '0'..'9' }
@@ -101,9 +125,14 @@ private data class IsoDateTime(
     var millis: Int = 0,
 ) {
     fun toEpochMillis(): Long {
-        val epochDay = java.time.LocalDate.of(year, month, day).toEpochDay()
-        return (epochDay * SECONDS_PER_DAY + hour * SECONDS_PER_HOUR +
-            minute * SECONDS_PER_MINUTE + second) * MILLIS_PER_SECOND + millis
+        val epochDay =
+            java.time.LocalDate
+                .of(year, month, day)
+                .toEpochDay()
+        return (
+            epochDay * SECONDS_PER_DAY + hour * SECONDS_PER_HOUR +
+                minute * SECONDS_PER_MINUTE + second
+        ) * MILLIS_PER_SECOND + millis
     }
 }
 
@@ -139,19 +168,35 @@ private const val DATE_TIME_SEP_POS = 10
 private const val HOUR_SEP_POS = 13
 private const val MINUTE_SEP_POS = 16
 private const val DECIMAL_RADIX = 10
-private val DATE_TIME_RANGES = arrayOf(
-    0 to 4,
-    5 to 7,
-    8 to 10,
-    11 to 13,
-    14 to 16,
-    17 to 19,
-)
-private val DAYS_IN_MONTH = intArrayOf(
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31,
-)
+private val DATE_TIME_RANGES =
+    arrayOf(
+        0 to 4,
+        5 to 7,
+        8 to 10,
+        11 to 13,
+        14 to 16,
+        17 to 19,
+    )
+private val DAYS_IN_MONTH =
+    intArrayOf(
+        31,
+        28,
+        31,
+        30,
+        31,
+        30,
+        31,
+        31,
+        30,
+        31,
+        30,
+        31,
+    )
 
-private fun String.digits(from: Int, to: Int): Int? {
+private fun String.digits(
+    from: Int,
+    to: Int,
+): Int? {
     var value = 0
     for (i in from until to) {
         val c = this[i]

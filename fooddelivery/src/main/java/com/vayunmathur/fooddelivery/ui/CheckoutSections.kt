@@ -1,7 +1,5 @@
 package com.vayunmathur.fooddelivery.ui
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -25,10 +22,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
-import com.vayunmathur.fooddelivery.data.Deal
+import com.vayunmathur.fooddelivery.data.FulfillmentMode
 import com.vayunmathur.fooddelivery.data.SavedAddress
 import com.vayunmathur.library.ui.Card
-import com.vayunmathur.library.ui.FilterChip
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconCheck
 import com.vayunmathur.library.ui.IconLocationOn
@@ -38,35 +34,32 @@ import com.vayunmathur.library.ui.SegmentedButton
 import com.vayunmathur.library.ui.SegmentedButtonDefaults
 import com.vayunmathur.library.ui.SingleChoiceSegmentedButtonRow
 import com.vayunmathur.library.ui.Text
-import java.util.Locale
 
 @Composable
 internal fun CheckoutOrderTypePicker(
-    isPickup: Boolean,
-    onPickupChange: (Boolean) -> Unit,
+    fulfillmentMode: FulfillmentMode,
+    onFulfillmentChange: (FulfillmentMode) -> Unit,
+    enabled: Boolean = true,
 ) {
-    Spacer(Modifier.height(4.dp))
     HorizontalDivider()
-    Spacer(Modifier.height(12.dp))
-
     Text(
         stringResource(R.string.order_type),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.semantics { heading() },
     )
-    Spacer(Modifier.height(8.dp))
-
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         SegmentedButton(
-            selected = !isPickup,
-            onClick = { onPickupChange(false) },
+            selected = fulfillmentMode == FulfillmentMode.DELIVERY,
+            onClick = { onFulfillmentChange(FulfillmentMode.DELIVERY) },
+            enabled = enabled,
             shape = SegmentedButtonDefaults.itemShape(0, 2),
             label = { Text(stringResource(R.string.delivery)) },
         )
         SegmentedButton(
-            selected = isPickup,
-            onClick = { onPickupChange(true) },
+            selected = fulfillmentMode == FulfillmentMode.PICKUP,
+            onClick = { onFulfillmentChange(FulfillmentMode.PICKUP) },
+            enabled = enabled,
             shape = SegmentedButtonDefaults.itemShape(1, 2),
             label = { Text(stringResource(R.string.pickup)) },
         )
@@ -79,22 +72,18 @@ internal fun CheckoutAddressPicker(
     addressesLoaded: Boolean,
     selectedAddress: SavedAddress?,
     onSelect: (SavedAddress) -> Unit,
-    deliveryInstructions: String,
-    onInstructionsChange: (String) -> Unit,
+    enabled: Boolean = true,
 ) {
-    Spacer(Modifier.height(4.dp))
     Text(
         stringResource(R.string.delivery_address),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.semantics { heading() },
     )
-    Spacer(Modifier.height(8.dp))
-
     if (addresses.isEmpty()) {
         if (addressesLoaded) {
             Text(
-                stringResource(R.string.no_saved_addresses_add_one_in_account_se),
+                stringResource(R.string.no_saved_addresses_add_one_in_location),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -104,10 +93,10 @@ internal fun CheckoutAddressPicker(
             val isSelected = selectedAddress?.id == addr.id
             Card(
                 onClick = { onSelect(addr) },
+                enabled = enabled,
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 4.dp)
                         .semantics { selected = isSelected },
                 shape = RoundedCornerShape(12.dp),
             ) {
@@ -127,7 +116,7 @@ internal fun CheckoutAddressPicker(
                     Spacer(Modifier.width(8.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            addr.label.ifEmpty { "Address" },
+                            addr.label.ifEmpty { stringResource(R.string.address_fallback_label) },
                             fontWeight = FontWeight.Medium,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
@@ -185,134 +174,29 @@ internal fun CheckoutAddressPicker(
             }
         }
     }
-
-    Spacer(Modifier.height(8.dp))
-    OutlinedTextField(
-        value = deliveryInstructions,
-        onValueChange = onInstructionsChange,
-        label = { Text(stringResource(R.string.delivery_instructions_optional)) },
-        maxLines = 3,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-        modifier = Modifier.fillMaxWidth(),
-    )
 }
 
 @Composable
-internal fun CheckoutTipPicker(
-    tipCents: Int,
-    onTipChange: (Int) -> Unit,
+internal fun CheckoutSchedulePicker(
+    scheduledAt: String,
+    onScheduledAtChange: (String) -> Unit,
+    enabled: Boolean = true,
 ) {
-    Spacer(Modifier.height(4.dp))
     HorizontalDivider()
-    Spacer(Modifier.height(12.dp))
-
+    Spacer(Modifier.height(2.dp))
     Text(
-        stringResource(R.string.tip),
+        stringResource(R.string.schedule_optional_heading),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
         modifier = Modifier.semantics { heading() },
     )
-    Spacer(Modifier.height(8.dp))
-
-    // Only four fixed chips: a scrollable Row, not FlowRow. FlowRow leaves
-    // chips unplaced (0x0, unclickable) when a bounded-height parent (e.g. a
-    // non-scrolling Column) gives it no remaining height; a Row still places
-    // them, and scrolling keeps every chip reachable at large font scales
-    // instead of running off-screen.
-    Row(
-        modifier = Modifier.horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        listOf(0, 200, 300, 500).forEach { cents ->
-            val label = if (cents == 0) "None" else "$%.2f".format(Locale.US, cents / 100.0)
-            FilterChip(
-                selected = tipCents == cents,
-                onClick = { onTipChange(cents) },
-                label = { Text(label) },
-            )
-        }
-    }
-}
-
-@Composable
-internal fun CheckoutDealsPicker(
-    deals: List<Deal>,
-    selectedDealId: Int?,
-    onSelect: (Int?) -> Unit,
-    promoCode: String,
-    onPromoChange: (String) -> Unit,
-) {
-    Spacer(Modifier.height(4.dp))
-    HorizontalDivider()
-    Spacer(Modifier.height(12.dp))
-
-    if (deals.isNotEmpty()) {
-        Text(
-            stringResource(R.string.deals),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(8.dp))
-        deals.forEach { deal ->
-            val chosen = selectedDealId == deal.id
-            Card(
-                // Tapping a chosen deal clears it, so a deal can be removed.
-                onClick = { onSelect(if (chosen) null else deal.id) },
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                        .semantics { selected = chosen },
-                shape = RoundedCornerShape(12.dp),
-            ) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            deal.title,
-                            fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (deal.description.isNotEmpty()) {
-                            Text(
-                                deal.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                    if (chosen) {
-                        Spacer(Modifier.width(8.dp))
-                        IconCheck(
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-    }
-
-    Text(
-        stringResource(R.string.promo_code),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        modifier = Modifier.semantics { heading() },
-    )
-    Spacer(Modifier.height(8.dp))
     OutlinedTextField(
-        value = promoCode,
-        onValueChange = onPromoChange,
-        label = { Text(stringResource(R.string.promo_code_optional)) },
+        value = scheduledAt,
+        onValueChange = onScheduledAtChange,
+        enabled = enabled,
+        label = { Text(stringResource(R.string.schedule_time_placeholder)) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
         modifier = Modifier.fillMaxWidth(),
     )
 }
-
-// CheckoutTotals + PriceRow live in CheckoutTotals.kt.

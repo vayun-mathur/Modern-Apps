@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -26,28 +27,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.CartItem
+import com.vayunmathur.fooddelivery.domain.MoneyFormat
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.HorizontalDivider
+import com.vayunmathur.library.ui.IconAdd
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconDelete
 import com.vayunmathur.library.ui.IconEdit
+import com.vayunmathur.library.ui.IconRemove
 import com.vayunmathur.library.ui.IconShoppingCart
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.paneContentMargin
-import java.util.Locale
 
 @Composable
 fun CartScreen(
     items: List<CartItem>,
     onRemoveItem: (Int) -> Unit,
     onCheckout: () -> Unit,
-    // Asks the host to open the modifier picker route for a cart line.
+    onQuantityChange: (Int, Int) -> Unit = { _, _ -> },
     onEditModifiers: (Int, CartItem) -> Unit = { _, _ -> },
     loading: Boolean = false,
 ) {
@@ -64,7 +67,8 @@ fun CartScreen(
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         } else {
-            val subtotal = items.sumOf { it.totalPrice }
+            val establishmentName = items.firstOrNull()?.establishmentName.orEmpty()
+            val subtotalCents = items.sumOf { it.lineTotalCents }
             if (expanded) {
                 Row(
                     modifier =
@@ -76,14 +80,16 @@ fun CartScreen(
                     verticalAlignment = Alignment.Top,
                 ) {
                     CartItemsList(
+                        establishmentName = establishmentName,
                         items = items,
                         onRemoveItem = onRemoveItem,
+                        onQuantityChange = onQuantityChange,
                         onEditModifiers = onEditModifiers,
                         contentPadding = PaddingValues(vertical = 4.dp),
                         modifier = Modifier.weight(1f),
                     )
                     CartSummaryCard(
-                        subtotal = subtotal,
+                        subtotalCents = subtotalCents,
                         onCheckout = onCheckout,
                         modifier = Modifier.width(360.dp),
                     )
@@ -92,14 +98,16 @@ fun CartScreen(
                 DesktopMaxWidthContainer(modifier = Modifier.padding(padding)) {
                     Column(Modifier.fillMaxSize()) {
                         CartItemsList(
+                            establishmentName = establishmentName,
                             items = items,
                             onRemoveItem = onRemoveItem,
+                            onQuantityChange = onQuantityChange,
                             onEditModifiers = onEditModifiers,
                             contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
                             modifier = Modifier.weight(1f),
                         )
                         CartSummaryCard(
-                            subtotal = subtotal,
+                            subtotalCents = subtotalCents,
                             onCheckout = onCheckout,
                             modifier = Modifier.fillMaxWidth().padding(horizontal = margin, vertical = 16.dp),
                         )
@@ -112,27 +120,36 @@ fun CartScreen(
 
 @Composable
 private fun CartItemsList(
+    establishmentName: String,
     items: List<CartItem>,
     onRemoveItem: (Int) -> Unit,
+    onQuantityChange: (Int, Int) -> Unit,
     onEditModifiers: (Int, CartItem) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier,
     ) {
-        itemsIndexed(items, key = { _, item -> item.lineId }) { index, item ->
+        if (establishmentName.isNotBlank()) {
+            item(key = "cart-header") {
+                Text(
+                    text = establishmentName,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+        }
+        itemsIndexed(items, key = { index, item -> item.lineId.ifBlank { "line-$index" } }) { index, item ->
             CartItemRow(
                 item = item,
+                onDecrease = { onQuantityChange(index, -1) },
+                onIncrease = { onQuantityChange(index, 1) },
                 onRemove = { onRemoveItem(index) },
-                onEdit =
-                    if (item.menuItem.modifierGroups.isNotEmpty()) {
-                        { onEditModifiers(index, item) }
-                    } else {
-                        null
-                    },
+                onEdit = { onEditModifiers(index, item) },
             )
         }
     }
@@ -140,7 +157,7 @@ private fun CartItemsList(
 
 @Composable
 private fun CartSummaryCard(
-    subtotal: Double,
+    subtotalCents: Long,
     onCheckout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -152,46 +169,21 @@ private fun CartSummaryCard(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.subtotal), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.subtotal), style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "$%.2f".format(Locale.US, subtotal),
-                    style = MaterialTheme.typography.bodyMedium,
+                    MoneyFormat.formatCents(subtotalCents),
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleSmall,
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    stringResource(R.string.estimated_tax),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    "$%.2f".format(Locale.US, subtotal * 0.09),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
+            Text(
+                stringResource(R.string.totals_calculated_at_checkout),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(12.dp))
             HorizontalDivider()
-            Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    stringResource(R.string.total),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Text(
-                    "$%.2f".format(Locale.US, subtotal * 1.09),
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = onCheckout,
@@ -206,50 +198,85 @@ private fun CartSummaryCard(
 @Composable
 private fun CartItemRow(
     item: CartItem,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
     onRemove: () -> Unit,
-    onEdit: (() -> Unit)? = null,
+    onEdit: () -> Unit,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                "${item.quantity}x ${item.menuItem.name}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (item.selectedModifiers.isNotEmpty()) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        item.dish.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (item.selectedModifiers.isNotEmpty()) {
+                        Text(
+                            item.selectedModifiers.joinToString(", ") { it.title },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (item.note.isNotBlank()) {
+                        Text(
+                            stringResource(R.string.kitchen_note_preview, item.note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    item.selectedModifiers.joinToString(", ") { it.name },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                    MoneyFormat.formatCents(item.lineTotalCents),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
                 )
             }
-        }
-        Spacer(Modifier.width(8.dp))
-        Text(
-            "$%.2f".format(Locale.US, item.totalPrice),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        if (onEdit != null) {
-            IconButton(
-                onClick = onEdit,
-                modifier = Modifier.semantics { contentDescription = "Customize ${item.menuItem.name}" },
+            Spacer(Modifier.height(4.dp))
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconEdit()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = onDecrease,
+                        modifier = Modifier.semantics { contentDescription = "Decrease ${item.dish.title}" },
+                    ) { IconRemove() }
+                    Text(
+                        text = item.quantity.toString(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                    IconButton(
+                        onClick = onIncrease,
+                        modifier = Modifier.semantics { contentDescription = "Increase ${item.dish.title}" },
+                    ) { IconAdd() }
+                }
+                Row {
+                    IconButton(
+                        onClick = onEdit,
+                        modifier = Modifier.semantics { contentDescription = "Customize ${item.dish.title}" },
+                    ) { IconEdit() }
+                    IconButton(
+                        onClick = onRemove,
+                        modifier = Modifier.semantics { contentDescription = "Remove ${item.dish.title} from cart" },
+                    ) { IconDelete(tint = MaterialTheme.colorScheme.error) }
+                }
             }
-        }
-        IconButton(
-            onClick = onRemove,
-            modifier = Modifier.semantics { contentDescription = "Remove ${item.menuItem.name} from cart" },
-        ) {
-            IconDelete(tint = MaterialTheme.colorScheme.error)
         }
     }
 }

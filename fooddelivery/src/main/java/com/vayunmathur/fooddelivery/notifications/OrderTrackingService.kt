@@ -8,11 +8,13 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
-import com.vayunmathur.fooddelivery.data.Order
-import com.vayunmathur.fooddelivery.network.BitesOrders
+import com.vayunmathur.fooddelivery.data.FoodOrderRecord
+import com.vayunmathur.fooddelivery.data.OrderStore
+import com.vayunmathur.fooddelivery.network.FoodBackendException
+import com.vayunmathur.fooddelivery.network.FoodError
+import com.vayunmathur.fooddelivery.network.foodBackend
 import com.vayunmathur.fooddelivery.platform.AppInit
 import com.vayunmathur.library.log.Log
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -22,121 +24,120 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Foreground service that keeps the [OrderLiveUpdate] notification current while an order
- * is in flight, even with the app backgrounded. It re-reads the same `/orders/past/all`
- * list the tracking screen polls and re-finds the order, updating every [POLL_MS] until
- * the order is done or gone, then stops itself.
- *
- * Foreground type is `specialUse`: we poll an API on a delivery-length timescale, so
- * neither `location` (we read no device location) nor the time-limited `shortService` /
- * `dataSync` types fit.
+ * Foreground service that polls `GET /food/v1/orders/{sessionId}/status` while an order is active,
+ * persists updates to [OrderStore], and keeps the [OrderLiveUpdate] notification current until the
+ * order reaches a terminal state or is removed.
  */
 class OrderTrackingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var pollJob: Job? = null
-    private var trackedOrderId: Int = -1
+    private var trackedSessionId: String? = null
+
     @Volatile
     private var lastNotification: Notification? = null
 
     override fun onCreate() {
         super.onCreate()
-        // This service can be (re)started by the system into a cold process where
-        // MainActivity never runs (START_REDELIVER_INTENT after a kill). AppInit.start
-        // is normally MainActivity's job, and pollLoop awaits it -- without this call
-        // that await never completes and tracking hangs on the placeholder forever.
-        // start() is idempotent, so the warm-process path is unaffected.
         AppInit.start(this)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val orderId = intent?.getIntExtra(EXTRA_ORDER_ID, -1) ?: -1
-        if (orderId <= 0) {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        val sessionId = intent?.getStringExtra(EXTRA_SESSION_ID)?.trim().orEmpty()
+        if (sessionId.isEmpty()) {
             stopSelf()
             return START_NOT_STICKY
         }
 
-        // Satisfy the startForeground deadline immediately. Reuse the latest live
-        // notification on idempotent restarts for the same order so a repeat start
-        // never clobbers driver/ETA progress with a blank placeholder.
-        val initialNotification = if (orderId == trackedOrderId) {
-            lastNotification ?: OrderLiveUpdate.build(this, Order(id = orderId))
-        } else {
-            OrderLiveUpdate.build(this, Order(id = orderId))
-        }
-        try {
-            startForegroundCompat(initialNotification)
-        } catch (e: SecurityException) {
-            Log.error(TAG, "startForeground failed", e)
-            stopSelf()
-            return START_NOT_STICKY
-        } catch (e: IllegalArgumentException) {
-            Log.error(TAG, "startForeground failed", e)
-            stopSelf()
-            return START_NOT_STICKY
-        } catch (e: IllegalStateException) {
-            // Covers Android 12+ ForegroundServiceStartNotAllowedException.
-            Log.error(TAG, "startForeground not allowed", e)
+        val placeholder = FoodOrderRecord(sessionId = sessionId)
+        val initialNotification =
+            if (sessionId == trackedSessionId) {
+                lastNotification ?: OrderLiveUpdate.build(this, placeholder)
+            } else {
+                OrderLiveUpdate.build(this, placeholder)
+            }
+        if (!tryStartForeground(initialNotification)) {
             stopSelf()
             return START_NOT_STICKY
         }
 
-        // Idempotent: a repeat start for the same order just refreshes, no new loop.
-        if (orderId == trackedOrderId && pollJob?.isActive == true) {
+        if (sessionId == trackedSessionId && pollJob?.isActive == true) {
             return START_REDELIVER_INTENT
         }
-        trackedOrderId = orderId
+        trackedSessionId = sessionId
         lastNotification = initialNotification
         pollJob?.cancel()
-        pollJob = scope.launch { pollLoop(orderId) }
+        pollJob = scope.launch { pollLoop(sessionId) }
         return START_REDELIVER_INTENT
     }
 
-    private suspend fun pollLoop(orderId: Int) {
-        // The saved auth token is restored by the background warm-up.
+    private fun tryStartForeground(notification: Notification): Boolean =
+        try {
+            startForegroundCompat(notification)
+            true
+        } catch (e: SecurityException) {
+            Log.error(TAG, "startForeground failed", e)
+            false
+        } catch (e: IllegalArgumentException) {
+            Log.error(TAG, "startForeground failed", e)
+            false
+        } catch (e: IllegalStateException) {
+            Log.error(TAG, "startForeground not allowed", e)
+            false
+        }
+
+    private suspend fun pollLoop(sessionId: String) {
         AppInit.awaitReady()
         while (true) {
-            val orders =
-                try {
-                    BitesOrders.getOrdersOrNull()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (expected: Exception) {
-                    Log.error(TAG, "poll failed for order $orderId", expected)
-                    null
+            val result = foodBackend().getOrderStatus(sessionId)
+            val status = result.getOrNull()
+            if (status == null) {
+                val error = (result.exceptionOrNull() as? FoodBackendException)?.error
+                if (error is FoodError.Http && error.status == HTTP_NOT_FOUND) {
+                    Log.dev(TAG, "order session $sessionId not found; stopping")
+                    finish()
+                    return
                 }
-            if (orders == null) {
-                // Transient network/server failure: keep tracking and retry next interval.
-                delay(POLL_MS)
+                delay(pollIntervalMs)
                 continue
             }
-            val order = orders.firstOrNull { it.id == orderId }
-            if (order == null) {
-                Log.dev(TAG, "order $orderId not found; stopping")
-                finish()
-                return
-            }
 
-            Log.dev(TAG, "order $orderId stage=${order.stage} eta=${order.etaMillis}")
-            val notification = OrderLiveUpdate.build(this, order)
+            val updated =
+                OrderStore.applyStatus(this, sessionId, status)
+                    ?: FoodOrderRecord(
+                        sessionId = sessionId,
+                        orderId = status.orderId,
+                        label = status.label,
+                        establishmentName = status.establishmentName,
+                        fulfillmentMode = status.fulfillmentMode,
+                        status = status.status,
+                        eta = status.eta,
+                        totalCents = status.totalCents,
+                        items = status.items,
+                        trackingUrl = status.trackingUrl,
+                    )
+
+            Log.dev(TAG, "session=$sessionId stage=${updated.stage} eta=${updated.eta}")
+            val notification = OrderLiveUpdate.build(this, updated)
             lastNotification = notification
             notify(notification)
 
-            if (order.isDone) {
-                Log.dev(TAG, "order $orderId done; stopping")
-                // Leave the terminal update visible briefly, then clear it.
-                delay(TERMINAL_LINGER_MS)
+            if (updated.isTerminal) {
+                Log.dev(TAG, "session=$sessionId terminal; stopping")
+                delay(terminalLingerMs)
                 finish()
                 return
             }
-            delay(POLL_MS)
+            delay(pollIntervalMs)
         }
     }
 
     private fun notify(notification: Notification) {
-        // notify() needs POST_NOTIFICATIONS on API 33+; without it the foreground
-        // placeholder simply stays put rather than crashing.
         try {
             NotificationManagerCompat.from(this).notify(OrderLiveUpdate.NOTIFICATION_ID, notification)
         } catch (e: SecurityException) {
@@ -167,19 +168,26 @@ class OrderTrackingService : Service() {
         super.onDestroy()
     }
 
-        /** Polling timings, intent extras, and start/stop helpers for order tracking. */
+    /** Polling timings, intent extras, and start/stop helpers for order tracking. */
     companion object {
         private const val TAG = "OrderTrackingService"
+        private const val HTTP_NOT_FOUND = 404
+        private const val DEFAULT_POLL_MS = 15_000L
+        private const val DEFAULT_TERMINAL_LINGER_MS = 5_000L
+        const val EXTRA_SESSION_ID = "session_id"
 
-        /** Mirrors OrderTrackingScreen.POLL_MS. */
-        private const val POLL_MS = 15_000L
-        private const val TERMINAL_LINGER_MS = 5_000L
-        private const val EXTRA_ORDER_ID = "order_id"
+        internal var pollIntervalMs: Long = DEFAULT_POLL_MS
+        internal var terminalLingerMs: Long = DEFAULT_TERMINAL_LINGER_MS
 
-        fun start(context: Context, orderId: Int?) {
-            if (orderId == null || orderId <= 0) return
-            val intent = Intent(context, OrderTrackingService::class.java)
-                .putExtra(EXTRA_ORDER_ID, orderId)
+        fun start(
+            context: Context,
+            sessionId: String?,
+        ) {
+            val clean = sessionId?.trim().orEmpty()
+            if (clean.isEmpty()) return
+            val intent =
+                Intent(context, OrderTrackingService::class.java)
+                    .putExtra(EXTRA_SESSION_ID, clean)
             try {
                 context.startForegroundService(intent)
             } catch (e: IllegalStateException) {

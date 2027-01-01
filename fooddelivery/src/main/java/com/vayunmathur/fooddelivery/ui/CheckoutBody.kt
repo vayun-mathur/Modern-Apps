@@ -15,56 +15,62 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.fooddelivery.R
 import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.CheckoutResponse
-import com.vayunmathur.fooddelivery.data.Deal
+import com.vayunmathur.fooddelivery.data.FulfillmentMode
 import com.vayunmathur.fooddelivery.data.SavedAddress
+import com.vayunmathur.fooddelivery.network.FoodCheckoutSession
+import com.vayunmathur.library.ui.Button
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.DesktopMaxWidthContainer
+import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.MaterialTheme
-import com.vayunmathur.library.ui.StripeCheckoutController
+import com.vayunmathur.library.ui.OutlinedButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.ui.isExpandedWidth
 import com.vayunmathur.library.ui.paneContentMargin
 
-/** Adaptive checkout body: two-column summary + CTA on expanded widths, stacked on compact/medium. */
+/** Stateless hosted UCP checkout layout for [CheckoutScreen] and screenshot previews. */
 @Composable
 internal fun CheckoutBody(
     items: List<CartItem>,
-    merchantId: Int,
-    checkoutResponse: CheckoutResponse?,
-    isPickup: Boolean,
-    onPickupChange: (Boolean) -> Unit,
+    fulfillmentMode: FulfillmentMode,
+    onFulfillmentChange: (FulfillmentMode) -> Unit,
+    scheduledAt: String,
+    onScheduledAtChange: (String) -> Unit,
     addresses: List<SavedAddress>,
     addressesLoaded: Boolean,
     selectedAddress: SavedAddress?,
     onAddressSelect: (SavedAddress) -> Unit,
-    deliveryInstructions: String,
-    onInstructionsChange: (String) -> Unit,
-    tipCents: Int,
-    onTipChange: (Int) -> Unit,
-    deals: List<Deal>,
-    selectedDealId: Int?,
-    onDealSelect: (Int?) -> Unit,
-    promoCode: String,
-    onPromoChange: (String) -> Unit,
-    subtotal: Double,
-    fetchingPrices: Boolean,
-    paying: Boolean,
-    onPayingChange: (Boolean) -> Unit,
-    rewardsApplied: Double,
-    payTotal: Double?,
-    error: String?,
-    stripeCheckout: StripeCheckoutController,
-    contentPadding: PaddingValues,
+    session: FoodCheckoutSession?,
+    submitting: Boolean,
+    errorMessage: String?,
+    onCreateCheckout: () -> Unit,
+    onContinueCheckout: () -> Unit,
+    onViewOrders: () -> Unit,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val expanded = isExpandedWidth()
     val margin = paneContentMargin()
-    val confirmedOrder = checkoutResponse?.order
+    val subtotalCents = items.sumOf { it.lineTotalCents }
+    val canStartCheckout =
+        items.isNotEmpty() &&
+            !submitting &&
+            (fulfillmentMode == FulfillmentMode.PICKUP || selectedAddress != null)
+
+    if (items.isEmpty() && session == null) {
+        EmptyState(
+            title = stringResource(R.string.your_cart_is_empty),
+            message = stringResource(R.string.add_items_from_a_restaurant),
+            modifier = Modifier.fillMaxSize().padding(contentPadding),
+        )
+        return
+    }
 
     if (expanded) {
         Row(
@@ -76,135 +82,182 @@ internal fun CheckoutBody(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            CheckoutOrderContent(
-                items = items,
-                isPickup = isPickup,
-                onPickupChange = onPickupChange,
-                addresses = addresses,
-                addressesLoaded = addressesLoaded,
-                selectedAddress = selectedAddress,
-                onAddressSelect = onAddressSelect,
-                deliveryInstructions = deliveryInstructions,
-                onInstructionsChange = onInstructionsChange,
-                tipCents = tipCents,
-                onTipChange = onTipChange,
-                deals = deals,
-                selectedDealId = selectedDealId,
-                onDealSelect = onDealSelect,
-                promoCode = promoCode,
-                onPromoChange = onPromoChange,
-                subtotal = subtotal,
-                fetchingPrices = fetchingPrices,
-                taxesDollars = confirmedOrder?.taxesDollars,
-                deliveryFeeDollars = confirmedOrder?.deliveryFeeDollars,
-                feesDollars = confirmedOrder?.fees?.div(100.0),
-                tipsDollars = confirmedOrder?.tipsDollars,
-                rewardsApplied = rewardsApplied,
-                payTotal = payTotal,
-                displayTotal = confirmedOrder?.displayTotal,
-                error = error,
-                showTotals = false,
-                contentPadding = PaddingValues(vertical = 4.dp),
-                modifier = Modifier.weight(1f),
-            )
+            Column(
+                modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CheckoutFormSections(
+                    items = items,
+                    fulfillmentMode = fulfillmentMode,
+                    onFulfillmentChange = onFulfillmentChange,
+                    scheduledAt = scheduledAt,
+                    onScheduledAtChange = onScheduledAtChange,
+                    addresses = addresses,
+                    addressesLoaded = addressesLoaded,
+                    selectedAddress = selectedAddress,
+                    onAddressSelect = onAddressSelect,
+                    locked = session != null,
+                )
+            }
             Column(
                 modifier = Modifier.width(380.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        CheckoutTotals(
-                            subtotal = subtotal,
-                            fetchingPrices = fetchingPrices,
-                            taxesDollars = confirmedOrder?.taxesDollars,
-                            deliveryFeeDollars = confirmedOrder?.deliveryFeeDollars,
-                            feesDollars = confirmedOrder?.fees?.div(100.0),
-                            tipsDollars = confirmedOrder?.tipsDollars,
-                            rewardsApplied = rewardsApplied,
-                            payTotal = payTotal,
-                            displayTotal = confirmedOrder?.displayTotal,
-                            showLeadingDivider = false,
-                        )
-                        if (error != null) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(
-                                error,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                            )
-                        }
-                    }
-                }
-                CheckoutPlaceOrderCard(
-                    checkoutResponse = checkoutResponse,
-                    merchantId = merchantId,
-                    isPickup = isPickup,
-                    tipCents = tipCents,
-                    promoCode = promoCode,
-                    selectedDealId = selectedDealId,
-                    selectedAddress = selectedAddress,
-                    deliveryInstructions = deliveryInstructions,
-                    merchantName = items.firstOrNull()?.merchantName,
-                    paying = paying,
-                    fetchingPrices = fetchingPrices,
-                    payTotal = payTotal,
-                    onPayingChange = onPayingChange,
-                    stripeCheckout = stripeCheckout,
+                CheckoutActionCard(
+                    subtotalCents = subtotalCents,
+                    session = session,
+                    submitting = submitting,
+                    canStartCheckout = canStartCheckout,
+                    errorMessage = errorMessage,
+                    onCreateCheckout = onCreateCheckout,
+                    onContinueCheckout = onContinueCheckout,
+                    onViewOrders = onViewOrders,
                 )
             }
         }
     } else {
         DesktopMaxWidthContainer(modifier = Modifier.padding(contentPadding)) {
-            Column(Modifier.fillMaxSize()) {
-                CheckoutOrderContent(
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = margin, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CheckoutFormSections(
                     items = items,
-                    isPickup = isPickup,
-                    onPickupChange = onPickupChange,
+                    fulfillmentMode = fulfillmentMode,
+                    onFulfillmentChange = onFulfillmentChange,
+                    scheduledAt = scheduledAt,
+                    onScheduledAtChange = onScheduledAtChange,
                     addresses = addresses,
                     addressesLoaded = addressesLoaded,
                     selectedAddress = selectedAddress,
                     onAddressSelect = onAddressSelect,
-                    deliveryInstructions = deliveryInstructions,
-                    onInstructionsChange = onInstructionsChange,
-                    tipCents = tipCents,
-                    onTipChange = onTipChange,
-                    deals = deals,
-                    selectedDealId = selectedDealId,
-                    onDealSelect = onDealSelect,
-                    promoCode = promoCode,
-                    onPromoChange = onPromoChange,
-                    subtotal = subtotal,
-                    fetchingPrices = fetchingPrices,
-                    taxesDollars = confirmedOrder?.taxesDollars,
-                    deliveryFeeDollars = confirmedOrder?.deliveryFeeDollars,
-                    feesDollars = confirmedOrder?.fees?.div(100.0),
-                    tipsDollars = confirmedOrder?.tipsDollars,
-                    rewardsApplied = rewardsApplied,
-                    payTotal = payTotal,
-                    displayTotal = confirmedOrder?.displayTotal,
-                    error = error,
-                    contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
-                    modifier = Modifier.weight(1f),
+                    locked = session != null,
                 )
-                CheckoutPlaceOrderCard(
-                    checkoutResponse = checkoutResponse,
-                    merchantId = merchantId,
-                    isPickup = isPickup,
-                    tipCents = tipCents,
-                    promoCode = promoCode,
-                    selectedDealId = selectedDealId,
-                    selectedAddress = selectedAddress,
-                    deliveryInstructions = deliveryInstructions,
-                    merchantName = items.firstOrNull()?.merchantName,
-                    paying = paying,
-                    fetchingPrices = fetchingPrices,
-                    payTotal = payTotal,
-                    onPayingChange = onPayingChange,
-                    stripeCheckout = stripeCheckout,
-                    modifier = Modifier.padding(horizontal = margin, vertical = 16.dp),
+                CheckoutActionCard(
+                    subtotalCents = subtotalCents,
+                    session = session,
+                    submitting = submitting,
+                    canStartCheckout = canStartCheckout,
+                    errorMessage = errorMessage,
+                    onCreateCheckout = onCreateCheckout,
+                    onContinueCheckout = onContinueCheckout,
+                    onViewOrders = onViewOrders,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CheckoutFormSections(
+    items: List<CartItem>,
+    fulfillmentMode: FulfillmentMode,
+    onFulfillmentChange: (FulfillmentMode) -> Unit,
+    scheduledAt: String,
+    onScheduledAtChange: (String) -> Unit,
+    addresses: List<SavedAddress>,
+    addressesLoaded: Boolean,
+    selectedAddress: SavedAddress?,
+    onAddressSelect: (SavedAddress) -> Unit,
+    locked: Boolean,
+) {
+    CheckoutOrderSummary(items = items)
+    CheckoutOrderTypePicker(
+        fulfillmentMode = fulfillmentMode,
+        onFulfillmentChange = onFulfillmentChange,
+        enabled = !locked,
+    )
+    if (fulfillmentMode == FulfillmentMode.DELIVERY) {
+        CheckoutAddressPicker(
+            addresses = addresses,
+            addressesLoaded = addressesLoaded,
+            selectedAddress = selectedAddress,
+            onSelect = onAddressSelect,
+            enabled = !locked,
+        )
+    }
+    CheckoutSchedulePicker(
+        scheduledAt = scheduledAt,
+        onScheduledAtChange = onScheduledAtChange,
+        enabled = !locked,
+    )
+}
+
+@Composable
+private fun CheckoutActionCard(
+    subtotalCents: Long,
+    session: FoodCheckoutSession?,
+    submitting: Boolean,
+    canStartCheckout: Boolean,
+    errorMessage: String?,
+    onCreateCheckout: () -> Unit,
+    onContinueCheckout: () -> Unit,
+    onViewOrders: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CheckoutTotals(
+                subtotalCents = subtotalCents,
+                totals = session?.totals.orEmpty(),
+                submitting = submitting,
+            )
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            if (session == null) {
+                Text(
+                    text = stringResource(R.string.hosted_checkout_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = onCreateCheckout,
+                    enabled = canStartCheckout,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        if (submitting) {
+                            stringResource(R.string.preparing_checkout)
+                        } else {
+                            stringResource(R.string.checkout)
+                        },
+                    )
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.checkout_session_ready),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (session.continueUrl.isNotBlank()) {
+                    Button(
+                        onClick = onContinueCheckout,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.continue_checkout))
+                    }
+                }
+                OutlinedButton(
+                    onClick = onViewOrders,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.view_orders))
+                }
+            }
+            Spacer(Modifier.height(2.dp))
         }
     }
 }

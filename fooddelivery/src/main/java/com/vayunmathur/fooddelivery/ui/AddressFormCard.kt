@@ -35,10 +35,14 @@ internal fun AddressFormCard(
     Card(Modifier.fillMaxWidth()) {
         Column(
             Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                if (form.editing != null) "Edit Address" else "Add Address",
+                if (form.editing != null) {
+                    stringResource(R.string.edit_address)
+                } else {
+                    stringResource(R.string.add_address)
+                },
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() },
@@ -49,7 +53,7 @@ internal fun AddressFormCard(
                 label = { Text(stringResource(R.string.label_e_g_home_work)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = form.street,
@@ -57,14 +61,18 @@ internal fun AddressFormCard(
                 label = { Text(stringResource(R.string.street_address)) },
                 singleLine = true,
                 isError = form.triedSubmit && form.street.isBlank(),
-                supportingText = if (form.triedSubmit && form.street.isBlank()) {
-                    { Text(stringResource(R.string.required)) }
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.PostalAddress,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth()
+                supportingText =
+                    if (form.triedSubmit && form.street.isBlank()) {
+                        { Text(stringResource(R.string.required)) }
+                    } else {
+                        null
+                    },
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.PostalAddress,
+                        imeAction = ImeAction.Next,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -73,14 +81,18 @@ internal fun AddressFormCard(
                     label = { Text(stringResource(R.string.city)) },
                     singleLine = true,
                     isError = form.triedSubmit && form.city.isBlank(),
-                    supportingText = if (form.triedSubmit && form.city.isBlank()) {
-                        { Text(stringResource(R.string.required)) }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.PostalAddress,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.weight(1f)
+                    supportingText =
+                        if (form.triedSubmit && form.city.isBlank()) {
+                            { Text(stringResource(R.string.required)) }
+                        } else {
+                            null
+                        },
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.PostalAddress,
+                            imeAction = ImeAction.Next,
+                        ),
+                    modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = form.state,
@@ -88,14 +100,18 @@ internal fun AddressFormCard(
                     label = { Text(stringResource(R.string.state)) },
                     singleLine = true,
                     isError = form.triedSubmit && form.state.isBlank(),
-                    supportingText = if (form.triedSubmit && form.state.isBlank()) {
-                        { Text(stringResource(R.string.required)) }
-                    } else null,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.PostalAddress,
-                        imeAction = ImeAction.Next,
-                    ),
-                    modifier = Modifier.weight(0.45f)
+                    supportingText =
+                        if (form.triedSubmit && form.state.isBlank()) {
+                            { Text(stringResource(R.string.required)) }
+                        } else {
+                            null
+                        },
+                    keyboardOptions =
+                        KeyboardOptions(
+                            keyboardType = KeyboardType.PostalAddress,
+                            imeAction = ImeAction.Next,
+                        ),
+                    modifier = Modifier.weight(0.45f),
                 )
             }
             OutlinedTextField(
@@ -104,14 +120,18 @@ internal fun AddressFormCard(
                 label = { Text(stringResource(R.string.zip_code)) },
                 singleLine = true,
                 isError = form.triedSubmit && form.zip.isBlank(),
-                supportingText = if (form.triedSubmit && form.zip.isBlank()) {
-                    { Text(stringResource(R.string.required)) }
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Next,
-                ),
-                modifier = Modifier.fillMaxWidth()
+                supportingText =
+                    if (form.triedSubmit && form.zip.isBlank()) {
+                        { Text(stringResource(R.string.required)) }
+                    } else {
+                        null
+                    },
+                keyboardOptions =
+                    KeyboardOptions(
+                        keyboardType = KeyboardType.Number,
+                        imeAction = ImeAction.Next,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -120,7 +140,7 @@ internal fun AddressFormCard(
                     label = { Text(stringResource(R.string.apt_unit)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
                 OutlinedTextField(
                     value = form.gateCode,
@@ -128,7 +148,7 @@ internal fun AddressFormCard(
                     label = { Text(stringResource(R.string.gate_code)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 )
             }
             OutlinedTextField(
@@ -137,7 +157,7 @@ internal fun AddressFormCard(
                 label = { Text(stringResource(R.string.delivery_instructions_optional)) },
                 maxLines = 3,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
             )
             if (form.error != null) {
                 Text(
@@ -150,16 +170,15 @@ internal fun AddressFormCard(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = onCancel,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
                 Button(
                     onClick = onSave,
                     enabled = !form.saving,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
                 ) {
-                    // Busy is encoded by the disabled button (enabled = !form.saving), no spinner icon.
                     Text(stringResource(R.string.save))
                 }
             }

@@ -8,9 +8,8 @@ import androidx.compose.ui.Modifier
 import com.vayunmathur.library.ui.AppScaffold
 
 /**
- * Startup loading screen for `Route.Loading`: matches [HomeContent]'s chrome inside
- * [FoodDeliveryTabs] with the scaffold refresh indicator over a clean empty content
- * area until initial local auth, saved address, and cart state hydrate.
+ * Startup loading screen for `Route.Loading`: keeps [FoodDeliveryTabs] chrome with the
+ * scaffold refresh indicator until local cart, saved address, and order history hydrate.
  */
 @Composable
 fun FoodDeliveryLoadingScreen() {

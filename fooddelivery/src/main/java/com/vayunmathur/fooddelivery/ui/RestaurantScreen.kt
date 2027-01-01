@@ -3,74 +3,57 @@ package com.vayunmathur.fooddelivery.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.MenuItem
-import com.vayunmathur.fooddelivery.data.MerchantDetail
-import com.vayunmathur.fooddelivery.data.MerchantRewards
-import com.vayunmathur.fooddelivery.network.BitesCustomers
-import com.vayunmathur.fooddelivery.network.BitesMerchants
-import com.vayunmathur.fooddelivery.network.BitesRewards
+import com.vayunmathur.fooddelivery.network.FoodDish
+import com.vayunmathur.fooddelivery.network.FoodEstablishmentMenuResponse
+import com.vayunmathur.fooddelivery.network.foodBackend
 import com.vayunmathur.fooddelivery.platform.AppInit
-import com.vayunmathur.library.util.AppMessages
-import kotlinx.coroutines.launch
 
 /** How long typing has to settle before the menu is re-filtered. */
 internal const val FILTER_DEBOUNCE_MS = 150L
 
 @Composable
 fun RestaurantScreen(
-    merchantId: Int,
+    establishmentId: String,
     onBack: () -> Unit,
     onAddToCart: (CartItem) -> Unit,
-    onCustomizeItem: (MenuItem, String) -> Unit = { _, _ -> },
+    onCustomizeDish: (FoodDish, String, String) -> Unit = { _, _, _ -> },
 ) {
-    var merchant by remember { mutableStateOf<MerchantDetail?>(null) }
+    var menu by remember { mutableStateOf<FoodEstablishmentMenuResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
-    var rewards by remember { mutableStateOf<MerchantRewards?>(null) }
-    val scope = rememberCoroutineScope()
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var refreshNonce by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(merchantId) {
+    LaunchedEffect(establishmentId, refreshNonce) {
+        loading = true
+        errorMessage = null
         AppInit.awaitReady()
-        merchant = BitesMerchants.getMerchantDetail(merchantId)
+        foodBackend()
+            .getEstablishment(establishmentId)
+            .onSuccess { menu = it }
+            .onFailure { errorMessage = it.message }
         loading = false
-        rewards = BitesRewards.getCustomerMerchantRewards().firstOrNull { it.merchantId == merchantId }
     }
 
     RestaurantContent(
-        merchant = merchant,
+        menu = menu,
         loading = loading,
-        rewards = rewards,
-        onJoinLoyalty = { code ->
-            scope.launch {
-                if (BitesCustomers.createCustomerMerchantLoyalty(code, merchantId)) {
-                    rewards = BitesRewards.getCustomerMerchantRewards().firstOrNull { it.merchantId == merchantId }
-                } else {
-                    AppMessages.show("Couldn't join loyalty")
-                }
-            }
-        },
-        onLeaveLoyalty = {
-            scope.launch {
-                if (BitesCustomers.deleteCustomerMerchantLoyalty(merchantId)) {
-                    rewards = BitesRewards.getCustomerMerchantRewards().firstOrNull { it.merchantId == merchantId }
-                } else {
-                    AppMessages.show("Couldn't leave loyalty")
-                }
-            }
-        },
+        errorMessage = errorMessage,
         onBack = onBack,
-        onCustomizeItem = { item -> onCustomizeItem(item, merchant?.name ?: "") },
-        onAddItem = { item, selectedModifiers ->
+        onRefresh = { refreshNonce++ },
+        onCustomizeDish = { dish ->
+            onCustomizeDish(dish, establishmentId, menu?.establishment?.name.orEmpty())
+        },
+        onAddDish = { dish ->
             onAddToCart(
                 CartItem(
-                    menuItem = item,
-                    merchantId = merchantId,
-                    merchantName = merchant?.name ?: "",
-                    selectedModifiers = selectedModifiers,
+                    dish = dish,
+                    establishmentId = establishmentId,
+                    establishmentName = menu?.establishment?.name.orEmpty(),
                 ),
             )
         },

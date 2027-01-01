@@ -6,10 +6,11 @@ import com.vayunmathur.library.util.AssistantIntent
 import kotlinx.serialization.builtins.ListSerializer
 
 /** Assistant tool `find_restaurants`: merchants near a point, name/tag filtered. */
-class FindRestaurantsIntent : AssistantIntent<FindRestaurants, List<RestaurantData>>(
-    FindRestaurants.serializer(),
-    ListSerializer(RestaurantData.serializer()),
-) {
+class FindRestaurantsIntent :
+    AssistantIntent<FindRestaurants, List<RestaurantData>>(
+        FindRestaurants.serializer(),
+        ListSerializer(RestaurantData.serializer()),
+    ) {
     override suspend fun performCalculation(input: FindRestaurants): List<RestaurantData> =
         findRestaurants(this, input, foodAssistantBackend())
 }

@@ -9,10 +9,11 @@ import com.vayunmathur.library.util.AssistantIntent
  * WITHOUT creating an order (no checkout call, no client secret). The user
  * places/pays in-app via the returned `fooddelivery://checkout` deep link.
  */
-class PrepareOrderIntent : AssistantIntent<PrepareOrder, OrderSummaryData>(
-    PrepareOrder.serializer(),
-    OrderSummaryData.serializer(),
-) {
+class PrepareOrderIntent :
+    AssistantIntent<PrepareOrder, OrderSummaryData>(
+        PrepareOrder.serializer(),
+        OrderSummaryData.serializer(),
+    ) {
     override suspend fun performCalculation(input: PrepareOrder): OrderSummaryData =
         prepareOrder(this, input, foodAssistantBackend())
 }

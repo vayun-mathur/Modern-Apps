@@ -1,10 +1,9 @@
-An open-source food delivery client with Stripe payments
+Discover restaurants, customize menus, and check out over UCP food proxy
 
 Features:
-- Browse restaurants and menus near you
-- Cart and checkout with Stripe, pickup or delivery, tips and promo codes
-- Live order tracking in a notification
-- Deals, per-restaurant loyalty, and referrals
-- Address and payment management
+- Search nearby restaurants by dish, name, cuisine, dietary options, and rating around your locally saved location (no account required)
+- Browse menus, customize required and optional modifiers, add kitchen notes, and build a single-restaurant cart
+- Choose delivery or pickup (with optional scheduled time), review authoritative checkout totals, and pay safely in your browser on the restaurant's checkout page
+- Track active and past orders locally with live status polling, ETA updates, external live-tracking links, and ongoing order notifications
 
-Requires internet
+Internet only used for: searching restaurants, menus, checkout links, and order status via api.maproj.org and map tiles via data.maproj.org

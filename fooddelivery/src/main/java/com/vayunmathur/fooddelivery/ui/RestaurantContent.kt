@@ -36,13 +36,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vayunmathur.fooddelivery.R
-import com.vayunmathur.fooddelivery.data.MenuItem
-import com.vayunmathur.fooddelivery.data.MerchantDetail
-import com.vayunmathur.fooddelivery.data.MerchantRewards
-import com.vayunmathur.fooddelivery.data.SelectedModifier
+import com.vayunmathur.fooddelivery.network.FoodDish
+import com.vayunmathur.fooddelivery.network.FoodEstablishmentMenuResponse
 import com.vayunmathur.library.image.compose.AsyncImage
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
+import com.vayunmathur.library.ui.ErrorState
 import com.vayunmathur.library.ui.HorizontalDivider
 import com.vayunmathur.library.ui.IconStar
 import com.vayunmathur.library.ui.MaterialTheme
@@ -56,38 +55,34 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import java.util.Locale
 
-/**
- * The menu, with no API call of its own so it can be rendered from a `@Preview` — see
- * `src/screenshotTest`, which is where the store listing images come from.
- */
+/** Stateless restaurant menu screen for [RestaurantScreen] and screenshot previews. */
 @OptIn(FlowPreview::class)
 @Composable
 fun RestaurantContent(
-    merchant: MerchantDetail?,
+    menu: FoodEstablishmentMenuResponse?,
     loading: Boolean = false,
-    rewards: MerchantRewards? = null,
-    onJoinLoyalty: (String) -> Unit = {},
-    onLeaveLoyalty: () -> Unit = {},
+    errorMessage: String? = null,
     onBack: () -> Unit = {},
-    onAddItem: (MenuItem, List<SelectedModifier>) -> Unit = { _, _ -> },
-    onCustomizeItem: (MenuItem) -> Unit = {},
+    onRefresh: () -> Unit = {},
+    onAddDish: (FoodDish) -> Unit = {},
+    onCustomizeDish: (FoodDish) -> Unit = {},
     initialQuery: String = "",
 ) {
     var query by rememberSaveable { mutableStateOf(initialQuery) }
-    // The field itself stays instant; the menu is only re-filtered once typing settles, so a
-    // keystroke no longer re-walks and re-sorts every category.
     var appliedQuery by rememberSaveable { mutableStateOf(initialQuery) }
     LaunchedEffect(Unit) {
         snapshotFlow { query }.debounce(FILTER_DEBOUNCE_MS).collect { appliedQuery = it }
     }
     val margin = paneContentMargin()
+    val establishment = menu?.establishment
 
     AppScaffold(
-        title = merchant?.name ?: "",
+        title = establishment?.name.orEmpty(),
         onNavigateBack = onBack,
         isRefreshing = loading,
+        onRefresh = onRefresh,
         search =
-            if (loading || merchant == null) {
+            if (loading || menu == null) {
                 null
             } else {
                 ScaffoldSearch(
@@ -97,53 +92,50 @@ fun RestaurantContent(
                 )
             },
     ) { padding ->
-        if (loading) {
-            Box(Modifier.fillMaxSize().padding(padding))
-        } else if (merchant == null) {
-            EmptyState(
-                title = stringResource(R.string.restaurant_not_found),
-                modifier = Modifier.fillMaxSize().padding(padding),
-            )
-        } else {
-            val m = merchant
-            val q = appliedQuery.trim()
-            // Rebuilding the id index and the filtered menu on every recomposition is what made
-            // typing in the search field lag, so both are kept until their inputs change.
-            val itemsById = remember(m.items) { m.items.associateBy { it.id } }
-            val activeCategories =
-                remember(m.categories) {
-                    m.categories.filter { it.isActive }.sortedBy { it.sortOrder }
-                }
-            val sections =
-                remember(m.items, m.categories, q) {
-                    activeCategories.mapNotNull { category ->
-                        val categoryItems =
-                            category.itemIds
-                                .mapNotNull { itemsById[it] }
-                                .filter {
-                                    it.isAvailable &&
-                                        it.isInStock &&
+        when {
+            loading -> Box(Modifier.fillMaxSize().padding(padding))
+            errorMessage != null && menu == null ->
+                ErrorState(
+                    title = stringResource(R.string.restaurant_not_found),
+                    message = errorMessage,
+                    retryLabel = stringResource(R.string.retry),
+                    onRetry = onRefresh,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+            menu == null ->
+                EmptyState(
+                    title = stringResource(R.string.restaurant_not_found),
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+            else -> {
+                val est = menu.establishment
+                val q = appliedQuery.trim()
+                val sections =
+                    remember(menu.categories, q) {
+                        menu.categories.mapNotNull { category ->
+                            val dishes =
+                                category.dishes.filter { dish ->
+                                    dish.available &&
                                         (
                                             q.isEmpty() ||
-                                                it.name.contains(q, ignoreCase = true) ||
-                                                it.description.contains(q, ignoreCase = true)
+                                                dish.title.contains(q, ignoreCase = true) ||
+                                                dish.description.contains(q, ignoreCase = true)
                                         )
                                 }
-                        if (categoryItems.isEmpty()) null else category to categoryItems
+                            if (dishes.isEmpty()) null else category to dishes
+                        }
                     }
-                }
 
-            LazyVerticalGrid(
-                columns = adaptiveGridCells(minCellSize = 320.dp),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(padding),
-            ) {
-                if (m.imageUrl.isNotEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Box {
+                LazyVerticalGrid(
+                    columns = adaptiveGridCells(minCellSize = 320.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(padding),
+                ) {
+                    if (!est.imageUrl.isNullOrEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             AsyncImage(
-                                model = m.imageUrl,
+                                model = est.imageUrl,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
                                 modifier =
@@ -151,137 +143,147 @@ fun RestaurantContent(
                                         .fillMaxWidth()
                                         .heightIn(max = 280.dp)
                                         .aspectRatio(16f / 9f)
-                                        .sharedContainer("food-merchant-${m.id}"),
+                                        .sharedContainer("food-establishment-${est.id}"),
                             )
                         }
                     }
-                }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Column(Modifier.padding(horizontal = margin, vertical = 16.dp)) {
-                        Text(
-                            m.name,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier =
-                                Modifier
-                                    .semantics { heading() }
-                                    .sharedText("food-merchant-name-${m.id}"),
-                        )
-                        if (m.merchantTags.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        EstablishmentHeader(est = est, horizontalMargin = margin)
+                    }
+                    if (sections.isEmpty()) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
                             Text(
-                                m.merchantTags.joinToString(" · "),
+                                if (q.isNotEmpty()) {
+                                    stringResource(R.string.no_menu_items_match, q)
+                                } else {
+                                    stringResource(R.string.no_menu_items)
+                                },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.sharedText("food-merchant-tags-${m.id}"),
+                                modifier = Modifier.padding(horizontal = margin, vertical = 16.dp),
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            if ((m.averageRating ?: 0.0) > 0) {
-                                val ratingText = "%.1f".format(Locale.US, m.averageRating)
-                                val count = m.totalRatings ?: 0
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier =
-                                        Modifier.semantics(mergeDescendants = true) {
-                                            contentDescription = "Rated $ratingText stars, $count ratings"
-                                        },
-                                ) {
-                                    IconStar(
-                                        Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.primary,
-                                    )
-                                    Spacer(Modifier.width(2.dp))
-                                    Text(
-                                        "$ratingText ($count)",
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                            }
-                            if (m.nextOpenWindow.isNotEmpty()) {
+                    }
+                    sections.forEach { (category, dishes) ->
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            Column {
+                                HorizontalDivider(Modifier.padding(horizontal = margin))
+                                Spacer(Modifier.height(12.dp))
                                 Text(
-                                    m.nextOpenWindow,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    maxLines = 1,
+                                    category.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
+                                    modifier =
+                                        Modifier
+                                            .padding(horizontal = margin)
+                                            .semantics { heading() },
                                 )
+                                Spacer(Modifier.height(8.dp))
                             }
-                            if ((m.rewardsPercentage ?: 0.0) > 0) {
-                                Text(
-                                    stringResource(R.string.back, (m.rewardsPercentage?.toInt()).toString()),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
+                        }
+                        items(dishes, key = { "${category.id}-${it.id}" }) { dish ->
+                            DishRow(
+                                dish = dish,
+                                horizontalMargin = margin,
+                                onAdd = {
+                                    if (dish.hasModifiers || dish.modifierGroups.isNotEmpty()) {
+                                        onCustomizeDish(dish)
+                                    } else {
+                                        onAddDish(dish)
+                                    }
+                                },
+                                onCustomize = { onCustomizeDish(dish) },
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+}
 
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    MerchantRewardsCard(
-                        rewards = rewards,
-                        onJoin = onJoinLoyalty,
-                        onLeave = onLeaveLoyalty,
-                        horizontalMargin = margin,
+@Composable
+private fun EstablishmentHeader(
+    est: com.vayunmathur.fooddelivery.network.FoodEstablishmentSummary,
+    horizontalMargin: androidx.compose.ui.unit.Dp,
+) {
+    Column(Modifier.padding(horizontal = horizontalMargin, vertical = 16.dp)) {
+        Text(
+            est.name,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier =
+                Modifier
+                    .semantics { heading() }
+                    .sharedText("food-establishment-name-${est.id}"),
+        )
+        val tags =
+            listOfNotNull(
+                est.cuisine.ifBlank { null },
+                est.priceLevel?.ifBlank { null },
+            ).joinToString(" · ")
+        if (tags.isNotEmpty()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                tags,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.sharedText("food-establishment-tags-${est.id}"),
+            )
+        }
+        if (est.address.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                est.address,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val rating = est.rating
+            if (rating != null && rating > 0.0) {
+                val ratingText = "%.1f".format(Locale.US, rating)
+                val count = est.reviewCount ?: 0L
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier =
+                        Modifier.semantics(mergeDescendants = true) {
+                            contentDescription = "Rated $ratingText stars, $count ratings"
+                        },
+                ) {
+                    IconStar(Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(2.dp))
+                    Text(
+                        if (count > 0L) "$ratingText ($count)" else ratingText,
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
-
-                if (sections.isEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            if (q.isNotEmpty()) {
-                                stringResource(R.string.no_menu_items_match, q)
-                            } else {
-                                stringResource(R.string.no_menu_items)
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = margin, vertical = 16.dp),
-                        )
-                    }
-                }
-
-                sections.forEach { (category, categoryItems) ->
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Column {
-                            HorizontalDivider(Modifier.padding(horizontal = margin))
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                category.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier =
-                                    Modifier
-                                        .padding(horizontal = margin)
-                                        .semantics { heading() },
-                            )
-                            Spacer(Modifier.height(8.dp))
-                        }
-                    }
-                    // An item can sit in more than one category, so the key has to include the
-                    // category to stay unique across the whole list.
-                    items(categoryItems, key = { "${category.id}-${it.id}" }) { menuItem ->
-                        MenuItemRow(menuItem, horizontalMargin = margin) {
-                            if (menuItem.modifierGroups.isNotEmpty()) {
-                                onCustomizeItem(menuItem)
-                            } else {
-                                onAddItem(menuItem, emptyList())
-                            }
-                        }
-                    }
-                }
+            }
+            if (est.deliveryEtaText.isNotBlank()) {
+                Text(
+                    est.deliveryEtaText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            if (!est.isOpen) {
+                Text(
+                    stringResource(R.string.closed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }

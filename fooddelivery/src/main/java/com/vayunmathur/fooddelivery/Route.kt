@@ -1,56 +1,56 @@
 package com.vayunmathur.fooddelivery
 
 import com.vayunmathur.fooddelivery.data.CartItem
-import com.vayunmathur.fooddelivery.data.Customer
-import com.vayunmathur.fooddelivery.data.MenuItem
 import com.vayunmathur.fooddelivery.data.SelectedModifier
+import com.vayunmathur.fooddelivery.network.FoodDish
 import com.vayunmathur.library.util.NavKey
 import kotlinx.serialization.Serializable
 
-/** Navigation destinations for browsing, checkout, order tracking, and email verification. */
+/** Navigation destinations for restaurant discovery, menus, cart, hosted checkout, and live order tracking. */
 sealed interface Route : NavKey {
-    /** Startup loading route shown until initial local auth, saved address, and cart state hydrate. */
+    /** Startup loading route shown until initial local cart, saved address, and order state hydrate. */
     @Serializable data object Loading : Route
-    /** The Home tab (restaurant browse). Sibling of the other tab routes. */
+
+    /** Discover & Search tab (restaurant search around saved location). */
     @Serializable data object Home : Route
-    /** The Cart tab. Sibling of the other tab routes. */
+
+    /** Cart tab (single-establishment cart). */
     @Serializable data object Cart : Route
-    /** The Deals tab. Sibling of the other tab routes. */
-    @Serializable data object Deals : Route
-    /** The Orders tab. Sibling of the other tab routes. */
+
+    /** Orders tab (local order history + live status polling). */
     @Serializable data object Orders : Route
-    /** The Account tab. Sibling of the other tab routes. */
+
+    /** Location tab (local saved delivery addresses; no server account required). */
     @Serializable data object Account : Route
-    /** The menu page for the restaurant identified by [id]. */
-    @Serializable data class Restaurant(val id: Int) : Route
-    /** The checkout flow for the current cart. */
+
+    /** Menu page for the establishment identified by [id]. */
+    @Serializable data class Restaurant(
+        val id: String,
+    ) : Route
+
+    /** Hosted UCP checkout flow for the current cart. */
     @Serializable data object Checkout : Route
-    /** Live tracking for the order identified by [orderId]. */
-    @Serializable data class OrderTracking(val orderId: Int) : Route
-    /** Email-verification screen for [customerId] carrying its verification [token]. */
-    @Serializable data class EmailVerification(val customerId: String, val token: String) : Route
 
-    /** Dialog destination editing the profile of [customer]; the host posts the save. */
-    @Serializable data class EditProfileDialog(val customer: Customer) : Route
-
-    /** Dialog destination confirming account deletion; the host performs the delete. */
-    @Serializable data object DeleteAccountDialog : Route
+    /** Live status tracking for the order session identified by [sessionId]. */
+    @Serializable data class OrderTracking(
+        val sessionId: String,
+    ) : Route
 
     /**
-     * Dialog destination picking modifiers for [item]. [cartIndex] is the cart
-     * line being re-customised, or -1 when the pick adds a new line from the
-     * restaurant page; [initialSelection] reopens an existing pick.
+     * Dialog destination customizing modifiers and optional kitchen note for [dish].
+     * [cartIndex] is the cart line being edited, or -1 when adding a new line from a menu.
      */
     @Serializable data class ModifierPickerDialog(
-        val item: MenuItem,
-        val merchantName: String = "",
+        val establishmentId: String,
+        val establishmentName: String = "",
+        val dish: FoodDish,
         val initialSelection: List<SelectedModifier> = emptyList(),
+        val initialNote: String = "",
         val cartIndex: Int = -1,
     ) : Route
 
-    /** Dialog destination confirming that [item] replaces a cart from another restaurant. */
-    @Serializable data class PendingCartDialog(val item: CartItem) : Route
-
-    /** Dialog destination rating the finished order [orderId] (server key [orderUuid]). */
-    @Serializable data class OrderFeedbackDialog(val orderId: Int, val orderUuid: String?) : Route
+    /** Dialog destination confirming that [item] replaces a cart from another establishment. */
+    @Serializable data class PendingCartDialog(
+        val item: CartItem,
+    ) : Route
 }

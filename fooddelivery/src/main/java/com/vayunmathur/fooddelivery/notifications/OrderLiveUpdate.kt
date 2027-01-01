@@ -9,40 +9,42 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.vayunmathur.fooddelivery.MainActivity
 import com.vayunmathur.fooddelivery.R
-import com.vayunmathur.fooddelivery.data.Order
+import com.vayunmathur.fooddelivery.data.FoodOrderRecord
 import com.vayunmathur.fooddelivery.data.OrderStage
+import com.vayunmathur.fooddelivery.data.parseIsoMillis
 import com.vayunmathur.library.util.LiveUpdateSupport
 import com.vayunmathur.library.util.ensureNotificationChannel
 
 /**
- * Builds the ongoing "Live Update" order-tracking notification.
+ * Builds the ongoing "Order updates" Live Update notification for a tracked UCP food order.
  *
- * On Android 16+ (API 36) it uses [NotificationCompat.ProgressStyle] with segmented
- * milestones and a status chip, and requests promotion to a Live Update — but only
- * where the platform supports it (see [LiveUpdateSupport]: the style is 36.0, the
- * promotion request is 36.1). Below 36 it degrades to a plain ongoing notification
- * with a determinate progress bar showing the same fraction.
+ * Uses Android 16+ [NotificationCompat.ProgressStyle] with segmented milestones when supported
+ * by the device, degrading to a standard determinate progress bar on earlier versions.
  */
 object OrderLiveUpdate {
     const val CHANNEL_ID = "order_tracking"
     const val NOTIFICATION_ID = 4711
-    const val EXTRA_TRACK_ORDER_ID = "com.vayunmathur.fooddelivery.EXTRA_TRACK_ORDER_ID"
+    const val EXTRA_TRACK_SESSION_ID = "com.vayunmathur.fooddelivery.EXTRA_TRACK_SESSION_ID"
 
-    // Stage labels double as the Live Update status chip. PREPARING_SOON collapses
-    // onto PREPARING, and PICKED_UP maps onto DRIVING for delivery (it means
-    // "on the way").
-    private val DELIVERY_MILESTONES = listOf(
-        OrderStage.PREPARING,
-        OrderStage.READY,
-        OrderStage.DRIVING,
-        OrderStage.ARRIVING,
-        OrderStage.DELIVERED,
-    )
-    private val PICKUP_MILESTONES = listOf(
-        OrderStage.PREPARING,
-        OrderStage.READY,
-        OrderStage.PICKED_UP,
-    )
+    private const val MILLIS_PER_MINUTE = 60_000L
+
+    private val DELIVERY_MILESTONES =
+        listOf(
+            OrderStage.CONFIRMED,
+            OrderStage.PREPARING,
+            OrderStage.READY,
+            OrderStage.OUT_FOR_DELIVERY,
+            OrderStage.ARRIVING,
+            OrderStage.DELIVERED,
+        )
+
+    private val PICKUP_MILESTONES =
+        listOf(
+            OrderStage.CONFIRMED,
+            OrderStage.PREPARING,
+            OrderStage.READY,
+            OrderStage.PICKED_UP,
+        )
 
     fun ensureChannel(context: Context) {
         context.ensureNotificationChannel(
@@ -53,39 +55,40 @@ object OrderLiveUpdate {
         )
     }
 
-    fun build(context: Context, order: Order): Notification {
+    fun build(
+        context: Context,
+        order: FoodOrderRecord,
+    ): Notification {
         ensureChannel(context)
 
         val milestones = if (order.isDelivery) DELIVERY_MILESTONES else PICKUP_MILESTONES
         val index = milestoneIndex(order, milestones)
-        val title = order.merchant?.name?.takeIf { it.isNotBlank() }
-            ?: context.getString(R.string.tracking)
+        val title = order.displayTitle.ifBlank { context.getString(R.string.tracking) }
 
-        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
-            .setContentText(statusText(context, order))
-            .setContentIntent(contentIntent(context, order.id))
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-            // Promotion requires a colorized notification with a content title.
-            .setColorized(true)
-            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        val builder =
+            NotificationCompat
+                .Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(statusText(context, order))
+                .setContentIntent(contentIntent(context, order.sessionId))
+                .setOngoing(!order.isTerminal)
+                .setOnlyAlertOnce(true)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setColorized(true)
+                .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
         if (LiveUpdateSupport.isStyleSupported()) {
-            val progressStyle = NotificationCompat.ProgressStyle()
-                .setProgressSegments(
-                    List(milestones.size - 1) { NotificationCompat.ProgressStyle.Segment(1) }
-                )
-                .setProgressPoints(
-                    milestones.indices.map { NotificationCompat.ProgressStyle.Point(it) }
-                )
-                .setProgress(index)
+            val progressStyle =
+                NotificationCompat
+                    .ProgressStyle()
+                    .setProgressSegments(
+                        List(milestones.size - 1) { NotificationCompat.ProgressStyle.Segment(1) },
+                    ).setProgressPoints(
+                        milestones.indices.map { NotificationCompat.ProgressStyle.Point(it) },
+                    ).setProgress(index)
             builder.setStyle(progressStyle)
             builder.setShortCriticalText(order.stage.label)
-            // 36.1+ only, and only when the system will actually promote —
-            // without this guard the platform call crashes on base 36.0.
             if (LiveUpdateSupport.canPostPromoted(context)) {
                 builder.setRequestPromotedOngoing(true)
             }
@@ -101,35 +104,52 @@ object OrderLiveUpdate {
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
-    private fun contentIntent(context: Context, orderId: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(EXTRA_TRACK_ORDER_ID, orderId)
-        }
+    private fun contentIntent(
+        context: Context,
+        sessionId: String,
+    ): PendingIntent {
+        val intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(EXTRA_TRACK_SESSION_ID, sessionId)
+            }
         return PendingIntent.getActivity(
             context,
-            orderId,
+            sessionId.hashCode(),
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
     }
 
-    private fun statusText(context: Context, order: Order): String {
-        val status = order.displayStatus
-        val eta = order.etaMillis
-        if (!order.isDone && eta != null) {
-            val minutes = ((eta - System.currentTimeMillis()) / 60_000L).toInt()
-            if (minutes > 0) return context.getString(R.string.notif_status_eta, status, minutes)
+    private fun statusText(
+        context: Context,
+        order: FoodOrderRecord,
+    ): String {
+        val status = order.stage.label
+        val rawEta = order.eta?.trim().orEmpty()
+        if (!order.isTerminal && rawEta.isNotEmpty()) {
+            val isoMs = parseIsoMillis(rawEta)
+            if (isoMs != null) {
+                val minutes = ((isoMs - System.currentTimeMillis()) / MILLIS_PER_MINUTE).toInt()
+                if (minutes > 0) return context.getString(R.string.notif_status_eta, status, minutes)
+            } else {
+                return context.getString(R.string.notif_status_eta_text, status, rawEta)
+            }
         }
         return status
     }
 
-    private fun milestoneIndex(order: Order, milestones: List<OrderStage>): Int {
-        val mapped = when (order.stage) {
-            OrderStage.PREPARING_SOON -> OrderStage.PREPARING
-            OrderStage.PICKED_UP -> if (order.isDelivery) OrderStage.DRIVING else OrderStage.PICKED_UP
-            else -> order.stage
-        }
+    private fun milestoneIndex(
+        order: FoodOrderRecord,
+        milestones: List<OrderStage>,
+    ): Int {
+        val mapped =
+            when (order.stage) {
+                OrderStage.CHECKOUT_PENDING -> OrderStage.CONFIRMED
+                OrderStage.CANCELLED -> milestones.last()
+                OrderStage.PICKED_UP -> if (order.isDelivery) OrderStage.OUT_FOR_DELIVERY else OrderStage.PICKED_UP
+                else -> order.stage
+            }
         return milestones.indexOf(mapped).coerceAtLeast(0)
     }
 }

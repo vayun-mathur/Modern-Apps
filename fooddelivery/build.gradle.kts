@@ -10,10 +10,9 @@ launcherIcon {
 }
 
 networkSecurity {
-    // Dynamic restaurant image CDNs + Bites API + Stripe; pin first-party map tiles & Stripe.
-    allowAnyHost(trust = TrustTier.STANDARD)
-    allowFirstParty("data.maproj.org")
-    allowDomains("api.stripe.com", trust = TrustTier.STRIPE)
+    // Strictly first-party: all restaurant search, menus, checkout links, order status,
+    // and proxied images flow through api.maproj.org; vector map tiles come from data.maproj.org.
+    allowFirstParty("api.maproj.org", "data.maproj.org")
 }
 
 android {
@@ -24,6 +23,7 @@ android {
 
 dependencies {
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.browser)
     implementation(project(":library:image"))
     implementation(project(":library:map"))
     implementation(project(":library:network"))
