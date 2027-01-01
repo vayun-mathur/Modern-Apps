@@ -1,23 +1,23 @@
 package com.vayunmathur.photos.data
 
 import androidx.compose.ui.geometry.Offset
-import androidx.ink.brush.Brush
-import androidx.ink.brush.StockBrushes
+import com.vayunmathur.library.ink.InkBrush
+import com.vayunmathur.library.ink.InkBrushFamily
 import kotlinx.serialization.Serializable
 
 /** Kinds of drawing tool. */
 @Serializable
 enum class DrawingTool { Pointer, Pen, Highlighter, Eraser, Text }
 
-fun DrawingTool.toBrush(color: Int, size: Float): Brush? = when (this) {
-    DrawingTool.Pen -> Brush.createWithColorIntArgb(
-        family = StockBrushes.pressurePen(),
+fun DrawingTool.toBrush(color: Int, size: Float): InkBrush? = when (this) {
+    DrawingTool.Pen -> InkBrush(
+        family = InkBrushFamily.PRESSURE_PEN,
         colorIntArgb = color,
         size = size,
         epsilon = 0.1f,
     )
-    DrawingTool.Highlighter -> Brush.createWithColorIntArgb(
-        family = StockBrushes.highlighter(),
+    DrawingTool.Highlighter -> InkBrush(
+        family = InkBrushFamily.HIGHLIGHTER,
         colorIntArgb = color,
         size = size,
         epsilon = 0.1f,

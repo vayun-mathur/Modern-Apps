@@ -1,12 +1,5 @@
 package com.vayunmathur.library.ink
 
-import androidx.ink.brush.Brush
-import androidx.ink.brush.BrushFamily
-import androidx.ink.brush.InputToolType
-import androidx.ink.brush.StockBrushes
-import androidx.ink.strokes.MutableStrokeInputBatch
-import androidx.ink.strokes.Stroke
-import androidx.ink.strokes.StrokeInput
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -32,35 +25,33 @@ data class SerializedPoint(
     val orientationRadians: Float = 0f,
 )
 
-private val brushFamilyMap: Map<String, BrushFamily> by lazy {
+private val brushFamilyMap: Map<String, InkBrushFamily> =
     mapOf(
-        "pressurePen" to StockBrushes.pressurePen(),
-        "highlighter" to StockBrushes.highlighter(),
-        "marker" to StockBrushes.marker(),
+        "pressurePen" to InkBrushFamily.PRESSURE_PEN,
+        "highlighter" to InkBrushFamily.HIGHLIGHTER,
+        "marker" to InkBrushFamily.MARKER,
+        "dashedLine" to InkBrushFamily.DASHED_LINE,
     )
-}
 
-private val reverseBrushFamilyMap: Map<BrushFamily, String> by lazy {
-    brushFamilyMap.entries.associate { (k, v) -> v to k }
-}
+private val reverseBrushFamilyMap: Map<InkBrushFamily, String> =
+    brushFamilyMap.entries.associate { (name, family) -> family to name }
 
-fun BrushFamily.toName(): String = reverseBrushFamilyMap[this] ?: "pressurePen"
+fun InkBrushFamily.toName(): String = reverseBrushFamilyMap[this] ?: "pressurePen"
 
-fun String.toBrushFamily(): BrushFamily = brushFamilyMap[this] ?: StockBrushes.pressurePen()
+fun String.toBrushFamily(): InkBrushFamily = brushFamilyMap[this] ?: InkBrushFamily.PRESSURE_PEN
 
-fun Stroke.serialize(): SerializedStroke {
-    val inputs = this.inputs
-    val points = (0 until inputs.size).map { i ->
-        val si = inputs[i]
-        SerializedPoint(
-            x = si.x,
-            y = si.y,
-            timeMillis = si.elapsedTimeMillis,
-            pressure = si.pressure,
-            tiltRadians = si.tiltRadians,
-            orientationRadians = si.orientationRadians,
-        )
-    }
+fun InkStroke.serialize(): SerializedStroke {
+    val points =
+        inputs.map { si ->
+            SerializedPoint(
+                x = si.x,
+                y = si.y,
+                timeMillis = si.elapsedTimeMillis,
+                pressure = si.pressure,
+                tiltRadians = si.tiltRadians,
+                orientationRadians = si.orientationRadians,
+            )
+        }
     return SerializedStroke(
         brushFamily = brush.family.toName(),
         brushSize = brush.size,
@@ -70,54 +61,39 @@ fun Stroke.serialize(): SerializedStroke {
     )
 }
 
-fun SerializedStroke.deserialize(): Stroke {
-    val family = brushFamily.toBrushFamily()
-    val brush = Brush.createWithColorIntArgb(
-        family = family,
-        colorIntArgb = brushColor,
-        size = brushSize,
-        epsilon = brushEpsilon,
-    )
-    val batch = MutableStrokeInputBatch()
-    val input = StrokeInput()
-    points.forEach { p ->
-        input.update(
-            x = p.x,
-            y = p.y,
-            elapsedTimeMillis = p.timeMillis,
-            toolType = InputToolType.TOUCH,
-            pressure = p.pressure,
-            tiltRadians = p.tiltRadians,
-            orientationRadians = p.orientationRadians,
+fun SerializedStroke.deserialize(): InkStroke {
+    val brush =
+        InkBrush(
+            family = brushFamily.toBrushFamily(),
+            colorIntArgb = brushColor,
+            size = brushSize,
+            epsilon = brushEpsilon,
         )
-        batch.add(input)
-    }
-    return Stroke(brush, batch)
+    val strokeInputs =
+        points.map { p ->
+            InkStrokeInput(
+                x = p.x,
+                y = p.y,
+                elapsedTimeMillis = p.timeMillis,
+                pressure = p.pressure,
+                tiltRadians = p.tiltRadians,
+                orientationRadians = p.orientationRadians,
+            )
+        }
+    return InkStroke(brush, strokeInputs)
 }
 
 private val json = Json { ignoreUnknownKeys = true }
 
 fun SerializedStroke.toBytes(): ByteArray = json.encodeToString(this).encodeToByteArray()
 
-fun ByteArray.toSerializedStroke(): SerializedStroke =
-    json.decodeFromString(this.decodeToString())
+fun ByteArray.toSerializedStroke(): SerializedStroke = json.decodeFromString(this.decodeToString())
 
-fun Stroke.translate(dx: Float, dy: Float): Stroke {
-    val inputs = this.inputs
-    val batch = MutableStrokeInputBatch()
-    val input = StrokeInput()
-    for (i in 0 until inputs.size) {
-        val si = inputs[i]
-        input.update(
-            x = si.x + dx,
-            y = si.y + dy,
-            elapsedTimeMillis = si.elapsedTimeMillis,
-            toolType = InputToolType.TOUCH,
-            pressure = si.pressure,
-            tiltRadians = si.tiltRadians,
-            orientationRadians = si.orientationRadians,
-        )
-        batch.add(input)
-    }
-    return Stroke(brush, batch)
-}
+fun InkStroke.translate(
+    dx: Float,
+    dy: Float,
+): InkStroke =
+    InkStroke(
+        brush = brush,
+        inputs = inputs.map { si -> si.copy(x = si.x + dx, y = si.y + dy) },
+    )

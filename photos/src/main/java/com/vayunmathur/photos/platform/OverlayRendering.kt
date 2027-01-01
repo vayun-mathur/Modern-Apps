@@ -5,7 +5,7 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import com.vayunmathur.library.log.Log
 import androidx.core.graphics.withSave
-import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
+import com.vayunmathur.library.ink.InkCanvasRenderer
 import com.vayunmathur.library.ink.SerializedStroke
 import com.vayunmathur.library.ink.deserialize
 import com.vayunmathur.photos.data.TextElement
@@ -56,7 +56,7 @@ fun Canvas.drawSerializedStrokes(
     sourceHeight: Float,
     canvasWidth: Int,
     canvasHeight: Int,
-    renderer: CanvasStrokeRenderer = CanvasStrokeRenderer.create(),
+    renderer: InkCanvasRenderer = InkCanvasRenderer.create(),
 ) {
     if (strokes.isEmpty() || sourceWidth <= 0f || sourceHeight <= 0f) return
     val identity = Matrix()

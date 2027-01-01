@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import com.vayunmathur.library.image.Size
+import com.vayunmathur.library.ink.SerializedPoint
+import com.vayunmathur.library.ink.SerializedStroke
 import com.vayunmathur.photos.platform.FaceCropTransformation
 import com.vayunmathur.photos.platform.drawTextElement
 import kotlinx.coroutines.runBlocking
@@ -78,8 +80,36 @@ class PaintOpsAndOverlaysTest {
                 color = Color.BLACK, fontSize = 20f),
             canvasWidth = 100, canvasHeight = 80, referenceWidth = 100f,
         )
-        // drawSerializedStrokes needs the native ink renderer, which has
-        // no host build; it runs on device.
+        val strokesTarget =
+            Bitmap.createBitmap(100, 80, Bitmap.Config.ARGB_8888).apply {
+                eraseColor(Color.WHITE)
+            }
+        val stroke =
+            SerializedStroke(
+                brushFamily = "pressurePen",
+                brushSize = 8f,
+                brushColor = Color.BLUE,
+                brushEpsilon = 0.1f,
+                points =
+                    listOf(
+                        SerializedPoint(10f, 40f, 0L, pressure = 0.4f),
+                        SerializedPoint(90f, 40f, 16L, pressure = 0.9f),
+                    ),
+            )
+        Canvas(strokesTarget).drawSerializedStrokes(
+            strokes = listOf(stroke),
+            sourceWidth = 100f,
+            sourceHeight = 80f,
+            canvasWidth = 100,
+            canvasHeight = 80,
+        )
+        var strokePixels = 0
+        for (x in 0 until 100) {
+            for (y in 0 until 80) {
+                if (strokesTarget.getPixel(x, y) != Color.WHITE) strokePixels++
+            }
+        }
+        assertTrue(strokePixels > 0)
         // Something was drawn over the white background.
         var nonWhite = 0
         for (x in 0 until 100) for (y in 0 until 80) {

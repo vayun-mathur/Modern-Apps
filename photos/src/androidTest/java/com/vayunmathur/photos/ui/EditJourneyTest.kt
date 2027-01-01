@@ -15,11 +15,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Opens the real photo editor on-device with a MediaStore image.
- *
- * The editor canvas and drawing layers need the androidx.ink native
- * library, which has no host build, so this journey is the only place
- * EditPhotoPage/EditPhotoCanvas execute end to end.
+ * Opens the real photo editor on-device with a MediaStore image and verifies
+ * EditPhotoPage/EditPhotoCanvas end to end.
  */
 @RunWith(AndroidJUnit4::class)
 class EditJourneyTest {

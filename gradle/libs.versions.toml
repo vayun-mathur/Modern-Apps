@@ -110,9 +110,6 @@ credentials = "1.7.0-alpha03"
 autofill = "1.3.0"
 connectClient = "1.2.0-alpha06"
 
-# AndroidX – ink
-ink = "1.1.0-alpha09"
-
 # AndroidX – Android Auto (car app library), consumed by :maps, :music, :communicate, :weather, :auto
 carApp = "1.9.0-alpha03"
 
@@ -315,13 +312,6 @@ androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "b
 androidx-credentials-lib = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-autofill = { group = "androidx.autofill", name = "autofill", version.ref = "autofill" }
 androidx-connect-client = { module = "androidx.health.connect:connect-client", version.ref = "connectClient" }
-
-# AndroidX – ink
-androidx-ink-authoring = { group = "androidx.ink", name = "ink-authoring", version.ref = "ink" }
-androidx-ink-brush = { group = "androidx.ink", name = "ink-brush", version.ref = "ink" }
-androidx-ink-geometry = { group = "androidx.ink", name = "ink-geometry", version.ref = "ink" }
-androidx-ink-strokes = { group = "androidx.ink", name = "ink-strokes", version.ref = "ink" }
-androidx-ink-rendering = { group = "androidx.ink", name = "ink-rendering", version.ref = "ink" }
 
 # AndroidX – Android Auto. `app` provides the CarAppService/Session/Screen template model;
 # `app-projected` provides the phone-projected (Android Auto) host connection;

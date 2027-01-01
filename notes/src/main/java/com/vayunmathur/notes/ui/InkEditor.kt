@@ -18,10 +18,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.ink.brush.Brush
-import androidx.ink.brush.StockBrushes
-import androidx.ink.strokes.Stroke
+import com.vayunmathur.library.ink.InkBrush
+import com.vayunmathur.library.ink.InkBrushFamily
 import com.vayunmathur.library.ink.InkCanvasView
+import com.vayunmathur.library.ink.InkStroke
 import com.vayunmathur.library.ink.SerializedStroke
 import com.vayunmathur.library.ink.deserialize
 import com.vayunmathur.library.ink.serialize
@@ -48,7 +48,7 @@ fun InkEditor(
     onCancel: () -> Unit,
 ) {
     val strokes = remember {
-        mutableStateListOf<Stroke>().apply {
+        mutableStateListOf<InkStroke>().apply {
             addAll(
                 initialStrokes.mapNotNull { stroke ->
                     try {
@@ -61,7 +61,7 @@ fun InkEditor(
             )
         }
     }
-    val redoStack = remember { mutableStateListOf<Stroke>() }
+    val redoStack = remember { mutableStateListOf<InkStroke>() }
 
     var tool by rememberSaveable { mutableStateOf(InkTool.Pen) }
     var colorIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -70,8 +70,9 @@ fun InkEditor(
     val doneLabel = stringResource(R.string.done)
 
     val brush = remember(tool, color, width) {
-        val family = if (tool == InkTool.Highlighter) StockBrushes.highlighter() else StockBrushes.pressurePen()
-        Brush.createWithColorIntArgb(
+        val family =
+            if (tool == InkTool.Highlighter) InkBrushFamily.HIGHLIGHTER else InkBrushFamily.PRESSURE_PEN
+        InkBrush(
             family = family,
             colorIntArgb = color.toArgb(),
             size = width,

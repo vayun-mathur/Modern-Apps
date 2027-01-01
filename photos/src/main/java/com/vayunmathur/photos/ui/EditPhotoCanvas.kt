@@ -27,9 +27,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.ink.brush.Brush
-import androidx.ink.brush.StockBrushes
 import com.vayunmathur.library.ink.CanvasTextElement
+import com.vayunmathur.library.ink.InkBrush
+import com.vayunmathur.library.ink.InkBrushFamily
 import com.vayunmathur.library.ink.InkCanvasView
 import com.vayunmathur.library.ink.translate
 import com.vayunmathur.library.ui.MaterialTheme
@@ -66,15 +66,15 @@ internal fun EditPhotoCanvas(
             val vpHdp = with(density) { vpH.toDp() }
 
             val isDrawing = state.isDrawing
-            val currentBrush: Brush = remember(state.activeTool, state.penColor, state.penSize, state.highlighterColor, state.highlighterSize, state.highlighterOpacity) {
+            val currentBrush: InkBrush = remember(state.activeTool, state.penColor, state.penSize, state.highlighterColor, state.highlighterSize, state.highlighterOpacity) {
                 when (state.activeTool) {
                     DrawingTool.Highlighter -> {
                         val argb = state.highlighterColor.toArgb()
                         val alpha = (state.highlighterOpacity * 255).roundToInt()
                         val colorWithAlpha = (alpha shl 24) or (argb and 0x00FFFFFF)
-                        Brush.createWithColorIntArgb(StockBrushes.highlighter(), colorWithAlpha, state.highlighterSize, 0.1f)
+                        InkBrush(InkBrushFamily.HIGHLIGHTER, colorWithAlpha, state.highlighterSize, 0.1f)
                     }
-                    else -> Brush.createWithColorIntArgb(StockBrushes.pressurePen(), state.penColor.toArgb(), state.penSize, 0.1f)
+                    else -> InkBrush(InkBrushFamily.PRESSURE_PEN, state.penColor.toArgb(), state.penSize, 0.1f)
                 }
             }
             val transformState = rememberTransformableState { _, zoomChange, offsetChange, _ ->

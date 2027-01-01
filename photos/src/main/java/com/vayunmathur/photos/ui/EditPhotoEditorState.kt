@@ -17,7 +17,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.ink.strokes.Stroke as InkStroke
+import com.vayunmathur.library.ink.InkStroke
 import com.vayunmathur.library.ink.serialize
 import com.vayunmathur.photos.data.DodgeBurnMode
 import com.vayunmathur.photos.data.DrawingTool

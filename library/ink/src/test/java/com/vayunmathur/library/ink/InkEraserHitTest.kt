@@ -40,10 +40,11 @@ class InkEraserHitTest {
         // The old last-bounding-box-hit logic erased the diagonal.
         val index =
             eraserTargetIndex(
-                pointSets = listOf(
-                    listOf(0f to 50f, 100f to 50f),
-                    listOf(0f to 0f, 100f to 100f),
-                ),
+                pointSets =
+                    listOf(
+                        listOf(0f to 50f, 100f to 50f),
+                        listOf(0f to 0f, 100f to 100f),
+                    ),
                 brushSizes = listOf(4f, 4f),
                 touchX = 10f,
                 touchY = 50f,
@@ -54,10 +55,11 @@ class InkEraserHitTest {
     @Test fun topmostStrokeWinsWhenSeveralAreActuallyHit() {
         val index =
             eraserTargetIndex(
-                pointSets = listOf(
-                    listOf(0f to 50f, 100f to 50f),
-                    listOf(0f to 52f, 100f to 52f),
-                ),
+                pointSets =
+                    listOf(
+                        listOf(0f to 50f, 100f to 50f),
+                        listOf(0f to 52f, 100f to 52f),
+                    ),
                 brushSizes = listOf(4f, 4f),
                 touchX = 50f,
                 touchY = 51f,

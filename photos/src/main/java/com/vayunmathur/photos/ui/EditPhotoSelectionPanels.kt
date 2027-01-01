@@ -19,7 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.graphics.createBitmap
 import androidx.compose.foundation.Image
-import androidx.ink.strokes.Stroke as InkStroke
+import com.vayunmathur.library.ink.InkStroke
 import com.vayunmathur.photos.data.Selection
 import com.vayunmathur.photos.data.TextElement
 import kotlin.math.abs
@@ -182,8 +182,8 @@ internal fun hitTestText(
 internal fun hitTestStroke(x: Float, y: Float, strokes: List<InkStroke>): Int? {
     val hitRadius = 20f
     for (i in strokes.indices.reversed()) {
-        strokes[i].shape.computeBoundingBox()?.let { box ->
-            if (box.xMin <= x + hitRadius && box.xMax >= x - hitRadius && box.yMin <= y + hitRadius && box.yMax >= y - hitRadius) return i
+        strokes[i].computeBoundingBox()?.let { box ->
+            if (box.contains(x, y, hitRadius)) return i
         }
     }
     return null

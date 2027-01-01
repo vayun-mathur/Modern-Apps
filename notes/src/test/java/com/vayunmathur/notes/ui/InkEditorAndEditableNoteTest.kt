@@ -23,11 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The ViewModel's editable-note binding was one of the notes report's
- * largest missed classes: its adopt/save/flush logic only ran on device.
- * (The full-screen ink editor itself cannot be composed on a host JVM:
- * androidx.ink loads its native library when the first brush is created,
- * which is the same device-bound ceiling as :library:ink.)
+ * Covers the ViewModel's editable-note adopt/save/flush lifecycle in Robolectric.
  */
 @RunWith(RobolectricTestRunner::class)
 class InkEditorAndEditableNoteTest {

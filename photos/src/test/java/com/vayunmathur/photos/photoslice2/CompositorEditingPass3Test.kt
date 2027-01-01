@@ -4,8 +4,11 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.library.ink.SerializedPoint
+import com.vayunmathur.library.ink.SerializedStroke
 import com.vayunmathur.photos.data.BasicAdjustment
 import com.vayunmathur.photos.data.BitmapReference
+import com.vayunmathur.photos.data.DrawingLayer
 import com.vayunmathur.photos.data.EditDocument
 import com.vayunmathur.photos.data.ImageAdjustments
 import com.vayunmathur.photos.data.LayerBlendMode
@@ -106,10 +109,31 @@ class CompositorEditingPass3Test {
         val out = LayerCompositor().composite(adjusted)
         assertTrue(Color.red(out.getPixel(8, 8)) > 0x80, "brightness raised the pixel: ${Color.red(out.getPixel(8, 8))}")
 
-        // TextLayer rendering also initializes the ink renderer; device-only.
-
-        // DrawingLayer rendering needs the androidx.ink native library,
-        // which has no host build; it is covered on the emulator instead.
+        val drawnDoc =
+            EditDocument(canvasWidth = 32, canvasHeight = 32)
+                .addLayer(layer(Color.WHITE, "base"))
+                .addLayer(
+                    DrawingLayer(
+                        strokes =
+                            listOf(
+                                SerializedStroke(
+                                    brushFamily = "pressurePen",
+                                    brushSize = 6f,
+                                    brushColor = Color.BLUE,
+                                    brushEpsilon = 0.1f,
+                                    points =
+                                        listOf(
+                                            SerializedPoint(4f, 16f, 0L, pressure = 0.5f),
+                                            SerializedPoint(28f, 16f, 16L, pressure = 0.9f),
+                                        ),
+                                ),
+                            ),
+                        sourceWidth = 32f,
+                        sourceHeight = 32f,
+                    ),
+                )
+        val drawnOut = LayerCompositor().composite(drawnDoc)
+        assertNotEquals(Color.WHITE, drawnOut.getPixel(16, 16))
     }
 
     @Test

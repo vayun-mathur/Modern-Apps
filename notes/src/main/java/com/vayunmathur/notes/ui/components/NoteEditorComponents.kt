@@ -12,9 +12,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.ink.brush.Brush
-import androidx.ink.brush.StockBrushes
 import com.vayunmathur.library.image.compose.AsyncImage
+import com.vayunmathur.library.ink.InkBrush
+import com.vayunmathur.library.ink.InkBrushFamily
 import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.IconZoomIn
 import com.vayunmathur.library.ui.IconZoomOut
@@ -62,6 +62,4 @@ fun ImageBlock(
 }
 
 // A read-only ink preview needs some brush, but strokes carry their own; this is unused for drawing.
-val previewBrush by lazy {
-    Brush.createWithColorIntArgb(StockBrushes.pressurePen(), 0xFF000000.toInt(), 6f, 0.1f)
-}
+val previewBrush: InkBrush = InkBrush(InkBrushFamily.PRESSURE_PEN, 0xFF000000.toInt(), 6f, 0.1f)
