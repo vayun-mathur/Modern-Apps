@@ -55,12 +55,14 @@ fun SkyMapPage(
     val showGrid by viewModel.showGrid.collectAsState()
     val showDeep by viewModel.showDeepSky.collectAsState()
     val showPlanets by viewModel.showPlanets.collectAsState()
+    val showSatellites by viewModel.showSatellites.collectAsState()
     val nightMode by viewModel.nightMode.collectAsState()
     // removed still mode – always tracking
     val deviceOrient by viewModel.deviceOrientation.collectAsState()
     val trajectory by viewModel.trajectory.collectAsState()
     val selectedId by viewModel.selectedObjectId.collectAsState()
     val riseSet by viewModel.riseSet.collectAsState()
+    val satellitePasses by viewModel.satellitePasses.collectAsState()
     val viewCenter by viewModel.viewCenter.collectAsState()
     val simTime by viewModel.simTime.collectAsState()
     val isLive by viewModel.isLive.collectAsState()
@@ -120,6 +122,7 @@ fun SkyMapPage(
                 showGrid = showGrid,
                 showDeepSky = showDeep,
                 showPlanets = showPlanets,
+                showSatellites = showSatellites,
                 nightMode = nightMode,
                 trajectory = trajectory,
                 selectedObjectId = selectedId,
@@ -130,6 +133,7 @@ fun SkyMapPage(
         initialCameraOn = isArMode,
         selectedDetail = selectedDetail,
         selectedRiseSet = riseSet,
+        selectedSatellitePasses = satellitePasses,
     )
 }
 

@@ -89,6 +89,11 @@ fun SettingsScreen(
                 checked = state.showPlanets,
                 onCheckedChange = { actions.setShowPlanets(it) },
             )
+            Toggle(
+                title = stringResource(R.string.show_satellites),
+                checked = state.showSatellites,
+                onCheckedChange = { actions.setShowSatellites(it) },
+            )
             // No below-horizon switch here: the sky deliberately always renders
             // the full sphere (see ViewModel / projection comments).
             Toggle(

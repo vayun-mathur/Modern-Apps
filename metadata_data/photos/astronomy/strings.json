@@ -4,7 +4,10 @@
     {"shot": "translate/7.png", "preview": "96-object-detail-sun", "box": [158, 937, 412, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-object-detail-moon-calculating", "box": [158, 1085, 399, 63], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-object-detail-circumpolar-star", "box": [158, 1011, 348, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1048, 412, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1048, 412, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1006, 399, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1027, 399, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 1064, 412, 63], "img_size": [1079, 2339]}
   ],
   "calculating": [
     {"shot": "translate/8.png", "preview": "97-object-detail-moon-calculating", "box": [158, 1382, 253, 63], "img_size": [1079, 2339]}
@@ -30,7 +33,11 @@
     {"shot": "translate/8.png", "preview": "97-object-detail-moon-calculating", "box": [796, 1546, 94, 53], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-object-detail-circumpolar-star", "box": [796, 1620, 94, 53], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [796, 1583, 94, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/11.png", "preview": "99b-object-detail-not-found", "box": [796, 1191, 94, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/11.png", "preview": "99b-object-detail-not-found", "box": [796, 1191, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-search-satellites", "box": [953, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [796, 1700, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [796, 1678, 94, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [796, 1641, 94, 53], "img_size": [1079, 2339]}
   ],
   "constellations": [
     {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 305, 287, 63], "img_size": [1079, 2339]},
@@ -51,6 +58,39 @@
   "detail_moon_info": [
     {"shot": "translate/8.png", "preview": "97-object-detail-moon-calculating", "box": [158, 1159, 403, 63], "img_size": [1079, 2339]}
   ],
+  "detail_norad_id": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 784, 349, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 805, 349, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 842, 349, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_altitude_range": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 858, 655, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 879, 756, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 916, 680, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_epoch": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1228, 517, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1249, 517, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 1212, 517, 42], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_est_mag": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1154, 275, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1175, 287, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_speed": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 932, 348, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 953, 348, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 990, 348, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_visibility_eclipsed": [
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 1138, 559, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_visibility_sunlit": [
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1101, 314, 63], "img_size": [1079, 2339]}
+  ],
+  "detail_sat_visibility_visible": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1080, 493, 63], "img_size": [1079, 2339]}
+  ],
   "detail_size_arcmin": [
     {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1196, 293, 63], "img_size": [1079, 2339]}
   ],
@@ -60,20 +100,20 @@
     {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 210, 121, 53], "img_size": [1079, 2339]}
   ],
   "fov": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1261, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1261, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1261, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1408, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1408, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1408, 995, 53], "img_size": [1079, 2339]}
   ],
   "invalid_latitude": [
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 1780, 217, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 1927, 217, 42], "img_size": [1079, 2339]}
   ],
   "invalid_longitude": [
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 2043, 253, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 2190, 253, 42], "img_size": [1079, 2339]}
   ],
   "latitude_deg": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1601, 167, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 1601, 167, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [84, 1601, 167, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1748, 167, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 1748, 167, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [84, 1748, 167, 42], "img_size": [1079, 2339]}
   ],
   "lines_art": [
     {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 368, 159, 42], "img_size": [1079, 2339]}
@@ -82,9 +122,9 @@
     {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 368, 151, 42], "img_size": [1079, 2339]}
   ],
   "location": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1506, 141, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1506, 141, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1506, 141, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1653, 141, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1653, 141, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1653, 141, 53], "img_size": [1079, 2339]}
   ],
   "location_saved": [
     {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
@@ -93,9 +133,9 @@
     {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 2207, 911, 53], "img_size": [1079, 2339]}
   ],
   "longitude_deg": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1811, 193, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 1864, 193, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [84, 1811, 193, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [84, 1958, 193, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [84, 2011, 193, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [84, 1958, 193, 42], "img_size": [1079, 2339]}
   ],
   "mag": [
     {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1011, 187, 63], "img_size": [1079, 2339]},
@@ -104,17 +144,17 @@
     {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1122, 174, 63], "img_size": [1079, 2339]}
   ],
   "magnitude_limit": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1040, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1040, 995, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1040, 995, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1187, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1187, 995, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1187, 995, 53], "img_size": [1079, 2339]}
   ],
   "never_rises_at_this_location": [
     {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1419, 319, 63], "img_size": [1079, 2339]}
   ],
   "night_mode": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 914, 338, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 914, 338, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 914, 338, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 1061, 338, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 1061, 338, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 1061, 338, 63], "img_size": [1079, 2339]}
   ],
   "no_search_results": [
     {"shot": "translate/4.png", "preview": "93-search-empty", "box": [339, 1222, 402, 63], "img_size": [1079, 2339]}
@@ -188,10 +228,37 @@
     {"shot": "translate/9.png", "preview": "98-object-detail-circumpolar-star", "box": [158, 1318, 305, 53], "img_size": [1079, 2339]},
     {"shot": "translate/10.png", "preview": "99-object-detail-never-rises-dso", "box": [158, 1355, 305, 53], "img_size": [1079, 2339]}
   ],
+  "sat_pass_row": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1483, 544, 42], "img_size": [1079, 2339]}
+  ],
+  "sat_pass_row_visible": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1430, 672, 42], "img_size": [1079, 2339]}
+  ],
+  "sat_passes_geostationary": [
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1451, 763, 126], "img_size": [1079, 2339]}
+  ],
+  "sat_passes_none": [
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 1414, 763, 126], "img_size": [1079, 2339]}
+  ],
+  "satellite_category_earth_obs": [
+    {"shot": "translate/12.png", "preview": "99c-search-satellites", "box": [74, 596, 294, 53], "img_size": [1079, 2339]}
+  ],
+  "satellite_category_geo": [
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [126, 688, 235, 53], "img_size": [1079, 2339]}
+  ],
+  "satellite_category_navigation": [
+    {"shot": "translate/12.png", "preview": "99c-search-satellites", "box": [74, 768, 180, 53], "img_size": [1079, 2339]}
+  ],
+  "satellite_category_station": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [126, 667, 229, 53], "img_size": [1079, 2339]}
+  ],
+  "satellite_category_telescope": [
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [126, 725, 274, 53], "img_size": [1079, 2339]}
+  ],
   "save_location": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2042, 267, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 2148, 267, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 2042, 267, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2189, 267, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 2295, 267, 44], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 2189, 267, 63], "img_size": [1079, 2339]}
   ],
   "search": [
     {"shot": "phone/1.png", "preview": "1-sky-map", "box": [628, 32, 105, 105], "img_size": [1079, 2339]},
@@ -200,7 +267,8 @@
     {"shot": "translate/1.png", "preview": "90-sky-map-selected", "box": [628, 32, 105, 105], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-search-planets", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
     {"shot": "translate/3.png", "preview": "92-search-catalog", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
-    {"shot": "translate/4.png", "preview": "93-search-empty", "box": [148, 5, 909, 158], "img_size": [1079, 2339]}
+    {"shot": "translate/4.png", "preview": "93-search-empty", "box": [148, 5, 909, 158], "img_size": [1079, 2339]},
+    {"shot": "translate/12.png", "preview": "99c-search-satellites", "box": [148, 5, 909, 158], "img_size": [1079, 2339]}
   ],
   "search_result_constellation": [
     {"shot": "translate/3.png", "preview": "92-search-catalog", "box": [74, 596, 279, 53], "img_size": [1079, 2339]}
@@ -208,6 +276,9 @@
   "search_result_planet": [
     {"shot": "phone/4.png", "preview": "5-object-detail", "box": [126, 672, 107, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-search-planets", "box": [74, 252, 107, 53], "img_size": [1079, 2339]}
+  ],
+  "search_result_satellite": [
+    {"shot": "translate/12.png", "preview": "99c-search-satellites", "box": [74, 252, 492, 53], "img_size": [1079, 2339]}
   ],
   "search_result_star_fallback": [
     {"shot": "phone/2.png", "preview": "2-search", "box": [74, 252, 233, 53], "img_size": [1079, 2339]},
@@ -233,6 +304,11 @@
     {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 620, 381, 63], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 620, 381, 63], "img_size": [1079, 2339]}
   ],
+  "show_satellites": [
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 914, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 914, 185, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 914, 185, 63], "img_size": [1079, 2339]}
+  ],
   "sky_map_description": [
     {"shot": "phone/1.png", "preview": "1-sky-map", "box": [0, 0, 1079, 2339], "img_size": [1079, 2339]}
   ],
@@ -244,13 +320,20 @@
     {"shot": "translate/7.png", "preview": "96-object-detail-sun", "box": [126, 1583, 459, 42], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-object-detail-circumpolar-star", "box": [126, 1509, 459, 42], "img_size": [1079, 2339]}
   ],
+  "trajectory_sat_15m_cyan": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [126, 1589, 560, 42], "img_size": [1079, 2339]}
+  ],
   "transit_1": [
     {"shot": "phone/4.png", "preview": "5-object-detail", "box": [158, 1382, 514, 63], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-object-detail-sun", "box": [158, 1382, 514, 63], "img_size": [1079, 2339]}
   ],
+  "upcoming_passes_heading": [
+    {"shot": "translate/13.png", "preview": "99d-object-detail-satellite-passes", "box": [158, 1366, 404, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/14.png", "preview": "99e-object-detail-satellite-geo", "box": [158, 1387, 404, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "99f-object-detail-satellite-eclipsed", "box": [158, 1350, 404, 53], "img_size": [1079, 2339]}
+  ],
   "use_current_location": [
-    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2189, 399, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/5.png", "preview": "94-settings-invalid-location", "box": [42, 2295, 399, 44], "img_size": [1079, 2339]},
-    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 2189, 399, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/3.png", "preview": "3-settings", "box": [42, 2336, 399, 3], "img_size": [1079, 2339]},
+    {"shot": "translate/6.png", "preview": "95-settings-lines-art-saved", "box": [42, 2336, 399, 3], "img_size": [1079, 2339]}
   ]
 }

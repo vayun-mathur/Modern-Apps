@@ -19,6 +19,7 @@ fun SettingsPage(
     val showGrid by viewModel.showGrid.collectAsState()
     val showDeep by viewModel.showDeepSky.collectAsState()
     val showPlanets by viewModel.showPlanets.collectAsState()
+    val showSatellites by viewModel.showSatellites.collectAsState()
     val showBelow by viewModel.showBelowHorizon.collectAsState()
     val magLimit by viewModel.magLimit.collectAsState()
     val nightMode by viewModel.nightMode.collectAsState()
@@ -34,6 +35,7 @@ fun SettingsPage(
                 showGrid = showGrid,
                 showDeepSky = showDeep,
                 showPlanets = showPlanets,
+                showSatellites = showSatellites,
                 showBelowHorizon = showBelow,
                 nightMode = nightMode,
                 magLimit = magLimit,
@@ -43,6 +45,7 @@ fun SettingsPage(
                 starCount = catalog.stars.size,
                 constellationCount = catalog.constellations.size,
                 deepSkyCount = catalog.deepSky.size,
+                satelliteCount = catalog.satellites.size,
             ),
         actions = viewModel,
     )

@@ -37,6 +37,7 @@ data class SkyMapUiState(
     val showGrid: Boolean = true,
     val showDeepSky: Boolean = true,
     val showPlanets: Boolean = true,
+    val showSatellites: Boolean = true,
     val nightMode: Boolean = false,
     val trajectory: List<TrajectoryPoint> = emptyList(),
     val selectedObjectId: String? = null,
@@ -98,6 +99,7 @@ data class SettingsUiState(
     val showGrid: Boolean = true,
     val showDeepSky: Boolean = true,
     val showPlanets: Boolean = true,
+    val showSatellites: Boolean = true,
     val showBelowHorizon: Boolean = true,
     val nightMode: Boolean = false,
     val magLimit: Float = 6f,
@@ -107,6 +109,7 @@ data class SettingsUiState(
     val starCount: Int = 0,
     val constellationCount: Int = 0,
     val deepSkyCount: Int = 0,
+    val satelliteCount: Int = 0,
 )
 
 /** Settings callbacks. Parameter names match the ViewModel setters they bind to. */
@@ -118,6 +121,8 @@ interface SettingsActions {
     fun setShowDeepSky(v: Boolean) {}
 
     fun setShowPlanets(v: Boolean) {}
+
+    fun setShowSatellites(v: Boolean) {}
 
     fun setShowBelowHorizon(v: Boolean) {}
 

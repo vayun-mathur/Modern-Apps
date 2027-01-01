@@ -11,8 +11,8 @@ _Install: ./install astronomy (dev by default)._
 - Rust: yes / screenshotTest: yes
 
 ## Overview
-**Purpose:** Offline AR night-sky viewer — sensor-tracked sky map, camera passthrough, time scrubber, bundled star/planet catalogs, rise/set search. 100% offline.
-**Key features:** `ui/SkyCanvas` + grid/art layers (constellation-art PNGs decoded off the main thread on `Dispatchers.IO`) over `domain/projection/` (stereographic) fed by `domain/engine/` calculators (solar/lunar/planetary/rise-set/time) with a Rust core (`domain/AstronomyNative`); catalogs in `data/` validated at build time by `scripts/` generators. The sky view pinches to zoom and drags to pan (`domain/projection/ViewTransform.kt`, FOV clamped to `ViewState` 10-120 degrees, shared with the Settings slider): while device orientation drives the center, pinch zoom changes only the field of view and never takes manual control (the Settings slider's `setFov` path behaves the same); a pan whose accumulated movement crosses the touch slop (`GesturePanGate` in `ViewTransform.kt`) takes manual control from the sensors, and a phone rotation of 45 degrees or more from the takeover orientation (`platform/ManualViewArbitration.kt`) hands the center back to the sensors (the zoomed FOV is kept); a pan taken while no sensor sample exists has no takeover orientation, so the first sample that later arrives hands the center back to the sensors. `SkyMapPage` pauses orientation sensors and the 1-second sky ticker on `ON_PAUSE` and disposal (`AstronomyViewModel.onLifecyclePause()`), and resumes them / re-attempts sensor registration on `ON_RESUME` and window-focus regain (`AstronomyViewModel.onLifecycleResume()`). On expanded windows (`>= 840dp`), selecting a celestial object docks a side info panel beside the sky map in `SkyMapScreen`. `AstronomyPrefs` is the sole `DataStoreUtils` owner (sanitizing corrupt/out-of-range values and hydrating asynchronously on cold start, including for `TonightIntent`), while `SavedStateHandle` + `rememberSaveable` preserve selected object, time-travel state, AR toggle, search query, and manual coordinate drafts across rotation and process death.
+**Purpose:** Offline AR night-sky viewer — sensor-tracked sky map, camera passthrough, time scrubber, bundled star/planet/satellite catalogs, rise/set search, and offline satellite pass prediction. 100% offline.
+**Key features:** `ui/SkyCanvas` + grid/art/satellite layers (constellation-art PNGs decoded off the main thread on `Dispatchers.IO`; above-horizon satellites drawn via `ui/DrawSatellites.kt` with sunlit/eclipsed distinction and glowing cyan 15-minute orbital arcs) over `domain/projection/` (stereographic) fed by `domain/engine/` calculators (solar/lunar/planetary/rise-set/time/satellite SGP4+SDP4+station-kept J2/J4 hybrid) with a Rust core (`domain/AstronomyNative`); catalogs in `data/` validated at build time by `scripts/` generators (`scripts/astronomy/update_satellites.py` refreshes `assets/catalog/satellites.json` at release time). The sky view pinches to zoom and drags to pan (`domain/projection/ViewTransform.kt`, FOV clamped to `ViewState` 10-120 degrees, shared with the Settings slider): while device orientation drives the center, pinch zoom changes only the field of view and never takes manual control (the Settings slider's `setFov` path behaves the same); a pan whose accumulated movement crosses the touch slop (`GesturePanGate` in `ViewTransform.kt`) takes manual control from the sensors, and a phone rotation of 45 degrees or more from the takeover orientation (`platform/ManualViewArbitration.kt`) hands the center back to the sensors (the zoomed FOV is kept); a pan taken while no sensor sample exists has no takeover orientation, so the first sample that later arrives hands the center back to the sensors. `SkyMapPage` pauses orientation sensors and the 1-second sky ticker on `ON_PAUSE` and disposal (`AstronomyViewModel.onLifecyclePause()`), and resumes them / re-attempts sensor registration on `ON_RESUME` and window-focus regain (`AstronomyViewModel.onLifecycleResume()`). On expanded windows (`>= 840dp`), selecting a celestial object docks a side info panel beside the sky map in `SkyMapScreen`. `AstronomyPrefs` is the sole `DataStoreUtils` owner (sanitizing corrupt/out-of-range values and hydrating asynchronously on cold start, including for `TonightIntent`), while `SavedStateHandle` + `rememberSaveable` preserve selected object, time-travel state, AR toggle, search query, and manual coordinate drafts across rotation and process death.
 **Entry points:** `Route` → `MainActivity.kt` → `Navigation.kt` → `ui/SkyMapPage.kt` → `platform/AstronomyViewModel.kt` → `domain/engine/TimeEngine.kt`. Assistant entry: `intents/TonightIntent` (OpenAssistant `astronomy_get_tonight`) returns one capped tonight summary (Sun/Moon times, Moon phase, brightest visible planets) computed by the domain calculators; DTOs in `library/intents/astronomy/`, signature-permission gated.
 **Gotchas:** Catalog data is generated (`scripts/` DB generators) — never hand-edit; sensor + location drive the sky, test with movement, not static.
 
@@ -25,16 +25,18 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/astronomy/Navigation.kt
 - com/vayunmathur/astronomy/Route.kt
 ### data/ — bundled catalogs
+- com/vayunmathur/astronomy/data/BuiltInSatellites.kt — minimal offline fallback TLEs for ISS, Tiangong, and Hubble
 - com/vayunmathur/astronomy/data/CatalogRepository.kt
 - com/vayunmathur/astronomy/data/model/Models.kt
 ### domain/ — ephemeris + projection (Rust core + Kotlin math)
-- com/vayunmathur/astronomy/domain/AstronomyNative.kt — Rust bridge
+- com/vayunmathur/astronomy/domain/AstronomyNative.kt — Rust bridge (batch RaDec->AltAz, batch projection, SGP4/SDP4 satellite propagation, track, pass prediction)
 - com/vayunmathur/astronomy/domain/engine/TimeEngine.kt
 - com/vayunmathur/astronomy/domain/engine/CoordinateTransforms.kt
 - com/vayunmathur/astronomy/domain/engine/SolarCalculator.kt
 - com/vayunmathur/astronomy/domain/engine/LunarCalculator.kt
 - com/vayunmathur/astronomy/domain/engine/PlanetaryCalculator.kt
 - com/vayunmathur/astronomy/domain/engine/RiseSetCalculator.kt
+- com/vayunmathur/astronomy/domain/engine/SatellitePropagator.kt — TLE parser and Rust-backed SGP4/SDP4 + station-kept J2/J4 hybrid satellite propagator
 - com/vayunmathur/astronomy/domain/projection/SkyProjection.kt
 - com/vayunmathur/astronomy/domain/projection/StereographicProjection.kt
 - com/vayunmathur/astronomy/domain/projection/ViewState.kt
@@ -56,6 +58,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/astronomy/ui/SkyCanvas.kt
 - com/vayunmathur/astronomy/ui/SkyCanvasGestures.kt — transform-gesture channels (zoom-only vs pan takeover) for `SkyCanvas`
 - com/vayunmathur/astronomy/ui/DrawDeepSkyObjects.kt
+- com/vayunmathur/astronomy/ui/DrawSatellites.kt — satellite icons, labels, sunlit/eclipsed styling, and cyan orbital arcs
 - com/vayunmathur/astronomy/ui/SkyGrid.kt
 - com/vayunmathur/astronomy/ui/SkyArt.kt
 - com/vayunmathur/astronomy/ui/ObjectDetailPage.kt

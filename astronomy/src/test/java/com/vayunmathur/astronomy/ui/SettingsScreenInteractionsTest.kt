@@ -55,6 +55,10 @@ class SettingsScreenInteractionsTest {
             switches += "planets" to v
         }
 
+        override fun setShowSatellites(v: Boolean) {
+            switches += "satellites" to v
+        }
+
         override fun setShowBelowHorizon(v: Boolean) {
             switches += "below" to v
         }
@@ -109,9 +113,10 @@ class SettingsScreenInteractionsTest {
         composeRule.onNodeWithText(string(R.string.coordinate_grid_whole_sphere)).performClick()
         composeRule.onNodeWithText(string(R.string.show_deep_sky)).performClick()
         composeRule.onNodeWithText(string(R.string.planets_sun_moon)).performClick()
+        composeRule.onNodeWithText(string(R.string.show_satellites)).performClick()
         composeRule.onNodeWithText(string(R.string.night_mode)).performClick()
         assertEquals(
-            listOf("grid" to false, "deep" to false, "planets" to false, "night" to true),
+            listOf("grid" to false, "deep" to false, "planets" to false, "satellites" to false, "night" to true),
             actions.switches,
         )
     }

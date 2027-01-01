@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
+import com.vayunmathur.astronomy.domain.engine.SatellitePropagator
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toDeg
 import com.vayunmathur.astronomy.platform.AstronomyViewModel
@@ -27,6 +28,7 @@ fun ObjectDetailPage(
     val resources = LocalResources.current
     val visibleSky by viewModel.visibleSky.collectAsState()
     val riseSet by viewModel.riseSet.collectAsState()
+    val satellitePasses by viewModel.satellitePasses.collectAsState()
     val trajectory by viewModel.trajectory.collectAsState()
 
     // Ensure rise/set and trajectory are computed for objectId even after process restoration.
@@ -43,10 +45,23 @@ fun ObjectDetailPage(
         detail = detail,
         objectId = objectId,
         riseSet = riseSet,
+        satellitePasses = satellitePasses,
         hasTrajectory = trajectory.isNotEmpty(),
         timeZone = TimeZone.currentSystemDefault(),
     )
 }
+
+/** Resolved display properties for a single artificial satellite shown in detail UI. */
+data class SatelliteDetailInfo(
+    val noradId: Int,
+    val altitudeKm: Double,
+    val slantRangeKm: Double,
+    val speedKmS: Double,
+    val isSunlit: Boolean,
+    val isVisible: Boolean,
+    val epochDate: String,
+    val isGeostationary: Boolean = false,
+)
 
 /** Resolved display properties for a single celestial object shown in detail UI. */
 data class DetailInfo(
@@ -58,6 +73,7 @@ data class DetailInfo(
     val mag: Double?,
     val raDec: Pair<Double, Double>?,
     val extra: String?,
+    val satellite: SatelliteDetailInfo? = null,
 )
 
 @OptIn(ExperimentalTime::class)
@@ -114,6 +130,7 @@ internal fun resolveDetail(
             )
         }
         id.startsWith("STAR_") -> resolveStarDetail(resources, id, sky, vm)
+        id.startsWith("SAT_") -> resolveSatelliteDetail(resources, id, sky, vm)
         else -> {
             val obj = vm.catalog.deepSky.firstOrNull { it.id == id } ?: return null
             val v = sky.deepSky.firstOrNull { it.obj.id == id }
@@ -178,6 +195,53 @@ private fun projectCatalogStar(
         )
     return com.vayunmathur.astronomy.platform
         .VisibleStar(star, aa, raDec)
+}
+
+@OptIn(ExperimentalTime::class)
+private fun resolveSatelliteDetail(
+    resources: Resources,
+    id: String,
+    sky: com.vayunmathur.astronomy.platform.VisibleSky,
+    vm: AstronomyViewModel,
+): DetailInfo? {
+    val noradId = id.removePrefix("SAT_").toIntOrNull() ?: return null
+    val visible = sky.satellites.firstOrNull { it.entry.noradId == noradId }
+    val entry = visible?.entry ?: vm.catalog.satellites.firstOrNull { it.noradId == noradId } ?: return null
+    val state =
+        visible?.state
+            ?: sky.observer?.let { obs ->
+                SatellitePropagator
+                    .propagateAll(
+                        entries = listOf(entry),
+                        jd = sky.jd,
+                        latRad = obs.latRad,
+                        lonRad = obs.lonRad,
+                        altKm = obs.altM / 1000.0,
+                    ).firstOrNull()
+            }
+            ?: return null
+    val categoryLabel = resources.getString(entry.categoryEnum.displayNameRes)
+    return DetailInfo(
+        title = entry.name,
+        subtitle = categoryLabel,
+        raDeg = state.raDec.raDeg,
+        decDeg = state.raDec.decDeg,
+        altAz = state.altAz.altDeg to state.altAz.azDeg,
+        mag = state.estimatedMag,
+        raDec = state.raDec.raRad to state.raDec.decRad,
+        extra = null,
+        satellite =
+            SatelliteDetailInfo(
+                noradId = entry.noradId,
+                altitudeKm = state.altitudeKm,
+                slantRangeKm = state.slantRangeKm,
+                speedKmS = state.speedKmS,
+                isSunlit = state.isSunlit,
+                isVisible = state.isVisible,
+                epochDate = entry.epochDate,
+                isGeostationary = SatellitePropagator.isGeostationary(entry),
+            ),
+    )
 }
 
 /**

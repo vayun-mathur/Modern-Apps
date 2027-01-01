@@ -35,13 +35,16 @@ import com.vayunmathur.library.log.Log as MaLog
  * instead of crashing the sky screen.
  */
 @Composable
-fun SkySphere(visibleSky: VisibleSky) {
+fun SkySphere(
+    visibleSky: VisibleSky,
+    showSatellites: Boolean = true,
+) {
     if (!XrCapabilities.current().isContent3dEnabled) return
 
     var surface by remember { mutableStateOf<Surface?>(null) }
 
-    LaunchedEffect(visibleSky, surface) {
-        surface?.let { drawSkyTexture(it, visibleSky) }
+    LaunchedEffect(visibleSky, showSatellites, surface) {
+        surface?.let { drawSkyTexture(it, visibleSky, showSatellites) }
     }
 
     SpatialSphereHost(
@@ -64,6 +67,7 @@ private const val SPHERE_RADIUS_DP = 60
 private fun drawSkyTexture(
     surface: Surface,
     sky: VisibleSky,
+    showSatellites: Boolean,
 ) {
     runCatching {
         val canvas = surface.lockCanvas(null) ?: return
@@ -112,6 +116,15 @@ private fun drawSkyTexture(
                     paint,
                 )
             }
+            if (showSatellites) {
+                sky.satellites.forEach { sat ->
+                    if (sat.state.altAz.altRad < 0.0) return@forEach
+                    paint.color = if (sat.state.isSunlit) SAT_SUNLIT_ARGB else SAT_ECLIPSED_ARGB
+                    val sx = xFor(sat.state.altAz.azRad)
+                    val sy = yFor(sat.state.altAz.altRad)
+                    canvas.drawCircle(sx, sy, SAT_RADIUS_PX, paint)
+                }
+            }
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
@@ -134,3 +147,9 @@ private const val TEXTURE_STAR_SCALE = 2.0f
 private const val BODY_RADIUS_PX = 18f
 
 private const val PLANET_RADIUS_PX = 10f
+
+private const val SAT_RADIUS_PX = 8f
+
+private val SAT_SUNLIT_ARGB: Int = android.graphics.Color.rgb(34, 211, 238)
+
+private val SAT_ECLIPSED_ARGB: Int = android.graphics.Color.rgb(148, 163, 184)

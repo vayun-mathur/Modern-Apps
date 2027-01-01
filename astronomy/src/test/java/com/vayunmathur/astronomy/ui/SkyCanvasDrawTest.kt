@@ -6,10 +6,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.vayunmathur.astronomy.data.BuiltInSatellites
 import com.vayunmathur.astronomy.data.model.DeepSkyObject
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.RaDec
+import com.vayunmathur.astronomy.domain.engine.SatelliteState
 import com.vayunmathur.astronomy.domain.projection.ViewState
 import com.vayunmathur.astronomy.platform.ConstellationLine
 import com.vayunmathur.astronomy.platform.TrajectoryPoint
@@ -18,6 +20,7 @@ import com.vayunmathur.astronomy.platform.VisibleArtAnchor
 import com.vayunmathur.astronomy.platform.VisibleDeepSky
 import com.vayunmathur.astronomy.platform.VisibleMoon
 import com.vayunmathur.astronomy.platform.VisiblePlanet
+import com.vayunmathur.astronomy.platform.VisibleSatellite
 import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.astronomy.platform.VisibleStar
 import com.vayunmathur.astronomy.platform.VisibleSun
@@ -293,5 +296,34 @@ class SkyCanvasDrawTest {
             )
         show(sky, recorder)
         composeRule.onRoot().captureToImage()
+    }
+
+    @Test
+    fun `satellite layer renders orbital arc and tap selects satellite`() {
+        val recorder = Recorder()
+        val iss = BuiltInSatellites.satellites.first { it.noradId == 25544 }
+        val sky =
+            VisibleSky(
+                satellites =
+                    listOf(
+                        VisibleSatellite(
+                            entry = iss,
+                            state =
+                                SatelliteState(
+                                    altAz = AltAz(0.0, 0.5),
+                                    raDec = RaDec(1.0, 0.5),
+                                    slantRangeKm = 520.0,
+                                    altitudeKm = 418.0,
+                                    speedKmS = 7.66,
+                                    isSunlit = true,
+                                    isVisible = true,
+                                    estimatedMag = -2.2,
+                                ),
+                        ),
+                    ),
+            )
+        show(sky, recorder, selectedId = null)
+        composeRule.onRoot().performTouchInput { click(center) }
+        assertEquals(listOf("SAT_25544"), recorder.objectTaps)
     }
 }

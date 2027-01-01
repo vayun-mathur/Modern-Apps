@@ -12,6 +12,7 @@ import com.vayunmathur.astronomy.domain.projection.zoomedAbout
 import com.vayunmathur.astronomy.platform.VisibleDeepSky
 import com.vayunmathur.astronomy.platform.VisibleMoon
 import com.vayunmathur.astronomy.platform.VisiblePlanet
+import com.vayunmathur.astronomy.platform.VisibleSatellite
 import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.astronomy.platform.VisibleStar
 import com.vayunmathur.astronomy.platform.VisibleSun
@@ -88,10 +89,12 @@ internal fun Modifier.skyTapHitTesting(
     projectedStars: List<Triple<VisibleStar, Offset, Double>>,
     projectedPlanets: List<Pair<VisiblePlanet, Offset>>,
     projectedDeep: List<Pair<VisibleDeepSky, Offset>>,
+    projectedSatellites: List<Pair<VisibleSatellite, Offset>> = emptyList(),
     sunProj: Pair<VisibleSun, Offset?>?,
     moonProj: Pair<VisibleMoon, Offset?>?,
     selectedId: () -> String?,
     showPlanets: () -> Boolean,
+    showSatellites: () -> Boolean = { true },
     onObjectTap: (String) -> Unit,
     onObjectOpen: (String) -> Unit,
     onTap: (Offset) -> Unit,
@@ -102,6 +105,7 @@ internal fun Modifier.skyTapHitTesting(
         projectedStars,
         projectedPlanets,
         projectedDeep,
+        projectedSatellites,
         sunProj,
         moonProj,
     ) {
@@ -132,7 +136,9 @@ internal fun Modifier.skyTapHitTesting(
                         hitTestSkyObject(
                             pos = pos,
                             showPlanets = showPlanets(),
+                            showSatellites = showSatellites(),
                             projectedPlanets = projectedPlanets,
+                            projectedSatellites = projectedSatellites,
                             projectedStars = projectedStars,
                             projectedDeep = projectedDeep,
                             sunOffset = sunProj?.second,
@@ -151,31 +157,49 @@ internal fun Modifier.skyTapHitTesting(
 private fun hitTestSkyObject(
     pos: Offset,
     showPlanets: Boolean,
+    showSatellites: Boolean,
     projectedPlanets: List<Pair<VisiblePlanet, Offset>>,
+    projectedSatellites: List<Pair<VisibleSatellite, Offset>>,
     projectedStars: List<Triple<VisibleStar, Offset, Double>>,
     projectedDeep: List<Pair<VisibleDeepSky, Offset>>,
     sunOffset: Offset?,
     moonOffset: Offset?,
 ): String? {
-    if (showPlanets) {
-        projectedPlanets.firstOrNull { (_, off) -> offsetDistance(off, pos) < PLANET_HIT_PX }?.let {
-            return "PLANET_${it.first.id}"
+    val hitSatellite =
+        if (showSatellites) {
+            projectedSatellites
+                .minByOrNull { (_, off) -> offsetDistance(off, pos) }
+                ?.takeIf { (_, off) -> offsetDistance(off, pos) < SATELLITE_HIT_PX }
+                ?.let { "SAT_${it.first.entry.noradId}" }
+        } else {
+            null
         }
-    }
-    val closestStar = projectedStars.minByOrNull { (_, off, _) -> offsetDistance(off, pos) }
-    if (closestStar != null && offsetDistance(closestStar.second, pos) < STAR_HIT_PX) {
-        return "STAR_${closestStar.first.star.id}"
-    }
-    projectedDeep.firstOrNull { (_, off) -> offsetDistance(off, pos) < DEEP_SKY_HIT_PX }?.let {
-        return it.first.obj.id
-    }
-    if (showPlanets && sunOffset != null && offsetDistance(sunOffset, pos) < SOLAR_BODY_HIT_PX) {
-        return "SUN"
-    }
-    if (showPlanets && moonOffset != null && offsetDistance(moonOffset, pos) < SOLAR_BODY_HIT_PX) {
-        return "MOON"
-    }
-    return null
+    val hitPlanet =
+        if (showPlanets) {
+            projectedPlanets
+                .firstOrNull { (_, off) -> offsetDistance(off, pos) < PLANET_HIT_PX }
+                ?.let { "PLANET_${it.first.id}" }
+        } else {
+            null
+        }
+    val hitStar =
+        projectedStars
+            .minByOrNull { (_, off, _) -> offsetDistance(off, pos) }
+            ?.takeIf { (_, off, _) -> offsetDistance(off, pos) < STAR_HIT_PX }
+            ?.let { "STAR_${it.first.star.id}" }
+    val hitDeep =
+        projectedDeep
+            .firstOrNull { (_, off) -> offsetDistance(off, pos) < DEEP_SKY_HIT_PX }
+            ?.first
+            ?.obj
+            ?.id
+    val hitSolarBody =
+        when {
+            showPlanets && sunOffset != null && offsetDistance(sunOffset, pos) < SOLAR_BODY_HIT_PX -> "SUN"
+            showPlanets && moonOffset != null && offsetDistance(moonOffset, pos) < SOLAR_BODY_HIT_PX -> "MOON"
+            else -> null
+        }
+    return hitSatellite ?: hitPlanet ?: hitStar ?: hitDeep ?: hitSolarBody
 }
 
 private fun offsetDistance(
@@ -189,6 +213,7 @@ private fun offsetDistance(
 
 /** A release further than this from its touch-down is a drag/pinch ending, not a tap. */
 private const val TAP_SLOP_PX = 24f
+private const val SATELLITE_HIT_PX = 48f
 private const val PLANET_HIT_PX = 48f
 private const val STAR_HIT_PX = 36f
 private const val DEEP_SKY_HIT_PX = 40f

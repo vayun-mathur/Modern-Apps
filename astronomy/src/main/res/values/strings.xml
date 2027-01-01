@@ -187,4 +187,67 @@
 
     <!-- ObjectDetailScreen bottom button dismissing the detail card; sense: close as a verb command, not near in distance. -->
     <string name="close">Close</string>
+
+    <!-- SettingsScreen Display toggle showing artificial Earth satellites on the sky map. -->
+    <string name="show_satellites">Satellites</string>
+
+    <!-- SatelliteCategory label for crewed orbital space stations such as ISS and Tiangong. -->
+    <string name="satellite_category_station">Space station</string>
+
+    <!-- SatelliteCategory label for orbital space telescopes and science observatories such as Hubble. -->
+    <string name="satellite_category_telescope">Space telescope</string>
+
+    <!-- SatelliteCategory label for Earth observation and bright visual satellites. -->
+    <string name="satellite_category_earth_obs">Earth observation</string>
+
+    <!-- SatelliteCategory label for medium-Earth-orbit navigation satellites such as GPS and Galileo. -->
+    <string name="satellite_category_navigation">Navigation</string>
+
+    <!-- SatelliteCategory label for geostationary and high-orbit weather satellites. -->
+    <string name="satellite_category_geo">Geostationary</string>
+
+    <!-- AstronomySkyComputation search-result subtitle for a satellite; {category} is the satellite category, {norad_id} is its NORAD catalog number. -->
+    <string name="search_result_satellite"><xliff:g id="category" example="Space station">%1$s</xliff:g> · NORAD <xliff:g id="norad_id" example="25544">%2$d</xliff:g></string>
+
+    <!-- ObjectDetailScreen satellite telemetry row showing the NORAD catalog identifier. -->
+    <string name="detail_norad_id">NORAD ID: <xliff:g id="norad_id" example="25544">%1$d</xliff:g></string>
+
+    <!-- ObjectDetailScreen satellite telemetry row; {altitude_km} is altitude above sea level in km, {range_km} is slant distance from observer in km. -->
+    <string name="detail_sat_altitude_range">Altitude: <xliff:g id="altitude_km" example="418">%1$s</xliff:g> km · Range: <xliff:g id="range_km" example="612">%2$s</xliff:g> km</string>
+
+    <!-- ObjectDetailScreen satellite telemetry row; {speed_km_s} is orbital speed in kilometres per second. -->
+    <string name="detail_sat_speed">Speed: <xliff:g id="speed_km_s" example="7.66">%1$s</xliff:g> km/s</string>
+
+    <!-- ObjectDetailScreen satellite visibility status when sunlit over a dark observer sky. -->
+    <string name="detail_sat_visibility_visible">Sunlit · Naked-eye visible</string>
+
+    <!-- ObjectDetailScreen satellite visibility status when sunlit while the observer is in daylight or bright twilight. -->
+    <string name="detail_sat_visibility_sunlit">Sunlit (daylight)</string>
+
+    <!-- ObjectDetailScreen satellite visibility status when inside Earth's shadow cone. -->
+    <string name="detail_sat_visibility_eclipsed">Eclipsed (in Earth\'s shadow)</string>
+
+    <!-- ObjectDetailScreen satellite brightness row; {magnitude} is estimated apparent visual magnitude. -->
+    <string name="detail_sat_est_mag">Est. mag: <xliff:g id="magnitude" example="-2.4">%1$s</xliff:g></string>
+
+    <!-- ObjectDetailScreen note under satellite telemetry showing the bundled TLE epoch date. -->
+    <string name="detail_sat_epoch">Elements epoch: <xliff:g id="epoch_date" example="2026-12-31">%1$s</xliff:g> (offline)</string>
+
+    <!-- ObjectDetailScreen section heading for predicted satellite passes above 10 degrees elevation. -->
+    <string name="upcoming_passes_heading">Upcoming Passes (&gt;10°)</string>
+
+    <!-- ObjectDetailScreen row for an upcoming satellite pass; {rise_time} is rise timestamp, {set_time} is set time, {peak_deg} is maximum elevation in degrees. -->
+    <string name="sat_pass_row"><xliff:g id="rise_time" example="2027-01-01 20:14">%1$s</xliff:g> → <xliff:g id="set_time" example="20:19">%2$s</xliff:g> · Peak <xliff:g id="peak_deg" example="64">%3$s</xliff:g>°</string>
+
+    <!-- ObjectDetailScreen row for an upcoming naked-eye visible sunlit satellite pass. -->
+    <string name="sat_pass_row_visible"><xliff:g id="rise_time" example="2027-01-01 20:14">%1$s</xliff:g> → <xliff:g id="set_time" example="20:19">%2$s</xliff:g> · Peak <xliff:g id="peak_deg" example="64">%3$s</xliff:g>° · Visible</string>
+
+    <!-- ObjectDetailScreen message in the Upcoming Passes card for a geostationary satellite that stays at a fixed sky position. -->
+    <string name="sat_passes_geostationary">Geostationary — stays at a fixed sky position</string>
+
+    <!-- ObjectDetailScreen message in the Upcoming Passes card when no pass exceeds 10 degrees over the next 7 days. -->
+    <string name="sat_passes_none">No passes above 10° in the next 7 days</string>
+
+    <!-- ObjectDetailScreen footer note explaining the 15-minute cyan orbital arc drawn on the sky map. -->
+    <string name="trajectory_sat_15m_cyan">15-min orbital arc shown in cyan on map</string>
 </resources>

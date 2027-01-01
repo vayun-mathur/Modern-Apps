@@ -5,9 +5,17 @@
 
 mod coords;
 mod projection;
+mod satellites;
+mod satellites_deep;
+mod satellites_query;
+#[cfg(test)]
+mod satellites_tests;
+mod satellites_topo;
 
 pub use coords::batch_radec_to_altaz;
 pub use projection::{batch_project, Projector};
+pub use satellites::{SatElements, Sgp4Model};
+pub use satellites_query::{batch_propagate_satellites, next_satellite_passes, satellite_track};
 
 #[cfg(test)]
 mod tests {
@@ -141,7 +149,7 @@ mod tests {
 mod jni_bindings {
     use super::*;
     use jni::objects::{JClass, JDoubleArray};
-    use jni::sys::{jdouble, jdoubleArray, jfloatArray};
+    use jni::sys::{jdouble, jdoubleArray, jfloatArray, jint};
     use jni_bridge::jni_fn;
 
     // `batchRaDecToAltAz(radec, lstRad, latRad)`. `radec` interleaved
@@ -201,6 +209,89 @@ mod jni_bindings {
                 None => return Ok(null),
             };
             let out = match env.new_float_array(result.len()) {
+                Ok(a) => a,
+                Err(_) => return Ok(null),
+            };
+            if out.set_region(env, 0, &result).is_err() {
+                return Ok(null);
+            }
+            Ok(out.into_raw())
+    } }
+
+    // `batchPropagateSatellites(elements, jd, latRad, lonRad, altKm)` -> 10 doubles per sat.
+    jni_fn! { Java_com_vayunmathur_astronomy_domain_AstronomyNative_batchPropagateSatellites -> jdoubleArray; (_class: JClass<'l>, elements: JDoubleArray<'l>, jd: jdouble, lat_rad: jdouble, lon_rad: jdouble, alt_km: jdouble) |env| {
+            let null = std::ptr::null_mut();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let len = elements.len(env).unwrap_or(0);
+                let mut buf = vec![0f64; len];
+                if elements.get_region(env, 0, &mut buf).is_err() {
+                    return None;
+                }
+                Some(batch_propagate_satellites(&buf, jd, lat_rad, lon_rad, alt_km))
+            }))
+            .unwrap_or(None);
+
+            let result = match result {
+                Some(r) => r,
+                None => return Ok(null),
+            };
+            let out = match env.new_double_array(result.len()) {
+                Ok(a) => a,
+                Err(_) => return Ok(null),
+            };
+            if out.set_region(env, 0, &result).is_err() {
+                return Ok(null);
+            }
+            Ok(out.into_raw())
+    } }
+
+    // `satelliteTrack(element, centerJd, latRad, lonRad, altKm, beforeMin, afterMin, steps)`.
+    jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_astronomy_domain_AstronomyNative_satelliteTrack -> jdoubleArray; (_class: JClass<'l>, element: JDoubleArray<'l>, center_jd: jdouble, lat_rad: jdouble, lon_rad: jdouble, alt_km: jdouble, before_min: jdouble, after_min: jdouble, steps: jint) |env| {
+            let null = std::ptr::null_mut();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let len = element.len(env).unwrap_or(0);
+                let mut buf = vec![0f64; len];
+                if element.get_region(env, 0, &mut buf).is_err() {
+                    return None;
+                }
+                let s = steps.max(2) as usize;
+                Some(satellite_track(&buf, center_jd, lat_rad, lon_rad, alt_km, before_min, after_min, s))
+            }))
+            .unwrap_or(None);
+
+            let result = match result {
+                Some(r) => r,
+                None => return Ok(null),
+            };
+            let out = match env.new_double_array(result.len()) {
+                Ok(a) => a,
+                Err(_) => return Ok(null),
+            };
+            if out.set_region(env, 0, &result).is_err() {
+                return Ok(null);
+            }
+            Ok(out.into_raw())
+    } }
+
+    // `nextSatellitePasses(element, startJd, latRad, lonRad, altKm, maxDays, minElDeg, maxPasses)`.
+    jni_fn! { #[allow(clippy::too_many_arguments)] Java_com_vayunmathur_astronomy_domain_AstronomyNative_nextSatellitePasses -> jdoubleArray; (_class: JClass<'l>, element: JDoubleArray<'l>, start_jd: jdouble, lat_rad: jdouble, lon_rad: jdouble, alt_km: jdouble, max_days: jdouble, min_el_deg: jdouble, max_passes: jint) |env| {
+            let null = std::ptr::null_mut();
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let len = element.len(env).unwrap_or(0);
+                let mut buf = vec![0f64; len];
+                if element.get_region(env, 0, &mut buf).is_err() {
+                    return None;
+                }
+                let mp = max_passes.max(0) as usize;
+                Some(next_satellite_passes(&buf, start_jd, lat_rad, lon_rad, alt_km, max_days, min_el_deg, mp))
+            }))
+            .unwrap_or(None);
+
+            let result = match result {
+                Some(r) => r,
+                None => return Ok(null),
+            };
+            let out = match env.new_double_array(result.len()) {
                 Ok(a) => a,
                 Err(_) => return Ok(null),
             };

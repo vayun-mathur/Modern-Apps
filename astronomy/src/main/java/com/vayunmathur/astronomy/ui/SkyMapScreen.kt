@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatellitePass
 import com.vayunmathur.astronomy.domain.projection.ViewState
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.SkyMapActions
@@ -72,6 +73,8 @@ fun SkyMapScreen(
     selectedDetail: DetailInfo? = null,
     /** Rise/transit/set times for [SkyMapUiState.selectedObjectId], shown beside [selectedDetail]. */
     selectedRiseSet: RiseSetCalculator.RiseTransitSet? = null,
+    /** Predicted upcoming passes for a selected satellite, shown in the side panel on expanded windows. */
+    selectedSatellitePasses: List<SatellitePass>? = null,
 ) {
     var screenW by remember { mutableFloatStateOf(1080f) }
     var screenH by remember { mutableFloatStateOf(1920f) }
@@ -100,7 +103,7 @@ fun SkyMapScreen(
     Box(Modifier.fillMaxSize()) {
         // 3D sky sphere behind the panel on headsets with 3D content;
         // composes nothing (and creates no Subspace) anywhere else.
-        SkySphere(state.visibleSky)
+        SkySphere(state.visibleSky, showSatellites = state.showSatellites)
 
         Row(Modifier.fillMaxSize()) {
             Box(
@@ -127,6 +130,7 @@ fun SkyMapScreen(
                     showGrid = state.showGrid,
                     showDeepSky = state.showDeepSky,
                     showPlanets = state.showPlanets,
+                    showSatellites = state.showSatellites,
                     transparentBackground = showCamera,
                     trajectory = state.trajectory,
                     selectedId = state.selectedObjectId,
@@ -209,6 +213,7 @@ fun SkyMapScreen(
                         detail = selectedDetail,
                         objectId = state.selectedObjectId.orEmpty(),
                         riseSet = selectedRiseSet,
+                        satellitePasses = selectedSatellitePasses,
                         hasTrajectory = state.trajectory.isNotEmpty(),
                         timeZone = state.timeZone,
                         onClose = { actions.clearSelection() },

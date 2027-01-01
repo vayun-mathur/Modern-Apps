@@ -17,7 +17,9 @@ import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.data.model.PlanetId
+import com.vayunmathur.astronomy.data.model.SatelliteCategory
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatellitePass
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.SearchActions
 import com.vayunmathur.astronomy.platform.SearchResult
@@ -343,6 +345,197 @@ class TranslatePreviews {
                 detail = null,
                 objectId = "M999",
                 riseSet = null,
+                hasTrajectory = false,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99c-search-satellites", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99cSearchSatellites() {
+        DynamicTheme(darkTheme = true) {
+            val results =
+                listOf(
+                    SearchResult(
+                        id = "SAT_25544",
+                        title = "ISS (ZARYA)",
+                        subtitle =
+                            stringResource(
+                                R.string.search_result_satellite,
+                                stringResource(SatelliteCategory.STATION.displayNameRes),
+                                25544,
+                            ),
+                        raDec = null,
+                    ),
+                    SearchResult(
+                        id = "SAT_20580",
+                        title = "Hubble (HST)",
+                        subtitle =
+                            stringResource(
+                                R.string.search_result_satellite,
+                                stringResource(SatelliteCategory.TELESCOPE.displayNameRes),
+                                20580,
+                            ),
+                        raDec = null,
+                    ),
+                    SearchResult(
+                        id = "SAT_25994",
+                        title = "Terra",
+                        subtitle = stringResource(SatelliteCategory.EARTH_OBS.displayNameRes),
+                        raDec = null,
+                    ),
+                    SearchResult(
+                        id = "SAT_43873",
+                        title = "GPS III SV01 (PRN 04)",
+                        subtitle = stringResource(SatelliteCategory.NAVIGATION.displayNameRes),
+                        raDec = null,
+                    ),
+                    SearchResult(
+                        id = "SAT_51850",
+                        title = "GOES-18",
+                        subtitle =
+                            stringResource(
+                                R.string.search_result_satellite,
+                                stringResource(SatelliteCategory.GEO.displayNameRes),
+                                51850,
+                            ),
+                        raDec = null,
+                    ),
+                )
+            SearchScreen(
+                backStack = rememberNavBackStack<Route>(Route.Search),
+                actions = FixedSearchActions(results),
+                initialQuery = "sat",
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99d-object-detail-satellite-passes", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99dObjectDetailSatellitePasses() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("SAT_25544")),
+                detail =
+                    DetailInfo(
+                        title = "ISS (ZARYA)",
+                        subtitle = stringResource(SatelliteCategory.STATION.displayNameRes),
+                        raDeg = 90.50,
+                        decDeg = 8.10,
+                        altAz = 56.2 to 174.8,
+                        mag = -2.4,
+                        raDec = 1.58 to 0.14,
+                        extra = null,
+                        satellite =
+                            SatelliteDetailInfo(
+                                noradId = 25544,
+                                altitudeKm = 418.0,
+                                slantRangeKm = 510.0,
+                                speedKmS = 7.66,
+                                isSunlit = true,
+                                isVisible = true,
+                                epochDate = "2026-12-31",
+                                isGeostationary = false,
+                            ),
+                    ),
+                objectId = "SAT_25544",
+                riseSet = null,
+                satellitePasses =
+                    listOf(
+                        SatellitePass(
+                            riseJd = 2461406.64,
+                            maxElJd = 2461406.642,
+                            maxElDeg = 64.0,
+                            setJd = 2461406.644,
+                            isSunlitVisible = true,
+                        ),
+                        SatellitePass(
+                            riseJd = 2461406.71,
+                            maxElJd = 2461406.712,
+                            maxElDeg = 28.0,
+                            setJd = 2461406.714,
+                            isSunlitVisible = false,
+                        ),
+                    ),
+                hasTrajectory = true,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99e-object-detail-satellite-geo", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99eObjectDetailSatelliteGeo() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("SAT_51850")),
+                detail =
+                    DetailInfo(
+                        title = "GOES-18",
+                        subtitle = stringResource(SatelliteCategory.GEO.displayNameRes),
+                        raDeg = 120.0,
+                        decDeg = -5.8,
+                        altAz = 44.3 to 198.2,
+                        mag = 12.1,
+                        raDec = 2.09 to -0.10,
+                        extra = null,
+                        satellite =
+                            SatelliteDetailInfo(
+                                noradId = 51850,
+                                altitudeKm = 35786.0,
+                                slantRangeKm = 37420.0,
+                                speedKmS = 3.07,
+                                isSunlit = true,
+                                isVisible = false,
+                                epochDate = "2026-12-31",
+                                isGeostationary = true,
+                            ),
+                    ),
+                objectId = "SAT_51850",
+                riseSet = null,
+                satellitePasses = emptyList(),
+                hasTrajectory = false,
+                timeZone = PREVIEW_TIME_ZONE,
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "99f-object-detail-satellite-eclipsed", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview99fObjectDetailSatelliteEclipsed() {
+        DynamicTheme(darkTheme = true) {
+            ObjectDetailScreen(
+                backStack = rememberNavBackStack<Route>(Route.SkyMap, Route.ObjectDetail("SAT_20580")),
+                detail =
+                    DetailInfo(
+                        title = "Hubble (HST)",
+                        subtitle = stringResource(SatelliteCategory.TELESCOPE.displayNameRes),
+                        raDeg = 210.0,
+                        decDeg = -14.2,
+                        altAz = -12.0 to 250.0,
+                        mag = null,
+                        raDec = 3.66 to -0.25,
+                        extra = null,
+                        satellite =
+                            SatelliteDetailInfo(
+                                noradId = 20580,
+                                altitudeKm = 528.0,
+                                slantRangeKm = 1850.0,
+                                speedKmS = 7.59,
+                                isSunlit = false,
+                                isVisible = false,
+                                epochDate = "2026-12-31",
+                                isGeostationary = false,
+                            ),
+                    ),
+                objectId = "SAT_20580",
+                riseSet = null,
+                satellitePasses = emptyList(),
                 hasTrajectory = false,
                 timeZone = PREVIEW_TIME_ZONE,
             )

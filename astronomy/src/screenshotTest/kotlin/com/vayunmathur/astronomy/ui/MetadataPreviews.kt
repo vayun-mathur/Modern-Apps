@@ -7,10 +7,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.data.model.DeepSkyObject
+import com.vayunmathur.astronomy.data.model.SatelliteEntry
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.RaDec
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatelliteState
 import com.vayunmathur.astronomy.platform.ConstellationLine
 import com.vayunmathur.astronomy.platform.ConstellationMode
 import com.vayunmathur.astronomy.platform.ObserverLocation
@@ -23,6 +25,7 @@ import com.vayunmathur.astronomy.platform.SkyMapUiState
 import com.vayunmathur.astronomy.platform.VisibleDeepSky
 import com.vayunmathur.astronomy.platform.VisibleMoon
 import com.vayunmathur.astronomy.platform.VisiblePlanet
+import com.vayunmathur.astronomy.platform.VisibleSatellite
 import com.vayunmathur.astronomy.platform.VisibleSky
 import com.vayunmathur.astronomy.platform.VisibleStar
 import com.vayunmathur.astronomy.platform.VisibleSun
@@ -448,6 +451,33 @@ internal val SampleSky =
                             "CMa",
                             2.91042,
                             0.52987,
+                        ),
+                    ),
+                satellites =
+                    listOf(
+                        VisibleSatellite(
+                            entry =
+                                SatelliteEntry(
+                                    noradId = 25544,
+                                    name = "ISS (ZARYA)",
+                                    category = "station",
+                                    stdMag = -1.8,
+                                    stationKept = true,
+                                    epochDate = "2026-12-31",
+                                    tleLine1 = "1 25544U 98067A   26365.95635041  .00007205  00000+0  13367-3 0  9991",
+                                    tleLine2 = "2 25544  51.6329  41.1918 0006380 189.2133 170.8740 15.50086949602413",
+                                ),
+                            state =
+                                SatelliteState(
+                                    altAz = AltAz(3.05, 0.98),
+                                    raDec = RaDec(1.58, 0.14),
+                                    slantRangeKm = 510.0,
+                                    altitudeKm = 418.0,
+                                    speedKmS = 7.66,
+                                    isSunlit = true,
+                                    isVisible = true,
+                                    estimatedMag = -2.4,
+                                ),
                         ),
                     ),
                 lstRad = 1.558487,

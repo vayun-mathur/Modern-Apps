@@ -79,6 +79,10 @@ class AstronomyViewModelTest {
         assertEquals(false, vm.showDeepSky.value)
         vm.setShowPlanets(false)
         assertEquals(false, vm.showPlanets.value)
+        vm.setShowSatellites(false)
+        assertEquals(false, vm.showSatellites.value)
+        vm.setShowSatellites(true)
+        assertEquals(true, vm.showSatellites.value)
         vm.setNightMode(true)
         assertTrue(vm.nightMode.value)
         vm.setShowBelowHorizon(false)
@@ -208,6 +212,10 @@ class AstronomyViewModelTest {
         assertTrue(trimmedMars.any { it.id == "PLANET_MARS" }, "got $trimmedMars")
         val m31 = vm.search("M31")
         assertTrue(m31.isNotEmpty())
+        assertTrue(vm.search("ISS").any { it.id == "SAT_25544" })
+        assertTrue(vm.search("25544").any { it.id == "SAT_25544" })
+        assertTrue(vm.search("Hubble").any { it.id == "SAT_20580" })
+        assertTrue(vm.search("satellite").any { it.id.startsWith("SAT_") })
         assertTrue(vm.search("zzzz-no-match").none { it.id.startsWith("STAR_") && it.title.contains("zzzz") })
         // RaDec providers resolve known and unknown ids without crashing
         assertNotNull(vm.getRaDecProvider("SUN")(2460000.5))
@@ -283,6 +291,7 @@ class AstronomyViewModelTest {
             assertTrue(stars > 0)
             assertTrue(repo.constellations.isNotEmpty())
             assertTrue(repo.deepSky.isNotEmpty())
+            assertTrue(repo.satellites.size >= 40, "expected bundled satellite catalog, got ${repo.satellites.size}")
             assertNotNull(repo.earth)
             repo.loadAll()
             assertEquals(stars, repo.stars.size)
@@ -410,5 +419,19 @@ class AstronomyViewModelTest {
         assertEquals(10f, clamped.fovDeg)
         assertEquals(37.5, clamped.latDeg)
         assertEquals(-122.4, clamped.lonDeg)
+        assertEquals(true, clamped.showSatellites)
+    }
+
+    @Test fun `selecting a satellite computes sky arc trajectory and clears cleanly`() {
+        val vm = createVm()
+        await("catalog") { vm.catalogReady.value }
+        vm.setManualLocation(37.7749, -122.4194)
+        vm.selectObject("SAT_25544")
+        await("satellite trajectory") { vm.trajectory.value.size == 61 }
+        await("satellite passes") { vm.satellitePasses.value != null }
+        assertNull(vm.riseSet.value)
+        vm.clearSelection()
+        assertNull(vm.satellitePasses.value)
+        assertTrue(vm.trajectory.value.isEmpty())
     }
 }

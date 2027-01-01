@@ -9,6 +9,8 @@ import com.vayunmathur.astronomy.data.model.DeepSkyCatalog
 import com.vayunmathur.astronomy.data.model.DeepSkyObject
 import com.vayunmathur.astronomy.data.model.OrbitalElements
 import com.vayunmathur.astronomy.data.model.OrbitalElementsCatalog
+import com.vayunmathur.astronomy.data.model.SatelliteEntry
+import com.vayunmathur.astronomy.data.model.SatellitesCatalog
 import com.vayunmathur.astronomy.data.model.Star
 import com.vayunmathur.astronomy.data.model.StarsCatalog
 import kotlinx.coroutines.CancellationException
@@ -52,6 +54,8 @@ class CatalogRepository(
         private set
     var earth: OrbitalElements? = null
         private set
+    var satellites: List<SatelliteEntry> = emptyList()
+        private set
 
     @Volatile private var loaded = false
 
@@ -65,6 +69,7 @@ class CatalogRepository(
             val orbital = loadOrbital()
             planets = orbital.planets
             earth = planets.firstOrNull { it.id == "EARTH" }
+            satellites = loadSatellites()
             loaded = true
         }
 
@@ -132,6 +137,14 @@ class CatalogRepository(
             fallback = OrbitalElementsCatalog(BuiltInCatalogs.orbital),
             decodeWrapped = { json.decodeFromString<OrbitalElementsCatalog>(it) },
             decodeBareList = { OrbitalElementsCatalog(json.decodeFromString<List<OrbitalElements>>(it)) },
+        )
+
+    private fun loadSatellites(): List<SatelliteEntry> =
+        decodeCatalog(
+            path = "catalog/satellites.json",
+            fallback = BuiltInSatellites.satellites,
+            decodeWrapped = { json.decodeFromString<SatellitesCatalog>(it).satellites },
+            decodeBareList = { json.decodeFromString<List<SatelliteEntry>>(it) },
         )
 
     private companion object {

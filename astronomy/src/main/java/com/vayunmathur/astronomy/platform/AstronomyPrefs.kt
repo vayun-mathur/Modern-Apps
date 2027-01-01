@@ -18,6 +18,7 @@ internal data class AstronomyPrefsSnapshot(
     val showGrid: Boolean,
     val showDeepSky: Boolean,
     val showPlanets: Boolean,
+    val showSatellites: Boolean = AstronomyPrefs.DEFAULT_SHOW_SATELLITES,
     val magLimit: Float,
     val nightMode: Boolean,
     val showBelowHorizon: Boolean,
@@ -42,6 +43,7 @@ internal class AstronomyPrefs(
             showGrid = ds.getBoolean(KEY_SHOW_GRID, DEFAULT_SHOW_GRID),
             showDeepSky = ds.getBoolean(KEY_SHOW_DEEP, DEFAULT_SHOW_DEEP),
             showPlanets = ds.getBoolean(KEY_SHOW_PLANETS, DEFAULT_SHOW_PLANETS),
+            showSatellites = ds.getBoolean(KEY_SHOW_SATELLITES, DEFAULT_SHOW_SATELLITES),
             magLimitRaw = ds.getDouble(KEY_MAG_LIMIT),
             nightMode = ds.getBoolean(KEY_NIGHT_MODE, DEFAULT_NIGHT_MODE),
             showBelowHorizon = ds.getBoolean(KEY_SHOW_BELOW, DEFAULT_SHOW_BELOW),
@@ -56,6 +58,7 @@ internal class AstronomyPrefs(
         val showGrid = ds.getBooleanAwait(KEY_SHOW_GRID, DEFAULT_SHOW_GRID)
         val showDeepSky = ds.getBooleanAwait(KEY_SHOW_DEEP, DEFAULT_SHOW_DEEP)
         val showPlanets = ds.getBooleanAwait(KEY_SHOW_PLANETS, DEFAULT_SHOW_PLANETS)
+        val showSatellites = ds.getBooleanAwait(KEY_SHOW_SATELLITES, DEFAULT_SHOW_SATELLITES)
         val nightMode = ds.getBooleanAwait(KEY_NIGHT_MODE, DEFAULT_NIGHT_MODE)
         val showBelowHorizon = ds.getBooleanAwait(KEY_SHOW_BELOW, DEFAULT_SHOW_BELOW)
         val (magLimitRaw, fovRaw, latRaw, lonRaw) =
@@ -71,6 +74,7 @@ internal class AstronomyPrefs(
             showGrid = showGrid,
             showDeepSky = showDeepSky,
             showPlanets = showPlanets,
+            showSatellites = showSatellites,
             magLimitRaw = magLimitRaw,
             nightMode = nightMode,
             showBelowHorizon = showBelowHorizon,
@@ -139,6 +143,7 @@ internal class AstronomyPrefs(
         const val KEY_SHOW_GRID = "astro_show_grid"
         const val KEY_SHOW_DEEP = "astro_show_deep"
         const val KEY_SHOW_PLANETS = "astro_show_planets"
+        const val KEY_SHOW_SATELLITES = "astro_show_satellites"
         const val KEY_MAG_LIMIT = "astro_mag_limit"
         const val KEY_NIGHT_MODE = "astro_night_mode"
         const val KEY_SHOW_BELOW = "astro_show_below"
@@ -150,6 +155,7 @@ internal class AstronomyPrefs(
         const val DEFAULT_SHOW_GRID = true
         const val DEFAULT_SHOW_DEEP = true
         const val DEFAULT_SHOW_PLANETS = true
+        const val DEFAULT_SHOW_SATELLITES = true
         const val DEFAULT_NIGHT_MODE = false
         const val DEFAULT_SHOW_BELOW = true
         const val MIN_MAG_LIMIT = 1.0f
@@ -190,6 +196,7 @@ internal class AstronomyPrefs(
             fovRaw: Double?,
             latRaw: Double?,
             lonRaw: Double?,
+            showSatellites: Boolean = DEFAULT_SHOW_SATELLITES,
         ): AstronomyPrefsSnapshot {
             val constellationMode =
                 runCatching {
@@ -218,6 +225,7 @@ internal class AstronomyPrefs(
                 showGrid = showGrid,
                 showDeepSky = showDeepSky,
                 showPlanets = showPlanets,
+                showSatellites = showSatellites,
                 magLimit = magLimit,
                 nightMode = nightMode,
                 showBelowHorizon = showBelowHorizon,

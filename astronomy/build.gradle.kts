@@ -41,6 +41,7 @@ rustNativeTests {
         listOf(
             "com.vayunmathur.astronomy.domain.engine.CoordinateTransformsTest",
             "com.vayunmathur.astronomy.domain.engine.EngineEdgeCasesTest",
+            "com.vayunmathur.astronomy.domain.engine.SatellitePropagatorTest",
             "com.vayunmathur.astronomy.domain.projection.ProjectionEdgeCasesTest",
             "com.vayunmathur.astronomy.ui.AstronomyScreensTest",
             "com.vayunmathur.astronomy.ui.SkyCanvasDrawTest",

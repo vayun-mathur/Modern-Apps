@@ -120,3 +120,43 @@ enum class PlanetId(
     URANUS(R.string.planet_uranus),
     NEPTUNE(R.string.planet_neptune),
 }
+
+/** Category of a bundled artificial Earth satellite, each with its display-name resource. */
+enum class SatelliteCategory(
+    val key: String,
+    @StringRes val displayNameRes: Int,
+) {
+    STATION("station", R.string.satellite_category_station),
+    TELESCOPE("telescope", R.string.satellite_category_telescope),
+    EARTH_OBS("earth_obs", R.string.satellite_category_earth_obs),
+    NAVIGATION("navigation", R.string.satellite_category_navigation),
+    GEO("geo", R.string.satellite_category_geo),
+    ;
+
+    /** Lookup helper for [SatelliteCategory]. */
+    companion object {
+        fun fromKey(key: String): SatelliteCategory = entries.firstOrNull { it.key == key } ?: EARTH_OBS
+    }
+}
+
+/** A bundled artificial Earth satellite with offline Two-Line Element (TLE) orbital parameters. */
+@Serializable
+data class SatelliteEntry(
+    val noradId: Int,
+    val name: String,
+    val category: String,
+    val stdMag: Double = 4.0,
+    val stationKept: Boolean = false,
+    val epochDate: String = "",
+    val tleLine1: String,
+    val tleLine2: String,
+) {
+    val categoryEnum: SatelliteCategory get() = SatelliteCategory.fromKey(category)
+}
+
+/** Serialized wrapper for the bundled offline satellite catalog. */
+@Serializable
+data class SatellitesCatalog(
+    val epochDate: String = "",
+    val satellites: List<SatelliteEntry>,
+)

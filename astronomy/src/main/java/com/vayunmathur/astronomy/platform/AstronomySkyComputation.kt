@@ -11,6 +11,8 @@ import com.vayunmathur.astronomy.domain.engine.LunarCalculator
 import com.vayunmathur.astronomy.domain.engine.PlanetaryCalculator
 import com.vayunmathur.astronomy.domain.engine.RaDec
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatellitePass
+import com.vayunmathur.astronomy.domain.engine.SatellitePropagator
 import com.vayunmathur.astronomy.domain.engine.SolarCalculator
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toRad
@@ -92,6 +94,7 @@ internal fun computeVisibleSky(
         }
 
     val planets = visiblePlanets(catalog, jd, lst, obs)
+    val satellites = visibleSatellites(catalog, jd, obs)
 
     return VisibleSky(
         stars = stars,
@@ -99,6 +102,7 @@ internal fun computeVisibleSky(
         sun = sun,
         moon = moon,
         deepSky = deep,
+        satellites = satellites,
         lstRad = lst,
         jd = jd,
         observer = obs,
@@ -148,7 +152,7 @@ internal fun buildRaDecProvider(
         }
     }
 
-/** Computes a 24-hour trajectory (15-minute steps centered on [simTime]) for [objectId]. */
+/** Computes a sky trajectory for [objectId]: 15-min orbital arc for satellites, 24h path otherwise. */
 @OptIn(ExperimentalTime::class)
 internal fun computeObjectTrajectory(
     catalog: CatalogRepository,
@@ -157,6 +161,18 @@ internal fun computeObjectTrajectory(
     obs: ObserverLocation,
 ): List<TrajectoryPoint> {
     val jdNow = TimeEngine.instantToJulianDate(simTime)
+    if (objectId.startsWith("SAT_")) {
+        val noradId = objectId.removePrefix("SAT_").toIntOrNull() ?: return emptyList()
+        val sat = catalog.satellites.firstOrNull { it.noradId == noradId } ?: return emptyList()
+        return SatellitePropagator
+            .track(
+                entry = sat,
+                centerJd = jdNow,
+                latRad = obs.latRad,
+                lonRad = obs.lonRad,
+                altKm = obs.altM / 1000.0,
+            ).map { TrajectoryPoint(it.jd, it.altAz, it.raDec) }
+    }
     val getRaDec = buildRaDecProvider(catalog, objectId)
     val pts = ArrayList<TrajectoryPoint>(TRAJECTORY_HALF_STEPS * 2 + 1)
     for (i in -TRAJECTORY_HALF_STEPS..TRAJECTORY_HALF_STEPS) {
@@ -166,6 +182,26 @@ internal fun computeObjectTrajectory(
         pts.add(TrajectoryPoint(jd, CoordinateTransforms.raDecToAltAz(rd, lst, obs.latRad), rd))
     }
     return pts
+}
+
+/** Computes upcoming passes above 10° over the next 7 days for a satellite [objectId]. */
+@OptIn(ExperimentalTime::class)
+internal fun computeSatellitePasses(
+    catalog: CatalogRepository,
+    objectId: String,
+    simTime: Instant,
+    obs: ObserverLocation,
+): List<SatellitePass> {
+    val noradId = objectId.removePrefix("SAT_").toIntOrNull() ?: return emptyList()
+    val sat = catalog.satellites.firstOrNull { it.noradId == noradId } ?: return emptyList()
+    val jd = TimeEngine.instantToJulianDate(simTime)
+    return SatellitePropagator.nextPasses(
+        entry = sat,
+        startJd = jd,
+        latRad = obs.latRad,
+        lonRad = obs.lonRad,
+        altKm = obs.altM / 1000.0,
+    )
 }
 
 /** Computes rise, transit, and set times for [objectId] on the day of [simTime]. */
@@ -183,7 +219,7 @@ internal fun computeObjectRiseSet(
     return RiseSetCalculator.calc(jd0, obs.latRad, obs.lonRad, getRaDec, h0)
 }
 
-/** Searches stars, planets, deep-sky objects, and constellations matching [query]. */
+/** Searches stars, planets, deep-sky objects, constellations, and satellites matching [query]. */
 internal fun searchCatalog(
     context: Context,
     catalog: CatalogRepository,
@@ -191,57 +227,97 @@ internal fun searchCatalog(
 ): List<SearchResult> {
     val q = query.trim().lowercase()
     if (q.isEmpty()) return emptyList()
-    val results = mutableListOf<SearchResult>()
+    return buildList {
+        addAll(searchStars(context, catalog, q))
+        addAll(searchPlanets(context, q))
+        addAll(searchDeepSky(catalog, q))
+        addAll(searchConstellations(context, catalog, q))
+        addAll(searchSatellites(context, catalog, q))
+    }
+}
+
+private fun searchStars(
+    context: Context,
+    catalog: CatalogRepository,
+    q: String,
+): List<SearchResult> =
     catalog.stars
         .filter { matchesQuery(it.name, q) || matchesQuery(it.properName, q) }
         .take(SEARCH_RESULT_LIMIT)
-        .forEach {
-            results.add(
-                SearchResult(
-                    "STAR_${it.id}",
-                    it.properName ?: it.name
-                        ?: context.getString(
-                            R.string.search_result_star_fallback,
-                            it.id.toString(),
-                        ),
-                    context.getString(
-                        R.string.search_result_star_mag,
-                        it.mag.toString(),
-                    ),
-                    it.ra to it.dec,
-                ),
+        .map {
+            SearchResult(
+                "STAR_${it.id}",
+                it.properName ?: it.name
+                    ?: context.getString(R.string.search_result_star_fallback, it.id.toString()),
+                context.getString(R.string.search_result_star_mag, it.mag.toString()),
+                it.ra to it.dec,
             )
         }
+
+private fun searchPlanets(
+    context: Context,
+    q: String,
+): List<SearchResult> =
     PlanetId.entries
         .map { it to context.getString(it.displayNameRes) }
         .filter { (_, name) -> name.lowercase().contains(q) }
-        .forEach { (planet, name) ->
+        .map { (planet, name) ->
             val pid =
                 when (planet) {
                     PlanetId.SUN, PlanetId.MOON -> planet.name
                     else -> "PLANET_${planet.name}"
                 }
-            results.add(SearchResult(pid, name, context.getString(R.string.search_result_planet), null))
+            SearchResult(pid, name, context.getString(R.string.search_result_planet), null)
         }
+
+private fun searchDeepSky(
+    catalog: CatalogRepository,
+    q: String,
+): List<SearchResult> =
     catalog.deepSky
         .filter { it.id.lowercase().contains(q) || it.name.lowercase().contains(q) }
         .take(SEARCH_RESULT_LIMIT)
-        .forEach {
-            results.add(SearchResult(it.id, "${it.id} ${it.name}", it.type, it.ra to it.dec))
-        }
+        .map { SearchResult(it.id, "${it.id} ${it.name}", it.type, it.ra to it.dec) }
+
+private fun searchConstellations(
+    context: Context,
+    catalog: CatalogRepository,
+    q: String,
+): List<SearchResult> =
     catalog.constellations
         .filter { it.abbr.lowercase().contains(q) || it.name.lowercase().contains(q) }
-        .forEach {
-            results.add(
-                SearchResult(
-                    "CONST_${it.abbr}",
-                    it.name,
-                    context.getString(R.string.search_result_constellation, it.abbr),
-                    null,
-                ),
+        .map {
+            SearchResult(
+                "CONST_${it.abbr}",
+                it.name,
+                context.getString(R.string.search_result_constellation, it.abbr),
+                null,
             )
         }
-    return results
+
+private fun searchSatellites(
+    context: Context,
+    catalog: CatalogRepository,
+    q: String,
+): List<SearchResult> {
+    val matchesSatelliteKeyword = q.length >= 3 && "satellites".startsWith(q)
+    return catalog.satellites
+        .filter { sat ->
+            val categoryLabel = context.getString(sat.categoryEnum.displayNameRes)
+            matchesSatelliteKeyword ||
+                sat.name.lowercase().contains(q) ||
+                sat.noradId.toString().contains(q) ||
+                categoryLabel.lowercase().contains(q)
+        }.take(SEARCH_RESULT_LIMIT)
+        .map { sat ->
+            val categoryLabel = context.getString(sat.categoryEnum.displayNameRes)
+            SearchResult(
+                id = "SAT_${sat.noradId}",
+                title = sat.name,
+                subtitle = context.getString(R.string.search_result_satellite, categoryLabel, sat.noradId),
+                raDec = null,
+            )
+        }
 }
 
 private fun matchesQuery(
@@ -279,6 +355,26 @@ private fun visiblePlanets(
     return PlanetaryCalculator.calcAll(catalog.planets, earthElem, jd).map { pr ->
         val aa = CoordinateTransforms.raDecToAltAz(pr.raDec, lst, obs.latRad)
         VisiblePlanet(pr.id, pr.name, aa, pr.raDec, pr.magnitude, pr.distanceAu)
+    }
+}
+
+private fun visibleSatellites(
+    catalog: CatalogRepository,
+    jd: Double,
+    obs: ObserverLocation,
+): List<VisibleSatellite> {
+    val entries = catalog.satellites
+    if (entries.isEmpty()) return emptyList()
+    val states =
+        SatellitePropagator.propagateAll(
+            entries = entries,
+            jd = jd,
+            latRad = obs.latRad,
+            lonRad = obs.lonRad,
+            altKm = obs.altM / 1000.0,
+        )
+    return entries.mapIndexedNotNull { i, entry ->
+        states[i]?.let { st -> VisibleSatellite(entry, st) }
     }
 }
 

@@ -169,4 +169,18 @@ class ObjectDetailPagesTest {
             rule.onAllNodesWithText("Rise", substring = true).fetchSemanticsNodes().size >= 2,
         )
     }
+
+    @Test
+    fun `satellite detail shows norad id altitude speed and passes card`() {
+        val vm = viewModel()
+        vm.selectObject("SAT_25544")
+        await("visible satellites") {
+            vm.visibleSky.value.satellites
+                .isNotEmpty()
+        }
+        showDetail(vm, "SAT_25544")
+        rule.onNodeWithText("ISS (ZARYA)", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("25544", substring = true).assertExists()
+        rule.onNodeWithText("Upcoming Passes", substring = true).assertExists()
+    }
 }

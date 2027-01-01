@@ -6,9 +6,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.data.CatalogRepository
+import com.vayunmathur.astronomy.data.model.SatelliteEntry
 import com.vayunmathur.astronomy.domain.engine.AltAz
 import com.vayunmathur.astronomy.domain.engine.RaDec
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatellitePass
+import com.vayunmathur.astronomy.domain.engine.SatelliteState
 import com.vayunmathur.astronomy.domain.engine.TimeEngine
 import com.vayunmathur.astronomy.domain.engine.toRad
 import com.vayunmathur.astronomy.domain.projection.ViewState
@@ -99,6 +102,12 @@ data class VisibleDeepSky(
     val raDec: RaDec,
 )
 
+/** An artificial Earth satellite propagated for the current time and observer. */
+data class VisibleSatellite(
+    val entry: SatelliteEntry,
+    val state: SatelliteState,
+)
+
 /** Whether constellation lines and artwork are hidden, lines-only, or combined. */
 enum class ConstellationMode { OFF, LINES, LINES_AND_ART }
 
@@ -124,6 +133,7 @@ data class VisibleSky(
     val sun: VisibleSun? = null,
     val moon: VisibleMoon? = null,
     val deepSky: List<VisibleDeepSky> = emptyList(),
+    val satellites: List<VisibleSatellite> = emptyList(),
     val lstRad: Double = 0.0,
     val jd: Double = 0.0,
     val observer: ObserverLocation? = null,
@@ -213,6 +223,8 @@ class AstronomyViewModel
         val showDeepSky: StateFlow<Boolean> = _showDeepSky
         private val _showPlanets = MutableStateFlow(AstronomyPrefs.DEFAULT_SHOW_PLANETS)
         val showPlanets: StateFlow<Boolean> = _showPlanets
+        private val _showSatellites = MutableStateFlow(AstronomyPrefs.DEFAULT_SHOW_SATELLITES)
+        val showSatellites: StateFlow<Boolean> = _showSatellites
         private val _magLimit = MutableStateFlow(AstronomyPrefs.DEFAULT_MAG_LIMIT)
         val magLimit: StateFlow<Float> = _magLimit
         private val _nightMode = MutableStateFlow(AstronomyPrefs.DEFAULT_NIGHT_MODE)
@@ -236,6 +248,8 @@ class AstronomyViewModel
         val catalogReady: StateFlow<Boolean> = _catalogReady
         private val _riseSet = MutableStateFlow<RiseSetCalculator.RiseTransitSet?>(null)
         val riseSet: StateFlow<RiseSetCalculator.RiseTransitSet?> = _riseSet
+        private val _satellitePasses = MutableStateFlow<List<SatellitePass>?>(null)
+        val satellitePasses: StateFlow<List<SatellitePass>?> = _satellitePasses
 
         // _magLimit is an input to computeVisibleSky (it filters the star list), so it
         // must be one of the combined flows: without it, changing the magnitude limit in
@@ -260,12 +274,30 @@ class AstronomyViewModel
         // view. A phone rotation of REENGAGE_ROTATION_DEG or more hands the view back.
         private var manualAnchorOrientation: DeviceOrientation? = null
 
+        private val prefsTargets =
+            PrefsTargets(
+                constellationMode = _constellationMode,
+                showGrid = _showGrid,
+                showDeepSky = _showDeepSky,
+                showPlanets = _showPlanets,
+                showSatellites = _showSatellites,
+                magLimit = _magLimit,
+                nightMode = _nightMode,
+                showBelowHorizon = _showBelowHorizon,
+                fovDeg = _fovDeg,
+                observer = _observer,
+            )
+
         init {
-            applyPrefsSnapshot(prefs.load(), onlyUntouched = false)
+            if (applyPrefsSnapshot(prefsTargets, prefs.load(), onlyUntouched = false, mutatedPrefs)) {
+                refreshSelectedObjectData()
+            }
             _devicePointingEnabled.value = true
             _viewCenter.value = CenterOption.DevicePointing
             viewModelScope.launch {
-                applyPrefsSnapshot(prefs.loadAwait(), onlyUntouched = true)
+                if (applyPrefsSnapshot(prefsTargets, prefs.loadAwait(), onlyUntouched = true, mutatedPrefs)) {
+                    refreshSelectedObjectData()
+                }
             }
             viewModelScope.launch {
                 catalog.loadAll()
@@ -299,35 +331,6 @@ class AstronomyViewModel
                 }
         }
 
-        private fun applyPrefsSnapshot(
-            snapshot: AstronomyPrefsSnapshot,
-            onlyUntouched: Boolean,
-        ) {
-            fun <T> applyIfAllowed(
-                key: String,
-                target: MutableStateFlow<T>,
-                value: T,
-            ) {
-                if (!onlyUntouched || key !in mutatedPrefs) target.value = value
-            }
-            applyIfAllowed(AstronomyPrefs.KEY_CONST_MODE, _constellationMode, snapshot.constellationMode)
-            applyIfAllowed(AstronomyPrefs.KEY_SHOW_GRID, _showGrid, snapshot.showGrid)
-            applyIfAllowed(AstronomyPrefs.KEY_SHOW_DEEP, _showDeepSky, snapshot.showDeepSky)
-            applyIfAllowed(AstronomyPrefs.KEY_SHOW_PLANETS, _showPlanets, snapshot.showPlanets)
-            applyIfAllowed(AstronomyPrefs.KEY_MAG_LIMIT, _magLimit, snapshot.magLimit)
-            applyIfAllowed(AstronomyPrefs.KEY_NIGHT_MODE, _nightMode, snapshot.nightMode)
-            applyIfAllowed(AstronomyPrefs.KEY_SHOW_BELOW, _showBelowHorizon, snapshot.showBelowHorizon)
-            applyIfAllowed(AstronomyPrefs.KEY_FOV, _fovDeg, snapshot.fovDeg)
-            val latDeg = snapshot.latDeg
-            val lonDeg = snapshot.lonDeg
-            val canRestoreLocation =
-                !onlyUntouched || (_observer.value == null && AstronomyPrefs.KEY_LAT !in mutatedPrefs)
-            if (canRestoreLocation && latDeg != null && lonDeg != null) {
-                _observer.value = ObserverLocation(latDeg.toRad(), lonDeg.toRad(), latDeg, lonDeg, 0.0)
-                refreshSelectedObjectData()
-            }
-        }
-
         fun getRaDecProvider(objectId: String): (Double) -> RaDec = buildRaDecProvider(catalog, objectId)
 
         override fun selectObject(id: String) {
@@ -343,6 +346,7 @@ class AstronomyViewModel
             riseSetJob?.cancel()
             _trajectory.value = emptyList()
             _riseSet.value = null
+            _satellitePasses.value = null
         }
 
         override fun enableAr(enabled: Boolean) {
@@ -378,6 +382,12 @@ class AstronomyViewModel
             mutatedPrefs += AstronomyPrefs.KEY_SHOW_PLANETS
             _showPlanets.value = v
             prefs.saveBool(AstronomyPrefs.KEY_SHOW_PLANETS, v)
+        }
+
+        override fun setShowSatellites(v: Boolean) {
+            mutatedPrefs += AstronomyPrefs.KEY_SHOW_SATELLITES
+            _showSatellites.value = v
+            prefs.saveBool(AstronomyPrefs.KEY_SHOW_SATELLITES, v)
         }
 
         override fun setNightMode(v: Boolean) {
@@ -556,10 +566,20 @@ class AstronomyViewModel
                     _trajectory.value = computeObjectTrajectory(catalog, id, time, obs)
                 }
             riseSetJob?.cancel()
-            riseSetJob =
-                viewModelScope.launch(Dispatchers.Default) {
-                    _riseSet.value = computeObjectRiseSet(catalog, id, time, obs)
-                }
+            if (id.startsWith("SAT_")) {
+                _riseSet.value = null
+                _satellitePasses.value = null
+                riseSetJob =
+                    viewModelScope.launch(Dispatchers.Default) {
+                        _satellitePasses.value = computeSatellitePasses(catalog, id, time, obs)
+                    }
+            } else {
+                _satellitePasses.value = null
+                riseSetJob =
+                    viewModelScope.launch(Dispatchers.Default) {
+                        _riseSet.value = computeObjectRiseSet(catalog, id, time, obs)
+                    }
+            }
         }
 
         override fun search(query: String): List<SearchResult> = searchCatalog(context, catalog, query)
@@ -571,3 +591,49 @@ class AstronomyViewModel
             riseSetJob?.cancel()
         }
     }
+
+private class PrefsTargets(
+    val constellationMode: MutableStateFlow<ConstellationMode>,
+    val showGrid: MutableStateFlow<Boolean>,
+    val showDeepSky: MutableStateFlow<Boolean>,
+    val showPlanets: MutableStateFlow<Boolean>,
+    val showSatellites: MutableStateFlow<Boolean>,
+    val magLimit: MutableStateFlow<Float>,
+    val nightMode: MutableStateFlow<Boolean>,
+    val showBelowHorizon: MutableStateFlow<Boolean>,
+    val fovDeg: MutableStateFlow<Float>,
+    val observer: MutableStateFlow<ObserverLocation?>,
+)
+
+private fun applyPrefsSnapshot(
+    targets: PrefsTargets,
+    snapshot: AstronomyPrefsSnapshot,
+    onlyUntouched: Boolean,
+    mutatedPrefs: Set<String>,
+): Boolean {
+    fun <T> applyIfAllowed(
+        key: String,
+        target: MutableStateFlow<T>,
+        value: T,
+    ) {
+        if (!onlyUntouched || key !in mutatedPrefs) target.value = value
+    }
+    applyIfAllowed(AstronomyPrefs.KEY_CONST_MODE, targets.constellationMode, snapshot.constellationMode)
+    applyIfAllowed(AstronomyPrefs.KEY_SHOW_GRID, targets.showGrid, snapshot.showGrid)
+    applyIfAllowed(AstronomyPrefs.KEY_SHOW_DEEP, targets.showDeepSky, snapshot.showDeepSky)
+    applyIfAllowed(AstronomyPrefs.KEY_SHOW_PLANETS, targets.showPlanets, snapshot.showPlanets)
+    applyIfAllowed(AstronomyPrefs.KEY_SHOW_SATELLITES, targets.showSatellites, snapshot.showSatellites)
+    applyIfAllowed(AstronomyPrefs.KEY_MAG_LIMIT, targets.magLimit, snapshot.magLimit)
+    applyIfAllowed(AstronomyPrefs.KEY_NIGHT_MODE, targets.nightMode, snapshot.nightMode)
+    applyIfAllowed(AstronomyPrefs.KEY_SHOW_BELOW, targets.showBelowHorizon, snapshot.showBelowHorizon)
+    applyIfAllowed(AstronomyPrefs.KEY_FOV, targets.fovDeg, snapshot.fovDeg)
+    val latDeg = snapshot.latDeg
+    val lonDeg = snapshot.lonDeg
+    val canRestoreLocation =
+        !onlyUntouched || (targets.observer.value == null && AstronomyPrefs.KEY_LAT !in mutatedPrefs)
+    if (canRestoreLocation && latDeg != null && lonDeg != null) {
+        targets.observer.value = ObserverLocation(latDeg.toRad(), lonDeg.toRad(), latDeg, lonDeg, 0.0)
+        return true
+    }
+    return false
+}

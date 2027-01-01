@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.vayunmathur.astronomy.R
 import com.vayunmathur.astronomy.Route
 import com.vayunmathur.astronomy.domain.engine.RiseSetCalculator
+import com.vayunmathur.astronomy.domain.engine.SatellitePass
 import com.vayunmathur.library.ui.Card
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedButton
@@ -53,6 +54,7 @@ fun ObjectDetailScreen(
     riseSet: RiseSetCalculator.RiseTransitSet?,
     hasTrajectory: Boolean,
     timeZone: TimeZone,
+    satellitePasses: List<SatellitePass>? = null,
 ) {
     Box(
         Modifier
@@ -72,6 +74,7 @@ fun ObjectDetailScreen(
                 detail = detail,
                 objectId = objectId,
                 riseSet = riseSet,
+                satellitePasses = satellitePasses,
                 hasTrajectory = hasTrajectory,
                 timeZone = timeZone,
                 onClose = { backStack.pop() },
@@ -94,6 +97,7 @@ internal fun ObjectDetailContent(
     timeZone: TimeZone,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    satellitePasses: List<SatellitePass>? = null,
 ) {
     Column(
         modifier
@@ -126,69 +130,11 @@ internal fun ObjectDetailContent(
                 )
             }
 
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.ra_dec, detail.raDeg.format(2), detail.decDeg.format(2)))
-                    Text(stringResource(R.string.ra_h_h, (detail.raDeg / 15.0).format(2)))
-                    detail.altAz?.let {
-                        Text(
-                            stringResource(R.string.alt_az, it.first.format(1), it.second.format(1)),
-                        )
-                    }
-                    detail.mag?.let { Text(stringResource(R.string.mag, it.format(1))) }
-                    detail.extra?.let { Text(it) }
-                }
-            }
-
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        stringResource(R.string.rise_transit_set),
-                        modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall,
-                    )
-                    SwappedContent(
-                        state = riseSet,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    ) { rs ->
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (rs == null) {
-                                Text(stringResource(R.string.calculating))
-                            } else if (rs.isNeverUp) {
-                                Text(stringResource(R.string.never_rises_at_this_location))
-                            } else if (rs.isCircumpolar) {
-                                Text(stringResource(R.string.circumpolar_never_sets))
-                            } else {
-                                Text(
-                                    stringResource(
-                                        R.string.rise_1,
-                                        rs.riseJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.transit_1,
-                                        rs.transitJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.set_1,
-                                        rs.setJd?.let { formatJdInZone(it, timeZone) } ?: "—",
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (hasTrajectory) {
-                Text(
-                    stringResource(R.string.trajectory_24h_15m_steps_yellow_line_on),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            val sat = detail.satellite
+            if (sat != null) {
+                SatelliteDetailBody(detail, sat, satellitePasses, hasTrajectory, timeZone)
+            } else {
+                CelestialDetailBody(detail, riseSet, hasTrajectory, timeZone)
             }
         }
 
@@ -199,6 +145,169 @@ internal fun ObjectDetailContent(
         ) {
             OutlinedButton(onClick = onClose) { Text(stringResource(R.string.close)) }
         }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun CelestialDetailBody(
+    detail: DetailInfo,
+    riseSet: RiseSetCalculator.RiseTransitSet?,
+    hasTrajectory: Boolean,
+    timeZone: TimeZone,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.ra_dec, detail.raDeg.format(2), detail.decDeg.format(2)))
+            Text(stringResource(R.string.ra_h_h, (detail.raDeg / 15.0).format(2)))
+            detail.altAz?.let {
+                Text(stringResource(R.string.alt_az, it.first.format(1), it.second.format(1)))
+            }
+            detail.mag?.let { Text(stringResource(R.string.mag, it.format(1))) }
+            detail.extra?.let { Text(it) }
+        }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.rise_transit_set),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            SwappedContent(
+                state = riseSet,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) { rs ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (rs == null) {
+                        Text(stringResource(R.string.calculating))
+                    } else if (rs.isNeverUp) {
+                        Text(stringResource(R.string.never_rises_at_this_location))
+                    } else if (rs.isCircumpolar) {
+                        Text(stringResource(R.string.circumpolar_never_sets))
+                    } else {
+                        Text(
+                            stringResource(
+                                R.string.rise_1,
+                                rs.riseJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                            ),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.transit_1,
+                                rs.transitJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                            ),
+                        )
+                        Text(
+                            stringResource(
+                                R.string.set_1,
+                                rs.setJd?.let { formatJdInZone(it, timeZone) } ?: "—",
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (hasTrajectory) {
+        Text(
+            stringResource(R.string.trajectory_24h_15m_steps_yellow_line_on),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Composable
+private fun SatelliteDetailBody(
+    detail: DetailInfo,
+    sat: SatelliteDetailInfo,
+    passes: List<SatellitePass>?,
+    hasTrajectory: Boolean,
+    timeZone: TimeZone,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.detail_norad_id, sat.noradId))
+            Text(
+                stringResource(
+                    R.string.detail_sat_altitude_range,
+                    sat.altitudeKm.format(0),
+                    sat.slantRangeKm.format(0),
+                ),
+            )
+            Text(stringResource(R.string.detail_sat_speed, sat.speedKmS.format(2)))
+            detail.altAz?.let {
+                Text(stringResource(R.string.alt_az, it.first.format(1), it.second.format(1)))
+            }
+            val visibilityRes =
+                when {
+                    sat.isVisible -> R.string.detail_sat_visibility_visible
+                    sat.isSunlit -> R.string.detail_sat_visibility_sunlit
+                    else -> R.string.detail_sat_visibility_eclipsed
+                }
+            Text(stringResource(visibilityRes))
+            detail.mag?.let { Text(stringResource(R.string.detail_sat_est_mag, it.format(1))) }
+            if (sat.epochDate.isNotBlank()) {
+                Text(
+                    stringResource(R.string.detail_sat_epoch, sat.epochDate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                stringResource(R.string.upcoming_passes_heading),
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleSmall,
+            )
+            SwappedContent(
+                state = passes,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            ) { list ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    when {
+                        list == null -> Text(stringResource(R.string.calculating))
+                        list.isEmpty() ->
+                            Text(
+                                stringResource(
+                                    if (sat.isGeostationary) {
+                                        R.string.sat_passes_geostationary
+                                    } else {
+                                        R.string.sat_passes_none
+                                    },
+                                ),
+                            )
+                        else ->
+                            list.forEach { pass ->
+                                val riseStr = formatJdInZone(pass.riseJd, timeZone)
+                                val setStr = formatJdInZone(pass.setJd, timeZone).takeLast(5)
+                                val rowRes =
+                                    if (pass.isSunlitVisible) R.string.sat_pass_row_visible else R.string.sat_pass_row
+                                Text(
+                                    stringResource(rowRes, riseStr, setStr, pass.maxElDeg.format(0)),
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                    }
+                }
+            }
+        }
+    }
+
+    if (hasTrajectory) {
+        Text(
+            stringResource(R.string.trajectory_sat_15m_cyan),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -48,6 +48,7 @@ fun SkyCanvas(
     showGrid: Boolean,
     showDeepSky: Boolean,
     showPlanets: Boolean,
+    showSatellites: Boolean = true,
     transparentBackground: Boolean = false,
     trajectory: List<TrajectoryPoint> = emptyList(),
     selectedId: String? = null,
@@ -119,6 +120,7 @@ fun SkyCanvas(
 
     val currentSelectedId by rememberUpdatedState(selectedId)
     val currentShowPlanets by rememberUpdatedState(showPlanets)
+    val currentShowSatellites by rememberUpdatedState(showSatellites)
     val currentOnObjectTap by rememberUpdatedState(onObjectTap)
     val currentOnObjectOpen by rememberUpdatedState(onObjectOpen)
     val currentOnTap by rememberUpdatedState(onTap)
@@ -146,6 +148,12 @@ fun SkyCanvas(
         remember(visibleSky.deepSky, projection) {
             visibleSky.deepSky.mapNotNull { vd -> projection.project(vd.altAz)?.let { vd to it } }
         }
+    val projectedSatellites =
+        remember(visibleSky.satellites, projection) {
+            visibleSky.satellites
+                .filter { it.state.altAz.altRad >= 0.0 }
+                .mapNotNull { vs -> projection.project(vs.state.altAz)?.let { vs to it } }
+        }
     val sunProj = remember(visibleSky.sun, projection) { visibleSky.sun?.let { it to projection.project(it.altAz) } }
     val moonProj = remember(visibleSky.moon, projection) { visibleSky.moon?.let { it to projection.project(it.altAz) } }
     val trajectoryProjected =
@@ -170,10 +178,12 @@ fun SkyCanvas(
                     projectedStars = projectedStars,
                     projectedPlanets = projectedPlanets,
                     projectedDeep = projectedDeep,
+                    projectedSatellites = projectedSatellites,
                     sunProj = sunProj,
                     moonProj = moonProj,
                     selectedId = { currentSelectedId },
                     showPlanets = { currentShowPlanets },
+                    showSatellites = { currentShowSatellites },
                     onObjectTap = { currentOnObjectTap(it) },
                     onObjectOpen = { currentOnObjectOpen(it) },
                     onTap = { currentOnTap(it) },
@@ -226,17 +236,21 @@ fun SkyCanvas(
         }
 
         if (trajectoryProjected.size > 1) {
-            val path = Path()
-            var first = true
-            trajectoryProjected.forEach { (off, _) ->
-                if (first) {
-                    path.moveTo(off.x, off.y)
-                    first = false
-                } else {
-                    path.lineTo(off.x, off.y)
+            if (selectedId?.startsWith("SAT_") == true) {
+                drawSatelliteArc(trajectoryProjected.map { it.first })
+            } else {
+                val path = Path()
+                var first = true
+                trajectoryProjected.forEach { (off, _) ->
+                    if (first) {
+                        path.moveTo(off.x, off.y)
+                        first = false
+                    } else {
+                        path.lineTo(off.x, off.y)
+                    }
                 }
+                drawPath(path, Color(0x88FFEB3B), style = Stroke(2f))
             }
-            drawPath(path, Color(0x88FFEB3B), style = Stroke(2f))
         }
 
         if (showDeepSky) drawDeepSkyObjects(projectedDeep, textMeasurer)
@@ -261,6 +275,10 @@ fun SkyCanvas(
             )
         }
 
+        if (showSatellites) {
+            drawSatellites(projectedSatellites, selectedId, viewState.fovDeg, textMeasurer)
+        }
+
         if (selectedId != null) {
             val selOff =
                 when {
@@ -271,6 +289,11 @@ fun SkyCanvas(
                             .firstOrNull {
                                 it.first.id ==
                                     selectedId.removePrefix("PLANET_")
+                            }?.second
+                    selectedId.startsWith("SAT_") && showSatellites ->
+                        projectedSatellites
+                            .firstOrNull {
+                                "SAT_${it.first.entry.noradId}" == selectedId
                             }?.second
                     selectedId.startsWith(
                         "STAR_",
