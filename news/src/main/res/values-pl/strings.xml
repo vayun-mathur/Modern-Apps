@@ -73,4 +73,6 @@
     <string name="bookmark_remove">Usuń z zapisanych</string>
     <string name="bookmark_save">Zapisz na później</string>
     <string name="reader_text_smaller">Mniejszy tekst</string>
+    <string name="reader_open_in_browser">Otwórz w przeglądarce</string>
+    <string name="reader_open_in_browser_failed">Nie udało się otworzyć artykułu w przeglądarce.</string>
 </resources>
