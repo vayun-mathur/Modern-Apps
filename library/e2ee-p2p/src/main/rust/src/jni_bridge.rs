@@ -2,10 +2,49 @@
 //! Thin wrappers only: every decision lives in `lib.rs`; helpers below share the
 //! bytes-in / pair-out / result-mapping patterns so each export is a one-liner.
 use crate::*;
+use jni::errors::ErrorPolicy;
 use jni::objects::{JByteArray, JClass};
 use jni::sys::{jboolean, jbyteArray, jobjectArray};
 use jni::{Env, EnvUnowned};
 use std::ptr::null_mut;
+
+/// Silent JNI error policy returning `T::default()` without formatting `jni::errors::Error`
+/// via `log::error!` (avoids linking `Display`/`Debug` + `log` formatting into `libe2ee_pqc.so`).
+struct SilentDefault;
+
+impl<T: Default, E> ErrorPolicy<T, E> for SilentDefault {
+    type Captures<'unowned_env_local: 'native_method, 'native_method> = ();
+
+    fn on_error<'unowned_env_local: 'native_method, 'native_method>(
+        _env: &mut Env<'unowned_env_local>,
+        _cap: &mut Self::Captures<'unowned_env_local, 'native_method>,
+        _err: E,
+    ) -> jni::errors::Result<T> {
+        Ok(T::default())
+    }
+
+    fn on_panic<'unowned_env_local: 'native_method, 'native_method>(
+        _env: &mut Env<'unowned_env_local>,
+        _cap: &mut Self::Captures<'unowned_env_local, 'native_method>,
+        _payload: Box<dyn std::any::Any + Send + 'static>,
+    ) -> jni::errors::Result<T> {
+        Ok(T::default())
+    }
+
+    fn on_internal_jni_error<'unowned_env_local: 'native_method, 'native_method>(
+        _cap: &mut Self::Captures<'unowned_env_local, 'native_method>,
+        _err: jni::errors::Error,
+    ) -> T {
+        T::default()
+    }
+
+    fn on_internal_panic<'unowned_env_local: 'native_method, 'native_method>(
+        _cap: &mut Self::Captures<'unowned_env_local, 'native_method>,
+        _payload: Box<dyn std::any::Any + Send + 'static>,
+    ) -> T {
+        T::default()
+    }
+}
 
 fn bytes_in(env: &Env, arr: &JByteArray) -> Option<Vec<u8>> {
     env.convert_byte_array(arr).ok()
@@ -62,18 +101,17 @@ fn run_pair(
         let r = f(env);
         Ok(pair_result(env, r))
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+    .resolve::<SilentDefault>()
 }
 fn run_bytes(mut env: EnvUnowned, f: impl FnOnce(&mut Env) -> Option<Vec<u8>>) -> jbyteArray {
     env.with_env(|env| -> jni::errors::Result<jbyteArray> {
         let r = f(env);
         Ok(bytes_result(env, r))
     })
-    .resolve::<jni::errors::LogErrorAndDefault>()
+    .resolve::<SilentDefault>()
 }
 fn run_bool(mut env: EnvUnowned, f: impl FnOnce(&Env) -> bool) -> jboolean {
-    env.with_env(|env| -> jni::errors::Result<jboolean> { Ok(f(env)) })
-        .resolve::<jni::errors::LogErrorAndDefault>()
+    env.with_env(|env| -> jni::errors::Result<jboolean> { Ok(f(env)) }).resolve::<SilentDefault>()
 }
 
 #[no_mangle]

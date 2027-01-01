@@ -7,7 +7,7 @@ use crate::{
 };
 use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring};
-use jni_bridge::jni_fn;
+use jni_bridge::{jni_direct, jni_fn};
 
 /// Profile id for [`SeccompProfile::App`].
 const PROFILE_APP: jint = 0;
@@ -102,35 +102,35 @@ jni_fn! {
     }
 }
 
-jni_fn! {
+jni_direct! {
     /// Return the probed Linux Landlock ABI version (`0` when unsupported or not installed).
     Java_com_vayunmathur_library_seccomp_SeccompNative_nativeLandlockAbi -> jint;
-    (_class: JClass<'l>) |_env| {
-        Ok(jint::try_from(landlock::current_abi()).unwrap_or(jint::MAX))
+    (_class: JClass<'l>) {
+        jint::try_from(landlock::current_abi()).unwrap_or(jint::MAX)
     }
 }
 
-jni_fn! {
+jni_direct! {
     /// Return whether Linux Landlock filesystem sandboxing is actively enforced (`true` or `false`).
     Java_com_vayunmathur_library_seccomp_SeccompNative_nativeLandlockEnforced -> jboolean;
-    (_class: JClass<'l>) |_env| {
-        Ok(landlock::is_enforced())
+    (_class: JClass<'l>) {
+        landlock::is_enforced()
     }
 }
 
-jni_fn! {
+jni_direct! {
     /// Return the exact BPF instruction count for `(profile, flags)` on this target, or `< 0`.
     Java_com_vayunmathur_library_seccomp_SeccompNative_nativeFilterInstructionCount -> jint;
-    (_class: JClass<'l>, profile: jint, flags: jint) |_env| {
+    (_class: JClass<'l>, profile: jint, flags: jint) {
         let Some(decoded) = decode_profile(profile, flags) else {
-            return Ok(RC_INVALID_PROFILE);
+            return RC_INVALID_PROFILE;
         };
         let Some(arch) = SeccompArch::current_target() else {
-            return Ok(RC_UNSUPPORTED_ARCH);
+            return RC_UNSUPPORTED_ARCH;
         };
         match compile_filter(arch, decoded) {
-            Ok(prog) => Ok(jint::try_from(prog.len()).unwrap_or(RC_COMPILE_ERROR)),
-            Err(_) => Ok(RC_COMPILE_ERROR),
+            Ok(prog) => jint::try_from(prog.len()).unwrap_or(RC_COMPILE_ERROR),
+            Err(_) => RC_COMPILE_ERROR,
         }
     }
 }

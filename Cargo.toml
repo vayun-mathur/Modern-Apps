@@ -204,8 +204,8 @@ tls_codec = "0.5.0"
 x25519-dalek = { version = "3.0.0", default-features = false, features = ["static_secrets"] }
 hmac = "0.13.0"
 subtle = "2.6.1"
-fips203 = "0.4.3"
-fips204 = "0.4.6"
+fips203 = { version = "0.4.3", default-features = false, features = ["ml-kem-768", "default-rng"] }
+fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-65", "default-rng"] }
 # OpenPGP (RFC 9580) for SecureMail via :library:e2ee-p2p — replaces BouncyCastle.
 # rPGP: pure-Rust packet armor/keyring/encrypt/decrypt. BouncyCastle stays removed.
 pgp = { version = "0.21.0" }
@@ -363,11 +363,39 @@ zerocopy = "0.8.33"
 zeroize = "1.8.2"
 
 [profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 8
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
 strip = true
 panic = "abort"
+
+# Keep maximum speed (-O3) for compute-hot ML, 3D, map, PDF, camera, CV, and astronomy crates.
+[profile.release.package.modelrunner]
+opt-level = 3
+
+[profile.release.package.map_renderer]
+opt-level = 3
+
+[profile.release.package.voxels_engine]
+opt-level = 3
+
+[profile.release.package.kart_engine]
+opt-level = 3
+
+[profile.release.package.pdf_render]
+opt-level = 3
+
+[profile.release.package.camera_stitch]
+opt-level = 3
+
+[profile.release.package.offlinerouter]
+opt-level = 3
+
+[profile.release.package.measure_cv]
+opt-level = 3
+
+[profile.release.package.astronomy_engine]
+opt-level = 3
 
 # Fast profile for dev/agent builds: skips fat LTO for quicker iteration.
 [profile.fast]

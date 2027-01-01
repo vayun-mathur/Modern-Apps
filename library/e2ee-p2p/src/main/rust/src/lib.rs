@@ -236,10 +236,14 @@ pub fn mldsa_verify_der(pub_der: &[u8], msg: &[u8], sig: &[u8]) -> bool {
     mldsa_verify_checked(pub_der, msg, sig).unwrap_or(false)
 }
 
+// C ABI exports are consumed by Apple XCFramework (iOS) and desktop JVM Panama FFM;
+// Android uses JNI (`jni_bridge`) exclusively, so omit the 16 `#[no_mangle]` C exports
+// (and `pqc_security_code`'s `format!`) from Android `.so` binaries.
+#[cfg(not(target_os = "android"))]
 mod c_bridge;
 mod jni_bridge;
 
-#[cfg(test)]
+#[cfg(all(test, not(target_os = "android")))]
 mod c_bridge_tests;
 #[cfg(test)]
 mod lib_tests;

@@ -11,7 +11,6 @@
 //! filter so `landlock_*` syscalls run during startup and remain disallowed
 //! (`ENOSYS`) by seccomp for the rest of the process lifetime.
 
-use std::collections::HashSet;
 use std::ffi::CString;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
@@ -261,10 +260,11 @@ pub fn build_android_rules<'a>(
     for &path in ANDROID_DEV_PATHS {
         rules.push(LandlockRule { path, access: ACCESS_DEV_RW });
     }
-    let mut seen = HashSet::with_capacity(writable_paths.len());
+    let mut seen: Vec<&str> = Vec::with_capacity(writable_paths.len());
     for raw in writable_paths {
         let trimmed = raw.trim();
-        if !trimmed.is_empty() && seen.insert(trimmed) {
+        if !trimmed.is_empty() && !seen.contains(&trimmed) {
+            seen.push(trimmed);
             rules.push(LandlockRule { path: trimmed, access: ACCESS_RW_DIR });
         }
     }
