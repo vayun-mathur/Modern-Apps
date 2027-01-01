@@ -9,8 +9,11 @@
 //!
 //! The JNI surface is frozen, and the macro preserves it by construction:
 //!
-//! * the generated function carries the caller's identifier verbatim under
-//!   `#[no_mangle]`, so the exported symbol name is unchanged;
+//! * the generated function carries `#[optimize(size)]` and `#[no_mangle]`,
+//!   so the exported symbol name is unchanged and `-O3` cdylibs keep cold JNI
+//!   marshaling and error-resolution shims compact without affecting the
+//!   optimization level of inner compute kernels (`jni_direct!` omits
+//!   `#[optimize(size)]` so hot per-frame direct entry points stay `-O3`);
 //! * the body runs inside the same `with_env` closure and is resolved with
 //!   the same `LogErrorAndDefault` policy, so a `jni::errors::Err` or a panic
 //!   is logged and mapped to the return type's default (`null`, `0`, `false`)
@@ -68,6 +71,7 @@ pub use jni;
 macro_rules! jni_fn {
     ($(#[$attr:meta])* $name:ident -> $ret:ty; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
         $(#[$attr])*
+        #[optimize(size)]
         #[no_mangle]
         pub extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
@@ -79,6 +83,7 @@ macro_rules! jni_fn {
     };
     ($(#[$attr:meta])* $name:ident; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
         $(#[$attr])*
+        #[optimize(size)]
         #[no_mangle]
         pub extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
@@ -94,6 +99,7 @@ macro_rules! jni_fn {
     // `with_env` closure either way, so exception behaviour is unchanged.
     ($(#[$attr:meta])* unsafe $name:ident -> $ret:ty; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
         $(#[$attr])*
+        #[optimize(size)]
         #[no_mangle]
         pub unsafe extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
@@ -105,6 +111,7 @@ macro_rules! jni_fn {
     };
     ($(#[$attr:meta])* unsafe $name:ident; ($($arg:ident: $arg_ty:ty),* $(,)?) |$env:ident| $body:block) => {
         $(#[$attr])*
+        #[optimize(size)]
         #[no_mangle]
         pub unsafe extern "system" fn $name<'l>(
             mut env: $crate::jni::EnvUnowned<'l>,
@@ -182,6 +189,7 @@ macro_rules! jni_direct {
 macro_rules! jni_destroy {
     ($(#[$attr:meta])* unsafe $name:ident; ($class:ident: $class_ty:ty, $handle:ident: $handle_ty:ty): $ty:ty) => {
         $(#[$attr])*
+        #[optimize(size)]
         #[no_mangle]
         pub unsafe extern "system" fn $name<'l>(
             _env: $crate::jni::EnvUnowned<'l>,
