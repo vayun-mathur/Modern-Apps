@@ -105,7 +105,7 @@ fun SignalCallManager.setAudioEnabled(enabled: Boolean): Boolean {
 }
 
 /** Attach or replace the local preview [Surface] directly on the pure-Rust video pipeline. */
-fun SignalCallManager.attachLocalSurface(surface: Surface?, releaseOnDetach: Boolean = true) {
+fun SignalCallManager.attachLocalSurface(surface: Surface?, releaseOnDetach: Boolean = false) {
     val previous = synchronized(lock) {
         val old = localSurface
         localSurface = surface
@@ -119,7 +119,7 @@ fun SignalCallManager.attachLocalSurface(surface: Surface?, releaseOnDetach: Boo
 }
 
 /** Attach or replace the remote video decoder [Surface] directly on the pure-Rust video pipeline. */
-fun SignalCallManager.attachRemoteSurface(surface: Surface?, releaseOnDetach: Boolean = true) {
+fun SignalCallManager.attachRemoteSurface(surface: Surface?, releaseOnDetach: Boolean = false) {
     val previous = synchronized(lock) {
         val old = remoteSurface
         remoteSurface = surface

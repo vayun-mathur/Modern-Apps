@@ -4,17 +4,7 @@ Active attack surfaces, OS and binary protections, and open gaps across Modern A
 
 ---
 
-## 1. Native Code & Process Isolation
-
-Every release and dev APK ships zero third-party native C/C++ libraries. All custom native code is pure Rust compiled from this workspace:
-
-- **Calling & WebRTC (`:communicate`):** Google Voice, WhatsApp 1:1, Signal 1:1, and Signal Group SFU calling run in pure Rust (`communicate_rtc` in `communicate/src/main/rust/` using `str0m` and `dimpl`, plus RFC 5766/8656 TURN, OS-TLS `TurnTlsProxy`, X25519 DHE-SRTP, per-frame AES-256-GCM E2EE, and MRP). Media capture, hardware `MediaCodec` encoding/decoding, and untrusted packet parsing execute inside an isolated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`) with network, audio, and camera IPC access.
-- **Signal protocol & contact discovery (`:communicate-dev`):** Signal messaging, GroupsV2 zkgroup, and sans-I/O CDSI SGX DCAP attestation run in-process in pure Rust (`communicate_signal_pq` in `communicate-dev/src/main/rust-signal/` over vendored `third_party/libsignal/`, `third_party/spqr/`, and `attest`), with WebSocket and HTTPS transport handled by `:library:network` under Android OS TLS.
-- **Handwriting & spatial UI:** `:library:ink` is pure Kotlin, and `:library:xr` compiles only Jetpack XR libraries (excluding Google Play Services and ARCore native libraries), while phone, watch, and TV builds substitute `:library:xr-stub`.
-
----
-
-## 2. Rust `unsafe` Code
+## 1. Rust `unsafe` Code
 
 Workspace `Cargo.toml` denies `unsafe` by default. Remaining `unsafe` blocks and functions live in three areas:
 
@@ -24,7 +14,7 @@ Workspace `Cargo.toml` denies `unsafe` by default. Remaining `unsafe` blocks and
 
 ---
 
-## 3. OS, Kernel & Binary Protections
+## 2. OS, Kernel & Binary Protections
 
 - **Filesystem confinement (Landlock):** Every app restricts its own filesystem access at startup on supported kernels to read-only Android system trees, `/dev`, its own private app data directory, and shared storage only for apps that need it (`library/seccomp/src/main/rust/src/landlock.rs`, `library/seccomp/src/main/java/com/vayunmathur/library/seccomp/SeccompInitProvider.kt`).
 - **System-call allowlist (seccomp):** Every app runs under an explicit app-wide syscall allowlist — 157 syscalls on 64-bit ARM for offline apps, plus 6 socket syscalls for apps with network or Bluetooth access (`library/seccomp/src/main/rust/src/policy.rs`, `syscalls_aarch64.rs`, `ioctl.rs`). Privilege-escalation and container-escape syscalls terminate the process immediately; unlisted syscalls, disallowed socket families, and disallowed device `ioctl` commands are rejected before reaching the kernel. Vendor GPU/DRM `ioctl` handlers remain a major Android kernel attack surface, and `execve` stays permitted app-wide for Android's crash dumper (`debuggerd`).
@@ -36,11 +26,11 @@ Workspace `Cargo.toml` denies `unsafe` by default. Remaining `unsafe` blocks and
 
 ---
 
-## 4. Parsers, Protocols & WebViews
+## 3. Parsers, Protocols & WebViews
 
 Memory-safe Kotlin and Rust engines exposed to untrusted input (state-machine bugs, SSRF, decompression/CPU DoS, and WebView bridge flaws):
 
-- **Networking, WebRTC & TLS:** HTTP/2 and HPACK client (`library/network/`), pure-Rust WebRTC/TURN/SFU engine (`communicate/src/main/rust/`), sans-I/O TLS 1.3 client for watch pairing (`watch/`), and Smart HTTP Git client + packfile parser (`code/`).
+- **Networking, WebRTC & TLS:** HTTP/2 and HPACK client (`library/network/`), in-process pure-Rust calling/WebRTC/TURN/SFU packet engine (`communicate_rtc` in `communicate/src/main/rust/`), sans-I/O TLS 1.3 client for watch pairing (`watch/`), and Smart HTTP Git client + packfile parser (`code/`).
 - **JavaScript plugin sandbox:** Pure-Rust JS engine running user-installed addons in `:uniflix` under wall-clock, stack, and 128 MiB memory caps with private-IP SSRF checks (`library/js-engine/`, `uniflix/src/main/java/com/vayunmathur/uniflix/data/JsPluginEngine.kt`).
 - **Card payment sheets:** Native Stripe card entry in `:globalesim` and `:travel` handles live card details in transient memory (`library/ui/`, `library/network/`).
 - **Document, image & adblock parsers:** PDF, font, image, and archive decoders (`pdf/`, `books/`, `photos/`) and the `adblock` filter engine (`web/`).
@@ -56,7 +46,7 @@ Memory-safe Kotlin and Rust engines exposed to untrusted input (state-machine bu
 
 ---
 
-## 5. On-Device Data & Window Privacy
+## 4. On-Device Data & Window Privacy
 
 - **Tapjacking, Recents & screenshot protection** (`library/ui/src/main/java/com/vayunmathur/library/ui/MaActivity.kt`, `HideOverlayWindowsEffect.kt`):
   - **Overlay blocking (anti-tapjacking):** Active on `appstore`, `globalesim`, `openassistant`, `passwords`, `securemail`, `travel`, and `wallet`.

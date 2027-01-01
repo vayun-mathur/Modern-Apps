@@ -144,11 +144,10 @@ interface InAppCallVideoController {
     /** Share the screen instead of the camera. */
     fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?)
 
-    /** True when video renders in `:webrtc` onto plain [android.view.Surface]s parcelled over Binder. */
-    fun usesCrossProcessSurface(): Boolean = false
-
+    /** Attach or clear the in-process local preview [android.view.Surface]. */
     fun attachLocalSurface(surface: android.view.Surface?) {}
 
+    /** Attach or clear the in-process remote video [android.view.Surface]. */
     fun attachRemoteSurface(surface: android.view.Surface?) {}
 }
 

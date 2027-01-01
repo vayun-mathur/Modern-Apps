@@ -333,11 +333,6 @@
                 android:value=".MainActivity" />
         </service>
 
-        <service
-            android:name="com.vayunmathur.communicate.service.WebRtcProcessService"
-            android:exported="false"
-            android:process=":webrtc" />
-
         <!-- Exported for the Android Automotive / Android Auto host, which
              binds and validates the session itself; no binder permission can
              be required here or the host could not connect. -->

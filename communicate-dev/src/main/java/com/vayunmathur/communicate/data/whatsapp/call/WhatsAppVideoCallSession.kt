@@ -8,7 +8,7 @@ import com.vayunmathur.communicate.data.call.RtcMediaSession
  * Pure-Rust video extension of [WhatsAppCallSession].
  *
  * Enables the bidirectional H.264 Constrained Baseline / VP8 video m-line on [RtcMediaSession] and
- * binds parcelled Android [Surface]s directly to `Camera2VideoSource` (local self-view) and
+ * binds in-process Android [Surface]s directly to `Camera2VideoSource` (local self-view) and
  * `VideoMediaDecoder` (remote peer video) — zero legacy libwebrtc, zero EGL/GL renderers.
  */
 class WhatsAppVideoCallSession(
@@ -21,7 +21,7 @@ class WhatsAppVideoCallSession(
     stunUrls = stunUrls,
     loopbackOnly = loopbackOnly,
 ) {
-    /** Attach cross-process or local [Surface]s rendered via `Camera2VideoSource` + `VideoMediaDecoder`. */
+    /** Attach in-process [Surface]s rendered via `Camera2VideoSource` + `VideoMediaDecoder`. */
     fun attachSurfaces(local: Surface?, remote: Surface?) {
         attachLocalSurface(local)
         attachRemoteSurface(remote)

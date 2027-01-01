@@ -2,7 +2,6 @@ package com.vayunmathur.communicate.data.whatsapp.call
 
 import android.content.Context
 import android.view.Surface
-import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
 import com.vayunmathur.communicate.data.whatsapp.padMessage
@@ -67,7 +66,7 @@ object WhatsAppCallManager {
     private var appContext: Context? = null
     private var bridge: Bridge? = null
 
-    private var session: WhatsAppMediaLeg? = null
+    private var session: WhatsAppCallSession? = null
     private var callKey: ByteArray? = null
     private var pendingRemoteSdp: String? = null
     private var callStartMs: Long = 0L
@@ -76,7 +75,6 @@ object WhatsAppCallManager {
     fun init(context: Context, bridge: Bridge) {
         val ctx = context.applicationContext
         if (appContext == null) appContext = ctx
-        WebRtcProcessClient.init(ctx)
         this.bridge = bridge
     }
 
@@ -193,25 +191,25 @@ object WhatsAppCallManager {
 
     /** Flip the camera (video calls only). */
     fun switchCamera() {
-        session?.switchCamera()
+        (session as? WhatsAppVideoCallSession)?.switchCamera()
     }
 
     /** Enable/disable the local camera track (video calls only). */
     fun setVideoEnabled(enabled: Boolean) {
-        session?.setVideoEnabled(enabled)
+        (session as? WhatsAppVideoCallSession)?.setVideoEnabled(enabled)
     }
 
-    /** Attach cross-process or direct [Surface]s for a WhatsApp video call. */
+    /** Attach direct in-process [Surface]s for a WhatsApp video call. */
     fun attachVideoSurfaces(local: Surface?, remote: Surface?) {
-        session?.attachSurfaces(local, remote)
+        (session as? WhatsAppVideoCallSession)?.attachSurfaces(local, remote)
     }
 
     fun attachLocalVideoSurface(local: Surface?) {
-        session?.attachLocalSurface(local)
+        (session as? WhatsAppVideoCallSession)?.attachLocalSurface(local)
     }
 
     fun attachRemoteVideoSurface(remote: Surface?) {
-        session?.attachRemoteSurface(remote)
+        (session as? WhatsAppVideoCallSession)?.attachRemoteSurface(remote)
     }
 
     // ------------------------------------------------------------------ inbound
@@ -291,8 +289,8 @@ object WhatsAppCallManager {
 
     // ------------------------------------------------------------------ helpers
 
-    private fun newSession(ctx: Context, video: Boolean): WhatsAppMediaLeg =
-        createWhatsAppMediaLeg(ctx, video)
+    private fun newSession(ctx: Context, video: Boolean): WhatsAppCallSession =
+        if (video) WhatsAppVideoCallSession(ctx) else WhatsAppCallSession(ctx)
 
     private fun setActive(callId: String, video: Boolean) {
         callStartMs = System.currentTimeMillis()

@@ -1,6 +1,5 @@
 package com.vayunmathur.communicate.data.call
 
-import android.app.Application
 import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -14,8 +13,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * adaptive audio jitter buffer + G.711 PCMU/PCMA + RFC 4733 DTMF + H.264 Constrained Baseline /
  * VP8 video tracks + RTCP PLI/FIR/NACK + TWCC/BWE + RTP CVO rotation).
  *
- * Strictly isolated to the `:webrtc` worker process on real Android ART (never loaded in the
- * main app process). Host JVM unit tests load the host cdylib from `build/rustHostLibs`.
+ * Loads lazily in-process on first call setup on Android ART; host JVM unit tests load the host
+ * cdylib from `build/rustHostLibs`.
  */
 object CommunicateRtcNative {
     private const val TAG = "CommunicateRtcNative"
@@ -110,17 +109,8 @@ object CommunicateRtcNative {
     /** True once `libcommunicate_rtc.so` has been loaded in this process. */
     val isLoaded: Boolean get() = loaded.get()
 
-    /**
-     * Load `libcommunicate_rtc.so` idempotently. On real Android ART this fails closed unless
-     * invoked inside the dedicated `:webrtc` process.
-     */
+    /** Load `libcommunicate_rtc.so` idempotently in-process on first call setup. */
     fun ensureLoaded(): Boolean {
-        if (WebRtcInit.isAndroidArtRuntime) {
-            val processName = runCatching { Application.getProcessName() }.getOrNull()
-            check(WebRtcInit.isWebRtcProcessName(processName)) {
-                "CommunicateRtcNative may only run in the :webrtc process"
-            }
-        }
         if (loaded.get()) return true
         return synchronized(this) {
             if (loaded.get()) {

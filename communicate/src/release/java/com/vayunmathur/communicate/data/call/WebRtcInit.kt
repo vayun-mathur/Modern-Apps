@@ -1,6 +1,5 @@
 package com.vayunmathur.communicate.data.call
 
-import android.app.Application
 import android.content.Context
 import android.os.Build
 import com.vayunmathur.library.log.Log
@@ -9,10 +8,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 /**
  * One-time WebRTC runtime initialization shared by every calling line (dev & release).
  *
- * All calling lines run on the pure-Rust `libcommunicate_rtc.so` engine (`str0m` + `dimpl` DTLS
- * 1.2 + SRTP + RFC 5766/8656 TURN + Signal 1:1 V4 + Signal Group SFU). On Android ART, native
- * loading is strictly isolated to the `:webrtc` process (`WebRtcProcessService`); calling
- * [ensureInitialized] from any other Android process fails closed with [IllegalStateException].
+ * All calling lines run in-process on the pure-Rust `libcommunicate_rtc.so` engine (`str0m` +
+ * `dimpl` DTLS 1.2 + SRTP + RFC 5766/8656 TURN + Signal 1:1 V4 + Signal Group SFU), loaded lazily
+ * on first call setup.
  */
 object WebRtcInit {
     private const val TAG = "WebRtcInit"
@@ -30,17 +28,8 @@ object WebRtcInit {
     /** True once [ensureInitialized] has successfully loaded `libcommunicate_rtc.so` in this process. */
     fun isInitialized(): Boolean = initialized.get()
 
-    /** True when [processName] identifies the dedicated `:webrtc` worker process. */
-    fun isWebRtcProcessName(processName: String?): Boolean = processName != null && processName.endsWith(":webrtc")
-
-    /** Idempotent; safe to call before every call setup inside `:webrtc` (or host JVM tests). */
-    fun ensureInitialized(ignored: Context) {
-        if (isAndroidArtRuntime) {
-            val processName = runCatching { Application.getProcessName() }.getOrNull()
-            check(isWebRtcProcessName(processName)) {
-                "WebRtcInit may only run in the :webrtc process"
-            }
-        }
+    /** Idempotent; safe to call before every call setup. */
+    fun ensureInitialized(@Suppress("UNUSED_PARAMETER") ignored: Context) {
         if (!initialized.compareAndSet(false, true)) return
         try {
             CommunicateRtcNative.ensureLoaded()

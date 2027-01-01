@@ -109,7 +109,6 @@ object WhatsAppCallBridge {
         override fun setVideoEnabled(enabled: Boolean) = WhatsAppCallManager.setVideoEnabled(enabled)
         override fun flipCamera() = WhatsAppCallManager.switchCamera()
         override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) = Unit
-        override fun usesCrossProcessSurface(): Boolean = true
         override fun attachLocalSurface(surface: Surface?) = WhatsAppCallManager.attachLocalVideoSurface(surface)
         override fun attachRemoteSurface(surface: Surface?) = WhatsAppCallManager.attachRemoteVideoSurface(surface)
     }

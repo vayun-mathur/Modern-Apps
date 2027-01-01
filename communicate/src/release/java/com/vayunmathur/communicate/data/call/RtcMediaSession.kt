@@ -271,7 +271,7 @@ class RtcMediaSession(
     }
 
     /** Attach or clear the local self-view preview [Surface]. */
-    fun attachLocalSurface(surface: Surface?, releaseOnDetach: Boolean = true) = synchronized(lock) {
+    fun attachLocalSurface(surface: Surface?, releaseOnDetach: Boolean = false) = synchronized(lock) {
         val previous = localSurface
         val shouldReleasePrev = ownsLocalSurface && previous != null && previous !== surface
         localSurface = surface
@@ -283,7 +283,7 @@ class RtcMediaSession(
     }
 
     /** Attach or clear the remote decoder output [Surface]. */
-    fun attachRemoteSurface(surface: Surface?, releaseOnDetach: Boolean = true) = synchronized(lock) {
+    fun attachRemoteSurface(surface: Surface?, releaseOnDetach: Boolean = false) = synchronized(lock) {
         val previous = remoteSurface
         val shouldReleasePrev = ownsRemoteSurface && previous != null && previous !== surface
         remoteSurface = surface

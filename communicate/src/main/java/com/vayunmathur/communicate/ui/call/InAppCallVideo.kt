@@ -14,14 +14,12 @@ import com.vayunmathur.communicate.data.call.InAppCallRegistry
 /**
  * Renders the call's video.
  *
- * Video renders inside the isolated `:webrtc` process onto plain [SurfaceView]s whose [Surface]s
- * are parcelled over Binder from the main process — keeping EGL and native video decoders out of
- * the main app process.
+ * Video renders in-process via pure-Rust `communicate_rtc` (`Camera2VideoSource` + hardware
+ * `MediaCodec`) directly onto plain [SurfaceView]s.
  */
 @Composable
 internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
     val controller = InAppCallRegistry.videoController ?: return
-    if (!controller.usesCrossProcessSurface()) return
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (showRemote) {
             AndroidView(

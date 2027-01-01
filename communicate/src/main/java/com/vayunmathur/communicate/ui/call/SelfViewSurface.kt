@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.vayunmathur.library.ui.Spacing
 
-/** Cross-process self-view backed by a plain [SurfaceView] whose [Surface] renders in `:webrtc`. */
+/** In-process self-view backed by a plain [SurfaceView] attached to the active video pipeline. */
 @Composable
 internal fun SelfViewSurface(
     bounds: DpSize,

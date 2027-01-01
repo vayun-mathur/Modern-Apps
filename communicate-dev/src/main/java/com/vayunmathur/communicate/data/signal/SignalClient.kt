@@ -11,7 +11,6 @@ import com.vayunmathur.communicate.data.call.InAppCallController
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallVideoController
-import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.communicate.data.signal.call.accept
@@ -140,7 +139,6 @@ object SignalClient {
         if (!initialized.compareAndSet(false, true)) return
         val appCtx = context.applicationContext
         appContext = appCtx
-        WebRtcProcessClient.init(appCtx)
         val auth = SignalAuthData.load(appCtx)
         authData = auth
         try {
@@ -414,15 +412,12 @@ object SignalClient {
     // ---- Messaging (sendTyping/isLoggedIn/downloadMedia/refreshPresence): see SignalMessaging.kt (split for file
     // length) ----
 
-    /**
-     * Direct in-process RingRTC bridge (used only on host JVM/Robolectric tests when
-     * [WebRtcProcessClient.useRemoteProcess] is false; on Android ART, calls run in `:webrtc`).
-     */
+    /** Direct in-process pure-Rust `communicate_rtc` 1:1 calling manager. */
     internal val callManager: SignalCallManager? by lazy {
         val ctx = appContext ?: return@lazy null
         SignalCallManager(
             appContext = ctx,
-            signaling = SignalRemoteCallBridge.buildSignalCallSignaling(),
+            signaling = buildSignalCallSignaling(),
             sslSocketFactory = { signalTls() },
         )
     }
@@ -431,50 +426,28 @@ object SignalClient {
 
     /** Video capability for the shared call screen (zero-copy Android Surface rendering via pure-Rust RTC). */
     internal val signalVideoController = object : InAppCallVideoController {
-        override fun usesCrossProcessSurface(): Boolean = true
-
         override fun setVideoEnabled(enabled: Boolean) {
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.setVideoEnabled(enabled)
-            } else {
-                callManager?.setVideoEnabled(enabled)
-            }
+            callManager?.setVideoEnabled(enabled)
         }
 
         override fun flipCamera() {
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.flipCamera()
-            } else {
-                callManager?.flipCamera()
-            }
+            callManager?.flipCamera()
         }
 
         override fun attachLocalSurface(surface: android.view.Surface?) {
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.attachLocalSurface(surface)
-            } else {
-                callManager?.attachLocalSurface(surface, releaseOnDetach = false)
-            }
+            callManager?.attachLocalSurface(surface)
         }
 
         override fun attachRemoteSurface(surface: android.view.Surface?) {
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.attachRemoteSurface(surface)
-            } else {
-                callManager?.attachRemoteSurface(surface, releaseOnDetach = false)
-            }
+            callManager?.attachRemoteSurface(surface)
         }
 
         override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) {
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.setScreenShareEnabled(enabled, permission)
-            } else {
-                callManager?.setScreenShareEnabled(enabled, permission)
-            }
+            callManager?.setScreenShareEnabled(enabled, permission)
         }
     }
 
-    /** Bridges the shared call UI and the system call surface onto RingRTC. */
+    /** Bridges the shared call UI and the system call surface onto in-process [SignalCallManager]. */
     internal val signalCallController = object : InAppCallController {
         override fun answer() {
             val id = pendingIncomingCallId
@@ -482,29 +455,21 @@ object SignalClient {
                 Log.status(TAG, "answer with no pending call id; the caller will keep ringing")
                 return
             }
-            val accepted = if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.accept(id)
-            } else {
-                callManager?.accept(id)
-            }
+            val accepted = callManager?.accept(id)
             Log.status(TAG, "accepted call $id: $accepted")
         }
 
         override fun reject() {
-            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.hangup() else callManager?.hangup()
+            callManager?.hangup()
         }
 
         override fun hangup() {
-            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.hangup() else callManager?.hangup()
+            callManager?.hangup()
         }
 
         override fun setMuted(muted: Boolean) {
-            // RingRTC's flag is "audio enabled", the inverse of muted.
-            if (WebRtcProcessClient.useRemoteProcess) {
-                SignalRemoteCallBridge.setAudioEnabled(!muted)
-            } else {
-                callManager?.setAudioEnabled(!muted)
-            }
+            // SignalCallManager's flag is "audio enabled", the inverse of muted.
+            callManager?.setAudioEnabled(!muted)
         }
 
         override fun setSpeaker(on: Boolean) {
@@ -528,10 +493,7 @@ object SignalClient {
 
     // ---- Groups (refreshGroup): see SignalGroupOps.kt (split for file length) ----
 
-    /**
-     * Direct in-process group calling (used only on host JVM/Robolectric tests when
-     * [WebRtcProcessClient.useRemoteProcess] is false; on Android ART, calls run in `:webrtc`).
-     */
+    /** Direct in-process pure-Rust `communicate_rtc` Signal Group SFU calling manager. */
     internal val groupCallManager: SignalGroupCallManager? by lazy {
         val ctx = appContext ?: return@lazy null
         val localAci = authData?.aci?.takeIf { it.isNotEmpty() } ?: return@lazy null
@@ -539,7 +501,7 @@ object SignalClient {
             appContext = ctx,
             localAci = localAci,
             sslSocketFactory = { signalTls() },
-            signaling = SignalRemoteCallBridge.buildSignalGroupSignaling(),
+            signaling = buildSignalGroupSignaling(),
         )
     }
 

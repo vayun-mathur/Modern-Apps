@@ -2,11 +2,15 @@ package com.vayunmathur.communicate.data.signal
 
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.call.CallCapabilities
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.InAppCallSystemBridge
-import com.vayunmathur.communicate.data.call.WebRtcProcessClient
+import com.vayunmathur.communicate.data.signal.call.IdentityKeyPairBytes
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
+import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
+import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
+import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.communicate.data.signal.call.accept
 import com.vayunmathur.communicate.data.signal.call.ensureInitialized
 import com.vayunmathur.communicate.data.signal.call.hangup
@@ -17,18 +21,91 @@ import com.vayunmathur.communicate.data.signal.call.receivedHangup
 import com.vayunmathur.communicate.data.signal.call.receivedIceCandidates
 import com.vayunmathur.communicate.data.signal.call.receivedOffer
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
+import com.vayunmathur.communicate.data.signal.call.toContent
 import com.vayunmathur.communicate.data.signal.call.toSignalHangupType
+import com.vayunmathur.communicate.data.signal.e2e.callIdentityKey
+import com.vayunmathur.communicate.data.signal.transport.SignalCallingApi
+import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.launch
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
+import java.util.UUID
 
 /**
  * SignalClient 1:1 + group calling (split from SignalClient.kt for file length).
  *
- * Routes all RingRTC execution to the `:webrtc` worker process via [SignalRemoteCallBridge] when
- * [WebRtcProcessClient.useRemoteProcess] is true (Android ART or test Binder override), and uses
- * direct [SignalClient.callManager] / [SignalClient.groupCallManager] on host JVM tests.
+ * Runs pure-Rust `communicate_rtc` calling directly in-process via [SignalClient.callManager]
+ * (Signal 1:1) and [SignalClient.groupCallManager] (Signal Group SFU).
  */
+internal fun SignalClient.buildSignalCallSignaling(): SignalCallSignaling = object : SignalCallSignaling {
+    override suspend fun sendCallMessage(
+        aci: String,
+        deviceId: Int?,
+        message: SignalCallMessage,
+        urgent: Boolean,
+    ): Boolean = sendContent(aci, message.toContent(deviceId), urgent = urgent)
+
+    override suspend fun identityKeys(aci: String): IdentityKeyPairBytes? {
+        val e = e2e ?: return null
+        val remote = e.callIdentityKey(aci) ?: return null
+        val local = e.ownIdentityPublicKey
+        Log.status(
+            TAG,
+            "call identity keys for $aci:" +
+                "local=${local.size}B(0x${"%02x".format(local.firstOrNull() ?: 0)}) " +
+                "remote=${remote.size}B(0x${"%02x".format(remote.firstOrNull() ?: 0)})",
+        )
+        return IdentityKeyPairBytes(local = local, remote = remote)
+    }
+
+    override suspend fun iceServers(): List<IceServerSpec> =
+        SignalCallingApi.fetchIceServers(basicAuthHeader(), signalTls())
+
+    override fun onRemoteVideo(enabled: Boolean) = InAppCallRegistry.onRemoteVideo(enabled)
+
+    override fun onRemoteScreenShare(enabled: Boolean) = InAppCallRegistry.onRemoteScreenShare(enabled)
+
+    override fun onCallStateChanged(
+        aci: String,
+        callId: Long,
+        state: SignalCallManager.CallState,
+        isVideo: Boolean,
+    ) {
+        scope.launch {
+            publishCallState(aci, state, isVideo)
+            emitCallState(callId, state, isVideo)
+        }
+    }
+}
+
+internal fun SignalClient.buildSignalGroupSignaling(): SignalGroupCallManager.Signaling =
+    object : SignalGroupCallManager.Signaling {
+        override suspend fun membershipProof(groupId: ByteArray): ByteArray? =
+            groupAuthorization(groupId)?.let {
+                SignalGroupsApi.fetchMembershipProof(it, signalTls())
+            }
+
+        override suspend fun groupMembers(groupId: ByteArray): List<Pair<UUID, ByteArray>> {
+            val conversation = conversationForGroupId(groupId) ?: return emptyList()
+            val masterKey = conversation.groupMasterKey ?: return emptyList()
+            val secretParamsBytes = SignalGroups.secretParamsFor(masterKey)
+            val acis = conversation.participants.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            return SignalGroupsApi.groupMemberInfo(secretParamsBytes, acis)
+        }
+
+        override fun onGroupCallStateChanged(groupId: ByteArray, joined: Boolean, participants: Int) {
+            scope.launch {
+                val conversationId = SignalProtocol.groupConversationId(groupId)
+                InAppCallRegistry.onPhase(if (joined) InAppCallPhase.Active else InAppCallPhase.Connecting)
+                Log.status(TAG, "group call $conversationId joined=$joined participants=$participants")
+            }
+        }
+
+        override fun onGroupCallEnded(groupId: ByteArray, reason: String?) {
+            scope.launch { InAppCallRegistry.onEnded(reason) }
+        }
+    }
+
 internal suspend fun SignalClient.handleCallMessage(
     cm: SignalServiceProtos.CallMessage,
     senderAci: String,
@@ -39,54 +116,30 @@ internal suspend fun SignalClient.handleCallMessage(
     val localDeviceId = authData?.deviceId ?: PRIMARY_DEVICE_ID
     if (cm.hasDestinationDeviceId() && cm.destinationDeviceId != localDeviceId) return
     val localAci = authData?.aci?.takeIf { it.isNotEmpty() } ?: return
-    val remote = WebRtcProcessClient.useRemoteProcess
-    val manager = if (remote) null else callManager ?: run {
-        Log.status(TAG, "RingRTC unavailable, dropping a call message from $senderAci")
+    val manager = callManager ?: run {
+        Log.status(TAG, "communicate_rtc unavailable, dropping a call message from $senderAci")
         return
     }
-    val initialized = if (remote) {
-        SignalRemoteCallBridge.ensureInitialized(localAci)
-    } else {
-        manager?.ensureInitialized(localAci) == true
-    }
-    if (!initialized) return
+    if (!manager.ensureInitialized(localAci)) return
 
     when {
         cm.hasOffer() -> handleCallOffer(cm, senderAci, senderDeviceId, env, timestamp, manager, localDeviceId)
         cm.hasAnswer() -> {
             val opaque = cm.answer.opaque.toByteArray()
-            if (remote) {
-                SignalRemoteCallBridge.receivedAnswer(cm.answer.id, senderAci, senderDeviceId, opaque)
-            } else {
-                manager?.receivedAnswer(cm.answer.id, senderAci, senderDeviceId, opaque)
-            }
+            manager.receivedAnswer(cm.answer.id, senderAci, senderDeviceId, opaque)
         }
         cm.iceUpdateCount > 0 -> {
             val callId = cm.iceUpdateList.first().id
             val candidates = cm.iceUpdateList.map { it.opaque.toByteArray() }
-            if (remote) {
-                SignalRemoteCallBridge.receivedIceCandidates(callId, senderAci, senderDeviceId, candidates)
-            } else {
-                manager?.receivedIceCandidates(callId, senderAci, senderDeviceId, candidates)
-            }
+            manager.receivedIceCandidates(callId, senderAci, senderDeviceId, candidates)
         }
         cm.hasHangup() -> {
             val hangupType = cm.hangup.type.toSignalHangupType()
-            if (remote) {
-                SignalRemoteCallBridge.receivedHangup(
-                    cm.hangup.id, senderAci, senderDeviceId, hangupType, cm.hangup.deviceId,
-                )
-            } else {
-                manager?.receivedHangup(cm.hangup.id, senderAci, senderDeviceId, hangupType, cm.hangup.deviceId)
-            }
+            manager.receivedHangup(cm.hangup.id, senderAci, senderDeviceId, hangupType, cm.hangup.deviceId)
             eventsMutable.emit(SignalEvent.CallEnded(callId = cm.hangup.id.toString(), reason = "hangup"))
         }
         cm.hasBusy() -> {
-            if (remote) {
-                SignalRemoteCallBridge.receivedBusy(cm.busy.id, senderAci, senderDeviceId)
-            } else {
-                manager?.receivedBusy(cm.busy.id, senderAci, senderDeviceId)
-            }
+            manager.receivedBusy(cm.busy.id, senderAci, senderDeviceId)
             eventsMutable.emit(SignalEvent.CallEnded(callId = cm.busy.id.toString(), reason = "busy"))
         }
         cm.hasOpaque() -> Log.status(TAG, "ignoring an opaque call message (group calling not implemented)")
@@ -99,7 +152,7 @@ private suspend fun SignalClient.handleCallOffer(
     senderDeviceId: Int,
     env: SignalProtocol.SignalEnvelope,
     timestamp: Long,
-    manager: SignalCallManager?,
+    manager: SignalCallManager,
     localDeviceId: Int,
 ) {
     val offer = cm.offer
@@ -128,14 +181,7 @@ private suspend fun SignalClient.handleCallOffer(
         InAppCallSystemBridge.addIncoming(ctx, senderAci)
         runCatching { InAppCallSystemBridge.startForegroundService(ctx) }
     }
-    val opaque = offer.opaque.toByteArray()
-    if (WebRtcProcessClient.useRemoteProcess) {
-        SignalRemoteCallBridge.receivedOffer(
-            offer.id, senderAci, senderDeviceId, localDeviceId, opaque, ageSec, isVideo,
-        )
-    } else {
-        manager?.receivedOffer(offer.id, senderAci, senderDeviceId, localDeviceId, opaque, ageSec, isVideo)
-    }
+    manager.receivedOffer(offer.id, senderAci, senderDeviceId, localDeviceId, offer.opaque.toByteArray(), ageSec, isVideo)
 }
 
 internal suspend fun SignalClient.publishCallState(
@@ -193,9 +239,8 @@ fun SignalClient.placeCall(conversationId: String, video: Boolean) {
         Log.status(TAG, "cannot call before registration")
         return
     }
-    val remote = WebRtcProcessClient.useRemoteProcess
-    val manager = if (remote) null else callManager ?: run {
-        Log.status(TAG, "RingRTC unavailable, cannot place a call")
+    val manager = callManager ?: run {
+        Log.status(TAG, "communicate_rtc unavailable, cannot place a call")
         return
     }
     scope.launch {
@@ -217,54 +262,33 @@ fun SignalClient.placeCall(conversationId: String, video: Boolean) {
             return@launch
         }
         val localDeviceId = authData?.deviceId ?: PRIMARY_DEVICE_ID
-        if (remote) {
-            SignalRemoteCallBridge.placeCall(localAci, localDeviceId, resolved, video)
-        } else {
-            manager?.placeCall(localAci, localDeviceId, resolved, video)
-        }
+        manager.placeCall(localAci, localDeviceId, resolved, video)
         appContext?.let { ctx -> InAppCallSystemBridge.addOutgoing(ctx, resolved) }
     }
 }
 
 fun SignalClient.acceptCall(callId: String): Boolean {
     val id = callId.toLongOrNull() ?: return false
-    return if (WebRtcProcessClient.useRemoteProcess) {
-        SignalRemoteCallBridge.accept(id)
-    } else {
-        callManager?.accept(id) ?: false
-    }
+    return callManager?.accept(id) ?: false
 }
 
 suspend fun SignalClient.rejectCall(callId: String): Boolean {
-    val ok = if (WebRtcProcessClient.useRemoteProcess) {
-        SignalRemoteCallBridge.hangup()
-    } else {
-        callManager?.hangup() ?: false
-    }
+    val ok = callManager?.hangup() ?: false
     if (!ok) eventsMutable.emit(SignalEvent.CallEnded(callId = callId, reason = "rejected"))
     return true
 }
 
-fun SignalClient.endCall(): Boolean =
-    if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.hangup() else callManager?.hangup() ?: false
+fun SignalClient.endCall(): Boolean = callManager?.hangup() ?: false
 
-fun SignalClient.setCallAudioEnabled(enabled: Boolean): Boolean =
-    if (WebRtcProcessClient.useRemoteProcess) {
-        SignalRemoteCallBridge.setAudioEnabled(enabled)
-    } else {
-        callManager?.setAudioEnabled(enabled) ?: false
-    }
+fun SignalClient.setCallAudioEnabled(enabled: Boolean): Boolean = callManager?.setAudioEnabled(enabled) ?: false
 
 /** Start or join the group call for [conversationId]. */
 suspend fun SignalClient.placeGroupCall(conversationId: String): Boolean {
     if (!SignalProtocol.isGroupConversation(conversationId)) return false
-    val remote = WebRtcProcessClient.useRemoteProcess
-    val localAci = authData?.aci?.takeIf { it.isNotEmpty() }
-    val manager = if (remote) null else groupCallManager ?: run {
-        Log.status(TAG, "RingRTC unavailable, cannot place a group call")
+    val manager = groupCallManager ?: run {
+        Log.status(TAG, "communicate_rtc unavailable, cannot place a group call")
         return false
     }
-    if (remote && localAci == null) return false
     val conversation = try { db?.conversationDao()?.getConversation(conversationId) } catch (_: Exception) { null }
     val masterKey = conversation?.groupMasterKey ?: run {
         Log.status(TAG, "no master key for $conversationId, cannot place a group call")
@@ -283,16 +307,12 @@ suspend fun SignalClient.placeGroupCall(conversationId: String): Boolean {
         incoming = false,
         capabilities = CallCapabilities.AudioAndVideo,
     )
-    val connected = if (remote) {
-        SignalRemoteCallBridge.groupConnect(localAci!!, groupIdentifier)
-    } else {
-        manager?.connect(groupIdentifier) ?: false
-    }
+    val connected = manager.connect(groupIdentifier)
     if (!connected) {
         InAppCallRegistry.onEnded("could not start the group call")
         return false
     }
-    if (remote) SignalRemoteCallBridge.groupJoin() else manager?.join()
+    manager.join()
     appContext?.let { ctx -> InAppCallSystemBridge.addOutgoing(ctx, conversationId) }
     return true
 }

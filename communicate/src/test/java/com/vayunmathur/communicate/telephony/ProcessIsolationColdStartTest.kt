@@ -1,13 +1,12 @@
 package com.vayunmathur.communicate.telephony
 
 import android.app.Application
-import android.content.ComponentName
 import android.content.pm.PackageManager
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.communicate.data.call.CommunicateRtcNative
 import com.vayunmathur.communicate.data.call.WebRtcInit
-import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.data.googlevoice.call.GoogleVoiceCallManager
 import com.vayunmathur.communicate.data.signal.SignalAuthData
 import com.vayunmathur.communicate.data.signal.SignalClient
@@ -17,10 +16,7 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppEvent
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
 import com.vayunmathur.communicate.data.whatsapp.call.WhatsAppCallManager
 import com.vayunmathur.communicate.service.RoomRawProtocolStore
-import com.vayunmathur.communicate.service.WebRtcProcessService
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -30,9 +26,9 @@ import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 
 /**
- * Deterministic cold-start and manifest verification for `:webrtc` process isolation, plus
- * regression check that the removed `SignalCryptoIsolatedService` and `SignalNetProcessService`
- * helper processes are no longer declared in the merged manifest.
+ * Deterministic cold-start and manifest verification confirming that `:communicate` runs
+ * pure-Rust `communicate_rtc` in-process with zero helper-process `<service>` declarations and
+ * leaves native RTC initialization cold until a call actually starts.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -61,11 +57,10 @@ class ProcessIsolationColdStartTest {
     }
 
     @Test
-    fun startupInits_leaveWebRtcHelperProcessCold() {
+    fun startupInits_leaveWebRtcRuntimeCold() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val shadowApp = Shadows.shadowOf(app)
 
-        WebRtcProcessClient.init(app)
         GoogleVoiceCallManager.init(app)
         WhatsAppCallManager.init(app, noopWaBridge)
         SignalClient.init(app)
@@ -84,34 +79,22 @@ class ProcessIsolationColdStartTest {
             db.close()
         }
 
-        assertEquals(0, WebRtcProcessClient.bindAttemptCount())
-        assertFalse(WebRtcProcessClient.isBound)
         assertTrue(shadowApp.boundServiceConnections.isEmpty())
         assertFalse(WebRtcInit.isInitialized())
+        assertFalse(CommunicateRtcNative.isLoaded)
     }
 
     @Test
-    fun mergedManifest_declaresOnlyWebRtcHelperService() {
+    fun mergedManifest_declaresOnlyMainProcessServices() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val pm = app.packageManager
-
-        val webrtc = pm.getServiceInfo(
-            ComponentName(app, WebRtcProcessService::class.java),
-            PackageManager.MATCH_DISABLED_COMPONENTS,
-        )
-        assertFalse(webrtc.exported)
-        assertEquals("${app.packageName}:webrtc", webrtc.processName)
-
-        assertFailsWith<PackageManager.NameNotFoundException> {
-            pm.getServiceInfo(
-                ComponentName(app.packageName, "com.vayunmathur.communicate.service.SignalCryptoIsolatedService"),
-                PackageManager.MATCH_DISABLED_COMPONENTS,
-            )
-        }
-        assertFailsWith<PackageManager.NameNotFoundException> {
-            pm.getServiceInfo(
-                ComponentName(app.packageName, "com.vayunmathur.communicate.service.SignalNetProcessService"),
-                PackageManager.MATCH_DISABLED_COMPONENTS,
+        val pkgInfo = pm.getPackageInfo(app.packageName, PackageManager.GET_SERVICES)
+        val services = pkgInfo.services.orEmpty()
+        assertTrue(services.isNotEmpty())
+        for (service in services) {
+            assertTrue(
+                service.processName == null || service.processName == app.packageName,
+                "Unexpected secondary process ${service.processName} on ${service.name}",
             )
         }
     }
