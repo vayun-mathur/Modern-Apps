@@ -96,9 +96,7 @@ fun BarChartDetailsScreen(
             stringResource(R.string.tab_year),
         )
 
-    var anchorDate by rememberSaveable(config, stateSaver = LocalDateSaver) {
-        mutableStateOf(initialAnchorDate)
-    }
+    var anchorDate by rememberSaveable(config, stateSaver = LocalDateSaver) { mutableStateOf(initialAnchorDate) }
 
     val dateUnit =
         when (selectedTab) {
@@ -273,14 +271,11 @@ private fun ChartSummaryPane(
 
         val hasData = dataState.chartData.any { it.second != null }
         val chartGoalValue =
-            if (config.isLineChart) {
-                config.dailyGoal
-            } else {
-                when (selectedTab) {
-                    0 -> config.dailyGoal / 24.0
-                    3 -> config.dailyGoal * 30.0
-                    else -> config.dailyGoal
-                }
+            when {
+                config.isLineChart -> config.dailyGoal
+                selectedTab == 0 -> config.dailyGoal / 24.0
+                selectedTab == 3 -> config.dailyGoal * 30.0
+                else -> config.dailyGoal
             }
 
         if (hasData) {
@@ -342,6 +337,7 @@ private fun ChartSummaryPane(
                 goalValue = chartGoalValue,
                 barColor = colorFor(config),
                 goalColor = MaterialTheme.colorScheme.outline,
+                activeBarCount = dataState.activeBarCount,
             )
         }
         Spacer(Modifier.height(16.dp))

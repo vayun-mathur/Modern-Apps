@@ -43,6 +43,12 @@ internal object HealthChartData {
     /** Full-week slot count for the week tab. */
     internal const val DAYS_PER_WEEK = 7
 
+    private const val TAB_DAY = 0
+    private const val TAB_WEEK = 1
+    private const val TAB_MONTH = 2
+    private const val TAB_YEAR = 3
+    private const val MONTHS_PER_YEAR = 12
+
     /** Primary locale from [configuration], falling back to [Locale.getDefault] when empty. */
     internal fun localeFrom(configuration: Configuration): Locale =
         if (configuration.locales.isEmpty) Locale.getDefault() else configuration.locales[0]
@@ -195,74 +201,61 @@ internal object HealthChartData {
         rawPairs: List<Tuple3<Long, Double, Double>>,
         use24Hour: Boolean,
         locale: Locale = Locale.getDefault(),
+        today: LocalDate? = null,
     ): Pair<List<Pair<String, Double?>>, List<Pair<String, Double?>>?> {
-        // Week tab must always show 7 consecutive slots starting at the locale's week start.
-        val weekSeries =
-            if (selectedTab == 1) {
-                HealthViewModel.fillWeekSeries(
-                    startDate,
-                    rawPairs.associate { it.first to (it.second to it.third) },
-                )
-            } else {
-                null
-            }
-        // Every other tab fills its slots too, for the same reason: mapping
-        // only the buckets that have records collapses the series left, so
-        // each value would land in an earlier slot than its own. Missing
-        // slots become null, which the bar chart renders as zero and the
-        // line chart as a gap.
-        val slotKeys: List<Long>? =
-            when (selectedTab) {
-                0 ->
-                    (0 until HOURS_PER_DAY).map {
-                        startDate.toEpochDays() * HOURS_PER_DAY + it
-                    }
-                2 -> {
-                    val monthStart = LocalDate(startDate.year, startDate.month, 1)
-                    (0 until daysInMonth(monthStart)).map {
-                        monthStart.plus(it, DateTimeUnit.DAY).toEpochDays()
-                    }
-                }
-                3 ->
-                    (0 until 12).map {
-                        LocalDate(startDate.year, 1, 1)
-                            .plus(it, DateTimeUnit.MONTH)
-                            .toEpochDays()
-                    }
-                else -> null
-            }
-        val byKey = rawPairs.associate { it.first to (it.second to it.third) }
-        val filled: List<Triple<Long, Double?, Double?>>? =
-            slotKeys?.map { key ->
-                val pair = byKey[key]
-                Triple(key, pair?.first, pair?.second)
-            }
-        val mappedChart: List<Pair<String, Double?>> =
-            weekSeries?.map { (date, value, _) ->
-                labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour, locale) to value
-            } ?: filled?.map { (key, value, _) ->
-                labelFor(selectedTab, key, use24Hour, locale) to value
-            } ?: rawPairs.map { p ->
-                labelFor(selectedTab, p.first, use24Hour, locale) to p.second
-            }
-        val mappedSecondaryChart: List<Pair<String, Double?>>? =
+        val slots = fillChartSlots(selectedTab, startDate, rawPairs, today)
+        val mappedChart = slots.map { (key, value, _) -> labelFor(selectedTab, key, use24Hour, locale) to value }
+        val mappedSecondaryChart =
             if (config.isDualSeries) {
-                weekSeries?.map { (date, _, secondary) ->
-                    labelFor(selectedTab, date.toEpochDays().toLong(), use24Hour, locale) to secondary
-                } ?: filled?.map { (key, _, secondary) ->
-                    labelFor(selectedTab, key, use24Hour, locale) to secondary
-                } ?: rawPairs.map { p -> labelFor(selectedTab, p.first, use24Hour, locale) to p.third }
+                slots.map { (key, _, secondary) -> labelFor(selectedTab, key, use24Hour, locale) to secondary }
             } else {
                 null
             }
         return mappedChart to mappedSecondaryChart
     }
 
+    private fun fillChartSlots(
+        selectedTab: Int,
+        startDate: LocalDate,
+        rawPairs: List<Tuple3<Long, Double, Double>>,
+        today: LocalDate?,
+    ): List<Triple<Long, Double?, Double?>> {
+        val byKey = rawPairs.associate { it.first to (it.second to it.third) }
+        if (selectedTab == TAB_WEEK) {
+            return HealthViewModel.fillWeekSeries(startDate, byKey).map { (date, value, secondary) ->
+                val isFuture = today != null && date > today
+                Triple(date.toEpochDays(), if (isFuture) null else value, if (isFuture) null else secondary)
+            }
+        }
+        val slotKeys =
+            when (selectedTab) {
+                TAB_DAY -> (0 until HOURS_PER_DAY).map { startDate.toEpochDays() * HOURS_PER_DAY + it }
+                TAB_MONTH -> {
+                    val monthStart = LocalDate(startDate.year, startDate.month, 1)
+                    val days = (monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() - monthStart.toEpochDays()).toInt()
+                    (0 until days).map { monthStart.plus(it, DateTimeUnit.DAY).toEpochDays() }
+                }
+                TAB_YEAR ->
+                    (0 until MONTHS_PER_YEAR).map {
+                        LocalDate(startDate.year, 1, 1).plus(it, DateTimeUnit.MONTH).toEpochDays()
+                    }
+                else -> null
+            } ?: return rawPairs.map { Triple(it.first, it.second, it.third) }
+        return slotKeys.map { key ->
+            val isFuture =
+                today != null &&
+                    if (selectedTab == TAB_DAY) startDate > today else bucketDate(key) > today
+            val pair = if (isFuture) null else byKey[key]
+            Triple(key, pair?.first, pair?.second)
+        }
+    }
+
     /**
      * History rows below the chart, labelled by each row's own date rather than position.
      *
-     * Bar metrics show all 7 days (missing = 0); line metrics list only days with readings
-     * so gaps don't drag the average to zero.
+     * Bar metrics show elapsed days up through [today] (missing = 0, future days omitted so
+     * incomplete periods never render trailing zero rows); line metrics list only non-future
+     * days with readings so gaps don't drag the average to zero.
      */
     internal fun buildHistoryItems(
         config: HealthMetricConfig,
@@ -271,102 +264,149 @@ internal object HealthChartData {
         resources: Resources,
         rawPairsHistory: List<Tuple3<Long, Double, Double>>,
         locale: Locale = Locale.getDefault(),
+        today: LocalDate? = null,
+    ): List<HistoryItem> =
+        when (selectedTab) {
+            TAB_DAY -> emptyList()
+            TAB_WEEK -> buildWeekHistoryItems(config, startDate, rawPairsHistory, locale, today)
+            else -> {
+                val monthStart = if (selectedTab == TAB_MONTH) LocalDate(startDate.year, startDate.month, 1) else null
+                rawPairsHistory
+                    .mapNotNull { triple ->
+                        val bucketStart = bucketDate(triple.first)
+                        val effectiveStart = if (monthStart != null) maxOf(bucketStart, monthStart) else bucketStart
+                        if (today != null && effectiveStart > today) return@mapNotNull null
+                        HistoryItem(
+                            label = historyLabelForKey(selectedTab, triple.first, resources, locale),
+                            value = triple.second,
+                            secondaryValue = if (config.isDualSeries) triple.third else null,
+                            unit = config.unit,
+                            isGoalMet =
+                                triple.second >= historyGoal(config, selectedTab, startDate, triple.first, today),
+                            useDecimals = config.useDecimals,
+                        )
+                    }.reversed()
+            }
+        }
+
+    private fun buildWeekHistoryItems(
+        config: HealthMetricConfig,
+        startDate: LocalDate,
+        rawPairsHistory: List<Tuple3<Long, Double, Double>>,
+        locale: Locale,
+        today: LocalDate?,
     ): List<HistoryItem> {
         val weekHistorySeries =
-            if (selectedTab == 1) {
-                HealthViewModel.fillWeekSeries(
-                    startDate,
-                    rawPairsHistory.associate { it.first to (it.second to it.third) },
+            HealthViewModel.fillWeekSeries(
+                startDate,
+                rawPairsHistory.associate { it.first to (it.second to it.third) },
+            )
+        val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL, locale)
+        return weekHistorySeries
+            .mapNotNull { (date, value, secondary) ->
+                if (today != null && date > today) return@mapNotNull null
+                if (value == null && config.isLineChart) return@mapNotNull null
+                val label = fullDayNames[date.dayOfWeek.isoDayNumber - 1]
+                HistoryItem(
+                    label = label,
+                    value = value ?: 0.0,
+                    secondaryValue = if (config.isDualSeries) secondary else null,
+                    unit = config.unit,
+                    isGoalMet = (value ?: 0.0) >= config.dailyGoal,
+                    useDecimals = config.useDecimals,
                 )
-            } else {
-                null
-            }
-        return if (selectedTab == 1 && weekHistorySeries != null) {
-            val fullDayNames = localizedDayOfWeekNames(DateNameStyle.FULL, locale)
-            weekHistorySeries
-                .mapNotNull { (date, value, secondary) ->
-                    if (value == null && config.isLineChart) return@mapNotNull null
-                    val label = fullDayNames[date.dayOfWeek.isoDayNumber - 1]
-                    HistoryItem(
-                        label = label,
-                        value = value ?: 0.0,
-                        secondaryValue = if (config.isDualSeries) secondary else null,
-                        unit = config.unit,
-                        isGoalMet = (value ?: 0.0) >= config.dailyGoal,
-                        useDecimals = config.useDecimals,
-                    )
-                }.reversed()
-        } else if (selectedTab != 0) {
-            // Label from the row's own bucket key, not its position: DAO rows
-            // only exist for periods with data, so position mislabels sparse
-            // months/years (same class as the fixed week bug #727).
-            rawPairsHistory
-                .map { triple ->
-                    HistoryItem(
-                        label = historyLabelForKey(selectedTab, triple.first, resources, locale),
-                        value = triple.second,
-                        secondaryValue = if (config.isDualSeries) triple.third else null,
-                        unit = config.unit,
-                        isGoalMet = triple.second >= historyGoal(config, selectedTab, startDate, triple.first),
-                        useDecimals = config.useDecimals,
-                    )
-                }.reversed()
-        } else {
-            listOf()
-        }
+            }.reversed()
     }
 
     /**
      * The goal a history row must reach. Daily rows (week tab) and line-chart rows
      * (bucket averages on every tab) compare against the daily goal directly. Bar-chart
      * rows on the month/year tabs are weekly/monthly *sums*, so their goal is the daily
-     * goal scaled by the number of days the bucket covers: a 60,000-step week has not
-     * met a 10,000-steps-a-day goal, even though 60,000 >= 10,000.
+     * goal scaled by the number of elapsed days the bucket covers (up through [today] when
+     * viewing the current period): a 60,000-step week has not met a 10,000-steps-a-day goal,
+     * even though 60,000 >= 10,000.
      */
     private fun historyGoal(
         config: HealthMetricConfig,
         selectedTab: Int,
         startDate: LocalDate,
         bucketKey: Long,
+        today: LocalDate? = null,
     ): Double {
         if (config.isLineChart) return config.dailyGoal
         return when (selectedTab) {
-            2 -> {
-                // Weekly bucket intersected with the displayed month: the first and
-                // last weeks of a month are usually partial (e.g. only Jun 30 falls
-                // in the week starting Jun 30), so they carry proportionally fewer days.
+            TAB_MONTH -> {
                 val bucketStart = bucketDate(bucketKey).toEpochDays()
                 val monthStart = LocalDate(startDate.year, startDate.month, 1)
                 val from = maxOf(bucketStart, monthStart.toEpochDays())
-                val to =
-                    minOf(
-                        bucketStart + DAYS_PER_WEEK,
-                        monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays(),
-                    )
+                val monthEnd = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays()
+                val periodCap = if (today != null) minOf(monthEnd, today.toEpochDays() + 1) else monthEnd
+                val to = minOf(bucketStart + DAYS_PER_WEEK, periodCap)
                 config.dailyGoal * (to - from).coerceAtLeast(1)
             }
-            3 -> {
+            TAB_YEAR -> {
                 val bucketStart = bucketDate(bucketKey)
                 val monthStart = LocalDate(bucketStart.year, bucketStart.month, 1)
-                val days =
-                    monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() -
-                        monthStart.toEpochDays()
+                val monthEnd = monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays()
+                val periodCap = if (today != null) minOf(monthEnd, today.toEpochDays() + 1) else monthEnd
+                val days = (periodCap - monthStart.toEpochDays()).coerceAtLeast(1)
                 config.dailyGoal * days
             }
             else -> config.dailyGoal
         }
     }
 
-    /** Days in the calendar month containing [date]. */
-    private fun daysInMonth(date: LocalDate): Int {
-        val monthStart = LocalDate(date.year, date.month, 1)
-        return (monthStart.plus(1, DateTimeUnit.MONTH).toEpochDays() - monthStart.toEpochDays()).toInt()
+    /**
+     * Calendar days elapsed in the period starting at [startDate] relative to [today].
+     *
+     * Past periods (or null [today]) return the full period length; the current period returns
+     * inclusive elapsed days up through [today] (`1..fullDays`); future periods return `0`.
+     */
+    internal fun elapsedDaysInPeriod(
+        selectedTab: Int,
+        startDate: LocalDate,
+        today: LocalDate?,
+    ): Int {
+        val (periodStart, periodEnd) =
+            when (selectedTab) {
+                TAB_WEEK -> startDate to startDate.plus(DAYS_PER_WEEK, DateTimeUnit.DAY)
+                TAB_MONTH -> {
+                    val monthStart = LocalDate(startDate.year, startDate.month, 1)
+                    monthStart to monthStart.plus(1, DateTimeUnit.MONTH)
+                }
+                TAB_YEAR -> {
+                    val yearStart = LocalDate(startDate.year, 1, 1)
+                    yearStart to yearStart.plus(1, DateTimeUnit.YEAR)
+                }
+                else -> startDate to startDate.plus(1, DateTimeUnit.DAY)
+            }
+        val fullDays = (periodEnd.toEpochDays() - periodStart.toEpochDays()).toInt()
+        if (today == null || today >= periodEnd) return fullDays
+        if (today < periodStart) return 0
+        return (today.toEpochDays() - periodStart.toEpochDays() + 1).toInt()
     }
 
-    /** Days in the calendar year containing [date] (366 in a leap year). */
-    private fun daysInYear(date: LocalDate): Int {
-        val yearStart = LocalDate(date.year, 1, 1)
-        return (yearStart.plus(1, DateTimeUnit.YEAR).toEpochDays() - yearStart.toEpochDays()).toInt()
+    /** Non-future chart slots in the period starting at [startDate] relative to [today]. */
+    internal fun activeSlotCount(
+        selectedTab: Int,
+        startDate: LocalDate,
+        today: LocalDate?,
+        totalSlots: Int,
+    ): Int {
+        if (today == null) return totalSlots
+        return when (selectedTab) {
+            TAB_DAY -> if (startDate > today) 0 else totalSlots
+            TAB_WEEK, TAB_MONTH -> elapsedDaysInPeriod(selectedTab, startDate, today).coerceAtMost(totalSlots)
+            else -> {
+                val yearStart = LocalDate(startDate.year, 1, 1)
+                val yearEnd = yearStart.plus(1, DateTimeUnit.YEAR)
+                when {
+                    today < yearStart -> 0
+                    today >= yearEnd -> totalSlots
+                    else -> today.month.number.coerceAtMost(totalSlots)
+                }
+            }
+        }
     }
 
     /** The calendar date a bucket key names (pure; label rendering needs Resources). */
@@ -399,7 +439,7 @@ internal object HealthChartData {
         mappedSecondaryChart: List<Pair<String, Double?>>?,
         history: List<HistoryItem>,
     ): MetricDashboardData =
-        buildDashboardData(config, selectedTab, null, rawPairs, mappedChart, mappedSecondaryChart, history)
+        buildDashboardData(config, selectedTab, null, rawPairs, mappedChart, mappedSecondaryChart, history, null)
 
     internal fun buildDashboardData(
         config: HealthMetricConfig,
@@ -409,71 +449,49 @@ internal object HealthChartData {
         mappedChart: List<Pair<String, Double?>>,
         mappedSecondaryChart: List<Pair<String, Double?>>?,
         history: List<HistoryItem>,
+        today: LocalDate? = null,
     ): MetricDashboardData {
-        val nonNullPrimary =
-            if (selectedTab == 0) rawPairs.map { it.second } else history.map { it.value }
-        val nonNullSecondary =
-            if (selectedTab == 0) {
-                if (config.isDualSeries) rawPairs.map { it.third } else emptyList()
-            } else {
-                if (config.isDualSeries) history.mapNotNull { it.secondaryValue } else emptyList()
-            }
-        // Day tab: rawPairs are hourly buckets. Bar metrics bucket hourly *sums*, so the
-        // day value is their sum; line metrics bucket hourly *averages*, so the day value
-        // must average them — summing averaged weight/heart-rate/BP hourly values showed
-        // e.g. a whole day of hourly weights added together (#947).
-        val dayPrimary =
-            when {
-                nonNullPrimary.isEmpty() -> 0.0
-                config.isLineChart -> nonNullPrimary.average()
-                else -> nonNullPrimary.sum()
-            }
-        val daySecondary =
-            when {
-                nonNullSecondary.isEmpty() -> null
-                config.isLineChart -> nonNullSecondary.average()
-                else -> nonNullSecondary.sum()
-            }
-        // Month/year tabs: history buckets are weekly (tab 2) / monthly (tab 3) sums
-        // for bar metrics, so averaging the buckets gives a per-week/per-month figure,
-        // not the per-day average the header labels it as (a 300,000-step June showed
-        // ~60,000 steps per day). Divide the period total by its calendar days
-        // instead, matching the week tab, whose filled 7 daily rows (missing = 0)
-        // already average over the whole week. Line metrics keep averaging their
-        // bucket averages, as on the day tab (#947).
+        val primaryValues = if (selectedTab == TAB_DAY) rawPairs.map { it.second } else history.map { it.value }
+        val total = primaryValues.sum()
+        val avg = if (primaryValues.isEmpty()) 0.0 else primaryValues.average()
+        val dayPrimary = if (config.isLineChart) avg else total
         val periodDays =
+            if (!config.isLineChart && startDate != null && selectedTab in TAB_WEEK..TAB_YEAR) {
+                elapsedDaysInPeriod(selectedTab, startDate, today)
+            } else {
+                null
+            }
+        val activeBarCount =
+            startDate?.let { activeSlotCount(selectedTab, it, today, mappedChart.size) } ?: mappedChart.size
+        val dailyAverage =
             when {
-                config.isLineChart || startDate == null -> null
-                selectedTab == 2 -> daysInMonth(startDate)
-                selectedTab == 3 -> daysInYear(startDate)
-                else -> null
+                selectedTab == TAB_DAY -> dayPrimary
+                periodDays != null -> if (periodDays > 0) total / periodDays else 0.0
+                else -> avg
             }
         return MetricDashboardData(
-            totalValue = if (selectedTab == 0) dayPrimary else nonNullPrimary.sum(),
-            dailyAverage =
-                when {
-                    nonNullPrimary.isEmpty() -> 0.0
-                    selectedTab == 0 -> dayPrimary
-                    periodDays != null -> nonNullPrimary.sum() / periodDays
-                    else -> nonNullPrimary.average()
-                },
-            secondaryAverage =
-                if (selectedTab == 0) {
-                    daySecondary
-                } else if (nonNullSecondary.isEmpty()) {
-                    null
-                } else {
-                    nonNullSecondary.average()
-                },
+            totalValue = if (selectedTab == TAB_DAY) dayPrimary else total,
+            dailyAverage = dailyAverage,
+            secondaryAverage = computeSecondaryAverage(config, selectedTab, rawPairs, history),
             chartData = mappedChart,
             secondaryChartData = mappedSecondaryChart,
             historyItems = history,
-            // Spacing math must divide by every slot the tab shows (24
-            // hours, 7 days, the days in the month, 12 months), even when
-            // only some slots have data: that is the filled chart's size.
             totalBarCount = mappedChart.size,
+            activeBarCount = activeBarCount,
             primaryRange = chartRange(mappedChart),
         )
+    }
+
+    private fun computeSecondaryAverage(
+        config: HealthMetricConfig,
+        selectedTab: Int,
+        rawPairs: List<Tuple3<Long, Double, Double>>,
+        history: List<HistoryItem>,
+    ): Double? {
+        if (!config.isDualSeries) return null
+        val values = if (selectedTab == TAB_DAY) rawPairs.map { it.third } else history.mapNotNull { it.secondaryValue }
+        if (values.isEmpty()) return null
+        return if (selectedTab == TAB_DAY && !config.isLineChart) values.sum() else values.average()
     }
 
     /** Min..max of the plotted values, widened when every value is equal. */

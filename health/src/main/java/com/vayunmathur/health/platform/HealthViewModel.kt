@@ -53,6 +53,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.plus
 import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.todayIn
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.time.Clock
@@ -329,6 +330,7 @@ class HealthViewModel(
         anchorDate: LocalDate,
         selectedTab: Int,
         locale: Locale = HealthChartData.localeFrom(getApplication<Application>().resources.configuration),
+        today: LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault()),
     ) {
         // Default dispatcher: the DAO calls suspend onto Room's own pool, and the
         // sortedBy/groupBy/Map chains in getListOfAverages/getListOfSums run on
@@ -345,7 +347,8 @@ class HealthViewModel(
                     HealthChartData.resolveChartRange(anchorDate, selectedTab, locale)
                 val startTime = startDate.atStartOfDayIn(tz)
                 val endTime = endDate.atStartOfDayIn(tz)
-                val endTimeNow = if (Clock.System.now() < endTime) Clock.System.now() else endTime
+                val todayEnd = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
+                val endTimeNow = minOf(endTime, todayEnd).coerceAtLeast(startTime)
 
                 val (rawPairs, rawPairsHistory) =
                     HealthChartData.queryChartPairs(
@@ -365,6 +368,7 @@ class HealthViewModel(
                         rawPairs,
                         is24Hour(getApplication()),
                         locale,
+                        today,
                     )
                 val history =
                     HealthChartData.buildHistoryItems(
@@ -374,6 +378,7 @@ class HealthViewModel(
                         resources,
                         rawPairsHistory,
                         locale,
+                        today,
                     )
 
                 _barChartData.value =
@@ -385,6 +390,7 @@ class HealthViewModel(
                         mappedChart,
                         mappedSecondaryChart,
                         history,
+                        today,
                     )
                 _hasLoadedBarChart.value = true
             }

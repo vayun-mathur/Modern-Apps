@@ -39,7 +39,7 @@ fun BarChartDetails(
                     anchorDate: LocalDate,
                     selectedTab: Int,
                 ) {
-                    viewModel.loadBarChartData(config, anchorDate, selectedTab, locale)
+                    viewModel.loadBarChartData(config, anchorDate, selectedTab, locale, today)
                 }
 
                 override fun navigateUp() {

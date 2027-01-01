@@ -9,7 +9,8 @@ data class MetricDashboardData(
     val secondaryChartData: List<Pair<String, Double?>>? = null,
     val primaryRange: ClosedFloatingPointRange<Double>? = null,
     val historyItems: List<HistoryItem> = emptyList(),
-    val totalBarCount: Int = 0
+    val totalBarCount: Int = 0,
+    val activeBarCount: Int = totalBarCount,
 )
 
 /** Immutable value describing history item. */
@@ -19,5 +20,5 @@ data class HistoryItem(
     val secondaryValue: Double? = null,
     val unit: String,
     val isGoalMet: Boolean,
-    val useDecimals: Boolean
+    val useDecimals: Boolean,
 )
