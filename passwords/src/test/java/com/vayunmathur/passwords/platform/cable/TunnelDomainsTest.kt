@@ -5,13 +5,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** Tests for the assigned tunnel-domain table (the verifiable part of [TunnelDomains]). */
+/** Tests for assigned and algorithmically derived [TunnelDomains]. */
 class TunnelDomainsTest {
-
     @Test fun assignedDomains() {
         assertEquals("cable.ua5v.com", TunnelDomains.decode(0))
         assertEquals("cable.auth.com", TunnelDomains.decode(1))
-        assertEquals(0, TunnelDomains.DEFAULT_ID)
+    }
+
+    @Test fun defaultDomainIsSelfHosted322() {
+        assertEquals(322, TunnelDomains.DEFAULT_ID)
+        assertEquals("cable.brlyjgemzzwqb.org", TunnelDomains.decode(322))
+        assertEquals("cable.brlyjgemzzwqb.org", TunnelDomains.decode(TunnelDomains.DEFAULT_ID))
+    }
+
+    @Test fun chromiumDerivedDomainVector() {
+        assertEquals("cable.qz2ekwmnd332c.info", TunnelDomains.decode(256))
     }
 
     @Test fun unknownAssignedIdThrows() {

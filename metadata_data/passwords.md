@@ -8,4 +8,4 @@ Features:
 - Sync to a KDBX file of your choosing
 - Acts as a security key for a desktop browser over Bluetooth (FIDO caBLE)
 
-Internet only used for: acting as a security key for a desktop browser
+Internet only used for: acting as a security key for a desktop browser via the self-hosted caBLE tunnel (cable.brlyjgemzzwqb.org)

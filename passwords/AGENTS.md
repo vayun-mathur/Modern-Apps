@@ -15,7 +15,7 @@ _Install: ./install passwords (dev by default)._
 **Key features:**
 - Passwords + TOTP with domain-match fill; imports from Bitwarden/Chrome/Firefox/LastPass/1Password/Dashlane
 - Passkeys as an Android credential provider (`PasskeyCredentialService`, `PasskeyEntries`); autofill via `PasswordAutofillService`
-- KDBX sync to a user-chosen file (`KdbxSyncEngine` + scheduler/worker over the Rust KDBX core); caBLE tunnel turns the phone into a desktop security key (only network use)
+- KDBX sync to a user-chosen file (`KdbxSyncEngine` + scheduler/worker over the Rust KDBX core); caBLE v2 tunnel (`cable.brlyjgemzzwqb.org`, domain id `322`, sole allowed host in `networkSecurity`) turns the phone into a desktop security key (only network use)
 **Architecture / data-flow:** `ui/` vault + passkey + settings → `platform/PasswordsViewModel` → `data/PasswordRepository` over Room (`Password`/`Passkey`/`SyncSnapshot`) with field-level AES-256-GCM encryption (`data/VaultCrypto`) keyed by the in-memory biometric DEK in `data/VaultSession` (never persisted to disk or mirrored to a non-auth key; non-secret autofill metadata stays readable via `PasswordDao.getAutofillIndex()` while locked); `domain/` holds pure credential logic (CBOR, merge, TOTP, domain-match); composition stays locked (`MaFragmentActivity`, `autoSetContent=false`, `FLAG_SECURE`) until the biometric gate passes, then `Navigation` starts on `Route.Loading` (`PasswordsLoadingScreen`) via `rememberLoadingNavBackStack` until `PasswordsViewModel.hasLoaded` flips true after both passwords and passkeys Room queries emit and resolves to `Route.Menu` (with a two-pane detail placeholder on medium/expanded windows, and `DesktopContentMaxWidth` / two-column expanded layouts in `PasswordScreen`, `PasswordEditScreen`, and `PasskeyScreen`); `MainActivity.onResume` re-prompts biometrics when `VaultSession` expires; everysync relays vault snapshots via `sync/EntryMapper`.
 **Entry points + reading order:** `Route` → `MainActivity.kt` (biometric gate first) → `Navigation.kt` → `platform/PasswordsViewModel.kt` → `data/PasswordRepository.kt` → `sync/KdbxSyncEngine.kt`.
 
@@ -77,7 +77,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/passwords/platform/cable/Ctap.kt
 - com/vayunmathur/passwords/platform/cable/CtapProcessor.kt
 - com/vayunmathur/passwords/platform/cable/CborReader.kt
-- com/vayunmathur/passwords/platform/cable/TunnelDomains.kt
+- com/vayunmathur/passwords/platform/cable/TunnelDomains.kt — CTAP 2.2 caBLE v2 tunnel-domain decoder (`DEFAULT_ID = 322` → `cable.brlyjgemzzwqb.org`)
 - com/vayunmathur/passwords/platform/cable/WebAuthnAuthenticator.kt
 ### sync/ — KDBX file sync + relay mapping
 - com/vayunmathur/passwords/sync/KdbxSyncContracts.kt — `KdbxSyncResult`, `KdbxDocument`, `KdbxCodec` contracts

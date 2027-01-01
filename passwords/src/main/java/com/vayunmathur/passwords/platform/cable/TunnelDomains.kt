@@ -3,17 +3,14 @@ package com.vayunmathur.passwords.platform.cable
 import java.security.MessageDigest
 
 /**
- * caBLE v2 assigned tunnel-server domains.
+ * caBLE v2 tunnel-server domains.
  *
  * A 16-bit domain id is either a well-known assigned index (`< 256`) or, for larger values, an
- * algorithmically derived `<base32>.<tld>` name. Mirrors Chromium
- * `device::cablev2::tunnelserver` (`//device/fido/cable/v2_handshake.cc`).
+ * algorithmically derived `cable.<base32>.<tld>` name. Mirrors Chromium
+ * `device::cablev2::tunnelserver::DecodeDomain` (`//device/fido/cable/v2_handshake.cc`).
  *
- * In the QR authenticator flow we choose which tunnel server to use, so in practice only the
- * assigned indices 0/1 are needed (index 0 = Google's server, which every initiator knows).
- *
- * ⚠️ The algorithmic derivation for ids ≥ 256 is UNVERIFIED against Chromium and only reached if we
- * ever pick a non-assigned domain (we don't in v1).
+ * By default this authenticator advertises [DEFAULT_ID] (`322` → `cable.brlyjgemzzwqb.org`),
+ * a self-hosted tunnel domain derived via the standard CTAP 2.2 / Chromium algorithm.
  */
 object TunnelDomains {
     /** Assigned domains, indexed by id. 0 = Google, 1 = Apple. */
@@ -22,8 +19,8 @@ object TunnelDomains {
     private const val BASE32 = "abcdefghijklmnopqrstuvwxyz234567"
     private val TLDS = arrayOf("com", "org", "net", "info")
 
-    /** The always-safe default: index 0, which every initiator is guaranteed to know. */
-    const val DEFAULT_ID = 0
+    /** Self-hosted caBLE v2 tunnel server domain id (`322` → `cable.brlyjgemzzwqb.org`). */
+    const val DEFAULT_ID = 322
 
     private const val MAX_DOMAIN_ID = 0xFFFF
     private const val ASSIGNED_LIMIT = 256
@@ -45,13 +42,15 @@ object TunnelDomains {
     }
 
     /**
-     * Chromium's derived-domain scheme for ids ≥ 256 (`tunnelserver::DecodeDomain`). Only reached
-     * if we ever pick a non-assigned domain, which v1 does not (we always use id 0).
+     * Chromium's derived-domain scheme for ids ≥ 256 (`tunnelserver::DecodeDomain`), verified
+     * byte-for-byte against Chromium test vectors (`256` → `cable.qz2ekwmnd332c.info`,
+     * `322` → `cable.brlyjgemzzwqb.org`).
      */
     private fun deriveAlgorithmicDomain(domainId: Int): String {
         // template = "caBLEv2 tunnel server domain" (28) || U16LE(domain) || 0x00  == 31 bytes
-        val input = "caBLEv2 tunnel server domain".toByteArray(Charsets.US_ASCII) +
-            byteArrayOf((domainId and 0xFF).toByte(), ((domainId ushr 8) and 0xFF).toByte(), 0)
+        val input =
+            "caBLEv2 tunnel server domain".toByteArray(Charsets.US_ASCII) +
+                byteArrayOf((domainId and 0xFF).toByte(), ((domainId ushr 8) and 0xFF).toByte(), 0)
         val digest = MessageDigest.getInstance("SHA-256").digest(input)
 
         var result = 0L

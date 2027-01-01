@@ -11,7 +11,7 @@ launcherIcon {
 }
 
 networkSecurity {
-    allowFirstParty("cable.ua5v.com")
+    allowFirstParty("cable.brlyjgemzzwqb.org")
 }
 
 android {

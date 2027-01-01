@@ -18,13 +18,13 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class CableInfraTest {
-
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
 
     @Test fun assignedTunnelDomains() {
         assertEquals("cable.ua5v.com", TunnelDomains.decode(0))
         assertEquals("cable.auth.com", TunnelDomains.decode(1))
-        assertEquals(0, TunnelDomains.DEFAULT_ID)
+        assertEquals(322, TunnelDomains.DEFAULT_ID)
+        assertEquals("cable.brlyjgemzzwqb.org", TunnelDomains.decode(TunnelDomains.DEFAULT_ID))
     }
 
     @Test fun unknownAssignedDomainIsRejected() {
@@ -72,17 +72,19 @@ class CableInfraTest {
         assertFalse(CableBluetooth.isEnabled(ctx) && CableBluetooth.adapter(ctx) == null)
     }
 
-    @Test fun bridgeIncomingFramesClosesChannelWhenFlowCompletesNormally(): Unit = runBlocking {
-        // WebSocketClient.incomingFlow() returns cleanly on socket EOF/IOException
-        // instead of throwing; the channel must still close so receive() never hangs.
-        val payload = byteArrayOf(0x01, 0x02, 0x03)
-        val (channel, job) = CableTunnel.bridgeIncomingFrames(
-            flowOf(WebSocketClient.WsFrame.Binary(payload)),
-            this,
-        )
-        job.join()
-        val first = channel.receive() as WebSocketClient.WsFrame.Binary
-        assertEquals(payload.toList(), first.bytes.toList())
-        assertFailsWith<ClosedReceiveChannelException> { channel.receive() }
-    }
+    @Test fun bridgeIncomingFramesClosesChannelWhenFlowCompletesNormally(): Unit =
+        runBlocking {
+            // WebSocketClient.incomingFlow() returns cleanly on socket EOF/IOException
+            // instead of throwing; the channel must still close so receive() never hangs.
+            val payload = byteArrayOf(0x01, 0x02, 0x03)
+            val (channel, job) =
+                CableTunnel.bridgeIncomingFrames(
+                    flowOf(WebSocketClient.WsFrame.Binary(payload)),
+                    this,
+                )
+            job.join()
+            val first = channel.receive() as WebSocketClient.WsFrame.Binary
+            assertEquals(payload.toList(), first.bytes.toList())
+            assertFailsWith<ClosedReceiveChannelException> { channel.receive() }
+        }
 }
