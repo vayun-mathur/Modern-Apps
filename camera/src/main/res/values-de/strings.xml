@@ -11,29 +11,29 @@
     <string name="lower_bitrate_low_storage">Niedrigere Bitrate: wenig Speicherplatz</string>
     <string name="mode_timelapse">Zeitraffer</string>
     <string name="switch_blocked_while_recording">Für Umschalten zunächst Aufnahme beenden</string>
-    <string name="app_name">Camera</string>
+    <string name="app_name">Kamera</string>
     <string name="setting_applies_after_recording">Gespeichert — wird nach dieser Aufnahme angewendet</string>
     <string name="mode_photosphere">360</string>
-    <string name="settings_edge_sharpening_description">Schärft Ränder in Photos und Videos</string>
+    <string name="settings_edge_sharpening_description">Schärft Ränder in Fotos und Videos</string>
     <string name="settings_mirror_front_description">Front-Kamera: Vorschau und Selfies spiegeln</string>
-    <string name="settings_noise_reduction">Rauschreduktion</string>
-    <string name="settings_noise_reduction_description">Rauschen in Photos und Videos weicher machen</string>
-    <string name="mode_photo">Photo</string>
+    <string name="settings_noise_reduction">Reduktion des Bildrauschens</string>
+    <string name="settings_noise_reduction_description">Rauschen in Fotos und Videos weicher machen</string>
+    <string name="mode_photo">Foto</string>
     <string name="grant_camera_permission">Kamera-Berechtigung gewähren</string>
     <string name="mode_slo_mo">Slo-Mo</string>
     <string name="mode_cinematic">Cinematic</string>
-    <string name="settings_location">Ort</string>
-    <string name="settings_location_description">Ort in Photos-Metadaten speichern</string>
+    <string name="settings_location">Standort</string>
+    <string name="settings_location_description">Standort in Fotos-Metadaten speichern</string>
     <string name="retry">Neuer Versuch</string>
     <string name="settings_save_location_choose">Ordner wählen</string>
     <string name="a11y_invalid_capture_output">Ungültiger Zielordner für Aufnahmen</string>
     <string name="a11y_zoom_level">Zoom <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
     <string name="settings_save_location_error">Dieser Ordner kann nicht verwendet werden</string>
-    <string name="camera_save_failed">Photo konnte nicht gespeichert werden</string>
-    <string name="settings_save_location">Ort speichern</string>
+    <string name="camera_save_failed">Foto konnte nicht gespeichert werden</string>
+    <string name="settings_save_location">Speicherort</string>
     <string name="settings_save_location_default">DCIM/Camera</string>
     <string name="camera_recording_failed">Aufzeichnung fehlgeschlagen — es wurde nichts gespeichert</string>
-    <string name="camera_capture_failed">Photo konnte nicht aufgenommen werden</string>
+    <string name="camera_capture_failed">Foto konnte nicht aufgenommen werden</string>
     <string name="settings_save_location_reset">Auf Standard zurücksetzen</string>
     <string name="photo_format_avif_label">AVIF</string>
     <string name="codec_hevc_description">Effizienter</string>
@@ -43,13 +43,13 @@
     <string name="settings_video_codec">Video-Codec</string>
     <string name="photo_format_jpeg_label">JPEG</string>
     <string name="lower_bitrate_thermal">Niedrigere Bitrate: Gerät ist warm</string>
-    <string name="settings_photo_format">Photo-Format</string>
+    <string name="settings_photo_format">Foto-Format</string>
     <string name="photo_format_jpeg_description">Am kompatibelsten</string>
     <string name="settings_motion_photo_off">Aus</string>
     <string name="photo_format_avif_description">Kleinere Dateien, langsamer zu speichern</string>
     <string name="codec_av1_description">Am effizientesten</string>
     <string name="codec_avc_description">Am kompatibelsten</string>
-    <string name="settings_motion_photo">Motion Photo</string>
+    <string name="settings_motion_photo">Motion Photos</string>
     <string name="no_app_to_add_esim">Kein App kann diese eSim hinzufügen</string>
     <string name="connect_to_wifi">Mit WLAN verbinden</string>
     <string name="open_url">URL öffnen</string>
@@ -74,7 +74,7 @@
     <string name="camera_bind_failed_message">Versuchen Sie es erneut oder wechseln Sie Linse oder Modus.</string>
     <string name="ae_af_lock">AE/AF LOCK</string>
     <string name="night_2">Nacht <xliff:g id="percent" example="50">%1$s</xliff:g> %%</string>
-    <string name="burst_count"><xliff:g id="count" example="12">%1$d</xliff:g> Serienphotos</string>
+    <string name="burst_count"><xliff:g id="count" example="12">%1$d</xliff:g> Serienfotos</string>
     <string name="panorama_stitch_failed">Panorama konnte nicht zusammengefügt werden</string>
     <plurals name="motion_duration">
         <item quantity="one"><xliff:g id="seconds" example="1">%1$d</xliff:g> sek</item>
@@ -88,8 +88,8 @@
     <string name="a11y_dismiss">Verwerfen</string>
     <string name="a11y_flash_auto">Auto-Blitz</string>
     <string name="a11y_off">Aus</string>
-    <string name="a11y_photo_modes">Photo-Modi</string>
-    <string name="a11y_video_snapshot">Photo machen während Video-Aufnahme</string>
+    <string name="a11y_photo_modes">Foto-Modi</string>
+    <string name="a11y_video_snapshot">Foto machen während Video-Aufnahme</string>
     <string name="a11y_torch_on">Taschenlampe an</string>
     <string name="a11y_video_modes">Video-Modi</string>
     <string name="a11y_stop_recording">Aufnahme stoppen</string>
@@ -98,7 +98,7 @@
     <string name="a11y_reset_iso">ISO auf Auto zurücksetzen</string>
     <string name="a11y_timer">Timer</string>
     <string name="a11y_setting_iso">ISO</string>
-    <string name="a11y_take_photo">Photo aufnehmen</string>
+    <string name="a11y_take_photo">Foto aufnehmen</string>
     <string name="a11y_start_panorama">Panorama starten</string>
     <string name="settings_aspect_ratio">Seitenverhältnis</string>
     <string name="a11y_pause_recording">Aufnahme pausieren</string>
