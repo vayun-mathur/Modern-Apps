@@ -16,6 +16,9 @@ import com.vayunmathur.wallet.ui.WearMainActivity
 
 /** Entry activity: launcher plus validated .pkpass VIEW/SEND import intents. */
 class MainActivity : MaActivity() {
+    override val hideOverlayWindows: Boolean = true
+    override val hideRecentsScreenshot: Boolean = true
+
     private val viewModel: WalletViewModel by viewModels()
     private var restoredFromState = false
     private var routedToWear = false

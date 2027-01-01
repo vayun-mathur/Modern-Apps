@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.applyWindowHardening
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.passwords.R
 import com.vayunmathur.passwords.data.VaultSession
@@ -56,6 +57,7 @@ class CableActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyWindowHardening(hideOverlayWindows = true, hideRecentsScreenshot = true)
 
         val uri = intent?.data?.toString() ?: intent?.getStringExtra(CableService.EXTRA_FIDO_URI)
         if (uri == null || !looksLikeFido(uri)) {

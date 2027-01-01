@@ -31,6 +31,8 @@ class MainActivity : MaFragmentActivity() {
 
     // Composition waits for the biometric gate: the vault must be unlocked before anything renders.
     override val autoSetContent: Boolean = false
+    override val hideOverlayWindows: Boolean = true
+    override val hideRecentsScreenshot: Boolean = true
 
     override fun onCreateBeforeContent() {
         // Prevent Recents thumbnails and unauthorized screen capture of vault secrets.

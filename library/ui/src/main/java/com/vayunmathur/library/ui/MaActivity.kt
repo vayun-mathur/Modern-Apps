@@ -42,12 +42,31 @@ abstract class MaActivity : ComponentActivity() {
     /** False for the one TV activity that never drew edge-to-edge. */
     protected open val edgeToEdge: Boolean = true
 
+    /**
+     * When true, asks Android (API 31+) to hide non-system overlay windows
+     * (`TYPE_APPLICATION_OVERLAY`) while this activity is visible, mitigating
+     * tapjacking on sensitive UI. Apps opting in must declare
+     * `android.permission.HIDE_OVERLAY_WINDOWS` in their manifest.
+     */
+    protected open val hideOverlayWindows: Boolean = false
+
+    /**
+     * When true, disables OS Recents overview screenshots on Android 13+
+     * (`setRecentsScreenshotEnabled(false)`) so sensitive screens never leak
+     * into the task switcher while still permitting normal user screenshots.
+     */
+    protected open val hideRecentsScreenshot: Boolean = false
+
     private val firstFrameGate = FirstFrameGate()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installCustomSplash()
         StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
+        applyWindowHardening(
+            hideOverlayWindows = hideOverlayWindows,
+            hideRecentsScreenshot = hideRecentsScreenshot,
+        )
         if (edgeToEdge) applyEdgeToEdge()
         onCreateBeforeContent()
         StartupTiming.mark(StartupMarks.BEFORE_CONTENT)
@@ -138,12 +157,22 @@ abstract class MaFragmentActivity : FragmentActivity() {
     /** False when the app calls [showContent] itself once it is ready. */
     protected open val autoSetContent: Boolean = true
 
+    /** See [MaActivity.hideOverlayWindows]. */
+    protected open val hideOverlayWindows: Boolean = false
+
+    /** See [MaActivity.hideRecentsScreenshot]. */
+    protected open val hideRecentsScreenshot: Boolean = false
+
     private val firstFrameGate = FirstFrameGate()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installCustomSplash()
         StartupTiming.mark(StartupMarks.ACTIVITY_CREATE)
         super.onCreate(savedInstanceState)
+        applyWindowHardening(
+            hideOverlayWindows = hideOverlayWindows,
+            hideRecentsScreenshot = hideRecentsScreenshot,
+        )
         if (edgeToEdge) applyEdgeToEdge()
         onCreateBeforeContent()
         StartupTiming.mark(StartupMarks.BEFORE_CONTENT)

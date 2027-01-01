@@ -25,6 +25,8 @@ import com.vayunmathur.securemail.ui.WearMainActivity
  */
 class MainActivity : MaFragmentActivity() {
     override val autoSetContent: Boolean = false
+    override val hideOverlayWindows: Boolean = true
+    override val hideRecentsScreenshot: Boolean = true
 
     /** True on a watch, where this activity only forwards to [WearMainActivity] (no key unlock). */
     private var routedToWear = false

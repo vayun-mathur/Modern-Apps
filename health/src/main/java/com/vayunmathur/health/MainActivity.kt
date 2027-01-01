@@ -44,6 +44,8 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
+    override val hideRecentsScreenshot: Boolean = true
+
     private val healthViewModel: HealthViewModel by viewModels {
         HealthViewModelFactory(application, HealthRepository.get(this))
     }

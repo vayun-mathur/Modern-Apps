@@ -205,6 +205,7 @@ fun StripeCheckoutSheet(
         modifier = modifier,
         sheetState = sheetState,
     ) {
+        HideOverlayWindowsEffect()
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,

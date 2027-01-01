@@ -13,6 +13,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.vayunmathur.library.biometric.unlockDatabaseWithBiometrics
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.ui.applyWindowHardening
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.passwords.data.PasswordRepository
 import com.vayunmathur.passwords.data.VaultSession
@@ -36,6 +37,7 @@ class PasskeyAuthActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        applyWindowHardening(hideOverlayWindows = true, hideRecentsScreenshot = true)
 
         // This activity exists only to answer a caller's credential request;
         // any failure here (keystore, vault open, biometric plumbing) must

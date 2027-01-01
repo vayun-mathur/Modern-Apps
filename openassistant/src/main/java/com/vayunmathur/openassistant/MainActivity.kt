@@ -41,6 +41,8 @@ import com.vayunmathur.openassistant.ui.WearMainActivity
  * is voice-only and never loads the on-device model.
  */
 class MainActivity : MaActivity() {
+    override val hideOverlayWindows: Boolean = true
+
     /** Shared constants and helpers for MainActivity. */
     companion object {
         private const val TAG = "MainActivity"

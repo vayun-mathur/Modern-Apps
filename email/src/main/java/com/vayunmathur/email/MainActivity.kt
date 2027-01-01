@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 
 /** Entry activity that wires the email UI, navigation and background sync startup. */
 class MainActivity : MaActivity() {
+    override val hideRecentsScreenshot: Boolean = true
 
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false

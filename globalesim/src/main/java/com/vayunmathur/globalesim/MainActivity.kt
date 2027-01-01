@@ -9,6 +9,9 @@ import com.vayunmathur.library.ui.MaActivity
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
+    override val hideOverlayWindows: Boolean = true
+    override val hideRecentsScreenshot: Boolean = true
+
     private val viewModel: EsimViewModel by viewModels()
 
     override fun onCreateBeforeContent() {

@@ -8,6 +8,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <!-- Optional: improves multi-SIM / secondary eSIM carrier detection; default data SIM works without it. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
 

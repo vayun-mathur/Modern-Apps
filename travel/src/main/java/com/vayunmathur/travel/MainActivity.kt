@@ -25,6 +25,9 @@ import kotlinx.coroutines.withContext
 
 /** Main Activity: a ma activity implementation for main activity. */
 class MainActivity : MaActivity() {
+    override val hideOverlayWindows: Boolean = true
+    override val hideRecentsScreenshot: Boolean = true
+
     private lateinit var repository: TravelRepository
 
     private val viewModel: TravelViewModel by viewModels {
