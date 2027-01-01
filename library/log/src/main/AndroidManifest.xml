@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Merged into every app: auto-wires Log.init and CrashCapture without a per-app
-         Application subclass. -->
     <application>
         <provider
             android:name=".MaInitProvider"

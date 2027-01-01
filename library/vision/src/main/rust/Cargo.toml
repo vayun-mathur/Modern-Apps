@@ -11,9 +11,6 @@ crate-type = ["rlib"]
 
 [features]
 default = []
-# JPEG decoding is only needed by the camera app's panorama pipeline. Left off by
-# default so consumers that just want the CV primitives (e.g. measure's VIO engine)
-# pull no image codecs at all.
 jpeg = ["dep:jpeg-decoder"]
 
 [dependencies]

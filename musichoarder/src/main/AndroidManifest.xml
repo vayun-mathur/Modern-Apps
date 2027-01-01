@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
-    <!-- YouTube Music discovery, stream resolution, chunked audio downloads, lyrics, and cover art. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

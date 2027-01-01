@@ -8,7 +8,6 @@
         android:name="com.vayunmathur.games.hub.permission.WRITE_GAME_DATA"
         android:protectionLevel="signature" />
 
-    <!-- "Play on TV": TCP control + mDNS discovery + optional tilt-steering accelerometer. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -29,8 +28,6 @@
         <package android:name="com.vayunmathur.games.arrows" />
         <package android:name="com.vayunmathur.games.kart" />
         <package android:name="com.vayunmathur.games" />
-        <!-- Install fallback for a missing game: its listing in the Modern Apps store, or any
-             store handling market:// links (GameLauncher resolves these before starting). -->
         <package android:name="com.vayunmathur.appstore" />
         <intent>
             <action android:name="android.intent.action.VIEW" />

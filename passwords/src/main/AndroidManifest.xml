@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -15,9 +12,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
-    <!-- Relay IPC for the everysync app's PasswordSink. Signature-level: only apps signed
-        with the Modern Apps key can hold it, and the provider additionally narrows the
-        caller to com.vayunmathur.everysync at runtime. -->
     <permission
         android:name="com.vayunmathur.passwords.permission.RELAY"
         android:protectionLevel="signature" />

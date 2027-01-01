@@ -1,8 +1,3 @@
-# Pure, safe Rust JavaScript engine JNI wrapper for the `uniflix` app (`libuniflix_js.so`, zero C deps).
-#
-# Member of the repo-root workspace (single root Cargo.lock). Re-exports `ma_js_engine` and
-# exposes JNI entry points under `com.vayunmathur.uniflix.platform.JsEngineNative`, invoking host
-# bindings (`__ufetch`, crypto, Widevine CDM, `__usaveconfig`) through a Kotlin callback object.
 [package]
 name = "uniflix_js"
 version = "0.1.0"

@@ -1,19 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- E2EE personal-vault sync client. Overrides the permissive default in the shared
-     :library module.
-
-     Storage audit:
-       file  datastore_default.preferences_pb   One shared DataStore holding:
-             - personalKemPriv / personalDsaPriv (this device's PQC identity private keys)
-             - tok_synckey_<account>:<type> and everysync_vaults (Keystore-sealed AES vault keys)
-             - the AccountConfig list, relay pull cursors, baselines, and global settings
-       dir   files/snapshots/                   Device-local Keystore-sealed recovery snapshots
-       dir   files/relay_blobs/                 Local cache of synced note image blobs
-
-     Both cloud backup and device-to-device transfer are denied so PQC identity private keys,
-     Keystore-sealed vault material, encrypted snapshots, and local blob caches never leave the
-     device through OS backup/transfer channels. Cross-device sync rides the E2EE relay itself:
-     a new device generates its own PQC identity and joins vaults cleanly. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

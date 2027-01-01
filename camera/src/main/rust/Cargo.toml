@@ -12,18 +12,6 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 jni.workspace = true
 jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
-# Shared CV primitives (linalg / imgbuf / features / geometry / camera) now live in
-# library/vision/src/main/rust so measure's VIO engine can reuse them. The `jpeg`
-# feature keeps Rgba::from_jpeg available for the panorama pipeline.
 vision_core = { path = "../../../../library/vision/src/main/rust", features = ["jpeg"] }
-# image crate 0.25 removed – pulled moxcms/pxfm/bytemuck; now jpeg-decoder + jpeg-encoder (trivial 1-function)
 jpeg-decoder.workspace = true
 jpeg-encoder.workspace = true
-# AVIF encoding uses Android's OS MediaCodec (video/av01 / image/avif); Rust only
-# writes the ISOBMFF container (single/grid/tmap/Exif/XMP) with zero encoder deps.
-# nalgebra removed – replaced by a tiny in-crate linalg module (src/linalg.rs):
-# fixed 3×3 Matrix3/Vector3, closed-form inverse, Jacobi symmetric-eigen, SVD
-# (3×3 + dense DLT null-space), and partial-pivot LU solve. Drops ~9 transitive
-# crates (simba, wide, safe_arch, bytemuck, approx, paste, num-rational,
-# num-iter, nalgebra-macros).
-# rayon removed – was 6 crates (crossbeam-deque/epoch/utils/either/rayon-core) for par_iter in bundle/matching/stitch – now std iter (prefer stdlib)

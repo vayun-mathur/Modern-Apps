@@ -1,16 +1,3 @@
-# Android native binary hardening flags for all Modern-Apps Rust `.so` targets.
-#
-# Verified against the repo's pinned stable toolchain (`rust-toolchain.toml`, rustc 1.97.0)
-# and Android NDK 29 (`lld`). Guarantees Full RELRO (`GNU_RELRO` + `BIND_NOW`),
-# non-executable stack (`GNU_STACK` `RW`), and Android 15+ 16 KiB ELF segment alignment
-# across all three Android ABIs (`aarch64`, `armv7`, `x86_64`).
-#
-# Note on ARM64 BTI / PAC-RET: `-Z branch-protection=bti,pac-ret` is nightly-only on
-# stable rustc 1.97.0 (rejected without nightly), and `-C target-feature=+bti,+paca,+pacg`
-# does not emit BTI/PAC prologues or `GNU_PROPERTY_AARCH64_FEATURE_1_{BTI,PAC}` notes
-# while unlocking non-NOP Armv8.3-A instructions that SIGILL on Armv8.0-8.2 devices.
-# Revisit once `branch-protection` stabilizes on a `-C` flag.
-
 [target.aarch64-linux-android]
 rustflags = [
     "-C", "relro-level=full",

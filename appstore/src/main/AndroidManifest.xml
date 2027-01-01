@@ -2,14 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
-    <!-- Assistant tools (catalogue search / available updates) for openassistant.
-         Signature-level: only apps signed with the Modern Apps key can call. -->
     <permission
         android:name="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
         android:protectionLevel="signature" />
@@ -17,45 +12,19 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Privileged silent installs on MAOS: the OS grants this signature|privileged
-      permission to the store, letting session commits proceed with
-      USER_ACTION_NOT_REQUIRED even for first installs. Stock Android never
-      grants it to a regularly installed app, so the installer checks at
-      runtime (checkSelfPermission) and keeps the user-confirmed session flow
-      when it is not held. Declaring it here changes nothing on stock. -->
-    <!-- INSTALL_PACKAGES is a signature|privileged permission held only on MAOS, where this store is the system installer; the runtime check above keeps stock Android on the user-confirmed flow, so ProtectedPermissions is a false positive here. -->
     <uses-permission android:name="android.permission.INSTALL_PACKAGES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.ENFORCE_UPDATE_OWNERSHIP" />
-    <!-- Silent background updates: SessionInstaller commits with USER_ACTION_NOT_REQUIRED,
-      which the system only honours for holders of this (normal, auto-granted) permission
-      on API 33+ targets. Without it every background commit degrades to a confirmation
-      prompt the background job cannot answer, so nothing ever installs (#898). -->
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Live Updates (API 36 ProgressStyle promoted ongoing): install-time, no runtime prompt. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
-    <!-- Watch-local install sessions wake the watch CPU when they fire. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Single APK for phone, TV and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
-    <!-- Leanback is supported, not required: one APK serves phones and TVs. Without these,
-      a TV launcher never lists the app; with required="true" phones would lose it. -->
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
@@ -74,7 +43,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -88,12 +56,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- System Settings > App info > Store > "App details": Settings
-                 resolves ACTION_SHOW_APP_INFO against the recorded installer
-                 package (AppStoreUtil.getAppStoreLink) and disables the row
-                 when nothing resolves. Handling it here (package named in
-                 EXTRA_PACKAGE_NAME, no data URI) is what makes that row
-                 enabled and opens this app's detail page, like Play Store. -->
             <intent-filter>
                 <action android:name="android.intent.action.SHOW_APP_INFO" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -116,12 +78,10 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Plain /packages/<pkg> listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="f-droid.org" />
                 <data android:host="www.f-droid.org" />
                 <data android:pathPrefix="/packages/" />
-                <!-- Localised /<locale>/packages/<pkg>/ listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="f-droid.org" />
                 <data android:host="www.f-droid.org" />
@@ -131,7 +91,6 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- IzzyOnDroid /fdroid/index/apk/<pkg> listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="apt.izzysoft.de" />
                 <data android:pathPrefix="/fdroid/index/apk/" />
@@ -140,19 +99,12 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <!-- Accrescent /app/<pkg> listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="accrescent.app" />
                 <data android:pathPrefix="/app/" />
             </intent-filter>
         </activity>
 
-        <!--
-          TV entry: a separate activity carrying only LEANBACK_LAUNCHER, so the TV row
-          opens the D-pad UI instead of the phone pager. Separate activity (not a second
-          filter on MainActivity): split filters on one activity build separate resolve
-          entries that confuse launcher resolution (the tvlauncher HOME lesson).
-        -->
         <activity
             android:name=".ui.tv.TvMainActivity"
             android:banner="@drawable/tv_banner"
@@ -177,8 +129,6 @@
             android:foregroundServiceType="dataSync"
             tools:node="merge" />
 
-        <!-- Read-only assistant intents: catalogue search + available-updates
-             summary. No install/update/uninstall activity is exported here. -->
         <activity
             android:name=".intents.SearchAppsIntent"
             android:exported="true"
@@ -190,10 +140,6 @@
             android:permission="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE"
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own), plus its install-result receiver.
-             All are inert on a phone/TV: InstallResultReceiver gates on the
-             watch feature, and the rest are reached only from watch state. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -211,13 +157,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- App archiving (API 35+): the system sends ACTION_UNARCHIVE_PACKAGE
-             to the responsible installer (this store, for apps it installed)
-             when a user taps an archived app. Exported because the sender is
-             the system/another uid; the receiver re-checks provenance and
-             archived state before acting, so a spoofed broadcast installs
-             nothing. Verdicts of our own archive/unarchive requests land on
-             the second, unexported receiver. -->
         <receiver
             android:name=".data.installer.UnarchiveReceiver"
             android:exported="true">
@@ -233,11 +172,6 @@
             </intent-filter>
         </receiver>
 
-
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"
@@ -247,9 +181,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed) to
-             wake this app and push its cached catalog snapshot to the watch. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"

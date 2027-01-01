@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Deny-all backup and device-transfer rules. Medical info and emergency contacts are
-  device-local emergency data; restoring them onto another device via cloud backup or
-  Android 12+ device-to-device transfer would misidentify the owner to first responders.
-  Explicit exclusions are required because empty cloud-backup/device-transfer tags default
-  to including files.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

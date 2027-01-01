@@ -13,8 +13,6 @@ crate-type = ["cdylib", "rlib"]
 curve25519-dalek.workspace = true
 x25519-dalek.workspace = true
 sha2.workspace = true
-# Workspace hmac pin (digest 0.11 stack) matches workspace sha2: Hmac<Sha256>
-# mixes both crates' traits, so they share one digest major.
 hmac.workspace = true
 aes.workspace = true
 subtle.workspace = true

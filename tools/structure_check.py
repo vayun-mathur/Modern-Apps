@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cheap structure ratchets for Modern-Apps (no build, stdlib only).
 
-Four checks, wired into ./check (see docs/structure/README.md):
+Five checks, wired into ./check (see docs/structure/README.md):
 
   wear       Token-stream identity of the duplicated Wear protocol pairs
              listed in docs/structure/wear-protocol-pairs.tsv. Each file is
@@ -26,9 +26,13 @@ Four checks, wired into ./check (see docs/structure/README.md):
              currently the forthcoming communicate-dev module) do not
              count. Shrinking passes; growing fails until the baseline
              is deliberately bumped in the same change.
+  comments   Every tracked/non-ignored .toml and non-strings.xml .xml file
+             outside third_party/ must contain zero comments (checked with
+             a TOML string-aware scanner and an XML CDATA/PI/attr-aware
+             comment scanner).
 
 Usage:
-  python3 tools/structure_check.py [wear|generated|exceptions|lines|all]
+  python3 tools/structure_check.py [wear|generated|exceptions|lines|comments|all]
   python3 tools/structure_check.py exceptions --regen
   python3 tools/structure_check.py lines [--report|--regen]
 
@@ -596,6 +600,183 @@ def check_lines(regen=False, report=False):
     return violations
 
 
+# ------------------------------------------------------------ comments ----
+def find_toml_comments(text):
+    """Return list of (1-based line_no, comment_text) in TOML text.
+
+    String-aware: ignores '#' inside basic ("..."), multiline basic
+    (\"\"\"...\"\"\"), literal ('...'), and multiline literal ('''...''') strings.
+    """
+    comments = []
+    i, n = 0, len(text)
+    line = 1
+    while i < n:
+        ch = text[i]
+        if ch == "\n":
+            line += 1
+            i += 1
+        elif text.startswith('"""', i):
+            i += 3
+            while i < n:
+                if text[i] == "\\":
+                    if i + 1 < n and text[i + 1] == "\n":
+                        line += 1
+                    i += 2
+                elif text.startswith('"""', i):
+                    q = 0
+                    while i + q < n and text[i + q] == '"':
+                        q += 1
+                    i += min(q, 5)
+                    break
+                else:
+                    if text[i] == "\n":
+                        line += 1
+                    i += 1
+        elif ch == '"':
+            i += 1
+            while i < n and text[i] != '"':
+                if text[i] == "\\":
+                    if i + 1 < n and text[i + 1] == "\n":
+                        line += 1
+                    i += 2
+                else:
+                    if text[i] == "\n":
+                        line += 1
+                    i += 1
+            if i < n:
+                i += 1
+        elif text.startswith("'''", i):
+            i += 3
+            while i < n:
+                if text.startswith("'''", i):
+                    q = 0
+                    while i + q < n and text[i + q] == "'":
+                        q += 1
+                    i += min(q, 5)
+                    break
+                if text[i] == "\n":
+                    line += 1
+                i += 1
+        elif ch == "'":
+            i += 1
+            while i < n and text[i] != "'":
+                if text[i] == "\n":
+                    line += 1
+                i += 1
+            if i < n:
+                i += 1
+        elif ch == "#":
+            j = text.find("\n", i)
+            if j < 0:
+                j = n
+            end = j - 1 if j > i and text[j - 1] == "\r" else j
+            comments.append((line, text[i:end]))
+            i = j
+        else:
+            i += 1
+    return comments
+
+
+def find_xml_comments(text):
+    """Return list of (1-based line_no, comment_text) for XML <!-- ... --> comments.
+
+    Skips CDATA sections (<![CDATA[...]]>), processing instructions (<?...?>),
+    and quoted attribute values inside tags.
+    """
+    comments = []
+    i, n = 0, len(text)
+    line = 1
+    while i < n:
+        if text.startswith("<![CDATA[", i):
+            j = text.find("]]>", i + 9)
+            end = n if j < 0 else j + 3
+            line += text.count("\n", i, end)
+            i = end
+        elif text.startswith("<!--", i):
+            j = text.find("-->", i + 4)
+            end = n if j < 0 else j + 3
+            comments.append((line, text[i:end]))
+            line += text.count("\n", i, end)
+            i = end
+        elif text.startswith("<?", i):
+            j = text.find("?>", i + 2)
+            end = n if j < 0 else j + 2
+            line += text.count("\n", i, end)
+            i = end
+        elif text[i] == "<":
+            i += 1
+            while i < n and text[i] != ">":
+                if text[i] in ('"', "'"):
+                    q = text[i]
+                    i += 1
+                    while i < n and text[i] != q:
+                        if text[i] == "\n":
+                            line += 1
+                        i += 1
+                    if i < n:
+                        i += 1
+                else:
+                    if text[i] == "\n":
+                        line += 1
+                    i += 1
+            if i < n:
+                i += 1
+        else:
+            if text[i] == "\n":
+                line += 1
+            i += 1
+    return comments
+
+
+def is_no_comment_target(rpath):
+    """Return 'toml', 'xml', or None for a repo-relative path."""
+    segments = rpath.split("/")
+    if any(seg in SKIP_DIRS for seg in segments):
+        return None
+    if rpath.endswith(".toml"):
+        return "toml"
+    if rpath.endswith(".xml") and os.path.basename(rpath) != "strings.xml":
+        return "xml"
+    return None
+
+
+def check_comments(root=None):
+    target_root = ROOT if root is None else root
+    try:
+        rpaths = list_source_files(target_root, (".toml", ".xml"))
+    except (OSError, subprocess.CalledProcessError) as exc:
+        return [f"comments: git ls-files failed ({exc}); comment check cannot run"]
+    violations = []
+    toml_count = xml_count = 0
+    for rpath in sorted(rpaths):
+        kind = is_no_comment_target(rpath)
+        if kind is None:
+            continue
+        full = os.path.join(target_root, rpath)
+        if not os.path.isfile(full):
+            continue
+        try:
+            with open(full, encoding="utf-8", errors="ignore") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        if kind == "toml":
+            toml_count += 1
+            hits = find_toml_comments(text)
+        else:
+            xml_count += 1
+            hits = find_xml_comments(text)
+        if hits:
+            first_line, first_body = hits[0]
+            snippet = " ".join(first_body.split())[:80]
+            violations.append(
+                f"comments: {rpath}:{first_line}: forbidden {kind.upper()} comment "
+                f"({len(hits)} in file): {snippet}"
+            )
+    print(f"comments: {toml_count} TOML and {xml_count} non-strings XML files checked")
+    return violations
+
+
 def main(argv):
     args = argv[1:]
     if any(a in ("-h", "--help") for a in args):
@@ -610,7 +791,7 @@ def main(argv):
     which = pos[0] if pos else "all"
     regen = "--regen" in flags
     report = "--report" in flags
-    if which not in ("wear", "generated", "exceptions", "lines", "all"):
+    if which not in ("wear", "generated", "exceptions", "lines", "comments", "all"):
         print(__doc__)
         return 2
     violations = []
@@ -623,6 +804,8 @@ def main(argv):
     if which in ("lines", "all"):
         violations += check_lines(regen=regen and which == "lines",
                                   report=report and which == "lines")
+    if which in ("comments", "all"):
+        violations += check_comments()
     if violations:
         print("\nSTRUCTURE CHECK FAILURES:")
         for v in violations:

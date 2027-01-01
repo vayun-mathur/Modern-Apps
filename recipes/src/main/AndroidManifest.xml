@@ -1,19 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Used solely for downloading the optional offline recipe archive from data.maproj.org. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <queries>
-        <!-- Allow querying MA Health to resolve ACTION_LOG_MEAL cleanly. -->
         <package android:name="com.vayunmathur.health" />
-        <!-- Allow querying MA Todo to resolve ACTION_ADD_GROCERY_ITEMS cleanly. -->
         <package android:name="com.vayunmathur.todo" />
     </queries>
 

@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Media-controls launcher foreground: the play_pause Material Symbol
-     (play triangle beside pause bars), wrapped in the same adaptive-icon
-     foreground format the generated launcher icons use (108dp, 960
-     viewport, wear scale 0.435 centred). Hand-authored for this secondary
-     launcher entry only; the Watch app's generated ic_launcher foreground
-     is untouched. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

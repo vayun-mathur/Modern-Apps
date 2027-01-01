@@ -1,7 +1,3 @@
-# Pure-Rust native syntax highlighter for the `code` app (`libcode_ts.so`, arm64-v8a).
-#
-# Member of the repo-root workspace (single root Cargo.lock). Exposes the JNI entry point
-# `Java_com_vayunmathur_code_util_TreeSitterNative_highlight` with zero C/C++ dependencies.
 [package]
 name = "code_ts"
 version = "0.1.0"

@@ -1,55 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Overrides the permissive default in the shared :library module.
-
-     Storage audited:
-       database/passwords-db  PhotoDatabase (Photo/Person/PhotoFace): a derived index over
-                              MediaStore plus the on-device analysis built on it — EXIF,
-                              lat/long, OCR text, CLIP embeddings, face embeddings and
-                              cluster centroids. Most of the MediaStore-derived columns are
-                              regenerable by re-running SyncWorker, but Person.name (a
-                              user-assigned name for a face cluster), Person.hidden (a
-                              user-set flag) and the face/OCR/CLIP payloads are user data
-                              built by expensive on-device analysis and cannot be re-derived
-                              cheaply. The database is SQLCipher-encrypted under a passphrase
-                              wrapped by a non-exportable AndroidKeyStore key.
-       database/vault-db      VaultDatabase for the secure folder, opened with a
-                              user-supplied password rather than the keystore passphrase.
-       file/secure_vault      the secure folder's stored photos, AES-GCM-encrypted under a
-                              key derived from that same user password.
-       file/datastore_default.preferences_pb  grid column count and model-version markers.
-       cache/image_cache      Coil disk cache; Android never backs up cacheDir.
-
-     The photo database migrates through the declared BackupAgent
-     (.platform.AppBackupAgent), which exports it to plaintext inside the backup
-     payload via SqlCipherDbCodec and re-encrypts it under the new device's key on
-     restore. That codec path is the one that carries face/people metadata across.
-     The raw database file must therefore never travel on either channel: a restored
-     copy cannot be opened (the wrapping key never leaves the old device, the new
-     device mints a fresh passphrase, and Room then fails to open the file), so the
-     rules below exclude it and its sidecars everywhere as the control that applies
-     to device transfer and as the correct fallback if the agent is ever removed.
-
-     The vault is different by key custody, not by sensitivity: vault-db and
-     secure_vault are encrypted under the user's own password, so a raw device
-     transfer copy opens again with that same password and hidden photos survive a
-     phone move without passing through Google. Cloud backup excludes them — the
-     secure folder is hidden by intent and stays exportable only through its own
-     password-backed backup in the app.
-
-     The gallery photos themselves are MediaStore content, not app data: the
-     external domain is never included, and no rule here copies image or video
-     files. They move with the system's media transfer, and the restored index
-     re-validates against MediaStore on the first sync.
-
-     SCOPE: photos declares android:backupAgent=".platform.AppBackupAgent" and does
-     NOT set android:fullBackupOnly, so Android uses key/value backup here and the
-     <cloud-backup> section below is NOT consulted. Cloud content is exactly
-     AppBackupAgent's photosDbConfigs(this) — the photo database, exported to
-     plaintext by SqlCipherDbCodec and re-encrypted on restore — plus its
-     datastore_default file. The rules below govern <device-transfer>, and are
-     the correct cloud control if the backupAgent is ever removed. -->
 <data-extraction-rules>
-    <!-- Not consulted while android:backupAgent is declared; see SCOPE above. -->
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="." />
         <include domain="database" path="." />

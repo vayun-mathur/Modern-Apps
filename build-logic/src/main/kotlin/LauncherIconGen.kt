@@ -197,10 +197,6 @@ abstract class GenerateLauncherIconTask : DefaultTask() {
         """.trimMargin()
         val SPLASH_THEME = """
             |<?xml version="1.0" encoding="utf-8"?>
-            |<!-- Generated per app: this app's transparent foreground logo
-            |     (black in light mode, white in dark mode) as the Android 12+
-            |     splash icon, over the shared splash background from
-            |     Theme.General.Base. -->
             |<resources>
             |    <style name="Theme.General" parent="Theme.General.Base">
             |        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>

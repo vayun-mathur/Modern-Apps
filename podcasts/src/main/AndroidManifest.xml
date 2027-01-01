@@ -2,9 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
-    <!-- Catalog sync from static.maproj.org/podcasts/v1/, episode downloads, and optional private RSS feeds. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -33,9 +31,6 @@
             </intent-filter>
         </activity>
 
-        <!-- ExportedService: MediaLibraryService must be exported without a permission so
-             Android Auto, system media controls, and external controllers can bind; Media3
-             validates controllers itself. -->
         <service
             android:name=".service.PodcastPlaybackService"
             android:exported="true"

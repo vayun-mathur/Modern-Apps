@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Wallet. Audited state:
-    * databases/wallet-db — Room DB holding stored pass metadata, SQLCipher-encrypted
-      under a passphrase wrapped by a non-exportable AndroidKeyStore key
-      (secure_prefs), so a raw file copy cannot be opened on another device.
-    * files/passes/ — stored .pkpass bundles.
-    * files/wear-wallet-snapshot.json — watch local cache.
-    * shared_prefs/secure_prefs.xml — keystore-wrapped DB passphrase.
-
-  Both the encrypted DB files and secure_prefs.xml are excluded from cloud backup
-  and device transfer so a restored copy never fails to open on a new device.
--->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="." />

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deny-all. This app surfaces contacts, call history, and SMS bodies, so local state
-     should not be copied to cloud backup or device transfer by default. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

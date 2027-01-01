@@ -1,26 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Deny-all backup and device-transfer rules. Overrides the permissive default in :library.
-
-  Nothing this app persists should leave the device via Auto Backup or device-to-device transfer:
-
-    databases/vpn-db (+ -wal/-shm/-journal)
-        VpnConfigEntity stores WireGuard X25519 private keys and PSKs alongside ConnectionLogEntity
-        browsing history. SQLCipher's passphrase is wrapped by a non-exportable AndroidKeyStore key,
-        so copying the database yields unusable ciphertext at best and key-material exposure at worst.
-    databases/vpn-db_temp
-        Transient staging file during plaintext->SQLCipher migration; can hold plaintext keys if
-        interrupted.
-    files/mavpn-bundles/
-        Stored .mavpn bundle manifests and servers/*.conf files containing WireGuard private keys
-        and PSKs in app-private storage.
-    shared_prefs/secure_prefs.xml
-        Wrapped SQLCipher passphrase and IV; restoring without the AndroidKeyStore key puts the app
-        on a broken decrypt path.
-    files/datastore_default.preferences_pb (+ .tmp)
-        Split-tunnel package allowlist ("bypass_packages"), which reveals installed apps routed
-        around the tunnel.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

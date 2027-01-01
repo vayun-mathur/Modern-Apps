@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -17,7 +14,6 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
 
-    <!-- Relay IPC: query the passwords/notes/todo vault ContentProviders (signature-gated). -->
     <uses-permission android:name="com.vayunmathur.passwords.permission.RELAY" />
     <uses-permission android:name="com.vayunmathur.notes.permission.RELAY" />
     <uses-permission android:name="com.vayunmathur.todo.permission.RELAY" />
@@ -50,7 +46,6 @@
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- everysync://join/<vaultId>?owner=<device>&type=<dataType>: sealed join request (public ids only). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 

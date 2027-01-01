@@ -1,66 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Maps. Audited state:
-    * externalFilesDir/zone_<id>.pmtiles — downloaded offline map zones.
-    * cacheDir/vectortilecache/ — the streamed-basemap range cache from
-      :library:map's renderer, so "Clear cache" in system settings reclaims
-      it. An install that ran an older build may still hold a stale copy at
-      externalFilesDir/vectortilecache/, deleted on first launch (see
-      SurfaceMapRenderer).
-    * externalFilesDir/{nodes,edges,transit_voyages,transit_attributes,metadata,
-      road_names,intermediate}.bin — the global routing data set.
-    * externalFilesDir/amenities.db — the downloaded amenity/address database.
-    * databases/amenities.db — a SECOND copy. buildAmenityDatabase() uses Room's
-      createFromFile(), which copies the external file into the standard
-      databases/ directory on first open.
-    * filesDir/datastore_default.preferences_pb — Home and Work quick-access
-      places (SavedPlacesViewModel), plus zone download progress.
-
-  All of the downloaded data is excluded from cloud backup. It runs to tens or
-  hundreds of megabytes against a ~25 MB Auto Backup quota, and going over does
-  not merely skip the big files — it fails the backup for the entire app,
-  silently taking Home/Work with it. Everything excluded here is re-downloadable
-  from data.maproj.org or re-streamable from protomaps on demand.
-
-  The databases/amenities.db copy matters and is easy to miss: it sits in the
-  `database` domain, not `external`, so excluding external alone would still let
-  a large regenerable file through. It is excluded from device transfer too,
-  since Room rebuilds it from the external amenities.db via createFromFile() and
-  sending both copies would double the transfer for no gain.
-
-  Home and Work are the only personal data here (there is no persisted search or
-  location history — the search UI holds results in memory). They are a couple
-  of small JSON strings in the DataStore file and are exactly what a user wants
-  back on a new phone, so they stay in both sections.
--->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
-        <!-- Room's createFromFile() copy of the downloaded amenity DB. -->
         <exclude domain="database" path="amenities.db" />
         <exclude domain="database" path="amenities.db-wal" />
         <exclude domain="database" path="amenities.db-shm" />
         <exclude domain="database" path="amenities.db-journal" />
         <include domain="sharedpref" path="." />
-        <!-- external: holds the pmtiles zones, routing .bin set and
-             amenities.db — all far past the cloud quota and all re-downloadable.
-             The range cache lives in cacheDir, outside backup scope entirely. -->
     </cloud-backup>
     <device-transfer>
         <include domain="root" path="." />
         <include domain="file" path="." />
         <include domain="database" path="." />
-        <!-- Rebuilt from the external amenities.db on first open; transferring
-             both copies would double the payload for nothing. -->
         <exclude domain="database" path="amenities.db" />
         <exclude domain="database" path="amenities.db-wal" />
         <exclude domain="database" path="amenities.db-shm" />
         <exclude domain="database" path="amenities.db-journal" />
         <include domain="sharedpref" path="." />
-        <!-- external IS included for device transfer so a new phone gets the
-             user's already-downloaded zones rather than re-downloading them. -->
         <include domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

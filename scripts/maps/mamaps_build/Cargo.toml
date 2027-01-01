@@ -1,21 +1,3 @@
-# The `.mamaps` generator: one `.osm.pbf` in, one archive out.
-#
-# DETACHED from both workspaces (the empty `[workspace]` table below), like every
-# other host tool under `scripts/maps`: it is built for the host with the host
-# toolchain, while `library/map` is a cdylib cross-compiled for
-# aarch64-linux-android, and being a member of either workspace would drag that
-# workspace's toolchain, profiles and lockfile into the other's build.
-#
-# Three path dependencies, all already in the tree:
-#
-#   * `tilecodec` with `write`, for the container. The same code the renderer reads
-#     with, so the two cannot drift.
-#   * `tile_build`, for the geometry: projection, per-vertex significance,
-#     simplification, tile bisection and clipping. That is the part with years of
-#     correctness in it and none of it is re-derived here.
-#   * `osm_ingest`, for the PBF reader, the node coordinate table, ring assembly and
-#     the tag pre-screen.
-
 [package]
 name = "mamaps_build"
 version = "0.1.0"
@@ -32,13 +14,7 @@ path = "src/main.rs"
 tilecodec = { workspace = true, features = ["write"] }
 tile_build = { path = "../tile_build" }
 osm_ingest = { path = "../osm_ingest" }
-# Already in the tree via both `tile_build` and `osm_ingest`, so this adds
-# a name to link and not a crate to fetch. The tiler runs on `tile_build::par`'s
-# pool, which is where `--threads` and `MAPS_THREADS` are honoured.
 rayon.workspace = true
-# The allocator. See `main.rs` for why a build tool takes a dependency on one.
-# `default-features = false` drops mimalloc's own secure-hardening and stats builds:
-# this is a batch tool over a file it just parsed itself, not a network service.
 mimalloc.workspace = true
 
 [profile.release]

@@ -1,14 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Recorder. Audited state:
-    * databases/recorder-db — Room index of recordings (title, timestamps,
-      duration, file name, size). SQLCipher-encrypted under a passphrase
-      wrapped by a non-exportable AndroidKeyStore key, so a restored raw
-      copy cannot be opened on a new device; excluded from both channels.
-    * files/recordings/ — the .m4a audio files themselves; the user's
-      content, carried by device transfer.
-    * shared_prefs/secure_prefs.xml — wrapped SQLCipher passphrase; excluded.
--->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="root" path="." />

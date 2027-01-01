@@ -1,12 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Deny-all backup and device-transfer rules. Overrides the permissive default in :library.
-
-  Global eSIM's anonymous account id (file/datastore/esim_account.preferences_pb) is the
-  account's sole bearer credential for eSIM wallet funds and activation codes. It must never
-  leave the device via cloud backup or implicit device transfer; users transfer explicitly via
-  Copy SIM ID (sensitive clipboard) and Claim eSIM on the new phone.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

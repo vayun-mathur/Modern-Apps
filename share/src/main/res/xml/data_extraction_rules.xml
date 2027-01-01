@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Share has no persistent state worth excluding. The Rust TransferService
-     holds only ephemeral session buffers; file transfers land in the
-     system Downloads/ app-private cache which is already outside backup scope. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />

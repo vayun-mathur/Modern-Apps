@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Sole Bluetooth holder on the phone: RFCOMM to the bonded watch. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
@@ -13,25 +12,17 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Bootstrap only: download the signed watch APKs from the first-party repo. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Bootstrap Wi-Fi scan: mDNS discovery of wireless-debugging watches.
-         ACCESS_LOCAL_NETWORK (Android 17+) lets NsdManager browse in-app instead
-         of launching the system NsdPickerActivity. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
-    <!-- Allows the phone Watch conduit host to launch companion apps' exported MainActivity
-         when the watch sends an Open-on-phone handoff (Android 14+ BAL_ALLOW_SAW_PERMISSION). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <permission
         android:name="com.vayunmathur.watch.permissions.CONDUIT"
         android:protectionLevel="signature" />
 
-    <!-- Package-manager discovery of sync-capable phone apps and third-party
-         media player apps (for MediaSessionBridge app labels). -->
     <queries>
         <intent>
             <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />

@@ -1,10 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
-    <!--
-      Exclude every storage domain from both cloud backup and device-to-device transfer so the
-      keystore-bound parent PIN verifier/lockout metadata and local supervision rules cannot be
-      extracted or tampered with across backups.
-    -->
     <cloud-backup>
         <exclude domain="root" path="." />
         <exclude domain="file" path="." />

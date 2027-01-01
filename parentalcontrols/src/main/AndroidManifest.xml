@@ -1,52 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!--
-      Everything this app holds arrives with the SYSTEM_SUPERVISION role, which the platform
-      grants to whichever package `config_systemSupervision` names - see the pin and the list of
-      what it costs in vendor/modern-apps/rro/MaosFrameworkResRRO/res/values/config.xml. A role
-      grants only what the manifest requests, which is why the two below are declared: without
-      them the role holds them back.
-
-      Neither belongs in privapp-permissions-modern-apps.xml. They are `signature|role` and
-      `internal|role` rather than `signature|privileged`, this app is not a priv-app, and an
-      entry there that does not match the manifest is boot-fatal under
-      ro.control_privapp_permissions=enforce.
-    -->
-    <!-- Lets us call SupervisionManager.setPolicy/getPolicies, which is how a decision reaches
-         the platform at all. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.MANAGE_SUPERVISION" />
-    <!-- Reads per-app foreground time so a daily cap can resume mid-day after a reboot instead
-         of handing back a fresh budget. This is an appop, not a role grant: it is declared here
-         but the permission half is signature|privileged and we are not a priv-app, so the op
-         stays at MODE_DEFAULT (denied) until we set it ourselves - see UsageAccess. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Lets UsageAccess set the usage-stats app-op on our own uid, which is the only way this
-         app can read foreground time (see above). Part of the SYSTEM_SUPERVISION role's grant,
-         gated upstream on android.permission.flags.supervision_role_enabled - ENABLED on this
-         build. Managing app ops is inherent to what a supervision app does, but it is a broad
-         permission and is taken only for that one op on our own uid. -->
     <uses-permission android:name="android.permission.MANAGE_APP_OPS_MODES"
         tools:ignore="ProtectedPermissions" />
-    <!-- Re-arms the bedtime alarm and the usage observers after a restart. Both are boot-scoped,
-         so without this a reboot silently ends supervision. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Bedtime is a promise about a specific minute, so the alarm has to be exact. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- The app-limits and bedtime screens list launchable apps to choose between. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Restriction notices (limit spent, window opened) tap through to the lock screens. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Not requested, deliberately: no INTERNET. Nothing here leaves the device - the schedule,
-         the caps and which apps they cover are all local, and there is no account to sync to. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
@@ -58,28 +25,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
-        <!--
-          **No launcher activity.** Supervision is something a parent reaches through
-          Settings > Parental controls, which is where every control actually lives - this app
-          owns none of them. An icon would open a screen that could only say "go to Settings".
 
-          It is also how the platform expects a supervision app to behave: the role is
-          `visible="false"` in roles.xml, and Settings resolves this app by role rather than by
-          anything the user launches.
-        -->
-
-        <!--
-          The service Settings binds to, and the reason the Parental controls entry exists at all.
-
-          `SupervisionHelper.hasNecessarySupervisionComponent` queries `config_systemSupervision`
-          for exactly this action; when nothing answers it,
-          `TopLevelSupervisionPreferenceController` reports UNSUPPORTED_ON_DEVICE and the whole
-          feature is hidden - which is why parental controls appeared to be missing from the OS
-          rather than merely switched off.
-
-          `exported` is true because the caller is Settings, in another process. The service
-          checks who is calling; see SupervisionMessengerService.
-        -->
         <service
             android:name=".service.SupervisionMessengerService"
             android:exported="true"
@@ -89,17 +35,6 @@
             </intent-filter>
         </service>
 
-        <!--
-          The service the platform binds, and the reason policy changes reach us at all.
-
-          `AppBindingService` registers `SupervisionAppServiceFinder` unconditionally and it is
-          enabled by default, so the system was already looking for this on our package and
-          logging a failure. It keeps the connection in the foreground and rebinds after a
-          backoff if we die.
-
-          `BIND_SUPERVISION_APP_SERVICE` is required by the upstream contract - the platform will
-          not bind a service that anything else could bind.
-        -->
         <service
             android:name=".service.ParentalControlsAppService"
             android:exported="true"
@@ -109,19 +44,6 @@
             </intent-filter>
         </service>
 
-        <!--
-          The top-level "Parental controls" page. MAOS patches the platform Settings supervision
-          entry to redirect here (see vendor/modern-apps patches), so this - not the AOSP
-          supervision dashboard - is what the user sees. Exported because Settings launches it
-          from another process; the page is read-only and every change is behind the parent PIN.
-        -->
-        <!--
-          The single navigation host. Every former editor activity below is an alias
-          onto this host, keeping its own label, permission, intent-filter and Settings
-          meta-data, so Settings rows land exactly where they did; MainActivity.routeFor
-          turns the arriving intent into the start route (gated editors start at their
-          PIN gate). singleTask so a second Settings tap re-routes via onNewIntent.
-        -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -130,7 +52,6 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.General" />
 
-        <!-- The top-level "Parental controls" page (was DashboardActivity). -->
         <activity-alias
             android:name=".ui.DashboardActivity"
             android:exported="true"
@@ -146,7 +67,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Web content filters: dashboard-only, so no intent-filter (was WebContentFiltersActivity). -->
         <activity-alias
             android:name=".ui.WebContentFiltersActivity"
             android:exported="false"
@@ -154,18 +74,6 @@
             android:permission="android.permission.MANAGE_SUPERVISION"
             android:targetActivity=".MainActivity" />
 
-        <!--
-          The parental-control features themselves.
-
-          AOSP ships no bedtime or app-limit UI: SupervisionDashboardScreen declares an EMPTY
-          preference group and nothing in the tree fills it. Rows appear only for activities
-          tagged with the supervision category below, which DashboardFragmentRegistry maps to
-          SupervisionDashboardFragment. These two meta-data tags are therefore the entire reason
-          Parental controls has anything in it.
-
-          Still no launcher entry: these are reached from Settings, and an icon would be a second
-          route to a screen that only makes sense in that context.
-        -->
         <activity-alias
             android:name=".ui.BedtimeActivity"
             android:exported="true"
@@ -202,13 +110,6 @@
                 android:resource="@string/limits_summary" />
         </activity-alias>
 
-        <!--
-          The Family Link set: downtime, school time and the device-wide daily limit. Same
-          Settings-dashboard integration as bedtime and app limits - one row each, filled only
-          because of the supervision category tags. All three are parent-gated in the host
-          (Route.PinGate); the MANAGE_SUPERVISION permission here keeps other apps from
-          opening them directly.
-        -->
         <activity-alias
             android:name=".ui.DowntimeActivity"
             android:exported="true"
@@ -263,12 +164,6 @@
                 android:resource="@string/daily_summary" />
         </activity-alias>
 
-        <!--
-          Where Settings sends the user for "app settings" of a supervision app. Without an
-          activity answering this, `createSupervisionAppPreference` throws IllegalStateException
-          and the app never appears under "Apps managing this device". Bedtime is the most useful
-          landing point, so it is an alias rather than a third screen.
-        -->
         <activity-alias
             android:name=".ui.ManageAlias"
             android:exported="true"
@@ -281,9 +176,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- Clock, date and timezone changes: re-derive windows and re-arm alarms in the
-             new local time instead of leaving boundaries armed in the old one. System
-             broadcasts only; not exported. -->
         <receiver
             android:name=".platform.TimeChangedReceiver"
             android:exported="false">
@@ -294,13 +186,10 @@
             </intent-filter>
         </receiver>
 
-        <!-- Fired by UsageStatsService when an app spends its daily budget. Not exported: the
-             PendingIntent we hand the platform is what delivers it. -->
         <receiver
             android:name=".platform.LimitReachedReceiver"
             android:exported="false" />
 
-        <!-- The next bedtime boundary. Re-armed each time it fires. -->
         <receiver
             android:name=".platform.BedtimeReceiver"
             android:exported="false" />
@@ -314,14 +203,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Our own update replaced the APK and killed the process: re-arm alarms,
-             usage observers and policy state, or supervision stays off until the next
-             boot or window boundary. Self-protection beyond this (and the boot re-arm
-             above) is not something a normal app can do - Device Admin cannot stop a
-             force-stop and an accessibility service watching Settings would be an
-             abuse vector, so neither is declared here; preventing force-stop or
-             uninstall outright is a platform (MAOS) property of the supervision role's
-             placement, not app code. See parentalcontrols/AGENTS.md. -->
         <receiver
             android:name=".platform.PackageReplacedReceiver"
             android:exported="false">
@@ -330,13 +211,6 @@
             </intent-filter>
         </receiver>
 
-        <!--
-          The second half of the availability test. `getSupervisionAppInstallActivityInfo` looks
-          for this action so Settings can show the entry *before* supervision has been set up -
-          on a device where the supervision app still has to be installed, this is the row's
-          destination. Ours is already installed, so it hands straight over to the platform's own
-          setup flow rather than duplicating it.
-        -->
         <activity
             android:name=".ui.SetupActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -349,14 +223,6 @@
             </intent-filter>
         </activity>
 
-        <!--
-          The parent-PIN challenge as an activity, kept for the lock screens: they run
-          outside the navigation host and start it for a result (RESULT_VERIFIED grants
-          bonus time), a contract a route cannot answer. Inside the host the same
-          PinGateScreen is Route.PinGate. Not exported and guarded by MANAGE_SUPERVISION,
-          so even an explicit intent from elsewhere cannot open it. (PIN setup is now
-          Route.PinSetup in the host, so its former activity is gone.)
-        -->
         <activity
             android:name=".ui.PinGateActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -364,11 +230,6 @@
             android:permission="android.permission.MANAGE_SUPERVISION"
             android:theme="@style/Theme.General" />
 
-        <!--
-          Full-screen restriction notices, one per block reason. None exported: started
-          explicitly by our own receivers and notifications. showWhenLocked is set in code so
-          the child meets the reason over the keyguard, not a home screen.
-        -->
         <activity
             android:name=".ui.BedtimeLockActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"

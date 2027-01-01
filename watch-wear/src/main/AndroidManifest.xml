@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- androidx.wear.watchfacepush declares minSdk 33; this app
-         supports minSdk 31, and every Push entry point is gated on
-         WatchFacePushManagerFactory.isSupported() before use. -->
     <uses-sdk tools:overrideLibrary="androidx.wear.watchfacepush" />
 
     <uses-feature
@@ -14,7 +11,6 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <!-- Sole Bluetooth holder on the watch: RFCOMM to the bonded phone. -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission
         android:name="android.permission.BLUETOOTH"
@@ -27,7 +23,6 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Watch Face Push: install this app's pushed WFF faces. -->
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
 
     <queries>
@@ -54,9 +49,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.WatchWear">
 
-        <!-- androidx.wear.watchfacepush merges wear-sdk with required="true";
-             override to optional so installs succeed on API 31-32 and
-             devices without the wear-sdk library. -->
         <uses-library
             android:name="wear-sdk"
             android:required="false"
@@ -129,13 +121,6 @@
             </intent-filter>
         </service>
 
-        <!-- Own watch faces: one WallpaperService per face, so the
-             system face picker offers them from this Watch app.
-             BIND_WALLPAPER is the service permission (not a
-             uses-permission); the standard WATCH_FACE category is
-             what non-Pixel launchers and the picker enumerate.
-             Faces are original redraws in service/WatchFaceRenderer;
-             no stock face assets are shipped. -->
         <service
             android:name=".service.AnalogWatchFaceService"
             android:exported="true"

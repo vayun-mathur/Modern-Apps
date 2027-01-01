@@ -1,10 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Cast persists per-TV long-term pairing keys (cast_paired_*), this phone's random sender id,
-  and device-specific hardware codec demotions in DataStore. None of those may leave the device
-  via cloud backup or device-to-device transfer: pairing keys authenticate silent reconnects to
-  paired TVs and codec demotions describe only this device's encoder hardware.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

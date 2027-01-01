@@ -10,9 +10,5 @@ name = "weather_om"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# Pure-Rust sync `.om` v3 decoder lives in src/om/ (std only, zero C/FFI deps).
 jni.workspace = true
-# HTTP goes through library:network via the flat-framed JNI bridge, so this .so links no TLS.
 jni_http = { path = "../../../../library/jni-http/src/main/rust" }
-
-# Patch moved to workspace root Cargo.toml

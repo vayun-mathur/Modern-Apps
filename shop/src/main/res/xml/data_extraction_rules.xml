@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deny-all, matching the app's android:allowBackup="false". App state is the local cart,
-     which should not leave the device via cloud backup or D2D transfer. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

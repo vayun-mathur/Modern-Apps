@@ -6,9 +6,6 @@ description = "SGP.22 eUICC Local Profile Assistant core (ASN.1 + ES9+/ES10 + cr
 license = "GPL-3.0-only"
 
 [lib]
-# Must match `rustNativeLib("euicc")` in build.gradle.kts and
-# `System.loadLibrary("euicc")` in EuiccNative.kt: cargo emits `lib<name>.so`,
-# which RustNative.kt copies into jniLibs.
 name = "euicc"
 crate-type = ["cdylib", "rlib"]
 
@@ -18,6 +15,4 @@ jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
 log.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
-# Rust reaches the SM-DP+ over HTTP through the flat-framed JNI bridge in
-# library:network, so no TLS is linked into libeuicc.so.
 jni_http = { path = "../../../../library/jni-http/src/main/rust" }

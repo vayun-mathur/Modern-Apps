@@ -94,6 +94,7 @@ The backend (relay server for findfamily/everysync/office/voxels) lives outside 
 - Startup loading (`Route.Loading`): apps whose home screen loads data asynchronously start on a dedicated `Route.Loading` destination via `rememberLoadingNavBackStack` (`LoadingPage()` metadata) — or `rememberOverlayLoadingNavBackStack` (`OverlayPage()` + `SheetLoadingContent()`) when layered over an instant persistent host such as a live map — and resolve in place once an explicit initial-load flag (`hasLoaded`) flips true (even when empty). The loading screen keeps real home chrome (top/bottom bars, tabs, drawers, sheets, instant background elements like maps or wallpaper), omits any empty-state or add-data prompt, and shows the scaffold loading indicator (`isRefreshing = true, refreshEnabled = false`).
 - Phone/Watch UI separation: no phone app may mention its watch companion app in phone UI (sync stays silent in the background), except `watch/` itself, `findfamily/` (shows the watch as a secondary device in its list), and `appstore/` (install-on-watch controls when a watch is connected).
 - detekt rules live in `detekt.yml` (ui/domain/odf/service scoping rationale inline). Fix code, not config, to green a module.
+- No comments in `.toml` or non-`strings.xml` `.xml` files outside `third_party/` (enforced by `python3 tools/structure_check.py comments`). `**/strings.xml` files may still contain comments (`STRING CATEGORY`, `STRING SCREENSHOT EXCEPTION`, translator notes).
 
 ## 3. Verify (slice touched, never whole repo)
 ```
@@ -139,7 +140,7 @@ Rules: `release` default (dev is almost never the right install), `dev` only whe
 ```
 Never grep repo-wide when a filter will do. Always excluded: `target/ build/ .gradle/ .kotlin/ .git/ .llms/ analysis/ *.log *.onnx metadata_data/photos/`.
 
-`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `:<module>:ktlintCheck` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; `cargo fmt --check` is blocking — drift fails the script) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory, line-count ratchet against `line-budget.json`; runs on every invocation):
+`./check` — static verification without building: `:<module>:detekt` (rules in `detekt.yml`) + `:<module>:lint` + `:<module>:ktlintCheck` + `cargo check/clippy/fmt/doc --locked` for Rust modules (workspace members via `-p`, standalone crates in-dir; `cargo fmt --check` is blocking — drift fails the script) + structure ratchets (`tools/structure_check.py`, manifests in `docs/structure/` — Wear protocol-pair drift, generated-source guard, exception-marker inventory, line-count ratchet against `line-budget.json`, and no-comments policy for TOML and non-`strings.xml` XML; runs on every invocation):
 ```
 ./check <module> [...]   # e.g. ./check notes backup; ./check voxels
 ./check all              # every app + library module (pure-JVM modules excluded)

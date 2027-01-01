@@ -3,23 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="ProtectedPermissions">
 
-    <!--
-      Every permission the discovery and transfer paths actually exercise. These were missing
-      entirely, which made advertising, scanning, mDNS, the foreground service, notifications
-      and the boot receiver all fail silently at runtime.
-
-      INTERNET is the load-bearing one and the easiest to overlook: without it the app is not in
-      the `inet` group, so `ServerSocket` fails with EPERM *and* NsdManager's own socket work
-      fails, which surfaces only as `onStartDiscoveryFailed` with FAILURE_INTERNAL_ERROR — no
-      exception, and nothing that names the real cause.
-
-      neverForLocation on both radio scans is what keeps this list free of
-      ACCESS_FINE_LOCATION: minSdk is 31, so the pre-Android-12 location-backed scan fallback
-      is unreachable and nothing here needs to derive position.
-    -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -31,38 +14,20 @@
         android:name="android.permission.NEARBY_WIFI_DEVICES"
         android:usesPermissionFlags="neverForLocation" />
 
-    <!--
-      Local Network Protections (Android 16+). Gates mDNS and every LAN socket; without it
-      NsdManager.registerService throws and the device is invisible over WIFI_LAN, which is
-      the only medium a transfer is accepted on.
-    -->
     <uses-permission
         android:name="android.permission.ACCESS_LOCAL_NETWORK"
         tools:targetApi="36" />
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Live Updates (API 36 ProgressStyle promoted ongoing): install-time, no runtime prompt. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- AirDrop: link selection reads the active Wi-Fi network and its channel. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!--
-      Normal permission satisfying FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE on Android 14+
-      without requiring a runtime Bluetooth grant (see ShareTransferService).
-    -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
-    <!--
-      AirDrop over Google's Mosey (AWDL) HAL. Publishing `mosey0` needs CREATE_APP_SPECIFIC_NETWORK
-      (ConnectivityService accepts it in place of NETWORK_FACTORY, which is signature|role and out of
-      reach), and binding sockets/mDNS to that restricted network needs
-      CONNECTIVITY_USE_RESTRICTED_NETWORKS. Both are signature|privileged: granted only when MAOS
-      installs :share as an allowlisted priv-app; elsewhere they are inert and AirDrop uses Wi-Fi.
-    -->
     <uses-permission android:name="android.permission.CREATE_APP_SPECIFIC_NETWORK" />
     <uses-permission android:name="android.permission.CONNECTIVITY_USE_RESTRICTED_NETWORKS" />
 
@@ -78,7 +43,6 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
-        <!-- Mosey's client library, present on Pixels that ship AirDrop interop. -->
         <uses-library
             android:name="com.google.android.moseylib"
             android:required="false" />
@@ -114,9 +78,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
             </intent-filter>
-            <!-- Direct Share: @xml/shortcuts names this activity as the share
-                 target for ShareShortcuts.CATEGORY, so the dynamic shortcut
-                 ShareShortcuts.publish() puts it in the direct-share row. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />

@@ -1,39 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  These rules govern both cloud backup and device transfer. This app declares no
-  android:backupAgent, so Auto Backup and D2D both honour the deny-all sections below.
-  The app's own KDBX sync and its in-app BackupButtons flow are separate user-triggered
-  paths and are unaffected.
-
-  Deny-all. Overrides the permissive include-everything default in the shared :library module.
-
-  Nothing this app persists is safe to copy off the device, and nothing it persists is
-  restorable even if it were copied:
-
-    databases/passwords-db (+ -wal/-shm/-journal/_temp)
-        The vault. Secret credential columns (usernames, emails, passwords, notes, TOTP
-        secrets, passkey private keys) are AES-256-GCM encrypted with a DEK derived from
-        the biometric-bound AndroidKeyStore key "db_auth_key" (BiometricDatabaseHelper),
-        which never leaves the device on either backup path. Non-secret autofill and RP-ID
-        lookup metadata stay device-local as well.
-    files/kdbx-sync-backup.kdbx
-        Pre-overwrite copy of the user's KDBX vault, protected only by the master
-        password. Offline-crackable, so this must never reach Google's servers.
-    shared_prefs/secure_prefs.xml, shared_prefs/kdbx_sync_prefs.xml
-        Keystore-wrapped biometric passphrase + IV ("db_auth_key"), and the wrapped KDBX
-        master password. Restoring these without their hardware Keystore keys leaves the
-        app with unopenable ciphertext.
-    files/datastore_default.preferences_pb
-        kdbx sync settings, including kdbx_sync_document_uri. The persisted SAF URI
-        permission grant does not survive backup, so restoring the URI only produces a
-        sync that fails against an unreadable document.
-    databases/androidx.work.workdb (+ sidecars)
-        Regenerable WorkManager scheduling state.
-
-  Device transfer is denied too, not just cloud backup. D2D does not migrate AndroidKeyStore
-  material, so carrying the vault across yields an unopenable vault. The supported migration
-  path is the app's own KDBX sync to a user-chosen SAF document.
--->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

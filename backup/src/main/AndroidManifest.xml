@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission
@@ -26,21 +23,10 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
-    <!--
-      Guards the settings UI so only the system can open it. Backup has no launcher icon -
-      it is reached from Settings > System > Backup, which starts it via the transport's
-      dataManagementIntent - and an exported activity with no guard would let any installed
-      app open the backup configuration.
-    -->
     <permission
         android:name="com.vayunmathur.backup.OPEN_SETTINGS"
         android:protectionLevel="signature" />
 
-    <!--
-      allowBackup is false: Backup restores solely from the user's 12-word BIP-39 recovery code.
-      Excluding the app from Android cloud/D2D backup prevents recursive self-backup and avoids
-      exporting keystore-wrapped preferences, WebDAV credentials, or decrypted restored files.
-    -->
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -49,12 +35,6 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
-        <!--
-          No MAIN/LAUNCHER filter: backup is configured from Settings, not from a home-screen
-          icon, the same way Seedvault is on GrapheneOS. The framework reaches this activity
-          through ConfigurableBackupTransport.dataManagementIntent(), and Settings' backup page
-          renders it under the label the transport supplies.
-        -->
         <activity
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
             android:name=".MainActivity"

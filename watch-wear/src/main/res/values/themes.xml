@@ -1,11 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Watch app theme: same parent as before, plus the shared custom-splash
-         recipe (this module cannot inherit :library's Theme.General): the
-         app's own launcher icon centred on the (dark) window background,
-         removed as soon as the first frame is ready. minSdk 30 means the
-         Android 12+ splash attrs are simply unused on API 30, where the
-         system draws its default starting window instead. -->
     <style name="Theme.WatchWear" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowSplashScreenBackground">?android:attr/colorBackground</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <!-- Only GPS-stripped share copies may ever be served through FileProvider.
-         Never expose cache root (".") or cache/vault_view/ (plaintext vault viewer). -->
     <cache-path name="share_stripped" path="share_stripped/" />
 </paths>

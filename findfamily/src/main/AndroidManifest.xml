@@ -16,48 +16,16 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!--
-      The 15-minute active location check (#895 follow-up) runs on the tracking
-      service's 30-second heartbeat (keepAliveTick -> ForcedFixPolicy ceiling):
-      no alarm is scheduled for it, so neither USE_EXACT_ALARM nor
-      SCHEDULE_EXACT_ALARM is declared. The short partial wake lock for a
-      forced fix only needs WAKE_LOCK.
-    -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!--
-      Powered-off finding, finder half. Arming a beacon needs BLUETOOTH_PRIVILEGED, which is
-      signature|privileged and so only ever available to a preinstalled build — but *hearing* one
-      is ordinary BLE, and the network is only worth anything if plenty of phones are listening.
-      So this is declared here rather than in src/dev: an F-Droid install has to be able to
-      contribute sightings too. Scanning still does nothing until the user opts in
-      (CROWD_FINDING_ENABLED_KEY, default off).
-    -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
     <uses-permission android:name="android.permission.RANGING" />
-    <!-- Powered-off finding (NearbyManager#setPoweredOffFindingEphemeralIds). signature|privileged,
-         so this is only actually granted when findfamily is installed as a MAOS priv-app with a
-         matching privapp-permissions entry; everywhere else the calls throw SecurityException and
-         PoweredOffBeacon treats the feature as absent. Requesting it here is harmless either way. -->
-    <!-- BLUETOOTH_PRIVILEGED is signature|privileged: only granted on MAOS priv-app installs; elsewhere the calls throw SecurityException and PoweredOffBeacon treats the feature as absent (see comment above). -->
-    <!-- lint: declaration is intentional for priv-app builds. -->
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" tools:ignore="ProtectedPermissions" />
     <uses-feature android:name="android.hardware.uwb" android:required="false" />
 
@@ -75,7 +43,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -98,8 +65,6 @@
 
                 <data android:scheme="findfamily" android:host="add" />
             </intent-filter>
-            <!-- Long-pressing a Quick Settings tile resolves this action; without it the
-                 system falls back to the App Info page (GitHub #545). -->
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
 
@@ -150,7 +115,6 @@
                 android:value=".MainActivity" />
         </service>
 
-
         <receiver
             android:name=".platform.BootReceiver"
             android:directBootAware="true"
@@ -162,9 +126,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own). It renders only the locally
-             stored phone snapshot, so it stays inert on a phone. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -193,10 +154,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"
@@ -206,7 +163,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wear OS Tile (watch-home card): renders from the wear snapshot store. -->
         <service
             android:name=".service.FindFamilyTileService"
             android:exported="true"
@@ -220,10 +176,6 @@
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@mipmap/ic_launcher" />
         </service>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"
@@ -232,8 +184,6 @@
                 <action android:name="com.vayunmathur.watch.action.OPEN_ON_PHONE" />
             </intent-filter>
         </receiver>
-        <!-- Urgent conduit wake (device ring + UWB find) on both phone and watch,
-             so a dead or cached-frozen process rings or answers UWB promptly. -->
         <receiver
             android:name=".sync.ConduitWakeReceiver"
             android:exported="true"

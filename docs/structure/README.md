@@ -8,7 +8,7 @@ current tree and names every violation individually.
 ## Entry points
 
 ```
-python3 tools/structure_check.py all          # all four checks
+python3 tools/structure_check.py all          # all five checks
 python3 tools/structure_check.py wear         # protocol-pair drift only
 python3 tools/structure_check.py generated    # generated-source guard only
 python3 tools/structure_check.py exceptions   # exception-marker ratchet only
@@ -16,6 +16,7 @@ python3 tools/structure_check.py exceptions --regen   # regenerate exceptions.ts
 python3 tools/structure_check.py lines        # line-count ratchet + per-module totals
 python3 tools/structure_check.py lines --report   # per-module totals, no enforcement
 python3 tools/structure_check.py lines --regen    # bump line budget to today's total
+python3 tools/structure_check.py comments     # no-comments policy for TOML and non-strings XML
 ./check structure                             # same as `all`, via ./check
 ./check <module> [...]                        # structure checks run first
 ```
@@ -123,5 +124,15 @@ Exclusions are data-driven in `line-budget.json`
 Communicate dev module, pre-registered before it existed: the exact
 name is `include(":communicate-dev")` with dir `communicate-dev/`, and
 only that exact module is excluded.
+
+## 5. Config/data comment policy (`comments`)
+
+Every tracked/non-ignored `.toml` file and non-`strings.xml` `.xml` file
+outside `third_party/` must contain zero comments. `**/strings.xml` files
+remain allowed to carry comments (translator notes, `STRING CATEGORY`,
+`STRING SCREENSHOT EXCEPTION`). Scanned with a TOML string-aware tokenizer
+(so `#` inside basic, literal, and multiline strings is ignored) and an
+XML scanner that skips CDATA sections, processing instructions, and quoted
+attribute values.
 
 Tests: `python3 tools/test_structure_check.py`.

@@ -2,38 +2,25 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Assistant tools (find_conversations / get_conversation_messages / send_message_v2)
-         for openassistant. Signature-level: only apps signed with the Modern Apps key can call. -->
     <permission
         android:name="com.vayunmathur.communicate.permissions.ACCESS_COMMUNICATE"
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- ContactPlatformRows publishing (WhatsApp/Signal reachability rows). -->
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
-    <!-- Voicemail tab mark-read/delete via the VoicemailContract provider. -->
     <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_MMS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
-    <!-- WRITE_SMS is a real (role-granted) permission for the default SMS app;
-         lint's typo suggestion (WRITE_OBB) does not apply. -->
     <uses-permission android:name="android.permission.WRITE_SMS" tools:ignore="SystemPermissionTypo" />
     <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- ProvisioningManager capability queries (API 33+). Signature|privileged:
-         only granted to carrier-privileged builds, so call sites also check
-         it at runtime and degrade when absent. -->
     <uses-permission android:name="android.permission.READ_PRECISE_PHONE_STATE" tools:ignore="ProtectedPermissions" />
-    <!-- Granted by the SMS role (internal|role): single-reg SIP delegate + GBA bootstrap. -->
     <uses-permission android:name="android.permission.PERFORM_IMS_SINGLE_REGISTRATION" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -53,7 +40,6 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-    <!-- Screen sharing during a call: the capture must run under a mediaProjection foreground service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
     <uses-feature
@@ -70,17 +56,6 @@
         android:name="android.hardware.telephony"
         android:required="false" />
 
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
@@ -105,7 +80,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -115,10 +89,6 @@
             android:exported="true"
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.General">
-            <!-- WhatsApp and Signal contact links, so "message this number" from a browser or another app
-                 lands here. No autoVerify: wa.me/signal.me (and the other hosts below) are WhatsApp/Signal
-                 domains that can never publish assetlinks for this app, so verification would always
-                 fail. Plain BROWSABLE handling still applies. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -130,7 +100,6 @@
                 <data android:host="signal.me" />
                 <data android:host="signal.group" />
             </intent-filter>
-            <!-- The vendors' own private schemes, which are not verifiable App Links. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -138,8 +107,6 @@
                 <data android:scheme="whatsapp" />
                 <data android:scheme="sgnl" />
             </intent-filter>
-            <!-- Contact rows we write into the provider. The contacts app opens a platform row with
-                 ACTION_VIEW on its content URI, so our own rows must resolve back to us. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -154,11 +121,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Direct Share: the chooser delivers ACTION_SEND / SEND_MULTIPLE to the
-                 activity named by the <share-target> in @xml/shortcuts, with
-                 EXTRA_SHORTCUT_ID naming the conversation shortcut tapped. The same
-                 filters also make Communicate a regular share target; DeepLinks
-                 routes both (a picker share is held until a thread is opened). -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -218,16 +180,12 @@
             android:permission="com.vayunmathur.communicate.permissions.ACCESS_COMMUNICATE"
             android:theme="@android:style/Theme.NoDisplay" />
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own). Inert on a phone: it is
-             reached only from MainActivity's FEATURE_WATCH forward. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar" />
 
-        <!-- Expanded conversation bubble host: must be embeddable and document-launched. -->
         <activity
             android:name=".notifications.BubbleActivity"
             android:allowEmbedded="true"
@@ -298,10 +256,6 @@
             android:exported="false"
             android:foregroundServiceType="remoteMessaging" />
 
-        <!-- Carrier service for the MA-OS privilege grant (UiccCarrierPrivilegeRules
-             reports this app as privileged): lets the platform select us as the carrier
-             service, which unblocks IMS socket bind + single-reg delegate on carriers
-             whose UICC profiles carry no rules. -->
         <service
             android:name=".telephony.CommunicateCarrierService"
             android:exported="true"
@@ -333,9 +287,6 @@
                 android:value=".MainActivity" />
         </service>
 
-        <!-- Exported for the Android Automotive / Android Auto host, which
-             binds and validates the session itself; no binder permission can
-             be required here or the host could not connect. -->
         <service
             android:name=".service.car.CommunicateCarAppService"
             android:exported="true"
@@ -365,10 +316,6 @@
                 android:resource="@xml/mms_file_paths" />
         </provider>
     
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"
@@ -377,10 +324,6 @@
                 <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
             </intent-filter>
         </receiver>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"

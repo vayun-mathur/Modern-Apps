@@ -1,18 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Kart. Audited state:
-  - filesDir/datastore/settings.preferences_pb (KartDataStore): current cup,
-    lifetime race wins, and best lap. Pure user progress — backed up.
-  - filesDir/datastore/kart_identity.preferences_pb (KartPairingStore) and
-    shared_prefs/kart_host.xml (legacy host prefs): ML-KEM device identity,
-    stable host id, and paired device keys. Excluded from both cloud backup
-    and device transfer so another device cannot silently inherit this
-    device's LAN host identity.
-  SCOPE: kart declares android:backupAgent=".platform.AppBackupAgent" and does
-  NOT set android:fullBackupOnly, so Android uses key/value backup and the
-  <cloud-backup> section below is NOT consulted unless the backupAgent is
-  removed. <device-transfer> IS governed here.
--->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />

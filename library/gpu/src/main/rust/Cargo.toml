@@ -8,7 +8,6 @@ publish = false
 
 [lib]
 name = "gpu_support"
-# rlib only: linked into engine cdylibs, not a standalone shared library.
 crate-type = ["rlib"]
 
 [dependencies]

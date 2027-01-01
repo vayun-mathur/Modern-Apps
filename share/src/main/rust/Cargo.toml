@@ -12,20 +12,17 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 jni.workspace = true
 jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
-# Workspace-pinned crypto
 sha2.workspace = true
 hmac.workspace = true
 aes.workspace = true
 rand_core.workspace = true
 getrandom.workspace = true
-# Wire / protocol (versions pinned in the workspace root Cargo.toml)
 prost.workspace = true
 bytes.workspace = true
 hkdf.workspace = true
 p256 = { workspace = true, features = ["ecdh", "ecdsa"] }
 cbc = { workspace = true, features = ["alloc"] }
 cipher.workspace = true
-# BetoCore vendored crates (P0 wiring — protocol code not yet migrated)
 np_adv = { workspace = true, features = ["std"] }
 ukey2_connections = { workspace = true }
 crypto_provider_default = { workspace = true, features = ["rustcrypto", "std"] }

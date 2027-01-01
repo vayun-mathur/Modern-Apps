@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Watch-experience strings for the single merged Weather APK (ui/Wear*).
-     The phone strings.xml already owns app_name, hourly_forecast, daily_forecast,
-     feels_like, now, today, sunrise, sunset, metric_precipitation, metric_uv_index,
-     block_pollen, and severity labels so they are not repeated here. -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="wear_empty">Open Weather on phone to sync.</string>
     <string name="wear_day_forecast">Day forecast</string>

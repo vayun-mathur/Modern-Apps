@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -28,15 +25,10 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.NFC" />
 
-    <!-- Camera is only used for WebRTC/site capture when a page asks; not required hardware. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- USB host is only used when a secure webpage requests WebUSB/WebSerial/WebHID access; not required hardware. -->
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
-    <!-- Bluetooth LE is only used when a secure webpage requests Web Bluetooth access; not required hardware. -->
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
-    <!-- NFC is only used when a secure webpage requests Web NFC access; not required hardware. -->
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
-    <!-- MIDI is only used when a secure webpage requests Web MIDI access; not required hardware. -->
     <uses-feature android:name="android.software.midi" android:required="false" />
 
     <application
@@ -75,14 +67,6 @@
             </intent-filter>
         </activity>
 
-        <!--
-          Empty taskAffinity keeps installed sites out of the browser's task, and
-          documentLaunchMode gives each one a task of its own keyed off the intent's data URI -
-          the site's start URL - so relaunching a site returns to its existing task instead of
-          stacking a duplicate. Both have to be declared here rather than as intent flags,
-          because shortcuts already pinned to the home screen carry the old flags forever.
-          documentLaunchMode is ignored unless launchMode is the default "standard".
-        -->
         <activity
             android:name=".platform.PwaActivity"
             android:exported="true"

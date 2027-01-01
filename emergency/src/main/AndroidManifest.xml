@@ -1,81 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!--
-      A like-for-like replacement for GrapheneOS's EmergencyInfo
-      (platform_packages_apps_EmergencyInfo, package com.android.emergency), namespaced to
-      com.vayunmathur.emergency because a Gradle-built app cannot be platform-signed.
-
-      Component contract mirrored 1:1 (see C:\Users\Vayun\.llms\plans\maos_emergency_app.plan.md):
-      view/edit activities answering the same platform actions (EDIT_EMERGENCY_INFO plus
-      the legacy EDIT_MEDICAL_INFO filter on the same editor), the Settings
-      suggestion alias, the ia.emergency injection alias, the SystemUI SOS entry alias
-      (LAUNCH_EMERGENCY, MANAGE_SENSOR_PRIVACY-guarded like stock), the search
-      indexables provider, the FileProvider for avatar photos, and the gesture provider
-      speaking the settingslib EmergencyNumberUtils call() protocol against our own
-      authorities.
-
-      Privileged-only declarations (MANAGE_USERS, WRITE_SECURE_SETTINGS, CALL_PRIVILEGED,
-      READ_PRIVILEGED_PHONE_STATE) follow the parentalcontrols/screentime precedent: declared
-      with ProtectedPermissions ignored, used only inside runCatching with an explicit denied
-      path. They stay inert until the MAOS build promotes this app; nothing crashes without
-      them. The one deliberate omission is EmergencyDialerTrampoline (DIAL_EMERGENCY), which
-      GrapheneOS itself ships disabled - we delegate call placement to Settings, we are not
-      a dialer.
-    -->
-    <!-- Countdown vibration waveform during the SOS countdown. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- The SOS receiver fires the call broadcast from the background alarm. -->
     <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND"
         tools:ignore="ProtectedPermissions" />
-    <!-- The SOS countdown runs as a foreground service with its notification. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- specialUse foreground subtype for the SOS countdown service. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- Reads the SIM emergency-number list so the SOS screen names the real number. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- Telephony is optional hardware (e.g. ChromeOS tablets); the SOS flow degrades to the 112 fallback without it. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
-    <!-- Privileged half of emergency-number lookup. Inert without priv-app promotion. -->
     <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE"
         tools:ignore="ProtectedPermissions" />
-    <!-- Places the fallback emergency call when Settings' emergency provider is absent. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
-    <!-- Guards the gesture provider, mirroring GrapheneOS. Inert without promotion. -->
     <uses-permission android:name="android.permission.CALL_PRIVILEGED"
         tools:ignore="ProtectedPermissions" />
-    <!-- Emergency contacts are read from the contacts provider. Runtime grant. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Owner name/icon on the view screen. Graceful fallback without it. -->
     <uses-permission android:name="android.permission.MANAGE_USERS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Gesture provider persists EMERGENCY_GESTURE_* to Settings.Secure. Priv-only. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    <!-- The SOS alarm must fire at the exact countdown end. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- Re-arms nothing persistent, but the countdown alarm must survive reboot windows. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- SOS countdown and restriction-trip notices. A normal runtime permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!--
-      Read-only Personal Health Record access, to surface allergies and current medications from
-      Health Connect on the view card. Requested from the edit screen and allowed to be refused;
-      only grantable on Android 15 with an updated Health Connect module, so on older devices the
-      card simply shows the stored fields. Mirrors the health app's medical read permissions.
-    -->
     <uses-permission android:name="android.permission.health.READ_MEDICAL_DATA_ALLERGIES_INTOLERANCES" />
     <uses-permission android:name="android.permission.health.READ_MEDICAL_DATA_MEDICATIONS" />
     <uses-permission android:name="android.permission.health.READ_MEDICAL_DATA_CONDITIONS" />
 
-    <!-- Not requested, deliberately: no INTERNET. Medical info, contacts and the SOS
-         countdown are all local; the call itself goes through the telephony stack. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
@@ -89,24 +41,6 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
-        <!--
-          Read-only view: medical info + emergency contacts, reachable over the lock screen.
-          Answers android.telephony.action.EMERGENCY_ASSISTANCE like GrapheneOS's
-          ViewInfoActivity. No launcher entry - reached from Settings, the lock screen and
-          the SOS flow, the same way EmergencyInfo is.
-        -->
-        <!--
-          The single info host. Every former activity entry point below is an alias
-          onto this host, keeping its own label, exported flag, intent-filter and
-          Settings meta-data; MainActivity.routeFor turns the arriving intent into
-          the start route (ViewInfo for EMERGENCY_ASSISTANCE, EditInfo for the edit
-          actions). singleTask so a second Settings tap re-routes the running host
-          via onNewIntent instead of stacking hosts. showWhenLocked and
-          directBootAware are preserved from the old ViewInfoActivity so the view
-          card still opens over the lock screen before unlock; the editor is only
-          launched from Settings after unlock. SOS deliberately does NOT route
-          here: SosActivity keeps its own entry below.
-        -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -117,7 +51,6 @@
             android:taskAffinity="com.android.settings"
             android:theme="@style/Theme.General" />
 
-        <!-- The lock-screen view card, answering EMERGENCY_ASSISTANCE. -->
         <activity-alias
             android:name=".ui.ViewInfoActivity"
             android:exported="true"
@@ -129,14 +62,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!--
-          Edit entry: contacts + medical info. Answers android.settings.EDIT_EMERGENCY_INFO
-          like GrapheneOS's EditInfoActivity, and also android.emergency.EDIT_MEDICAL_INFO
-          like its EditMedicalInfoActivity: stock splits those across two activities, but
-          our editor already covers both, so both filters land here and the legacy action
-          keeps resolving.
-        -->
-        <!-- The editor entry: EDIT_EMERGENCY_INFO plus the legacy EDIT_MEDICAL_INFO. -->
         <activity-alias
             android:name=".ui.EditInfoActivity"
             android:exported="true"
@@ -152,11 +77,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!--
-          Settings first-run suggestion, independent of the edit activity so it can be
-          disabled once any info or contact is set (see EmergencyRepository). Mirrors
-          GrapheneOS's EditInfoSuggestion alias.
-        -->
         <activity-alias
             android:name=".ui.EditInfoSuggestion"
             android:exported="true"
@@ -180,10 +100,6 @@
                 android:resource="@mipmap/ic_launcher" />
         </activity-alias>
 
-        <!--
-          The Settings > Safety & emergency row. Mirrors GrapheneOS's EmergencyInfoActivity
-          alias: same IA_SETTINGS action, same ia.emergency category, same order and profile.
-        -->
         <activity-alias
             android:name=".ui.EmergencyInfoAlias"
             android:exported="false"
@@ -214,14 +130,6 @@
                 android:value="primary_profile_only" />
         </activity-alias>
 
-        <!--
-          The SOS countdown screen, reached from the power-button gesture via SystemUI
-          (see the SosEntryPoint alias below). Not exported: only the platform gesture
-          path (or our own notification action) starts it explicitly. turnScreenOn wakes
-          the device when the gesture fires with the screen off; noHistory keeps back
-          from returning to the countdown; finishing without cancel hands the countdown
-          to the foreground service. All three mirror stock's EmergencyActionActivity.
-        -->
         <activity
             android:name=".ui.SosActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -234,14 +142,6 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.General" />
 
-        <!--
-          SystemUI entry point for the power-button SOS gesture. Mirrors stock's
-          EmergencyAction alias: exported, MANAGE_SENSOR_PRIVACY-guarded, answering
-          com.android.systemui.action.LAUNCH_EMERGENCY. SystemUI resolves this action
-          with MATCH_SYSTEM_ONLY and prefers config_preferredEmergencySosPackage, which
-          MAOS leaves empty, so the first (only) match wins - no SystemUI patch needed.
-          The target stays non-exported exactly like stock's EmergencyActionActivity.
-        -->
         <activity-alias
             android:name=".ui.SosEntryPoint"
             android:exported="true"
@@ -254,13 +154,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!--
-          SOS countdown service: notification + exact alarm + vibration + warning sound.
-          Not exported: started explicitly by the SOS screen and the receiver.
-          specialUse, following screentime's FocusService: this is not an ongoing call
-          (phoneCall type would need FOREGROUND_SERVICE_PHONE_CALL and misdescribes a
-          countdown), it keeps the gesture countdown alive while the screen is off.
-        -->
         <service
             android:name=".service.SosCountdownService"
             android:directBootAware="true"
@@ -271,11 +164,6 @@
                 android:value="Counts down to placing an emergency call so the gesture survives the screen turning off." />
         </service>
 
-        <!--
-          SOS outcomes: MAKE places the call (via Settings' emergency provider, falling back
-          to an explicit emergency-call intent) and CANCEL stops the service. Not exported:
-          both are explicit-class intents from our own notification, alarm and screen.
-        -->
         <receiver
             android:name=".notifications.SosActionReceiver"
             android:exported="false">
@@ -285,7 +173,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Settings search indexing for the emergency rows. -->
         <provider
             android:name=".platform.EmergencySearchIndexablesProvider"
             android:authorities="com.vayunmathur.emergency"
@@ -298,7 +185,6 @@
             </intent-filter>
         </provider>
 
-        <!-- Avatar photo sharing for the medical-info editor. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.vayunmathur.emergency.files"
@@ -309,28 +195,12 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
-        <!--
-          Gesture state for Settings: number override, gesture/sound toggles, UI-showing
-          heartbeat. Mirrors GrapheneOS's EmergencyGestureContentProvider call() protocol;
-          CALL_PRIVILEGED guards it the same way. Query/insert/update/delete throw.
-          Both authorities serve the same class/state: ours for the MAOS build (whose
-          SettingsLib is rewired to it) and the stock com.android.emergency.gesture for
-          unpatched Settings, whose ContentResolver.call() throws IllegalArgumentException
-          on an unknown authority and crashes Settings on resume. Safe while stock
-          EmergencyInfo is absent (MAOS removes it); a co-installed stock app would
-          conflict at install time instead of silently shadowing.
-        -->
         <provider
             android:name=".platform.GestureProvider"
             android:authorities="${gestureProviderAuthorities}"
             android:exported="true"
             android:permission="android.permission.CALL_PRIVILEGED" />
 
-        <!--
-          Health Connect requires an app that reads medical data to answer the permissions
-          rationale intent, and to expose a VIEW_PERMISSION_USAGE entry point. Both mirror the
-          health app: the rationale screen can be empty, and the alias points Settings at it.
-        -->
         <activity
             android:name=".ui.PermissionsRationaleActivity"
             android:exported="true">
@@ -351,7 +221,6 @@
         </activity-alias>
     </application>
 
-    <!-- Avatar capture in the medical-info editor. -->
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />

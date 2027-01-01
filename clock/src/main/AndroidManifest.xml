@@ -2,27 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Offline app (#884): androidx.work merges in ACCESS_NETWORK_STATE, which nothing here uses. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
-    <!-- Watch-local timers/alarms wake the watch CPU when they fire. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
@@ -33,7 +17,6 @@
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Live Updates (API 36 ProgressStyle promoted ongoing): install-time, no runtime prompt. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
@@ -55,7 +38,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -143,12 +125,6 @@
             android:foregroundServiceType="mediaPlayback"
             android:directBootAware="true"
             android:exported="false" />
-        <!-- Watch experience: four standalone activities (Clock, Alarm, Timer,
-             Stopwatch), plus the ringing surface and watch-local alarm/timer
-             receivers. On phone builds these activities are non-exported and
-             never appear in the launcher; the watch form-factor overlay
-             (src/watch/AndroidManifest.xml) promotes all four to separate
-             MAIN/LAUNCHER entries with distinct task affinities and icons. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -223,10 +199,6 @@
                 android:resource="@xml/analog_clock_widget_info" />
         </receiver>
 
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"
@@ -236,7 +208,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wear OS Tile (watch-home card): renders from the wear snapshot store. -->
         <service
             android:name=".service.ClockTileService"
             android:exported="true"
@@ -250,10 +221,6 @@
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@mipmap/ic_launcher" />
         </service>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"

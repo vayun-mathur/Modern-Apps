@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Live Updates (API 36 ProgressStyle promoted ongoing): install-time, no runtime prompt. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -55,9 +51,6 @@
             android:theme="@android:style/Theme.NoDisplay"
             android:permission="com.vayunmathur.fooddelivery.permissions.ACCESS_ORDERS" />
 
-        <!-- Assistant provider intents: signature-guarded behind ACCESS_ORDERS.
-             The assistant never creates checkout sessions; hosted checkout handoff
-             happens in-app via fooddelivery://checkout. -->
         <activity
             android:name=".intents.FindRestaurantsIntent"
             android:exported="true"

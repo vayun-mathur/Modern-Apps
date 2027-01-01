@@ -82,17 +82,6 @@ members = [
   "third_party/libsignal/partial-default-derive",
   "third_party/spqr",
 ]
-# `tilecodec` is a workspace root of its own, because it is consumed both by this
-# workspace's `map_renderer` cdylib and by the detached host tool
-# `scripts/maps/tile_build`. It lives inside this tree, so it has to be excluded
-# explicitly or cargo reports "multiple workspace roots found in the same workspace"
-# as soon as a member depends on it.
-# `personal/uniflix_strem` is likewise a workspace root of its own (see its
-# Cargo.toml), for a different reason: it lives under gitignored personal/ and
-# may not exist in a given checkout, and cargo has no conditional members — a
-# missing member fails resolution of the whole workspace. Excluded entries may
-# match nothing, so this keeps the root workspace resolvable with and without
-# personal/ present.
 exclude = ["library/tilecodec/src/main/rust", "personal/uniflix_strem/src/main/rust"]
 resolver = "2"
 
@@ -112,10 +101,6 @@ unused_extern_crates = "deny"
 unused_import_braces = "deny"
 unused_results = "deny"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)', 'cfg(rust_analyzer)', 'cfg(blaze)'] }
-# Lint sweep (warn-then-error): rustdoc link/tag hygiene lands as warnings
-# first, promotes to deny with the rest of the comment sweep at promotion.
-# (Table is `workspace.lints.rustdoc`, not dotted keys under `rust` — cargo
-# rejects `lints.rust.rustdoc::X` as an invalid lint name.)
 [workspace.lints.rustdoc]
 broken_intra_doc_links = "warn"
 invalid_html_tags = "warn"
@@ -125,28 +110,15 @@ expect_used = "deny"
 indexing_slicing = "deny"
 panic = "deny"
 unwrap_used = "deny"
-# Lint sweep (warn-then-error): catches TODO!/unimplemented!/dbg! left in the
-# tree plus doc-comment drift; promotes to deny at promotion.
 todo = "warn"
 dbg_macro = "warn"
 empty_line_after_doc_comments = "warn"
 doc_markdown = "warn"
-# Lint sweep: conservative warn set. missing_panics_doc keeps `# Panics`
-# sections honest on public fns; needless_borrow and len_without_is_empty are
-# mechanical. All promote to deny at promotion once the inheriting slices are
-# green. Existing deny set above is unchanged.
 missing_panics_doc = "warn"
 needless_borrow = "warn"
 len_without_is_empty = "warn"
 
-# Centralized Rust versions – armv8-only (aarch64-linux-android)
-
 [workspace.dependencies]
-# Upstream jni from crates.io, not a vendored fork.
-#
-# 0.22 API: native methods now receive `EnvUnowned` and must adapt it via
-# `with_env` plus an `ErrorPolicy`; `GlobalRef`/`AutoLocal` renamed. All 31
-# native entry points migrated in this bump.
 jni = "0.22.4"
 jni-sys = "0.3.1"
 cesu8 = "1.1.0"
@@ -161,40 +133,23 @@ quote = "1.0.40"
 syn = "2.0.101"
 itoa = "1.0.15"
 memchr = "2.8.3"
-# XML pull parsing for the OOXML/ODF importers. Only transitive dep is memchr, pinned above.
 quick-xml = { version = "0.42", default-features = false }
 serde_json = "1.0.154"
 
-# Brave Shields engine (:web). default-features off drops `single-thread` so `Engine` is
-# Send + Sync, which the WebView render thread requires.
 adblock = { version = "0.13.3", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
 
-# Imaging – image crate 0.25->moxcms/pxfm removed, use tiny jpeg-encoder/decoder (1 function per your rule)
 jpeg-decoder = { version = "0.3.2", default-features = false }
 jpeg-encoder = { version = "0.7.1", default-features = false }
-# `rust_backend` pins pure-Rust `miniz_oxide` (`#![forbid(unsafe_code)]`) and drops
-# `runtime_detection` / `zlib-rs` (note: `pgp 0.21.1` in `e2ee_pgp` and dev-dep
-# `hayro-syntax 0.8.0` still request `flate2/zlib-rs` upstream).
 flate2 = { version = "1.1.10", default-features = false, features = ["rust_backend"] }
 
-# Crypto / PQC (features preserved – no feature loss)
 sha2 = { version = "0.11.1", features = ["oid"] }
-# SHAKE256 for FindFamily link-seed expansion. Already in the lock file transitively
-# via fips203/fips204, so this only promotes it to a direct dependency.
 sha3 = "0.12"
 shake = "0.1"
 aes = "0.9.3"
-# `aes09` kept for the keepass dual-stack rationale: keepass 0.15.x needs aes
-# 0.9.x (cipher 0.5 stack). Now redundant with the default `aes` 0.9.3 pin but
-# retained so `aes09.workspace` edges in passwords keep resolving.
 aes09 = { package = "aes", version = "=0.9.3" }
 md-5 = "0.11.0"
-# keepass 0.15.x (cipher 0.5 / cbc 0.2 / aes 0.9 stack, matching the workspace
-# default aes 0.9.3 pin). Only passwords uses keepass.
 keepass = { version = "=0.15.2", default-features = false, features = ["save_kdbx4"] }
-# Classic Signal protocol (WhatsApp bridge) – X25519/XEdDSA + AES-CBC + HMAC.
 curve25519-dalek = { version = "5.0.0", default-features = false, features = ["alloc", "precomputed-tables", "zeroize"] }
-# MLS (RFC 9420) for the RCS line — OpenMLS + RustCrypto provider + memory storage.
 openmls = { version = "0.9.1", default-features = false }
 openmls_rust_crypto = "0.6.0"
 openmls_memory_storage = "0.6.0"
@@ -206,20 +161,14 @@ hmac = "0.13.0"
 subtle = "2.6.1"
 fips203 = { version = "0.4.3", default-features = false, features = ["ml-kem-768", "default-rng"] }
 fips204 = { version = "0.4.6", default-features = false, features = ["ml-dsa-65", "default-rng"] }
-# OpenPGP (RFC 9580) for SecureMail via :library:e2ee-p2p — replaces BouncyCastle.
-# rPGP: pure-Rust packet armor/keyring/encrypt/decrypt. BouncyCastle stays removed.
 pgp = { version = "0.21.0" }
 rand_core = { version = "0.10.1" }
 rand = { version = "0.10.3", default-features = true }
-# rand 0.8 for rPGP (`pgp` 0.21 uses rand 0.8 / rand_core 0.6; workspace default
-# is rand 0.10). Same alias pattern as `aes09` for keepass.
 rand08 = { package = "rand", version = "=0.8.6" }
 getrandom = "0.4.3"
-# x509-cert / cms / spki / rsa removed with the PDF signature-creation feature.
 der = { version = "0.8.2", features = ["alloc", "oid"] }
 const-oid = { version = "0.9.6", features = ["db"] }
 ttf-parser = { version = "0.25.1", default-features = false, features = ["std", "glyph-names"] }
-# weezl, cbc removed – std LZW + own CBC in pdf_cbc.rs (single function, prefer stdlib)
 fax = "0.3.0"
 hayro = "0.8.0"
 hayro-jbig2 = { version = "0.3.0", default-features = false, features = ["std"] }
@@ -229,11 +178,6 @@ libc = "0.2.190"
 indexmap = { version = "2.14.2" }
 byteorder = "1.5.0"
 
-# No HTTP client crate anywhere: Rust reaches the network through library:network via
-# the flat-framed JNI bridge in library/jni-http, so no .so links its own TLS.
-# weather uses a pure-Rust sync `.om` decoder in weather/src/main/rust/src/om/ (no C/FFI).
-
-# Minimal platform
 chrono = { version = "0.4.39", default-features = false, features = ["clock", "std"] }
 iana-time-zone = "0.1.64"
 crossbeam-utils = "0.8.21"
@@ -241,11 +185,7 @@ crossbeam-epoch = "0.9.18"
 crossbeam-deque = "0.8.6"
 rayon = "1.11.0"
 rayon-core = "1.13.0"
-# nalgebra removed – camera now uses its own src/linalg.rs (see camera Cargo.toml)
 
-
-# --- BetoCore vendored crates (third_party/betocore) — Apache-2.0 ---
-# Local path crates (so `xxx.workspace = true` in vendored Cargo.tomls resolves)
 tilecodec = { path = "library/tilecodec/src/main/rust" }
 array_view = { path = "third_party/betocore/array_view" }
 array_ref = { path = "third_party/betocore/array_ref" }
@@ -265,7 +205,6 @@ crypto_provider_rustcrypto = { path = "third_party/betocore/crypto_provider_rust
 ukey2_rs = { path = "third_party/betocore/ukey2_rs" }
 ukey2_proto = { path = "third_party/betocore/ukey2_proto" }
 ukey2_connections = { path = "third_party/betocore/ukey2_connections" }
-# crates.io deps required by vendored betocore crates (pins from nearby/Cargo.toml)
 tinyvec = { version = "1.13.3", features = ["rustc_1_55"] }
 nom = { version = "8.0.0", default-features = false }
 strum = { version = "0.28.0", default-features = false }
@@ -318,9 +257,7 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 arbitrary = { version = "1.3.2", features = ["derive"] }
 derive_fuzztest = "0.1.4"
 libfuzzer-sys = "0.4.7"
-# keep existing pins for sha2/aes/hmac/subtle/x25519-dalek/rand etc — betocore uses compatible versions
 
-# --- Pure-Rust libsignal (v0.101.2) + SPQR (v1.5.3) vendored crates (AGPL-3.0-only) ---
 libsignal-core = { path = "third_party/libsignal/core" }
 libsignal-debug = { path = "third_party/libsignal/debug" }
 signal-crypto = { path = "third_party/libsignal/crypto" }
@@ -331,7 +268,6 @@ libsignal-account-keys = { path = "third_party/libsignal/account-keys" }
 zkgroup = { path = "third_party/libsignal/zkgroup" }
 attest = { path = "third_party/libsignal/attest" }
 spqr = { path = "third_party/spqr" }
-# crates.io deps for pure-Rust libsignal + SGX DCAP attestation + SPQR
 argon2 = "0.5.3"
 asn1 = "0.24.1"
 assert_matches = "1.5.0"
@@ -369,7 +305,6 @@ codegen-units = 1
 strip = true
 panic = "abort"
 
-# Keep maximum speed (-O3) for compute-hot ML, 3D, map, PDF, camera, CV, and astronomy crates.
 [profile.release.package.modelrunner]
 opt-level = 3
 
@@ -397,7 +332,6 @@ opt-level = 3
 [profile.release.package.astronomy_engine]
 opt-level = 3
 
-# Fast profile for dev/agent builds: skips fat LTO for quicker iteration.
 [profile.fast]
 inherits = "release"
 opt-level = 2

@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -16,24 +13,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- ModelDownloadWorker (downloadservice) foreground dataSync promotion. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- ProtectedPermissions: this app ships preinstalled in /system/priv-app as the
-         platform network-location provider, so the signature|privileged permission is
-         granted at install; lint cannot see the system-image grant. -->
     <uses-permission android:name="android.permission.INSTALL_LOCATION_PROVIDER" tools:ignore="ProtectedPermissions" />
-    <!-- ProtectedPermissions: this app ships preinstalled in /system/priv-app as the
-         platform network-location provider, so the signature|privileged permission is
-         granted at install; lint cannot see the system-image grant. -->
     <uses-permission android:name="android.permission.LOCATION_HARDWARE" tools:ignore="ProtectedPermissions" />
-    <!-- ProtectedPermissions: this app ships preinstalled in /system/priv-app as the
-         platform network-location provider, so the signature|privileged permission is
-         granted at install; lint cannot see the system-image grant. -->
     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" tools:ignore="ProtectedPermissions" />
-    <!-- ProtectedPermissions: this app ships preinstalled in /system/priv-app as the
-         platform network-location provider, so the signature|privileged permission is
-         granted at install; lint cannot see the system-image grant. -->
     <uses-permission android:name="android.permission.UPDATE_DEVICE_STATS" tools:ignore="ProtectedPermissions" />
 
         <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -67,11 +51,6 @@
             </intent-filter>
         </service>
 
-        <!--
-          No launcher entry: the app is headless and its status screen is reached from
-          Settings -> Location -> Location services. Exported because Settings is another
-          package, but restricted to the platform, which is what Settings runs as.
-        -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"

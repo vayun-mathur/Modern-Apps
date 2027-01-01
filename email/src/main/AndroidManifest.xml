@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -13,7 +10,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Single merged phone+watch APK: no watch uses-feature (see contacts/notes). -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <permission
@@ -151,10 +147,6 @@
                 <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
             </intent-filter>
         </receiver>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"

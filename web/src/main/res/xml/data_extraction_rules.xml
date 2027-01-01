@@ -1,49 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Browser.
-
-     Storage audit:
-       database  web-browser-db  Room: HistoryEntry, Bookmark, BookmarkFolder, SitePermission,
-                                 StorageInfo, DownloadEntry, InstalledSite (PWAs), ShieldSetting.
-                                 Bookmarks and history are user data worth preserving.
-       sharedpref web_prefs.xml  Browser + Shields settings AND the serialized open-tab
-                                 list (full URLs) for every window.
-       sharedpref secure_prefs.xml  SQLCipher passphrase, wrapped by a non-exportable
-                                 AndroidKeyStore key that never leaves the device.
-       root       app_webview/   WebView profile: cookies, localStorage, IndexedDB, service
-                                 workers and cache. Cookies are live session credentials
-                                 and the profile embeds device-bound session state.
-       file       shields/       ~8 MB serialized adblock engine snapshot, rebuilt from the
-                                 bundled assets whenever it is missing or stale.
-       file       favicons/      Site icons, refetched on demand.
-       cache      tab-thumbs/    Tab thumbnails (cacheDir, never backed up).
-       Downloads go to the public Downloads dir via DownloadManager, not app storage.
-
-     The raw database must never be copied by a rule on either channel: it is
-     SQLCipher-encrypted under a passphrase wrapped by the old device's
-     non-exportable AndroidKeyStore key, so a restored copy cannot be opened —
-     the restore device mints a fresh key and passphrase, the already-encrypted
-     file is skipped by the encryption check, and Room fails to open it.
-
-     Data is preserved instead by .platform.AppBackupAgent (manifest
-     android:backupAgent, no fullBackupOnly): cloud backup is key/value
-     through that agent, and it uses SqlCipherDbCodec to export the database
-     to plaintext inside the backup payload and re-encrypt it under the new
-     device's passphrase on restore, plus web_prefs (settings and open tabs;
-     the tab URLs duplicate the history already in the database).
-
-     SCOPE: because the backupAgent is declared, the <cloud-backup> section
-     below is NOT consulted for cloud backup; it is the correct control if
-     the agent is ever removed. <device-transfer> is governed here. Both
-     sections are kept identical so the two channels stay coherent: the same
-     raw files are withheld either way, and the agent payload is the one
-     path that carries the database and preferences.
-
-     WebView profile decision, explicit for both channels: app_webview/ is
-     excluded entirely. Its cache is regenerable, and its cookies are live
-     session credentials — transplanting them would move signed-in sessions
-     to a new device, and the surrounding localStorage/IndexedDB/service-worker
-     state is device-bound session state of the same kind. Nothing under
-     app_webview/ is copied raw; the user signs in again after a restore. -->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />

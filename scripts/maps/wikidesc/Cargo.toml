@@ -3,11 +3,7 @@ name = "wikidesc"
 version = "0.1.0"
 edition = "2021"
 
-# Member of the repo-root workspace: built for the host toolchain, not Android.
-
 [dependencies]
-# For the `.pbf` scan only. The library half of this crate — cleaning, the container, the join —
-# deliberately does not touch it, so it stays testable without an OSM extract.
 osm_ingest = { path = "../osm_ingest" }
 
 [lib]

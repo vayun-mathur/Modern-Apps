@@ -1,21 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Podcasts & Audiobooks. Audited state:
-    * databases/podcasts-db — SQLCipher-encrypted Room DB holding subscriptions,
-      cached episodes, queue, local audiobook pointers, and bookmarks. Excluded
-      from platform backup because the SQLCipher passphrase is wrapped by a
-      device-bound AndroidKeyStore key that cannot be restored on a new device.
-      Users export subscriptions cleanly via OPML.
-    * files/datastore/podcasts.preferences_pb — PodcastsPrefs user settings
-      (default playback speed, skip intervals, auto-delete played downloads).
-    * files/datastore/podcasts_catalog_cache.preferences_pb — conditional-GET
-      validators (ETag / Last-Modified / generated_at) for static.maproj.org.
-      Excluded so a restored device never skips its first catalog ingest.
-    * files/podcast_downloads/ — large re-downloadable episode audio files.
-      Excluded from backup.
-    * files/search_index/ — large re-downloadable offline SQLite + FTS5 podcast
-      search directory (`podcasts_search.db`). Excluded from backup.
--->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="datastore/podcasts.preferences_pb" />

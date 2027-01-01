@@ -7,7 +7,6 @@ license = "GPL-3.0-only"
 
 [lib]
 name = "jni_http"
-# rlib only: this is linked into other crates' cdylibs, it is not a library of its own.
 crate-type = ["rlib"]
 
 [dependencies]

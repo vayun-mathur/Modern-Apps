@@ -1,18 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Dictation (long-press on enter). Requested at that point by VoicePermissionActivity,
-         never at startup: an IME cannot show a runtime permission dialog itself. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- SpeechRecognizer.isRecognitionAvailable() and the bind behind it both need to see the
-         recognition service, which package visibility hides by default. -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />
@@ -39,8 +32,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Invisible trampoline for the microphone prompt; see VoicePermissionActivity.
-             Deliberately not android:noHistory, which would finish it under the dialog. -->
         <activity
             android:name=".platform.VoicePermissionActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"

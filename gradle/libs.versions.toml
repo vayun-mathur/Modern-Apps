@@ -1,38 +1,21 @@
 [versions]
 
-# =============================================================================
-# GOOGLE / ANDROID / JETBRAINS
-# =============================================================================
-
-# Build & tooling
 agp = "9.5.0-alpha09"
-# lint version = 23 + AGP major (AGP 9.x -> lint 32.x)
 lint = "32.5.0-alpha09"
 kotlin = "2.5.0-Beta1"
 kotlinGradlePlugin = "2.5.0-Beta1"
-# KSP 2.x is versioned independently of Kotlin: the `<kotlin>-<ksp>` scheme ended at
-# 2.2.21-2.0.5, and releases from 2.3.0 onwards carry KSP's own version. 2.3.12 is therefore
-# not skew against kotlin above, and no 2.4.x KSP release exists.
 ksp = "2.3.12"
 protobufPlugin = "0.10.0"
 desugarJdkLibs = "2.1.5"
 
-# Static analysis (detekt 2.x line: 1.x supports Kotlin <= 2.0 only).
-# Alpha because no stable detekt supports Kotlin 2.4 yet; revisit on 2.0.0 stable.
 detekt = "2.0.0-alpha.6"
 
-# Kotlin formatting: ktlint (standard rule set) via the Gradle plugin.
-# The plugin reads the committed root .editorconfig (indent 4, max line 120,
-# LF, final newline) and exposes ktlintFormat/ktlintCheck per module.
 ktlint = "14.2.0"
 
-# Kotlin stdlib ecosystem (JetBrains)
 kotlinxCoroutines = "1.11.0"
 kotlinxSerializationJson = "1.13.0"
 kotlinxDatetime = "0.8.0"
 
-
-# AndroidX – core & lifecycle
 coreKtx = "1.19.1"
 coreSplashscreen = "1.2.0"
 fragmentKtx = "1.9.1"
@@ -42,147 +25,81 @@ sqlite = "2.7.1"
 workRuntimeKtx = "2.12.0"
 datastorePreferences = "1.3.0"
 
-# AndroidX – Compose & UI
 composeBom = "2026.09.00"
-# Compose Preview Screenshot Testing (renders @Preview to PNG on the JVM, no device).
 composeScreenshot = "0.0.1-alpha16"
 activityCompose = "1.13.0"
 material3 = "1.5.0-beta01"
 material3AdaptiveNavigationSuite = "1.5.0-beta01"
-# No standalone foundation pin: foundation is BOM-managed (composeBom 2026.09.00 -> 1.12.1).
-# The previous 1.13.0-beta01 override skewed one train ahead of ui/runtime/animation
-# (all 1.12.1 in that BOM) with no consumer using a 1.13-only API (direct consumers:
-# :library:tv, :library:map, :library:image, :photos use layout/lazy APIs present in 1.12.1).
 wearComposeMaterial = "1.7.0-alpha05"
-# Wear OS Tiles (swipeable watch-home cards) + ProtoLayout rendering.
-# First-party AndroidX only (see privacysecurity/supply-chain-risks.md).
 wearTiles = "1.5.0"
 protolayout = "1.3.0"
-# androidx.wear:wear — AmbientModeSupport for the watch launcher's ambient dim.
 wearSupport = "1.3.0"
-# androidx.wear:wear-ongoing — OngoingActivity status indicator on the watch face
-# and Recents for active phone-bridged media playback (first-party AndroidX).
 wearOngoing = "1.1.1"
-# androidx.wear.watchface — WatchFaceService + CanvasRenderer2 for the Watch
-# app's own watch faces, plus watchface-complications-data-source-ktx for the
-# Now Playing complication (first-party AndroidX, same family as wearTiles).
 wearWatchface = "1.2.1"
-# androidx.wear.watchfacepush — Watch Face Push client for the Watch app's
-# pushed WFF faces (first-party AndroidX, same family as wearTiles).
 wearWatchfacePush = "1.0.0"
-# TV Material: Material Design for a ten-foot UI, where Material 3's focus handling does not reach.
 tv = "1.1.0"
 
-# Jetpack XR SDK (Wave 0 spike, :library:xr only). Compose XR is still
-# release-candidate; runtime/scenecore 1.0.0 is the stable train compose
-# 1.0.0-rc01 depends on. Material3-XR is alpha-only (latest 1.0.0-alpha18)
-# and deliberately NOT pinned: no consumer yet, revisit in Wave 1.
 xrCompose = "1.0.0-rc01"
 xrRuntime = "1.0.0"
 xrScenecore = "1.0.0"
 xrArcore = "1.0.0"
 
-# AndroidX – A2UI (agent-to-UI protocol v0.9: model + engine; no renderer is published)
 a2ui = "1.0.0-alpha02"
 
-# AndroidX – navigation
 navigation3 = "1.3.0-alpha02"
 adaptiveNavigation3 = "1.3.0"
 
-# AndroidX – media, camera & images
 media3Exoplayer = "1.11.1"
 camerax = "1.7.0-alpha03"
 exifinterface = "1.4.2"
 
-# AndroidX – storage
-# Room 3 lives in the androidx.room3 group and the androidx.room3.* package, so it coexists
-# with the androidx.room 2.7.0 that WorkManager pulls in transitively for its WorkDatabase.
 room3 = "3.0.3"
 
-# AndroidX – widgets, web & browser
 glance = "1.3.0-alpha02"
 webkit = "1.18.0"
 browser = "1.10.0"
 
-# AndroidX – security, identity & health
 biometric = "1.4.0-alpha07"
 credentials = "1.7.0-alpha03"
 autofill = "1.3.0"
 connectClient = "1.2.0-alpha06"
 
-# AndroidX – Android Auto (car app library), consumed by :maps, :music, :communicate, :weather, :auto
 carApp = "1.9.0-alpha03"
 
-# AndroidX – instrumentation test (androidTest). Shared by every app's
-# launch-no-crash test plus :library:map's on-device renderer harness;
-# they are three independently versioned artifacts, not one train.
 profileinstaller = "1.4.1"
 androidxTestRunner = "1.7.0"
 androidxTestCore = "1.7.0"
 androidxTestExtJunit = "1.3.0"
-# UIAutomator, for the one gesture the shell cannot perform: the VPN consent
-# dialog the OS forces a user tap on. Everything else grants headlessly.
 uiautomator = "2.3.0"
 
-# Google libraries
-# One key for the entire protobuf toolchain — protobuf-java, protobuf-javalite and the protoc
-# compiler. Generated sources and the runtime that parses them must come from the same release,
-# so these are deliberately not separable: a bump here moves compiler and runtime together.
 protobufVersion = "4.37.1"
 jsr305 = "3.0.2"
-# (No OpenCV entry: :measure's visual-inertial tracker runs on the in-tree Rust
-# `measure_cv` crate — see measure/src/main/rust — so no third-party native CV
-# library ships in the APK at all.)
 zxing = "3.5.4"
 libphonenumber = "9.0.46"
 brotli = "0.1.2"
-# Standalone library from the AGP toolchain (com.android.tools.build), not the plugin —
-# :appstore uses it at runtime to verify APK source stamps.
 apksig = "9.4.1"
 
-# =============================================================================
-# THIRD PARTY
-# =============================================================================
-
-# Testing
 robolectric = "4.18.1"
-# Plain-JVM mocks for Android framework classes (Application, Context) in unit tests.
 mockito = "5.25.0"
 
-# Dependency-update reporting (./gradlew dependencyUpdates).
 versionsPlugin = "0.66.0"
 
 [libraries]
 kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
 
-# =============================================================================
-# GOOGLE / ANDROID / JETBRAINS
-# =============================================================================
-
-# Gradle plugin artifacts (build-logic classpath)
 gradle = { module = "com.android.tools.build:gradle", version.ref = "agp" }
-# Lint check API. Versioned off AGP: lint ships as 23 + the AGP major.
 lint-api = { module = "com.android.tools.lint:lint-api", version.ref = "lint" }
 lint-checks = { module = "com.android.tools.lint:lint-checks", version.ref = "lint" }
 lint-tests = { module = "com.android.tools.lint:lint-tests", version.ref = "lint" }
-# Needed on build-logic's classpath so common-conventions-preview-metadata can apply it by id.
 compose-screenshot-gradle = { module = "com.android.compose.screenshot:screenshot-test-gradle-plugin", version.ref = "composeScreenshot" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlinGradlePlugin" }
 kotlin-compose-gradle = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-serialization-gradle = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 symbol-processing-gradle-plugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
-# Plugin jar so build-logic can put detekt on its classpath; convention plugins
-# then apply it versionless as id("io.gitlab.arturbosch.detekt") (same as ksp).
-# NB: 2.x lives under the dev.detekt group; the old
-# io.gitlab.arturbosch.detekt marker has no 2.x alpha on Maven Central.
 detekt-gradle-plugin = { module = "dev.detekt:detekt-gradle-plugin", version.ref = "detekt" }
-# Plugin jar so build-logic can put ktlint on its classpath; convention plugins
-# then apply it versionless as id("org.jlleitschuh.gradle.ktlint") (same pattern
-# as detekt-gradle-plugin above).
 ktlint-gradle-plugin = { module = "org.jlleitschuh.gradle:ktlint-gradle", version.ref = "ktlint" }
 desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
 
-# Kotlin stdlib ecosystem (JetBrains)
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
@@ -191,16 +108,12 @@ kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-t
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
 kotlin-test-junit = { group = "org.jetbrains.kotlin", name = "kotlin-test-junit", version.ref = "kotlin" }
 
-# AndroidX – core & lifecycle
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", version.ref = "fragmentKtx" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-ktx = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-# Supplies androidx.lifecycle.compose.LocalLifecycleOwner. The androidx.compose.ui.platform
-# one is deprecated. Consumed by :library:map only — deliberately not in
-# common-conventions-library, which would reconfigure every module for one consumer.
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-savedstate = { group = "androidx.savedstate", name = "savedstate", version.ref = "savedstate" }
 androidx-lifecycle-viewmodel-savedstate = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-savedstate", version.ref = "lifecycle" }
@@ -211,23 +124,17 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "workRuntimeKtx" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
 
-# AndroidX – A2UI
 androidx-a2ui-model = { group = "androidx.a2ui", name = "a2ui-model", version.ref = "a2ui" }
 androidx-a2ui-engine = { group = "androidx.a2ui", name = "a2ui-engine", version.ref = "a2ui" }
 
-# AndroidX – Compose & UI (unversioned entries come from the BOM)
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
-# Compose test rule (createComposeRule / createAndroidComposeRule). Versioned by the
-# Compose BOM above: on-device (androidTest) and under Robolectric (test).
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
-# Supplies @PreviewTest, which is what actually marks a @Preview as a screenshot test.
 screenshot-validation-api = { group = "com.android.tools.screenshot", name = "screenshot-validation-api", version.ref = "composeScreenshot" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
-# Only a transitive dependency otherwise; :launcher declares it directly for animateBounds and Animatable.
 androidx-compose-animation = { group = "androidx.compose.animation", name = "animation" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
@@ -244,21 +151,16 @@ androidx-wear-ongoing = { group = "androidx.wear", name = "wear-ongoing", versio
 androidx-wear-watchface = { group = "androidx.wear.watchface", name = "watchface", version.ref = "wearWatchface" }
 androidx-wear-watchface-complications-data-source-ktx = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "wearWatchface" }
 androidx-wear-watchfacepush = { group = "androidx.wear.watchfacepush", name = "watchfacepush", version.ref = "wearWatchfacePush" }
-# No `tv-foundation` companion: it was deprecated at 1.0.0 and its lazy lists moved into
-# `androidx.compose.foundation`, which the Compose BOM above already provides. Pinning the abandoned
-# artifact would drag compose 1.6 into the resolution for components nothing here uses.
 androidx-tv-material = { group = "androidx.tv", name = "tv-material", version.ref = "tv" }
 androidx-xr-compose = { group = "androidx.xr.compose", name = "compose", version.ref = "xrCompose" }
 androidx-xr-runtime = { group = "androidx.xr.runtime", name = "runtime", version.ref = "xrRuntime" }
 androidx-xr-scenecore = { group = "androidx.xr.scenecore", name = "scenecore", version.ref = "xrScenecore" }
 androidx-xr-arcore = { group = "androidx.xr.arcore", name = "arcore", version.ref = "xrArcore" }
 
-# AndroidX – navigation
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "navigation3" }
 androidx-compose-adaptive-navigation3 = { group = "androidx.compose.material3.adaptive", name = "adaptive-navigation3", version.ref = "adaptiveNavigation3" }
 
-# AndroidX – Media3 (ExoPlayer & session)
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3Exoplayer" }
 androidx-media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3Exoplayer" }
 androidx-media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3Exoplayer" }
@@ -268,62 +170,43 @@ androidx-media3-transformer = { module = "androidx.media3:media3-transformer", v
 androidx-media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3Exoplayer" }
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3Exoplayer" }
 
-# AndroidX – CameraX & images
 androidx-camera-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
 androidx-camera-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
 androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
-androidx-camera-video = { group = "androidx.camera", name = "camera-video", version.ref = "camerax" }
 androidx-camera-compose = { group = "androidx.camera", name = "camera-compose", version.ref = "camerax" }
-androidx-camera-extensions = { group = "androidx.camera", name = "camera-extensions", version.ref = "camerax" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "exifinterface" }
 
-# AndroidX – Room
-# No room3-ktx artifact exists; Room 2's room-ktx coroutine/Flow support is part of room3-runtime.
 androidx-room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref = "room3" }
 androidx-room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room3" }
 
-# AndroidX – app widgets (Glance)
 androidx-glance = { module = "androidx.glance:glance", version.ref = "glance" }
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 androidx-glance-material3 = { module = "androidx.glance:glance-material3", version.ref = "glance" }
 androidx-glance-testing = { module = "androidx.glance:glance-testing", version.ref = "glance" }
 androidx-glance-appwidget-testing = { module = "androidx.glance:glance-appwidget-testing", version.ref = "glance" }
 
-# AndroidX – web & browser
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
 
-# AndroidX – security, identity & health
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-credentials-lib = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-autofill = { group = "androidx.autofill", name = "autofill", version.ref = "autofill" }
 androidx-connect-client = { module = "androidx.health.connect:connect-client", version.ref = "connectClient" }
 
-# AndroidX – Android Auto. `app` provides the CarAppService/Session/Screen template model;
-# `app-projected` provides the phone-projected (Android Auto) host connection;
-# `app-automotive` provides the AAOS CarAppActivity stack + AutomotiveCarHardwareManager;
-# `app-testing` provides TestCarContext/FakeHost fakes (test-only).
 androidx-car-app = { module = "androidx.car.app:app", version.ref = "carApp" }
 androidx-car-app-projected = { module = "androidx.car.app:app-projected", version.ref = "carApp" }
-androidx-car-app-automotive = { module = "androidx.car.app:app-automotive", version.ref = "carApp" }
 androidx-car-app-testing = { module = "androidx.car.app:app-testing", version.ref = "carApp" }
 
-# AndroidX – instrumentation test (androidTest); see the version block above.
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTestCore" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestExtJunit" }
-# Versioned by the Compose BOM.
 androidx-compose-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
-# Baseline/Startup profile runtime installer: compiles a shipped baseline.prof
-# on install on Android versions where ART does not do it itself.
 androidx-profileinstaller = { module = "androidx.profileinstaller:profileinstaller", version.ref = "profileinstaller" }
 
-# Google libraries
 protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobufVersion" }
 protobuf-javalite = { module = "com.google.protobuf:protobuf-javalite", version.ref = "protobufVersion" }
-# The protoc compiler binary. :communicate appends a platform classifier to this coordinate.
 protobuf-protoc = { module = "com.google.protobuf:protoc", version.ref = "protobufVersion" }
 google-jsr305 = { module = "com.google.code.findbugs:jsr305", version.ref = "jsr305" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
@@ -331,24 +214,12 @@ libphonenumber = { module = "com.googlecode.libphonenumber:libphonenumber", vers
 brotli-dec = { module = "org.brotli:dec", version.ref = "brotli" }
 apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 
-# =============================================================================
-# THIRD PARTY
-# =============================================================================
-
-# Testing
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 mockito-core = { module = "org.mockito:mockito-core", version.ref = "mockito" }
 
-
 [plugins]
 
-# =============================================================================
-# GOOGLE / ANDROID / JETBRAINS
-# =============================================================================
-
-# Android & Kotlin
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlinGradlePlugin" }
 compose-screenshot = { id = "com.android.compose.screenshot", version.ref = "composeScreenshot" }
 android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
@@ -356,15 +227,6 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }
 
-# =============================================================================
-# THIRD PARTY
-# =============================================================================
-
-# Static code analysis for Kotlin (applied in common-conventions-app/library;
-# 2.x plugin id is dev.detekt).
 detekt = { id = "dev.detekt", version.ref = "detekt" }
-# Kotlin formatter (applied in common-conventions-app/library; rules in the
-# root .editorconfig, tasks ktlintFormat/ktlintCheck).
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
-# Dependency-update report (applied in the root build file; ./gradlew dependencyUpdates).
 versions = { id = "com.github.ben-manes.versions", version.ref = "versionsPlugin" }

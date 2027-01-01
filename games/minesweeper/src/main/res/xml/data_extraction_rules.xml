@@ -1,25 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Minesweeper. Audited state:
-  - "minesweeper_stats" SharedPreferences (MinesweeperStatsRepository /
-    AppBackupAgent.prefNames): per size-and-difficulty played/won counts,
-    win streaks, and best times.
-  - "minesweeper_in_progress" SharedPreferences (InProgressField): unfinished
-    fields saved per variant for local process-death recovery; intentionally
-    excluded from key/value cloud backup (AppBackupAgent.prefNames) and carried
-    only on device-to-device transfer.
-  - filesDir/datastore_default.preferences_pb (AppBackupAgent.datastoreNames):
-    shared DataStoreUtils file holding AchievementsManager unlocks.
-  No Room database and nothing written to external storage — achievements.json
-  is a read-only APK asset and every field is generated on device.
-
-  SCOPE: minesweeper declares android:backupAgent=".platform.AppBackupAgent" and
-  does NOT set android:fullBackupOnly, so Android uses key/value backup and the
-  <cloud-backup> section below is NOT consulted. Cloud content is exactly
-  AppBackupAgent's prefNames = ["minesweeper_stats"] plus datastoreNames =
-  ["datastore_default"]. <device-transfer> IS governed here, and these rules
-  become the cloud control too if the backupAgent is ever removed.
--->
 <data-extraction-rules>
     <cloud-backup>
         <include domain="root" path="." />

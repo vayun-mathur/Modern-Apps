@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Watch Stopwatch launcher foreground: the timer/stopwatch Material Symbol,
-     wrapped in the same adaptive-icon foreground format as generated launcher
-     icons (108dp, 960 viewport, 0.435 safe-zone scale centred). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"

@@ -1,19 +1,3 @@
-# Host-side builder for the offline WPSDB beacon stores that `:networklocation` reads.
-#
-# Replaces `wtfps-experiment/store.py`, which lived outside the repo and is gone. That was
-# the app's only unresolved-provenance dependency (see privacysecurity/supply-chain-risks.md): the shipped
-# stores were built by code nobody could inspect. This crate is that code, in the tree.
-#
-# Deliberately DETACHED from the Android Rust workspace (the empty [workspace] table at the
-# bottom), exactly like `scripts/maps/osm_ingest` and `scripts/maps/gtfs_ingest`: these are
-# host binaries, so `cargo build` here never pulls the aarch64-android toolchain or the app
-# crates' lints.
-#
-# `ureq` is the one dependency that breaks the other host tools' "pure Rust, no C toolchain"
-# bar, via rustls' `ring` backend. It is allowed here because this crate never cross-compiles
-# - `wps_crawl` is a build-box tool that talks HTTPS, and the alternative is shelling out to
-# curl once per request, which is not viable for a crawler. Nothing that ships to a device
-# depends on this crate.
 [package]
 name = "wps_harvest"
 version = "0.1.0"
@@ -47,8 +31,6 @@ name = "wps_cellcrawl"
 path = "src/bin/wps_cellcrawl.rs"
 
 [dependencies]
-# HTTPS for the gs-loc client. rustls rather than the platform stack so a build box needs no
-# system OpenSSL, and webpki-roots so it needs no system trust store either.
 ureq.workspace = true
 
 [dev-dependencies]

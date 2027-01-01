@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deny-all. The conduit holds no user data to back up or transfer:
-     ConduitRuntime state (link state, registered apps, per-app counters)
-     is in-memory only; local caches (the peer-address cache, the
-     conduit-sync registration supplement, and cached conduit payloads in
-     filesDir/conduit-data) are device-local and re-derived when
-     ConduitService restarts and the watch reconnects. The Bluetooth bond
-     itself is system state, not app data. Cloud backup and device
-     transfer both exclude everything, matching
-     android:allowBackup="false". -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

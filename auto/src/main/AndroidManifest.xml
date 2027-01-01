@@ -2,27 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The projection session outlives any activity: it is bound to the cable or the wireless
-         link, not to a screen the user is looking at. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.wifi.direct" android:required="false" />
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
-    <!-- ProtectedPermissions: this app is the MAOS system car host (priv-app); the
-         signature|privileged permissions below are granted by the OS image and every
-         use is additionally runtime-checked, so the lint warning is a false positive. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Guard for the exported head-unit startup chain (CarStartupService).
-         signature|privileged: only Modern-Apps-signed callers or a privileged
-         system/head-unit caller (granted via the MAOS priv-app allowlist after
-         it declares this permission) may wake projection/USB bring-up. An
-         ordinary third-party app cannot obtain it. This app declares it too so
-         its own exported-surface funnels hold it explicitly. -->
     <permission
         android:name="com.vayunmathur.auto.permissions.START_PROJECTION_CHAIN"
         android:protectionLevel="signature|privileged" />
@@ -32,58 +18,22 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- The head unit connects in over TCP. For the Desktop Head Unit that is an adb forward
-         to loopback; for a real car it is the wireless link. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Bringing up the WiFi link to a wireless head unit. This is also what qualifies
-         ProjectionService for the connectedDevice foreground type: that check accepts a USB
-         accessory only when one is physically attached and permission-granted, so the USB
-         filter below does not satisfy it on its own. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
-    <!-- WiFi Direct discovery toward the wireless head unit, plus the Bluetooth
-         scan that finds it. Both are runtime-gated on the pairing screen
-         (NEARBY_WIFI_DEVICES covers the WiFi half on S+). -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
-    <!-- Android 12+ requires COARSE alongside FINE; the guidance monitor
-         degrades to last-known without either (fail-closed), never crashes. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
-    <!-- Restart the projection listener after a reboot; the session is bound to
-         the cable or the wireless link, not to an activity. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Retaining a car-mic voice turn for transcription. The ch6 channel
-         itself needs no permission (chunks are acked and counted regardless);
-         without this grant the phone keeps no voice data (fail-closed). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Music capture into the ch5 media sink: AudioPlaybackCapture of the USAGE_MEDIA
-         mix needs the media-projection consent dialog, whose foreground service type
-         is mediaProjection. The capture runs only while consented in-app AND granted
-         here; either off means fail-closed silence on the head unit. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <!-- Background survival on API 34+ without a visible activity: the
-         projection service declares the connectedDevice type (permission
-         declared up top with the base FOREGROUND_SERVICE). The old
-         microphone/location types are gone (see the service declaration):
-         nothing captures device audio or reads device location directly,
-         and claiming them crashed cold start on fresh installs. The runtime
-         RECORD_AUDIO / location grants still gate their own features (ch6
-         retention, ch7 phone seed) and are requested in-app. -->
-    <!-- Wireless bring-up (BT_START -> RFCOMM -> TCP): discovery, association
-         and the socket all need the Bluetooth family. The CDM trigger
-         (CarCompanionDeviceService) additionally needs the association trio
-         below; the pairing-screen stand-in path needs SCAN+CONNECT. -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH_PRIVILEGED" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.LOCAL_MAC_ADDRESS" tools:ignore="ProtectedPermissions" />
-    <!-- Projected calls + message/call templates: the InCall pair
-         (CarProjection/non-car) and reading the threads the mirror posts.
-         Without these the call UI stays on the phone and restricted message
-         data never reaches the car (fail-closed silence). -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -93,15 +43,7 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.RECEIVE_SENSITIVE_NOTIFICATIONS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.GET_INTENT_SENDER_INTENT" tools:ignore="ProtectedPermissions" />
-    <!-- Wired auto-launch/role-switch/reset: the USB receivers and the reset
-         chain. Privapp-gated (see the allowlist note below): without the
-         allowlist entry this is inert and USB falls back to the plain
-         attach/permission/open path, which needs no privileged grant. -->
     <uses-permission android:name="android.permission.MANAGE_USB" tools:ignore="ProtectedPermissions" />
-    <!-- Audio routing + telephony/in-call control + background launch: the
-         sinks route to the car speakers (not the phone), the InCall pair
-         controls the call, and background starts fire the startup chain.
-         Privapp-gated like MANAGE_USB (see below). -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_ROUTING" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.TETHER_PRIVILEGED" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.POWER_SAVER" tools:ignore="ProtectedPermissions" />
@@ -111,57 +53,22 @@
     <uses-permission android:name="android.permission.MODIFY_PHONE_STATE" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CONTROL_INCALL_EXPERIENCE" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CALL_PRIVILEGED" tools:ignore="ProtectedPermissions" />
-    <!-- Trusted display + projection control + secure capture: the virtual
-         display route (TRUSTED vs PRIVATE), the projection toggle, and
-         secure surfaces. Without these the display stays private-only and
-         secure content renders black on the head unit. -->
     <uses-permission android:name="android.permission.ADD_TRUSTED_DISPLAY" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ADD_ALWAYS_UNLOCKED_DISPLAY" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CREATE_VIRTUAL_DEVICE" />
     <uses-permission android:name="android.permission.TOGGLE_AUTOMOTIVE_PROJECTION" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.CAPTURE_SECURE_VIDEO_OUTPUT" tools:ignore="ProtectedPermissions" />
-    <!-- Companion-device trigger for wireless: the CDM service
-         (CarCompanionDeviceService) associates with the automotive-projection
-         profile and fires the BT_START chain. Without these the association
-         never forms and wireless stays on the pairing-screen stand-in. -->
     <uses-permission android:name="android.permission.ASSOCIATE_COMPANION_DEVICES" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_AUTOMOTIVE_PROJECTION" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_SELF_MANAGED" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.COMPANION_APPROVE_WIFI_CONNECTIONS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE" />
-    <!-- Background/trusted launch: the startup chain (BT_START,
-         START_USB_PROJECTION, deep links) and car-mode entry fire without a
-         visible activity. Without these the chain can only start while the
-         app is foreground. -->
     <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ENTER_CAR_MODE_PRIORITIZED" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_PROFILES" tools:ignore="ProtectedPermissions" />
-    <!-- Do-not-disturb state for the rail status cluster (DND icon): reading
-         the interruption filter needs the policy grant; without it the icon
-         stays gone (fail-closed), like every other absent source. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
-    <!-- Universal active media-session monitoring on MAOS: grants direct
-         MediaSessionManager access without Notification Access; cleanly inert
-         on stock Android where MediaPlaybackMonitor falls back to
-         MessageMirrorService. -->
     <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" tools:ignore="ProtectedPermissions" />
-    <!-- Privapp allowlist half (mirrors the MAOS role half in MaosRole):
-         com.vayunmathur.auto must additionally allowlist MANAGE_USB,
-         MODIFY_AUDIO_ROUTING, TETHER_PRIVILEGED, CALL_PRIVILEGED,
-         POWER_SAVER, READ_PRIVILEGED_PHONE_STATE,
-         CHANGE_COMPONENT_ENABLED_STATE, MANAGE_USERS,
-         CAPTURE_SECURE_VIDEO_OUTPUT, BLUETOOTH_PRIVILEGED,
-         CONTROL_INCALL_EXPERIENCE, MODIFY_PHONE_STATE and
-         MEDIA_CONTENT_CONTROL. Both halves are
-         boot-fatal if wrong: land one at a time. Gearhead's GMS-signed
-         host permissions (NAVIGATION_TEMPLATES, ACCESS_SURFACE,
-         GEARHEAD_SERVICE, START_PROJECTED_ACTIVITY) are not declarable by
-         third parties and stay absent on purpose. -->
 
-    <!-- The car launcher discovers every Android Auto CarAppService (any category),
-         every MediaBrowserService / Media3 MediaLibraryService media app, and the
-         dialer through PackageManager. Android 11+ hides other apps by default, so
-         these queries keep universal third-party discovery visible. -->
     <queries>
         <package android:name="com.vayunmathur.maps" />
         <package android:name="com.vayunmathur.music" />
@@ -203,9 +110,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Plugging into a head unit puts the phone into AOAP accessory mode and
-                 Android hands the connection to whoever matches, which is also how the app
-                 gets launched on plug-in. -->
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED" />
             </intent-filter>
@@ -214,32 +118,15 @@
                 android:resource="@xml/usb_accessory_filter" />
         </activity>
 
-        <!-- No `microphone`/`location` types: the service never captures
-             device audio or reads device location directly. The ch6 mic path
-             reads GAL chunks off the socket (acked/counted permission-free;
-             RECORD_AUDIO gates only in-memory retention), and the ch7 phone
-             seed flows through `NavGuidanceMonitor` (all `runCatching`-
-             guarded, degrades to last-known). Claiming either type crashes
-             cold start on a fresh install (no grant yet) with
-             SecurityException: that was the recurring crash. -->
         <service
             android:name=".service.ProjectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
-        <!-- Holds the media-projection token while music capture runs. Started
-             only after the user grants the consent dialog (see MusicCaptureGrant):
-             on API 34+ an FGS with type mediaProjection cannot start before the
-             projection is registered, so this lives apart from ProjectionService
-             rather than widening its foreground type and crashing bring-up. -->
         <service
             android:name=".service.MusicCaptureService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <!-- Answers the USB permission round-trip and accessory detach while no
-             activity is up; both funnel into UsbConnector. The permission action
-             is app-private (setPackage on request). The force-start chain action
-             (CarStartupService START_USB_PROJECTION) funnels there too. -->
         <receiver
             android:name=".platform.UsbReceiver"
             android:exported="false">
@@ -250,8 +137,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- TPlus head-unit announce/detach: funnels into the same USB attach
-             path (see UsbTPlusReceiver); the framing difference is HU-side. -->
         <receiver
             android:name=".platform.UsbTPlusReceiver"
             android:exported="false">
@@ -261,10 +146,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- USB role/port/gadget/function resets: re-arms the projection
-             listener after the stack re-enumerates (see
-             ConnectionResetReceiver). MA-defined equivalents of gearhead's
-             internal reset chain. -->
         <receiver
             android:name=".platform.ConnectionResetReceiver"
             android:exported="false">
@@ -276,9 +157,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Re-starts the projection listener after a reboot or an app
-             update. Runs in the main process so TransportState updates are
-             visible to ProjectionService and MainActivity. -->
         <receiver
             android:name=".platform.BootReceiver"
             android:exported="true">
@@ -288,14 +166,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Mirrors phone message notifications onto the projection session's
-             ch14 owner via MessageMirrorBus. The system binds this itself once
-             the user enables MA Auto in notification-access settings; posting
-             additionally requires the in-app consent switch (MessagingPrefs),
-             so either gate off means fail-closed silence. Single-user (one
-             listener across profiles would double-mirror), sensitive
-             notifications permitted (templates would otherwise arrive empty),
-             and the mirror filter declares the CATEGORY_MESSAGE gate. -->
         <service
             android:name=".notifications.MessageMirrorService"
             android:exported="true"
@@ -310,9 +180,6 @@
                 android:resource="@xml/message_mirror_filter" />
         </service>
 
-        <!-- Projected calls (car-mode InCall half of the NonCar/CarProjection
-             split). The platform binds this in car mode with the InCall grant;
-             needs CALL_PHONE/READ_PHONE_STATE/CONTROL_INCALL_EXPERIENCE. -->
         <service
             android:name=".telephony.CarProjectionInCallService"
             android:exported="true"
@@ -325,9 +192,6 @@
                 android:value="true" />
         </service>
 
-        <!-- Non-car InCall half: manifest-disabled, never bound (see
-             NonCarInCallService). Declared so the package surfaces match
-             gearhead's split. -->
         <service
             android:name=".telephony.NonCarInCallService"
             android:exported="false"
@@ -338,10 +202,6 @@
             </intent-filter>
         </service>
 
-        <!-- Companion-device trigger for wireless projection (CDM,
-             automotive-projection profile). Runs in the main process so
-             WifiDirectConnector parks opened sockets into the same
-             TransportIntake that ProjectionService drains. -->
         <service
             android:name=".platform.CarCompanionDeviceService"
             android:exported="true"
@@ -351,9 +211,6 @@
             </intent-filter>
         </service>
 
-        <!-- Head-unit compositor/decor bind targets (exported, like
-             gearhead's): binds are safely rejected: MA renders CarDisplay
-             into ch2 video rather than hosting HU-composited windows. -->
         <service
             android:name=".platform.CarSystemUiControllerService"
             android:exported="true"
@@ -363,10 +220,6 @@
             android:exported="true"
             tools:ignore="ExportedService" />
 
-        <!-- Chimera entry point (GMS-compat car.service.START): funnels into
-             the projection service. Guarded by START_PROJECTION_CHAIN so an
-             arbitrary third-party app cannot wake ProjectionService. Same
-             single type as ProjectionService (no mic/location types). -->
         <service
             android:name=".platform.CarChimeraService"
             android:exported="true"
@@ -377,8 +230,6 @@
             </intent-filter>
         </service>
 
-        <!-- First-time setup handshake target: binds safely rejected (the
-             pairing screen owns setup). -->
         <service
             android:name=".platform.CarSetupService"
             android:exported="true"
@@ -388,11 +239,6 @@
             </intent-filter>
         </service>
 
-        <!-- Head-unit startup chain (BT_START + START_USB_PROJECTION +
-             CAR_STARTUP_NOTIFICATION): starts the phone side without the app
-             open. Exported for the system/head-unit flow, but guarded by the
-             signature|privileged START_PROJECTION_CHAIN permission above so
-             an arbitrary app cannot wake ProjectionService/UsbConnector. -->
         <service
             android:name=".platform.CarStartupService"
             android:exported="true"
@@ -404,9 +250,6 @@
             </intent-filter>
         </service>
 
-        <!-- Wireless setup pair: the shared service owns the phone half (tap
-             stand-in or CDM MAC), the car service's bind is safely rejected
-             (credentials ride CDM/RFCOMM, not a binder). -->
         <service
             android:name=".platform.WirelessSetupSharedService"
             android:exported="false" />
@@ -415,7 +258,6 @@
             android:exported="true"
             tools:ignore="ExportedService" />
 
-        <!-- BT/WiFi state during wireless setup (ACL + adapter state). -->
         <receiver
             android:name=".platform.WifiBluetoothReceiver"
             android:exported="false">
@@ -426,9 +268,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wireless head-unit announcement: enters the BT_START chain.
-             Guarded by START_PROJECTION_CHAIN so an arbitrary app cannot
-             bypass CarStartupService's permission check. -->
         <receiver
             android:name=".platform.WirelessStartupReceiver"
             android:exported="true"
@@ -438,9 +277,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wireless first-run entry + deep-link router: no UI, they enter
-             the startup chain and finish. WirelessStartupActivity requires
-             START_PROJECTION_CHAIN so third-party apps cannot bypass it. -->
         <activity
             android:name=".platform.WirelessStartupActivity"
             android:exported="true"

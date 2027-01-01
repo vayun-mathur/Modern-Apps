@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
@@ -17,10 +14,8 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Only for the TV network tile: Wi-Fi, Ethernet or offline, and the Wi-Fi signal. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-    <!-- Lets "Uninstall" in the TV edit menu open Android's uninstall prompt. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <queries>
@@ -31,12 +26,10 @@
         <intent>
             <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
         </intent>
-        <!-- Android 11+ only shows a home screen the TV apps it asks to see. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
         </intent>
-        <!-- Settings screens the TV network tile opens. -->
         <intent>
             <action android:name="android.settings.WIFI_SETTINGS" />
         </intent>
@@ -46,37 +39,20 @@
         <intent>
             <action android:name="android.settings.SETTINGS" />
         </intent>
-        <!-- Google TV's HDMI input player, so TV HDMI tiles open the right surface. -->
         <package android:name="com.google.android.tv.inputplayer" />
-        <!-- Standalone watch-face APKs for WearWatchFaceReader's preview discovery. -->
         <intent>
             <action android:name="android.service.wallpaper.WallpaperService" />
             <category android:name="com.google.android.wearable.watchface.category.WATCH_FACE" />
         </intent>
     </queries>
 
-    <!-- Leanback rows list the app on TV; touch stays available so phones keep it.
-      required=true on leanback would be wrong here — this APK also serves phones. -->
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
-    <!-- Single APK for phone, TV and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone/TV install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel - it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch - so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
-    <!-- Watch sync / ringing paths wake the watch CPU when they fire. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Wi-Fi is only read for the TV network tile; Ethernet-only TVs must still install. -->
     <uses-feature
         android:name="android.hardware.wifi"
         android:required="false" />
@@ -100,12 +76,6 @@
             android:resizeableActivity="true"
             android:stateNotNeeded="true"
             android:theme="@style/Theme.Launcher">
-            <!--
-              One filter carrying every category: separate filters on one activity build
-              separate resolve entries that confuse launcher resolution (learned merging
-              tvlauncher in). LEANBACK_LAUNCHER puts the app in TV rows; HOME + DEFAULT
-              keep it offerable as the default home on both form factors.
-            -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -125,8 +95,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Notification dots: binds only after the user grants
-             notification access in system settings. -->
         <service
             android:name=".notifications.LauncherNotificationListener"
             android:exported="true"
@@ -137,24 +105,15 @@
             </intent-filter>
         </service>
 
-        <!-- Our own watch flashlight: the wear drawer's hardcoded cell launches
-             it by explicit component intent in this APK. Not exported: only our
-             drawer (same app) opens it. -->
         <activity
             android:name=".ui.WearFlashlightActivity"
             android:exported="false"
             android:theme="@style/Theme.Launcher" />
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own; exported=false). It is inert on
-             a phone/TV: MainActivity forwards only on FEATURE_WATCH, and
-             the watch sync bridge is started only from this activity. See
-             AGENTS.md for why it must never claim CATEGORY_HOME. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -162,10 +121,6 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar" />
     
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"
@@ -174,10 +129,6 @@
                 <action android:name="com.vayunmathur.watch.action.SYNC_TRIGGER" />
             </intent-filter>
         </receiver>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"

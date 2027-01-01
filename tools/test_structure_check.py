@@ -465,5 +465,86 @@ include(":deadapp")
         self.assertIn(":backup:assembleRelease", r.stdout)
 
 
+class CommentPolicyTest(unittest.TestCase):
+    def test_toml_comments_ignores_strings(self):
+        clean = (
+            'color = "#ffffff"\n'
+            'desc = "issue (#873) with escaped \\" # quote"\n'
+            "url = 'https://example.com/#section'\n"
+            'multi = """\n# not a comment\n"quoted" # still string\n""""\n'
+            "lit_multi = '''\n# also not a comment\n''''\n"
+        )
+        self.assertEqual(sc.find_toml_comments(clean), [])
+
+        dirty = (
+            'color = "#112233"\n'
+            "# full line comment\n"
+            'name = "app" # trailing comment\n'
+        )
+        self.assertEqual(
+            sc.find_toml_comments(dirty),
+            [(2, "# full line comment"), (3, "# trailing comment")],
+        )
+
+    def test_xml_comments_ignores_cdata_pi_and_attrs(self):
+        clean = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<resources>\n'
+            '    <color name="bg">#FFFFFF</color>\n'
+            '    <item attr="<!-- not a comment -->"><![CDATA[<!-- also not -->]]></item>\n'
+            '</resources>\n'
+        )
+        self.assertEqual(sc.find_xml_comments(clean), [])
+
+        dirty = (
+            '<?xml version="1.0" encoding="utf-8"?>\n'
+            '<!-- line 2 comment -->\n'
+            '<resources>\n'
+            '    <!-- multi\nline -->\n'
+            '</resources>\n'
+        )
+        hits = sc.find_xml_comments(dirty)
+        self.assertEqual([ln for ln, _ in hits], [2, 4])
+
+    def test_target_filtering(self):
+        self.assertEqual(sc.is_no_comment_target("gradle/libs.versions.toml"), "toml")
+        self.assertEqual(sc.is_no_comment_target("Cargo.toml"), "toml")
+        self.assertEqual(sc.is_no_comment_target("app/src/main/AndroidManifest.xml"), "xml")
+        self.assertEqual(sc.is_no_comment_target("app/src/main/res/values/themes.xml"), "xml")
+        self.assertIsNone(sc.is_no_comment_target("app/src/main/res/values/strings.xml"))
+        self.assertIsNone(sc.is_no_comment_target("app/src/main/res/values-es/strings.xml"))
+        self.assertIsNone(sc.is_no_comment_target("third_party/foo/Cargo.toml"))
+        self.assertIsNone(sc.is_no_comment_target("third_party/foo/bar.xml"))
+        self.assertIsNone(sc.is_no_comment_target("notes/build/generated/foo.xml"))
+
+    def test_check_comments_integration(self):
+        import contextlib, io, subprocess
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                subprocess.check_call(
+                    ["git", "-C", tmp, *args],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+
+            def write(relp, body):
+                full = os.path.join(tmp, relp)
+                os.makedirs(os.path.dirname(full), exist_ok=True)
+                with open(full, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(body)
+
+            git("init", "-b", "main")
+            write("clean.toml", 'color = "#abcdef"\n')
+            write("res/values/strings.xml", '<?xml version="1.0"?>\n<!-- allowed -->\n<resources/>\n')
+            write("third_party/crate/Cargo.toml", "# vendored comment allowed\n[package]\n")
+            write("dirty.toml", "# forbidden\n[package]\n")
+            write("res/values/themes.xml", '<?xml version="1.0"?>\n<!-- forbidden -->\n<resources/>\n')
+            git("add", ".")
+            with contextlib.redirect_stdout(io.StringIO()):
+                viols = sc.check_comments(root=tmp)
+            self.assertEqual(len(viols), 2)
+            self.assertTrue(any("dirty.toml:1:" in v for v in viols))
+            self.assertTrue(any("res/values/themes.xml:2:" in v for v in viols))
+
+
 if __name__ == "__main__":
     unittest.main()

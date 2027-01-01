@@ -1,11 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Deny-all. The watch conduit holds no user data meant for backup or
-     device transfer: ConduitRuntime state (link state, registered apps,
-     counters) is in-memory, ConduitDataStore mirrors transient bridged
-     snapshots from other apps in filesDir/conduit-data that are
-     re-synced on reconnect, and the Bluetooth bond itself is system
-     state. Excluding all domains from both cloud-backup and
-     device-transfer enforces android:allowBackup="false" on API 31+. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

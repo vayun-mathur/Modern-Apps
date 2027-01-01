@@ -2,41 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Offline app (#884): androidx.work merges in ACCESS_NETWORK_STATE, which nothing here uses. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
-
-    <!-- Android XR entries (spatial feature, XR input features, start
-         mode) are injected by the build-logic app convention; see
-         InjectXrManifestTask. Nothing XR is hand-written here. -->
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- SCHEDULE_EXACT_ALARM is only needed up to API 32: on API 33+ the
-         USE_EXACT_ALARM permission above covers exact reminders (install-granted,
-         non-revocable). The gate still checks canScheduleExactAlarms() at runtime
-         via SpecialAccess.hasExactAlarms() so a denial routes through
-         AppPermissionsGate instead of silently degrading. -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
@@ -56,7 +32,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -79,10 +54,6 @@
                 <data android:mimeType="vnd.android.cursor.dir/event" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-            <!-- Date-jump from the system provider. The provider usually sends
-                 these VIEW intents with a null type, so the second filter matches
-                 on scheme+host+path only (no mimeType). Both are scoped to /time
-                 so event URIs never fall into the ICS path. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -98,16 +69,6 @@
                 <data android:host="com.android.calendar" />
                 <data android:pathPrefix="/time" />
             </intent-filter>
-            <!-- ICS import: text/calendar family only, via content/file URIs
-                 (file managers, Downloads, shares, picker). application/octet-stream
-                 is deliberately excluded: it matched every download. http/https are
-                 deliberately excluded too: browsers only route links to BROWSABLE
-                 activities and App Links require declared hosts, so keeping them
-                 would either re-introduce browser hijacking or break lint; a
-                 browser-downloaded .ics still imports fine via the Downloads app.
-                 No pathPattern: filter dimensions AND-match, and opaque content
-                 URIs (MediaStore/Gmail IDs) rarely end in .ics — the mimeType
-                 scoping above is what prevents hijacks. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.SEND" />
@@ -163,7 +124,6 @@
                 android:resource="@xml/calendar_month_widget_info" />
         </receiver>
 
-        <!-- WearLink delivery is app-lifecycle-bound; no system listener service. -->
         <receiver
             android:name=".platform.ReminderReceiver"
             android:enabled="true"
@@ -195,9 +155,6 @@
             android:permission="com.vayunmathur.calendar.permissions.ACCESS_CALENDAR">
         </activity>
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own). It renders from the watch's
-             synced store and is inert on a phone. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -205,10 +162,6 @@
             android:taskAffinity=""
             android:theme="@android:style/Theme.Material.NoActionBar" />
     
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"
@@ -218,7 +171,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Wear OS Tile (watch-home card): renders from the wear snapshot store. -->
         <service
             android:name=".service.CalendarTileService"
             android:exported="true"
@@ -232,10 +184,6 @@
                 android:name="androidx.wear.tiles.PREVIEW"
                 android:resource="@mipmap/ic_launcher" />
         </service>
-        <!-- Watch "Open on phone" wake: the phone Watch conduit host fires
-             OpenOnPhoneContract.ACTION (signature permission, package-addressed)
-             when a watch open request arrives with no live registration in
-             this app; this receiver launches the main activity. -->
         <receiver
             android:name=".sync.OpenOnPhoneReceiver"
             android:exported="true"

@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -41,9 +38,6 @@
                 android:resource="@xml/recognition_service" />
         </service>
 
-        <!-- The system TTS framework binds this service directly; Android defines
-             no BIND_* permission for TextToSpeechService, so no manifest permission
-             can be required without breaking system binding. -->
         <service
             android:name=".service.SupertonicTtsService"
             android:label="@string/tts_engine_label"

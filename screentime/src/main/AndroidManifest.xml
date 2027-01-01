@@ -1,65 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!--
-      Everything this app holds arrives with the SYSTEM_WELLBEING role, which the platform
-      grants to whichever package `config_systemWellbeing` names - see the pin in
-      vendor/modern-apps/rro/MaosFrameworkResRRO/res/values/config.xml. The role grants
-      SUSPEND_APPS, SYSTEM_APPLICATION_OVERLAY and OBSERVE_APP_USAGE (all
-      signature|privileged|role or signature|role), which is why those three are declared
-      without apology below: a role grants only what the manifest requests.
-
-      Neither belongs in privapp-permissions-modern-apps.xml. This app is not a priv-app, and
-      an entry there that does not match the manifest is boot-fatal under
-      ro.control_privapp_permissions=enforce.
-    -->
-    <!-- Pauses apps whose timer ran out or that focus mode covers. Arrives via the role. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.SUSPEND_APPS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Friction sheets and the expired-timer screen draw over the opening app. Via the role. -->
     <uses-permission android:name="android.permission.SYSTEM_APPLICATION_OVERLAY"
         tools:ignore="ProtectedPermissions" />
-    <!-- Time-based callbacks when an app reaches a usage threshold. Via the role. -->
     <uses-permission android:name="android.permission.OBSERVE_APP_USAGE"
         tools:ignore="ProtectedPermissions" />
-    <!-- Reads per-app foreground time for the dashboard. An appop, not a role grant: declared
-         here but stays denied until granted in Settings or self-granted - see UsageAccess. -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-    <!-- Lets UsageAccess set the usage-stats app-op on our own uid. Declared like parental
-         controls does; the role grant supplies the privilege. -->
     <uses-permission android:name="android.permission.MANAGE_APP_OPS_MODES"
         tools:ignore="ProtectedPermissions" />
-    <!-- Wind-down grayscale writes the accessibility daltonizer keys via Settings.Secure.
-         signature|privileged|development|role|installer - arrives via the role, like the
-         three at the top; declared here so the role can grant it at all. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    <!-- The wind-down schedule arms exact alarms for window edges. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <!-- Re-arms schedules and observers after a restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- The dashboard and pickers list launchable apps. -->
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-    <!-- Timer/friction notices. A normal runtime permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Guards the assistant usage-summary intent below: same-signature callers only. -->
     <permission
         android:name="com.vayunmathur.screentime.permissions.ACCESS_SCREENTIME"
         android:protectionLevel="signature" />
-    <!-- Wind-down couples to Do Not Disturb. Normal permission; the user grants the
-         policy access once in Settings, after which the schedule toggles it directly. -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
-    <!-- Not requested, deliberately: no INTERNET. Usage stays on the device - the dashboard,
-         timers, pauses and bedtime are all local, and there is no account to sync to. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
@@ -72,16 +38,6 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
-        <!--
-          The single navigation host. Reached from Settings, and from the launcher
-          through the .LauncherAlias below on ordinary installs. Every former
-          activity entry point below is an alias onto this host, keeping its own
-          label, intent-filter and Settings meta-data, so Settings rows and
-          external intents land exactly where they did; MainActivity.routeFor
-          turns the arriving intent into the start route. singleTask so a second
-          Settings tap re-routes the running host via onNewIntent instead of
-          stacking hosts.
-        -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -89,12 +45,6 @@
             android:launchMode="singleTask"
             android:theme="@style/Theme.General" />
 
-        <!-- Launcher entry as an alias so MAOS can hide it (there the OS surfaces
-             Screen Time itself and drives it from Settings) without disabling
-             MainActivity. ScreenTimeApplication disables this alias when the
-             wellbeing enforcement permissions are granted (only on MAOS, like
-             Cast's remote-display provider signal); on an ordinary install it
-             stays enabled and the icon shows. -->
         <activity-alias
             android:name=".LauncherAlias"
             android:exported="true"
@@ -105,7 +55,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- The dashboard Settings row (ia.homepage + summary). -->
         <activity-alias
             android:name=".ui.DashboardActivity"
             android:exported="true"
@@ -123,7 +72,6 @@
                 android:resource="@string/dashboard_summary" />
         </activity-alias>
 
-        <!-- The Wind Down Settings row, answering the platform bedtime action. -->
         <activity-alias
             android:name=".ui.WindDownActivity"
             android:exported="true"
@@ -141,8 +89,6 @@
                 android:resource="@string/winddown_summary" />
         </activity-alias>
 
-        <!-- Per-app details: our own action, plus the suspended-app details action
-             the platform's paused treatment resolves (package in the data URI). -->
         <activity-alias
             android:name=".ui.AppDetailsActivity"
             android:exported="true"
@@ -159,11 +105,6 @@
             </intent-filter>
         </activity-alias>
 
-        <!--
-          Friction sheets and the expired-timer notice. Started explicitly by our own
-          receivers and the usage-observer path; never exported, never in the launcher.
-          showWhenLocked is set in code so the sheet meets the launch, not the home screen.
-        -->
         <activity
             android:name=".ui.FrictionActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"
@@ -172,17 +113,14 @@
             android:launchMode="singleInstance"
             android:theme="@style/Theme.General" />
 
-        <!-- Fired by UsageStatsService when an app spends its timer budget. -->
         <receiver
             android:name=".platform.TimerReachedReceiver"
             android:exported="false" />
 
-        <!-- Wind-down window edges. Re-armed each time one fires. -->
         <receiver
             android:name=".platform.ScheduleReceiver"
             android:exported="false" />
 
-        <!-- Time/timezone changes move midnight and wind-down boundaries. -->
         <receiver
             android:name=".platform.TimeChangedReceiver"
             android:exported="false">
@@ -203,7 +141,6 @@
             </intent-filter>
         </receiver>
 
-        <!-- Assistant usage summary: aggregates only (today's total + top apps). -->
         <activity
             android:name=".intents.GetUsageIntent"
             android:exported="true"

@@ -2,32 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Creating the SoundTrigger detector requires MANAGE_HOTWORD_DETECTION
-         (internal|preinstalled): only granted when preinstalled in the system
-         image. MAOS ships this app as a priv-app with that grant allowlisted;
-         elsewhere the wake word honestly reports PERMISSION_DENIED. -->
     <uses-permission android:name="android.permission.MANAGE_HOTWORD_DETECTION" />
-    <!-- SoundTrigger middleware preflight also requires CAPTURE_AUDIO_HOTWORD
-         (signature|privileged|role) for the detector's delegate identity;
-         granted on MAOS via the same priv-app allowlist. -->
     <uses-permission android:name="android.permission.CAPTURE_AUDIO_HOTWORD" />
-    <!-- Storing the enrolled keyphrase model requires MANAGE_VOICE_KEYPHRASES
-         (signature|privileged): enrollment runs through this app's own
-         voice-interaction service (its KeyphraseModelManager), whose
-         server-side check is "active assistant holding this permission".
-         On MAOS the grant needs the matching priv-app allowlist entry.
-         Note this app deliberately does NOT declare itself a framework
-         keyphrase enrollment application: KeyphraseEnrollmentInfo only
-         recognises one whose <application> android:permission is
-         MANAGE_VOICE_KEYPHRASES, and that application-level guard would
-         also lock the launcher entry and every exported component
-         without its own permission (e.g. the Health Connect SDK
-         service) behind a permission their callers do not hold. -->
     <uses-permission android:name="android.permission.MANAGE_VOICE_KEYPHRASES" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -57,22 +35,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <!-- ModelDownloadWorker (downloadservice) foreground dataSync promotion. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
-    <!-- Watch voice interaction wakes the watch CPU while listening/speaking. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="com.vayunmathur.astronomy.permissions.ACCESS_ASTRONOMY" />
     <uses-permission android:name="com.vayunmathur.appstore.permissions.ACCESS_APPSTORE" />
@@ -158,20 +123,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
-        <!-- Android Auto (voice-only assistant) template declaration. -->
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
         <meta-data
             android:name="androidx.car.app.minCarApiLevel"
             android:value="1" />
-        <!-- Car hosts (Android Auto / MA Auto) bind to this service by its
-             CarAppService intent-filter; the host is validated in code via
-             createHostValidator(), so no manifest permission can be required. -->
         <service
             android:name=".service.car.OpenAssistantCarAppService"
             android:exported="true"
@@ -182,12 +142,6 @@
                 <category android:name="androidx.car.app.category.POI" />
             </intent-filter>
         </service>
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own). Inert on a phone: it is
-             reached only from MainActivity's FEATURE_WATCH forward, its
-             WearLinkBridge is created only by this activity, and the
-             phone-side WearAssistantSync starts only on the phone path
-             of MainActivity. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -220,8 +174,6 @@
             android:permission="android.permission.BIND_VOICE_INTERACTION"
             android:exported="true" />
 
-        <!-- Verifies DSP wake-word detections for the voice-interaction
-             service above (declared in @xml/voice_interaction_service). -->
         <service
             android:name=".service.OpenAssistantHotwordDetectionService"
             android:permission="android.permission.BIND_HOTWORD_DETECTION_SERVICE"
@@ -232,8 +184,6 @@
             </intent-filter>
         </service>
 
-        <!-- Voice enrollment UI opened from Settings when the detector
-             reports NEEDS_ENROLLMENT; not exported. -->
         <activity
             android:name=".ui.KeyphraseEnrollmentActivity"
             android:exported="false"
@@ -250,7 +200,6 @@
                 android:name="android.speech"
                 android:resource="@xml/recognition_service" />
         </service>
-        <!-- Urgent conduit wake for watch voice queries when phone app is dead/frozen. -->
         <receiver
             android:name=".sync.ConduitWakeReceiver"
             android:exported="true"

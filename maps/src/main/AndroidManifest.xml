@@ -1,21 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Single APK for phone and watch. Deliberately NO
-         android.hardware.type.watch uses-feature here: required="true"
-         would block every phone install, and required="false" is
-         disallowed for this feature (lint InvalidWearFeatureAttribute;
-         Google's packaging model does not support one APK for Wear and
-         non-Wear via Play). This app does not distribute through Play's
-         watch channel — it is sideloaded / F-Droid-installed, where no
-         feature declaration is needed to install on a watch — so the
-         APK carries no watch feature filter at all and
-         FormFactor.isWatch (PackageManager.FEATURE_WATCH, still
-         reported by watch hardware at runtime) routes the experience. -->
     <uses-feature
         android:name="android.hardware.touchscreen"
         android:required="false" />
-    <!-- The watch experience keeps the watch CPU awake while it renders. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -24,10 +12,8 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-    <!-- ModelDownloadWorker (downloadservice) foreground dataSync promotion. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Live Updates (API 36 ProgressStyle promoted ongoing): install-time, no runtime prompt. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -38,7 +24,6 @@
 
     <uses-permission android:name="com.vayunmathur.taxi.permissions.ACCESS_RIDES" />
 
-    <!-- PickContact fallback in ContactAddressButton: whole-contact postal reads need this. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <queries>
@@ -56,12 +41,9 @@
         <package android:name="com.vayunmathur.taxi" />
     </queries>
 
-    <!-- Guards the exported DirectionsIntent so only same-signature installs (the taxi app)
-         can ask maps to plan a route. -->
     <permission
         android:name="com.vayunmathur.maps.permissions.ACCESS_MAPS"
         android:protectionLevel="signature" />
-
 
     <application
         android:allowBackup="true"
@@ -72,7 +54,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.General">
 
-        <!-- Watch experience is paired with the phone app, not standalone. -->
         <meta-data
             android:name="com.google.android.wearable.standalone"
             android:value="false" />
@@ -118,9 +99,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Watch experience: entered only via MainActivity's watch routing
-             (no launcher filter of its own). Inert on a phone: it is reached
-             only from the watch-routed launcher entry. -->
         <activity
             android:name=".ui.WearMainActivity"
             android:exported="false"
@@ -150,9 +128,6 @@
             android:foregroundServiceType="location"
             android:exported="false" />
 
-        <!-- CarAppService must be exported so the car host can discover and
-             bind it; the host validates the app via the car-app handshake,
-             so ExportedService is a false positive here. -->
         <service
             android:name=".platform.MapsCarAppService"
             tools:ignore="ExportedService"
@@ -173,10 +148,6 @@
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
     
-        <!-- Watch conduit scheduled push sync: the phone Watch app fires
-             ConduitSync.ACTION (signature permission, package-addressed)
-             and this receiver pushes the current snapshot over the
-             conduit. Exported only to holders of that permission. -->
         <receiver
             android:name=".sync.ConduitSyncTriggerReceiver"
             android:exported="true"

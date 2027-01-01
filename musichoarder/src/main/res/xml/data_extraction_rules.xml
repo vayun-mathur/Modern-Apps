@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  MusicHoarder. Audited state:
-    * databases/musichoarder-db — Room queue and completed download history.
-      Excluded from platform backup because file URIs and partial download
-      progress are device-local.
-    * files/datastore/musichoarder.preferences_pb — MusicHoarderPrefs user
-      settings (format, concurrency, folder layout, tag options).
-    * cache/hoard_staging/ — transient download staging files. Excluded.
--->
 <data-extraction-rules>
     <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="datastore/musichoarder.preferences_pb" />

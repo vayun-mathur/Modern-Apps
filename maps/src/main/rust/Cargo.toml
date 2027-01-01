@@ -10,28 +10,12 @@ name = "offlinerouter"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# JNI surface (armv8-only). Upstream jni from crates.io; see the root Cargo.toml.
 jni.workspace = true
 jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
-# mmap of the whole-world graph (nodes/edges/intermediate/…), mirroring the old
-# C++ router's mmap loader. Direct libc rather than memmap2 to keep the dep tree
-# minimal (memmap2 was intentionally dropped from the workspace).
 libc.workspace = true
-# gzip for the traffic MVT tiles served to MapLibre (replaces the C++ zlib deflate).
 flate2.workspace = true
-# The single-archive reader (header + ArchiveView): the same code the renderer
-# reads .mamaps with, so the loader and the writer cannot drift. Read path
-# only — no `write` feature, keeping the interner out of the cdylib per the
-# crate's own rule. Path dep, not workspace: tilecodec is detached (see its
-# Cargo.toml), the same way library/map's Rust consumes it.
 tilecodec = { path = "../../../../library/tilecodec/src/main/rust" }
-# Per-block inflate of v7 graph sections (the same pure-Rust decoder tilecodec uses).
 ruzstd.workspace = true
 
-# Test-only writer access: device tests synthesize v7 blocked payloads with
-# `write_blocked`. Same package id, so cargo unifies features for the test
-# build only — the cdylib keeps its read-only rule.
 [dev-dependencies]
 tilecodec = { path = "../../../../library/tilecodec/src/main/rust", features = ["write"] }
-
-# Patch inherited from workspace root Cargo.toml.

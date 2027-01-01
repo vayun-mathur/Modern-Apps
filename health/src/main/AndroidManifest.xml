@@ -2,20 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Offline app (#884): androidx.work merges in ACCESS_NETWORK_STATE, which nothing here uses. -->
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
-    <!-- Assistant tool (health_get_metric_summary) for openassistant.
-         Signature-level: only apps signed with the Modern Apps key can call. -->
     <permission
         android:name="com.vayunmathur.health.permissions.ACCESS_HEALTH"
         android:protectionLevel="signature" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
-
 
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_WHEELCHAIR_PUSHES" />
@@ -59,14 +52,6 @@
     <uses-permission android:name="android.permission.health.WRITE_NUTRITION" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND" />
 
-    <!--
-      Personal Health Record (FHIR) access, for the Medication and Medical History screens.
-
-      Deliberately kept out of the PERMISSIONS set MainActivity gates the whole app on: these are
-      only grantable on Android 15 with an updated Health Connect module, and requiring them up
-      front would put every older device behind a permission wall it can never pass. Both screens
-      work from the local database when these are absent.
-    -->
     <uses-permission android:name="android.permission.health.WRITE_MEDICAL_DATA" />
     <uses-permission android:name="android.permission.health.READ_MEDICAL_DATA_VACCINES" />
     <uses-permission android:name="android.permission.health.READ_MEDICAL_DATA_MEDICATIONS" />
@@ -79,17 +64,6 @@
 
     <uses-permission android:name="com.vayunmathur.openassistant.permission.ACCESS_INFERENCE" />
 
-    <!--
-      Medication dose reminders.
-
-      Deliberately no SCHEDULE_EXACT_ALARM or USE_EXACT_ALARM: a dose reminder does not need to be
-      punctual to the second, so DoseScheduler uses setAndAllowWhileIdle. That keeps the app out of
-      the "Alarms & reminders" settings screen entirely.
-
-      USE_FULL_SCREEN_INTENT is auto-granted only to calling and alarm apps on Android 14+, which
-      this is not, so the schedule editor offers the user a way to grant it. Without it the reminder
-      still arrives, as a heads-up notification rather than a screen takeover.
-    -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -99,8 +73,6 @@
 
     <queries>
         <package android:name="com.vayunmathur.openassistant" />
-        <!-- Health Connect's APK provider on API 33 and below. Without this, package-visibility
-             rules hide the provider and getSdkStatus() cannot see it. -->
         <package android:name="com.google.android.apps.healthdata" />
     </queries>
 

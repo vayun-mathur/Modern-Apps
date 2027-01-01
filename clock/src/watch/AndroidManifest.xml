@@ -3,10 +3,6 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <application>
-        <!-- Watch APK exposes four separate, disconnected launcher entries
-             (Clock, Alarm, Timer, Stopwatch). MainActivity stays exported for
-             system AlarmClock intents and Wear Tile taps, without a launcher
-             icon of its own. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="mcc|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|touchscreen|uiMode"

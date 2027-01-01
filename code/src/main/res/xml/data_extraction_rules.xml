@@ -1,27 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Code editor. Overrides the permissive default in the shared :library module.
-
-     Storage audit:
-       file  datastore/code_editor.preferences_pb   The app's only persisted state
-                                                    (EditorPrefs): editor settings
-                                                    (soft_wrap, font size, tab width,
-                                                    theme, smart-input toggles), session
-                                                    and recent-file paths, snippets, fold
-                                                    state, the last opened folder, and git
-                                                    credentials — git_username, git_token,
-                                                    git author name/email.
-       No database, no SharedPreferences, no app-private files or caches. Source files are
-       edited in place through SAF in storage the app does not own.
-
-     Because that one DataStore file holds a git token, it must not leave the
-     device in cloud backup: cloud backup is denied outright (the file was the
-     only thing cloud backup ever carried here, so nothing else is lost).
-     The git_token value itself is Keystore-sealed (EditorPrefs), so even where
-     the file does travel it holds only ciphertext. Device transfer still
-     carries the file, so settings survive a direct device-to-device move —
-     but the token arrives undecryptable on the new device (the Keystore key
-     never leaves the old one), reads as signed-out, and must be re-entered;
-     folder access will also need re-granting after a restore. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

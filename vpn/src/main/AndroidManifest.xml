@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -12,8 +9,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- The bypass list enumerates every installed app (BypassHelpers.getInstalledApplications):
-         the set of packages is "all of them", so a <queries> declaration cannot express it. -->
     <uses-permission
         android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
@@ -35,12 +30,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- .mavpn bundles are ZIP files under a custom extension, so file
-                 managers report them as zip/octet-stream (or with no useful
-                 type): match on content/file URIs scoped by the .mavpn path,
-                 the same shape notes/ uses for .md and email/ for .eml.
-                 MainActivity.handleIntent already routes VIEW data URIs to
-                 the bundle importer. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -56,10 +45,6 @@
             </intent-filter>
         </activity>
 
-        <!-- systemExempted is the FGS type for preinstalled system apps; this VPN ships in
-             /system/priv-app and holds FOREGROUND_SERVICE_SYSTEM_EXEMPTED above. The exact-alarm
-             permissions lint pairs with this type gate user-facing exact-alarm features, which
-             a tunnel service does not have. -->
         <service
             android:name=".service.VpnTunnelService"
             android:permission="android.permission.BIND_VPN_SERVICE"

@@ -2,16 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- MAOS: opt out of the GrapheneOS Sensors permission (OTHER_SENSORS). -->
-    <!-- This app uses no motion/environment sensors; MAOS withholds the -->
-    <!-- Sensors permission at install instead of auto-granting it. -->
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
-    <!-- SpeechRecognizer.isRecognitionAvailable() and binding the configured system
-         recognition service (e.g. MA Speech's offline WhisperRecognitionService)
-         require package visibility on Android 11+. -->
     <queries>
         <intent>
             <action android:name="android.speech.RecognitionService" />

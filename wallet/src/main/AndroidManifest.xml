@@ -2,14 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="com.vayunmathur.permission.SENSORS_OPTOUT" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
-    <!-- Optional camera permission for scanning loyalty barcodes and IATA BCBP boarding passes. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
-    <!-- Opt-in live flight status lookup on boarding passes only; all passes work 100% offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Single APK for phone and watch. Deliberately NO android.hardware.type.watch
-         uses-feature (required=true blocks phones, required=false is disallowed);
-         FormFactor.isWatch routes at runtime. -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application
         android:allowBackup="true"
