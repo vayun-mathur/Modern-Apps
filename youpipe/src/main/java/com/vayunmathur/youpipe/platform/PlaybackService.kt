@@ -21,23 +21,22 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.vayunmathur.library.log.Log
-import com.vayunmathur.youpipe.platform.CastAudioTap
 import com.vayunmathur.youpipe.network.sabr.LocalDomPoTokenProvider
 import com.vayunmathur.youpipe.network.sabr.SabrNgDashMediaSource
 import com.vayunmathur.youpipe.network.sabr.SabrNgSessionStore
+import com.vayunmathur.youpipe.platform.CastAudioTap
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getAndroidUserAgent
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getIosUserAgent
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isAndroidStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isIosStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isVisionOsStreamingUrl
 import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.isWebStreamingUrl
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getAndroidUserAgent
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getIosUserAgent
-import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper.getVisionOsUserAgent
 
 /** Playback Service: a media session service implementation for playback service. */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
-
     private var mediaSession: MediaSession? = null
 
     // Lock-free playhead snapshot updated on ExoPlayer's main looper and read off-thread
@@ -56,40 +55,44 @@ class PlaybackService : MediaSessionService() {
     @Volatile
     private var servicePlayer: ExoPlayer? = null
 
-    private fun buildDataSourceFactory(
-        defaultUserAgent: String,
-    ): DefaultDataSource.Factory {
+    private fun buildDataSourceFactory(defaultUserAgent: String): DefaultDataSource.Factory {
         // Prefer HttpURLConnection-backed default datasource; SABR path uses library:network.
         // Inject per-request User-Agent via ResolvingDataSource so range/redirect code still inherits it.
-        val httpFactory = DefaultHttpDataSource.Factory().apply {
-            setUserAgent(defaultUserAgent)
-            setConnectTimeoutMs(HTTP_TIMEOUT_MS)
-            setReadTimeoutMs(HTTP_TIMEOUT_MS)
-            setAllowCrossProtocolRedirects(true)
-        }
-
-        val resolvingFactory = androidx.media3.datasource.ResolvingDataSource.Factory(httpFactory) { dataSpec ->
-            val url = dataSpec.uri.toString()
-            val userAgent = when {
-                isAndroidStreamingUrl(url) -> getAndroidUserAgent(null)
-                isIosStreamingUrl(url) -> getIosUserAgent(null)
-                isVisionOsStreamingUrl(url) -> getVisionOsUserAgent(null)
-                else -> defaultUserAgent
+        val httpFactory =
+            DefaultHttpDataSource.Factory().apply {
+                setUserAgent(defaultUserAgent)
+                setConnectTimeoutMs(HTTP_TIMEOUT_MS)
+                setReadTimeoutMs(HTTP_TIMEOUT_MS)
+                setAllowCrossProtocolRedirects(true)
             }
-            val headers = buildMap {
-                put("User-Agent", userAgent)
-                if (isWebStreamingUrl(url) || url.contains("/api/timedtext")) {
-                    put("Origin", YOUTUBE_ORIGIN)
-                    put("Referer", YOUTUBE_ORIGIN)
-                }
-                dataSpec.httpRequestHeaders.forEach { (k, v) ->
-                    if (!k.equals("User-Agent", ignoreCase = true)) put(k, v)
-                }
-            }
-            dataSpec.withRequestHeaders(headers)
-        }
 
-        return DefaultDataSource.Factory(this, resolvingFactory)
+        val resolvingFactory =
+            androidx.media3.datasource.ResolvingDataSource.Factory(httpFactory) { dataSpec ->
+                val url = dataSpec.uri.toString()
+                val userAgent =
+                    when {
+                        isAndroidStreamingUrl(url) -> getAndroidUserAgent(null)
+                        isIosStreamingUrl(url) -> getIosUserAgent(null)
+                        isVisionOsStreamingUrl(url) -> getVisionOsUserAgent(null)
+                        else -> defaultUserAgent
+                    }
+                val headers =
+                    buildMap {
+                        put("User-Agent", userAgent)
+                        if (isWebStreamingUrl(url) || url.contains("/api/timedtext")) {
+                            put("Origin", YOUTUBE_ORIGIN)
+                            put("Referer", YOUTUBE_ORIGIN)
+                        }
+                        dataSpec.httpRequestHeaders.forEach { (k, v) ->
+                            if (!k.equals("User-Agent", ignoreCase = true)) put(k, v)
+                        }
+                    }
+                dataSpec.withRequestHeaders(headers)
+            }
+
+        val chunkedFactory = ChunkedYoutubeDataSource.Factory(resolvingFactory)
+
+        return DefaultDataSource.Factory(this, chunkedFactory)
     }
 
     private fun buildCustomMediaSourceFactory(
@@ -97,53 +100,60 @@ class PlaybackService : MediaSessionService() {
         dataSourceFactory: DefaultDataSource.Factory,
         sabrPlayheadMsProvider: () -> Long?,
         sabrPlaybackSpeedProvider: () -> Float,
-    ): MediaSource.Factory = object : MediaSource.Factory {
-        override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-            val subtitleSources = SubtitleMediaSources.buildSubtitleSources(mediaItem, dataSourceFactory)
-            val baseMediaItem = SubtitleMediaSources.stripSubtitleConfigurations(mediaItem)
+    ): MediaSource.Factory =
+        object : MediaSource.Factory {
+            override fun createMediaSource(mediaItem: MediaItem): MediaSource {
+                val subtitleSources = SubtitleMediaSources.buildSubtitleSources(mediaItem, dataSourceFactory)
+                val baseMediaItem = SubtitleMediaSources.stripSubtitleConfigurations(mediaItem)
 
-            // SABR: the sabr:// video URI carries both audio and video via one MediaSource.
-            val vUri = baseMediaItem.localConfiguration?.uri
-            if (vUri != null && vUri.scheme == "sabr") {
-                return createSabrSource(
-                    baseMediaItem,
-                    vUri.toString(),
-                    subtitleSources,
-                    sabrPlayheadMsProvider,
-                    sabrPlaybackSpeedProvider,
-                )
+                // SABR: the sabr:// video URI carries both audio and video via one MediaSource.
+                val vUri = baseMediaItem.localConfiguration?.uri
+                if (vUri != null && vUri.scheme == "sabr") {
+                    return createSabrSource(
+                        baseMediaItem,
+                        vUri.toString(),
+                        subtitleSources,
+                        sabrPlayheadMsProvider,
+                        sabrPlaybackSpeedProvider,
+                    )
+                }
+
+                val audioUriString =
+                    baseMediaItem.localConfiguration?.tag as? String
+                        ?: baseMediaItem.mediaMetadata.extras?.getString(EXTRA_AUDIO_URI)
+
+                return if (audioUriString != null) {
+                    val videoSource =
+                        ProgressiveMediaSource
+                            .Factory(dataSourceFactory)
+                            .createMediaSource(baseMediaItem)
+                    val audioSource =
+                        ProgressiveMediaSource
+                            .Factory(dataSourceFactory)
+                            .createMediaSource(MediaItem.fromUri(audioUriString))
+                    MergingMediaSource(
+                        // adjustPeriodTimeOffsets=
+                        true,
+                        videoSource,
+                        audioSource,
+                        *subtitleSources.toTypedArray(),
+                    )
+                } else {
+                    val videoSource = defaultMediaSourceFactory.createMediaSource(baseMediaItem)
+                    SubtitleMediaSources.mergeWithSubtitles(videoSource, subtitleSources)
+                }
             }
 
-            val audioUriString = baseMediaItem.localConfiguration?.tag as? String
-                ?: baseMediaItem.mediaMetadata.extras?.getString(EXTRA_AUDIO_URI)
+            override fun setDrmSessionManagerProvider(
+                drmSessionManagerProvider: androidx.media3.exoplayer.drm.DrmSessionManagerProvider,
+            ) = apply { defaultMediaSourceFactory.setDrmSessionManagerProvider(drmSessionManagerProvider) }
 
-            return if (audioUriString != null) {
-                val videoSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(baseMediaItem)
-                val audioSource = ProgressiveMediaSource.Factory(dataSourceFactory)
-                    .createMediaSource(MediaItem.fromUri(audioUriString))
-                MergingMediaSource(
-                    /* adjustPeriodTimeOffsets= */ true,
-                    videoSource,
-                    audioSource,
-                    *subtitleSources.toTypedArray(),
-                )
-            } else {
-                val videoSource = defaultMediaSourceFactory.createMediaSource(baseMediaItem)
-                SubtitleMediaSources.mergeWithSubtitles(videoSource, subtitleSources)
-            }
+            override fun setLoadErrorHandlingPolicy(
+                loadErrorHandlingPolicy: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy,
+            ) = apply { defaultMediaSourceFactory.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy) }
+
+            override fun getSupportedTypes(): IntArray = defaultMediaSourceFactory.supportedTypes
         }
-
-        override fun setDrmSessionManagerProvider(
-            drmSessionManagerProvider: androidx.media3.exoplayer.drm.DrmSessionManagerProvider,
-        ) = apply { defaultMediaSourceFactory.setDrmSessionManagerProvider(drmSessionManagerProvider) }
-
-        override fun setLoadErrorHandlingPolicy(
-            loadErrorHandlingPolicy: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy,
-        ) = apply { defaultMediaSourceFactory.setLoadErrorHandlingPolicy(loadErrorHandlingPolicy) }
-
-        override fun getSupportedTypes(): IntArray = defaultMediaSourceFactory.supportedTypes
-    }
 
     private fun createSabrSource(
         mediaItem: MediaItem,
@@ -153,12 +163,14 @@ class PlaybackService : MediaSessionService() {
         sabrPlaybackSpeedProvider: () -> Float,
     ): MediaSource {
         val vUri = videoUri.toUri()
-        val videoId = vUri.host
-            ?: throw IllegalArgumentException("SABR media item is missing a video id: $videoUri")
+        val videoId =
+            vUri.host
+                ?: throw IllegalArgumentException("SABR media item is missing a video id: $videoUri")
         val vitag = vUri.getQueryParameter("v")?.toIntOrNull() ?: 0
         val extras = mediaItem.mediaMetadata.extras
-        val rawAudioUri = mediaItem.localConfiguration?.tag as? String
-            ?: extras?.getString(EXTRA_AUDIO_URI)
+        val rawAudioUri =
+            mediaItem.localConfiguration?.tag as? String
+                ?: extras?.getString(EXTRA_AUDIO_URI)
         var audioItag = extras?.getInt(EXTRA_AUDIO_ITAG, 0) ?: 0
         val audioTrackIdOverride: String? = extras?.getString(EXTRA_AUDIO_TRACK_ID)
         if (audioItag == 0 && rawAudioUri != null) {
@@ -185,14 +197,26 @@ class PlaybackService : MediaSessionService() {
             val info = SabrNgSessionStore.getOrFetchExtractorInfo(videoId, localization)
             val poToken = tokenMinter(false)
             SabrNgSessionStore.createSourceSpec(
-                videoId, vitag, vAudioItag, vAudioTrackId, info, poToken,
-                localization, tokenMinter
+                videoId,
+                vitag,
+                vAudioItag,
+                vAudioTrackId,
+                info,
+                poToken,
+                localization,
+                tokenMinter,
             )
         }
-        val sabrSource = SabrNgDashMediaSource(
-            this, mediaItem, videoId, specSupplier,
-            tokenMinter, sabrPlayheadMsProvider, sabrPlaybackSpeedProvider
-        )
+        val sabrSource =
+            SabrNgDashMediaSource(
+                this,
+                mediaItem,
+                videoId,
+                specSupplier,
+                tokenMinter,
+                sabrPlayheadMsProvider,
+                sabrPlaybackSpeedProvider,
+            )
         return SubtitleMediaSources.mergeWithSubtitles(sabrSource, subtitleSources)
     }
 
@@ -211,17 +235,18 @@ class PlaybackService : MediaSessionService() {
             override fun buildAudioSink(
                 context: android.content.Context,
                 enableFloatOutput: Boolean,
-                enableAudioTrackPlaybackParams: Boolean
+                enableAudioTrackPlaybackParams: Boolean,
             ): androidx.media3.exoplayer.audio.AudioSink =
-                androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(context)
+                androidx.media3.exoplayer.audio.DefaultAudioSink
+                    .Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(
                         arrayOf(
-                            androidx.media3.exoplayer.audio.TeeAudioProcessor(CastAudioTap),
-                        )
-                    )
-                    .build()
+                            androidx.media3.exoplayer.audio
+                                .TeeAudioProcessor(CastAudioTap),
+                        ),
+                    ).build()
 
             @OptIn(ExperimentalApi::class)
             @Suppress("DEPRECATION")
@@ -230,7 +255,7 @@ class PlaybackService : MediaSessionService() {
                 output: androidx.media3.exoplayer.text.TextOutput,
                 outputLooper: android.os.Looper,
                 extensionRendererMode: Int,
-                out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>
+                out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>,
             ) {
                 super.buildTextRenderers(context, output, outputLooper, extensionRendererMode, out)
                 out.filterIsInstance<androidx.media3.exoplayer.text.TextRenderer>().forEach { textRenderer ->
@@ -241,7 +266,9 @@ class PlaybackService : MediaSessionService() {
                     }
                 }
                 if (out.none { it.trackType == androidx.media3.common.C.TRACK_TYPE_TEXT }) {
-                    val tr = androidx.media3.exoplayer.text.TextRenderer(output, outputLooper)
+                    val tr =
+                        androidx.media3.exoplayer.text
+                            .TextRenderer(output, outputLooper)
                     try {
                         tr.experimentalSetLegacyDecodingEnabled(true)
                     } catch (e: IllegalStateException) {
@@ -252,7 +279,7 @@ class PlaybackService : MediaSessionService() {
             }
         }.setEnableDecoderFallback(true)
             .setExtensionRendererMode(
-                androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON
+                androidx.media3.exoplayer.DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON,
             )
 
     /** Shared constants and helpers for PlaybackService. */
@@ -275,9 +302,11 @@ class PlaybackService : MediaSessionService() {
             android.os.Handler(player.applicationLooper).post {
                 if (activePlayer !== player) return@post
                 try {
-                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
-                        .build()
+                    player.trackSelectionParameters =
+                        player.trackSelectionParameters
+                            .buildUpon()
+                            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, !enabled)
+                            .build()
                 } catch (e: IllegalStateException) {
                     Log.dev("YouPipePlayer", "Failed to toggle video track enabled=$enabled", e)
                 }
@@ -300,11 +329,12 @@ class PlaybackService : MediaSessionService() {
             if (anchor == null || servicePlayer == null) {
                 null
             } else {
-                val elapsed = if (anchor.isPlaying) {
-                    ((SystemClock.elapsedRealtime() - anchor.realtimeMs).coerceAtLeast(0L) * anchor.speed).toLong()
-                } else {
-                    0L
-                }
+                val elapsed =
+                    if (anchor.isPlaying) {
+                        ((SystemClock.elapsedRealtime() - anchor.realtimeMs).coerceAtLeast(0L) * anchor.speed).toLong()
+                    } else {
+                        0L
+                    }
                 (anchor.positionMs + elapsed).coerceAtLeast(0L)
             }
         }
@@ -314,72 +344,92 @@ class PlaybackService : MediaSessionService() {
         }
 
         // 1. Use delegation instead of inheritance
-        val defaultMediaSourceFactory = DefaultMediaSourceFactory(this)
-            .setDataSourceFactory(dataSourceFactory)
+        val defaultMediaSourceFactory =
+            DefaultMediaSourceFactory(this)
+                .setDataSourceFactory(dataSourceFactory)
 
-        val customMediaSourceFactory = buildCustomMediaSourceFactory(
-            defaultMediaSourceFactory,
-            dataSourceFactory,
-            sabrPlayheadMsProvider,
-            sabrPlaybackSpeedProvider,
-        )
+        val customMediaSourceFactory =
+            buildCustomMediaSourceFactory(
+                defaultMediaSourceFactory,
+                dataSourceFactory,
+                sabrPlayheadMsProvider,
+                sabrPlaybackSpeedProvider,
+            )
 
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-            .build()
+        val audioAttributes =
+            AudioAttributes
+                .Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+                .build()
 
         Log.dev("YouPipeSubs", "Attempting to enable legacy text decoding")
 
         val renderersFactory = buildRenderersFactory()
 
-        val player = ExoPlayer.Builder(this)
-            .setRenderersFactory(renderersFactory)
-            .setMediaSourceFactory(customMediaSourceFactory)
-            .setAudioAttributes(audioAttributes, true)
-            .setHandleAudioBecomingNoisy(true)
-            .build()
-        fun refreshAnchor(p: Player) {
-            val pos = p.currentPosition
-            playheadAnchor = if (pos == C.TIME_UNSET) {
+        val player =
+            ExoPlayer
+                .Builder(this)
+                .setRenderersFactory(renderersFactory)
+                .setMediaSourceFactory(customMediaSourceFactory)
+                .setAudioAttributes(audioAttributes, true)
+                .setHandleAudioBecomingNoisy(true)
+                .build()
+
+        player.addListener(
+            object : Player.Listener {
+                override fun onEvents(
+                    player: Player,
+                    events: Player.Events,
+                ) {
+                    refreshPlayheadAnchor(player)
+                }
+            },
+        )
+        servicePlayer = player
+        activePlayer = player
+
+        mediaSession =
+            MediaSession
+                .Builder(this, player)
+                .setCallback(buildMediaSessionCallback())
+                .build()
+    }
+
+    private fun buildMediaSessionCallback(): MediaSession.Callback =
+        object : MediaSession.Callback {
+            override fun onAddMediaItems(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                mediaItems: MutableList<MediaItem>,
+            ): ListenableFuture<MutableList<MediaItem>> {
+                val updatedItems =
+                    mediaItems
+                        .map { item ->
+                            val extras = item.mediaMetadata.extras
+                            val audioUri = extras?.getString(EXTRA_AUDIO_URI)
+                            item
+                                .buildUpon()
+                                .setTag(audioUri)
+                                .build()
+                        }.toMutableList()
+                return Futures.immediateFuture(updatedItems)
+            }
+        }
+
+    private fun refreshPlayheadAnchor(player: Player) {
+        val pos = player.currentPosition
+        playheadAnchor =
+            if (pos == C.TIME_UNSET) {
                 null
             } else {
                 PlayheadAnchor(
                     positionMs = pos.coerceAtLeast(0L),
                     realtimeMs = SystemClock.elapsedRealtime(),
-                    isPlaying = p.isPlaying,
-                    speed = p.playbackParameters.speed.takeIf { it > 0f } ?: 1f,
+                    isPlaying = player.isPlaying,
+                    speed = player.playbackParameters.speed.takeIf { it > 0f } ?: 1f,
                 )
             }
-        }
-        player.addListener(object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                refreshAnchor(player)
-            }
-        })
-        servicePlayer = player
-        activePlayer = player
-
-        val callback = object : MediaSession.Callback {
-            override fun onAddMediaItems(
-                mediaSession: MediaSession,
-                controller: MediaSession.ControllerInfo,
-                mediaItems: MutableList<MediaItem>
-            ): ListenableFuture<MutableList<MediaItem>> {
-                val updatedItems = mediaItems.map { item ->
-                    val extras = item.mediaMetadata.extras
-                    val audioUri = extras?.getString(EXTRA_AUDIO_URI)
-                    item.buildUpon()
-                        .setTag(audioUri)
-                        .build()
-                }.toMutableList()
-                return Futures.immediateFuture(updatedItems)
-            }
-        }
-
-        mediaSession = MediaSession.Builder(this, player)
-            .setCallback(callback)
-            .build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -391,8 +441,12 @@ class PlaybackService : MediaSessionService() {
     // stopSelfSafely then throws ForegroundServiceStartNotAllowedException (an
     // IllegalStateException) and ActivityThread takes down the whole process. Drop the
     // start instead of crashing; the session keeps its state for the next foreground start.
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        return try {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int =
+        try {
             super.onStartCommand(intent, flags, startId)
         } catch (e: IllegalStateException) {
             Log.error("YouPipePlayer", "PlaybackService start suppressed in background", e)
@@ -403,7 +457,6 @@ class PlaybackService : MediaSessionService() {
             }
             START_NOT_STICKY
         }
-    }
 
     override fun onDestroy() {
         playheadAnchor = null
@@ -422,9 +475,11 @@ class PlaybackService : MediaSessionService() {
         val player = mediaSession?.player
         if (player?.isPlaying == true) {
             try {
-                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                    .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
-                    .build()
+                player.trackSelectionParameters =
+                    player.trackSelectionParameters
+                        .buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
+                        .build()
             } catch (e: IllegalStateException) {
                 Log.dev("YouPipePlayer", "Failed to disable video track on task removal", e)
             }
@@ -437,9 +492,13 @@ class PlaybackService : MediaSessionService() {
         stopSelf()
     }
 
-    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+    override fun onUpdateNotification(
+        session: MediaSession,
+        startInForegroundRequired: Boolean,
+    ) {
         if (session.player.playbackState == Player.STATE_IDLE ||
-            session.player.playbackState == Player.STATE_ENDED) {
+            session.player.playbackState == Player.STATE_ENDED
+        ) {
             stopForeground(STOP_FOREGROUND_REMOVE)
             return
         }
