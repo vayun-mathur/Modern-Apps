@@ -6,4 +6,10 @@
     <string name="delete">Löschen</string>
     <string name="save">Speichern</string>
     <string name="undo">Rückgängig</string>
+    <string name="app_name">Karteikarten</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="search">Suchen</string>
+    <string name="easy">Leicht</string>
+    <string name="name">Name</string>
+    <string name="hard">Schwer</string>
 </resources>
