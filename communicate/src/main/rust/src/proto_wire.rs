@@ -24,6 +24,19 @@ pub(crate) fn write_bytes_field(out: &mut Vec<u8>, field_num: u32, bytes: &[u8])
     out.extend_from_slice(bytes);
 }
 
+pub(crate) fn write_fixed32_field(out: &mut Vec<u8>, field_num: u32, v: u32) {
+    write_varint(out, (u64::from(field_num) << 3) | 5);
+    out.extend_from_slice(&v.to_le_bytes());
+}
+
+pub(crate) fn read_fixed32(buf: &[u8], pos: &mut usize) -> Result<u32, String> {
+    let end = pos.checked_add(4).ok_or_else(|| "protobuf fixed32 overflow".to_owned())?;
+    let slice = buf.get(*pos..end).ok_or_else(|| "truncated protobuf fixed32".to_owned())?;
+    let arr: [u8; 4] = slice.try_into().map_err(|_| "truncated protobuf fixed32".to_owned())?;
+    *pos = end;
+    Ok(u32::from_le_bytes(arr))
+}
+
 pub(crate) fn read_varint(buf: &[u8], pos: &mut usize) -> Result<u64, String> {
     let mut val = 0u64;
     let mut shift = 0u32;

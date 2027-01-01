@@ -61,11 +61,6 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.signal.ringrtc.CallManager
-import org.signal.ringrtc.GroupCall
-import org.webrtc.EglBase
-import org.webrtc.VideoFrame
-import org.webrtc.VideoSink
 
 /**
  * Y2 wave-1: call sessions / managers that wrap WebRTC + RingRTC natives.
@@ -145,9 +140,6 @@ class Y2CallSessionsTest {
         val calls = Collections.synchronizedList(mutableListOf<String>())
         override fun setVideoEnabled(enabled: Boolean) { calls.add("video=$enabled") }
         override fun flipCamera() { calls.add("flip") }
-        override fun eglContext(): EglBase.Context? = null
-        override fun attachLocalRenderer(sink: VideoSink?) { calls.add("local=${sink != null}") }
-        override fun attachRemoteRenderer(sink: VideoSink?) { calls.add("remote=${sink != null}") }
         override fun setScreenShareEnabled(enabled: Boolean, permission: Intent?) {
             calls.add("share=$enabled perm=${permission != null}")
         }
@@ -205,11 +197,11 @@ class Y2CallSessionsTest {
     // ------------------------------------------------- WebRtcInit guard
 
     @Test
-    fun webRtcInitWithoutNativeLibThrowsAndStaysRetryable() {
-        // No libringrtc on the JVM: init must fail loudly and reset its flag so
-        // the next attempt retries instead of believing a half-init succeeded.
-        assertFailsWith<UnsatisfiedLinkError> { WebRtcInit.ensureInitialized(ctx) }
-        assertFailsWith<UnsatisfiedLinkError> { WebRtcInit.ensureInitialized(ctx) }
+    fun webRtcInitLoadsPureRustCommunicateRtcIdempotently() {
+        WebRtcInit.ensureInitialized(ctx)
+        assertTrue(WebRtcInit.isInitialized())
+        WebRtcInit.ensureInitialized(ctx)
+        assertTrue(WebRtcInit.isInitialized())
     }
 
     // ------------------------------------------- WhatsAppCallSession (audio)
@@ -538,9 +530,37 @@ class Y2CallSessionsTest {
     // ------------------------------------------------ SignalGroupCallManager
 
     @Test
-    fun signalGroupCallManagerCannotBeFakedWithoutRingRtcNative() {
-        assertFailsWith<UnsatisfiedLinkError> { allocate(CallManager::class.java) }
-        assertNotNull(allocate(GroupCall::class.java))
+    fun signalGroupCallManagerPureRustLifecycleAndGuards() {
+        val states = Collections.synchronizedList(mutableListOf<Pair<Boolean, Int>>())
+        val ended = Collections.synchronizedList(mutableListOf<String?>())
+        val signaling = object : SignalGroupCallManager.Signaling {
+            override suspend fun membershipProof(groupId: ByteArray): ByteArray? = null
+            override suspend fun groupMembers(groupId: ByteArray): List<Pair<UUID, ByteArray>> = emptyList()
+            override fun onGroupCallStateChanged(groupId: ByteArray, joined: Boolean, participants: Int) {
+                states.add(joined to participants)
+            }
+            override fun onGroupCallEnded(groupId: ByteArray, reason: String?) {
+                ended.add(reason)
+            }
+        }
+        val groupManager = SignalGroupCallManager.create(
+            appContext = ctx,
+            localAci = "11111111-1111-1111-1111-111111111111",
+            sslSocketFactory = { null },
+            signaling = signaling,
+        )
+        assertNotNull(groupManager)
+        groupManager.loopbackOnlyForTest = true
+        assertFalse(groupManager.isActive)
+        assertTrue(groupManager.connect(byteArrayOf(1, 2, 3, 4)))
+        assertTrue(groupManager.isActive)
+        // Double-connect while active returns false cleanly.
+        assertFalse(groupManager.connect(byteArrayOf(5, 6, 7, 8)))
+        groupManager.setAudioMuted(true)
+        groupManager.setAudioMuted(false)
+        groupManager.setVideoMuted(true)
+        groupManager.leave()
+        assertFalse(groupManager.isActive)
     }
 
     // ------------------------------------------------------- SignalCamera
@@ -560,19 +580,7 @@ class Y2CallSessionsTest {
     }
 
     @Test
-    fun groupSwappableSinkAndMediaTypeContracts() {
-        val received = mutableListOf<VideoFrame?>()
-        val sink = SignalGroupCallManager.GroupSwappableVideoSink()
-        sink.onFrame(null)
-        sink.attach(object : VideoSink {
-            override fun onFrame(frame: VideoFrame?) { received.add(frame) }
-        })
-        sink.onFrame(null)
-        assertEquals(1, received.size)
-        sink.attach(null)
-        sink.onFrame(null)
-        assertEquals(1, received.size, "detached sink must stop receiving frames")
-
+    fun signalCallMediaTypeHelpers() {
         assertTrue(SignalCallMediaType.VIDEO_CALL.isVideo())
         assertFalse(SignalCallMediaType.AUDIO_CALL.isVideo())
     }

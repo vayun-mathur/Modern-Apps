@@ -4,13 +4,13 @@ Active attack surfaces, OS and binary protections, and open gaps across Modern A
 
 ---
 
-## 1. Third-Party Native Code
+## 1. Native Code & Process Isolation
 
-Release builds across all 81 Android app APKs ship zero third-party C/C++ native code (`:communicate` release uses the pure-Rust `communicate_rtc` WebRTC audio engine in `communicate/src/main/rust/`). Third-party native C++ code exists only in dev builds:
+Every release and dev APK ships zero third-party native C/C++ libraries. All custom native code is pure Rust compiled from this workspace:
 
-- **RingRTC (`org.signal:ringrtc-android`, dev builds only via `:communicate-dev`):** Native C++/Rust WebRTC calling engine for dev WhatsApp and Signal calls, parsing untrusted remote media and signaling packets. Isolated from the UI and message database in a dedicated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`), with network, audio, and camera IPC access.
-  - *Open gap:* Migrate dev WhatsApp and Signal calling onto pure-Rust `communicate_rtc` (Phases B–D), tighten `:webrtc` permission and media-codec boundaries in the interim, and track upstream Signal security releases.
-- **Signal protocol & contact discovery (`:communicate-dev` only):** Runs in-process in pure Rust (`communicate_signal_pq` in `communicate-dev/src/main/rust-signal/` over vendored `third_party/libsignal/` and `third_party/spqr/`). Contact discovery runs over `:library:network`'s WebSocket client under Android's OS TLS and domain rules while Rust verifies the Signal enclave's SGX DCAP attestation (`attest`) and Noise channel.
+- **Calling & WebRTC (`:communicate`):** Google Voice, WhatsApp 1:1, Signal 1:1, and Signal Group SFU calling run in pure Rust (`communicate_rtc` in `communicate/src/main/rust/` using `str0m` and `dimpl`, plus RFC 5766/8656 TURN, OS-TLS `TurnTlsProxy`, X25519 DHE-SRTP, per-frame AES-256-GCM E2EE, and MRP). Media capture, hardware `MediaCodec` encoding/decoding, and untrusted packet parsing execute inside an isolated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`) with network, audio, and camera IPC access.
+- **Signal protocol & contact discovery (`:communicate-dev`):** Signal messaging, GroupsV2 zkgroup, and sans-I/O CDSI SGX DCAP attestation run in-process in pure Rust (`communicate_signal_pq` in `communicate-dev/src/main/rust-signal/` over vendored `third_party/libsignal/`, `third_party/spqr/`, and `attest`), with WebSocket and HTTPS transport handled by `:library:network` under Android OS TLS.
+- **Handwriting & spatial UI:** `:library:ink` is pure Kotlin, and `:library:xr` compiles only Jetpack XR libraries (excluding Google Play Services and ARCore native libraries), while phone, watch, and TV builds substitute `:library:xr-stub`.
 
 ---
 
@@ -40,7 +40,7 @@ Workspace `Cargo.toml` denies `unsafe` by default. Remaining `unsafe` blocks and
 
 Memory-safe Kotlin and Rust engines exposed to untrusted input (state-machine bugs, SSRF, decompression/CPU DoS, and WebView bridge flaws):
 
-- **Networking & TLS:** HTTP/2 and HPACK client (`library/network/`), sans-I/O TLS 1.3 client for watch pairing (`watch/`), and Smart HTTP Git client + packfile parser (`code/`).
+- **Networking, WebRTC & TLS:** HTTP/2 and HPACK client (`library/network/`), pure-Rust WebRTC/TURN/SFU engine (`communicate/src/main/rust/`), sans-I/O TLS 1.3 client for watch pairing (`watch/`), and Smart HTTP Git client + packfile parser (`code/`).
 - **JavaScript plugin sandbox:** Pure-Rust JS engine running user-installed addons in `:uniflix` under wall-clock, stack, and 128 MiB memory caps with private-IP SSRF checks (`library/js-engine/`, `uniflix/src/main/java/com/vayunmathur/uniflix/data/JsPluginEngine.kt`).
 - **Card payment sheets:** Native Stripe card entry in `:globalesim` and `:travel` handles live card details in transient memory (`library/ui/`, `library/network/`).
 - **Document, image & adblock parsers:** PDF, font, image, and archive decoders (`pdf/`, `books/`, `photos/`) and the `adblock` filter engine (`web/`).
@@ -52,7 +52,7 @@ Memory-safe Kotlin and Rust engines exposed to untrusted input (state-machine bu
   - `:uniflix` — provider Arkose challenge WebView.
   - `:youpipe` — headless WebView for SABR PoToken generation.
   - `:code` — local HTML/JS file preview WebView.
-- *Open gap:* Expand fuzzing across HTTP/2/HPACK, `watch` TLS 1.3, `uniflix` JS engine, and `code` Git packfiles, alongside adversarial review of WebView bridges.
+- *Open gap:* Expand fuzzing across HTTP/2/HPACK, `communicate_rtc`, `watch` TLS 1.3, `uniflix` JS engine, and `code` Git packfiles, alongside adversarial review of WebView bridges.
 
 ---
 
@@ -62,4 +62,4 @@ Memory-safe Kotlin and Rust engines exposed to untrusted input (state-machine bu
   - **Overlay blocking (anti-tapjacking):** Active on `appstore`, `globalesim`, `openassistant`, `passwords`, `securemail`, `travel`, and `wallet`.
   - **Hidden from Recents switcher:** Active on `email`, `globalesim`, `health`, `passwords`, `securemail`, `travel`, and `wallet`.
   - **Screenshots & screen recording blocked:** Active on `passwords` and `parentalcontrols` (during PIN entry/setup).
-- **Data at rest:** App databases and private files rely on Android File-Based Encryption tied to the lockscreen credential. While unlocked, a rooted device or kernel compromise can read standard app files. `:passwords` (`passwords/src/main/java/com/vayunmathur/passwords/data/VaultCrypto.kt`) and `:photos` Secure Folder (`photos/src/main/java/com/vayunmathur/photos/data/VaultRepository.kt`) add an extra user-gated encryption layer for vault secrets.
+- **Data at rest:** App databases and private files are protected by Android File-Based Encryption (tied to the lockscreen credential) and SELinux app isolation against other apps and offline extraction while locked. Once the device is unlocked, a rooted OS or compromised kernel can read any unlocked app's data regardless. Separately encrypted vaults such as `:passwords` (`passwords/src/main/java/com/vayunmathur/passwords/data/VaultCrypto.kt`) add a user-gated layer so the app itself cannot read those secrets until the user actively unlocks the vault.

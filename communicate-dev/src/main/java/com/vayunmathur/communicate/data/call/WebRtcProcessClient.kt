@@ -23,8 +23,8 @@ import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 /**
  * Main-process Binder client for `WebRtcProcessService` (`android:process=":webrtc"`).
  *
- * Binds fail-closed on real Android ART (never falling back to in-process `libringrtc.so`) and
- * stays pure Android/Kotlin with zero `org.webrtc.*` or `org.signal.ringrtc.*` imports.
+ * Binds fail-closed on real Android ART (never falling back to in-process native calling) and
+ * stays pure Android/Kotlin with zero native JNI imports.
  */
 @SuppressLint("StaticFieldLeak")
 object WebRtcProcessClient {

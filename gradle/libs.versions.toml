@@ -144,13 +144,6 @@ apksig = "9.4.1"
 # THIRD PARTY
 # =============================================================================
 
-
-# Crypto, security & credential storage
-# Signal's WebRTC fork plus its calling engine. Bundles its own org.webrtc, so it cannot coexist with
-# another WebRTC distribution in the same APK.
-ringrtcAndroid = "2.72.1"
-# signalProtocolJava removed — WhatsApp X3DH now via Rust libwhatsapp_signal
-
 # Testing
 robolectric = "4.18.1"
 # Plain-JVM mocks for Android framework classes (Application, Context) in unit tests.
@@ -341,10 +334,6 @@ apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 # =============================================================================
 # THIRD PARTY
 # =============================================================================
-
-
-# Crypto, security & credential storage
-ringrtc-android = { module = "org.signal:ringrtc-android", version.ref = "ringrtcAndroid" }
 
 # Testing
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }

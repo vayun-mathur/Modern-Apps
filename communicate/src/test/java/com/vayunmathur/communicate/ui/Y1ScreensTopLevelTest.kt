@@ -17,7 +17,7 @@ import com.vayunmathur.communicate.ui.call.SELF_VIEW_MAX_SCALE
 import com.vayunmathur.communicate.ui.call.SELF_VIEW_MIN
 import com.vayunmathur.communicate.ui.call.SELF_VIEW_MIN_SCALE
 import com.vayunmathur.communicate.ui.call.SELF_VIEW_WIDTH
-import com.vayunmathur.communicate.ui.call.SelfView
+import com.vayunmathur.communicate.ui.call.SelfViewSurface
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,10 +34,8 @@ import org.robolectric.annotation.Config
  * (`ConversationTopBarKt`), [AccountsScreen], and the `InAppCallVideoKt`
  * early-return + self-view geometry.
  *
- * Unreachable here: the WebRTC renderers themselves — `SurfaceViewRenderer.init`
- * needs a real EGL surface/native WebRTC, which Robolectric has neither of, so
- * `CallVideo` is covered on its no-controller return and [SelfView] is covered
- * through its clamping constants (plus a stub-EGL composition attempt below).
+ * `CallVideo` is covered on its no-controller return and [SelfViewSurface] is
+ * covered through its clamping constants and composition below.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -226,33 +224,15 @@ class Y1ScreensTopLevelTest {
         assertTrue(SELF_VIEW_MIN_SCALE >= 0.5f && SELF_VIEW_MAX_SCALE <= 3f)
     }
 
-    @Test fun `self view with a stub EGL context either composes or fails only on native WebRTC`() {
-        // EglBase.Context is an interface in RingRTC's WebRTC: a no-op stub lets
-        // composition reach SurfaceViewRenderer.init, which is where the real
-        // EGL/native dependency lives.
-        val stub = java.lang.reflect.Proxy.newProxyInstance(
-            javaClass.classLoader, arrayOf(org.webrtc.EglBase.Context::class.java),
-        ) { _, _, _ -> null } as org.webrtc.EglBase.Context
-        var renderers = 0
-        val failure = runCatching {
-            rule.setContent {
-                SelfView(
-                    eglContext = stub, bounds = DpSize(400.dp, 800.dp),
-                    onRenderer = { renderers++ }, onRelease = {},
-                )
-            }
-            rule.waitForIdle()
-        }.exceptionOrNull()
-        if (failure != null) {
-            // Documented unreachable path: native EGL under Robolectric.
-            val chain = generateSequence(failure as Throwable) { it.cause }.map { it.toString() }.joinToString(" <- ")
-            assertTrue(
-                chain.contains("UnsatisfiedLinkError") || chain.contains("Unrecognized Context") || chain.contains("Egl") ||
-                    chain.contains("egl") || chain.contains("native") || chain.contains("Surface"),
-                "unexpected SelfView failure: $chain",
+    @Test fun `self view surface composes cleanly with a plain SurfaceView`() {
+        var callbacks = 0
+        rule.setContent {
+            SelfViewSurface(
+                bounds = DpSize(400.dp, 800.dp),
+                onSurface = { callbacks++ },
             )
-        } else {
-            assertTrue(renderers >= 0)
         }
+        rule.waitForIdle()
+        assertTrue(callbacks >= 0)
     }
 }

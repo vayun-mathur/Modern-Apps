@@ -14,39 +14,35 @@ import com.vayunmathur.communicate.data.call.InAppCallRegistry
 /**
  * Renders the call's video.
  *
- * When the line runs in the isolated `:webrtc` process (`usesCrossProcessSurface()`), this renders
- * plain [SurfaceView]s whose [Surface]s are parcelled over Binder to `:webrtc` — keeping EGL and
- * native video renderers completely out of the main app process. Dev-variant direct controllers
- * fall back via [LegacyCallVideoFallback].
+ * Video renders inside the isolated `:webrtc` process onto plain [SurfaceView]s whose [Surface]s
+ * are parcelled over Binder from the main process — keeping EGL and native video decoders out of
+ * the main app process.
  */
 @Composable
 internal fun CallVideo(showRemote: Boolean, showLocal: Boolean) {
     val controller = InAppCallRegistry.videoController ?: return
-    if (controller.usesCrossProcessSurface()) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            if (showRemote) {
-                AndroidView(
-                    factory = { context ->
-                        SurfaceView(context).apply {
-                            holder.addCallback(
-                                surfaceAttachmentCallback { surface -> controller.attachRemoteSurface(surface) },
-                            )
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize(),
-                    onRelease = { controller.attachRemoteSurface(null) },
-                )
-            }
-            if (showLocal) {
-                SelfViewSurface(
-                    bounds = DpSize(maxWidth, maxHeight),
-                    onSurface = { surface -> controller.attachLocalSurface(surface) },
-                )
-            }
+    if (!controller.usesCrossProcessSurface()) return
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        if (showRemote) {
+            AndroidView(
+                factory = { context ->
+                    SurfaceView(context).apply {
+                        holder.addCallback(
+                            surfaceAttachmentCallback { surface -> controller.attachRemoteSurface(surface) },
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+                onRelease = { controller.attachRemoteSurface(null) },
+            )
         }
-        return
+        if (showLocal) {
+            SelfViewSurface(
+                bounds = DpSize(maxWidth, maxHeight),
+                onSurface = { surface -> controller.attachLocalSurface(surface) },
+            )
+        }
     }
-    LegacyCallVideoFallback(controller = controller, showRemote = showRemote, showLocal = showLocal)
 }
 
 internal fun surfaceAttachmentCallback(onSurface: (Surface?) -> Unit): SurfaceHolder.Callback =

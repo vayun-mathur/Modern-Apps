@@ -19,7 +19,7 @@ import java.util.concurrent.Executor
  * Pure Android `Camera2` capturer targeting **both** the local self-view preview [Surface] and
  * [VideoMediaEncoder.inputSurface] simultaneously in a single [CameraCaptureSession].
  *
- * Zero `org.webrtc.*`, zero `EglBase`, zero `SurfaceTextureHelper`. Safe no-op on camera-less
+ * Zero EGL/GL dependencies and zero `SurfaceTextureHelper`. Safe no-op on camera-less
  * hosts/Robolectric. Supports front/back [switchCamera], pause/resume via [setVideoEnabled], and
  * RTP CVO camera sensor orientation ([rotationDegrees]).
  */

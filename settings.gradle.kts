@@ -94,11 +94,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // RingRTC is published by Signal, not to Maven Central. Scoped to org.signal so nothing else
-        // resolves through it.
-        maven("https://build-artifacts.signal.org/libraries/maven/") {
-            content { includeGroup("org.signal") }
-        }
     }
 }
 

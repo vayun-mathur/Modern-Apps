@@ -13,18 +13,23 @@ import android.media.audiofx.AutomaticGainControl
 import android.media.audiofx.NoiseSuppressor
 import android.os.Process
 import com.vayunmathur.library.log.Log
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Full-duplex Android platform voice audio pipeline (`AudioRecord` + OS AEC/NS/AGC +
- * low-latency `AudioTrack`) bridged to a pure-Rust [CommunicateRtcNative] session.
+ * low-latency `AudioTrack`) bridged to a pure-Rust [CommunicateRtcNative] 1:1 or Group SFU session.
  *
  * Automatically dispatches between Android OS [OpusMediaCodec] (`audio/opus`) when Opus is
- * negotiated and pure-Rust G.711 (`PCMU`/`PCMA`) when the remote PBX selects G.711.
+ * negotiated and pure-Rust G.711 (`PCMU`/`PCMA`) when the remote PBX selects G.711. In SFU group
+ * mode ([sfuMode] = true), maintains one [OpusMediaCodec] decoder per active remote `demuxId` and
+ * mixes all decoded streams into the single [AudioTrack] output.
  */
 class AndroidVoiceAudioEngine(
     private val appContext: Context,
     private val sessionHandle: Long,
+    private val sfuMode: Boolean = false,
 ) {
     private val running = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
@@ -38,6 +43,7 @@ class AndroidVoiceAudioEngine(
     private var ns: NoiseSuppressor? = null
     private var agc: AutomaticGainControl? = null
     private var opusCodec: OpusMediaCodec? = null
+    private val sfuPeerCodecs = HashMap<Int, OpusMediaCodec>()
     private val codecLock = Any()
 
     fun setMuted(isMuted: Boolean) {
@@ -91,6 +97,8 @@ class AndroidVoiceAudioEngine(
         synchronized(codecLock) {
             opusCodec?.close()
             opusCodec = null
+            sfuPeerCodecs.values.forEach { runCatching { it.close() } }
+            sfuPeerCodecs.clear()
         }
         restoreAudioMode()
     }
@@ -177,13 +185,17 @@ class AndroidVoiceAudioEngine(
         opusCodec ?: OpusMediaCodec().takeIf { it.start() }?.also { opusCodec = it }
     }
 
+    private fun ensureSfuPeerCodec(demuxId: Int): OpusMediaCodec? = synchronized(codecLock) {
+        sfuPeerCodecs[demuxId] ?: OpusMediaCodec().takeIf { it.start() }?.also { sfuPeerCodecs[demuxId] = it }
+    }
+
     private fun runCaptureLoop(rec: AudioRecord) {
         runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }
         val pcmBuf = ByteArray(OpusMediaCodec.FRAME_BYTES_48K)
         runCatching { rec.startRecording() }.onFailure { return }
         while (running.get()) {
             val read = rec.read(pcmBuf, 0, pcmBuf.size, AudioRecord.READ_BLOCKING)
-            val ready = read == pcmBuf.size && !muted.get() && CommunicateRtcNative.isConnected(sessionHandle)
+            val ready = read == pcmBuf.size && !muted.get() && (sfuMode || CommunicateRtcNative.isConnected(sessionHandle))
             if (ready) {
                 sendCapturedFrame(pcmBuf)
             }
@@ -191,6 +203,13 @@ class AndroidVoiceAudioEngine(
     }
 
     private fun sendCapturedFrame(pcmBuf: ByteArray) {
+        if (sfuMode) {
+            val opus = ensureOpusCodec()?.encodeFrame(pcmBuf)
+            if (opus != null) {
+                CommunicateRtcNative.sfuPushAudio(sessionHandle, opus, isPcm16 = false)
+            }
+            return
+        }
         when (CommunicateRtcNative.negotiatedCodec(sessionHandle)) {
             CommunicateRtcNative.CODEC_OPUS -> {
                 val opus = ensureOpusCodec()?.encodeFrame(pcmBuf)
@@ -209,7 +228,11 @@ class AndroidVoiceAudioEngine(
         val silence = ByteArray(OpusMediaCodec.FRAME_BYTES_48K)
         runCatching { track.play() }.onFailure { return }
         while (running.get()) {
-            val tagged = CommunicateRtcNative.pullIncomingAudio(sessionHandle)
+            val tagged = if (sfuMode) {
+                CommunicateRtcNative.sfuPullMixedAudio(sessionHandle)
+            } else {
+                CommunicateRtcNative.pullIncomingAudio(sessionHandle)
+            }
             val pcmToPlay = decodePulledFrame(tagged) ?: silence
             track.write(pcmToPlay, 0, pcmToPlay.size, AudioTrack.WRITE_BLOCKING)
         }
@@ -229,8 +252,57 @@ class AndroidVoiceAudioEngine(
                 }
             CommunicateRtcNative.PULLED_TAG_MISSING_OPUS ->
                 ensureOpusCodec()?.concealMissingFrame()
+            CommunicateRtcNative.PULLED_TAG_SFU_OPUS_BATCH -> decodeAndMixSfuOpusBatch(tagged)
             else -> null
         }
+    }
+
+    private fun decodeAndMixSfuOpusBatch(raw: ByteArray): ByteArray? {
+        if (raw.size < 2) return null
+        val count = raw[1].toInt() and BYTE_MASK
+        if (count == 0) return null
+        val bb = ByteBuffer.wrap(raw, 2, raw.size - 2).order(ByteOrder.BIG_ENDIAN)
+        val decodedStreams = ArrayList<ByteArray>(count)
+        for (ignored in 0 until count) {
+            if (bb.remaining() < SFU_BATCH_ENTRY_HEADER_BYTES) break
+            val demuxId = bb.int
+            val kind = bb.get().toInt() and BYTE_MASK
+            val len = bb.short.toInt() and SHORT_MASK
+            if (bb.remaining() < len) break
+            val payload = ByteArray(len)
+            if (len > 0) bb.get(payload)
+            val codec = ensureSfuPeerCodec(demuxId) ?: continue
+            val pcm = when (kind) {
+                CommunicateRtcNative.PULLED_TAG_OPUS -> codec.decodeFrame(payload)
+                CommunicateRtcNative.PULLED_TAG_MISSING_OPUS -> codec.concealMissingFrame()
+                else -> null
+            }
+            if (pcm != null && pcm.size >= 2) decodedStreams.add(pcm)
+        }
+        return mixLePcm16Streams(decodedStreams)
+    }
+
+    private fun mixLePcm16Streams(streams: List<ByteArray>): ByteArray? {
+        if (streams.isEmpty()) return null
+        if (streams.size == 1) return streams[0]
+        val maxSamples = streams.maxOf { it.size / 2 }
+        if (maxSamples == 0) return null
+        val out = ByteArray(maxSamples * 2)
+        for (i in 0 until maxSamples) {
+            var acc = 0
+            val byteIdx = i * 2
+            for (stream in streams) {
+                if (byteIdx + 1 < stream.size) {
+                    val lo = stream[byteIdx].toInt() and BYTE_MASK
+                    val hi = stream[byteIdx + 1].toInt()
+                    acc += ((hi shl BITS_PER_BYTE) or lo).toShort().toInt()
+                }
+            }
+            val clamped = acc.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
+            out[byteIdx] = (clamped and BYTE_MASK).toByte()
+            out[byteIdx + 1] = ((clamped ushr BITS_PER_BYTE) and BYTE_MASK).toByte()
+        }
+        return out
     }
 
     private fun restoreAudioMode() {
@@ -244,5 +316,9 @@ class AndroidVoiceAudioEngine(
         private const val TAG = "AndroidVoiceAudioEngine"
         private const val BUFFER_FRAMES = 4
         private const val THREAD_JOIN_MS = 1_000L
+        private const val SFU_BATCH_ENTRY_HEADER_BYTES = 7
+        private const val BYTE_MASK = 0xFF
+        private const val SHORT_MASK = 0xFFFF
+        private const val BITS_PER_BYTE = 8
     }
 }

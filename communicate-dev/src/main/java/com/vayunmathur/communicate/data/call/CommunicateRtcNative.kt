@@ -5,6 +5,7 @@ import com.vayunmathur.library.log.Log
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -31,6 +32,7 @@ object CommunicateRtcNative {
     const val PULLED_TAG_OPUS = 1
     const val PULLED_TAG_PCM48 = 2
     const val PULLED_TAG_MISSING_OPUS = 3
+    const val PULLED_TAG_SFU_OPUS_BATCH = 4
 
     const val VIDEO_HEADER_LEN = 12
     const val VIDEO_FLAG_KEYFRAME = 0x01
@@ -63,7 +65,7 @@ object CommunicateRtcNative {
         }
     }
 
-    /** Inbound Signal 1:1 SCTP DataChannel lifecycle / RingRTC control event. */
+    /** Inbound Signal 1:1 SCTP DataChannel lifecycle / control event. */
     sealed interface SignalDataEvent {
         data object ChannelOpen : SignalDataEvent
         data class Connected(val callId: Long) : SignalDataEvent
@@ -77,6 +79,30 @@ object CommunicateRtcNative {
         ) : SignalDataEvent
         data class ReceiverStatus(val callId: Long, val maxBitrateBps: Long) : SignalDataEvent
         data object ChannelClosed : SignalDataEvent
+    }
+
+    /** Prepared Signal SFU HTTP v2 Join request payload (`Authorization` header + JSON body). */
+    data class SfuJoinRequest(
+        val authHeader: String,
+        val bodyJson: ByteArray,
+    ) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is SfuJoinRequest) return false
+            return authHeader == other.authHeader && bodyJson.contentEquals(other.bodyJson)
+        }
+
+        override fun hashCode(): Int = 31 * authHeader.hashCode() + bodyJson.contentHashCode()
+    }
+
+    /** Inbound Signal Group Call SFU lifecycle / participant / speaker event. */
+    sealed interface SfuEvent {
+        data class Joined(val demuxId: Long, val eraId: String) : SfuEvent
+        data class ParticipantsChanged(val count: Int) : SfuEvent
+        data class SpeakerChanged(val demuxId: Long) : SfuEvent
+        data class PeerMediaKey(val demuxId: Long, val ratchetCounter: Int) : SfuEvent
+        data class Left(val reason: String) : SfuEvent
+        data class Error(val message: String) : SfuEvent
     }
 
     private val loaded = AtomicBoolean(false)
@@ -349,6 +375,134 @@ object CommunicateRtcNative {
         nativeCloseSession(handle)
     }
 
+    // ---- Signal Group Call SFU (pure-Rust DHE-SRTP + per-frame E2EE + MRP) ----
+
+    /** Create a new Signal Group Call SFU session handle. */
+    fun sfuCreate(localAci: String, groupId: ByteArray, loopbackOnly: Boolean = false): Long {
+        ensureLoaded()
+        val handle = nativeSfuCreate(localAci, groupId, loopbackOnly)
+        check(handle > 0L) { "communicate_rtc: failed to create SFU session" }
+        return handle
+    }
+
+    /** Build Signal SFU HTTP v2 Join request (`Authorization` header + JSON body). */
+    fun sfuBuildJoinRequest(handle: Long, membershipProof: ByteArray): SfuJoinRequest? {
+        if (!loaded.get() || handle <= 0L || membershipProof.isEmpty()) return null
+        val raw = nativeSfuBuildJoinRequest(handle, membershipProof) ?: return null
+        return parseSfuJoinRequest(raw)
+    }
+
+    /** Apply Signal SFU HTTP v2 Join response JSON and start the SFU ICE/SRTP/MRP loop. */
+    fun sfuApplyJoinResponse(handle: Long, responseJson: ByteArray, tlsProxyAddr: String? = null): Boolean {
+        if (!loaded.get() || handle <= 0L || responseJson.isEmpty()) return false
+        return nativeSfuApplyJoinResponse(handle, responseJson, tlsProxyAddr) == 0
+    }
+
+    /** Update known group membership (`ACI` UUID + zkgroup ciphertext) for `demux_id` resolution. */
+    fun sfuSetGroupMembers(handle: Long, members: List<Pair<UUID, ByteArray>>): Boolean {
+        if (!loaded.get() || handle <= 0L) return false
+        return nativeSfuSetGroupMembers(handle, packGroupMembers(members)) == 0
+    }
+
+    /** Mute or unmute local outgoing SFU audio. */
+    fun sfuSetMuted(handle: Long, muted: Boolean) {
+        if (!loaded.get() || handle <= 0L) return
+        nativeSfuSetMuted(handle, muted)
+    }
+
+    /** Push one local 20 ms Opus (or PCM16) audio frame for per-frame E2EE + SFU hop SRTP send. */
+    fun sfuPushAudio(handle: Long, data: ByteArray, isPcm16: Boolean = false): Boolean {
+        if (!loaded.get() || handle <= 0L || data.isEmpty()) return false
+        return nativeSfuPushAudio(handle, data, isPcm16) == 0
+    }
+
+    /** Pull next 20 ms mixed PCM16 (tag 2) or multi-participant Opus batch (tag 4), or null. */
+    fun sfuPullMixedAudio(handle: Long): ByteArray? {
+        if (!loaded.get() || handle <= 0L) return null
+        return nativeSfuPullMixedAudio(handle)
+    }
+
+    /** Poll the next Signal Group SFU lifecycle / roster / speaker event, or null. */
+    fun sfuPollEvent(handle: Long): SfuEvent? {
+        if (!loaded.get() || handle <= 0L) return null
+        val raw = nativeSfuPollEvent(handle) ?: return null
+        return parseSfuEvent(raw)
+    }
+
+    /** Send SFU Leave + Leaving messages and stop outgoing media. */
+    fun sfuLeave(handle: Long) {
+        if (!loaded.get() || handle <= 0L) return
+        nativeSfuLeave(handle)
+    }
+
+    /** Close the SFU session, join its worker thread, and release its handle. */
+    fun sfuClose(handle: Long) {
+        if (!loaded.get() || handle <= 0L) return
+        nativeSfuClose(handle)
+    }
+
+    /** Parse packed `[auth_len:u32 BE || auth_utf8 || json_body]` returned by `nativeSfuBuildJoinRequest`. */
+    fun parseSfuJoinRequest(raw: ByteArray): SfuJoinRequest? {
+        if (raw.size < 4) return null
+        val authLen = ByteBuffer.wrap(raw, 0, 4).order(ByteOrder.BIG_ENDIAN).int
+        if (authLen < 0 || 4 + authLen > raw.size) return null
+        val auth = String(raw, 4, authLen, Charsets.UTF_8)
+        val body = raw.copyOfRange(4 + authLen, raw.size)
+        return SfuJoinRequest(authHeader = auth, bodyJson = body)
+    }
+
+    /** Parse a compact big-endian JNI SFU event produced by `sfu_stun::pack_sfu_event`. */
+    fun parseSfuEvent(raw: ByteArray): SfuEvent? {
+        if (raw.isEmpty()) return null
+        val bb = ByteBuffer.wrap(raw).order(ByteOrder.BIG_ENDIAN)
+        return when (bb.get().toInt() and BYTE_MASK) {
+            1 -> if (bb.remaining() >= 6) {
+                val demux = bb.int.toLong() and 0xFFFF_FFFFL
+                val len = bb.short.toInt() and SHORT_MASK
+                if (bb.remaining() < len) return null
+                val era = ByteArray(len).also { bb.get(it) }.toString(Charsets.UTF_8)
+                SfuEvent.Joined(demux, era)
+            } else {
+                null
+            }
+            2 -> if (bb.remaining() >= 4) SfuEvent.ParticipantsChanged(bb.int) else null
+            3 -> if (bb.remaining() >= 4) SfuEvent.SpeakerChanged(bb.int.toLong() and 0xFFFF_FFFFL) else null
+            4 -> if (bb.remaining() >= 5) {
+                SfuEvent.PeerMediaKey(bb.int.toLong() and 0xFFFF_FFFFL, bb.get().toInt() and BYTE_MASK)
+            } else {
+                null
+            }
+            5 -> readShortString(bb)?.let { SfuEvent.Left(it) }
+            6 -> readShortString(bb)?.let { SfuEvent.Error(it) }
+            else -> null
+        }
+    }
+
+    /** Pack `(UUID, ciphertext)` group members for `nativeSfuSetGroupMembers`. */
+    fun packGroupMembers(members: List<Pair<UUID, ByteArray>>): ByteArray {
+        val out = ByteArrayOutputStream()
+        val countBuf = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(members.size).array()
+        out.write(countBuf)
+        for ((uuid, ct) in members) {
+            val capped = ct.size.coerceAtMost(SHORT_MASK)
+            val hdr = ByteBuffer.allocate(18).order(ByteOrder.BIG_ENDIAN)
+                .putLong(uuid.mostSignificantBits)
+                .putLong(uuid.leastSignificantBits)
+                .putShort(capped.toShort())
+                .array()
+            out.write(hdr)
+            out.write(ct, 0, capped)
+        }
+        return out.toByteArray()
+    }
+
+    private fun readShortString(bb: ByteBuffer): String? {
+        if (bb.remaining() < 2) return null
+        val len = bb.short.toInt() and SHORT_MASK
+        if (bb.remaining() < len) return null
+        return ByteArray(len).also { bb.get(it) }.toString(Charsets.UTF_8)
+    }
+
     // ---- Pure-Kotlin wire helpers ----
 
     /** Parse the 12-byte big-endian JNI video frame packet produced by `communicate_rtc`. */
@@ -538,4 +692,22 @@ object CommunicateRtcNative {
     @JvmStatic private external fun nativeNegotiatedCodec(handle: Long): Int
     @JvmStatic private external fun nativeIsConnected(handle: Long): Boolean
     @JvmStatic private external fun nativeCloseSession(handle: Long): Int
+    @JvmStatic private external fun nativeSfuCreate(
+        localAci: String,
+        groupId: ByteArray,
+        loopbackOnly: Boolean,
+    ): Long
+    @JvmStatic private external fun nativeSfuBuildJoinRequest(handle: Long, membershipProof: ByteArray): ByteArray?
+    @JvmStatic private external fun nativeSfuApplyJoinResponse(
+        handle: Long,
+        responseJson: ByteArray,
+        tlsProxyAddr: String?,
+    ): Int
+    @JvmStatic private external fun nativeSfuSetGroupMembers(handle: Long, packedMembers: ByteArray): Int
+    @JvmStatic private external fun nativeSfuSetMuted(handle: Long, muted: Boolean): Int
+    @JvmStatic private external fun nativeSfuPushAudio(handle: Long, data: ByteArray, isPcm16: Boolean): Int
+    @JvmStatic private external fun nativeSfuPullMixedAudio(handle: Long): ByteArray?
+    @JvmStatic private external fun nativeSfuPollEvent(handle: Long): ByteArray?
+    @JvmStatic private external fun nativeSfuLeave(handle: Long): Int
+    @JvmStatic private external fun nativeSfuClose(handle: Long): Int
 }

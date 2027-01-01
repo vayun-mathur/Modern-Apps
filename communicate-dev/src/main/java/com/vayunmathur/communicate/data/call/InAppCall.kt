@@ -141,18 +141,6 @@ interface InAppCallVideoController {
 
     fun flipCamera()
 
-    /** EGL context the renderers must share with the decoder, or null if video is unavailable. */
-    fun eglContext(): org.webrtc.EglBase.Context? = null
-
-    /**
-     * Attached separately rather than as a pair: the two renderers are created and disposed independently by
-     * the UI, and a combined setter meant whichever recomposed last cleared the other's sink — which showed up
-     * as remote video freezing when the self-view appeared.
-     */
-    fun attachLocalRenderer(sink: org.webrtc.VideoSink?) = Unit
-
-    fun attachRemoteRenderer(sink: org.webrtc.VideoSink?) = Unit
-
     /** Share the screen instead of the camera. */
     fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?)
 

@@ -30,7 +30,7 @@ import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 /**
  * `:webrtc` worker host for Signal 1:1 (pure-Rust `communicate_rtc` via [SignalCallManager] +
  * zero-copy [android.view.Surface] rendering) and Signal Group SFU ([SignalGroupCallManager],
- * Phase D pending). Pure Kotlin host with zero RingRTC/libwebrtc imports.
+ * pure-Rust DHE-SRTP + per-frame E2EE + MRP).
  */
 internal object WebRtcProcessSignalHost {
     private val lock = Any()

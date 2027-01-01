@@ -20,8 +20,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.webrtc.EglBase
-import org.webrtc.VideoSink
 import java.util.UUID
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -240,9 +238,6 @@ class WebRtcProcessIsolationTest {
         val controller = object : InAppCallVideoController {
             override fun setVideoEnabled(enabled: Boolean) = Unit
             override fun flipCamera() = Unit
-            override fun eglContext(): EglBase.Context? = null
-            override fun attachLocalRenderer(sink: VideoSink?) = Unit
-            override fun attachRemoteRenderer(sink: VideoSink?) = Unit
             override fun setScreenShareEnabled(enabled: Boolean, permission: Intent?) = Unit
         }
         assertFalse(controller.usesCrossProcessSurface())

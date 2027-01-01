@@ -7,10 +7,10 @@ import com.vayunmathur.library.log.Log
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * One-time WebRTC runtime initialization for the release variant.
+ * One-time WebRTC runtime initialization shared by every calling line (dev & release).
  *
- * Release `:communicate` uses the pure-Rust `libcommunicate_rtc.so` engine (`str0m` + `dimpl`)
- * with zero `org.signal:ringrtc-android` / `org.webrtc.*` dependency. On Android ART, native
+ * All calling lines run on the pure-Rust `libcommunicate_rtc.so` engine (`str0m` + `dimpl` DTLS
+ * 1.2 + SRTP + RFC 5766/8656 TURN + Signal 1:1 V4 + Signal Group SFU). On Android ART, native
  * loading is strictly isolated to the `:webrtc` process (`WebRtcProcessService`); calling
  * [ensureInitialized] from any other Android process fails closed with [IllegalStateException].
  */

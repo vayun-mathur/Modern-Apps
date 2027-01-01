@@ -7,7 +7,7 @@ import android.view.Surface
 
 /**
  * Pure Android/Kotlin Binder IPC contract between the main app process and `WebRtcProcessService`
- * (`android:process=":webrtc"`). Carries zero `org.webrtc.*` or `org.signal.ringrtc.*` types.
+ * (`android:process=":webrtc"`). Carries pure Kotlin/Android Parcel types only.
  */
 object WebRtcProcessContract {
     const val DESCRIPTOR = "com.vayunmathur.communicate.service.IWebRtcProcess"

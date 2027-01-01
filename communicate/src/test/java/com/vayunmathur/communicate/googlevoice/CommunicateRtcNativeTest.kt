@@ -336,4 +336,34 @@ class CommunicateRtcNativeTest {
             CommunicateRtcNative.closeSession(callee)
         }
     }
+
+    @Test
+    fun signalGroupSfu_createBuildJoinMembersMuteAndCloseOverJni() {
+        val groupId = byteArrayOf(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08)
+        val handle = CommunicateRtcNative.sfuCreate(
+            localAci = "11111111-2222-3333-4444-555555555555",
+            groupId = groupId,
+            loopbackOnly = true,
+        )
+        assertTrue(handle > 0L)
+        try {
+            val req = CommunicateRtcNative.sfuBuildJoinRequest(handle, "alice-uuid:proof-token".toByteArray())
+            assertNotNull(req)
+            assertTrue(req.authHeader.startsWith("Basic "))
+            val bodyStr = req.bodyJson.decodeToString()
+            assertTrue(bodyStr.contains("\"iceUfrag\""))
+            assertTrue(bodyStr.contains("\"dhePublicKey\""))
+
+            val memberUuid = java.util.UUID.fromString("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")
+            assertTrue(CommunicateRtcNative.sfuSetGroupMembers(handle, listOf(memberUuid to byteArrayOf(9, 8, 7))))
+            CommunicateRtcNative.sfuSetMuted(handle, true)
+            CommunicateRtcNative.sfuSetMuted(handle, false)
+            assertTrue(CommunicateRtcNative.sfuPushAudio(handle, byteArrayOf(0xFC.toByte(), 0x01), isPcm16 = false))
+            assertNull(CommunicateRtcNative.sfuPullMixedAudio(handle))
+            assertNull(CommunicateRtcNative.sfuPollEvent(handle))
+            CommunicateRtcNative.sfuLeave(handle)
+        } finally {
+            CommunicateRtcNative.sfuClose(handle)
+        }
+    }
 }

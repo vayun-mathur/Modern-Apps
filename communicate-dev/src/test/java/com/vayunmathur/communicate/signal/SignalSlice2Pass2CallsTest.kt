@@ -67,7 +67,7 @@ class SignalSlice2Pass2CallsTest {
         SignalClient.placeCall("someone", video = true) // fire-and-forget: must not throw offline
     }
 
-    @Test fun `inbound call messages for other devices and without ringrtc are dropped`() = runTest {
+    @Test fun `inbound call messages for other devices and without manager are dropped`() = runTest {
         val otherDevice = SignalServiceProtos.CallMessage.newBuilder()
             .setDestinationDeviceId(99)
             .setOffer(SignalServiceProtos.CallMessage.Offer.newBuilder().setId(7).setOpaque(ByteString.copyFrom(byteArrayOf(1))))

@@ -14,7 +14,7 @@ import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 /**
- * Transport-agnostic ICE (STUN/TURN/TURNS) server descriptor replacing `org.webrtc.PeerConnection.IceServer`.
+ * Transport-agnostic ICE (STUN/TURN/TURNS) server descriptor.
  *
  * [hostname] carries the TLS SNI / certificate hostname when [urls] connect directly to an IP address
  * (matching Signal's `/v2/calling/relays` `urlsWithIps` + `hostname` format).

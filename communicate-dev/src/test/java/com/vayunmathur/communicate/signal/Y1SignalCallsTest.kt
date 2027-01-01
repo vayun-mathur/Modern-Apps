@@ -169,9 +169,8 @@ class Y1SignalCallsTest {
         // Video controller mirrors the same manager-less contract.
         SignalClient.signalVideoController.setVideoEnabled(true)
         SignalClient.signalVideoController.flipCamera()
-        assertNull(SignalClient.signalVideoController.eglContext())
-        SignalClient.signalVideoController.attachLocalRenderer(null)
-        SignalClient.signalVideoController.attachRemoteRenderer(null)
+        SignalClient.signalVideoController.attachLocalSurface(null)
+        SignalClient.signalVideoController.attachRemoteSurface(null)
         SignalClient.signalVideoController.setScreenShareEnabled(true, null)
     }
 

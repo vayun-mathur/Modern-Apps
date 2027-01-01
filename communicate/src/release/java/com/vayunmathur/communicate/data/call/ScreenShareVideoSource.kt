@@ -16,7 +16,7 @@ import com.vayunmathur.library.log.Log
  * Pure Android `MediaProjection` screen-share source rendering directly into
  * [VideoMediaEncoder.inputSurface] via [MediaProjection.createVirtualDisplay].
  *
- * Replaces `org.webrtc.ScreenCapturerAndroid` with zero EGL/GL copies and zero `org.webrtc.*`.
+ * Pure Android MediaProjection screen capturer with zero EGL/GL copies.
  * Safe no-op (returns `false`) when [permission] is null or running outside Android ART.
  */
 class ScreenShareVideoSource(

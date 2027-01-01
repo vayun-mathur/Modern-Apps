@@ -15,8 +15,7 @@ import javax.net.ssl.SSLSocketFactory
  * pure-Rust G.711), [VideoMediaEncoder], [VideoMediaDecoder], [Camera2VideoSource],
  * [ScreenShareVideoSource], and [TurnTlsProxy].
  *
- * Shared across Google Voice (Phase A), WhatsApp 1:1 (Phase B), Signal 1:1 (Phase C), and future
- * Signal Group SFU calls (Phase D) with zero `org.webrtc.*`.
+ * Shared across Google Voice, WhatsApp 1:1, and Signal 1:1 calling with zero third-party native code.
  */
 class RtcMediaSession(
     private val appContext: Context,

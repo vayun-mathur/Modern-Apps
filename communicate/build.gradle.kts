@@ -36,8 +36,8 @@ androidComponents {
     }
 }
 
-// Pure-Rust WebRTC audio engine (str0m + dimpl DTLS 1.2 + SRTP + STUN + jitter buffer +
-// G.711 PCMU/PCMA + RFC 4733 DTMF). Replaces RingRTC/libwebrtc in release :communicate.
+// Pure-Rust WebRTC audio + video + TURN/TURNS + Signal 1:1 V4 + Signal Group SFU engine
+// (`str0m` + `dimpl` DTLS 1.2 + SRTP + STUN + RFC 5766/8656 TURN + DHE-SRTP + per-frame E2EE + MRP).
 rustNativeLib("communicate_rtc", "communicate_rtc", extraAbis = listOf(ABI_ARMV7))
 
 dependencies {
@@ -47,9 +47,6 @@ dependencies {
     // `dev` is a repo-custom build type, so there is no static
     // `devImplementation` accessor; use add() like the convention does.
     add("devImplementation", project(":communicate-dev"))
-    // RingRTC stays dev-only for Phase B-D WhatsApp/Signal dev builds; release
-    // :communicate uses the pure-Rust communicate_rtc engine with zero ringrtc/webrtc.
-    add("devImplementation", libs.ringrtc.android)
 }
 
 rustNativeTests {

@@ -113,7 +113,7 @@ pub fn generate_ephemeral_x25519() -> ([u8; 32], [u8; 32]) {
 
 /// Derive `RingRTC` V4 identity-key-bound SRTP keys via X25519 + HKDF-SHA256.
 ///
-/// Matches `signalapp/ringrtc` `negotiate_srtp_keys`:
+/// Matches Signal's V4 `negotiate_srtp_keys`:
 /// `HKDF-SHA256(salt = 0^32, ikm = X25519(local, remote), info = prefix || caller_ik || callee_ik)`
 /// expanding to `offer_key(32) || offer_salt(12) || answer_key(32) || answer_salt(12)`.
 /// When `pq_shared_secret` is `Some`, mixes it into the IKM under a distinct domain separator.

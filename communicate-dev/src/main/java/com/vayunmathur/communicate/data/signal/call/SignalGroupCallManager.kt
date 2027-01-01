@@ -1,49 +1,42 @@
 package com.vayunmathur.communicate.data.signal.call
 
 import android.content.Context
-import androidx.core.util.size
+import com.vayunmathur.communicate.data.call.AndroidVoiceAudioEngine
+import com.vayunmathur.communicate.data.call.CommunicateRtcNative
+import com.vayunmathur.communicate.data.call.IceServerSpec
+import com.vayunmathur.communicate.data.call.TurnTlsProxy
 import com.vayunmathur.communicate.data.call.WebRtcInit
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
-import org.signal.ringrtc.CallId
-import org.signal.ringrtc.CallManager
-import org.signal.ringrtc.CallSummary
-import org.signal.ringrtc.CameraControl
-import org.signal.ringrtc.GroupCall
-import org.signal.ringrtc.HttpHeader
-import org.signal.ringrtc.NetworkRoute
-import org.signal.ringrtc.Remote
-import org.webrtc.CapturerObserver
-import org.webrtc.EglBase
-import org.webrtc.VideoFrame
-import org.webrtc.VideoSink
-import java.time.Instant
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLSocketFactory
-import org.signal.ringrtc.Log as RingRtcLog
 
 /**
- * A Signal group call, via RingRTC's SFU client (Phase D pending).
- *
- * Self-contained RingRTC group host: 1:1 Signal calling now runs exclusively on pure-Rust
- * `communicate_rtc`, so `libringrtc.so` is lazily loaded ONLY if a Signal Group SFU call starts.
+ * Pure-Rust Signal Group Call SFU manager driven by `communicate_rtc` (`sfu_*` JNI),
+ * Kotlin `:library:network` [NetworkClient] HTTP v2 Join/Peek over Android OS TLS (`SignalTrust`),
+ * [TurnTlsProxy] for SFU TLS media fallback, and [AndroidVoiceAudioEngine] (`OpusMediaCodec` +
+ * multi-speaker mixing into one `AudioTrack`).
  */
 class SignalGroupCallManager(
     private val appContext: Context,
-    private val callManager: CallManager,
-    @Suppress("UNUSED_PARAMETER") private val eglBase: EglBase,
+    private val localAci: String,
+    private val sslSocketFactory: () -> SSLSocketFactory?,
     private val signaling: Signaling,
-) : GroupCall.Observer {
-
+) {
     /** What the group call needs from the app, and what it reports back. */
     interface Signaling {
-        /** A fresh membership proof for [groupId], or null if one cannot be obtained. */
+        /** A fresh zkgroup membership proof for [groupId], or null if one cannot be obtained. */
         suspend fun membershipProof(groupId: ByteArray): ByteArray?
 
         /** The group's members, as ACI/ciphertext pairs. */
@@ -55,285 +48,295 @@ class SignalGroupCallManager(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lock = Any()
+    private val polling = AtomicBoolean(false)
 
-    @Volatile private var groupCall: GroupCall? = null
+    @Volatile private var sfuHandle: Long = 0L
     @Volatile private var groupId: ByteArray? = null
+    @Volatile private var cachedProof: ByteArray? = null
+    @Volatile private var joined: Boolean = false
+    @Volatile private var participantCount: Int = 0
+    @Volatile private var audioMuted: Boolean = false
+    @Volatile private var videoMuted: Boolean = true
 
-    val localVideoSink = GroupSwappableVideoSink()
+    private var audioEngine: AndroidVoiceAudioEngine? = null
+    private var tlsProxy: TurnTlsProxy? = null
+    private var eventThread: Thread? = null
 
-    /** True while a group call object exists, whether or not we have joined the media session. */
-    val isActive: Boolean get() = groupCall != null
+    /** Test seam: override SFU HTTPS base URL (defaults to `https://sfu.voip.signal.org`). */
+    @Volatile var sfuBaseUrlForTest: String = SFU_URL
+
+    /** Test seam: bind SFU UDP socket to `127.0.0.1` for deterministic loopback tests. */
+    @Volatile var loopbackOnlyForTest: Boolean = false
+
+    /** True while a group call session exists, whether or not media has joined yet. */
+    val isActive: Boolean get() = sfuHandle > 0L
 
     /**
-     * Create and connect a group call. [join] happens separately so the UI can show who is already on the call
-     * before committing to being seen and heard.
+     * Create and connect a pure-Rust SFU group call session. Fetches group membership and
+     * membership proof asynchronously and peeks the conference via Kotlin [NetworkClient].
      */
-    fun connect(groupIdentifier: ByteArray): Boolean {
-        if (groupCall != null) {
+    fun connect(groupIdentifier: ByteArray): Boolean = synchronized(lock) {
+        if (sfuHandle > 0L) {
             Log.status(TAG, "a group call is already active")
             return false
         }
-        return try {
-            val call = callManager.createGroupCall(
-                groupIdentifier,
-                SFU_URL,
-                ByteArray(0),
-                AUDIO_LEVEL_INTERVAL_MS,
-                null,
-                org.signal.ringrtc.AudioConfig(),
-                null,
-                this,
-            ) ?: return false
-            groupCall = call
+        try {
+            val handle = CommunicateRtcNative.sfuCreate(localAci, groupIdentifier, loopbackOnlyForTest)
+            sfuHandle = handle
             groupId = groupIdentifier
-            call.connect()
-            Log.status(TAG, "connecting to the group call for ${groupIdentifier.toHex()}")
+            cachedProof = null
+            joined = false
+            participantCount = 0
+            CommunicateRtcNative.sfuSetMuted(handle, audioMuted)
+            Log.status(TAG, "connecting pure-Rust SFU group call for ${groupIdentifier.toHex()}")
+            scope.launch { prepareConnectAsync(handle, groupIdentifier) }
             true
         } catch (expected: Throwable) {
-            Log.status(TAG, "could not create the group call", expected)
-            groupCall = null
+            Log.status(TAG, "could not create SFU group call", expected)
+            sfuHandle = 0L
             groupId = null
             false
         }
     }
 
-    /** Join the media session, so we can be heard. */
+    /** Join the SFU media session over HTTP v2 PUT `/v2/conference/participants` and start audio. */
     fun join() {
-        val call = groupCall ?: return
-        try {
-            call.setOutgoingVideoSource(localVideoSink, GroupNoCameraControl)
-            call.join()
-        } catch (expected: Throwable) {
-            Log.status(TAG, "could not join the group call", expected)
-        }
+        val handle = sfuHandle
+        val id = groupId
+        if (handle <= 0L || id == null) return
+        scope.launch { joinAsync(handle, id) }
     }
 
+    /** Leave the SFU group call, stop audio & event threads, and release native resources. */
     fun leave() {
-        val call = groupCall ?: return
-        try {
-            runCatching { call.leave() }.onFailure {
-                Log.status(TAG, "could not leave the group call", it)
-            }
-            runCatching { call.disconnect() }.onFailure {
-                Log.status(TAG, "could not disconnect the group call", it)
-            }
-        } finally {
-            groupCall = null
+        val handle: Long
+        val engine: AndroidVoiceAudioEngine?
+        val proxy: TurnTlsProxy?
+        val thread: Thread?
+        synchronized(lock) {
+            handle = sfuHandle
+            sfuHandle = 0L
             groupId = null
-            localVideoSink.attach(null)
-            scope.coroutineContext.cancelChildren()
+            cachedProof = null
+            joined = false
+            participantCount = 0
+            polling.set(false)
+            engine = audioEngine
+            audioEngine = null
+            proxy = tlsProxy
+            tlsProxy = null
+            thread = eventThread
+            eventThread = null
         }
+        if (handle > 0L) {
+            runCatching { CommunicateRtcNative.sfuLeave(handle) }
+        }
+        runCatching { engine?.stop() }
+        runCatching { thread?.join(THREAD_JOIN_MS) }
+        if (handle > 0L) {
+            runCatching { CommunicateRtcNative.sfuClose(handle) }
+        }
+        runCatching { proxy?.close() }
+        scope.coroutineContext.cancelChildren()
     }
 
     fun setAudioMuted(muted: Boolean) {
+        audioMuted = muted
+        val handle = sfuHandle
+        if (handle > 0L) {
+            runCatching { CommunicateRtcNative.sfuSetMuted(handle, muted) }
+        }
+        audioEngine?.setMuted(muted)
+    }
+
+    fun setVideoMuted(muted: Boolean, @Suppress("UNUSED_PARAMETER") isScreenShare: Boolean = false) {
+        videoMuted = muted
+    }
+
+    private suspend fun prepareConnectAsync(handle: Long, id: ByteArray) {
         try {
-            groupCall?.setOutgoingAudioMuted(muted)
-        } catch (expected: Throwable) {
-            Log.status(TAG, "could not change the group call mute state", expected)
-        }
-    }
-
-    fun setVideoMuted(muted: Boolean, isScreenShare: Boolean = false) {
-        try {
-            groupCall?.setOutgoingVideoMuted(muted, isScreenShare)
-        } catch (expected: Throwable) {
-            Log.status(TAG, "could not change the group call video state", expected)
-        }
-    }
-
-    // -- GroupCall.Observer --
-
-    override fun requestMembershipProof(groupCall: GroupCall) {
-        val id = groupId ?: return
-        scope.launch {
-            val proof = signaling.membershipProof(id)
-            if (proof == null) {
-                Log.status(TAG, "no membership proof; the SFU will refuse this call")
-                return@launch
-            }
-            try {
-                groupCall.setMembershipProof(proof)
-            } catch (expected: Throwable) {
-                Log.status(TAG, "could not set the membership proof", expected)
-            }
-        }
-    }
-
-    override fun requestGroupMembers(groupCall: GroupCall) {
-        val id = groupId ?: return
-        scope.launch {
             val members = signaling.groupMembers(id)
-            if (members.isEmpty()) {
-                Log.status(TAG, "no group members; participants cannot be identified")
-                return@launch
+            if (sfuHandle == handle && members.isNotEmpty()) {
+                CommunicateRtcNative.sfuSetGroupMembers(handle, members)
             }
-            try {
-                groupCall.setGroupMembers(
-                    members.map { (uuid, ciphertext) -> GroupCall.GroupMemberInfo(uuid, ciphertext) },
-                )
-            } catch (expected: Throwable) {
-                Log.status(TAG, "could not set the group members", expected)
+            val proof = signaling.membershipProof(id)
+            if (sfuHandle != handle || proof == null) return
+            cachedProof = proof
+            val req = CommunicateRtcNative.sfuBuildJoinRequest(handle, proof) ?: return
+            val url = "${sfuBaseUrlForTest.trimEnd('/')}$PARTICIPANTS_PATH"
+            val resp = NetworkClient.execute(
+                url = url,
+                method = "GET",
+                headers = mapOf("Authorization" to req.authHeader),
+                sslSocketFactory = sslSocketFactory(),
+            )
+            if (resp.status in HTTP_OK_MIN..HTTP_OK_MAX && sfuHandle == handle) {
+                val peekCount = parsePeekParticipantCount(resp.bytes)
+                if (peekCount != null) {
+                    participantCount = peekCount
+                    signaling.onGroupCallStateChanged(id, joined, peekCount)
+                }
             }
+        } catch (expected: CancellationException) {
+            throw expected
+        } catch (expected: Throwable) {
+            Log.status(TAG, "SFU connect/peek preparation failed", expected)
         }
     }
 
-    override fun onLocalDeviceStateChanged(groupCall: GroupCall) {
-        val id = groupId ?: return
-        val state = try { groupCall.localDeviceState } catch (_: Throwable) { null }
-        val joined = state?.joinState == GroupCall.JoinState.JOINED
-        val participants = try { groupCall.remoteDeviceStates?.size ?: 0 } catch (_: Throwable) { 0 }
-        Log.status(TAG, "group call state: joinState=${state?.joinState} participants=$participants")
-        signaling.onGroupCallStateChanged(id, joined, participants)
-    }
-
-    override fun onRemoteDeviceStatesChanged(groupCall: GroupCall) {
-        val id = groupId ?: return
-        val participants = try { groupCall.remoteDeviceStates?.size ?: 0 } catch (_: Throwable) { 0 }
-        val joined = try {
-            groupCall.localDeviceState?.joinState == GroupCall.JoinState.JOINED
-        } catch (_: Throwable) {
-            false
-        }
-        signaling.onGroupCallStateChanged(id, joined, participants)
-    }
-
-    override fun onPeekChanged(groupCall: GroupCall) {
-        val peek = try { groupCall.peekInfo } catch (_: Throwable) { null }
-        Log.status(TAG, "group call peek: devices=${peek?.deviceCount} creator=${peek?.creator}")
-    }
-
-    override fun onEnded(
-        groupCall: GroupCall,
-        reason: CallManager.CallEndReason,
-        summary: CallSummary,
-    ) {
-        val id = groupId
-        Log.status(TAG, "group call ended: $reason")
-        this.groupCall = null
-        this.groupId = null
-        localVideoSink.attach(null)
-        scope.coroutineContext.cancelChildren()
-        if (id != null) signaling.onGroupCallEnded(id, reason.name)
-    }
-
-    override fun onAudioLevels(groupCall: GroupCall) = Unit
-    override fun onSpeakingNotification(groupCall: GroupCall, event: GroupCall.SpeechEvent?) = Unit
-    override fun onLowBandwidthForVideo(groupCall: GroupCall, recovered: Boolean) = Unit
-    override fun onReactions(groupCall: GroupCall, reactions: List<GroupCall.Reaction>?) = Unit
-    override fun onRaisedHands(groupCall: GroupCall, raisedHands: List<Long>?) = Unit
-    override fun onRemoteMuteRequest(groupCall: GroupCall, sourceDemuxId: Long) = Unit
-    override fun onObservedRemoteMute(groupCall: GroupCall, sourceDemuxId: Long, targetDemuxId: Long) = Unit
-
-    private fun ByteArray.toHex(): String =
-        take(HEX_PREFIX_BYTES).joinToString("") { "%02x".format(it) }
-
-    class GroupSwappableVideoSink : VideoSink {
-        @Volatile
-        private var delegate: VideoSink? = null
-
-        fun attach(sink: VideoSink?) {
-            delegate = sink
-        }
-
-        override fun onFrame(frame: VideoFrame?) {
-            delegate?.onFrame(frame)
+    private suspend fun joinAsync(handle: Long, id: ByteArray) {
+        try {
+            val proof = cachedProof ?: signaling.membershipProof(id)?.also { cachedProof = it }
+            if (proof == null || sfuHandle != handle) {
+                Log.status(TAG, "no zkgroup membership proof; cannot join SFU group call")
+                finishWithReason(handle, id, "NO_MEMBERSHIP_PROOF")
+                return
+            }
+            val members = signaling.groupMembers(id)
+            if (members.isNotEmpty() && sfuHandle == handle) {
+                CommunicateRtcNative.sfuSetGroupMembers(handle, members)
+            }
+            val req = CommunicateRtcNative.sfuBuildJoinRequest(handle, proof)
+            if (req == null || sfuHandle != handle) {
+                finishWithReason(handle, id, "JOIN_BUILD_FAILED")
+                return
+            }
+            val url = "${sfuBaseUrlForTest.trimEnd('/')}$PARTICIPANTS_PATH"
+            val resp = NetworkClient.execute(
+                url = url,
+                method = "PUT",
+                headers = mapOf(
+                    "Authorization" to req.authHeader,
+                    "Content-Type" to "application/json",
+                ),
+                body = req.bodyJson,
+                sslSocketFactory = sslSocketFactory(),
+            )
+            if (sfuHandle != handle) return
+            if (resp.status !in HTTP_OK_MIN..HTTP_OK_MAX) {
+                Log.status(TAG, "SFU join HTTP ${resp.status}")
+                finishWithReason(handle, id, "HTTP_${resp.status}")
+                return
+            }
+            val proxyAddr = maybeStartTlsProxy(resp.bytes)
+            val applied = CommunicateRtcNative.sfuApplyJoinResponse(handle, resp.bytes, proxyAddr)
+            if (!applied) {
+                finishWithReason(handle, id, "JOIN_APPLY_FAILED")
+                return
+            }
+            startMediaAndPollLoop(handle, id)
+        } catch (expected: CancellationException) {
+            throw expected
+        } catch (expected: Throwable) {
+            Log.status(TAG, "SFU group call join failed", expected)
+            finishWithReason(handle, id, "JOIN_ERROR")
         }
     }
 
-    private object GroupNoCameraControl : CameraControl {
-        override fun hasCapturer(): Boolean = false
-        override fun initCapturer(observer: CapturerObserver) = Unit
-        override fun setEnabled(enable: Boolean) = Unit
-        override fun flip() = Unit
-        override fun setOrientation(orientation: Int?) = Unit
+    private fun maybeStartTlsProxy(joinJson: ByteArray): String? {
+        val root = runCatching { Json.parseToJsonElement(joinJson.decodeToString()).jsonObject }.getOrNull()
+            ?: return null
+        val udp = root["udpAddresses"]?.jsonArray
+        if (udp != null && udp.isNotEmpty()) return null
+        val tls = root["tlsAddresses"]?.jsonArray?.firstOrNull()?.jsonPrimitive?.content ?: return null
+        val hostname = root["hostname"]?.jsonPrimitive?.content
+        val proxy = TurnTlsProxy(sslSocketFactory)
+        val (_, bridged) = proxy.prepare(listOf(IceServerSpec(urls = listOf("turns:$tls"), hostname = hostname)))
+        val localUrl = bridged.firstOrNull()?.url
+        if (localUrl == null) {
+            proxy.close()
+            return null
+        }
+        synchronized(lock) { tlsProxy = proxy }
+        return localUrl.removePrefix("turn:").substringBefore('?')
     }
 
-    private class GroupRingRtcLogger : RingRtcLog.Logger {
-        override fun v(tag: String?, message: String?, t: Throwable?) = Log.debug(tag ?: TAG, message ?: "", t)
-        override fun d(tag: String?, message: String?, t: Throwable?) = Log.debug(tag ?: TAG, message ?: "", t)
-        override fun i(tag: String?, message: String?, t: Throwable?) = Log.status(tag ?: TAG, message ?: "", t)
-        override fun w(tag: String?, message: String?, t: Throwable?) = Log.status(tag ?: TAG, message ?: "", t)
-        override fun e(tag: String?, message: String?, t: Throwable?) = Log.error(tag ?: TAG, message ?: "", t)
-    }
-
-    private class GroupOnlyObserver(
-        private val sslSocketFactory: () -> SSLSocketFactory?,
-    ) : CallManager.Observer {
-        private val httpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        @Volatile var manager: CallManager? = null
-
-        override fun onStartCall(r: Remote?, id: CallId?, o: Boolean?, t: CallManager.CallMediaType?) = Unit
-        override fun onCallEvent(r: Remote?, e: CallManager.CallEvent?) = Unit
-        override fun onCallEnded(r: Remote?, reason: CallManager.CallEndReason, s: CallSummary) = Unit
-        override fun onCallConcluded(r: Remote?) = Unit
-        override fun onNetworkRouteChanged(r: Remote?, route: NetworkRoute?) = Unit
-        override fun onAudioLevels(r: Remote?, c: Int, rx: Int) = Unit
-        override fun onLowBandwidthForVideo(r: Remote?, rec: Boolean) = Unit
-        override fun onSendOffer(id: CallId?, r: Remote?, d: Int?, b: Boolean?, o: ByteArray, t: CallManager.CallMediaType?) = Unit
-        override fun onSendAnswer(id: CallId?, r: Remote?, d: Int?, b: Boolean?, o: ByteArray) = Unit
-        override fun onSendIceCandidates(id: CallId?, r: Remote?, d: Int?, b: Boolean?, c: List<ByteArray>?) = Unit
-        override fun onSendHangup(id: CallId?, r: Remote?, d: Int?, b: Boolean?, t: CallManager.HangupType?, dev: Int?) = Unit
-        override fun onSendBusy(id: CallId?, r: Remote?, d: Int?, b: Boolean?) = Unit
-        override fun onSendCallMessage(u: UUID, m: ByteArray, urg: CallManager.CallMessageUrgency) = Unit
-        override fun onSendCallMessageToGroup(g: ByteArray, m: ByteArray, urg: CallManager.CallMessageUrgency, o: List<UUID>) = Unit
-        override fun onSendCallMessageToAdhocGroup(m: ByteArray, urg: CallManager.CallMessageUrgency, e: Instant, r: Map<UUID, ByteArray>) = Unit
-        override fun onGroupCallRingUpdate(g: ByteArray, id: Long, s: UUID, u: CallManager.RingUpdate?) = Unit
-
-        override fun onSendHttpRequest(
-            requestId: Long,
-            url: String,
-            method: CallManager.HttpMethod,
-            headers: List<HttpHeader>?,
-            body: ByteArray?,
-        ) {
-            val mgr = manager ?: return
-            httpScope.launch {
-                try {
-                    val resp = NetworkClient.execute(
-                        url,
-                        method = method.name,
-                        headers = headers?.associate { it.name to it.value }.orEmpty(),
-                        body = body,
-                        sslSocketFactory = sslSocketFactory(),
-                    )
-                    mgr.receivedHttpResponse(requestId, resp.status, resp.bytes)
-                } catch (expected: kotlinx.coroutines.CancellationException) {
-                    throw expected
-                } catch (expected: Throwable) {
-                    Log.status(TAG, "RingRTC group HTTP request failed", expected)
-                    runCatching { mgr.httpRequestFailed(requestId) }
+    private fun startMediaAndPollLoop(handle: Long, id: ByteArray) {
+        synchronized(lock) {
+            if (sfuHandle != handle) return
+            audioEngine = AndroidVoiceAudioEngine(appContext, handle, sfuMode = true).also {
+                it.setMuted(audioMuted)
+                it.start()
+            }
+            if (polling.compareAndSet(false, true)) {
+                eventThread = Thread({ runEventLoop(handle, id) }, "signal-sfu-events").apply {
+                    isDaemon = true
+                    start()
                 }
             }
         }
     }
 
+    private fun runEventLoop(handle: Long, id: ByteArray) {
+        while (polling.get() && sfuHandle == handle) {
+            val ev = CommunicateRtcNative.sfuPollEvent(handle)
+            if (ev == null) {
+                runCatching { Thread.sleep(EVENT_POLL_MS) }
+                continue
+            }
+            when (ev) {
+                is CommunicateRtcNative.SfuEvent.Joined -> {
+                    joined = true
+                    Log.status(TAG, "SFU joined demuxId=${ev.demuxId} era=${ev.eraId}")
+                    signaling.onGroupCallStateChanged(id, joined = true, participants = participantCount)
+                }
+                is CommunicateRtcNative.SfuEvent.ParticipantsChanged -> {
+                    participantCount = ev.count
+                    signaling.onGroupCallStateChanged(id, joined = joined, participants = ev.count)
+                }
+                is CommunicateRtcNative.SfuEvent.SpeakerChanged -> {
+                    Log.debug(TAG, "SFU active speaker demuxId=${ev.demuxId}")
+                }
+                is CommunicateRtcNative.SfuEvent.PeerMediaKey -> {
+                    Log.debug(TAG, "SFU installed E2EE key for demuxId=${ev.demuxId} gen=${ev.ratchetCounter}")
+                }
+                is CommunicateRtcNative.SfuEvent.Left -> {
+                    finishWithReason(handle, id, ev.reason)
+                    return
+                }
+                is CommunicateRtcNative.SfuEvent.Error -> {
+                    Log.status(TAG, "SFU error: ${ev.message}")
+                }
+            }
+        }
+    }
+
+    private fun finishWithReason(handle: Long, id: ByteArray, reason: String) {
+        if (sfuHandle != handle) return
+        leave()
+        signaling.onGroupCallEnded(id, reason)
+    }
+
+    private fun parsePeekParticipantCount(bytes: ByteArray): Int? = runCatching {
+        val obj = Json.parseToJsonElement(bytes.decodeToString()).jsonObject
+        obj["participants"]?.jsonArray?.size
+    }.getOrNull()
+
+    private fun ByteArray.toHex(): String =
+        take(HEX_PREFIX_BYTES).joinToString("") { "%02x".format(it) }
+
     companion object {
         private const val TAG = "SignalGroupCall"
-        private const val AUDIO_LEVEL_INTERVAL_MS = 200
         private const val SFU_URL = "https://sfu.voip.signal.org"
+        private const val PARTICIPANTS_PATH = "/v2/conference/participants"
+        private const val HTTP_OK_MIN = 200
+        private const val HTTP_OK_MAX = 299
+        private const val EVENT_POLL_MS = 20L
+        private const val THREAD_JOIN_MS = 1_000L
         private const val HEX_PREFIX_BYTES = 8
-        private val ringRtcInitialized = AtomicBoolean(false)
 
-        /** Lazily initialize RingRTC solely for Signal Group SFU calls (Phase D pending). */
+        /** Create a pure-Rust `communicate_rtc` Signal Group SFU manager. */
         fun create(
             appContext: Context,
             localAci: String,
             sslSocketFactory: () -> SSLSocketFactory?,
             signaling: Signaling,
         ): SignalGroupCallManager? = try {
-            if (ringRtcInitialized.compareAndSet(false, true)) {
-                WebRtcInit.ensureInitialized(appContext)
-                CallManager.initialize(appContext, GroupRingRtcLogger(), emptyMap())
-            }
-            val observer = GroupOnlyObserver(sslSocketFactory)
-            val mgr = CallManager.createCallManager(observer) ?: return null
-            observer.manager = mgr
-            mgr.setSelfUuid(UUID.fromString(localAci))
-            val egl = EglBase.create()
-            SignalGroupCallManager(appContext, mgr, egl, signaling)
+            WebRtcInit.ensureInitialized(appContext)
+            SignalGroupCallManager(appContext, localAci, sslSocketFactory, signaling)
         } catch (expected: Throwable) {
-            ringRtcInitialized.set(false)
-            Log.status(TAG, "RingRTC group-call init unavailable", expected)
+            Log.status(TAG, "pure-Rust SFU group-call init unavailable", expected)
             null
         }
     }

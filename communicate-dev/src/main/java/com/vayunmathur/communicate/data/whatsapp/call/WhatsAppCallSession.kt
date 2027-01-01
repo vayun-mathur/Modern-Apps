@@ -9,7 +9,7 @@ import com.vayunmathur.communicate.data.call.RtcMediaSession
  *
  * Wraps a shared [RtcMediaSession] backed by `libcommunicate_rtc.so` (`str0m` + `dimpl` DTLS 1.2 +
  * SRTP + STUN) and Android platform `AudioRecord`/`AudioTrack` + `OpusMediaCodec` with zero
- * legacy libwebrtc / `libringrtc.so` dependencies. SDP is exchanged via the [WhatsAppCallSignaling]
+ * Runs on the pure-Rust `communicate_rtc` engine. SDP is exchanged via the [WhatsAppCallSignaling]
  * `<webrtc>` extension with ICE gathered once (`GATHER_ONCE`) plus trickle ICE candidate support.
  *
  * The 32-byte WhatsApp call key ([WhatsAppCallCrypto]) is exchanged/verified over signaling; the

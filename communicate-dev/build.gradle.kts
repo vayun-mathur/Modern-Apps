@@ -216,7 +216,6 @@ dependencies {
     // Compile-only framework @SystemApi RCS stubs; never packaged.
     compileOnly(project(":library:aosp-stubs"))
 
-    implementation(libs.ringrtc.android)
     implementation(libs.protobuf.java)
     implementation(libs.libphonenumber)
     implementation(libs.kotlinx.serialization.json)
