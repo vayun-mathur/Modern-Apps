@@ -68,4 +68,10 @@
     <string name="ink_color_blue">Niebieski</string>
     <string name="ink_color_purple">Fioletowy</string>
     <string name="ink_color_orange">Pomarańczowy</string>
+    <string name="journal_today">Dzisiaj</string>
+    <string name="tab_journal">Dziennik</string>
+    <string name="journal_entry_saved">Zapisano wpis</string>
+    <string name="journal_go_to_date">Przejdź do daty</string>
+    <string name="tab_notes">Notatki</string>
+    <string name="journal_today_title">Dzisiaj · <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g></string>
 </resources>
