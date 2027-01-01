@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vayunmathur.appstore.data.AppStoreDatabaseRepository
 import com.vayunmathur.appstore.data.ExternalLinks
+import com.vayunmathur.appstore.data.ParsedExternalLink
 import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.platform.AppStoreViewModel
 import com.vayunmathur.appstore.platform.AppStoreViewModelFactory
@@ -36,7 +37,6 @@ import com.vayunmathur.library.xr.ui.SpatialAppHost
  * phone or TV it wires the store UI, navigation and catalog startup.
  */
 class MainActivity : MaActivity() {
-
     /** True on a watch, where this activity only forwards to [WearMainActivity]. */
     private var routedToWear = false
 
@@ -55,8 +55,8 @@ class MainActivity : MaActivity() {
 
     private var factoryState by mutableStateOf<AppStoreViewModelFactory?>(null)
 
-    /** Package named by a `market://`/listing URL or a Settings store link we were launched with. */
-    private var externalPkg by mutableStateOf<String?>(null)
+    /** Deep link from a `market://`/listing URL or a Settings store link we were launched with. */
+    private var externalLink by mutableStateOf<ParsedExternalLink?>(null)
 
     private var vmRef: AppStoreViewModel? = null
 
@@ -73,7 +73,8 @@ class MainActivity : MaActivity() {
         // pipeline; the fetch function is built here from NetworkClient so no
         // library-to-library edge is needed (#884).
         ImageLoader.setDefault(
-            ImageLoader.Builder(this)
+            ImageLoader
+                .Builder(this)
                 .remote { data, _ -> HttpImageFetcher.fetch(data, NetworkClient::getBytes) }
                 .build(),
         )
@@ -99,7 +100,7 @@ class MainActivity : MaActivity() {
                 // else. Phone root only: the watch forward above returns
                 // before this, and TV has its own TvMainActivity.
                 SpatialAppHost {
-                    AppRoot(vm, externalPkg) { externalPkg = null }
+                    AppRoot(vm, externalLink) { externalLink = null }
                 }
             }
         }
@@ -120,13 +121,14 @@ class MainActivity : MaActivity() {
         // Settings' Store > "App details" link (ACTION_SHOW_APP_INFO) names
         // the package in EXTRA_PACKAGE_NAME and carries no data URI, so it
         // is read first; every listing-URL form names it in the data URI.
-        val pkg =
+        val link =
             if (intent?.action == Intent.ACTION_SHOW_APP_INFO) {
-                ExternalLinks.parseShowAppInfoPackage(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+                ExternalLinks
+                    .parseShowAppInfoPackage(intent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+                    ?.let { ParsedExternalLink(packageName = it) }
             } else {
                 null
-            } ?: ExternalLinks.parseExternalPackage(intent?.dataString)
-        if (!pkg.isNullOrBlank()) externalPkg = pkg
+            } ?: ExternalLinks.parseExternalLink(intent?.dataString)
+        if (link != null) externalLink = link
     }
 }
-

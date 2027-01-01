@@ -95,6 +95,7 @@ rustNativeTests {
             "com.vayunmathur.appstore.util.ActionOpsTest",
             "com.vayunmathur.appstore.util.AppStoreViewModelTest",
             "com.vayunmathur.appstore.util.DetailAndBrowseOpsTest",
+            "com.vayunmathur.appstore.util.FilteredDeepLinkTest",
             "com.vayunmathur.appstore.util.HomeOpsTest",
             "com.vayunmathur.appstore.util.LoadHomeTest",
             "com.vayunmathur.appstore.util.OnClearedTest",

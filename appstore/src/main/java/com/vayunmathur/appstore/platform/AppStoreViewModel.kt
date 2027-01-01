@@ -1,9 +1,4 @@
 package com.vayunmathur.appstore.platform
-import com.vayunmathur.appstore.R
-import com.vayunmathur.library.ui.friendlyErrorMessage
-import com.vayunmathur.appstore.data.PackageIndexRow
-import com.vayunmathur.appstore.data.toUnifiedApp
-
 import android.app.ActivityManager
 import android.app.Application
 import android.content.Context
@@ -14,40 +9,34 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.data.AppDatabase
 import com.vayunmathur.appstore.data.AppSource
-import com.vayunmathur.appstore.data.DefaultRepos
 import com.vayunmathur.appstore.data.CatalogRepository
-import com.vayunmathur.appstore.data.DownloadCache
+import com.vayunmathur.appstore.data.FilteredRepoLookup
 import com.vayunmathur.appstore.data.InstalledAppsRepository
 import com.vayunmathur.appstore.data.InstalledInfo
+import com.vayunmathur.appstore.data.PackageIndexRow
 import com.vayunmathur.appstore.data.PartitionedUpdates
-import com.vayunmathur.appstore.data.PlayStoreLinks
 import com.vayunmathur.appstore.data.SettingsRepository
-import com.vayunmathur.appstore.data.SyncStep
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.data.UpdateCheckWorker
 import com.vayunmathur.appstore.data.WatchFaces
 import com.vayunmathur.appstore.data.highestPriorityOwners
-import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.installer.InstallCoordinator
 import com.vayunmathur.appstore.data.installer.InstallEvents
-import com.vayunmathur.appstore.data.installer.InstallFailureBatch
 import com.vayunmathur.appstore.data.installer.InstallStage
+import com.vayunmathur.appstore.data.partitionUpdates
 import com.vayunmathur.appstore.data.play.PlayAuthState
 import com.vayunmathur.appstore.data.play.PlayHttpClient
 import com.vayunmathur.appstore.data.play.PlayRepository
-import com.vayunmathur.appstore.data.priority
-import com.vayunmathur.appstore.data.searchCandidate
 import com.vayunmathur.appstore.data.security.ApkCertificates
-import com.vayunmathur.appstore.data.security.VerificationResult
-import com.vayunmathur.library.wearlink.appstore.PhoneWearState
-import com.vayunmathur.appstore.domain.SearchRanking
+import com.vayunmathur.appstore.data.toUnifiedApp
 import com.vayunmathur.appstore.sync.WearSyncManager
-import com.vayunmathur.library.util.AppMessages
+import com.vayunmathur.library.ui.friendlyErrorMessage
+import com.vayunmathur.library.wearlink.appstore.PhoneWearState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -73,12 +62,18 @@ class AppStoreViewModel(
     // fail deterministically; production uses the default.
     playOverride: PlayRepository? = null,
     internal val savedStateHandle: SavedStateHandle = SavedStateHandle(),
-) : ViewModel(), HomeActions, SearchActions, AppDetailActions, LibraryActions {
-
+    // Test seam: inject a deterministic filtered.json lookup for deep-link tests.
+    filteredLookupOverride: FilteredRepoLookup? = null,
+) : ViewModel(),
+    HomeActions,
+    SearchActions,
+    AppDetailActions,
+    LibraryActions {
     internal val catalog = CatalogRepository(context, db, viewModelScope)
     internal val play = playOverride ?: PlayRepository(context)
     internal val installedRepo = InstalledAppsRepository(context, viewModelScope)
     internal val settings = SettingsRepository(context, viewModelScope)
+    internal val filteredRepoLookup = filteredLookupOverride ?: FilteredRepoLookup(context)
     internal val installer =
         InstallCoordinator(context, db, play, viewModelScope) { ownSigningCertificates }
 
@@ -125,6 +120,7 @@ class AppStoreViewModel(
     val updateCheckStatus: StateFlow<UpdateCheckStatus> = updateCheckStatusFlow
 
     internal val playSectionsFlow = MutableStateFlow<List<AppSection>>(emptyList())
+
     /** Uncapped Play cluster apps per section id — Browse shows the whole cluster. */
     internal val playFullClustersFlow = MutableStateFlow<Map<String, List<UnifiedApp>>>(emptyMap())
     internal val recentlyUpdatedFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
@@ -143,6 +139,7 @@ class AppStoreViewModel(
     internal val selectedCategoryFlow =
         MutableStateFlow(savedStateHandle.get<String>(KEY_SELECTED_CATEGORY))
     internal val categoryAppsFlow = MutableStateFlow<List<UnifiedApp>>(emptyList())
+
     /** Loaded Browse content for the section the Browse route names; see loadBrowse. */
     internal val browseContentFlow = MutableStateFlow(BrowseUiState())
 
@@ -155,6 +152,7 @@ class AppStoreViewModel(
         MutableStateFlow(savedStateHandle.get<String>(KEY_LIBRARY_FILTER).toSourceFilter())
     internal val isSearchingFlow = MutableStateFlow(false)
     internal val hasSearchedFlow = MutableStateFlow(false)
+
     /** Play's half of the last search failed (e.g. 429, issue #797); shown above the list. */
     internal val searchPlayErrorFlow = MutableStateFlow("")
 
@@ -193,13 +191,14 @@ class AppStoreViewModel(
     // --- Derived state ----------------------------------------------------------------
 
     /** Everything every screen needs to draw a row: installed, its icon, its progress. */
-    private val chrome: StateFlow<RowChrome> = combine(
-        installedRepo.apps,
-        installedRepo.icons,
-        installer.stages,
-    ) { installed, icons, stages ->
-        RowChrome(installed, installed.map { it.packageName }.toSet(), icons, stages)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, RowChrome())
+    private val chrome: StateFlow<RowChrome> =
+        combine(
+            installedRepo.apps,
+            installedRepo.icons,
+            installer.stages,
+        ) { installed, icons, stages ->
+            RowChrome(installed, installed.map { it.packageName }.toSet(), icons, stages)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, RowChrome())
 
     /**
      * The transient line under the top bar.
@@ -215,129 +214,145 @@ class AppStoreViewModel(
             if (throttled) context.getString(R.string.play_rate_limited) else message
         }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
-    val partitionedUpdates: StateFlow<PartitionedUpdates> = combine(
-        catalogUpdatesFlow,
-        playUpdatesFlow,
-        catalog.packageIndex,
-        installedRepo.apps,
-        enabledSources,
-    ) { catalogUpdates, playUpdates, index, installed, enabled ->
-        val owners = highestPriorityOwners(index, enabled)
-        partitionUpdates(
-            pending = catalogUpdates + playUpdates,
-            installed = installed.associateBy { it.packageName },
-            enabled = enabled,
-            ownPackage = context.packageName,
-            knownOwners = owners,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, PartitionedUpdates())
-
-    val updates: StateFlow<List<UnifiedApp>> = combine(
-        partitionedUpdates,
-        enabledSources,
-    ) { partitioned, _ ->
-        partitioned.actionable
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    internal val recentRowsFlow: StateFlow<RecentRows> = combine(
-        modernRecentFlow,
-        proprietaryRecentFlow,
-        fdroidRecentFlow,
-        izzyRecentFlow,
-    ) { modern, proprietary, fdroid, izzy ->
-        RecentRows(modern, proprietary, fdroid, izzy)
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, RecentRows())
-
-    private val sections: StateFlow<List<AppSection>> = combine(
-        catalog.modernApps,
-        recentRowsFlow,
-        playSectionsFlow,
+    val partitionedUpdates: StateFlow<PartitionedUpdates> =
         combine(
-            categoryAppsFlow,
+            catalogUpdatesFlow,
+            playUpdatesFlow,
+            catalog.packageIndex,
+            installedRepo.apps,
+            enabledSources,
+        ) { catalogUpdates, playUpdates, index, installed, enabled ->
+            val owners = highestPriorityOwners(index, enabled)
+            partitionUpdates(
+                pending = catalogUpdates + playUpdates,
+                installed = installed.associateBy { it.packageName },
+                enabled = enabled,
+                ownPackage = context.packageName,
+                knownOwners = owners,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, PartitionedUpdates())
+
+    val updates: StateFlow<List<UnifiedApp>> =
+        combine(
+            partitionedUpdates,
+            enabledSources,
+        ) { partitioned, _ ->
+            partitioned.actionable
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    internal val recentRowsFlow: StateFlow<RecentRows> =
+        combine(
+            modernRecentFlow,
+            proprietaryRecentFlow,
+            fdroidRecentFlow,
+            izzyRecentFlow,
+        ) { modern, proprietary, fdroid, izzy ->
+            RecentRows(modern, proprietary, fdroid, izzy)
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, RecentRows())
+
+    private val sections: StateFlow<List<AppSection>> =
+        combine(
+            catalog.modernApps,
+            recentRowsFlow,
+            playSectionsFlow,
+            combine(
+                categoryAppsFlow,
+                selectedCategoryFlow,
+                accrescentAppsFlow,
+            ) { apps, category, accrescent -> Triple(apps, category, accrescent) },
+            combine(enabledSources, wearSync.watchConnected, watchFacesRecentFlow) { enabled, connected, faces ->
+                // Watch faces exist only while a watch is connected and the
+                // source is on (it is by default); both halves are reactive,
+                // so plugging or unplugging the watch adds or removes the row.
+                if (WatchFaces.visible(enabled, connected)) faces else emptyList()
+            },
+        ) { modern, recent, playSections, (categoryApps, category, accrescentApps), faces ->
+            buildSections(
+                modern,
+                recent.modern,
+                recent.proprietary,
+                recent.fdroid,
+                recent.izzy,
+                playSections,
+                accrescentApps,
+                categoryApps,
+                category,
+                faces,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val home: StateFlow<HomeUiState> =
+        combine(
+            sections,
+            categoriesFlow,
             selectedCategoryFlow,
-            accrescentAppsFlow,
-        ) { apps, category, accrescent -> Triple(apps, category, accrescent) },
-        combine(enabledSources, wearSync.watchConnected, watchFacesRecentFlow) { enabled, connected, faces ->
-            // Watch faces exist only while a watch is connected and the
-            // source is on (it is by default); both halves are reactive,
-            // so plugging or unplugging the watch adds or removes the row.
-            if (WatchFaces.visible(enabled, connected)) faces else emptyList()
-        },
-    ) { modern, recent, playSections, (categoryApps, category, accrescentApps), faces ->
-        buildSections(
-            modern, recent.modern, recent.proprietary, recent.fdroid, recent.izzy,
-            playSections, accrescentApps, categoryApps, category, faces,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+            chrome,
+            combine(
+                updates,
+                isSyncingFlow,
+                isLoadingHomeFlow,
+                statusLine,
+                playErrorFlow,
+            ) { u, syncing, loading, msg, playError ->
+                HomeChrome(u.size, syncing, loading, msg.ifBlank { playError })
+            },
+        ) { built, categories, category, rows, homeChrome ->
+            HomeUiState(
+                sections = built,
+                categories = categories,
+                selectedCategory = category,
+                updateCount = homeChrome.updateCount,
+                installedPackages = rows.installedPackages,
+                installedIcons = rows.icons,
+                stages = rows.stages,
+                isLoading = homeChrome.isLoading,
+                isSyncing = homeChrome.isSyncing,
+                statusMessage = homeChrome.message,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
 
-    val home: StateFlow<HomeUiState> = combine(
-        sections,
-        categoriesFlow,
-        selectedCategoryFlow,
-        chrome,
+    val browse: StateFlow<BrowseUiState> =
         combine(
-            updates,
-            isSyncingFlow,
-            isLoadingHomeFlow,
-            statusLine,
-            playErrorFlow,
-        ) { u, syncing, loading, msg, playError ->
-            HomeChrome(u.size, syncing, loading, msg.ifBlank { playError })
-        },
-    ) { built, categories, category, rows, homeChrome ->
-        HomeUiState(
-            sections = built,
-            categories = categories,
-            selectedCategory = category,
-            updateCount = homeChrome.updateCount,
-            installedPackages = rows.installedPackages,
-            installedIcons = rows.icons,
-            stages = rows.stages,
-            isLoading = homeChrome.isLoading,
-            isSyncing = homeChrome.isSyncing,
-            statusMessage = homeChrome.message,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
+            browseContentFlow,
+            chrome,
+        ) { content, rows ->
+            content.copy(
+                installedPackages = rows.installedPackages,
+                installedIcons = rows.icons,
+                stages = rows.stages,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, BrowseUiState())
 
-    val browse: StateFlow<BrowseUiState> = combine(
-        browseContentFlow,
-        chrome,
-    ) { content, rows ->
-        content.copy(
-            installedPackages = rows.installedPackages,
-            installedIcons = rows.icons,
-            stages = rows.stages,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, BrowseUiState())
-
-    val search: StateFlow<SearchUiState> = combine(
-        queryFlow,
-        combine(searchResultsFlow, searchFilterFlow, wearSync.watchConnected) { results, filter, connected ->
-            Triple(results, filter, connected)
-        },
-        isSearchingFlow,
-        hasSearchedFlow,
-        combine(searchPlayErrorFlow, chrome) { playError, rows ->
-            playError to rows
-        },
-    ) { query, (results, filter, connected), searching, searched, (playError, rows) ->
-        SearchUiState(
-            query = query,
-            // Faces vanish the moment the watch disconnects, even from
-            // results a search already produced.
-            results = results
-                .filter { connected || it.source != AppSource.WATCH_FACES }
-                .filter { filter.source == null || it.source == filter.source },
-            filter = filter,
-            isSearching = searching,
-            hasSearched = searched,
-            playError = playError,
-            installedPackages = rows.installedPackages,
-            installedIcons = rows.icons,
-            stages = rows.stages,
-            watchConnected = connected,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchUiState())
+    val search: StateFlow<SearchUiState> =
+        combine(
+            queryFlow,
+            combine(searchResultsFlow, searchFilterFlow, wearSync.watchConnected) { results, filter, connected ->
+                Triple(results, filter, connected)
+            },
+            isSearchingFlow,
+            hasSearchedFlow,
+            combine(searchPlayErrorFlow, chrome) { playError, rows ->
+                playError to rows
+            },
+        ) { query, (results, filter, connected), searching, searched, (playError, rows) ->
+            SearchUiState(
+                query = query,
+                // Faces vanish the moment the watch disconnects, even from
+                // results a search already produced.
+                results =
+                    results
+                        .filter { connected || it.source != AppSource.WATCH_FACES }
+                        .filter { filter.source == null || it.source == filter.source },
+                filter = filter,
+                isSearching = searching,
+                hasSearched = searched,
+                playError = playError,
+                installedPackages = rows.installedPackages,
+                installedIcons = rows.icons,
+                stages = rows.stages,
+                watchConnected = connected,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchUiState())
 
     /** Wear-sync snapshot for the detail screen, kept as one flow for the combine below. */
     private data class WearUi(
@@ -347,109 +362,117 @@ class AppStoreViewModel(
         val watchVariantPackages: Set<String>?,
     )
 
-    private val wearUi: StateFlow<WearUi> = combine(
-        wearSync.watchConnected,
-        wearSync.states,
-        wearSync.messages,
-        wearSync.watchVariantPackages,
-    ) { connected, states, messages, watchVariants ->
-        WearUi(connected, states, messages, watchVariants)
-    }.stateIn(
-        viewModelScope, SharingStarted.Eagerly,
-        WearUi(false, emptyMap(), emptyMap(), wearSync.watchVariantPackages.value),
-    )
-
-    val detail: StateFlow<AppDetailUiState> = combine(
-        detailAppFlow,
-        isLoadingDetailsFlow,
-        chrome,
-        installer.verification,
-        wearUi,
-    ) { app, loading, rows, verification, wear ->
-        val pkg = app?.packageName
-        AppDetailUiState(
-            app = app,
-            installedInfo = rows.installed.find { it.packageName == pkg },
-            verification = verification[pkg],
-            stage = rows.stages[pkg],
-            installedIcon = rows.icons[pkg],
-            isLoadingDetails = loading,
-            watchConnected = wear.connected,
-            hasWatchVariant = app != null && wearSync.hasWatchVariant(app, wear.watchVariantPackages),
-            wearState = pkg?.let { wear.states[it] } ?: PhoneWearState.NOT_DOWNLOADED,
-            wearIneligibleReason = app?.let { wearSync.eligibility(it, wear.watchVariantPackages) },
-            wearMessage = pkg?.let { wear.messages[it] },
+    private val wearUi: StateFlow<WearUi> =
+        combine(
+            wearSync.watchConnected,
+            wearSync.states,
+            wearSync.messages,
+            wearSync.watchVariantPackages,
+        ) { connected, states, messages, watchVariants ->
+            WearUi(connected, states, messages, watchVariants)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            WearUi(false, emptyMap(), emptyMap(), wearSync.watchVariantPackages.value),
         )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, AppDetailUiState())
 
-    val library: StateFlow<LibraryUiState> = combine(
-        partitionedUpdates,
-        chrome,
+    val detail: StateFlow<AppDetailUiState> =
         combine(
-            catalog.packageIndex,
-            playInstalledPackagesFlow,
-            enabledSources,
-        ) { index, playPackages, enabled ->
-            LibraryInputs(index, playPackages, enabled)
-        },
-        combine(
-            isCheckingUpdatesFlow,
-            lastUpdateCheckFlow,
-            statusLine,
-            hasLoadedLibraryFlow,
-        ) { checking, checkedAt, message, hasLoaded ->
-            LibraryStatus(checking, checkedAt, message, hasLoaded)
-        },
-        combine(libraryFilterFlow, wearSync.watchConnected) { filter, watchConnected ->
-            filter to watchConnected
-        },
-    ) { partitioned, rows, inputs, status, (filter, watchConnected) ->
-        // Source attribution, highest priority first:
-        //  1. Whatever the offline catalogue (Modern Apps / Proprietary / Watch Faces / Accrescent / F-Droid / Izzy) recorded.
-        //  2. Play, but only for packages Play confirmed it hosts (see playInstalledPackagesFlow).
-        // A package no source vouches for — sideloaded, or from a store we don't track — is
-        // left out entirely rather than mislabelled as Play.
-        //
-        // Every branch is gated on the source still being enabled (issue #845): the Room
-        // cache can still hold a disabled offline source's rows on a cold start before
-        // purgeDisabled runs, and the Play snapshot is in-memory.
-        fun sourceOf(pkg: String): AppSource? =
-            com.vayunmathur.appstore.data.highestPrioritySource(
-                pkg = pkg,
-                offlineIndex = inputs.index,
-                playPackages = inputs.playPackages,
-                enabled = inputs.enabled,
+            detailAppFlow,
+            isLoadingDetailsFlow,
+            chrome,
+            installer.verification,
+            wearUi,
+        ) { app, loading, rows, verification, wear ->
+            val pkg = app?.packageName
+            AppDetailUiState(
+                app = app,
+                installedInfo = rows.installed.find { it.packageName == pkg },
+                verification = verification[pkg],
+                stage = rows.stages[pkg],
+                installedIcon = rows.icons[pkg],
+                isLoadingDetails = loading,
+                watchConnected = wear.connected,
+                hasWatchVariant = app != null && wearSync.hasWatchVariant(app, wear.watchVariantPackages),
+                wearState = pkg?.let { wear.states[it] } ?: PhoneWearState.NOT_DOWNLOADED,
+                wearIneligibleReason = app?.let { wearSync.eligibility(it, wear.watchVariantPackages) },
+                wearMessage = pkg?.let { wear.messages[it] },
             )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, AppDetailUiState())
 
-        val updatingPackages = (partitioned.eligible + partitioned.foreign)
-            .mapTo(mutableSetOf()) { it.packageName }
-        val upToDate = rows.installed
-            .filterNot { it.packageName in updatingPackages }
-            .mapNotNull { info -> sourceOf(info.packageName)?.let { info.toUnifiedApp(it) } }
-        val activeFilter =
-            if (filter == SourceFilter.WATCH_FACES && !watchConnected) SourceFilter.ALL else filter
-        val (counts, filteredUpToDate) = computeLibraryFilterState(
-            updates = partitioned.eligible,
-            foreignUpdates = partitioned.foreign,
-            upToDateApps = upToDate,
-            filter = activeFilter,
-        )
-        LibraryUiState(
-            updates = partitioned.eligible,
-            foreignUpdates = partitioned.foreign,
-            upToDateApps = filteredUpToDate,
-            filter = activeFilter,
-            counts = counts,
-            watchConnected = watchConnected,
-            installedIcons = rows.icons,
-            installedInfos = rows.installed.associateBy { it.packageName },
-            stages = rows.stages,
-            isChecking = status.isChecking,
-            lastCheckedAt = status.lastCheckedAt,
-            statusMessage = status.statusMessage,
-            hasLoaded = status.hasLoaded,
-        )
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryUiState())
+    val library: StateFlow<LibraryUiState> =
+        combine(
+            partitionedUpdates,
+            chrome,
+            combine(
+                catalog.packageIndex,
+                playInstalledPackagesFlow,
+                enabledSources,
+            ) { index, playPackages, enabled ->
+                LibraryInputs(index, playPackages, enabled)
+            },
+            combine(
+                isCheckingUpdatesFlow,
+                lastUpdateCheckFlow,
+                statusLine,
+                hasLoadedLibraryFlow,
+            ) { checking, checkedAt, message, hasLoaded ->
+                LibraryStatus(checking, checkedAt, message, hasLoaded)
+            },
+            combine(libraryFilterFlow, wearSync.watchConnected) { filter, watchConnected ->
+                filter to watchConnected
+            },
+        ) { partitioned, rows, inputs, status, (filter, watchConnected) ->
+            // Source attribution, highest priority first:
+            //  1. Whatever the offline catalogue (Modern Apps / Proprietary / Watch Faces /
+            //     Accrescent / F-Droid / Izzy) recorded.
+            //  2. Play, but only for packages Play confirmed it hosts (see playInstalledPackagesFlow).
+            // A package no source vouches for — sideloaded, or from a store we don't track — is
+            // left out entirely rather than mislabelled as Play.
+            //
+            // Every branch is gated on the source still being enabled (issue #845): the Room
+            // cache can still hold a disabled offline source's rows on a cold start before
+            // purgeDisabled runs, and the Play snapshot is in-memory.
+            fun sourceOf(pkg: String): AppSource? =
+                com.vayunmathur.appstore.data.highestPrioritySource(
+                    pkg = pkg,
+                    offlineIndex = inputs.index,
+                    playPackages = inputs.playPackages,
+                    enabled = inputs.enabled,
+                )
+
+            val updatingPackages =
+                (partitioned.eligible + partitioned.foreign)
+                    .mapTo(mutableSetOf()) { it.packageName }
+            val upToDate =
+                rows.installed
+                    .filterNot { it.packageName in updatingPackages }
+                    .mapNotNull { info -> sourceOf(info.packageName)?.let { info.toUnifiedApp(it) } }
+            val activeFilter =
+                if (filter == SourceFilter.WATCH_FACES && !watchConnected) SourceFilter.ALL else filter
+            val (counts, filteredUpToDate) =
+                computeLibraryFilterState(
+                    updates = partitioned.eligible,
+                    foreignUpdates = partitioned.foreign,
+                    upToDateApps = upToDate,
+                    filter = activeFilter,
+                )
+            LibraryUiState(
+                updates = partitioned.eligible,
+                foreignUpdates = partitioned.foreign,
+                upToDateApps = filteredUpToDate,
+                filter = activeFilter,
+                counts = counts,
+                watchConnected = watchConnected,
+                installedIcons = rows.icons,
+                installedInfos = rows.installed.associateBy { it.packageName },
+                stages = rows.stages,
+                isChecking = status.isChecking,
+                lastCheckedAt = status.lastCheckedAt,
+                statusMessage = status.statusMessage,
+                hasLoaded = status.hasLoaded,
+            )
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, LibraryUiState())
 
     // --- Lifecycle -------------------------------------------------------------------
 
@@ -480,9 +503,10 @@ class AppStoreViewModel(
             // Say so when Play is unreachable. Without this the store just quietly shows
             // fewer results, which looks like the search finding nothing.
             play.authState.collect { state ->
-                playErrorFlow.value = (state as? PlayAuthState.Error)
-                    ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
-                    .orEmpty()
+                playErrorFlow.value =
+                    (state as? PlayAuthState.Error)
+                        ?.let { context.getString(R.string.play_unavailable, context.friendlyErrorMessage(it.message)) }
+                        .orEmpty()
             }
         }
     }
@@ -515,7 +539,7 @@ class AppStoreViewModel(
 
     override fun refresh() = syncSources()
 
-    /** Re-download both offline catalogues, then reload the home rows from them. */
+    // Re-download both offline catalogues, then reload the home rows from them.
     // Implemented in AppStoreHomeOps.kt as a public extension (called from refresh()).
 
     /**
@@ -526,7 +550,10 @@ class AppStoreViewModel(
      * stops offering that source's apps, and leaving them on screen until something else
      * happens to refresh would read as the switch not working.
      */
-    fun setSourceEnabled(source: AppSource, enabled: Boolean) {
+    fun setSourceEnabled(
+        source: AppSource,
+        enabled: Boolean,
+    ) {
         viewModelScope.launch {
             settings.setSourceEnabled(source, enabled)
             // Re-read the committed DataStore set so rapid back-to-back toggles never
@@ -577,8 +604,7 @@ class AppStoreViewModel(
 
     override fun sendToWatch(app: UnifiedApp) = wearSync.sendToWatch(app)
 
-    override fun requestWatchInstall(packageName: String) =
-        wearSync.requestInstall(packageName)
+    override fun requestWatchInstall(packageName: String) = wearSync.requestInstall(packageName)
 
     override fun restoreApp(packageName: String) = restoreAppImpl(packageName)
 
@@ -622,19 +648,22 @@ class AppStoreViewModel(
      */
     fun refreshUpdateCheckStatus() {
         viewModelScope.launch {
-            val (backgroundLast, workerState) = withContext(Dispatchers.IO) {
-                UpdateCheckWorker.lastCheckTimeMs(context) to
-                    UpdateCheckWorker.workerStateNow(context)
-            }
-            val restricted = runCatching {
-                context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted
-            }.getOrNull() == true
-            updateCheckStatusFlow.value = UpdateCheckStatus(
-                lastCheckMs = maxOf(backgroundLast, lastUpdateCheckFlow.value),
-                scheduled = workerState != null,
-                workerState = workerState?.name,
-                backgroundRestricted = restricted,
-            )
+            val (backgroundLast, workerState) =
+                withContext(Dispatchers.IO) {
+                    UpdateCheckWorker.lastCheckTimeMs(context) to
+                        UpdateCheckWorker.workerStateNow(context)
+                }
+            val restricted =
+                runCatching {
+                    context.getSystemService(ActivityManager::class.java)?.isBackgroundRestricted
+                }.getOrNull() == true
+            updateCheckStatusFlow.value =
+                UpdateCheckStatus(
+                    lastCheckMs = maxOf(backgroundLast, lastUpdateCheckFlow.value),
+                    scheduled = workerState != null,
+                    workerState = workerState?.name,
+                    backgroundRestricted = restricted,
+                )
         }
     }
 
@@ -676,6 +705,7 @@ class AppStoreViewModel(
     internal companion object {
         internal const val SEARCH_DEBOUNCE_MS = 350L
         internal const val INSTALL_SETTLE_MS = 1_500L
+
         /** Per-repo cap for the home rows; the lists stay additive. */
         internal const val RECENT_PER_SOURCE_LIMIT = 20
         internal const val CAROUSEL_LIMIT = 20
@@ -699,14 +729,15 @@ private fun String?.toSourceFilter(): SourceFilter =
     this?.let { runCatching { SourceFilter.valueOf(it) }.getOrNull() } ?: SourceFilter.ALL
 
 /** An installed package as a listing, for the library screen. */
-private fun InstalledInfo.toUnifiedApp(source: AppSource) = UnifiedApp(
-    packageName = packageName,
-    source = source,
-    name = name,
-    versionName = versionName,
-    versionCode = versionCode,
-    lastUpdated = lastUpdateTime,
-)
+private fun InstalledInfo.toUnifiedApp(source: AppSource) =
+    UnifiedApp(
+        packageName = packageName,
+        source = source,
+        name = name,
+        versionName = versionName,
+        versionCode = versionCode,
+        lastUpdated = lastUpdateTime,
+    )
 
 /** Factory creating AppStoreViewModel with its context, database, and SavedStateHandle. */
 class AppStoreViewModelFactory(
@@ -718,7 +749,10 @@ class AppStoreViewModelFactory(
         AppStoreViewModel(context.applicationContext as Application, db) as T
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T =
+    override fun <T : ViewModel> create(
+        modelClass: Class<T>,
+        extras: CreationExtras,
+    ): T =
         AppStoreViewModel(
             context = context.applicationContext as Application,
             db = db,

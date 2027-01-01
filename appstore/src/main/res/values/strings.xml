@@ -661,6 +661,14 @@
     <string name="close">Close</string>
     <!-- Error when opening a link: no installed app can handle/open this link. -->
     <string name="no_app_found">No app can open this link</string>
+    <!-- Deep-link snackbar when an F-Droid or IzzyOnDroid app was filtered out because it does not use reproducible builds. {app_name} is the app name, {repo_name} is F-Droid or IzzyOnDroid. -->
+    <string name="filtered_reason_not_reproducible"><xliff:g id="app_name" example="Logseq">%1$s</xliff:g> is hidden from <xliff:g id="repo_name" example="F-Droid">%2$s</xliff:g>: doesn\'t use reproducible builds</string>
+    <!-- Deep-link snackbar when an F-Droid or IzzyOnDroid app was filtered out because it targets an older Android API level. {app_name} is the app name, {repo_name} is the repo, {target_sdk} is the API level. -->
+    <string name="filtered_reason_target_sdk"><xliff:g id="app_name" example="Old App">%1$s</xliff:g> is hidden from <xliff:g id="repo_name" example="F-Droid">%2$s</xliff:g>: targets API <xliff:g id="target_sdk" example="34">%3$d</xliff:g> (requires Android 15+)</string>
+    <!-- Deep-link snackbar when an F-Droid or IzzyOnDroid app failed both reproducible-build and target-SDK checks. {app_name} is the app name, {repo_name} is the repo, {target_sdk} is the API level. -->
+    <string name="filtered_reason_not_reproducible_and_target_sdk"><xliff:g id="app_name" example="Old App">%1$s</xliff:g> is hidden from <xliff:g id="repo_name" example="F-Droid">%2$s</xliff:g>: not reproducibly built and targets API <xliff:g id="target_sdk" example="34">%3$d</xliff:g> (requires Android 15+)</string>
+    <!-- Deep-link snackbar when an F-Droid or IzzyOnDroid app was filtered out because it has no compatible arm64 build. {app_name} is the app name, {repo_name} is the repo. -->
+    <string name="filtered_reason_unsupported_abi"><xliff:g id="app_name" example="X86 Tool">%1$s</xliff:g> is hidden from <xliff:g id="repo_name" example="F-Droid">%2$s</xliff:g>: no compatible arm64 build</string>
     <!-- App detail button. "Open" here means launch the installed app, not open a file or a listing. -->
     <string name="open">Open</string>
     <!-- Search error retry button. "Retry" here means try the failed search again. -->

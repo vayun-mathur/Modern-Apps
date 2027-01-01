@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.appstore.R
 import com.vayunmathur.appstore.Route
+import com.vayunmathur.appstore.data.ParsedExternalLink
 import com.vayunmathur.appstore.data.UnifiedApp
 import com.vayunmathur.appstore.platform.AppSection
 import com.vayunmathur.appstore.platform.AppStoreViewModel
@@ -29,34 +30,56 @@ import com.vayunmathur.library.util.rememberLoadingNavBackStack
 @Composable
 fun AppRoot(
     viewModel: AppStoreViewModel,
-    externalPackage: String?,
+    externalLink: ParsedExternalLink?,
     onExternalPackageHandled: () -> Unit,
 ) {
     // Loading resolves in place to Home once initial local catalogue/library
     // state has loaded; an external package deep link sits above it so popping
     // Detail always lands back on Home.
     val hasLoaded by viewModel.hasLoaded.collectAsStateWithLifecycle()
-    val initialExtra = remember {
-        externalPackage?.takeIf { it.isNotBlank() }?.let { listOf<Route>(Route.Detail(it)) } ?: emptyList()
-    }
-    val backStack = rememberLoadingNavBackStack<Route>(
-        loading = Route.Loading,
-        ready = hasLoaded,
-        target = { Route.Home },
-        extra = initialExtra,
-    )
+    val initialExtra =
+        remember {
+            externalLink?.let { link ->
+                listOf<Route>(
+                    Route.Detail(
+                        packageName = link.packageName,
+                        fromDeepLink = true,
+                        deepLinkSource = link.originRepo?.name,
+                    ),
+                )
+            } ?: emptyList()
+        }
+    val backStack =
+        rememberLoadingNavBackStack<Route>(
+            loading = Route.Loading,
+            ready = hasLoaded,
+            target = { Route.Home },
+            extra = initialExtra,
+        )
 
-    LaunchedEffect(externalPackage) {
-        val pkg = externalPackage ?: return@LaunchedEffect
+    LaunchedEffect(externalLink) {
+        val link = externalLink ?: return@LaunchedEffect
         // The route carries the package; the Detail entry loads it. No
         // ViewModel selection is set here, so a restored stack cannot show
         // a different app from the one its top entry names.
-        if (backStack.last() != Route.Detail(pkg)) backStack.add(Route.Detail(pkg))
+        val target =
+            Route.Detail(
+                packageName = link.packageName,
+                fromDeepLink = true,
+                deepLinkSource = link.originRepo?.name,
+            )
+        val top = backStack.last()
+        if (top is Route.Detail && top.packageName == target.packageName) {
+            if (top != target) backStack.setLast(target)
+        } else {
+            backStack.add(target)
+        }
         onExternalPackageHandled()
     }
 
     fun openDetail(app: UnifiedApp) {
-        if (backStack.last() != Route.Detail(app.packageName)) {
+        val top = backStack.last()
+        if (top !is Route.Detail || top.packageName != app.packageName) {
             backStack.add(Route.Detail(app.packageName))
         }
     }
@@ -90,11 +113,12 @@ private fun AppTabs(
     onAppClick: (UnifiedApp) -> Unit,
     onOpenBrowse: (AppSection) -> Unit,
 ) {
-    val tabs = listOf<RouteTab<Route>>(
-        RouteTab(Route.Home, stringResource(R.string.nav_home), { IconHome() }),
-        RouteTab(Route.Search, stringResource(R.string.nav_search), { IconSearch() }),
-        RouteTab(Route.Library, stringResource(R.string.nav_library), { IconPackage() }),
-    )
+    val tabs =
+        listOf<RouteTab<Route>>(
+            RouteTab(Route.Home, stringResource(R.string.nav_home), { IconHome() }),
+            RouteTab(Route.Search, stringResource(R.string.nav_search), { IconSearch() }),
+            RouteTab(Route.Library, stringResource(R.string.nav_library), { IconPackage() }),
+        )
     TabbedPagerScaffold(
         backStack = backStack,
         tabs = tabs,
@@ -150,7 +174,12 @@ private fun AppTabs(
                 AppDetailPage(
                     viewModel = viewModel,
                     packageName = route.packageName,
+                    fromDeepLink = route.fromDeepLink,
+                    deepLinkSource = route.deepLinkSource,
                     onBack = { backStack.pop() },
+                    onDismissMissing = {
+                        if (backStack.last() == route) backStack.pop()
+                    },
                     onOpenScreenshot = { index ->
                         val app = viewModel.detail.value.app
                         if (app != null && app.screenshots.isNotEmpty()) {

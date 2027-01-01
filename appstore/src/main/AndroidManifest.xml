@@ -118,11 +118,22 @@
                 <!-- Plain /packages/<pkg> listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="f-droid.org" />
+                <data android:host="www.f-droid.org" />
                 <data android:pathPrefix="/packages/" />
                 <!-- Localised /<locale>/packages/<pkg>/ listing URLs. -->
                 <data android:scheme="https" />
                 <data android:host="f-droid.org" />
+                <data android:host="www.f-droid.org" />
                 <data android:pathPattern="/.*/packages/.*" />
+            </intent-filter>
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <!-- IzzyOnDroid /fdroid/index/apk/<pkg> listing URLs. -->
+                <data android:scheme="https" />
+                <data android:host="apt.izzysoft.de" />
+                <data android:pathPrefix="/fdroid/index/apk/" />
             </intent-filter>
             <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
