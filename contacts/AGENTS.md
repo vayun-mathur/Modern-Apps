@@ -77,7 +77,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/platform/ContactsUiContract.kt
 - com/vayunmathur/contacts/platform/PackageUtils.kt
 ### domain/ — pure contact, account, and SIM/eSIM policies
-- com/vayunmathur/contacts/domain/AccountPolicy.kt — account key encoding/decoding, rename validation, default new-contact account resolution, and ContactsProvider SIM-mirror deduplication
+- com/vayunmathur/contacts/domain/AccountPolicy.kt — account key encoding/decoding, rename validation, default new-contact account resolution, ContactsProvider SIM-mirror deduplication, and storage account display formatting (`AccountDisplayConfig`, `formatAccountLabel`, `formatAccountsSummary`)
 - com/vayunmathur/contacts/domain/ContactSorting.kt
 - com/vayunmathur/contacts/domain/GroupRename.kt
 - com/vayunmathur/contacts/domain/SimAdnPolicy.kt — SIM/eSIM `EF_ADN` dialable phone sanitization, GSM-7 vs UCS-2/emoji byte-length limits, pre-write capability validation, and failure classification
@@ -128,6 +128,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/contacts/ui/ContactDetailsHeader.kt
 - com/vayunmathur/contacts/ui/ContactDetailsRows.kt
 - com/vayunmathur/contacts/ui/ContactDetailsSections.kt
+- com/vayunmathur/contacts/ui/ContactDetailsAccountSection.kt — storage account / address book row at the bottom of `ContactDetailsScreen`
 - com/vayunmathur/contacts/ui/ContactDetailsComms.kt
 - com/vayunmathur/contacts/ui/ContactDetailsFormat.kt
 - com/vayunmathur/contacts/ui/EditContactPage.kt

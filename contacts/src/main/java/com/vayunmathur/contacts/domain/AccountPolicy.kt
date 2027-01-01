@@ -38,6 +38,17 @@ data class DefaultImportAccountRequest(
     val cloudFallback: Pair<String, String>?,
 )
 
+/** Formatting inputs for resolving a human-readable storage account label. */
+data class AccountDisplayConfig(
+    val accountLabels: Map<String, String> = emptyMap(),
+    val authenticatorLabels: Map<String, String> = emptyMap(),
+    val onDeviceLabel: String,
+    val simFallbackLabel: String,
+    val localAccountType: String,
+    val simAccountType: String,
+    val formatWithType: (name: String, typeLabel: String) -> String,
+)
+
 /**
  * Pure policies for account key encoding, hidden-account matching, local-account rename
  * validation, default new-contact account selection, and deduplicating Android's
@@ -291,6 +302,111 @@ object AccountPolicy {
         normalizedPhone.isNotEmpty() &&
             trimmedName.none { it.isLetter() } &&
             SimIdentity.normalizePhoneDigits(trimmedName) == normalizedPhone
+
+    /**
+     * Resolves a provider [accountType] identifier to a human-readable label, preferring
+     * system authenticator labels from [config], then well-known sync providers, then raw type.
+     */
+    fun friendlyAccountTypeLabel(
+        accountType: String,
+        config: AccountDisplayConfig,
+    ): String {
+        val trimmed = accountType.trim()
+        if (trimmed.isEmpty()) return ""
+        if (trimmed == config.localAccountType) return config.onDeviceLabel
+        config.authenticatorLabels[trimmed]
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+        return knownProviderLabel(trimmed) ?: trimmed
+    }
+
+    /**
+     * Formats a single contact's ([accountName], [accountType]) for display on the contact
+     * details screen, reusing [config].accountLabels (such as SIM/eSIM profile labels) first
+     * and falling back cleanly for empty, local, SIM, and synced accounts.
+     */
+    fun formatAccountLabel(
+        accountName: String?,
+        accountType: String?,
+        config: AccountDisplayConfig,
+    ): String {
+        val name = accountName.orEmpty().trim()
+        val type = accountType.orEmpty().trim()
+        val mapped =
+            config.accountLabels[rawKey(type, name)]?.trim()?.takeIf { it.isNotEmpty() }
+                ?: config.accountLabels[rawKey(accountType, accountName)]?.trim()?.takeIf { it.isNotEmpty() }
+        if (mapped != null) return mapped
+        return when {
+            type == config.simAccountType -> formatSimFallback(name, config.simFallbackLabel)
+            name.isEmpty() && type.isEmpty() -> config.onDeviceLabel
+            type == config.localAccountType -> formatLocalAccount(name, config)
+            type.isEmpty() -> name
+            else -> formatExternalAccount(name, type, config)
+        }
+    }
+
+    /**
+     * Formats one or more raw-contact `(accountName, accountType)` entries into a deduplicated,
+     * comma-separated summary, filtering out hidden messenger accounts and falling back to
+     * [AccountDisplayConfig.onDeviceLabel] when none remain.
+     */
+    fun formatAccountsSummary(
+        accounts: List<Pair<String?, String?>>,
+        config: AccountDisplayConfig,
+        isMessengerType: (String?) -> Boolean = { false },
+    ): String {
+        val labels =
+            accounts
+                .filterNot { (_, type) -> isMessengerType(type) }
+                .map { (name, type) -> formatAccountLabel(name, type, config) }
+                .filter { it.isNotBlank() }
+                .distinct()
+        return if (labels.isEmpty()) config.onDeviceLabel else labels.joinToString(", ")
+    }
+
+    private fun formatSimFallback(
+        name: String,
+        simFallbackLabel: String,
+    ): String = if (name.isEmpty() || name.all { it.isDigit() }) simFallbackLabel else name
+
+    private fun formatLocalAccount(
+        name: String,
+        config: AccountDisplayConfig,
+    ): String =
+        when {
+            name.isEmpty() -> config.onDeviceLabel
+            name.equals(config.onDeviceLabel, ignoreCase = true) -> config.onDeviceLabel
+            else -> config.formatWithType(name, config.onDeviceLabel)
+        }
+
+    private fun formatExternalAccount(
+        name: String,
+        type: String,
+        config: AccountDisplayConfig,
+    ): String {
+        val typeLabel = friendlyAccountTypeLabel(type, config)
+        return when {
+            name.isEmpty() -> typeLabel
+            name.equals(typeLabel, ignoreCase = true) -> name
+            name.endsWith("($typeLabel)", ignoreCase = true) -> name
+            else -> config.formatWithType(name, typeLabel)
+        }
+    }
+
+    private fun knownProviderLabel(accountType: String): String? =
+        when {
+            accountType.equals("com.google", ignoreCase = true) -> "Google"
+            accountType.contains("davdroid", ignoreCase = true) -> "DAVx5"
+            accountType.contains("nextcloud", ignoreCase = true) -> "Nextcloud"
+            accountType.contains("etesync", ignoreCase = true) -> "EteSync"
+            accountType.contains("carddav", ignoreCase = true) -> "CardDAV"
+            accountType.contains("exchange", ignoreCase = true) -> "Exchange"
+            accountType.contains("outlook", ignoreCase = true) -> "Outlook"
+            accountType.equals("com.osp.app.signin", ignoreCase = true) -> "Samsung"
+            accountType.startsWith("com.vayunmathur.everysync", ignoreCase = true) -> "EverySync"
+            else -> null
+        }
 
     private const val UNKNOWN_SLOT = Int.MIN_VALUE
 }

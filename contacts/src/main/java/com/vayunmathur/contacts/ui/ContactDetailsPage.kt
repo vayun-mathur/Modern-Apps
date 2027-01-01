@@ -21,13 +21,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vayunmathur.contacts.R
 import com.vayunmathur.contacts.data.Contact
-import com.vayunmathur.contacts.ui.dialogs.MoveDialogHost
+import com.vayunmathur.contacts.platform.ContactAccount
 import com.vayunmathur.contacts.platform.ContactDetailsUiState
 import com.vayunmathur.contacts.platform.ContactPlatforms
 import com.vayunmathur.contacts.platform.ContactViewModel
-import com.vayunmathur.contacts.platform.contactFlow
 import com.vayunmathur.contacts.platform.ContactsActions
 import com.vayunmathur.contacts.platform.PackageUtils
+import com.vayunmathur.contacts.platform.contactFlow
+import com.vayunmathur.contacts.ui.dialogs.MoveDialogHost
 import com.vayunmathur.library.ui.AppScaffold
 import com.vayunmathur.library.ui.EmptyState
 import com.vayunmathur.library.ui.ExperimentalMaterial3Api
@@ -45,37 +46,42 @@ fun ContactDetailsPage(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
     onDelete: () -> Unit,
-    showBackButton: Boolean = true
+    showBackButton: Boolean = true,
 ) {
     val context = LocalContext.current
     val contactsList by viewModel.contacts.collectAsStateWithLifecycle()
     val hasLoadedContacts by viewModel.hasLoadedContacts.collectAsStateWithLifecycle()
-    val contactFromFlow by remember(contactId) { viewModel.contactFlow(contactId) }.collectAsStateWithLifecycle(initialValue = null)
-    val needsProviderLookup = contactId > 0L && (contactFromFlow == null || contactFromFlow?.hasFullDetails == false)
+    val contactFromFlow by remember(contactId) {
+        viewModel.contactFlow(contactId)
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val needsProviderLookup =
+        contactId > 0L && (contactFromFlow == null || contactFromFlow?.hasFullDetails == false)
     val contactFromProvider by produceState<Contact?>(
         initialValue = null,
         contactId,
         contactsList.size,
         needsProviderLookup,
     ) {
-        value = if (needsProviderLookup) {
-            withContext(Dispatchers.IO) {
-                val cached = viewModel.getContact(contactId)
-                if (cached != null && cached.hasFullDetails) {
-                    cached
-                } else {
-                    com.vayunmathur.contacts.data.Contact.getContact(context, contactId) ?: cached
+        value =
+            if (needsProviderLookup) {
+                withContext(Dispatchers.IO) {
+                    val cached = viewModel.getContact(contactId)
+                    if (cached != null && cached.hasFullDetails) {
+                        cached
+                    } else {
+                        Contact.getContact(context, contactId) ?: cached
+                    }
                 }
+            } else {
+                null
             }
-        } else {
-            null
+    }
+    val contact =
+        when {
+            contactFromFlow?.hasFullDetails == true -> contactFromFlow
+            contactFromProvider != null -> contactFromProvider
+            else -> contactFromFlow
         }
-    }
-    val contact = when {
-        contactFromFlow?.hasFullDetails == true -> contactFromFlow
-        contactFromProvider != null -> contactFromProvider
-        else -> contactFromFlow
-    }
 
     if (contact == null) {
         val isLoading = !hasLoadedContacts && contactsList.isEmpty()
@@ -102,19 +108,32 @@ fun ContactDetailsPage(
     val isGoogleMeetInstalled by produceState(false) {
         value = withContext(Dispatchers.IO) { PackageUtils.isGoogleMeetInstalled(context) }
     }
+    val authenticatorLabels by produceState(emptyMap<String, String>()) {
+        value = withContext(Dispatchers.IO) { PackageUtils.getAuthenticatorLabels(context) }
+    }
+    val linkedAccounts by produceState(
+        emptyList<ContactAccount>(),
+        contactId,
+        contact.accountName,
+        contact.accountType,
+    ) {
+        value = withContext(Dispatchers.IO) { PackageUtils.getAggregateAccounts(context, contactId) }
+    }
     val groups by viewModel.groups.collectAsStateWithLifecycle()
+    val simAccountLabels by viewModel.simAccountLabels.collectAsStateWithLifecycle()
 
     val scope = rememberCoroutineScope()
 
     val shareContactLabel = stringResource(R.string.share_contact)
     val ringtonePickerTitle = stringResource(R.string.select_ringtone)
-    val ringtoneLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            viewModel.saveContact(contact.copy(customRingtone = ringtonePickerResult(result.data)))
+    val ringtoneLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == android.app.Activity.RESULT_OK) {
+                viewModel.saveContact(contact.copy(customRingtone = ringtonePickerResult(result.data)))
+            }
         }
-    }
 
     var moveContactIds by rememberSaveable(contactId) { mutableStateOf<List<Long>?>(null) }
 
@@ -130,40 +149,52 @@ fun ContactDetailsPage(
     }
 
     ContactDetailsScreen(
-        state = ContactDetailsUiState(
-            contact = contact,
-            groups = groups,
-            platforms = platforms,
-            isGoogleMeetInstalled = isGoogleMeetInstalled,
-        ),
-        actions = object : ContactsActions by viewModel {
-            override fun closeContact() = onBack()
+        state =
+            ContactDetailsUiState(
+                contact = contact,
+                groups = groups,
+                platforms = platforms,
+                isGoogleMeetInstalled = isGoogleMeetInstalled,
+                accountLabels = simAccountLabels,
+                authenticatorLabels = authenticatorLabels,
+                linkedAccounts = linkedAccounts,
+            ),
+        actions =
+            object : ContactsActions by viewModel {
+                override fun closeContact() = onBack()
 
-            override fun editContact(contactId: Long) = onEdit(contactId)
+                override fun editContact(contactId: Long) = onEdit(contactId)
 
-            override fun confirmDeleteContact(contact: Contact) = onDelete()
+                override fun confirmDeleteContact(contact: Contact) = onDelete()
 
-            override fun moveContacts(contactIds: List<Long>) {
-                moveContactIds = contactIds
-            }
+                override fun moveContacts(contactIds: List<Long>) {
+                    moveContactIds = contactIds
+                }
 
-            override fun shareContacts(contacts: List<Contact>, filename: String) {
-                shareContactsAsVcf(
-                    scope, context, contacts, filename, shareContactLabel,
-                    groups.associate { it.id to it.name }
-                )
-            }
-
-            override fun pickRingtone(contact: Contact) {
-                ringtoneLauncher.launch(
-                    ringtonePickerIntent(
-                        contact.customRingtone,
-                        RingtoneManager.TYPE_RINGTONE,
-                        ringtonePickerTitle,
+                override fun shareContacts(
+                    contacts: List<Contact>,
+                    filename: String,
+                ) {
+                    shareContactsAsVcf(
+                        scope,
+                        context,
+                        contacts,
+                        filename,
+                        shareContactLabel,
+                        groups.associate { it.id to it.name },
                     )
-                )
-            }
-        },
+                }
+
+                override fun pickRingtone(contact: Contact) {
+                    ringtoneLauncher.launch(
+                        ringtonePickerIntent(
+                            contact.customRingtone,
+                            RingtoneManager.TYPE_RINGTONE,
+                            ringtonePickerTitle,
+                        ),
+                    )
+                }
+            },
         showBackButton = showBackButton,
     )
 }
