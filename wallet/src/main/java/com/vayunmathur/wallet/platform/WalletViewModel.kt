@@ -11,6 +11,7 @@ import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.util.AppMessages
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.data.AviationCatalogLoader
+import com.vayunmathur.wallet.data.IdentityPhotoFiles
 import com.vayunmathur.wallet.data.ImportResult
 import com.vayunmathur.wallet.data.LoyaltyCardDraft
 import com.vayunmathur.wallet.data.Pass
@@ -18,8 +19,11 @@ import com.vayunmathur.wallet.data.PassBuilders
 import com.vayunmathur.wallet.data.PkPassFiles
 import com.vayunmathur.wallet.data.WalletPrefs
 import com.vayunmathur.wallet.data.WalletRepository
+import com.vayunmathur.wallet.domain.AamvaParser
 import com.vayunmathur.wallet.domain.AviationCatalog
 import com.vayunmathur.wallet.domain.BcbpParser
+import com.vayunmathur.wallet.domain.CardFilter
+import com.vayunmathur.wallet.domain.IdentityFields
 import com.vayunmathur.wallet.domain.PassFilter
 import com.vayunmathur.wallet.domain.WalletBarcodeFormat
 import com.vayunmathur.wallet.domain.orderPassesWithPins
@@ -36,10 +40,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.LocalDate
 
-/** Holds stored passes (pinned and upcoming first), filters, loyalty/BCBP creation, and live flight status. */
+/** Outcome of scanning a barcode in Wallet: boarding pass, AAMVA driver's license, or card code. */
+sealed interface BarcodeScanResolution {
+    /** Saved an IATA BCBP boarding pass into Room. */
+    data class BoardingPassSaved(
+        val passId: String,
+    ) : BarcodeScanResolution
+
+    /** Parsed an ANSI AAMVA PDF417 driver's license ready to pre-fill the Identity editor. */
+    data class DriversLicenseDetected(
+        val fields: IdentityFields.DriversLicense,
+    ) : BarcodeScanResolution
+
+    /** Non-BCBP, non-AAMVA barcode routed to the structured card editor. */
+    data class CardBarcode(
+        val code: String,
+        val format: WalletBarcodeFormat,
+    ) : BarcodeScanResolution
+}
+
+/** Holds stored passes, structured cards, identity controller, filters, and opt-in live flight status. */
 class WalletViewModel(
     app: Application,
     private val savedStateHandle: SavedStateHandle,
@@ -49,6 +71,10 @@ class WalletViewModel(
     private val prefs = WalletPrefs.get(app)
     private val files = PkPassFiles(app, repository)
     private val ops = WalletPassOps(repository, files, ioDispatcher)
+
+    /** Controller owning Identity document CRUD, biometric lock state, and app-private photo files. */
+    val identity: WalletIdentityOps =
+        WalletIdentityOps(app, repository, prefs, IdentityPhotoFiles(app), viewModelScope, ioDispatcher)
 
     private val _hasLoaded = MutableStateFlow(false)
 
@@ -79,12 +105,19 @@ class WalletViewModel(
         prefs.hideExpired.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     val searchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_SEARCH_QUERY, "")
+    val cardsSearchQuery: StateFlow<String> = savedStateHandle.getStateFlow(KEY_CARDS_SEARCH, "")
 
     val activeFilter: StateFlow<PassFilter> =
         savedStateHandle
             .getStateFlow(KEY_FILTER, PassFilter.ALL.name)
             .map { raw -> PassFilter.entries.firstOrNull { it.name == raw } ?: PassFilter.ALL }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PassFilter.ALL)
+
+    val activeCardFilter: StateFlow<CardFilter> =
+        savedStateHandle
+            .getStateFlow(KEY_CARDS_FILTER, CardFilter.ALL.name)
+            .map { raw -> CardFilter.entries.firstOrNull { it.name == raw } ?: CardFilter.ALL }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CardFilter.ALL)
 
     private val _flightRefreshByPassId = MutableStateFlow<Map<String, FlightRefreshUiState>>(emptyMap())
     val flightRefreshByPassId: StateFlow<Map<String, FlightRefreshUiState>> = _flightRefreshByPassId.asStateFlow()
@@ -100,22 +133,22 @@ class WalletViewModel(
         }
     }
 
-    fun setSearchQuery(query: String) {
-        savedStateHandle[KEY_SEARCH_QUERY] = query
+    fun setPassFilters(
+        query: String? = null,
+        filter: PassFilter? = null,
+        hideExpired: Boolean? = null,
+    ) {
+        if (query != null) savedStateHandle[KEY_SEARCH_QUERY] = query
+        if (filter != null) savedStateHandle[KEY_FILTER] = filter.name
+        if (hideExpired != null) viewModelScope.launch { prefs.setHideExpired(hideExpired) }
     }
 
-    fun setFilter(filter: PassFilter) {
-        savedStateHandle[KEY_FILTER] = filter.name
-    }
-
-    fun clearFilters() {
-        savedStateHandle[KEY_SEARCH_QUERY] = ""
-        savedStateHandle[KEY_FILTER] = PassFilter.ALL.name
-        setHideExpired(false)
-    }
-
-    fun setHideExpired(hidden: Boolean) {
-        viewModelScope.launch { prefs.setHideExpired(hidden) }
+    fun setCardFilters(
+        query: String? = null,
+        filter: CardFilter? = null,
+    ) {
+        if (query != null) savedStateHandle[KEY_CARDS_SEARCH] = query
+        if (filter != null) savedStateHandle[KEY_CARDS_FILTER] = filter.name
     }
 
     fun setAutoMaxBrightness(enabled: Boolean) {
@@ -148,8 +181,6 @@ class WalletViewModel(
 
     fun decodeFlightStatus(text: String) = repository.decodeFlightStatus(text)
 
-    fun passFile(pass: Pass): File = files.passFile(pass)
-
     /** Queues an external VIEW/SEND/file-picker URI for import. */
     fun requestImport(uris: List<Uri>) {
         if (uris.isNotEmpty()) _importRequests.value = _importRequests.value + uris
@@ -178,35 +209,45 @@ class WalletViewModel(
         }
     }
 
-    /** Auto-detects an IATA BCBP M1 boarding pass or routes non-BCBP payloads to the loyalty editor. */
+    /**
+     * Auto-detects an IATA BCBP M1 boarding pass, an ANSI AAMVA PDF417 driver's license,
+     * or falls back to the structured card editor.
+     */
     fun handleScannedBarcode(
         rawText: String,
         format: WalletBarcodeFormat,
-        onBoardingPassSaved: (String) -> Unit,
-        onLoyaltyBarcode: (String, WalletBarcodeFormat) -> Unit,
+        onResolved: (BarcodeScanResolution) -> Unit,
     ) {
-        val parsed = BcbpParser.parse(rawText, LocalDate.now())
-        if (parsed == null) {
-            onLoyaltyBarcode(rawText.trim(), format)
+        val parsedBcbp = BcbpParser.parse(rawText, LocalDate.now())
+        if (parsedBcbp != null) {
+            viewModelScope.launch {
+                val app = getApplication<Application>()
+                val pass =
+                    PassBuilders.fromBcbp(
+                        boardingPass = parsedBcbp,
+                        format = format,
+                        catalog = ensureCatalog(app),
+                        encodeFields = repository::encodeFields,
+                        nowMs = System.currentTimeMillis(),
+                    )
+                withContext(ioDispatcher) { repository.upsertPass(pass) }
+                AppMessages.show(app.getString(R.string.boarding_pass_added, pass.logoText))
+                onResolved(BarcodeScanResolution.BoardingPassSaved(pass.id))
+            }
             return
         }
-        viewModelScope.launch {
-            val app = getApplication<Application>()
-            val pass =
-                PassBuilders.fromBcbp(
-                    boardingPass = parsed,
-                    format = format,
-                    catalog = ensureCatalog(app),
-                    encodeFields = repository::encodeFields,
-                    nowMs = System.currentTimeMillis(),
-                )
-            withContext(ioDispatcher) { repository.upsertPass(pass) }
-            AppMessages.show(app.getString(R.string.boarding_pass_added, pass.logoText))
-            onBoardingPassSaved(pass.id)
+        val parsedAamva = AamvaParser.parse(rawText)
+        if (parsedAamva != null) {
+            val licenseFields = parsedAamva.toDriversLicenseFields()
+            identity.setPendingAamvaLicense(licenseFields)
+            AppMessages.show(getApplication<Application>().getString(R.string.identity_aamva_scanned))
+            onResolved(BarcodeScanResolution.DriversLicenseDetected(licenseFields))
+            return
         }
+        onResolved(BarcodeScanResolution.CardBarcode(rawText.trim(), format))
     }
 
-    /** Saves a new or edited loyalty/membership/gift card into Room. */
+    /** Saves a new or edited structured loyalty, gift, or membership card into Room. */
     fun saveLoyaltyCard(
         draft: LoyaltyCardDraft,
         onSaved: (String) -> Unit,
@@ -227,13 +268,7 @@ class WalletViewModel(
                     entity
                 }
             val msgRes =
-                if (draft.existingPassId ==
-                    null
-                ) {
-                    R.string.loyalty_card_added
-                } else {
-                    R.string.loyalty_card_updated
-                }
+                if (draft.existingPassId == null) R.string.loyalty_card_added else R.string.loyalty_card_updated
             AppMessages.show(app.getString(msgRes, saved.organizationName))
             onSaved(saved.id)
         }
@@ -329,6 +364,8 @@ class WalletViewModel(
         private const val KEY_OPEN_PASS_ID = "open_pass_id"
         private const val KEY_SEARCH_QUERY = "search_query"
         private const val KEY_FILTER = "pass_filter"
+        private const val KEY_CARDS_SEARCH = "cards_search"
+        private const val KEY_CARDS_FILTER = "cards_filter"
         private const val STOP_TIMEOUT_MS = 5_000L
     }
 }

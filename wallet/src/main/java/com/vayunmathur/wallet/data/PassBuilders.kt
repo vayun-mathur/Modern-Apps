@@ -2,7 +2,9 @@ package com.vayunmathur.wallet.data
 
 import com.vayunmathur.wallet.domain.AviationCatalog
 import com.vayunmathur.wallet.domain.BcbpBoardingPass
+import com.vayunmathur.wallet.domain.CardCategory
 import com.vayunmathur.wallet.domain.CardColors
+import com.vayunmathur.wallet.domain.IsoCurrencies
 import com.vayunmathur.wallet.domain.PassField
 import com.vayunmathur.wallet.domain.PassKind
 import com.vayunmathur.wallet.domain.PassSource
@@ -11,7 +13,7 @@ import com.vayunmathur.wallet.domain.parseUserExpiryDate
 import java.security.MessageDigest
 import java.util.Locale
 
-/** Editable draft values for creating or updating a loyalty/membership/gift card. */
+/** Editable draft values for creating or updating a structured loyalty, gift, or membership card. */
 data class LoyaltyCardDraft(
     val existingPassId: String? = null,
     val storeName: String,
@@ -22,6 +24,11 @@ data class LoyaltyCardDraft(
     val balance: String = "",
     val expiryDateInput: String = "",
     val notes: String = "",
+    val cardCategory: CardCategory = CardCategory.LOYALTY,
+    val balanceCurrency: String = "",
+    val cardPin: String = "",
+    val membershipTier: String = "",
+    val memberSinceDate: String = "",
 )
 
 /**
@@ -33,7 +40,7 @@ object PassBuilders {
     private const val BCBP_TYPE_PREFIX = "local.wallet.bcbp"
     private const val HASH_CHARS = 16
 
-    /** Builds a [Pass] row for a new or edited loyalty/membership/gift card. */
+    /** Builds a [Pass] row for a new or edited structured loyalty, gift, or membership card. */
     fun fromLoyaltyDraft(
         draft: LoyaltyCardDraft,
         existing: Pass?,
@@ -42,31 +49,26 @@ object PassBuilders {
     ): Pass {
         val store = draft.storeName.trim()
         val number = draft.cardNumber.trim()
-        val balance = draft.balance.trim()
-        val notes = draft.notes.trim()
-        val expiryIso = parseUserExpiryDate(draft.expiryDateInput).orEmpty()
+        val currency = draft.balanceCurrency.trim().uppercase(Locale.US)
+        val balance = resolveDraftBalance(draft.balance, currency)
+        val tier = draft.membershipTier.trim()
+        val memberSince = draft.memberSinceDate.trim()
         val serial = existing?.serialNumber ?: "card-$nowMs-${shortHash("$store:$number:$nowMs")}"
         val typeId = existing?.passTypeIdentifier ?: LOYALTY_TYPE_PREFIX
-        val id = existing?.id ?: "$typeId:$serial"
-        val primary =
-            buildList {
-                add(PassField("card_number", "Card number", number))
-                if (balance.isNotEmpty()) add(PassField("balance", "Balance", balance))
-            }
-        val secondary = listOf(PassField("barcode_format", "Format", draft.format.displayName))
+        val (primary, secondary) = buildLoyaltyFields(number, balance, tier, draft.format.displayName, memberSince)
         return Pass(
-            id = id,
+            id = existing?.id ?: "$typeId:$serial",
             serialNumber = serial,
             passTypeIdentifier = typeId,
             kind = draft.kind.name,
             organizationName = store,
-            description = if (balance.isNotEmpty()) "$store · $balance" else store,
+            description = buildLoyaltyDescription(store, balance, tier),
             logoText = store,
             fileName = "",
             importedAt = existing?.importedAt ?: nowMs,
             trust = "LOCAL_CARD",
             relevantDate = "",
-            expirationDate = expiryIso,
+            expirationDate = parseUserExpiryDate(draft.expiryDateInput).orEmpty(),
             backgroundColor = draft.accentRgb.ifBlank { CardColors.DEFAULT_LOYALTY_RGB },
             foregroundColor = CardColors.DEFAULT_FOREGROUND_RGB,
             primaryFieldsJson = encodeFields(primary),
@@ -77,10 +79,59 @@ object PassBuilders {
             barcodeMessage = number,
             source = PassSource.LOYALTY_CARD.name,
             isPinned = existing?.isPinned ?: false,
-            notes = notes,
+            notes = draft.notes.trim(),
             balance = balance,
             flightStatusJson = "",
+            cardCategory = draft.cardCategory.name,
+            balanceCurrency = currency,
+            cardPin = draft.cardPin.trim(),
+            membershipTier = tier,
+            memberSinceDate = memberSince,
         )
+    }
+
+    private fun resolveDraftBalance(
+        rawBalance: String,
+        currency: String,
+    ): String {
+        val trimmed = rawBalance.trim()
+        return if (currency.isNotEmpty() && trimmed.isNotEmpty() && !trimmed.startsWith(currency)) {
+            IsoCurrencies.formatBalance(currency, trimmed)
+        } else {
+            trimmed
+        }
+    }
+
+    private fun buildLoyaltyDescription(
+        store: String,
+        balance: String,
+        tier: String,
+    ): String =
+        when {
+            balance.isNotEmpty() -> "$store · $balance"
+            tier.isNotEmpty() -> "$store · $tier"
+            else -> store
+        }
+
+    private fun buildLoyaltyFields(
+        number: String,
+        balance: String,
+        tier: String,
+        formatName: String,
+        memberSince: String,
+    ): Pair<List<PassField>, List<PassField>> {
+        val primary =
+            buildList {
+                add(PassField("card_number", "Card number", number))
+                if (balance.isNotEmpty()) add(PassField("balance", "Balance", balance))
+                if (tier.isNotEmpty()) add(PassField("tier", "Tier", tier))
+            }
+        val secondary =
+            buildList {
+                add(PassField("barcode_format", "Format", formatName))
+                if (memberSince.isNotEmpty()) add(PassField("member_since", "Member since", memberSince))
+            }
+        return primary to secondary
     }
 
     /**

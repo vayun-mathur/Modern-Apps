@@ -16,7 +16,17 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.domain.PassFilter
 
-/** Horizontally scrollable category filter chips plus a "Hide expired" toggle chip. */
+private val PASS_TAB_FILTERS =
+    listOf(
+        PassFilter.ALL,
+        PassFilter.BOARDING_PASS,
+        PassFilter.EVENT_TICKET,
+        PassFilter.TRANSIT,
+        PassFilter.COUPON,
+        PassFilter.EXPIRED,
+    )
+
+/** Horizontally scrollable category filter chips plus a "Hide expired" toggle chip on the Passes tab. */
 @Composable
 fun PassFilterBar(
     activeFilter: PassFilter,
@@ -30,7 +40,7 @@ fun PassFilterBar(
         contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(PassFilter.entries, key = { it.name }) { filter ->
+        items(PASS_TAB_FILTERS, key = { it.name }) { filter ->
             val selected = filter == activeFilter
             FilterChip(
                 selected = selected,
@@ -56,6 +66,7 @@ private fun filterLabel(filter: PassFilter): String =
         PassFilter.ALL -> stringResource(R.string.filter_all)
         PassFilter.BOARDING_PASS -> stringResource(R.string.pass_kind_boarding)
         PassFilter.EVENT_TICKET -> stringResource(R.string.filter_tickets)
+        PassFilter.TRANSIT -> stringResource(R.string.filter_transit)
         PassFilter.STORE_CARD -> stringResource(R.string.filter_loyalty)
         PassFilter.COUPON -> stringResource(R.string.pass_kind_coupon)
         PassFilter.EXPIRED -> stringResource(R.string.pass_expired)

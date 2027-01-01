@@ -42,4 +42,14 @@ data class Pass(
     val balance: String = "",
     @ColumnInfo(defaultValue = "''")
     val flightStatusJson: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val cardCategory: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val balanceCurrency: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val cardPin: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val membershipTier: String = "",
+    @ColumnInfo(defaultValue = "''")
+    val memberSinceDate: String = "",
 )

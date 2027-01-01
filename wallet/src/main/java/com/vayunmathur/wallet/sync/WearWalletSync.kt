@@ -8,12 +8,14 @@ import com.vayunmathur.library.wearlink.conduit.ConduitProtocol
 import com.vayunmathur.library.wearlink.conduit.OpenOnPhoneLauncher
 import com.vayunmathur.library.wearlink.conduit.WearLinkClientNode
 import com.vayunmathur.library.wearlink.wallet.WalletWearProtocol
+import com.vayunmathur.library.wearlink.wallet.WalletWearSnapshot
 import com.vayunmathur.library.wearlink.wallet.WearPass
 import com.vayunmathur.library.wearlink.wallet.WearPassField
 import com.vayunmathur.library.wearlink.wallet.buildWalletSnapshot
 import com.vayunmathur.wallet.MainActivity
 import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.data.WalletRepository
+import com.vayunmathur.wallet.domain.PassField
 import com.vayunmathur.wallet.domain.isoToEpochMs
 import com.vayunmathur.wallet.domain.orderPassesWithPins
 import kotlinx.coroutines.CancellationException
@@ -156,15 +158,14 @@ class WearWalletSync private constructor(
             val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
             lastGeneratedAtMillis = generatedAt
             val now = System.currentTimeMillis()
-            val ordered =
-                orderPassesWithPins(
-                    repository.getPasses(),
-                    { it.isPinned },
-                    { it.relevantDate },
-                    { it.expirationDate },
-                    now,
+            // Strictly passes only — IdentityDocument rows never leave the phone.
+            val snapshot =
+                buildWatchWalletSnapshot(
+                    passes = repository.getPasses(),
+                    decodeFields = repository::decodeFields,
+                    generatedAtMillis = generatedAt,
+                    nowMs = now,
                 )
-            val snapshot = buildWalletSnapshot(ordered.map { it.toWearPass() }, generatedAt)
             val sent =
                 node.putData(
                     WalletWearProtocol.SNAPSHOT_PATH,
@@ -180,27 +181,54 @@ class WearWalletSync private constructor(
             }
             sent
         }
+}
 
-    private fun Pass.toWearPass(): WearPass {
-        val primary = repository.decodeFields(primaryFieldsJson)
-        val secondary = repository.decodeFields(secondaryFieldsJson)
-        val other = repository.decodeFields(auxiliaryFieldsJson) + repository.decodeFields(backFieldsJson)
-        return WearPass(
-            id = id,
-            kind = kind,
-            organizationName = organizationName,
-            description = description,
-            logoText = logoText,
-            primaryFields = primary.map { WearPassField(it.label, it.value) },
-            secondaryFields = secondary.map { WearPassField(it.label, it.value) },
-            otherFields = other.map { WearPassField(it.label, it.value) },
-            relevantDate = relevantDate,
-            expirationDate = expirationDate,
-            expirationAtMillis = isoToEpochMs(expirationDate),
-            backgroundColor = backgroundColor,
-            foregroundColor = foregroundColor,
-            barcodeFormat = barcodeFormat,
-            barcodeMessage = barcodeMessage,
+/**
+ * Builds the bounded watch snapshot strictly from non-identity [Pass] records.
+ * [com.vayunmathur.wallet.data.IdentityDocument] records are never accepted or synced to Wear,
+ * and sensitive gift-card PINs (`Pass.cardPin`) are never included in watch fields.
+ */
+internal fun buildWatchWalletSnapshot(
+    passes: List<Pass>,
+    decodeFields: (String) -> List<PassField>,
+    generatedAtMillis: Long,
+    nowMs: Long,
+): WalletWearSnapshot {
+    val safePasses =
+        passes.filterNot { pass ->
+            pass.source.startsWith("IDENTITY", ignoreCase = true) ||
+                pass.passTypeIdentifier.startsWith("local.wallet.identity", ignoreCase = true)
+        }
+    val ordered =
+        orderPassesWithPins(
+            safePasses,
+            { it.isPinned },
+            { it.relevantDate },
+            { it.expirationDate },
+            nowMs,
         )
-    }
+    return buildWalletSnapshot(ordered.map { it.toWearPass(decodeFields) }, generatedAtMillis)
+}
+
+private fun Pass.toWearPass(decodeFields: (String) -> List<PassField>): WearPass {
+    val primary = decodeFields(primaryFieldsJson)
+    val secondary = decodeFields(secondaryFieldsJson)
+    val other = decodeFields(auxiliaryFieldsJson) + decodeFields(backFieldsJson)
+    return WearPass(
+        id = id,
+        kind = kind,
+        organizationName = organizationName,
+        description = description,
+        logoText = logoText,
+        primaryFields = primary.map { WearPassField(it.label, it.value) },
+        secondaryFields = secondary.map { WearPassField(it.label, it.value) },
+        otherFields = other.map { WearPassField(it.label, it.value) },
+        relevantDate = relevantDate,
+        expirationDate = expirationDate,
+        expirationAtMillis = isoToEpochMs(expirationDate),
+        backgroundColor = backgroundColor,
+        foregroundColor = foregroundColor,
+        barcodeFormat = barcodeFormat,
+        barcodeMessage = barcodeMessage,
+    )
 }

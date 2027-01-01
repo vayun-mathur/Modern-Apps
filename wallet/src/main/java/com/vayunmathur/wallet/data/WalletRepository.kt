@@ -21,6 +21,7 @@ open class WalletRepository internal constructor(
         migrations = WalletDatabase.migrations,
     ) {
     private val dao: PassDao get() = db.passDao()
+    private val identityDao: IdentityDocumentDao get() = db.identityDocumentDao()
     private val json = Json { ignoreUnknownKeys = true }
     private val fieldListSerializer = ListSerializer(PassField.serializer())
 
@@ -50,6 +51,24 @@ open class WalletRepository internal constructor(
     ) = dao.updateFlightStatus(id, FlightStatusParser.encode(status))
 
     open suspend fun deletePass(id: String) = dao.deleteById(id)
+
+    open fun observeIdentityDocuments(): Flow<List<IdentityDocument>> = identityDao.observeAll()
+
+    open fun observeIdentityDocument(id: String): Flow<IdentityDocument?> = identityDao.observeById(id)
+
+    open suspend fun getIdentityDocument(id: String): IdentityDocument? = identityDao.byId(id)
+
+    open suspend fun getIdentityDocuments(): List<IdentityDocument> = identityDao.all()
+
+    open suspend fun upsertIdentityDocument(document: IdentityDocument) = identityDao.upsert(document)
+
+    open suspend fun setIdentityPinned(
+        id: String,
+        pinned: Boolean,
+        updatedAt: Long,
+    ) = identityDao.setPinned(id, pinned, updatedAt)
+
+    open suspend fun deleteIdentityDocument(id: String) = identityDao.deleteById(id)
 
     fun encodeFields(fields: List<PassField>): String = json.encodeToString(fieldListSerializer, fields)
 

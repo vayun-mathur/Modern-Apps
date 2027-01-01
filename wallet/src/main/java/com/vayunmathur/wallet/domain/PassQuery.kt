@@ -6,11 +6,12 @@ import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-/** Category filter chips on the Wallet list screen. */
+/** Category filter chips on the Wallet Passes list screen. */
 enum class PassFilter {
     ALL,
     BOARDING_PASS,
     EVENT_TICKET,
+    TRANSIT,
     STORE_CARD,
     COUPON,
     EXPIRED,
@@ -125,6 +126,7 @@ private fun <T> matchesPassFilter(
         PassFilter.ALL -> true
         PassFilter.BOARDING_PASS -> item.kind == PassKind.BOARDING_PASS.name
         PassFilter.EVENT_TICKET -> item.kind == PassKind.EVENT_TICKET.name
+        PassFilter.TRANSIT -> item.kind == PassKind.GENERIC.name
         PassFilter.STORE_CARD -> item.kind == PassKind.STORE_CARD.name
         PassFilter.COUPON -> item.kind == PassKind.COUPON.name
         PassFilter.EXPIRED -> expired

@@ -50,6 +50,9 @@ class WalletPrefs private constructor(
     /** Hide expired passes from the main list unless the Expired filter is chosen (default: false). */
     val hideExpired: Flow<Boolean> = safeData.map { it[KEY_HIDE_EXPIRED] ?: false }
 
+    /** Require biometric or device-credential unlock for the Identity tab when enrolled (default: true). */
+    val lockIdentityTab: Flow<Boolean> = safeData.map { it[KEY_LOCK_IDENTITY_TAB] ?: true }
+
     suspend fun setAutoMaxBrightness(enabled: Boolean) {
         store.edit { it[KEY_AUTO_MAX_BRIGHTNESS] = enabled }
     }
@@ -58,10 +61,15 @@ class WalletPrefs private constructor(
         store.edit { it[KEY_HIDE_EXPIRED] = hidden }
     }
 
+    suspend fun setLockIdentityTab(enabled: Boolean) {
+        store.edit { it[KEY_LOCK_IDENTITY_TAB] = enabled }
+    }
+
     /** Preference keys and singleton accessor. */
     companion object {
         private val KEY_AUTO_MAX_BRIGHTNESS = booleanPreferencesKey("auto_max_brightness")
         private val KEY_HIDE_EXPIRED = booleanPreferencesKey("hide_expired")
+        private val KEY_LOCK_IDENTITY_TAB = booleanPreferencesKey("lock_identity_tab")
 
         @Volatile private var instance: WalletPrefs? = null
 

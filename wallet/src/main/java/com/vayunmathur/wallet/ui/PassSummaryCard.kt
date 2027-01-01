@@ -57,6 +57,19 @@ fun PassSummaryCard(
             if (pass.balance.isNotBlank()) {
                 Text(stringResource(R.string.pass_balance, pass.balance), style = MaterialTheme.typography.titleSmall)
             }
+            if (pass.cardPin.isNotBlank()) {
+                MaskedFieldRow(
+                    label = stringResource(R.string.card_pin_label),
+                    rawValue = pass.cardPin,
+                    onCopy = actions.onCopyValue,
+                )
+            }
+            if (pass.membershipTier.isNotBlank()) {
+                Text("${stringResource(R.string.card_tier_label)}: ${pass.membershipTier}")
+            }
+            if (pass.memberSinceDate.isNotBlank()) {
+                Text("${stringResource(R.string.card_member_since_label)}: ${pass.memberSinceDate}")
+            }
             Text(trustBadgeText(pass), style = MaterialTheme.typography.bodySmall)
             if (expired) {
                 Text(stringResource(R.string.pass_expired), color = MaterialTheme.colorScheme.error)

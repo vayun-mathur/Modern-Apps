@@ -9,7 +9,9 @@ import com.vayunmathur.library.util.EntryProviderScope
 import com.vayunmathur.library.util.ListDetailPage
 import com.vayunmathur.library.util.NavBackStack
 import com.vayunmathur.wallet.Route
+import com.vayunmathur.wallet.domain.IdentityDocumentType
 import com.vayunmathur.wallet.domain.WalletBarcodeFormat
+import com.vayunmathur.wallet.platform.BarcodeScanResolution
 import com.vayunmathur.wallet.platform.FlightRefreshUiState
 import com.vayunmathur.wallet.platform.PassDetailActions
 import com.vayunmathur.wallet.platform.PassDetailUiState
@@ -18,25 +20,34 @@ import com.vayunmathur.wallet.ui.dialogs.BarcodeZoomDialog
 import com.vayunmathur.wallet.ui.dialogs.EditPassNotesDialog
 import com.vayunmathur.wallet.ui.dialogs.PasteBarcodeDialog
 
-/** Registers detail, scanner, loyalty editor, and dialog routes for [com.vayunmathur.wallet.Navigation]. */
+/** Registers pass/card detail, scanner, structured card editor, and pass dialog routes. */
 internal fun EntryProviderScope<Route>.walletSecondaryEntries(
     backStack: NavBackStack<Route>,
     viewModel: WalletViewModel,
     context: Context,
 ) {
     val handleDecoded: (String, WalletBarcodeFormat) -> Unit = { rawText, format ->
-        viewModel.handleScannedBarcode(
-            rawText = rawText,
-            format = format,
-            onBoardingPassSaved = { passId ->
-                popScannerRoutes(backStack)
-                backStack.pushOrReplace(Route.PassDetail(passId))
-            },
-            onLoyaltyBarcode = { code, detectedFormat ->
-                popScannerRoutes(backStack)
-                backStack.add(Route.EditLoyaltyCard(initialBarcode = code, initialFormat = detectedFormat.storageCode))
-            },
-        )
+        viewModel.handleScannedBarcode(rawText = rawText, format = format) { resolution ->
+            popScannerRoutes(backStack)
+            when (resolution) {
+                is BarcodeScanResolution.BoardingPassSaved ->
+                    backStack.pushOrReplace(Route.PassDetail(resolution.passId))
+                is BarcodeScanResolution.DriversLicenseDetected ->
+                    backStack.add(
+                        Route.EditIdentityDocument(
+                            documentType = IdentityDocumentType.DRIVERS_LICENSE.name,
+                            prefillFromAamva = true,
+                        ),
+                    )
+                is BarcodeScanResolution.CardBarcode ->
+                    backStack.add(
+                        Route.EditLoyaltyCard(
+                            initialBarcode = resolution.code,
+                            initialFormat = resolution.format.storageCode,
+                        ),
+                    )
+            }
+        }
     }
 
     entry<Route.PassDetail>(metadata = ListDetailPage()) { route ->
@@ -104,6 +115,7 @@ internal fun EntryProviderScope<Route>.walletSecondaryEntries(
             existingPass = existing,
             initialBarcode = route.initialBarcode,
             initialFormat = route.initialFormat,
+            initialCategory = route.initialCategory,
             onNavigateBack = backStack::pop,
             onSave = { draft ->
                 viewModel.saveLoyaltyCard(draft) { savedId ->
@@ -111,7 +123,10 @@ internal fun EntryProviderScope<Route>.walletSecondaryEntries(
                     backStack.pushOrReplace(Route.PassDetail(savedId))
                 }
             },
-            onScanBarcode = { backStack.add(Route.ScanBarcode) },
+            onScanBarcode = { backStack.add(Route.ScanBarcode()) },
+            onPickDate = { resultKey, initialIso ->
+                backStack.add(Route.WalletDatePickerDialog(resultKey = resultKey, initialIsoDate = initialIso))
+            },
         )
     }
     entry<Route.BarcodeZoom>(metadata = DialogPage()) { route ->

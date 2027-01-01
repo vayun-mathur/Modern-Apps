@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":library:log"))
     implementation(project(":library:network"))
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.biometric)
     implementation(libs.kotlinx.coroutines.android)
     // CameraX preview + frame analysis for barcode & IATA BCBP boarding-pass scanning.
     implementation(libs.androidx.camera.core)

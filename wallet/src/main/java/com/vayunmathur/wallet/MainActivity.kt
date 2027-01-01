@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
-import com.vayunmathur.library.ui.MaActivity
+import com.vayunmathur.library.ui.MaFragmentActivity
 import com.vayunmathur.library.xr.ui.SpatialAppHost
 import com.vayunmathur.wallet.intents.LaunchIntentContract
 import com.vayunmathur.wallet.intents.LaunchIntentRequest
@@ -13,8 +13,8 @@ import com.vayunmathur.wallet.platform.WalletViewModel
 import com.vayunmathur.wallet.sync.WearWalletSync
 import com.vayunmathur.wallet.ui.WearMainActivity
 
-/** Entry activity: launcher plus validated .pkpass VIEW/SEND import intents. */
-class MainActivity : MaActivity() {
+/** Entry activity: launcher plus validated .pkpass VIEW/SEND import intents and biometric host. */
+class MainActivity : MaFragmentActivity() {
     override val hideOverlayWindows: Boolean = true
     override val hideRecentsScreenshot: Boolean = true
 

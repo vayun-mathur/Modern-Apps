@@ -19,8 +19,76 @@
   "boarding_pass_added": [
     {"shot": "translate/11.png", "preview": "100-wallet-snackbars-a", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
   ],
+  "card_category_gift": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [307, 279, 142, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [307, 279, 142, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_category_loyalty": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 279, 118, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 279, 118, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_category_membership": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [554, 279, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [554, 279, 205, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_error_balance_amount": [
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_balance_amount": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [543, 1000, 393, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [543, 916, 452, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_currency": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 1000, 131, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 853, 131, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_expiry_date": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 1200, 318, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1116, 318, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_member_since": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_organization": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_pin": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 800, 339, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_tier": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_field_tier_custom": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_member_since_label": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_pin_label": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "card_tier_label": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "cards_list_empty": [
+    {"shot": "translate/23.png", "preview": "112-cards-empty", "box": [42, 210, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "cards_list_no_matches": [
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "cards_search_open": [
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [942, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
   "countdown_in_days": [
-    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [163, 1014, 124, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [163, 631, 124, 42], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [163, 898, 159, 42], "img_size": [1079, 2339]}
   ],
   "countdown_today": [
@@ -30,28 +98,97 @@
   "countdown_tomorrow": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [163, 631, 138, 42], "img_size": [1079, 2339]}
   ],
+  "country_not_set": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [42, 526, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "country_picker_no_matches": [
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "country_picker_title": [
+    {"shot": "phone/17.png", "preview": "17-country-picker-dialog", "box": [63, 63, 400, 84], "img_size": [1079, 1449]}
+  ],
+  "dl_class_a": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_a1": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_a2": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_a_moto": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_am": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_b": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_b_car": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [42, 1126, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_be": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_c": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_c_heavy": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_ce": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_commercial": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_d": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_d_bus": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_de": [
+    {"shot": "translate/34.png", "preview": "123-dl-classes-a", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "dl_class_other": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
   "filter_all": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [147, 216, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [147, 216, 44, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [147, 216, 44, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [147, 216, 44, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [147, 216, 44, 53], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [147, 216, 44, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_gift_cards": [
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [42, 337, 191, 63], "img_size": [1079, 2339]}
   ],
   "filter_hide_expired": [
     {"shot": "translate/18.png", "preview": "107-flight-phases", "box": [79, 1773, 921, 53], "img_size": [1079, 2339]}
   ],
   "filter_loyalty": [
-    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [901, 216, 118, 53], "img_size": [1079, 2339]},
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 1560, 118, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [901, 216, 118, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [901, 216, 118, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [901, 216, 118, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1175, 118, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [296, 216, 118, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_memberships": [
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [42, 720, 268, 63], "img_size": [1079, 2339]}
   ],
   "filter_tickets": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [674, 216, 122, 53], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [674, 216, 122, 53], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [674, 216, 122, 53], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [674, 216, 122, 53], "img_size": [1079, 2339]}
+  ],
+  "filter_transit": [
+    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [901, 216, 115, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [901, 216, 115, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [901, 216, 115, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [901, 216, 115, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
   ],
   "flight_cabin": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [209, 673, 79, 42], "img_size": [1079, 2339]},
@@ -152,6 +289,342 @@
   "flight_status_updated": [
     {"shot": "translate/11.png", "preview": "100-wallet-snackbars-a", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
   ],
+  "health_dental_vision": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "health_ehic_ghic": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "health_pharmacy": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "health_private": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "health_public_national": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_error_vehicle_year": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_error_vin_iso17": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_address": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 1789, 164, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_barcode_value": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_country": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_coverage_kind": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_department_role": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_dob": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1608, 209, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 968, 186, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 1326, 186, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_document_kind": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_document_number": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_effective_date": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_endorsements": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 2052, 287, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_entries": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_expiry_date": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 2112, 183, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 1568, 164, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_full_name": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 936, 163, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 168, 144, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 389, 193, 63], "img_size": [1079, 2339]}
+  ],
+  "id_field_group_number": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_id_number": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_insurer": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_insurer_agency": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_issue_date": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1944, 173, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 1368, 152, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_issuing_authority": [
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 1968, 248, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_issuing_country": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1272, 256, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 368, 227, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 526, 227, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_license_class": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 1126, 362, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_license_number": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 989, 316, 63], "img_size": [1079, 2339]}
+  ],
+  "id_field_license_plate": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_member_id": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_mrz_line1": [
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 2231, 416, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_mrz_line2": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_mrz_line3": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_nationality": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1440, 182, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 568, 162, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_organization": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_passport_number": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1104, 287, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 768, 255, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_place_of_birth": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 2280, 224, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 1768, 201, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_plan_name": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_policy_reg_number": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_policyholder": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_program": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_region_state": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 789, 701, 63], "img_size": [1079, 2339]}
+  ],
+  "id_field_restrictions": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 2252, 239, 63], "img_size": [1079, 2339]},
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_rx_bin": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_rx_group": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_rx_pcn": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_sex": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1776, 61, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [84, 1168, 53, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [84, 1526, 53, 42], "img_size": [1079, 2339]}
+  ],
+  "id_field_support_phone": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_traveler_number": [
+    {"shot": "translate/31.png", "preview": "120-identity-fields-b", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_valid_from": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_vehicle_make_model": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_vehicle_year": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_field_vin_chassis": [
+    {"shot": "translate/32.png", "preview": "121-identity-fields-c", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_hint_vin_nonstandard": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photo_attach_back": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photo_attach_front": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photo_back": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photo_front": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photo_remove": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_photos_section": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_type_drivers_license": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 515, 298, 63], "img_size": [1079, 1533]}
+  ],
+  "id_type_health_insurance": [
+    {"shot": "translate/39.png", "preview": "128-identity-doc-types", "box": [79, 1017, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_type_national_id": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 673, 502, 63], "img_size": [1079, 1533]}
+  ],
+  "id_type_org": [
+    {"shot": "translate/39.png", "preview": "128-identity-doc-types", "box": [79, 1269, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_type_passport": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 210, 177, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 357, 181, 63], "img_size": [1079, 1533]}
+  ],
+  "id_type_tax_social": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 1147, 411, 63], "img_size": [1079, 1533]}
+  ],
+  "id_type_trusted_traveler": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 989, 311, 63], "img_size": [1079, 1533]}
+  ],
+  "id_type_vehicle": [
+    {"shot": "translate/39.png", "preview": "128-identity-doc-types", "box": [79, 1143, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "id_type_visa_residence": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 831, 473, 63], "img_size": [1079, 1533]}
+  ],
+  "identity_aamva_scanned": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_biometric_subtitle": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_biometric_title": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_choose_type_title": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [63, 63, 635, 84], "img_size": [1079, 1533]}
+  ],
+  "identity_delete": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [816, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_delete_body": [
+    {"shot": "phone/14.png", "preview": "14-delete-identity-document", "box": [63, 189, 953, 106], "img_size": [1079, 547]}
+  ],
+  "identity_delete_title": [
+    {"shot": "phone/14.png", "preview": "14-delete-identity-document", "box": [63, 63, 728, 84], "img_size": [1079, 547]}
+  ],
+  "identity_doc_added": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_doc_delete_failed": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_doc_deleted": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_doc_updated": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_edit": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [690, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_editor_edit_title": [
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [148, 47, 340, 74], "img_size": [1079, 2339]}
+  ],
+  "identity_editor_new_title": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [148, 47, 491, 74], "img_size": [1079, 2339]}
+  ],
+  "identity_filter_government": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [42, 709, 238, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 578, 203, 53], "img_size": [1079, 1533]}
+  ],
+  "identity_filter_insurance": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [806, 216, 162, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_filter_org": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [1073, 216, 6, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_filter_travel": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [296, 216, 100, 53], "img_size": [1079, 2339]},
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [105, 420, 100, 53], "img_size": [1079, 1533]}
+  ],
+  "identity_list_empty": [
+    {"shot": "translate/22.png", "preview": "111-identity-empty-and-cards-empty", "box": [42, 210, 995, 126], "img_size": [1079, 2339]}
+  ],
+  "identity_list_no_matches": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_lock_now": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [816, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [942, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_lock_setting_off": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_lock_setting_on": [
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_lock_subtitle": [
+    {"shot": "translate/21.png", "preview": "110-identity-lock-gate", "box": [84, 1264, 911, 106], "img_size": [1079, 2339]}
+  ],
+  "identity_lock_title": [
+    {"shot": "translate/21.png", "preview": "110-identity-lock-gate", "box": [303, 1138, 473, 84], "img_size": [1079, 2339]}
+  ],
+  "identity_not_found": [
+    {"shot": "translate/24.png", "preview": "113-identity-not-found", "box": [42, 168, 563, 63], "img_size": [1079, 2339]}
+  ],
+  "identity_on_device_only": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [163, 369, 448, 42], "img_size": [1079, 2339]}
+  ],
+  "identity_passport_six_month_detail": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [179, 605, 816, 84], "img_size": [1079, 2339]}
+  ],
+  "identity_passport_six_month_warning": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [210, 620, 329, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [179, 547, 391, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_photo_import_failed": [
+    {"shot": "translate/30.png", "preview": "119-identity-fields-a", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_scan_license_action": [
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [322, 226, 498, 53], "img_size": [1079, 1533]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [322, 205, 498, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_search_open": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [690, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/29.png", "preview": "118-identity-status-and-a11y", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "identity_unlock_button": [
+    {"shot": "translate/21.png", "preview": "110-identity-lock-gate", "box": [417, 1449, 245, 53], "img_size": [1079, 2339]}
+  ],
   "loyalty_card_added": [
     {"shot": "translate/11.png", "preview": "100-wallet-snackbars-a", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
   ],
@@ -159,8 +632,8 @@
     {"shot": "translate/11.png", "preview": "100-wallet-snackbars-a", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_color_option": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 1312, 105, 105], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 927, 105, 105], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 2144, 105, 105], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 1622, 105, 105], "img_size": [1079, 2339]}
   ],
   "loyalty_editor_edit_title": [
     {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [148, 47, 401, 74], "img_size": [1079, 2339]}
@@ -181,42 +654,54 @@
     {"shot": "translate/19.png", "preview": "108-validation-and-a11y", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_error_barcode_length": [
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 547, 423, 42], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 779, 423, 42], "img_size": [1079, 2339]}
   ],
   "loyalty_error_expiry": [
     {"shot": "translate/19.png", "preview": "108-validation-and-a11y", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_balance": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 1681, 413, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1359, 552, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_category": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 1449, 149, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 1064, 149, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 168, 149, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 168, 149, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_color": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 1238, 169, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 853, 169, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 2070, 169, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 1548, 169, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_expiry": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 1881, 526, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1559, 705, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_format": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 568, 255, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 621, 255, 53], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [42, 1400, 255, 53], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 1316, 255, 53], "img_size": [1079, 2339]}
   ],
   "loyalty_field_notes": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 2144, 324, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1759, 324, 63], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 1822, 324, 63], "img_size": [1079, 2339]}
   ],
   "loyalty_field_number": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 368, 359, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 368, 359, 42], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 600, 359, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 600, 359, 42], "img_size": [1079, 2339]}
   ],
   "loyalty_field_store": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 168, 279, 42], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 231, 374, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [84, 400, 279, 42], "img_size": [1079, 2339]},
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [84, 463, 374, 63], "img_size": [1079, 2339]}
+  ],
+  "org_employee": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "org_library_civic": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "org_military": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "org_press": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "org_student": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
   ],
   "pass_added": [
     {"shot": "translate/11.png", "preview": "100-wallet-snackbars-a", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
@@ -241,7 +726,7 @@
     {"shot": "translate/16.png", "preview": "105-barcode-formats", "box": [74, 624, 805, 268], "img_size": [1079, 2339]}
   ],
   "pass_barcode_ean13": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [153, 874, 774, 258], "img_size": [1079, 2339]}
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [153, 1706, 774, 258], "img_size": [1079, 2339]}
   ],
   "pass_barcode_ean8": [
     {"shot": "translate/16.png", "preview": "105-barcode-formats", "box": [74, 977, 805, 268], "img_size": [1079, 2339]}
@@ -280,6 +765,10 @@
     {"shot": "phone/5.png", "preview": "5-scan-barcode", "box": [654, 2187, 113, 53], "img_size": [1079, 2339]},
     {"shot": "phone/8.png", "preview": "8-edit-pass-notes", "box": [698, 532, 113, 53], "img_size": [1079, 684]},
     {"shot": "phone/9.png", "preview": "9-paste-barcode-dialog", "box": [639, 500, 113, 53], "img_size": [1079, 652]},
+    {"shot": "phone/14.png", "preview": "14-delete-identity-document", "box": [681, 395, 113, 53], "img_size": [1079, 547]},
+    {"shot": "phone/15.png", "preview": "15-choose-identity-type-dialog", "box": [871, 1381, 113, 53], "img_size": [1079, 1533]},
+    {"shot": "phone/16.png", "preview": "16-wallet-date-picker-dialog", "box": [678, 1381, 113, 53], "img_size": [1079, 1491]},
+    {"shot": "phone/17.png", "preview": "17-country-picker-dialog", "box": [698, 1297, 113, 53], "img_size": [1079, 1449]},
     {"shot": "translate/10.png", "preview": "99-delete-local-card", "box": [681, 395, 113, 53], "img_size": [1079, 547]},
     {"shot": "translate/13.png", "preview": "102-scanner-error", "box": [654, 2187, 113, 53], "img_size": [1079, 2339]},
     {"shot": "translate/14.png", "preview": "103-scanner-permission", "box": [654, 2208, 113, 53], "img_size": [1079, 2339]}
@@ -292,11 +781,13 @@
   ],
   "pass_copy_field": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [528, 657, 467, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [869, 868, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/17.png", "preview": "106-flight-multileg-and-live-states", "box": [528, 594, 467, 126], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "109-detail-fields-and-notes", "box": [869, 1036, 126, 126], "img_size": [1079, 2339]}
   ],
   "pass_copy_suffix": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [549, 699, 42, 42], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [909, 908, 47, 47], "img_size": [1079, 2339]},
     {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [654, 1385, 42, 42], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-pass-detail-verified-pdf417", "box": [637, 1094, 42, 42], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-pass-detail-local-code128", "box": [633, 1168, 42, 42], "img_size": [1079, 2339]},
@@ -320,6 +811,8 @@
   "pass_delete_confirm": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "phone/3.png", "preview": "3-delete-pass", "box": [879, 395, 105, 53], "img_size": [1079, 547]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/14.png", "preview": "14-delete-identity-document", "box": [879, 395, 105, 53], "img_size": [1079, 547]},
     {"shot": "translate/5.png", "preview": "94-pass-detail-unverified-aztec", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/6.png", "preview": "95-pass-detail-verified-pdf417", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/7.png", "preview": "96-pass-detail-local-code128", "box": [848, 53, 63, 63], "img_size": [1079, 2339]},
@@ -337,6 +830,7 @@
     {"shot": "translate/12.png", "preview": "101-wallet-snackbars-b", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
   ],
   "pass_details": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [42, 773, 114, 53], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "109-detail-fields-and-notes", "box": [42, 941, 114, 53], "img_size": [1079, 2339]}
   ],
   "pass_duplicate": [
@@ -371,21 +865,16 @@
     {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [296, 216, 273, 53], "img_size": [1079, 2339]}
   ],
   "pass_kind_coupon": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [307, 1560, 146, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 1312, 172, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [307, 1175, 146, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 1312, 172, 63], "img_size": [1079, 2339]}
   ],
   "pass_kind_event": [
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 337, 250, 63], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [42, 337, 250, 63], "img_size": [1079, 2339]}
   ],
   "pass_kind_generic": [
-    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [558, 1560, 121, 53], "img_size": [1079, 2339]},
-    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 987, 143, 63], "img_size": [1079, 2339]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [558, 1175, 121, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 987, 143, 63], "img_size": [1079, 2339]}
   ],
   "pass_kind_store": [
-    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [42, 720, 222, 63], "img_size": [1079, 2339]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [42, 662, 222, 63], "img_size": [1079, 2339]}
   ],
   "pass_list_empty": [
@@ -441,7 +930,8 @@
     {"shot": "translate/7.png", "preview": "96-pass-detail-local-code128", "box": [215, 552, 649, 63], "img_size": [1079, 2339]}
   ],
   "pass_section_pinned": [
-    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [42, 337, 135, 63], "img_size": [1079, 2339]}
+    {"shot": "phone/1.png", "preview": "1-pass-list", "box": [42, 337, 135, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [42, 337, 135, 63], "img_size": [1079, 2339]}
   ],
   "pass_select_prompt": [
     {"shot": "translate/3.png", "preview": "92-detail-placeholder", "box": [258, 970, 564, 63], "img_size": [1079, 2339]}
@@ -458,6 +948,7 @@
   ],
   "pass_unpin": [
     {"shot": "phone/2.png", "preview": "2-pass-detail", "box": [564, 21, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [564, 21, 126, 126], "img_size": [1079, 2339]},
     {"shot": "translate/19.png", "preview": "108-validation-and-a11y", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
   ],
   "pass_unpinned": [
@@ -506,6 +997,104 @@
   "scanner_viewfinder_desc": [
     {"shot": "translate/19.png", "preview": "108-validation-and-a11y", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
   ],
+  "sensitive_hide": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "sensitive_reveal": [
+    {"shot": "phone/6.png", "preview": "6-edit-loyalty-card", "box": [911, 832, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [743, 1036, 126, 126], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "sex_f": [
+    {"shot": "phone/12.png", "preview": "12-identity-detail", "box": [84, 1713, 24, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/13.png", "preview": "13-edit-identity-document", "box": [42, 1168, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "phone/16.png", "preview": "16-wallet-date-picker-dialog", "box": [780, 494, 24, 63], "img_size": [1079, 1491]}
+  ],
+  "sex_m": [
+    {"shot": "phone/16.png", "preview": "16-wallet-date-picker-dialog", "box": [269, 494, 38, 63], "img_size": [1079, 1491]},
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "sex_unspecified": [
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [42, 1526, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "sex_x": [
+    {"shot": "translate/33.png", "preview": "122-identity-photos-and-errors", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tab_cards": [
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [43, 47, 148, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/23.png", "preview": "112-cards-empty", "box": [43, 47, 148, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tab_identity": [
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [43, 47, 188, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/21.png", "preview": "110-identity-lock-gate", "box": [43, 47, 188, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/22.png", "preview": "111-identity-empty-and-cards-empty", "box": [43, 47, 188, 74], "img_size": [1079, 2339]},
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tab_passes": [
+    {"shot": "translate/26.png", "preview": "115-tabs-cards-strings-a", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_national": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_ni": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_nif": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_other": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_pan": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_sin": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_social_insurance": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_ssn": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_steuer_id": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_tfn": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tax_tin": [
+    {"shot": "translate/37.png", "preview": "126-tax-b-and-health", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_annual": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_custom": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_family": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_gold": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_platinum": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_silver": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_standard": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_student": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tier_vip": [
+    {"shot": "translate/28.png", "preview": "117-tiers-and-identity-misc", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
   "trust_local_card": [
     {"shot": "translate/7.png", "preview": "96-pass-detail-local-code128", "box": [417, 489, 245, 42], "img_size": [1079, 2339]}
   ],
@@ -519,24 +1108,102 @@
     {"shot": "translate/6.png", "preview": "95-pass-detail-verified-pdf417", "box": [190, 415, 699, 42], "img_size": [1079, 2339]},
     {"shot": "translate/20.png", "preview": "109-detail-fields-and-notes", "box": [190, 415, 699, 42], "img_size": [1079, 2339]}
   ],
+  "tt_abtc": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_echannel": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_fast": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 828, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_global_entry": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_nexus": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_other": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_privium": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_registered_traveller": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_sentri": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "tt_tsa_precheck": [
+    {"shot": "translate/36.png", "preview": "125-trusted-traveler-and-tax-a", "box": [79, 450, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "vehicle_auto_insurance": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 576, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "vehicle_registration": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 702, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_entries_double": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1584, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_entries_multiple": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_entries_single": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1458, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_kind_pr": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1206, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_kind_residence": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_kind_visa": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 954, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "visa_kind_work": [
+    {"shot": "translate/35.png", "preview": "124-dl-classes-b-and-visas", "box": [79, 1332, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "wallet_add_gift_card": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1710, 921, 53], "img_size": [1079, 2339]}
+  ],
   "wallet_add_import_pkpass": [
     {"shot": "translate/18.png", "preview": "107-flight-phases", "box": [79, 1647, 921, 53], "img_size": [1079, 2339]}
   ],
   "wallet_add_loyalty": [
     {"shot": "translate/3.png", "preview": "92-detail-placeholder", "box": [408, 1418, 263, 53], "img_size": [1079, 2339]}
   ],
+  "wallet_add_membership": [
+    {"shot": "translate/38.png", "preview": "127-health-vehicle-org-enums", "box": [79, 1836, 921, 53], "img_size": [1079, 2339]}
+  ],
   "wallet_add_scan": [
     {"shot": "translate/3.png", "preview": "92-detail-placeholder", "box": [297, 1260, 486, 53], "img_size": [1079, 2339]}
   ],
+  "wallet_date_not_set": [
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [42, 1116, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/25.png", "preview": "114-editor-drivers-license", "box": [42, 1326, 995, 168], "img_size": [1079, 2339]},
+    {"shot": "translate/27.png", "preview": "116-tabs-cards-strings-b", "box": [79, 1080, 921, 53], "img_size": [1079, 2339]}
+  ],
+  "wallet_dialog_clear": [
+    {"shot": "phone/16.png", "preview": "16-wallet-date-picker-dialog", "box": [527, 1381, 87, 53], "img_size": [1079, 1491]},
+    {"shot": "phone/17.png", "preview": "17-country-picker-dialog", "box": [897, 1297, 87, 53], "img_size": [1079, 1449]}
+  ],
+  "wallet_dialog_ok": [
+    {"shot": "phone/16.png", "preview": "16-wallet-date-picker-dialog", "box": [895, 1381, 50, 53], "img_size": [1079, 1491]}
+  ],
   "wallet_save": [
     {"shot": "phone/8.png", "preview": "8-edit-pass-notes", "box": [900, 532, 80, 53], "img_size": [1079, 684]},
-    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [500, 1996, 80, 53], "img_size": [1079, 2339]}
+    {"shot": "translate/15.png", "preview": "104-loyalty-new-errors", "box": [500, 2059, 80, 53], "img_size": [1079, 2339]}
   ],
   "wallet_search_close": [
     {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [942, 21, 126, 126], "img_size": [1079, 2339]}
   ],
   "wallet_search_hint": [
     {"shot": "phone/1.png", "preview": "1-pass-list", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/10.png", "preview": "10-cards-list", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/11.png", "preview": "11-identity-list", "box": [722, 53, 63, 63], "img_size": [1079, 2339]},
+    {"shot": "phone/17.png", "preview": "17-country-picker-dialog", "box": [200, 231, 137, 63], "img_size": [1079, 1449]},
     {"shot": "translate/2.png", "preview": "91-pass-list-kinds-expired", "box": [974, 53, 63, 63], "img_size": [1079, 2339]},
     {"shot": "translate/8.png", "preview": "97-pass-list-search-no-match", "box": [43, 5, 888, 158], "img_size": [1079, 2339]},
     {"shot": "translate/9.png", "preview": "98-pass-list-fab-menu", "box": [974, 53, 63, 63], "img_size": [1079, 2339]}

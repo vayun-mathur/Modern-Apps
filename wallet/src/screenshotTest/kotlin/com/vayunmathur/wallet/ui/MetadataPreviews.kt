@@ -4,22 +4,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.android.tools.screenshot.PreviewTest
 import com.vayunmathur.library.ui.DynamicTheme
+import com.vayunmathur.wallet.data.IdentityDocument
 import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.domain.AircraftInfo
 import com.vayunmathur.wallet.domain.AirlineInfo
 import com.vayunmathur.wallet.domain.AirportInfo
 import com.vayunmathur.wallet.domain.AviationCatalog
+import com.vayunmathur.wallet.domain.CardCategory
+import com.vayunmathur.wallet.domain.DriversLicenseClass
 import com.vayunmathur.wallet.domain.FlightPhase
+import com.vayunmathur.wallet.domain.IdentityCodec
+import com.vayunmathur.wallet.domain.IdentityDocumentType
+import com.vayunmathur.wallet.domain.IdentityFields
 import com.vayunmathur.wallet.domain.LiveFlightStatus
 import com.vayunmathur.wallet.domain.PassField
 import com.vayunmathur.wallet.domain.PassSource
+import com.vayunmathur.wallet.domain.PersonSex
+import com.vayunmathur.wallet.platform.CardsListActions
+import com.vayunmathur.wallet.platform.CardsListUiState
+import com.vayunmathur.wallet.platform.IdentityDetailActions
+import com.vayunmathur.wallet.platform.IdentityDetailUiState
+import com.vayunmathur.wallet.platform.IdentityListActions
+import com.vayunmathur.wallet.platform.IdentityListUiState
 import com.vayunmathur.wallet.platform.PassDetailActions
 import com.vayunmathur.wallet.platform.PassDetailUiState
 import com.vayunmathur.wallet.platform.PassListActions
 import com.vayunmathur.wallet.platform.PassListUiState
 import com.vayunmathur.wallet.ui.dialogs.BarcodeZoomDialog
+import com.vayunmathur.wallet.ui.dialogs.ChooseIdentityTypeDialog
+import com.vayunmathur.wallet.ui.dialogs.CountryPickerDialog
+import com.vayunmathur.wallet.ui.dialogs.DeleteIdentityDialog
 import com.vayunmathur.wallet.ui.dialogs.EditPassNotesDialog
 import com.vayunmathur.wallet.ui.dialogs.PasteBarcodeDialog
+import com.vayunmathur.wallet.ui.dialogs.WalletDatePickerDialog
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -84,7 +101,7 @@ private val boardingFixture =
         barcodeMessage = SAMPLE_BCBP,
         source = PassSource.BCBP_BOARDING_PASS.name,
         isPinned = true,
-        notes = "TSA PreCheck lane at Terminal 3",
+        notes = "Fast track lane at Terminal 3",
     )
 
 private val loyaltyFixture =
@@ -94,7 +111,7 @@ private val loyaltyFixture =
         passTypeIdentifier = "local.wallet.loyalty",
         kind = "STORE_CARD",
         organizationName = "Corner Market",
-        description = "Corner Market · $45.00",
+        description = "Corner Market · EUR 45.00",
         logoText = "Corner Market",
         fileName = "",
         importedAt = FIXED_NOW_MS,
@@ -110,10 +127,92 @@ private val loyaltyFixture =
         barcodeFormat = "EAN13",
         barcodeMessage = "4006381333931",
         source = PassSource.LOYALTY_CARD.name,
-        balance = "$45.00",
+        balance = "EUR 45.00",
+        cardCategory = CardCategory.GIFT_CARD.name,
+        balanceCurrency = "EUR",
+        cardPin = "4829",
     )
 
-/** Deterministic store-listing previews, one per Route leaf. */
+private val membershipFixture =
+    Pass(
+        id = "local.wallet.loyalty:CLUB7",
+        serialNumber = "CLUB7",
+        passTypeIdentifier = "local.wallet.loyalty",
+        kind = "STORE_CARD",
+        organizationName = "Nordic Fitness",
+        description = "Nordic Fitness · Gold",
+        logoText = "Nordic Fitness",
+        fileName = "",
+        importedAt = FIXED_NOW_MS,
+        trust = "LOCAL_CARD",
+        relevantDate = "",
+        expirationDate = "2027-06-01T23:59:59Z",
+        backgroundColor = "rgb(120, 48, 160)",
+        foregroundColor = "rgb(255, 255, 255)",
+        primaryFieldsJson = """[{"key":"tier","label":"Tier","value":"Gold"}]""",
+        secondaryFieldsJson = "[]",
+        auxiliaryFieldsJson = "[]",
+        backFieldsJson = "[]",
+        barcodeFormat = "PKBarcodeFormatQR",
+        barcodeMessage = "NORDIC-GOLD-77",
+        source = PassSource.LOYALTY_CARD.name,
+        cardCategory = CardCategory.MEMBERSHIP.name,
+        membershipTier = "Gold",
+        memberSinceDate = "2023-05-01",
+    )
+
+private val passportFixture =
+    IdentityDocument(
+        id = "id-passport-1",
+        type = IdentityDocumentType.PASSPORT.name,
+        title = "Ada Lovelace",
+        subtitle = "United Kingdom (GB)",
+        fieldsJson =
+            IdentityCodec.encode(
+                IdentityFields.Passport(
+                    fullName = "Ada Lovelace",
+                    issuingCountryCode = "GB",
+                    nationalityCode = "GB",
+                    passportNumber = "533401299",
+                    dateOfBirth = "1990-12-10",
+                    sex = PersonSex.F,
+                    issueDate = "2017-01-15",
+                    expiryDate = "2026-12-01",
+                    placeOfBirth = "London",
+                    issuingAuthority = "HMPO",
+                ),
+            ),
+        isPinned = true,
+        notes = "Keep copy for hotel check-in",
+        createdAt = FIXED_NOW_MS,
+        updatedAt = FIXED_NOW_MS,
+    )
+
+private val driversLicenseFixture =
+    IdentityDocument(
+        id = "id-dl-1",
+        type = IdentityDocumentType.DRIVERS_LICENSE.name,
+        title = "Lukas Weber",
+        subtitle = "Bavaria · Germany (DE)",
+        fieldsJson =
+            IdentityCodec.encode(
+                IdentityFields.DriversLicense(
+                    fullName = "Lukas Weber",
+                    issuingCountryCode = "DE",
+                    regionOrState = "Bavaria",
+                    licenseNumber = "B072RRE2I55",
+                    dateOfBirth = "1988-03-20",
+                    sex = PersonSex.M,
+                    licenseClass = DriversLicenseClass.B_CAR,
+                    issueDate = "2021-06-01",
+                    expiryDate = "2036-06-01",
+                ),
+            ),
+        createdAt = FIXED_NOW_MS,
+        updatedAt = FIXED_NOW_MS,
+    )
+
+/** Deterministic store-listing previews, covering every Route leaf in `:wallet`. */
 class MetadataPreviews {
     private val json = Json { ignoreUnknownKeys = true }
     private val decode: (String) -> List<PassField> = { text ->
@@ -128,7 +227,7 @@ class MetadataPreviews {
     fun Preview1PassList() {
         DynamicTheme(darkTheme = true) {
             PassListScreen(
-                state = PassListUiState(passes = listOf(boardingFixture, loyaltyFixture), nowMs = FIXED_NOW_MS),
+                state = PassListUiState(passes = listOf(boardingFixture), nowMs = FIXED_NOW_MS),
                 actions = PassListActions(decodeFields = decode, onImport = {}, onPassClick = {}),
             )
         }
@@ -223,6 +322,103 @@ class MetadataPreviews {
     fun Preview9PasteBarcodeDialog() {
         DynamicTheme(darkTheme = true) {
             PasteBarcodeDialog(onSubmit = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "10-cards-list", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview10CardsList() {
+        DynamicTheme(darkTheme = true) {
+            CardsListScreen(
+                state = CardsListUiState(cards = listOf(loyaltyFixture, membershipFixture), nowMs = FIXED_NOW_MS),
+                actions = CardsListActions(decodeFields = decode, onCardClick = {}),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "11-identity-list", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview11IdentityList() {
+        DynamicTheme(darkTheme = true) {
+            IdentityListScreen(
+                state =
+                    IdentityListUiState(
+                        documents = listOf(passportFixture, driversLicenseFixture),
+                        lockEnabled = true,
+                        isUnlocked = true,
+                        deviceCanAuthenticate = true,
+                        nowMs = FIXED_NOW_MS,
+                    ),
+                actions = IdentityListActions(onDocumentClick = {}),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "12-identity-detail", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview12IdentityDetail() {
+        DynamicTheme(darkTheme = true) {
+            IdentityDetailScreen(
+                state = IdentityDetailUiState(document = passportFixture, nowMs = FIXED_NOW_MS),
+                actions = IdentityDetailActions(onNavigateBack = {}),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "13-edit-identity-document", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview13EditIdentityDocument() {
+        DynamicTheme(darkTheme = true) {
+            IdentityEditorScreen(
+                existingDocument = passportFixture,
+                documentType = IdentityDocumentType.PASSPORT,
+                actions = IdentityEditorActions(onNavigateBack = {}, onSave = {}),
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "14-delete-identity-document", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview14DeleteIdentityDocument() {
+        DynamicTheme(darkTheme = true) {
+            DeleteIdentityDialog(document = passportFixture, onConfirm = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "15-choose-identity-type-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview15ChooseIdentityTypeDialog() {
+        DynamicTheme(darkTheme = true) {
+            ChooseIdentityTypeDialog(onSelectType = {}, onScanDriversLicense = {}, onDismiss = {})
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "16-wallet-date-picker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview16WalletDatePickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            WalletDatePickerDialog(
+                initialIsoDate = "2026-08-15",
+                allowClear = true,
+                onSelectIsoDate = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "17-country-picker-dialog", device = PHONE, group = "phone", showSystemUi = true)
+    @Composable
+    fun Preview17CountryPickerDialog() {
+        DynamicTheme(darkTheme = true) {
+            CountryPickerDialog(selectedCode = "GB", onSelectCode = {}, onDismiss = {})
         }
     }
 }

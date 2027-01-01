@@ -38,17 +38,27 @@ import com.vayunmathur.library.ui.IconQrCode
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.OutlinedTextField
 import com.vayunmathur.library.ui.Text
+import com.vayunmathur.library.util.ResultEffect
 import com.vayunmathur.wallet.R
 import com.vayunmathur.wallet.data.LoyaltyCardDraft
 import com.vayunmathur.wallet.data.Pass
 import com.vayunmathur.wallet.domain.BarcodeValidationError
+import com.vayunmathur.wallet.domain.CardCategory
 import com.vayunmathur.wallet.domain.CardColors
+import com.vayunmathur.wallet.domain.IsoCurrencies
+import com.vayunmathur.wallet.domain.MembershipTierPreset
 import com.vayunmathur.wallet.domain.PassKind
 import com.vayunmathur.wallet.domain.WalletBarcodeFormat
 import com.vayunmathur.wallet.domain.isoToDateInput
-import com.vayunmathur.wallet.domain.parseUserExpiryDate
 
-/** Form to create or edit an offline loyalty, membership, or gift card with live barcode preview. */
+private const val RESULT_KEY_CARD_EXPIRY = "card_editor_expiry"
+private const val RESULT_KEY_MEMBER_SINCE = "card_editor_member_since"
+
+/**
+ * Strictly structured editor for Loyalty & Rewards, Gift Cards, and Memberships & Clubs.
+ * Uses Material 3 `DatePickerDialog` for all date fields, ISO-4217 currency selector +
+ * validated numeric balance, masked PIN entry, and live 10-format barcode preview.
+ */
 @Composable
 fun LoyaltyCardEditorScreen(
     existingPass: Pass?,
@@ -56,47 +66,77 @@ fun LoyaltyCardEditorScreen(
     initialFormat: String,
     onNavigateBack: () -> Unit,
     onSave: (LoyaltyCardDraft) -> Unit,
+    initialCategory: String = "",
     onScanBarcode: (() -> Unit)? = null,
+    onPickDate: ((resultKey: String, initialIso: String) -> Unit)? = null,
 ) {
-    val startKey = existingPass?.id ?: "$initialBarcode:$initialFormat"
+    val startKey = existingPass?.id ?: "$initialBarcode:$initialFormat:$initialCategory"
+    var categoryName by rememberSaveable(startKey) {
+        val raw = existingPass?.cardCategory?.ifBlank { initialCategory } ?: initialCategory
+        mutableStateOf(CardCategory.fromStorage(raw).name)
+    }
     var storeName by rememberSaveable(startKey) { mutableStateOf(existingPass?.organizationName.orEmpty()) }
     var cardNumber by rememberSaveable(startKey) {
         mutableStateOf(existingPass?.barcodeMessage?.ifBlank { initialBarcode } ?: initialBarcode)
     }
     var formatName by rememberSaveable(startKey) {
-        mutableStateOf(
-            WalletBarcodeFormat.fromStorageCode(existingPass?.barcodeFormat ?: initialFormat).name,
-        )
+        mutableStateOf(WalletBarcodeFormat.fromStorageCode(existingPass?.barcodeFormat ?: initialFormat).name)
     }
     var accentRgb by rememberSaveable(startKey) {
         mutableStateOf(
             existingPass?.backgroundColor?.ifBlank { CardColors.DEFAULT_LOYALTY_RGB } ?: CardColors.DEFAULT_LOYALTY_RGB,
         )
     }
-    var kindName by rememberSaveable(startKey) {
-        mutableStateOf(existingPass?.kind?.ifBlank { PassKind.STORE_CARD.name } ?: PassKind.STORE_CARD.name)
+    var currencyCode by rememberSaveable(startKey) {
+        mutableStateOf(
+            existingPass?.balanceCurrency?.ifBlank { IsoCurrencies.defaultCurrencyCode() }
+                ?: IsoCurrencies.defaultCurrencyCode(),
+        )
     }
-    var balance by rememberSaveable(startKey) { mutableStateOf(existingPass?.balance.orEmpty()) }
-    var expiryInput by rememberSaveable(startKey) {
+    var balanceAmount by rememberSaveable(startKey) {
+        mutableStateOf(extractNumericBalance(existingPass?.balance.orEmpty(), existingPass?.balanceCurrency.orEmpty()))
+    }
+    var cardPin by rememberSaveable(startKey) { mutableStateOf(existingPass?.cardPin.orEmpty()) }
+    var tierPresetName by rememberSaveable(startKey) {
+        mutableStateOf(MembershipTierPreset.fromValue(existingPass?.membershipTier.orEmpty()).name)
+    }
+    var customTierText by rememberSaveable(startKey) {
+        val existingTier = existingPass?.membershipTier.orEmpty()
+        val preset = MembershipTierPreset.fromValue(existingTier)
+        mutableStateOf(if (preset == MembershipTierPreset.CUSTOM) existingTier else "")
+    }
+    var memberSinceIso by rememberSaveable(startKey) { mutableStateOf(existingPass?.memberSinceDate.orEmpty()) }
+    var expiryIso by rememberSaveable(startKey) {
         mutableStateOf(existingPass?.expirationDate?.let(::isoToDateInput).orEmpty())
     }
     var notes by rememberSaveable(startKey) { mutableStateOf(existingPass?.notes.orEmpty()) }
 
+    if (onPickDate != null) {
+        ResultEffect<String>(RESULT_KEY_CARD_EXPIRY) { selected -> expiryIso = selected }
+        ResultEffect<String>(RESULT_KEY_MEMBER_SINCE) { selected -> memberSinceIso = selected }
+    }
+
+    val selectedCategory = remember(categoryName) { CardCategory.fromStorage(categoryName) }
     val selectedFormat = remember(formatName) { WalletBarcodeFormat.valueOf(formatName) }
-    val selectedKind =
-        remember(kindName) { PassKind.entries.firstOrNull { it.name == kindName } ?: PassKind.STORE_CARD }
+    val selectedTierPreset = remember(tierPresetName) { MembershipTierPreset.valueOf(tierPresetName) }
     val barcodeError =
         remember(selectedFormat, cardNumber) {
             if (cardNumber.isBlank()) null else selectedFormat.validate(cardNumber)
         }
-    val expiryValid = remember(expiryInput) { parseUserExpiryDate(expiryInput) != null }
-    val canSave = storeName.isNotBlank() && cardNumber.isNotBlank() && barcodeError == null && expiryValid
+    val balanceValid = remember(balanceAmount) { IsoCurrencies.isValidNumericAmount(balanceAmount) }
+    val canSave = storeName.isNotBlank() && cardNumber.isNotBlank() && barcodeError == null && balanceValid
 
     val title =
         if (existingPass == null) {
             stringResource(R.string.loyalty_editor_new_title)
         } else {
             stringResource(R.string.loyalty_editor_edit_title)
+        }
+    val storeLabel =
+        if (selectedCategory == CardCategory.MEMBERSHIP) {
+            stringResource(R.string.card_field_organization)
+        } else {
+            stringResource(R.string.loyalty_field_store)
         }
 
     DetailScaffold(
@@ -108,10 +148,21 @@ fun LoyaltyCardEditorScreen(
             }
         },
     ) {
+        DetailSection(title = stringResource(R.string.loyalty_field_category)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CardCategory.entries.forEach { cat ->
+                    FilterChip(
+                        selected = cat == selectedCategory,
+                        onClick = { categoryName = cat.name },
+                        label = { Text(stringResource(IdentityTypeLabels.cardCategoryRes(cat))) },
+                    )
+                }
+            }
+        }
         OutlinedTextField(
             value = storeName,
             onValueChange = { storeName = it },
-            label = { Text(stringResource(R.string.loyalty_field_store)) },
+            label = { Text(storeLabel) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
@@ -123,6 +174,30 @@ fun LoyaltyCardEditorScreen(
             isError = barcodeError != null,
             supportingText = barcodeError?.let { err -> { Text(barcodeErrorMessage(err)) } },
             modifier = Modifier.fillMaxWidth(),
+        )
+        CardEditorCategoryFields(
+            state =
+                CardCategoryFieldsState(
+                    category = selectedCategory,
+                    currencyCode = currencyCode,
+                    balanceAmount = balanceAmount,
+                    balanceValid = balanceValid,
+                    cardPin = cardPin,
+                    tierPreset = selectedTierPreset,
+                    customTierText = customTierText,
+                    memberSinceIso = memberSinceIso,
+                    expiryIso = expiryIso,
+                ),
+            actions =
+                CardCategoryFieldsActions(
+                    onCurrencyChange = { currencyCode = it },
+                    onBalanceChange = { balanceAmount = it },
+                    onPinChange = { cardPin = it },
+                    onTierPresetChange = { tierPresetName = it.name },
+                    onCustomTierChange = { customTierText = it },
+                    onPickMemberSince = { onPickDate?.invoke(RESULT_KEY_MEMBER_SINCE, memberSinceIso) },
+                    onPickExpiry = { onPickDate?.invoke(RESULT_KEY_CARD_EXPIRY, expiryIso) },
+                ),
         )
         DetailSection(title = stringResource(R.string.loyalty_field_format)) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -139,10 +214,7 @@ fun LoyaltyCardEditorScreen(
         }
         if (cardNumber.isNotBlank() && barcodeError == null) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
+                Box(modifier = Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
                     PassBarcode(format = selectedFormat.storageCode, message = cardNumber.trim())
                 }
             }
@@ -150,25 +222,6 @@ fun LoyaltyCardEditorScreen(
         DetailSection(title = stringResource(R.string.loyalty_field_color)) {
             AccentColorRow(selectedRgb = accentRgb, onSelect = { accentRgb = it })
         }
-        DetailSection(title = stringResource(R.string.loyalty_field_category)) {
-            CategoryChoiceRow(selectedKind = selectedKind, onSelect = { kindName = it.name })
-        }
-        OutlinedTextField(
-            value = balance,
-            onValueChange = { balance = it },
-            label = { Text(stringResource(R.string.loyalty_field_balance)) },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        OutlinedTextField(
-            value = expiryInput,
-            onValueChange = { expiryInput = it },
-            label = { Text(stringResource(R.string.loyalty_field_expiry)) },
-            singleLine = true,
-            isError = !expiryValid,
-            supportingText = if (!expiryValid) ({ Text(stringResource(R.string.loyalty_error_expiry)) }) else null,
-            modifier = Modifier.fillMaxWidth(),
-        )
         OutlinedTextField(
             value = notes,
             onValueChange = { notes = it },
@@ -176,6 +229,7 @@ fun LoyaltyCardEditorScreen(
             minLines = 2,
             modifier = Modifier.fillMaxWidth(),
         )
+        val tierValue = resolveTierValue(selectedCategory, selectedTierPreset, customTierText)
         Button(
             onClick = {
                 onSave(
@@ -185,10 +239,15 @@ fun LoyaltyCardEditorScreen(
                         cardNumber = cardNumber,
                         format = selectedFormat,
                         accentRgb = accentRgb,
-                        kind = selectedKind,
-                        balance = balance,
-                        expiryDateInput = expiryInput,
+                        kind = PassKind.STORE_CARD,
+                        balance = if (selectedCategory == CardCategory.MEMBERSHIP) "" else balanceAmount.trim(),
+                        expiryDateInput = expiryIso,
                         notes = notes,
+                        cardCategory = selectedCategory,
+                        balanceCurrency = if (selectedCategory == CardCategory.MEMBERSHIP) "" else currencyCode,
+                        cardPin = if (selectedCategory == CardCategory.GIFT_CARD) cardPin.trim() else "",
+                        membershipTier = tierValue,
+                        memberSinceDate = if (selectedCategory == CardCategory.MEMBERSHIP) memberSinceIso else "",
                     ),
                 )
             },
@@ -197,6 +256,33 @@ fun LoyaltyCardEditorScreen(
         ) {
             Text(stringResource(R.string.wallet_save))
         }
+    }
+}
+
+private fun extractNumericBalance(
+    balance: String,
+    currency: String,
+): String {
+    val stripped =
+        if (currency.isNotBlank() && balance.startsWith(currency, ignoreCase = true)) {
+            balance.removePrefix(currency).trim()
+        } else {
+            balance.trim().trimStart('$', '€', '£', '¥', '₹')
+        }
+    return if (IsoCurrencies.isValidNumericAmount(stripped)) stripped else ""
+}
+
+@Composable
+private fun resolveTierValue(
+    category: CardCategory,
+    preset: MembershipTierPreset,
+    customText: String,
+): String {
+    if (category != CardCategory.MEMBERSHIP) return ""
+    return if (preset == MembershipTierPreset.CUSTOM) {
+        customText.trim()
+    } else {
+        stringResource(IdentityTypeLabels.membershipTierRes(preset))
     }
 }
 
@@ -233,28 +319,6 @@ private fun AccentColorRow(
             ) {
                 if (isSelected) IconCheck(Modifier.size(20.dp), tint = Color.White)
             }
-        }
-    }
-}
-
-@Composable
-private fun CategoryChoiceRow(
-    selectedKind: PassKind,
-    onSelect: (PassKind) -> Unit,
-) {
-    val options =
-        listOf(
-            PassKind.STORE_CARD to stringResource(R.string.filter_loyalty),
-            PassKind.COUPON to stringResource(R.string.pass_kind_coupon),
-            PassKind.GENERIC to stringResource(R.string.pass_kind_generic),
-        )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { (kind, label) ->
-            FilterChip(
-                selected = kind == selectedKind,
-                onClick = { onSelect(kind) },
-                label = { Text(label) },
-            )
         }
     }
 }

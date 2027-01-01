@@ -300,4 +300,287 @@
     <string name="flight_live_altitude">Altitude: <xliff:g id="feet" example="36000">%1$d</xliff:g> ft</string>
     <!-- Boarding pass live status delay line. -->
     <string name="flight_live_delay">Delayed by <xliff:g id="minutes" example="25">%1$d</xliff:g> min</string>
+
+    <!-- Bottom navigation tab 1: time-sensitive gate and door passes. -->
+    <string name="tab_passes">Passes</string>
+    <!-- Bottom navigation tab 2: loyalty, gift, and membership cards. -->
+    <string name="tab_cards">Cards</string>
+    <!-- Bottom navigation tab 3: structured identity documents. -->
+    <string name="tab_identity">Identity</string>
+    <!-- Passes tab filter chip for transit and parking passes. -->
+    <string name="filter_transit">Transit</string>
+    <!-- Cards tab filter chip for gift cards. -->
+    <string name="filter_gift_cards">Gift cards</string>
+    <!-- Cards tab filter chip for memberships and clubs. -->
+    <string name="filter_memberships">Memberships</string>
+    <!-- Cards tab empty state when no cards are stored yet. -->
+    <string name="cards_list_empty">No cards yet. Add a loyalty card, gift card, or membership.</string>
+    <!-- Cards tab empty state when search or filter matches nothing. -->
+    <string name="cards_list_no_matches">No cards match your search or filter.</string>
+    <!-- Cards tab FAB menu item for adding a gift card. -->
+    <string name="wallet_add_gift_card">Add gift card</string>
+    <!-- Cards tab FAB menu item for adding a membership or club card. -->
+    <string name="wallet_add_membership">Add membership</string>
+    <!-- Structured card editor category option: loyalty and rewards. -->
+    <string name="card_category_loyalty">Loyalty</string>
+    <!-- Structured card editor category option: gift card. -->
+    <string name="card_category_gift">Gift card</string>
+    <!-- Structured card editor category option: membership or club. -->
+    <string name="card_category_membership">Membership</string>
+    <!-- Structured card editor label for gift card currency dropdown. -->
+    <string name="card_field_currency">Currency</string>
+    <!-- Structured card editor label for numeric balance amount. -->
+    <string name="card_field_balance_amount">Balance amount (optional)</string>
+    <!-- Structured card editor validation error for invalid numeric balance. -->
+    <string name="card_error_balance_amount">Enter a valid numeric amount (e.g. 25.00)</string>
+    <!-- Structured card editor optional masked gift card PIN label. -->
+    <string name="card_field_pin">PIN (optional, masked)</string>
+    <!-- Structured card editor membership organization label. -->
+    <string name="card_field_organization">Organization or club name</string>
+    <!-- Structured card editor membership tier dropdown label. -->
+    <string name="card_field_tier">Membership tier</string>
+    <!-- Structured card editor custom membership tier text field label. -->
+    <string name="card_field_tier_custom">Custom tier name</string>
+    <!-- Structured card editor member since date picker button label. -->
+    <string name="card_field_member_since">Member since (optional)</string>
+    <!-- Structured card editor expiry date picker button label. -->
+    <string name="card_field_expiry_date">Expiry date (optional)</string>
+    <!-- Structured date picker placeholder when no date is selected. -->
+    <string name="wallet_date_not_set">Tap to select date</string>
+    <!-- Structured date picker dialog confirm button. -->
+    <string name="wallet_dialog_ok">OK</string>
+    <!-- Structured date picker dialog clear button. -->
+    <string name="wallet_dialog_clear">Clear</string>
+    <!-- Country picker dialog title. -->
+    <string name="country_picker_title">Select country</string>
+    <!-- Country picker placeholder when no country is selected. -->
+    <string name="country_not_set">Tap to choose country</string>
+    <!-- Country picker empty search result message. -->
+    <string name="country_picker_no_matches">No matching countries</string>
+    <!-- Membership tier preset labels. -->
+    <string name="tier_standard">Standard</string>
+    <string name="tier_silver">Silver</string>
+    <string name="tier_gold">Gold</string>
+    <string name="tier_platinum">Platinum</string>
+    <string name="tier_vip">VIP</string>
+    <string name="tier_annual">Annual</string>
+    <string name="tier_student">Student</string>
+    <string name="tier_family">Family</string>
+    <string name="tier_custom">Custom</string>
+    <!-- Detail screen masked gift card PIN row label. -->
+    <string name="card_pin_label">Gift card PIN</string>
+    <!-- Detail screen membership tier row label. -->
+    <string name="card_tier_label">Membership tier</string>
+    <!-- Detail screen member since date row label. -->
+    <string name="card_member_since_label">Member since</string>
+    <!-- Content description for revealing a masked sensitive number or PIN. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="sensitive_reveal">Reveal value</string>
+    <!-- Content description for hiding a revealed sensitive number or PIN. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="sensitive_hide">Hide value</string>
+
+    <!-- Identity tab category filter chips. -->
+    <string name="identity_filter_travel">Travel</string>
+    <string name="identity_filter_government">Government</string>
+    <string name="identity_filter_insurance">Insurance</string>
+    <string name="identity_filter_org">Org</string>
+    <!-- Identity tab empty state when unlocked with no documents. -->
+    <string name="identity_list_empty">No identity documents yet. Stored privately on this device only.</string>
+    <!-- Identity tab empty state when search or filter matches nothing. -->
+    <string name="identity_list_no_matches">No identity documents match your search or filter.</string>
+    <!-- Identity tab lock gate heading. -->
+    <string name="identity_lock_title">Identity is locked</string>
+    <!-- Identity tab lock gate description. -->
+    <string name="identity_lock_subtitle">Unlock with biometrics or your device screen lock to view sensitive identity documents.</string>
+    <!-- Identity tab lock gate unlock button. -->
+    <string name="identity_unlock_button">Unlock Identity</string>
+    <!-- Identity tab top bar / menu action to immediately re-lock the tab. -->
+    <string name="identity_lock_now">Lock now</string>
+    <!-- Identity tab overflow toggle when biometric lock is enabled. -->
+    <string name="identity_lock_setting_on">Require unlock: On</string>
+    <!-- Identity tab overflow toggle when biometric lock is disabled. -->
+    <string name="identity_lock_setting_off">Require unlock: Off</string>
+    <!-- Biometric prompt title when unlocking the Identity tab. -->
+    <string name="identity_biometric_title">Unlock Identity</string>
+    <!-- Biometric prompt subtitle when unlocking the Identity tab. -->
+    <string name="identity_biometric_subtitle">Verify your identity to access stored documents</string>
+    <!-- Content description for opening search on the Identity tab. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="identity_search_open">Search identity documents</string>
+    <!-- Content description for opening search on the Cards tab. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="cards_search_open">Search cards</string>
+    <!-- Content description for editing an identity document. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="identity_edit">Edit document</string>
+    <!-- Content description for deleting an identity document. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="identity_delete">Delete document</string>
+    <!-- Identity document detail missing state. -->
+    <string name="identity_not_found">Identity document not found</string>
+    <!-- Identity chooser dialog title. -->
+    <string name="identity_choose_type_title">Add identity document</string>
+    <!-- Identity chooser dialog quick scan button for PDF417 driver's licenses. -->
+    <string name="identity_scan_license_action">Scan driver\'s license (PDF417)</string>
+    <!-- Passport travel-validity warning badge when expiring within 6 months. -->
+    <string name="identity_passport_six_month_warning">Expires within 6 months</string>
+    <!-- Passport travel-validity detail banner message. -->
+    <string name="identity_passport_six_month_detail">Many countries require at least 6 months of passport validity for entry.</string>
+    <!-- Identity document privacy note shown on detail screen. -->
+    <string name="identity_on_device_only">Stored privately on phone only</string>
+    <!-- Delete identity document dialog title. -->
+    <string name="identity_delete_title">Delete identity document?</string>
+    <!-- Delete identity document dialog body. -->
+    <string name="identity_delete_body"><xliff:g id="doc_name" example="Passport">%1$s</xliff:g> and any attached private photos will be permanently deleted.</string>
+    <!-- Transient messages for identity document operations. -->
+    <string name="identity_doc_added">Identity document saved</string>
+    <string name="identity_doc_updated">Identity document updated</string>
+    <string name="identity_doc_deleted">Identity document deleted</string>
+    <string name="identity_doc_delete_failed">Could not delete identity document</string>
+    <string name="identity_photo_import_failed">Could not import photo</string>
+    <string name="identity_aamva_scanned">Driver\'s license fields auto-filled from PDF417</string>
+
+    <!-- All 9 structured identity document type names. -->
+    <string name="id_type_passport">Passport</string>
+    <string name="id_type_drivers_license">Driver\'s license</string>
+    <string name="id_type_national_id">National / Government ID</string>
+    <string name="id_type_visa_residence">Visa / Residence permit</string>
+    <string name="id_type_trusted_traveler">Trusted traveler</string>
+    <string name="id_type_tax_social">Tax / Social / Civil ID</string>
+    <string name="id_type_health_insurance">Health / Medical card</string>
+    <string name="id_type_vehicle">Vehicle registration &amp; insurance</string>
+    <string name="id_type_org">Organization ID</string>
+
+    <!-- Identity editor titles. -->
+    <string name="identity_editor_new_title">Add <xliff:g id="type_name" example="Passport">%1$s</xliff:g></string>
+    <string name="identity_editor_edit_title">Edit <xliff:g id="type_name" example="Passport">%1$s</xliff:g></string>
+    <!-- Identity structured field labels (strictly typed, globally international). -->
+    <string name="id_field_full_name">Full name</string>
+    <string name="id_field_issuing_country">Issuing country</string>
+    <string name="id_field_nationality">Nationality</string>
+    <string name="id_field_country">Country</string>
+    <string name="id_field_passport_number">Passport number</string>
+    <string name="id_field_dob">Date of birth</string>
+    <string name="id_field_sex">Sex</string>
+    <string name="id_field_issue_date">Issue date</string>
+    <string name="id_field_expiry_date">Expiry date</string>
+    <string name="id_field_valid_from">Valid from</string>
+    <string name="id_field_effective_date">Effective date</string>
+    <string name="id_field_place_of_birth">Place of birth</string>
+    <string name="id_field_issuing_authority">Issuing authority</string>
+    <string name="id_field_mrz_line1">MRZ line 1 (optional)</string>
+    <string name="id_field_mrz_line2">MRZ line 2 (optional)</string>
+    <string name="id_field_mrz_line3">MRZ line 3 (optional)</string>
+    <string name="id_field_region_state">Region / State / Province (optional)</string>
+    <string name="id_field_license_number">License number</string>
+    <string name="id_field_address">Address</string>
+    <string name="id_field_license_class">License category / class</string>
+    <string name="id_field_endorsements">Endorsements</string>
+    <string name="id_field_restrictions">Restrictions</string>
+    <string name="id_field_id_number">ID number</string>
+    <string name="id_field_document_kind">Document kind</string>
+    <string name="id_field_document_number">Document number</string>
+    <string name="id_field_entries">Entries</string>
+    <string name="id_field_program">Program</string>
+    <string name="id_field_traveler_number">Traveler / Pass number</string>
+    <string name="id_field_coverage_kind">Coverage kind</string>
+    <string name="id_field_insurer">Insurer / Provider</string>
+    <string name="id_field_plan_name">Plan name</string>
+    <string name="id_field_policyholder">Policyholder name</string>
+    <string name="id_field_member_id">Member / Health ID</string>
+    <string name="id_field_group_number">Group number</string>
+    <string name="id_field_rx_bin">RxBIN (optional)</string>
+    <string name="id_field_rx_pcn">RxPCN (optional)</string>
+    <string name="id_field_rx_group">RxGroup (optional)</string>
+    <string name="id_field_support_phone">Support phone</string>
+    <string name="id_field_insurer_agency">Insurer / Issuing agency</string>
+    <string name="id_field_policy_reg_number">Policy or registration number</string>
+    <string name="id_field_vin_chassis">VIN / Chassis number</string>
+    <string name="id_field_license_plate">Registration / License plate</string>
+    <string name="id_field_vehicle_year">Vehicle year</string>
+    <string name="id_field_vehicle_make_model">Vehicle make &amp; model</string>
+    <string name="id_field_organization">Organization name</string>
+    <string name="id_field_department_role">Department / Role</string>
+    <string name="id_field_barcode_value">Barcode value (optional)</string>
+    <!-- Validation errors and hints for structured identity inputs. -->
+    <string name="id_error_vin_iso17">17-char ISO VIN cannot contain I, O, Q, or symbols</string>
+    <string name="id_hint_vin_nonstandard">Regional chassis number (non-17-char ISO VIN)</string>
+    <string name="id_error_vehicle_year">Enter a 4-digit year (e.g. 2024)</string>
+    <!-- Private photo section labels. -->
+    <string name="id_photos_section">Private document photos</string>
+    <string name="id_photo_front">Front photo</string>
+    <string name="id_photo_back">Back photo</string>
+    <string name="id_photo_attach_front">Attach front photo</string>
+    <string name="id_photo_attach_back">Attach back photo</string>
+    <string name="id_photo_remove">Remove photo</string>
+    <!-- Sex enum options. -->
+    <string name="sex_m">M</string>
+    <string name="sex_f">F</string>
+    <string name="sex_x">X</string>
+    <string name="sex_unspecified">Unspecified</string>
+    <!-- International driver's license class labels. -->
+    <string name="dl_class_b_car">B / Car</string>
+    <string name="dl_class_a_moto">A / Motorcycle</string>
+    <string name="dl_class_a1">A1</string>
+    <string name="dl_class_a2">A2</string>
+    <string name="dl_class_am">AM</string>
+    <string name="dl_class_be">BE</string>
+    <string name="dl_class_c_heavy">C / Heavy</string>
+    <string name="dl_class_ce">CE</string>
+    <string name="dl_class_d_bus">D / Bus</string>
+    <string name="dl_class_de">DE</string>
+    <string name="dl_class_a">Class A</string>
+    <string name="dl_class_b">Class B</string>
+    <string name="dl_class_c">Class C</string>
+    <string name="dl_class_d">Class D</string>
+    <string name="dl_class_commercial">Commercial</string>
+    <string name="dl_class_other">Other</string>
+    <!-- Visa / residence kind labels. -->
+    <string name="visa_kind_visa">Visa</string>
+    <string name="visa_kind_residence">Residence permit</string>
+    <string name="visa_kind_pr">Permanent resident / Green Card</string>
+    <string name="visa_kind_work">Work permit</string>
+    <!-- Visa entries labels. -->
+    <string name="visa_entries_single">Single</string>
+    <string name="visa_entries_double">Double</string>
+    <string name="visa_entries_multiple">Multiple</string>
+    <!-- International trusted traveler program labels. -->
+    <string name="tt_global_entry">Global Entry</string>
+    <string name="tt_tsa_precheck">TSA PreCheck</string>
+    <string name="tt_nexus">NEXUS</string>
+    <string name="tt_sentri">SENTRI</string>
+    <string name="tt_fast">FAST</string>
+    <string name="tt_abtc">ABTC (APEC)</string>
+    <string name="tt_echannel">e-Channel</string>
+    <string name="tt_privium">Privium</string>
+    <string name="tt_registered_traveller">Registered Traveller</string>
+    <string name="tt_other">Other</string>
+    <!-- International tax / social / civil ID kind labels. -->
+    <string name="tax_national">National Tax ID</string>
+    <string name="tax_social_insurance">Social Security / Insurance</string>
+    <string name="tax_ssn">SSN</string>
+    <string name="tax_ni">NI Number</string>
+    <string name="tax_sin">SIN</string>
+    <string name="tax_pan">PAN</string>
+    <string name="tax_tfn">TFN</string>
+    <string name="tax_steuer_id">Steuer-ID</string>
+    <string name="tax_nif">NIF / Fiscal Code</string>
+    <string name="tax_tin">TIN</string>
+    <string name="tax_other">Other</string>
+    <!-- International health coverage kind labels. -->
+    <string name="health_public_national">National / Public Health Card</string>
+    <string name="health_ehic_ghic">EHIC / GHIC</string>
+    <string name="health_private">Private Health Insurance</string>
+    <string name="health_dental_vision">Dental / Vision</string>
+    <string name="health_pharmacy">Pharmacy / Prescription</string>
+    <!-- Vehicle document kind labels. -->
+    <string name="vehicle_auto_insurance">Auto insurance</string>
+    <string name="vehicle_registration">Vehicle registration</string>
+    <!-- Organization ID kind labels. -->
+    <string name="org_student">Student ID</string>
+    <string name="org_employee">Employee ID</string>
+    <string name="org_military">Military ID</string>
+    <string name="org_press">Press ID</string>
+    <string name="org_library_civic">Library / Civic ID</string>
 </resources>
