@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,12 +29,19 @@ import com.vayunmathur.library.ui.Text
 import com.vayunmathur.notes.R
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NoteBlock
+import com.vayunmathur.notes.domain.JOURNAL_PAGE_COUNT
+import com.vayunmathur.notes.domain.journalPageForDate
+import com.vayunmathur.notes.platform.JournalActions
+import com.vayunmathur.notes.platform.JournalUiState
 import com.vayunmathur.notes.platform.NoteActions
 import com.vayunmathur.notes.platform.NoteUiState
 import com.vayunmathur.notes.platform.NotesListActions
 import com.vayunmathur.notes.platform.NotesListUiState
+import com.vayunmathur.notes.ui.components.NoteEditorBody
 import com.vayunmathur.notes.ui.dialogs.DeleteNoteDialog
+import com.vayunmathur.notes.ui.dialogs.JournalDatePickerDialog
 import com.vayunmathur.notes.ui.dialogs.RenameTagDialog
+import kotlinx.datetime.LocalDate
 
 private const val PHONE = "spec:width=411dp,height=891dp,dpi=420"
 private const val WIDE_PHONE = "spec:width=720dp,height=891dp,dpi=420"
@@ -47,29 +55,29 @@ private const val WIDE_PHONE = "spec:width=720dp,height=891dp,dpi=420"
  * carries an exact red-box bounding rect in `metadata_data/photos/notes/strings.json`.
  */
 class TranslatePreviews {
-
-    private val samples = listOf(
-        Note(
-            id = 1,
-            title = "Weekend plans",
-            content = "Saturday: farmers market + hike at Twin Peaks.",
-            position = 0.0,
-            tags = listOf("Personal", "Plans"),
-        ),
-        Note(
-            id = 2,
-            title = "",
-            content = "Quick jotted reminder with no heading yet.",
-            position = 1.0,
-            tags = listOf("Work"),
-        ),
-        Note(
-            id = 3,
-            title = "Books to read",
-            content = "Project Hail Mary, Piranesi, Thinking in Systems.",
-            position = 2.0,
-        ),
-    )
+    private val samples =
+        listOf(
+            Note(
+                id = 1,
+                title = "Weekend plans",
+                content = "Saturday: farmers market + hike at Twin Peaks.",
+                position = 0.0,
+                tags = listOf("Personal", "Plans"),
+            ),
+            Note(
+                id = 2,
+                title = "",
+                content = "Quick jotted reminder with no heading yet.",
+                position = 1.0,
+                tags = listOf("Work"),
+            ),
+            Note(
+                id = 3,
+                title = "Books to read",
+                content = "Project Hail Mary, Piranesi, Thinking in Systems.",
+                position = 2.0,
+            ),
+        )
 
     @PreviewTest
     @Preview(name = "90-empty-list", device = PHONE, group = "translate", showSystemUi = true)
@@ -89,12 +97,13 @@ class TranslatePreviews {
     fun Preview91SearchNoResults() {
         DynamicTheme(darkTheme = true) {
             NotesListScreen(
-                state = NotesListUiState(
-                    notes = samples,
-                    filteredNotes = emptyList(),
-                    searchQuery = "quantum",
-                    hasLoaded = true,
-                ),
+                state =
+                    NotesListUiState(
+                        notes = samples,
+                        filteredNotes = emptyList(),
+                        searchQuery = "quantum",
+                        hasLoaded = true,
+                    ),
                 actions = NotesListActions.Noop,
             )
         }
@@ -140,11 +149,12 @@ class TranslatePreviews {
                 onContentChange = {},
                 snackbarHost = {
                     PreviewSnackbarStack(
-                        messages = listOf(
-                            stringResource(R.string.external_saved),
-                            stringResource(R.string.external_save_failed),
-                            stringResource(R.string.external_read_failed),
-                        ),
+                        messages =
+                            listOf(
+                                stringResource(R.string.external_saved),
+                                stringResource(R.string.external_save_failed),
+                                stringResource(R.string.external_read_failed),
+                            ),
                     )
                 },
             )
@@ -213,15 +223,20 @@ class TranslatePreviews {
     fun Preview97NoteTagLimit() {
         DynamicTheme(darkTheme = true) {
             NoteScreen(
-                state = NoteUiState(
-                    title = "",
-                    blocks = listOf(
-                        NoteBlock.Image(fileName = "preview-image.jpg", id = "preview-img-1"),
-                        NoteBlock.Text(markdown = "Notes with maximum tags and an image block.", id = "preview-txt-1"),
+                state =
+                    NoteUiState(
+                        title = "",
+                        blocks =
+                            listOf(
+                                NoteBlock.Image(fileName = "preview-image.jpg", id = "preview-img-1"),
+                                NoteBlock.Text(
+                                    markdown = "Notes with maximum tags and an image block.",
+                                    id = "preview-txt-1",
+                                ),
+                            ),
+                        tags = (1..20).map { "Tag $it" },
+                        knownTags = listOf("Personal", "Work"),
                     ),
-                    tags = (1..20).map { "Tag $it" },
-                    knownTags = listOf("Personal", "Work"),
-                ),
                 actions = NoteActions.Noop,
             )
         }
@@ -234,24 +249,27 @@ class TranslatePreviews {
         DynamicTheme(darkTheme = true) {
             Box(modifier = Modifier.fillMaxSize()) {
                 NoteScreen(
-                    state = NoteUiState(
-                        title = "Weekend plans",
-                        blocks = listOf(
-                            NoteBlock.Text(markdown = "Saturday: farmers market.", id = "snackbar-txt-1"),
+                    state =
+                        NoteUiState(
+                            title = "Weekend plans",
+                            blocks =
+                                listOf(
+                                    NoteBlock.Text(markdown = "Saturday: farmers market.", id = "snackbar-txt-1"),
+                                ),
+                            tags = listOf("Personal"),
+                            knownTags = listOf("Personal", "Work"),
                         ),
-                        tags = listOf("Personal"),
-                        knownTags = listOf("Personal", "Work"),
-                    ),
                     actions = NoteActions.Noop,
                 )
                 PreviewSnackbarStack(
-                    messages = listOf(
-                        stringResource(R.string.import_image_failed),
-                        stringResource(R.string.copy_note_failed),
-                        stringResource(R.string.share_note_failed),
-                        stringResource(R.string.import_file_failed),
-                        stringResource(R.string.no_app_found),
-                    ),
+                    messages =
+                        listOf(
+                            stringResource(R.string.import_image_failed),
+                            stringResource(R.string.copy_note_failed),
+                            stringResource(R.string.share_note_failed),
+                            stringResource(R.string.import_file_failed),
+                            stringResource(R.string.no_app_found),
+                        ),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp),
                 )
             }
@@ -283,6 +301,62 @@ class TranslatePreviews {
                 onConfirm = {},
                 onDismiss = {},
             )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "101-journal-date-picker-dialog", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview101JournalDatePickerDialog() {
+        val today = LocalDate(2027, 1, 1)
+        DynamicTheme(darkTheme = true) {
+            JournalDatePickerDialog(
+                initialDate = today,
+                maxDate = today,
+                entryDates = setOf("2027-01-01", "2026-12-31"),
+                onSelectDate = {},
+                onDismiss = {},
+            )
+        }
+    }
+
+    @PreviewTest
+    @Preview(name = "102-journal-past-day", device = PHONE, group = "translate", showSystemUi = true)
+    @Composable
+    fun Preview102JournalPastDay() {
+        val today = LocalDate(2027, 1, 1)
+        val yesterday = LocalDate(2026, 12, 31)
+        DynamicTheme(darkTheme = true) {
+            val pagerState =
+                rememberPagerState(
+                    initialPage = journalPageForDate(yesterday, today),
+                    pageCount = { JOURNAL_PAGE_COUNT },
+                )
+            JournalScreen(
+                state =
+                    JournalUiState(
+                        today = today,
+                        selectedDate = yesterday,
+                        currentDayHasContent = true,
+                    ),
+                actions = JournalActions.Noop,
+                pagerState = pagerState,
+            ) { _, _ ->
+                NoteEditorBody(
+                    state =
+                        NoteUiState(
+                            title = "Year-end reflections",
+                            blocks =
+                                listOf(
+                                    NoteBlock.Text(
+                                        markdown = "Wrapped up the year with dinner and fireworks.",
+                                        id = "journal-past-body",
+                                    ),
+                                ),
+                        ),
+                    actions = NoteActions.Noop,
+                )
+            }
         }
     }
 }

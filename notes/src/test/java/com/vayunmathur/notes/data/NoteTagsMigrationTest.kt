@@ -33,14 +33,15 @@ private const val V3_SNAPSHOT_DDL =
  * NOT NULL DEFAULT '[]', and rows that existed before read back as `[]`.
  */
 class NoteTagsMigrationTest {
-    private val conn: SQLiteConnection = BundledSQLiteDriver().open(":memory:").apply {
-        execSQL(V3_NOTE_DDL)
-        execSQL(V3_SNAPSHOT_DDL)
-        execSQL(
-            "INSERT INTO Note (title, content, position, blocks, syncId, updatedAt, deleted) VALUES " +
-                "('kept', 'body', 1.0, NULL, 'aaaa', 100, 0), ('gone', '', 2.0, '{}', 'bbbb', 200, 1)",
-        )
-    }
+    private val conn: SQLiteConnection =
+        BundledSQLiteDriver().open(":memory:").apply {
+            execSQL(V3_NOTE_DDL)
+            execSQL(V3_SNAPSHOT_DDL)
+            execSQL(
+                "INSERT INTO Note (title, content, position, blocks, syncId, updatedAt, deleted) VALUES " +
+                    "('kept', 'body', 1.0, NULL, 'aaaa', 100, 0), ('gone', '', 2.0, '{}', 'bbbb', 200, 1)",
+            )
+        }
 
     @AfterTest fun close() = conn.close()
 
@@ -60,17 +61,21 @@ class NoteTagsMigrationTest {
         }
         conn.prepare("SELECT title, tags, syncId, updatedAt, deleted FROM Note ORDER BY id").use {
             assertTrue(it.step())
-            assertEquals("kept", it.getText(0)); assertEquals("[]", it.getText(1))
-            assertEquals("aaaa", it.getText(2)); assertEquals(100L, it.getLong(3)); assertEquals(0L, it.getLong(4))
+            assertEquals("kept", it.getText(0))
+            assertEquals("[]", it.getText(1))
+            assertEquals("aaaa", it.getText(2))
+            assertEquals(100L, it.getLong(3))
+            assertEquals(0L, it.getLong(4))
             assertTrue(it.step())
-            assertEquals("gone", it.getText(0)); assertEquals("[]", it.getText(1)); assertEquals(1L, it.getLong(4))
+            assertEquals("gone", it.getText(0))
+            assertEquals("[]", it.getText(1))
+            assertEquals(1L, it.getLong(4))
         }
     }
 
-    @Test fun isRegisteredAsTheLastMigrationAndBumpsToFour() {
-        val last = NoteDatabase.migrations.last()
-        assertEquals(3 to 4, last.startVersion to last.endVersion)
-        assertTrue(last === NoteDatabase.MIGRATION_3_4)
+    @Test fun isRegisteredInMigrationsList() {
+        val m34 = NoteDatabase.migrations.single { it.startVersion == 3 && it.endVersion == 4 }
+        assertTrue(m34 === NoteDatabase.MIGRATION_3_4)
     }
 }
 
@@ -89,40 +94,44 @@ class NoteTagsRoomMigrationTest {
         ctx.deleteDatabase(name)
     }
 
-    @Test fun roomOpensV3FileMigratesAndValidates() = runTest {
-        ctx.deleteDatabase(name)
-        val path = ctx.getDatabasePath(name)
-        path.parentFile?.mkdirs()
-        SQLiteDatabase.openOrCreateDatabase(path, null).apply {
-            execSQL(V3_NOTE_DDL)
-            execSQL(V3_SNAPSHOT_DDL)
-            execSQL(
-                "INSERT INTO Note (title, content, position, blocks, syncId, updatedAt, deleted) " +
-                    "VALUES ('old note', 'old body', 3.0, NULL, 'sync-old', 1234, 0)",
-            )
-            version = 3
-            close()
-        }
-
-        val db = Room.databaseBuilder(ctx, NoteDatabase::class.java, name)
-            .addMigrations(*NoteDatabase.migrations.toTypedArray())
-            .allowMainThreadQueries()
-            .build()
-        try {
-            val dao = db.noteDao()
-            val old = dao.getBySyncId("sync-old")!!
-            assertEquals("old note", old.title)
-            assertEquals(emptyList(), old.tags)
-            // Migration is not an edit: the sync clock is untouched.
-            assertEquals(1234L, old.updatedAt)
-            dao.upsertRaw(old.copy(tags = listOf("work", "home office")))
-            assertEquals(listOf("work", "home office"), dao.getBySyncId("sync-old")!!.tags)
-        } finally {
-            db.close()
-            SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use {
-                assertEquals(4, it.version)
+    @Test fun roomOpensV3FileMigratesAndValidates() =
+        runTest {
+            ctx.deleteDatabase(name)
+            val path = ctx.getDatabasePath(name)
+            path.parentFile?.mkdirs()
+            SQLiteDatabase.openOrCreateDatabase(path, null).apply {
+                execSQL(V3_NOTE_DDL)
+                execSQL(V3_SNAPSHOT_DDL)
+                execSQL(
+                    "INSERT INTO Note (title, content, position, blocks, syncId, updatedAt, deleted) " +
+                        "VALUES ('old note', 'old body', 3.0, NULL, 'sync-old', 1234, 0)",
+                )
+                version = 3
+                close()
             }
-            File(path.path + "-wal").delete(); File(path.path + "-shm").delete()
+
+            val db =
+                Room
+                    .databaseBuilder(ctx, NoteDatabase::class.java, name)
+                    .addMigrations(*NoteDatabase.migrations.toTypedArray())
+                    .allowMainThreadQueries()
+                    .build()
+            try {
+                val dao = db.noteDao()
+                val old = dao.getBySyncId("sync-old")!!
+                assertEquals("old note", old.title)
+                assertEquals(emptyList(), old.tags)
+                // Migration is not an edit: the sync clock is untouched.
+                assertEquals(1234L, old.updatedAt)
+                dao.upsertRaw(old.copy(tags = listOf("work", "home office")))
+                assertEquals(listOf("work", "home office"), dao.getBySyncId("sync-old")!!.tags)
+            } finally {
+                db.close()
+                SQLiteDatabase.openDatabase(path.path, null, SQLiteDatabase.OPEN_READONLY).use {
+                    assertEquals(5, it.version)
+                }
+                File(path.path + "-wal").delete()
+                File(path.path + "-shm").delete()
+            }
         }
-    }
 }

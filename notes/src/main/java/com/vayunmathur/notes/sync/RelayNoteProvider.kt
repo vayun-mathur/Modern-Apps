@@ -1,6 +1,5 @@
 package com.vayunmathur.notes.sync
 
-import androidx.core.net.toUri
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.content.UriMatcher
@@ -9,11 +8,14 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Binder
 import android.os.Process
+import androidx.core.net.toUri
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NotesRepository
 import com.vayunmathur.notes.data.SyncSnapshot
+import com.vayunmathur.notes.domain.formatJournalIso
 import com.vayunmathur.notes.domain.normalizeTags
+import com.vayunmathur.notes.domain.parseJournalIsoOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.Serializable
@@ -51,7 +53,6 @@ import kotlinx.serialization.json.Json
  *    table *and* its snapshots.
  */
 class RelayNoteProvider : ContentProvider() {
-
     /** Relay authority, permission, and column names for RelayNoteProvider. */
     companion object {
         const val AUTHORITY = "com.vayunmathur.notes.relay"
@@ -77,23 +78,22 @@ class RelayNoteProvider : ContentProvider() {
 
         private const val TAG = "RelayNoteProvider"
 
-        private val uriMatcher = UriMatcher(UriMatcher.NO_MATCH).apply {
-            addURI(AUTHORITY, "vault/*/notes", CODE_NOTES)
-            addURI(AUTHORITY, "vault/*/snapshots", CODE_SNAPSHOTS)
-            addURI(AUTHORITY, "vault/*/notes/querySince", CODE_NOTES_QUERY)
-            addURI(AUTHORITY, "vault/*/notes/upsertRaw", CODE_NOTES_UPSERT)
-            addURI(AUTHORITY, "vault/*/snapshots/upsertRaw", CODE_SNAPSHOTS_UPSERT)
-            addURI(AUTHORITY, "vault/*/notes/deleteByVault", CODE_NOTES_PURGE)
-            addURI(AUTHORITY, "vault/*/snapshots/deleteByVault", CODE_SNAPSHOTS_PURGE)
-        }
+        private val uriMatcher =
+            UriMatcher(UriMatcher.NO_MATCH).apply {
+                addURI(AUTHORITY, "vault/*/notes", CODE_NOTES)
+                addURI(AUTHORITY, "vault/*/snapshots", CODE_SNAPSHOTS)
+                addURI(AUTHORITY, "vault/*/notes/querySince", CODE_NOTES_QUERY)
+                addURI(AUTHORITY, "vault/*/notes/upsertRaw", CODE_NOTES_UPSERT)
+                addURI(AUTHORITY, "vault/*/snapshots/upsertRaw", CODE_SNAPSHOTS_UPSERT)
+                addURI(AUTHORITY, "vault/*/notes/deleteByVault", CODE_NOTES_PURGE)
+                addURI(AUTHORITY, "vault/*/snapshots/deleteByVault", CODE_SNAPSHOTS_PURGE)
+            }
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        fun notesUri(vaultId: String): Uri =
-            "content://$AUTHORITY/vault/$vaultId/notes".toUri()
+        fun notesUri(vaultId: String): Uri = "content://$AUTHORITY/vault/$vaultId/notes".toUri()
 
-        fun snapshotsUri(vaultId: String): Uri =
-            "content://$AUTHORITY/vault/$vaultId/snapshots".toUri()
+        fun snapshotsUri(vaultId: String): Uri = "content://$AUTHORITY/vault/$vaultId/snapshots".toUri()
     }
 
     private fun repo(): NotesRepository {
@@ -122,9 +122,10 @@ class RelayNoteProvider : ContentProvider() {
     ): Cursor? {
         enforceRelayCaller()
         // querySince: `?since=<ms>` query parameter first, selectionArgs[0] as fallback.
-        val since = uri.getQueryParameter(PARAM_SINCE)?.toLongOrNull()
-            ?: selectionArgs?.firstOrNull()?.toLongOrNull()
-            ?: 0L
+        val since =
+            uri.getQueryParameter(PARAM_SINCE)?.toLongOrNull()
+                ?: selectionArgs?.firstOrNull()?.toLongOrNull()
+                ?: 0L
         return runBlocking(Dispatchers.IO) {
             try {
                 when (uriMatcher.match(uri)) {
@@ -142,7 +143,10 @@ class RelayNoteProvider : ContentProvider() {
         }
     }
 
-    override fun insert(uri: Uri, values: ContentValues?): Uri? {
+    override fun insert(
+        uri: Uri,
+        values: ContentValues?,
+    ): Uri? {
         enforceRelayCaller()
         val v = values ?: return null
         return runBlocking(Dispatchers.IO) {
@@ -187,7 +191,11 @@ class RelayNoteProvider : ContentProvider() {
         }
     }
 
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int {
+    override fun delete(
+        uri: Uri,
+        selection: String?,
+        selectionArgs: Array<out String>?,
+    ): Int {
         enforceRelayCaller()
         return runBlocking(Dispatchers.IO) {
             try {
@@ -237,11 +245,12 @@ class RelayNoteProvider : ContentProvider() {
         }
     }
 
-    override fun getType(uri: Uri): String? = when (uriMatcher.match(uri)) {
-        CODE_NOTES, CODE_NOTES_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.notes.note"
-        CODE_SNAPSHOTS -> "vnd.android.cursor.dir/vnd.com.vayunmathur.notes.snapshot"
-        else -> null
-    }
+    override fun getType(uri: Uri): String? =
+        when (uriMatcher.match(uri)) {
+            CODE_NOTES, CODE_NOTES_QUERY -> "vnd.android.cursor.dir/vnd.com.vayunmathur.notes.note"
+            CODE_SNAPSHOTS -> "vnd.android.cursor.dir/vnd.com.vayunmathur.notes.snapshot"
+            else -> null
+        }
 
     /**
      * Applies one pulled relay record. `uid` is the sync identity. A `deleted`
@@ -315,9 +324,10 @@ class RelayNoteProvider : ContentProvider() {
      * both sides.
      */
     private fun relayContentHash(e: RelayNoteJson): String {
-        val canonical = json.encodeToString(
-            e.copy(uid = "", position = 0.0, updatedAt = 0L, deleted = false),
-        ) + "\u0000deleted=${e.deleted}"
+        val canonical =
+            json.encodeToString(
+                e.copy(uid = "", position = 0.0, updatedAt = 0L, deleted = false),
+            ) + "\u0000deleted=${e.deleted}"
         return sha256Hex(canonical)
     }
 }
@@ -351,30 +361,36 @@ internal data class RelayNoteJson(
      * the encoded bytes, which follow declaration order).
      */
     val tags: List<String> = emptyList(),
+    /** Optional ISO-8601 `YYYY-MM-DD` date for journal entries (#643); null for regular notes. */
+    val journalDate: String? = null,
 )
 
-internal fun RelayNoteJson.toNote(id: Long): Note = Note(
-    id = id,
-    title = title,
-    content = content,
-    position = if (position.isFinite()) position else 0.0,
-    blocks = blocksJson,
-    syncId = uid,
-    updatedAt = updatedAt,
-    deleted = deleted,
-    // Normalise on receive: another device's build is not trusted to have
-    // applied the same rules (length, count, case-insensitive dedupe).
-    tags = normalizeTags(tags),
-)
+internal fun RelayNoteJson.toNote(id: Long): Note =
+    Note(
+        id = id,
+        title = title,
+        content = content,
+        position = if (position.isFinite()) position else 0.0,
+        blocks = blocksJson,
+        syncId = uid,
+        updatedAt = updatedAt,
+        deleted = deleted,
+        // Normalise on receive: another device's build is not trusted to have
+        // applied the same rules (length, count, case-insensitive dedupe).
+        tags = normalizeTags(tags),
+        journalDate = parseJournalIsoOrNull(journalDate)?.let(::formatJournalIso),
+    )
 
 // Envelope mapper: native <-> relay-log bytes.
-internal fun Note.toRelayJson(): RelayNoteJson = RelayNoteJson(
-    uid = syncId,
-    title = title,
-    content = content,
-    blocksJson = blocks,
-    position = position,
-    deleted = deleted,
-    updatedAt = updatedAt,
-    tags = tags,
-)
+internal fun Note.toRelayJson(): RelayNoteJson =
+    RelayNoteJson(
+        uid = syncId,
+        title = title,
+        content = content,
+        blocksJson = blocks,
+        position = position,
+        deleted = deleted,
+        updatedAt = updatedAt,
+        tags = tags,
+        journalDate = journalDate,
+    )

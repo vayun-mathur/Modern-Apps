@@ -5,10 +5,10 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
-import com.vayunmathur.library.log.Log
 import androidx.core.content.FileProvider
 import androidx.core.graphics.scale
 import com.vayunmathur.library.ink.SerializedStroke
+import com.vayunmathur.library.log.Log
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NoteBlock
 import com.vayunmathur.notes.data.body
@@ -38,17 +38,22 @@ private const val UTF8_CONTINUATION_BITS = 0x80
  * Export-only: the stored JSON blocks stay the source of truth; this never
  * touches storage. Reads image files, so call it off the main thread.
  */
-fun exportNoteMarkdown(context: Context, note: Note): String {
-    val joined = note.body().blocks
-        .map { block ->
-            when (block) {
-                is NoteBlock.Text -> block.markdown
-                is NoteBlock.Image -> imageMarkdown(context, block)
-                is NoteBlock.Ink -> inkSvg(block)
-            }
-        }
-        .filter { it.isNotBlank() }
-        .joinToString("\n\n")
+fun exportNoteMarkdown(
+    context: Context,
+    note: Note,
+): String {
+    val joined =
+        note
+            .body()
+            .blocks
+            .map { block ->
+                when (block) {
+                    is NoteBlock.Text -> block.markdown
+                    is NoteBlock.Image -> imageMarkdown(context, block)
+                    is NoteBlock.Ink -> inkSvg(block)
+                }
+            }.filter { it.isNotBlank() }
+            .joinToString("\n\n")
     // Verbatim, not trimmed: trimming the joined document strips the leading
     // indentation of a first indented code block (and any intentional leading
     // blank lines), turning code into a plain paragraph on a round trip. Only
@@ -56,12 +61,6 @@ fun exportNoteMarkdown(context: Context, note: Note): String {
     return if (joined.endsWith("\n")) joined else "$joined\n"
 }
 
-/**
- * Writes [markdown] to `cacheDir/shared_notes/<title>.md` and returns a shareable
- * FileProvider URI for it. Reuses the same cache dir + authority as
- * [NotesViewModel.requestShare], so no extra manifest setup is needed. Used by copy
- * so a note with inlined (multi-MB) images is passed as a URI instead of raw text.
- */
 /**
  * Cache file name for a shared/copied note. The title is user text: used raw
  * it can contain `/` or `..`, which either makes the write fail (missing
@@ -74,15 +73,20 @@ fun exportNoteMarkdown(context: Context, note: Note): String {
 private const val MAX_SHARE_FILENAME_BYTES = 200
 
 internal fun shareMarkdownFileName(title: String): String {
-    val cleaned = title.trim()
-        .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
-        .trim('.')
+    val cleaned =
+        title
+            .trim()
+            .replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_")
+            .trim('.')
     val truncated = truncateUtf8Bytes(cleaned, MAX_SHARE_FILENAME_BYTES).trim('.')
     return "${truncated.ifBlank { "note" }}.md"
 }
 
 /** Prefix of [s] fitting in [maxBytes] UTF-8 bytes, cut on a code-point boundary. */
-private fun truncateUtf8Bytes(s: String, maxBytes: Int): String {
+private fun truncateUtf8Bytes(
+    s: String,
+    maxBytes: Int,
+): String {
     val bytes = s.toByteArray()
     if (bytes.size <= maxBytes) return s
     var end = maxBytes
@@ -90,10 +94,20 @@ private fun truncateUtf8Bytes(s: String, maxBytes: Int): String {
     return String(bytes, 0, end, Charsets.UTF_8)
 }
 
-fun markdownCacheUri(context: Context, note: Note, markdown: String): Uri {
+/**
+ * Writes [markdown] to `cacheDir/shared_notes/<title>.md` and returns a shareable
+ * FileProvider URI for it. Reuses the same cache dir + authority as
+ * [NotesViewModel.requestShare], so no extra manifest setup is needed. Used by copy
+ * so a note with inlined (multi-MB) images is passed as a URI instead of raw text.
+ */
+fun markdownCacheUri(
+    context: Context,
+    note: Note,
+    markdown: String,
+): Uri {
     val cachePath = File(context.cacheDir, "shared_notes")
     cachePath.mkdirs()
-    val file = File(cachePath, shareMarkdownFileName(note.title))
+    val file = File(cachePath, shareMarkdownFileName(note.title.ifBlank { note.journalDate.orEmpty() }))
     file.writeText(markdown)
     return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
 }
@@ -102,17 +116,23 @@ fun markdownCacheUri(context: Context, note: Note, markdown: String): Uri {
 private const val MAX_IMAGE_DIMENSION = 1024
 private const val JPEG_QUALITY = 60
 
-/** An image inlined as an HTML `<img>` with a base64 data URI, honoring [NoteBlock.Image.widthFraction]. */
-// Broad catch is deliberate: an undecodable image is omitted from the export
-// per this function's contract (blank strings are filtered by the caller).
+/**
+ * An image inlined as an HTML `<img>` with a base64 data URI, honoring [NoteBlock.Image.widthFraction].
+ * Broad catch is deliberate: an undecodable image is omitted from the export per this function's
+ * contract (blank strings are filtered by the caller).
+ */
 @Suppress("TooGenericExceptionCaught")
-private fun imageMarkdown(context: Context, block: NoteBlock.Image): String {
-    val bytes = try {
-        downscaledJpegBytes(NoteImageStore.fileFor(context, block.fileName))
-    } catch (e: Exception) {
-        Log.status(TAG, "omitting undecodable image ${block.fileName}", e)
-        return ""
-    } ?: return ""
+private fun imageMarkdown(
+    context: Context,
+    block: NoteBlock.Image,
+): String {
+    val bytes =
+        try {
+            downscaledJpegBytes(NoteImageStore.fileFor(context, block.fileName))
+        } catch (e: Exception) {
+            Log.status(TAG, "omitting undecodable image ${block.fileName}", e)
+            return ""
+        } ?: return ""
     val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
     val safeFraction = if (block.widthFraction.isFinite()) block.widthFraction else 1f
     val widthPercent = (safeFraction * 100).roundToInt().coerceIn(1, 100)
@@ -135,9 +155,10 @@ private fun downscaledJpegBytes(file: File): ByteArray? {
 
     // Second pass: decode at a reduced sample size to save memory on big images.
     val longest = maxOf(bounds.outWidth, bounds.outHeight)
-    val options = BitmapFactory.Options().apply {
-        inSampleSize = sampleSizeFor(longest, MAX_IMAGE_DIMENSION)
-    }
+    val options =
+        BitmapFactory.Options().apply {
+            inSampleSize = sampleSizeFor(longest, MAX_IMAGE_DIMENSION)
+        }
     val decoded = BitmapFactory.decodeFile(path, options) ?: return null
 
     // Scale exactly to the cap if the sampled bitmap is still too large.
@@ -156,14 +177,20 @@ private fun downscaledJpegBytes(file: File): ByteArray? {
 }
 
 /** Largest power-of-two sample size that keeps the decoded longest side at least [target]. */
-private fun sampleSizeFor(longest: Int, target: Int): Int {
+private fun sampleSizeFor(
+    longest: Int,
+    target: Int,
+): Int {
     var sample = 1
     while (longest / (sample * 2) >= target) sample *= 2
     return sample
 }
 
 /** [bitmap] scaled so its longest side is [max], or the original if it's already small enough. */
-private fun scaleToMax(bitmap: Bitmap, max: Int): Bitmap {
+private fun scaleToMax(
+    bitmap: Bitmap,
+    max: Int,
+): Bitmap {
     val longest = maxOf(bitmap.width, bitmap.height)
     if (longest <= max) return bitmap
     val ratio = max.toFloat() / longest
@@ -197,9 +224,11 @@ private fun inkSvg(block: NoteBlock.Ink): String {
 private fun strokePath(stroke: SerializedStroke): String? {
     val validPoints = stroke.points.filter { it.x.isFinite() && it.y.isFinite() }
     if (validPoints.isEmpty()) return null
-    val d = validPoints.mapIndexed { i, p ->
-        "${if (i == 0) "M" else "L"} ${num(p.x)} ${num(p.y)}"
-    }.joinToString(" ")
+    val d =
+        validPoints
+            .mapIndexed { i, p ->
+                "${if (i == 0) "M" else "L"} ${num(p.x)} ${num(p.y)}"
+            }.joinToString(" ")
     val strokeWidth = if (stroke.brushSize.isFinite() && stroke.brushSize > 0f) stroke.brushSize else 1f
     return "<path d=\"$d\" fill=\"none\" stroke=\"${cssColor(stroke.brushColor)}\" " +
         "stroke-width=\"${num(strokeWidth)}\" stroke-linecap=\"round\" stroke-linejoin=\"round\" />"

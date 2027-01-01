@@ -24,17 +24,29 @@ fun noteDbConfigs(context: Context): List<Pair<String, String>> =
 /** Room DAO for note queries, including sync and tombstone access. */
 @Dao
 abstract class NoteDao {
-    @Query("SELECT * FROM Note WHERE deleted = 0")
+    @Query("SELECT * FROM Note WHERE deleted = 0 AND journalDate IS NULL")
     abstract fun getAllFlow(): Flow<List<Note>>
 
-    @Query("SELECT * FROM Note WHERE deleted = 0")
+    @Query("SELECT * FROM Note WHERE deleted = 0 AND journalDate IS NULL")
     abstract suspend fun getAll(): List<Note>
+
+    @Query("SELECT * FROM Note WHERE deleted = 0")
+    abstract suspend fun getAllLive(): List<Note>
 
     @Query("SELECT * FROM Note")
     abstract suspend fun getAllIncludingDeleted(): List<Note>
 
     @Query("SELECT * FROM Note WHERE id = :id AND deleted = 0")
     abstract fun getByIdFlow(id: Long): Flow<Note?>
+
+    @Query("SELECT * FROM Note WHERE journalDate = :journalDate AND deleted = 0 LIMIT 1")
+    abstract fun getByJournalDateFlow(journalDate: String): Flow<Note?>
+
+    @Query("SELECT * FROM Note WHERE journalDate = :journalDate LIMIT 1")
+    abstract suspend fun getByJournalDateIncludingDeleted(journalDate: String): Note?
+
+    @Query("SELECT journalDate FROM Note WHERE deleted = 0 AND journalDate IS NOT NULL")
+    abstract fun getJournalDatesFlow(): Flow<List<String>>
 
     @Query("SELECT * FROM Note WHERE syncId = :syncId")
     abstract suspend fun getBySyncId(syncId: String): Note?
@@ -53,12 +65,10 @@ abstract class NoteDao {
     abstract suspend fun maxUpdatedAt(): Long?
 
     /** Next hybrid stamp for a local write (see [SyncStamp]). */
-    suspend fun nextStamp(): Long =
-        SyncStamp.next(maxUpdatedAt() ?: 0L, System.currentTimeMillis())
+    suspend fun nextStamp(): Long = SyncStamp.next(maxUpdatedAt() ?: 0L, System.currentTimeMillis())
 
     /** Local write: bumps updatedAt so the change is picked up by sync. */
-    suspend fun upsert(value: Note): Long =
-        upsertRaw(value.copy(updatedAt = nextStamp()))
+    suspend fun upsert(value: Note): Long = upsertRaw(value.copy(updatedAt = nextStamp()))
 
     /** Writes [value] verbatim. Only the relay sync uses this, to preserve a pulled timestamp. */
     @Upsert
@@ -121,10 +131,11 @@ interface NoteSyncSnapshotDao {
 }
 
 /** Room database holding notes and their sync snapshots. */
-@Database(entities = [Note::class, SyncSnapshot::class], version = 4, exportSchema = true)
+@Database(entities = [Note::class, SyncSnapshot::class], version = 5, exportSchema = true)
 @ColumnTypeConverters(NoteConverters::class)
 abstract class NoteDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
+
     abstract fun syncSnapshotDao(): NoteSyncSnapshotDao
 
     /** Migrations for NoteDatabase. */
@@ -135,24 +146,37 @@ abstract class NoteDatabase : RoomDatabase() {
         // updatedAt / deleted on Note plus the SyncSnapshot baseline table.
         // v4 adds `tags` (#913), a JSON array of strings. NOT NULL DEFAULT '[]'
         // so every existing row reads back as untagged; no backfill needed.
+        // v5 adds nullable `journalDate` (#643, ISO-8601 YYYY-MM-DD) with a
+        // unique index so daily journal entries stay separate from regular notes.
 
         /** v3 -> v4: the `tags` column. Hand-written (exportSchema is off). */
-        val MIGRATION_3_4 = Migration(3, 4) {
-            it.execSQL("ALTER TABLE `Note` ADD COLUMN `tags` TEXT NOT NULL DEFAULT '[]'")
-        }
+        val MIGRATION_3_4 =
+            Migration(3, 4) {
+                it.execSQL("ALTER TABLE `Note` ADD COLUMN `tags` TEXT NOT NULL DEFAULT '[]'")
+            }
 
-        override val migrations = listOf(
-            Migration(1, 2) {
-                it.execSQL("ALTER TABLE Note ADD COLUMN blocks TEXT")
-            },
-            Migration(2, 3) {
-                it.execSQL("ALTER TABLE `Note` ADD COLUMN `syncId` TEXT NOT NULL DEFAULT ''")
-                it.execSQL("ALTER TABLE `Note` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
-                it.execSQL("ALTER TABLE `Note` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
-                it.execSQL("UPDATE `Note` SET `syncId` = lower(hex(randomblob(16))) WHERE `syncId` = ''")
-                it.execSQL("UPDATE `Note` SET `updatedAt` = ${System.currentTimeMillis()} WHERE `updatedAt` = 0")
+        /** v4 -> v5: nullable `journalDate` column and unique index (#643). */
+        val MIGRATION_4_5 =
+            Migration(4, 5) {
+                it.execSQL("ALTER TABLE `Note` ADD COLUMN `journalDate` TEXT")
                 it.execSQL(
-                    """CREATE TABLE IF NOT EXISTS `SyncSnapshot` (
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_Note_journalDate` ON `Note` (`journalDate`)",
+                )
+            }
+
+        override val migrations =
+            listOf(
+                Migration(1, 2) {
+                    it.execSQL("ALTER TABLE Note ADD COLUMN blocks TEXT")
+                },
+                Migration(2, 3) {
+                    it.execSQL("ALTER TABLE `Note` ADD COLUMN `syncId` TEXT NOT NULL DEFAULT ''")
+                    it.execSQL("ALTER TABLE `Note` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+                    it.execSQL("ALTER TABLE `Note` ADD COLUMN `deleted` INTEGER NOT NULL DEFAULT 0")
+                    it.execSQL("UPDATE `Note` SET `syncId` = lower(hex(randomblob(16))) WHERE `syncId` = ''")
+                    it.execSQL("UPDATE `Note` SET `updatedAt` = ${System.currentTimeMillis()} WHERE `updatedAt` = 0")
+                    it.execSQL(
+                        """CREATE TABLE IF NOT EXISTS `SyncSnapshot` (
                         `syncId` TEXT NOT NULL,
                         `kind` TEXT NOT NULL,
                         `contentHash` TEXT NOT NULL,
@@ -161,9 +185,10 @@ abstract class NoteDatabase : RoomDatabase() {
                         `lastSyncedAt` INTEGER NOT NULL,
                         PRIMARY KEY(`syncId`)
                     )""",
-                )
-            },
-            MIGRATION_3_4,
-        )
+                    )
+                },
+                MIGRATION_3_4,
+                MIGRATION_4_5,
+            )
     }
 }

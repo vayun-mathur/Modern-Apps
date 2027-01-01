@@ -13,11 +13,12 @@ _Install: ./install notes (dev by default)._
 ## Overview
 **Purpose:** Offline markdown+ note-taking app (100% offline). Close-second reference impl after `backup/`, and the canonical `intents/` IPC demo.
 **Key features:**
-- Block-based editor (`Note`/`NoteBlock`) with stylus ink (`:library:ink`) and images (`:library:image`, content-addressed `sha256.jpg`)
+- Block-based editor (`Note`/`NoteBlock`) with stylus ink (`:library:ink`) and images (`:library:image`, content-addressed `sha256.jpg`), shared across regular notes and daily journal entries
+- Bottom navigation tabs (`Notes` and `Journal` via route-backed `TabbedPagerScaffold`) with a single-screen swipeable daily Journal (`HorizontalPager` anchored at today so swiping right steps into the past and swiping left advances up to today), calendar-style past-only date picker (`Route.JournalDatePickerDialog`), and per-day auto-save without phantom rows for unedited days
 - `.md` import/export — opens files shared from other apps, desktop file-drop, shares notes back out
 - OpenAssistant read/add via `intents/`; local backup/restore via the in-app backup buttons (`BackupButtons`); platform backup via `platform/AppBackupAgent` (key/value `BaseBackupAgent` + `SqlCipherDbCodec`: the DB is exported to plaintext in the backup payload and re-encrypted under the new device's passphrase on restore; `data_extraction_rules.xml` excludes the raw `notes-db`/`passwords-db` files and `secure_prefs` from file copy on both channels, and carries `note_images`/settings/watch store by device transfer)
-**Architecture / data-flow:** `ui/` Compose list/detail → `platform/NotesViewModel` (+ `NotesUiContract`) → `data/NotesRepository` singleton over Room (`Note`/`NoteBlock`/`NoteDatabase`). `MainActivity.onCreateBeforeContent`: cheap repo construction (Room opens lazily on first query) so `Navigation` composes on the first frame; the one-time legacy-notes clear + image `img_<uuid>.jpg → sha256.jpg` migration with block-reference rewrite + tombstone GC run on `Dispatchers.IO` in the background and land through the notes Flow.
-**Entry points + reading order:** `Route` (`Loading` / `NotesList` / `Note(id)` / `ExternalNote(uri)` / `InkEditor(noteId, blockId)` / `RenameTagDialog(tag)` / `DeleteTagDialog(tag)` / `DeleteNoteDialog(...)`) → `MainActivity.kt` → `Navigation.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`. `Navigation` starts at `Route.Loading` (`NotesLoadingScreen`) until `NotesViewModel.hasLoaded` flips true on the first DAO emission and initial filter pass, then resolves in place to `Route.NotesList`. On medium/expanded windows `MainNavigation` pairs `NotesList` with `NoteDetailPlaceholder` until a note is opened (highlighting the active row in `NotesListScreen`), while `NoteScreen`, `ExternalNoteScreen`, and `InkToolbar` constrain content to `DesktopContentMaxWidth`. Deleting a note from the editor or multi-select list navigates to `Route.DeleteNoteDialog` (`ui/dialogs/DeleteNoteDialog.kt`) and tombstones only on explicit confirmation. `NotesViewModel` persists search and tag filters via `SavedStateHandle`, and `MainActivity` validates incoming launch/VIEW/EDIT/SEND/open-on-phone intents through `intents/LaunchIntentContract` (`file_paths.xml` exposes only `cacheDir/shared_notes/`).
+**Architecture / data-flow:** `ui/` Compose list/journal/detail → `platform/NotesViewModel` (+ `NotesUiContract` + `EditableJournalState`) → `data/NotesRepository` singleton over Room (`Note`/`NoteBlock`/`NoteDatabase` v5; nullable unique-indexed `journalDate` ISO-8601 `YYYY-MM-DD` separates daily journal entries from regular Notes list queries). `MainActivity.onCreateBeforeContent`: cheap repo construction (Room opens lazily on first query) so `Navigation` composes on the first frame; the one-time legacy-notes clear + image `img_<uuid>.jpg → sha256.jpg` migration with block-reference rewrite + tombstone GC run on `Dispatchers.IO` in the background and land through the notes Flow.
+**Entry points + reading order:** `Route` (`Loading` / `NotesList` / `Journal` / `Note(id)` / `ExternalNote(uri)` / `InkEditor(noteId, blockId)` / `RenameTagDialog(tag)` / `DeleteTagDialog(tag)` / `DeleteNoteDialog(...)` / `JournalDatePickerDialog(initialDateIso, maxDateIso)`) → `MainActivity.kt` → `Navigation.kt` + `ui/NavigationEntries.kt` → `platform/NotesViewModel.kt` → `data/NotesRepository.kt`. `Navigation` wraps `MainNavigation` in a route-backed `TabbedPagerScaffold` (`Notes` and `Journal` sibling tabs, hidden on nested detail/editor routes) and starts at `Route.Loading` (`NotesLoadingScreen`) until `NotesViewModel.hasLoaded` flips true on the first DAO emission and initial filter pass, then resolves in place to `Route.NotesList`. Tapping the `Journal` tab opens `JournalPage` directly on today's date (`LocalDate`), with a tappable date title that opens `Route.JournalDatePickerDialog` (restricting selection to `date <= today`). On medium/expanded windows `MainNavigation` pairs `NotesList` with `NoteDetailPlaceholder` until a note is opened (highlighting the active row in `NotesListScreen`), while `NoteEditorBody`, `ExternalNoteScreen`, and `InkToolbar` constrain content to `DesktopContentMaxWidth`. Deleting a note or journal entry navigates to `Route.DeleteNoteDialog` (`ui/dialogs/DeleteNoteDialog.kt`) and tombstones only on explicit confirmation. `NotesViewModel` persists search and tag filters via `SavedStateHandle`, and `MainActivity` validates incoming launch/VIEW/EDIT/SEND/open-on-phone intents through `intents/LaunchIntentContract` (`file_paths.xml` exposes only `cacheDir/shared_notes/`).
 
 ## One APK, two form factors (phone + watch)
 This module is the single Notes APK for phones and watches: same
@@ -73,29 +74,40 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/notes/data/NotesRepository.kt
 - com/vayunmathur/notes/data/NoteConverters.kt — `tags` JSON-array column
 ### domain/ — pure rules (no Android)
+- com/vayunmathur/notes/domain/JournalDate.kt — journal pager date math (`pageIndex <-> LocalDate`, past-only clamping, ISO formatting/parsing, empty-entry content detection)
 - com/vayunmathur/notes/domain/NoteTags.kt — tag normalisation, rename/merge, counts, suggestions
 - com/vayunmathur/notes/domain/NoteOrder.kt — strict reorder positions (respaces tied positions so a drag persists)
 ### platform/ — ViewModel, contract, stores, export
 - com/vayunmathur/notes/platform/AppBackupAgent.kt — platform backup agent (DB via `SqlCipherDbCodec`, `datastore_default`, `note_images`)
+- com/vayunmathur/notes/platform/EditableJournalState.kt — per-day journal binding with debounced save, no-phantom-row guard, and page-turn/dispose flush
 - com/vayunmathur/notes/platform/NotesViewModel.kt
 - com/vayunmathur/notes/platform/NotesUiContract.kt
 - com/vayunmathur/notes/platform/NoteImageStore.kt — content-addressed image copy + migration
 - com/vayunmathur/notes/platform/NoteMarkdownExporter.kt
-### ui/ — list/detail/ink/external screens
+### ui/ — list/journal/detail/ink/external screens
+- com/vayunmathur/notes/ui/NavigationEntries.kt — nav-graph entry registration for tabs, details, and dialogs
 - com/vayunmathur/notes/ui/NotesLoadingScreen.kt
 - com/vayunmathur/notes/ui/NoteDetailPlaceholder.kt — two-pane detail placeholder shown on medium/expanded screens before a note is selected
 - com/vayunmathur/notes/ui/NotesListScreen.kt
 - com/vayunmathur/notes/ui/NotesListPage.kt
+- com/vayunmathur/notes/ui/JournalScreen.kt — stateless single-screen swipeable daily journal (`HorizontalPager` + tappable date title)
+- com/vayunmathur/notes/ui/JournalPage.kt — journal route binder (opens on today, flushes edits on page turn, handles date picker/image/share/delete)
+- com/vayunmathur/notes/ui/JournalDayEditor.kt — per-day journal page binder hosting `NoteEditorBody`
 - com/vayunmathur/notes/ui/NoteScreen.kt
 - com/vayunmathur/notes/ui/NotePage.kt
+- com/vayunmathur/notes/ui/NoteShareHelper.kt — shared Markdown clipboard copy and share intent helpers
 - com/vayunmathur/notes/ui/InkEditorPage.kt
 - com/vayunmathur/notes/ui/ExternalNoteScreen.kt
+- com/vayunmathur/notes/ui/components/NoteEditorBody.kt — shared title, tag, and block editor body used by `NoteScreen` and `JournalScreen`
+- com/vayunmathur/notes/ui/components/NoteEditorBottomBar.kt — shared formatting and media-insert toolbar
 - com/vayunmathur/notes/ui/components/NoteListItem.kt
 - com/vayunmathur/notes/ui/components/NoteEditorComponents.kt
 - com/vayunmathur/notes/ui/dialogs/RenameTagDialog.kt
 - com/vayunmathur/notes/ui/dialogs/DeleteTagDialog.kt
 - com/vayunmathur/notes/ui/dialogs/DeleteNoteDialog.kt
 - com/vayunmathur/notes/ui/dialogs/DeleteNoteDialogPage.kt
+- com/vayunmathur/notes/ui/dialogs/JournalDatePickerDialog.kt — calendar-style past-only date picker dialog
+- com/vayunmathur/notes/ui/dialogs/JournalDatePickerDialogPage.kt
 ### sync/ — wear sync (both sides)
 - com/vayunmathur/notes/sync/WearNotesSync.kt — phone conduit client node; snapshot publish, watch-state receive, watch-op apply under LWW
 - com/vayunmathur/notes/sync/WearLinkBridge.kt — watch conduit client node; snapshot receive into the store, pending-op flush, watch-state publish

@@ -142,4 +142,19 @@
     <string name="rename">Rename</string>
     <!-- NotesList: user sees or taps "Search"; "search" here means look up by typing a query (verb/noun for the search action), not a physical search of a place. -->
     <string name="search">Search</string>
+    <!-- Bottom navigation tab label for the regular notes list. "notes" here means written notes in this app, not musical notes. -->
+    <string name="tab_notes">Notes</string>
+    <!-- Bottom navigation tab label for the daily journal. Noun. -->
+    <string name="tab_journal">Journal</string>
+    <!-- JournalScreen: Top app bar date title when viewing today's entry. {date} is a formatted calendar date. -->
+    <string name="journal_today_title">Today · <xliff:g id="date" example="Jan 1, 2027">%1$s</xliff:g></string>
+    <!-- JournalScreen: Accessibility label for the tappable date title in the top app bar that opens the date picker. {date} is the displayed date title. -->
+    <!-- STRING CATEGORY: accessibility -->
+    <string name="journal_select_date_description">Select journal date, <xliff:g id="date" example="Today · Jan 1, 2027">%1$s</xliff:g></string>
+    <!-- JournalDatePickerDialog: Confirm button label to jump to the chosen date. -->
+    <string name="journal_go_to_date">Go to date</string>
+    <!-- JournalDatePickerDialog: Quick jump button label to return to today's date. -->
+    <string name="journal_today">Today</string>
+    <!-- JournalDatePickerDialog: Caption shown when the highlighted calendar date already has a saved journal entry. -->
+    <string name="journal_entry_saved">Entry saved</string>
 </resources>

@@ -270,7 +270,11 @@ class WearNotesSync private constructor(
     private suspend fun buildSnapshotLocked(): WearNotesSnapshot {
         val generatedAt = maxOf(System.currentTimeMillis(), lastGeneratedAtMillis + 1L)
         lastGeneratedAtMillis = generatedAt
-        val allNotes = repository.getAllIncludingDeleted().map { it.toWearNote() }
+        val allNotes =
+            repository
+                .getAllIncludingDeleted()
+                .filter { it.journalDate == null }
+                .map { it.toWearNote() }
         val knownIds = allNotes.mapTo(HashSet()) { it.syncId }
         val extraTombstones =
             ackedMissingDeletes.entries

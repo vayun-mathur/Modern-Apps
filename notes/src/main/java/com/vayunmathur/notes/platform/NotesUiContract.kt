@@ -2,8 +2,9 @@ package com.vayunmathur.notes.platform
 
 import com.vayunmathur.notes.data.Note
 import com.vayunmathur.notes.data.NoteBlock
+import kotlinx.datetime.LocalDate
 
-/**
+/*
  * The UI contract between [NotesViewModel] plus the nav back stack and the screens.
  *
  * Screens take a state value and an actions interface rather than the ViewModel itself, so
@@ -36,7 +37,9 @@ data class NotesListUiState(
  */
 interface NotesListActions {
     fun openNote(id: Long) {}
+
     fun createNote() {}
+
     fun delete(note: Note) {}
 
     /** Opens the delete confirmation dialog destination for [notes]. */
@@ -46,7 +49,10 @@ interface NotesListActions {
     fun upsertAll(notes: List<Note>) {}
 
     /** Renames tag [from] to [to] on every note, merging into [to] where it already exists. */
-    fun renameTag(from: String, to: String) {}
+    fun renameTag(
+        from: String,
+        to: String,
+    ) {}
 
     /** Removes [tag] from every note. Never deletes a note. */
     fun deleteTag(tag: String) {}
@@ -81,32 +87,77 @@ data class NoteUiState(
 /** Note editor callbacks. Same no-op-default arrangement as [NotesListActions]. */
 interface NoteActions {
     fun back() {}
+
     fun setTitle(title: String) {}
 
     /** Adds a tag typed or picked in the tag field (normalised by the binder). */
     fun addTag(tag: String) {}
+
     fun removeTag(tag: String) {}
 
     /** The text block [id] was edited to [markdown]. */
-    fun setBlockMarkdown(id: String, markdown: String) {}
+    fun setBlockMarkdown(
+        id: String,
+        markdown: String,
+    ) {}
 
     /** Insert media just below [afterBlockId] (the focused text block), or at the end. */
     fun addImage(afterBlockId: String?) {}
+
     fun addDrawing(afterBlockId: String?) {}
 
     fun editDrawing(block: NoteBlock.Ink) {}
-    fun resizeImage(id: String, widthFraction: Float) {}
+
+    fun resizeImage(
+        id: String,
+        widthFraction: Float,
+    ) {}
 
     /** Moves a block [delta] places: -1 up, +1 down. */
-    fun moveBlock(id: String, delta: Int) {}
+    fun moveBlock(
+        id: String,
+        delta: Int,
+    ) {}
+
     fun deleteBlock(id: String) {}
 
     fun copyNote() {}
+
     fun shareNote() {}
+
     fun deleteNote() {}
 
     /** Holds the no-op NoteActions implementation used by previews. */
     companion object {
         val Noop: NoteActions = object : NoteActions {}
+    }
+}
+
+/** Everything the journal screen chrome draws around its swipeable day pager. */
+data class JournalUiState(
+    val today: LocalDate,
+    val selectedDate: LocalDate = today,
+    val currentDayHasContent: Boolean = false,
+)
+
+/** Top-bar and pager callbacks for the daily journal screen. */
+interface JournalActions {
+    fun openDatePicker(date: LocalDate) {}
+
+    fun jumpToToday() {}
+
+    fun copyNote() {}
+
+    fun shareNote() {}
+
+    fun deleteNote() {}
+
+    fun addImage(afterBlockId: String?) {}
+
+    fun addDrawing(afterBlockId: String?) {}
+
+    /** Holds the no-op JournalActions implementation used by previews. */
+    companion object {
+        val Noop: JournalActions = object : JournalActions {}
     }
 }
