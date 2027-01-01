@@ -1,9 +1,13 @@
 package com.vayunmathur.globalesim.network
 
+import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import java.net.InetSocketAddress
+import java.util.Collections
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** EsimApi URL building, DTO wire shapes (snake_case), and offline failure behaviour. */
@@ -15,7 +19,7 @@ class EsimApiDtoTest {
         }
 
     @Test fun urlJoinsBaseAndPath() {
-        assertEquals("https://api.maproj.org/esim/v1/rates", EsimApi.url("/esim/v1/rates"))
+        assertEquals("https://api.maproj.org/esim/v1/status", EsimApi.url("/esim/v1/status"))
         assertEquals("https://api.maproj.org", EsimApi.BASE_URL)
     }
 
@@ -120,6 +124,53 @@ class EsimApiDtoTest {
                 assertTrue(runCatching { EsimApi.claim("sim", "acc") }.exceptionOrNull() is java.io.IOException)
             } finally {
                 EsimApi.baseUrlOverride = null
+            }
+        }
+
+    @Test fun ratesReadsStaticPathOnlyWithoutFallback() =
+        runTest {
+            val requests = Collections.synchronizedList(mutableListOf<String>())
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                requests += exchange.requestURI.rawPath
+                val body =
+                    """{"rates":[{"country_code":"PT","country_name":"Portugal","price_per_gb_usd_cents":450}]}"""
+                        .toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            server.start()
+            EsimApi.baseUrlOverride = "http://127.0.0.1:${server.address.port}"
+            try {
+                val resp = EsimApi.rates()
+                assertEquals(1, resp.rates.size)
+                assertEquals("PT", resp.rates.single().countryCode)
+                assertEquals(listOf("/rates/v1/esim.json"), requests.toList())
+            } finally {
+                EsimApi.baseUrlOverride = null
+                server.stop(0)
+            }
+        }
+
+    @Test fun ratesDoesNotFallBackToOriginEndpointOnError() =
+        runTest {
+            val requests = Collections.synchronizedList(mutableListOf<String>())
+            val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            server.createContext("/") { exchange ->
+                requests += exchange.requestURI.rawPath
+                val body = "not found".toByteArray()
+                exchange.sendResponseHeaders(404, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            server.start()
+            EsimApi.baseUrlOverride = "http://127.0.0.1:${server.address.port}"
+            try {
+                val err = assertFailsWith<EsimApi.ApiError> { EsimApi.rates() }
+                assertEquals(404, err.statusCode)
+                assertEquals(listOf("/rates/v1/esim.json"), requests.toList())
+            } finally {
+                EsimApi.baseUrlOverride = null
+                server.stop(0)
             }
         }
 }

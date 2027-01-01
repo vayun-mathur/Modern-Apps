@@ -10,7 +10,7 @@ launcherIcon {
 }
 
 networkSecurity {
-    allowFirstParty("api.maproj.org", "static.maproj.org")
+    allowFirstParty("static.maproj.org")
 }
 
 android {
@@ -21,7 +21,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.datastore.preferences)
-    // Live currency exchange rates fetched from api.maproj.org via the shared client.
+    // Live currency exchange rates fetched from static.maproj.org via the shared client.
     implementation(project(":library:network"))
     implementation(project(":library:widgets"))
     // Android XR: same APK runs flat on phones and as a spatial panel

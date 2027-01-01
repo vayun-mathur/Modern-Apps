@@ -312,7 +312,7 @@ object CurrencySearch {
 
     /**
      * Convert a server `updated` timestamp to epoch milliseconds, accepting either Unix seconds
-     * (the `api.maproj.org` / `open.er-api.com` wire format) or epoch milliseconds. Non-positive
+     * (the `static.maproj.org` / `open.er-api.com` wire format) or epoch milliseconds. Non-positive
      * values mean "unknown" and return null.
      */
     fun normalizeUpdatedMillis(rawUpdated: Long): Long? =

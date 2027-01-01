@@ -66,7 +66,7 @@ The build-logic app convention injects `android.software.xr.api.spatial` plus th
 - com/vayunmathur/youpipe/network/NativeYoutubeDecoder.kt — lazy `YoutubeJavaScriptDecoder` implementation (registered in `YouPipeApplication.onCreate`) bridging `:youpipe:extractor`'s `YoutubeApiDecoder` / `YoutubeJavaScriptPlayerManager` to `YouPipeNative`'s local Rust `base.js` decoder without eagerly loading native libraries during JVM tests
 - com/vayunmathur/youpipe/network/MyDownloader.kt
 - com/vayunmathur/youpipe/network/TranscriptFetcher.kt — fetches the extractor's timed-caption (WebVTT) track via `NetworkClient`; the transcript never leaves the device
-- DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (static shards, then the self-hosted mirror); DeArrow titles are not used — titles are generated on device
+- DeArrow thumbnails (only) still come from `network/Extractor.kt` `getDeArrowBranding`/`trustedThumbnailUrl` (branding metadata exclusively from static R2 shards on `static.maproj.org`, thumbnail frames from `api.maproj.org/api/dearrow/thumbnail`); DeArrow titles are not used — titles are generated on device
 ### domain/ — recommendations + on-device AI (pure, no Android)
 - com/vayunmathur/youpipe/domain/Recommender.kt
 - com/vayunmathur/youpipe/domain/PlaybackSpeedPolicy.kt — fixed 0.05x speed snapping/stepping (`0.25x..2.0x`) with pitch locked to 1.0x

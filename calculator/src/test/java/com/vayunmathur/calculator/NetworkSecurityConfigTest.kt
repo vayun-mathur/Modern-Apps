@@ -88,7 +88,7 @@ class NetworkSecurityConfigTest {
         assertEquals(1, domainConfigs.size)
         val (domains, certs) = domainConfigs.single()
         assertEquals(
-            listOf("api.maproj.org" to false, "static.maproj.org" to false),
+            listOf("static.maproj.org" to false),
             domains,
         )
         assertEquals(listOf("nsc_ca_first_party"), certs)

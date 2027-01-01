@@ -107,7 +107,7 @@ class ViewModelAndConverterTest {
         // below and must surface as an error state on the Currency tab
         // rather than crashing.
         // Hermetic offline: inject a failing fetcher (the real one reaches
-        // api.maproj.org on internet-connected boxes and succeeds).
+        // static.maproj.org on internet-connected boxes and succeeds).
         val vm =
             CalculatorViewModel(
                 app,

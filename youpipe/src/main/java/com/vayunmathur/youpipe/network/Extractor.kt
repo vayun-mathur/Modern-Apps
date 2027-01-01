@@ -1,11 +1,13 @@
 package com.vayunmathur.youpipe.network
 import androidx.core.net.toUri
 import androidx.core.text.HtmlCompat
+import com.vayunmathur.library.network.StaticMirror
 import com.vayunmathur.youpipe.ui.ChannelInfo
 import com.vayunmathur.youpipe.ui.VideoInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.stream.ContentAvailability
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
@@ -178,15 +180,15 @@ data class DeArrowBranding(
 /**
  * DeArrow thumbnail frames are self-hosted on the same origin as before
  * (see location_share_server `handlers/dearrow.rs`), with fallback proxy
- * to dearrow-thumb.ajay.app. Titles are NOT taken from DeArrow: they are
- * generated on device by the trained title models.
+ * to dearrow-thumb.ajay.app. Branding metadata is read exclusively from
+ * static R2 shards on `static.maproj.org`. Titles are NOT taken from
+ * DeArrow: they are generated on device by the trained title models.
  *
- * `internal var` (not const) so tests can point it at a closed port to
- * exercise the best-effort fallbacks; production keeps the default below.
+ * `internal var` (not const) so tests can redirect requests to a local
+ * loopback server; production keeps the defaults below.
  */
-internal var DEARROW_MIRROR = "https://api.maproj.org"
 internal var DEARROW_THUMB_MIRROR = "https://api.maproj.org/api/dearrow/thumbnail"
-internal var DEARROW_STATIC = "${com.vayunmathur.library.network.StaticMirror.BASE}/sb/v1"
+internal var DEARROW_STATIC = "${StaticMirror.BASE}/sb/v1"
 
 private const val DEARROW_SHARD_PREFIX_HEX = 4
 
@@ -195,20 +197,21 @@ internal fun deArrowShardPrefix(videoId: String): String =
         .joinToString("") { "%02x".format(it) }
         .take(DEARROW_SHARD_PREFIX_HEX)
 
-/** [videoId]'s branding out of a branding shard; absent = no branding. */
-internal fun deArrowBrandingFromShard(body: String, videoId: String): DeArrowBranding =
-    kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+/** [videoId]'s branding out of a branding shard; absent = no branding (`null`). */
+internal fun deArrowBrandingFromShard(
+    body: String,
+    videoId: String,
+): DeArrowBranding? =
+    Json { ignoreUnknownKeys = true }
         .decodeFromString<Map<String, DeArrowBranding>>(body)[videoId]
-        ?: DeArrowBranding(thumbnails = emptyList(), randomTime = 0.0)
 
 suspend fun getDeArrowBranding(videoId: Long): DeArrowBranding? {
     val idString = decodeVideoID(videoId)
     return try {
-        com.vayunmathur.library.network.StaticMirror
-            .getStatic("$DEARROW_STATIC/branding/${deArrowShardPrefix(idString)}.json")?.text
-            ?.let { runCatching { deArrowBrandingFromShard(it, idString) }.getOrNull() }
-            ?: com.vayunmathur.library.network.NetworkClient
-                .getJson<DeArrowBranding>("$DEARROW_MIRROR/api/branding?videoID=$idString")
+        StaticMirror
+            .getStatic("$DEARROW_STATIC/branding/${deArrowShardPrefix(idString)}.json")
+            ?.text
+            ?.let { deArrowBrandingFromShard(it, idString) }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
