@@ -344,6 +344,10 @@ impl PolicyFlags {
     /// App declares `android.permission.CAMERA`: allow V4L2 `VIDIOC_*` (`'V'`) ioctls.
     pub const ALLOW_CAMERA: u32 = 1 << 6;
 
+    /// App declares shared storage/media permissions or `ALLOW_SHARED_STORAGE` metadata:
+    /// allow Landlock access to `/storage`, `/sdcard`, and `/mnt`.
+    pub const ALLOW_SHARED_STORAGE: u32 = 1 << 7;
+
     /// Construct flags from a raw bitmask, masking out any unknown bits fail-closed.
     #[must_use]
     pub const fn from_bits_truncate(bits: u32) -> Self {
@@ -353,7 +357,8 @@ impl PolicyFlags {
             | Self::KILL_ON_VIOLATION
             | Self::ALLOW_VPN
             | Self::ALLOW_USB
-            | Self::ALLOW_CAMERA;
+            | Self::ALLOW_CAMERA
+            | Self::ALLOW_SHARED_STORAGE;
         Self(bits & valid)
     }
 
@@ -404,6 +409,12 @@ impl PolicyFlags {
     #[must_use]
     pub const fn allows_camera(self) -> bool {
         (self.0 & Self::ALLOW_CAMERA) != 0
+    }
+
+    /// Whether Landlock should grant shared storage (`/storage`, `/sdcard`, `/mnt`).
+    #[must_use]
+    pub const fn allows_shared_storage(self) -> bool {
+        (self.0 & (Self::ALLOW_SHARED_STORAGE | Self::ALLOW_CAMERA)) != 0
     }
 
     /// Action returned when a syscall or argument violates the allowlist.

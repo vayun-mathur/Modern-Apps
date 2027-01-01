@@ -1,6 +1,7 @@
 package com.vayunmathur.library.seccomp
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import com.vayunmathur.library.log.CrashCapture
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.log.RageshakeContributors
@@ -24,6 +25,8 @@ sealed interface SeccompInstallStatus {
         val arch: String,
         val instructionCount: Int,
         val alreadyInstalled: Boolean,
+        val landlockAbi: Int = 0,
+        val landlockEnforced: Boolean = false,
     ) : SeccompInstallStatus
 
     /** Installation failed with a negative native/errno status code. */
@@ -62,7 +65,8 @@ object SeccompSandbox {
     fun trapFile(filesDir: File): File = File(CrashCapture.crashesDir(filesDir), TRAP_FILE_NAME)
 
     /**
-     * Derive the hosting app's capability flags from its manifest permissions and install the
+     * Derive the hosting app's capability flags from its manifest permissions, enforce Linux
+     * Landlock filesystem restrictions first (when supported by the kernel), and install the
      * app seccomp-BPF allowlist across all threads (`SECCOMP_FILTER_FLAG_TSYNC`). Idempotent.
      *
      * Creates `<filesDir>/crashes/` beforehand so the async-signal-safe `SIGSYS` forensic trap
@@ -71,7 +75,15 @@ object SeccompSandbox {
     fun installForApp(context: Context): SeccompInstallStatus {
         val flags = SeccompPolicy.resolveForPackage(context)
         val trapFile = prepareTrapFile(context)
-        return installProfile(SeccompPolicy.PROFILE_APP, flags, trapFile)
+        val writablePaths = collectWritablePaths(context)
+        val allowSharedStorage = SeccompPolicy.allowsSharedStorage(flags)
+        return installProfile(
+            profile = SeccompPolicy.PROFILE_APP,
+            flags = flags,
+            trapFile = trapFile,
+            writablePaths = writablePaths,
+            allowSharedStorage = allowSharedStorage,
+        )
     }
 
     /**
@@ -87,6 +99,8 @@ object SeccompSandbox {
         profile: Int,
         flags: Int,
         trapFile: File? = null,
+        writablePaths: List<String> = emptyList(),
+        allowSharedStorage: Boolean = false,
     ): SeccompInstallStatus {
         if (trapFile != null) {
             trapRecordFile = trapFile
@@ -103,34 +117,23 @@ object SeccompSandbox {
             return lastStatus
         }
 
-        val rc = SeccompNative.nativeInstall(profile, flags, trapFile?.absolutePath)
+        val packedPaths = packWritablePaths(writablePaths)
+        val rc =
+            SeccompNative.nativeInstall(
+                profile = profile,
+                flags = flags,
+                trapPath = trapFile?.absolutePath,
+                writablePathsNewline = packedPaths,
+                allowSharedStorage = allowSharedStorage,
+            )
         val result =
             when (rc) {
-                RC_INSTALLED, RC_ALREADY_INSTALLED -> {
-                    val arch = runCatching { SeccompNative.nativeCurrentArchName() }.getOrDefault("unknown")
-                    val insns =
-                        runCatching {
-                            SeccompNative.nativeFilterInstructionCount(
-                                profile,
-                                flags,
-                            )
-                        }.getOrDefault(-1)
-                    val active =
-                        SeccompInstallStatus.Active(
-                            profile = profile,
-                            flags = flags,
-                            arch = arch,
-                            instructionCount = insns,
-                            alreadyInstalled = rc == RC_ALREADY_INSTALLED,
-                        )
-                    Log.status(
-                        TAG,
-                        "seccomp-bpf active arch=$arch profile=$profile " +
-                            "caps=${SeccompPolicy.describeFlags(flags)} insns=$insns " +
-                            "alreadyInstalled=${active.alreadyInstalled}",
+                RC_INSTALLED, RC_ALREADY_INSTALLED ->
+                    buildActiveStatus(
+                        profile = profile,
+                        flags = flags,
+                        alreadyInstalled = rc == RC_ALREADY_INSTALLED,
                     )
-                    active
-                }
                 else -> {
                     Log.error(TAG, "seccomp-bpf install failed profile=$profile flags=$flags rc=$rc")
                     SeccompInstallStatus.Failed(profile = profile, flags = flags, errorCode = rc)
@@ -140,6 +143,90 @@ object SeccompSandbox {
         registerRageshakeDiagnostic()
         return result
     }
+
+    private fun buildActiveStatus(
+        profile: Int,
+        flags: Int,
+        alreadyInstalled: Boolean,
+    ): SeccompInstallStatus.Active {
+        val arch = runCatching { SeccompNative.nativeCurrentArchName() }.getOrDefault("unknown")
+        val insns =
+            runCatching {
+                SeccompNative.nativeFilterInstructionCount(profile, flags)
+            }.getOrDefault(-1)
+        val landlockAbi = runCatching { SeccompNative.nativeLandlockAbi() }.getOrDefault(0)
+        val landlockEnforced = runCatching { SeccompNative.nativeLandlockEnforced() }.getOrDefault(false)
+        val active =
+            SeccompInstallStatus.Active(
+                profile = profile,
+                flags = flags,
+                arch = arch,
+                instructionCount = insns,
+                alreadyInstalled = alreadyInstalled,
+                landlockAbi = landlockAbi,
+                landlockEnforced = landlockEnforced,
+            )
+        Log.status(
+            TAG,
+            "seccomp-bpf active arch=$arch profile=$profile " +
+                "caps=${SeccompPolicy.describeFlags(flags)} insns=$insns " +
+                "landlock=${formatLandlockState(landlockAbi, landlockEnforced)} " +
+                "alreadyInstalled=${active.alreadyInstalled}",
+        )
+        return active
+    }
+
+    private fun collectWritablePaths(context: Context): List<String> =
+        buildList {
+            fun addDir(dir: File?) {
+                val path = dir?.absolutePath?.takeIf { it.isNotBlank() } ?: return
+                add(path)
+            }
+            runCatching { addDir(context.dataDir) }
+            runCatching {
+                val filesDir = context.filesDir
+                addDir(filesDir?.parentFile)
+                addDir(filesDir)
+            }
+            runCatching { addDir(context.codeCacheDir) }
+            runCatching { addDir(context.cacheDir) }
+            runCatching { addDir(context.noBackupFilesDir) }
+            runCatching { addDir(context.createDeviceProtectedStorageContext().dataDir) }
+            runCatching {
+                context.externalCacheDirs?.forEach(::addDir)
+            }
+            runCatching {
+                context.getExternalFilesDirs(null)?.forEach(::addDir)
+            }
+            val isDebuggable =
+                runCatching {
+                    (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                }.getOrDefault(false)
+            if (isDebuggable) {
+                add("/data/local/tmp")
+            }
+        }
+
+    internal fun packWritablePaths(paths: Collection<String>): String? {
+        val cleaned =
+            paths
+                .asSequence()
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && '\n' !in it && '\r' !in it && '\u0000' !in it }
+                .distinct()
+                .toList()
+        return if (cleaned.isEmpty()) null else cleaned.joinToString("\n")
+    }
+
+    internal fun formatLandlockState(
+        abi: Int,
+        enforced: Boolean,
+    ): String =
+        when {
+            enforced -> "enforced(abi=$abi)"
+            abi > 0 -> "failed(abi=$abi)"
+            else -> "unsupported"
+        }
 
     private fun prepareTrapFile(context: Context): File? =
         runCatching {
@@ -179,7 +266,8 @@ object SeccompSandbox {
                 SeccompInstallStatus.LibraryUnavailable -> "state=library_unavailable"
                 is SeccompInstallStatus.Active ->
                     "state=active arch=${status.arch} profile=${status.profile} " +
-                        "caps=${SeccompPolicy.describeFlags(status.flags)} insns=${status.instructionCount}"
+                        "caps=${SeccompPolicy.describeFlags(status.flags)} insns=${status.instructionCount} " +
+                        "landlock=${formatLandlockState(status.landlockAbi, status.landlockEnforced)}"
                 is SeccompInstallStatus.Failed ->
                     "state=failed profile=${status.profile} flags=${status.flags} rc=${status.errorCode}"
             }

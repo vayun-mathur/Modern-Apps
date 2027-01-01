@@ -33,7 +33,13 @@ internal object SeccompNative {
         profile: Int,
         flags: Int,
         trapPath: String?,
+        writablePathsNewline: String?,
+        allowSharedStorage: Boolean,
     ): Int
+
+    external fun nativeLandlockAbi(): Int
+
+    external fun nativeLandlockEnforced(): Boolean
 
     external fun nativeFilterInstructionCount(
         profile: Int,

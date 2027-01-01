@@ -2,11 +2,11 @@
 //! JNI surface for `com.vayunmathur.library.seccomp.SeccompNative`.
 
 use crate::{
-    compile_filter, install_current_process_with_trap, DenyAction, InstallError, InstallOutcome,
-    PolicyFlags, SeccompArch, SeccompProfile,
+    compile_filter, install_current_process_with_landlock_and_trap, landlock, DenyAction,
+    InstallError, InstallOutcome, LandlockConfig, PolicyFlags, SeccompArch, SeccompProfile,
 };
 use jni::objects::{JClass, JString};
-use jni::sys::{jint, jstring};
+use jni::sys::{jboolean, jint, jstring};
 use jni_bridge::jni_fn;
 
 /// Profile id for [`SeccompProfile::App`].
@@ -59,10 +59,18 @@ fn map_install_error(err: InstallError) -> jint {
 }
 
 jni_fn! {
-    /// Install the compiled seccomp-BPF filter for `(profile, flags)` across all threads,
-    /// optionally registering the async-signal-safe `SIGSYS` forensic recorder at `trap_path`.
+    /// Enforce optional Linux Landlock filesystem restrictions (for `App` profile), register
+    /// the optional async-signal-safe `SIGSYS` forensic recorder at `trap_path`, and atomically
+    /// install the compiled seccomp-BPF filter for `(profile, flags)` across all threads.
     Java_com_vayunmathur_library_seccomp_SeccompNative_nativeInstall -> jint;
-    (_class: JClass<'l>, profile: jint, flags: jint, trap_path: JString<'l>) |env| {
+    (
+        _class: JClass<'l>,
+        profile: jint,
+        flags: jint,
+        trap_path: JString<'l>,
+        writable_paths_newline: JString<'l>,
+        allow_shared_storage: jboolean,
+    ) |env| {
         let Some(decoded) = decode_profile(profile, flags) else {
             return Ok(RC_INVALID_PROFILE);
         };
@@ -72,12 +80,51 @@ jni_fn! {
             let s = trap_path.try_to_string(env)?;
             if s.is_empty() { None } else { Some(s) }
         };
-        let rc = match install_current_process_with_trap(decoded, path_opt.as_deref()) {
+        let landlock_cfg = if matches!(decoded, SeccompProfile::App(_)) {
+            let writable_paths: Vec<String> = if writable_paths_newline.is_null() {
+                Vec::new()
+            } else {
+                writable_paths_newline
+                    .try_to_string(env)?
+                    .lines()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(ToOwned::to_owned)
+                    .collect()
+            };
+            Some(LandlockConfig {
+                writable_paths,
+                allow_shared_storage,
+            })
+        } else {
+            None
+        };
+        let rc = match install_current_process_with_landlock_and_trap(
+            decoded,
+            path_opt.as_deref(),
+            landlock_cfg.as_ref(),
+        ) {
             Ok(InstallOutcome::Installed { .. }) => RC_INSTALLED,
             Ok(InstallOutcome::AlreadyInstalled) => RC_ALREADY_INSTALLED,
             Err(err) => map_install_error(err),
         };
         Ok(rc)
+    }
+}
+
+jni_fn! {
+    /// Return the probed Linux Landlock ABI version (`0` when unsupported or not installed).
+    Java_com_vayunmathur_library_seccomp_SeccompNative_nativeLandlockAbi -> jint;
+    (_class: JClass<'l>) |_env| {
+        Ok(jint::try_from(landlock::current_abi()).unwrap_or(jint::MAX))
+    }
+}
+
+jni_fn! {
+    /// Return whether Linux Landlock filesystem sandboxing is actively enforced (`true` or `false`).
+    Java_com_vayunmathur_library_seccomp_SeccompNative_nativeLandlockEnforced -> jboolean;
+    (_class: JClass<'l>) |_env| {
+        Ok(landlock::is_enforced())
     }
 }
 

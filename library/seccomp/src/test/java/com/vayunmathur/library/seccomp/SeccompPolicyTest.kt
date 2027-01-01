@@ -232,4 +232,84 @@ class SeccompPolicyTest {
             dir.deleteRecursively()
         }
     }
+
+    @Test
+    fun sharedStorageGatedByStorageMediaCameraOrMetadata() {
+        // Pure private-data apps stay locked out of /storage, /sdcard, /mnt.
+        val privateApp =
+            SeccompPolicy.fromPermissions(
+                listOf("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"),
+            )
+        assertFalse(SeccompPolicy.allowsSharedStorage(privateApp))
+        assertEquals("unix,net,trap", SeccompPolicy.describeFlags(privateApp))
+
+        // Storage / media permissions enable shared storage.
+        for (perm in listOf(
+            "android.permission.READ_EXTERNAL_STORAGE",
+            "android.permission.WRITE_EXTERNAL_STORAGE",
+            "android.permission.MANAGE_EXTERNAL_STORAGE",
+            "android.permission.READ_MEDIA_IMAGES",
+            "android.permission.READ_MEDIA_VIDEO",
+            "android.permission.READ_MEDIA_AUDIO",
+            "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+            "android.permission.ACCESS_MEDIA_LOCATION",
+            "android.permission.MANAGE_MEDIA",
+        )) {
+            val flags = SeccompPolicy.fromPermissions(listOf(perm))
+            assertEquals(SeccompPolicy.FLAG_ALLOW_SHARED_STORAGE, flags)
+            assertTrue(SeccompPolicy.allowsSharedStorage(flags))
+            assertEquals("unix,storage,trap", SeccompPolicy.describeFlags(flags))
+        }
+
+        // Camera apps also allow shared storage for photo/video capture saving.
+        val cameraFlags = SeccompPolicy.fromPermissions(listOf("android.permission.CAMERA"))
+        assertTrue(SeccompPolicy.allowsSharedStorage(cameraFlags))
+
+        // Explicit metadata opt-in enables shared storage.
+        val metaFlags =
+            SeccompPolicy.fromPackageCapabilities(
+                SeccompPolicy.PackageCapabilities(allowSharedStorage = true),
+            )
+        assertEquals(SeccompPolicy.FLAG_ALLOW_SHARED_STORAGE, metaFlags)
+        assertTrue(SeccompPolicy.allowsSharedStorage(metaFlags))
+    }
+
+    @Test
+    fun packWritablePathsDeduplicatesAndFiltersControlCharacters() {
+        assertNull(SeccompSandbox.packWritablePaths(emptyList()))
+        assertNull(SeccompSandbox.packWritablePaths(listOf("  ", "bad\npath", "bad\u0000path")))
+        assertEquals(
+            "/data/user/0/app\n/data/user/0/app/cache",
+            SeccompSandbox.packWritablePaths(
+                listOf(
+                    "/data/user/0/app",
+                    " ",
+                    "/data/user/0/app",
+                    "/data/user/0/app/cache",
+                    "injected\n/etc",
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun diagnosticFormattingSurfacesLandlockStatus() {
+        val enforced =
+            SeccompInstallStatus.Active(
+                profile = SeccompPolicy.PROFILE_APP,
+                flags = SeccompPolicy.FLAG_OFFLINE,
+                arch = "aarch64",
+                instructionCount = 128,
+                alreadyInstalled = false,
+                landlockAbi = 5,
+                landlockEnforced = true,
+            )
+        assertTrue(SeccompSandbox.formatDiagnostic(enforced).contains("landlock=enforced(abi=5)"))
+
+        val unsupported = enforced.copy(landlockAbi = 0, landlockEnforced = false)
+        assertTrue(SeccompSandbox.formatDiagnostic(unsupported).contains("landlock=unsupported"))
+
+        val failed = enforced.copy(landlockAbi = 3, landlockEnforced = false)
+        assertTrue(SeccompSandbox.formatDiagnostic(failed).contains("landlock=failed(abi=3)"))
+    }
 }
