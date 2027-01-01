@@ -191,7 +191,7 @@ fn jbig2_globals(
     if let Some(g) = specs
         .iter()
         .filter(|(k, _)| *k == filters::FilterKind::Jbig2)
-        .find_map(|(_, pd)| pd.as_ref().and_then(&from_parms))
+        .find_map(|(_, pd)| pd.as_ref().and_then(from_parms))
     {
         return Some(g);
     }

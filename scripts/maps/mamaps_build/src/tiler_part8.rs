@@ -190,8 +190,8 @@ mod tests_part8 {
         for (_, _, body) in &entries {
             let body = Body::parse(body).expect("parse");
             let Some(layer) = body.layer(dict::LAYER_TRAFFIC) else { continue };
-            for index in 0..layer.features.len() {
-                assert_eq!(layer.features[index].geom_type, GEOM_LINE);
+            for (index, feat) in layer.features.iter().enumerate() {
+                assert_eq!(feat.geom_type, GEOM_LINE);
                 let id = body
                     .feature_id(dict::LAYER_TRAFFIC, index)
                     .expect("the traffic layer must carry an id table");

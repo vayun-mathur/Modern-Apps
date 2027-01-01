@@ -30,7 +30,7 @@
 //!   it has to be fetched and matched per host and per CI image.)
 //! * **Builds on this Windows host.** Yes, verified: clean `cargo build` of the
 //!   whole 40-crate subtree in ~35 s, no toolchain beyond stable rustc. It
-//!   declares `rust-version = 1.92`; this tree is on 1.97.
+//!   declares `rust-version = 1.92`; this tree is on 1.101.
 //! * **Licence.** `Apache-2.0 OR MIT`. The MIT arm is compatible with this
 //!   crate's `GPL-2.0-only`, and a dev-dependency is not distributed regardless.
 //! * **API usable from a test.** Yes: `Pdf::new(Vec<u8>)` → `pages()[i]` →

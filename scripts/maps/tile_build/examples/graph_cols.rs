@@ -54,8 +54,7 @@ fn main() {
             rows_c.fetch_add(z19(&rows), Relaxed);
             plan_c.fetch_add(z19(&planes(&rows, w)), Relaxed);
             let n = rows.len() / w;
-            let cols;
-            if w == 12 {
+            let cols = if w == 12 {
                 // lat, lon: delta from the previous node (curve-sorted); edge_ptr: delta (= degree)
                 let rd = |i: usize, o: usize| {
                     i32::from_le_bytes(rows[i * 12 + o..i * 12 + o + 4].try_into().unwrap())
@@ -71,7 +70,7 @@ fn main() {
                     po = o;
                     pe = e;
                 }
-                cols = planes(&t, 12);
+                planes(&t, 12)
             } else {
                 // 7-byte records: first i16 zigzag (target delta), rest as planes
                 let mut t = Vec::with_capacity(rows.len());
@@ -82,8 +81,8 @@ fn main() {
                     t.extend_from_slice(&zt.to_le_bytes());
                     t.extend_from_slice(&r[2..w]);
                 }
-                cols = planes(&t, w);
-            }
+                planes(&t, w)
+            };
             cols_c.fetch_add(z19(&cols), Relaxed);
         });
         let f = |a: &AtomicU64| a.load(Relaxed) as f64;

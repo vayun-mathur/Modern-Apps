@@ -166,13 +166,9 @@ impl ToggleStamp {
                 return true;
             }
         }
-        if built.poi
+        built.poi
             && self.kinds != *kinds
             && self.gated.admitted(&self.kinds) != self.gated.admitted(kinds)
-        {
-            return true;
-        }
-        false
     }
 }
 

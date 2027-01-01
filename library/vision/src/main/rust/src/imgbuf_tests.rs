@@ -113,8 +113,8 @@ fn gray_blur_uniform_impulse_and_tiny() {
 fn gray_blur_border_preserved_interior_smoothed() {
     // 4x4 ramp: interior (1,1) kernel over neighbourhood; just assert border == input, interior in range
     let mut g = Gray::new(4, 4);
-    for i in 0..16 {
-        g.px[i] = (i * 10) as u8;
+    for (i, px) in g.px.iter_mut().enumerate().take(16) {
+        *px = (i * 10) as u8;
     }
     let b = g.gaussian_blur_3x3();
     for x in 0..4 {

@@ -28,7 +28,7 @@ import javax.inject.Inject
 /**
  * Shared build service that caps concurrent cargoBuild executions to 1.
  * This prevents parallel invocations of `rustup toolchain install` triggered
- * implicitly by cargo when rust-toolchain.toml pins 1.97.0, which is not
+ * implicitly by cargo when rust-toolchain.toml pins 1.101.0, which is not
  * concurrency-safe and produces "Directory not empty (os error 39)",
  * "cargo not applicable", "failed to install component bin/rust-gdb" errors.
  *

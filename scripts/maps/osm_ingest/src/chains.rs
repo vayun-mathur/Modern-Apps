@@ -87,7 +87,13 @@ struct DegreePass;
 #[inline]
 fn bump(d: &std::sync::atomic::AtomicU8) {
     use std::sync::atomic::Ordering::Relaxed;
-    let _ = d.fetch_update(Relaxed, Relaxed, |v| v.checked_add(1));
+    let mut v = d.load(Relaxed);
+    while let Some(next) = v.checked_add(1) {
+        match d.compare_exchange_weak(v, next, Relaxed, Relaxed) {
+            Ok(_) => break,
+            Err(cur) => v = cur,
+        }
+    }
 }
 
 /// One saturating incidence count per dense node id.

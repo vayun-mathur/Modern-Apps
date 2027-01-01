@@ -10,20 +10,20 @@ echo "unique crates:"; grep 'name = "' Cargo.lock | sed -E 's/name = "([^"]+)".*
 
 echo ""
 echo "=== Filtered compile graph for aarch64-linux-android normal edges ==="
-rustup run 1.97.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | wc -l
+rustup run 1.101.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | wc -l
 echo "unique crates in filtered graph:"
-rustup run 1.97.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | LC_ALL=C sed -E 's/.* ([a-zA-Z0-9_.-]+) v.*/\1/' | sort -u | wc -l
+rustup run 1.101.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | LC_ALL=C sed -E 's/.* ([a-zA-Z0-9_.-]+) v.*/\1/' | sort -u | wc -l
 
 echo ""
 echo "=== Per-crate filtered normal counts (armv8) ==="
 for p in astronomy_engine photos_fx office_engine weather_om pdf_render camera_stitch passwords_kdbx e2ee_pqc; do
-  cnt=$(rustup run 1.97.0 cargo tree -p "$p" --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | wc -l)
+  cnt=$(rustup run 1.101.0 cargo tree -p "$p" --target aarch64-linux-android --edges normal 2>&1 | grep -v warning | wc -l)
   echo "$p: $cnt"
 done
 
 echo ""
 echo "=== Banned platform crates check (should be 0 for normal armv8 edges) ==="
-if rustup run 1.97.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -iE "windows-sys|walkdir|same-file|winapi-util|bindgen|clang-sys|prettyplease|regex" | grep -v "windows-link" ; then
+if rustup run 1.101.0 cargo tree --workspace --target aarch64-linux-android --edges normal 2>&1 | grep -iE "windows-sys|walkdir|same-file|winapi-util|bindgen|clang-sys|prettyplease|regex" | grep -v "windows-link" ; then
   echo "FAIL: banned crates present in normal edges"
   exit 1
 else

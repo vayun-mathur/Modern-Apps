@@ -357,8 +357,8 @@ impl AddAssign<Matrix3<f64>> for Matrix3<f64> {
 
 impl DivAssign<f64> for Matrix3<f64> {
     fn div_assign(&mut self, s: f64) {
-        for i in 0..9 {
-            self.d[i] /= s;
+        for v in &mut self.d {
+            *v /= s;
         }
     }
 }

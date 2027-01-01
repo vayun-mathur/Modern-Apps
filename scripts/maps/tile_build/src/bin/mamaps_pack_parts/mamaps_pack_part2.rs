@@ -154,7 +154,7 @@ fn hash_pieces(pieces: &[Piece], out_path: &Path, progress: &Progress) -> Result
                         }
                     }
                 },
-                || next.map(&load),
+                || next.map(load),
             );
             current = loaded.transpose()?;
         }

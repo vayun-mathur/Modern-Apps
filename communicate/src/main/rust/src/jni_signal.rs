@@ -30,7 +30,7 @@ fn parse_turn_specs(raw: &str) -> Vec<TurnServerConfig> {
 
 jni_fn! {
     /// Create a WebRTC session with STUN, TURN/TURNS (tab-separated lines), relay-only privacy
-    /// mode, video, SCTP DataChannel, and optional Signal V4 fingerprint bypass.
+    /// mode, video, SCTP `DataChannel`, and optional Signal V4 fingerprint bypass.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeCreateSessionFull -> jlong;
     (
         _class: JClass<'l>,
@@ -71,7 +71,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Create an opaque RingRTC `signaling.Offer { v4 }` protobuf for a Signal 1:1 call.
+    /// Create an opaque `RingRTC` `signaling.Offer { v4 }` protobuf for a Signal 1:1 call.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeCreateSignalOfferV4 -> jbyteArray;
     (_class: JClass<'l>, handle: jlong, max_bitrate_bps: jlong) |env| {
         let Some(session) = lookup(handle) else {
@@ -86,7 +86,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Accept an opaque RingRTC `signaling.Offer { v4 }` with identity keys and return opaque
+    /// Accept an opaque `RingRTC` `signaling.Offer { v4 }` with identity keys and return opaque
     /// `signaling.Answer { v4 }` bytes.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeAcceptSignalOfferCreateAnswerV4 -> jbyteArray;
     (
@@ -115,7 +115,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Accept an opaque RingRTC `signaling.Answer { v4 }` with identity keys. Returns `0` on success.
+    /// Accept an opaque `RingRTC` `signaling.Answer { v4 }` with identity keys. Returns `0` on success.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeAcceptSignalAnswerV4 -> jint;
     (
         _class: JClass<'l>,
@@ -182,7 +182,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Send an encoded RingRTC `rtp_data.Message` protobuf over the SCTP DataChannel.
+    /// Send an encoded `RingRTC` `rtp_data.Message` protobuf over the SCTP `DataChannel`.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeSendSignalDataMessage -> jint;
     (_class: JClass<'l>, handle: jlong, encoded: JByteArray<'l>) |env| {
         let Some(session) = lookup(handle) else {
@@ -200,7 +200,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Poll the next packed Signal DataChannel event (see `signal_dc::pack_dc_event`), or `null`.
+    /// Poll the next packed Signal `DataChannel` event (see `signal_dc::pack_dc_event`), or `null`.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativePollSignalDataEvent -> jbyteArray;
     (_class: JClass<'l>, handle: jlong) |env| {
         let Some(session) = lookup(handle) else {
@@ -215,7 +215,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// True once the Signal SCTP DataChannel has opened.
+    /// True once the Signal SCTP `DataChannel` has opened.
     Java_com_vayunmathur_communicate_data_call_CommunicateRtcNative_nativeIsDataChannelOpen -> jboolean;
     (_class: JClass<'l>, handle: jlong) |_env| {
         let Some(session) = lookup(handle) else {

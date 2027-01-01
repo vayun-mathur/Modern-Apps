@@ -53,7 +53,7 @@ fn read_dct_color_transform(
     if let Some(ct) = specs
         .iter()
         .filter(|(k, _)| *k == filters::FilterKind::Dct)
-        .find_map(|(_, pd)| pd.as_ref().and_then(&from_d))
+        .find_map(|(_, pd)| pd.as_ref().and_then(from_d))
     {
         return Some(ct);
     }

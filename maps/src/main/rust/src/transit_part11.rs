@@ -439,8 +439,8 @@ pub fn trip_itinerary(
     let mut cancelled = false;
     let mut delay_secs = 0i32;
     let mut found_delay = false;
-    for pos in 0..n {
-        let sched_dep = td.start_time as i64 + p.dep_rel[pos] as i64 - day_shift;
+    for (pos, &dep_rel) in p.dep_rel.iter().enumerate().take(n) {
+        let sched_dep = td.start_time as i64 + dep_rel as i64 - day_shift;
         if sched_dep < 0 {
             continue;
         }

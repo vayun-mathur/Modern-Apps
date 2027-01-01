@@ -146,7 +146,7 @@ DISK_GATE_P4_KB=251658240        # 240 GiB
 DISK_GATE_OVERLAP_KB=283115520   # 270 GiB
 
 export PATH=$HOME/.cargo/bin:$PATH
-export RUSTUP_TOOLCHAIN=1.97.0-x86_64-unknown-linux-gnu
+export RUSTUP_TOOLCHAIN=1.101.0-x86_64-unknown-linux-gnu
 unset MAPS_THREADS RAYON_NUM_THREADS MAPS_PREFETCH_LANES
 # Tile-chunk spill through its scratch file, never anonymous staging:
 # anonymous staging is commit (= swap) backed, and every tool here runs with

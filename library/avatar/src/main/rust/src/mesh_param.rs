@@ -97,15 +97,11 @@ fn emit_smooth_grid(
     }
     if pole_start {
         let sum: Vec3 = normals[0].iter().copied().sum();
-        for n in &mut normals[0] {
-            *n = sum;
-        }
+        normals[0].fill(sum);
     }
     if pole_end {
         let sum: Vec3 = normals[nv].iter().copied().sum();
-        for n in &mut normals[nv] {
-            *n = sum;
-        }
+        normals[nv].fill(sum);
     }
     if !pole_start && !pole_end && (grid[0][0].pos - grid[nv][0].pos).length_squared() < 1e-10 {
         let (first, rest) = normals.split_at_mut(nv);

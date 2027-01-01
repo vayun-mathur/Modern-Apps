@@ -125,8 +125,9 @@ fn describe_heaps(context: &Arc<Context>) {
     let memory =
         unsafe { context.instance.get_physical_device_memory_properties(context.physical_device) };
     println!("heaps");
-    for index in 0..memory.memory_heap_count as usize {
-        let heap = memory.memory_heaps[index];
+    for (index, heap) in
+        memory.memory_heaps.iter().take(memory.memory_heap_count as usize).enumerate()
+    {
         let local = heap.flags.contains(vk::MemoryHeapFlags::DEVICE_LOCAL);
         println!(
             "  {index}  {:>12}   {}",

@@ -83,7 +83,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Sign `message` with a 32-byte Curve25519 private key via XEdDSA.
+    /// Sign `message` with a 32-byte Curve25519 private key via `XEdDSA`.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeEcSign -> jbyteArray;
     (_class: JClass<'l>, priv32: JByteArray<'l>, message: JByteArray<'l>) |env| {
         let res = (|| {
@@ -96,7 +96,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Verify an XEdDSA signature over `message`.
+    /// Verify an `XEdDSA` signature over `message`.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeEcVerify -> jbyteArray;
     (
         _class: JClass<'l>,
@@ -198,7 +198,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Derive GroupsV2 `GroupSecretParams` and 32-byte `GroupIdentifier` from a master key.
+    /// Derive `GroupsV2` `GroupSecretParams` and 32-byte `GroupIdentifier` from a master key.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeDeriveGroupSecretParams -> jbyteArray;
     (_class: JClass<'l>, master_key32: JByteArray<'l>) |env| {
         let res = (|| {
@@ -216,7 +216,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Encrypt an ACI string into a GroupsV2 `UuidCiphertext`.
+    /// Encrypt an ACI string into a `GroupsV2` `UuidCiphertext`.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeZkEncryptServiceId -> jbyteArray;
     (_class: JClass<'l>, secret_params: JByteArray<'l>, aci: JString<'l>) |env| {
         let res = (|| {
@@ -229,7 +229,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Encrypt a GroupsV2 attribute blob.
+    /// Encrypt a `GroupsV2` attribute blob.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeZkEncryptGroupBlob -> jbyteArray;
     (_class: JClass<'l>, secret_params: JByteArray<'l>, plaintext: JByteArray<'l>) |env| {
         let res = (|| {
@@ -242,7 +242,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Decrypt a GroupsV2 attribute blob.
+    /// Decrypt a `GroupsV2` attribute blob.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeZkDecryptGroupBlob -> jbyteArray;
     (_class: JClass<'l>, secret_params: JByteArray<'l>, ciphertext: JByteArray<'l>) |env| {
         let res = (|| {
@@ -255,7 +255,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Decrypt a GroupsV2 `UuidCiphertext` (`[1, utf8...]` for ACI or `[0]` for non-ACI).
+    /// Decrypt a `GroupsV2` `UuidCiphertext` (`[1, utf8...]` for ACI or `[0]` for non-ACI).
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeZkDecryptGroupUuid -> jbyteArray;
     (_class: JClass<'l>, secret_params: JByteArray<'l>, uuid_ct: JByteArray<'l>) |env| {
         let res = (|| {
@@ -276,7 +276,7 @@ jni_fn! {
 }
 
 jni_fn! {
-    /// Build a GroupsV2 Basic Authorization value.
+    /// Build a `GroupsV2` Basic Authorization value.
     Java_com_vayunmathur_communicate_service_SignalCryptoNative_nativeZkBuildGroupAuth -> jbyteArray;
     (
         _class: JClass<'l>,
