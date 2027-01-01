@@ -3,6 +3,7 @@ package com.vayunmathur.communicate.telephony
 import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.InAppCallVideoController
 import com.vayunmathur.communicate.data.call.WebRtcInit
 import com.vayunmathur.communicate.data.call.WebRtcProcessClient
@@ -19,9 +20,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.ringrtc.CallManager
 import org.webrtc.EglBase
-import org.webrtc.PeerConnection
 import org.webrtc.VideoSink
 import java.util.UUID
 import kotlin.test.AfterTest
@@ -127,7 +126,7 @@ class WebRtcProcessIsolationTest {
         var lastState: Triple<String, Long, SignalCallManager.CallState>? = null
         var lastStateVideo: Boolean? = null
         var groupJoined: Pair<Boolean, Int>? = null
-        var groupEndReason: CallManager.CallEndReason? = null
+        var groupEndReason: String? = null
 
         val fakeCallSignaling = object : SignalCallSignaling {
             override suspend fun sendCallMessage(
@@ -147,12 +146,13 @@ class WebRtcProcessIsolationTest {
                     null
                 }
 
-            override suspend fun iceServers(): List<PeerConnection.IceServer> = listOf(
-                PeerConnection.IceServer.builder(listOf("turns:turn.example:443"))
-                    .setUsername("user-1")
-                    .setPassword("pass-1")
-                    .setHostname("turn.example")
-                    .createIceServer(),
+            override suspend fun iceServers(): List<IceServerSpec> = listOf(
+                IceServerSpec(
+                    urls = listOf("turns:turn.example:443"),
+                    username = "user-1",
+                    password = "pass-1",
+                    hostname = "turn.example",
+                ),
             )
 
             override fun onRemoteVideo(enabled: Boolean) {
@@ -184,7 +184,7 @@ class WebRtcProcessIsolationTest {
                 groupJoined = joined to participants
             }
 
-            override fun onGroupCallEnded(groupId: ByteArray, reason: CallManager.CallEndReason?) {
+            override fun onGroupCallEnded(groupId: ByteArray, reason: String?) {
                 groupEndReason = reason
             }
         }
@@ -231,8 +231,8 @@ class WebRtcProcessIsolationTest {
         assertEquals(UUID.fromString(MEMBER_UUID), members.first().first)
         groupProxy.onGroupCallStateChanged(groupId, joined = true, participants = 3)
         assertEquals(true to 3, groupJoined)
-        groupProxy.onGroupCallEnded(groupId, CallManager.CallEndReason.LOCAL_HANGUP)
-        assertEquals(CallManager.CallEndReason.LOCAL_HANGUP, groupEndReason)
+        groupProxy.onGroupCallEnded(groupId, "LOCAL_HANGUP")
+        assertEquals("LOCAL_HANGUP", groupEndReason)
     }
 
     @Test

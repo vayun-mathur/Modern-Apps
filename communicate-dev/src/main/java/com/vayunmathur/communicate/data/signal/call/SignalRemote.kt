@@ -1,14 +1,12 @@
 package com.vayunmathur.communicate.data.signal.call
 
-import org.signal.ringrtc.Remote
-
 /**
  * The other end of a 1:1 Signal call, identified by ACI.
  *
- * RingRTC hands this back on every callback, so it is how a signaling message gets addressed to the
- * right person.
+ * Pure Kotlin peer descriptor carrying zero RingRTC dependencies.
  */
-data class SignalRemote(val aci: String) : Remote {
-    override fun recipientEquals(remote: Remote?): Boolean =
-        remote is SignalRemote && remote.aci.equals(aci, ignoreCase = true)
+data class SignalRemote(val aci: String) {
+    /** Case-insensitive ACI equality check matching Signal's UUID comparison rules. */
+    fun recipientEquals(other: Any?): Boolean =
+        other is SignalRemote && other.aci.equals(aci, ignoreCase = true)
 }

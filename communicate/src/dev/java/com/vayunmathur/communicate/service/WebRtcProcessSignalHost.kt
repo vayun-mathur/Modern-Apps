@@ -3,8 +3,6 @@ package com.vayunmathur.communicate.service
 import android.content.Context
 import android.os.IBinder
 import android.os.Parcel
-import android.view.Surface
-import com.vayunmathur.communicate.data.call.SurfaceVideoSink
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.readBytesList
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.readOptionalIntent
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.readOptionalSurface
@@ -12,8 +10,8 @@ import com.vayunmathur.communicate.data.signal.SignalRemoteCallBridge
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.communicate.data.signal.call.accept
-import com.vayunmathur.communicate.data.signal.call.eglBaseForGroupCalls
-import com.vayunmathur.communicate.data.signal.call.eglContext
+import com.vayunmathur.communicate.data.signal.call.attachLocalSurface
+import com.vayunmathur.communicate.data.signal.call.attachRemoteSurface
 import com.vayunmathur.communicate.data.signal.call.ensureInitialized
 import com.vayunmathur.communicate.data.signal.call.flipCamera
 import com.vayunmathur.communicate.data.signal.call.hangup
@@ -23,37 +21,30 @@ import com.vayunmathur.communicate.data.signal.call.receivedBusy
 import com.vayunmathur.communicate.data.signal.call.receivedHangup
 import com.vayunmathur.communicate.data.signal.call.receivedIceCandidates
 import com.vayunmathur.communicate.data.signal.call.receivedOffer
-import com.vayunmathur.communicate.data.signal.call.ringRtcCallManager
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
 import com.vayunmathur.communicate.data.signal.call.setScreenShareEnabled
 import com.vayunmathur.communicate.data.signal.call.setVideoEnabled
 import com.vayunmathur.communicate.data.signal.transport.SignalTrust
-import com.vayunmathur.library.log.Log
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 
 /**
- * `:webrtc` worker host for Signal 1:1 ([SignalCallManager]) and group ([SignalGroupCallManager])
- * RingRTC calling. Executes RingRTC HTTP requests directly in `:webrtc` via [SignalTrust] and
- * renders video onto cross-process [Surface]s via [SurfaceVideoSink].
+ * `:webrtc` worker host for Signal 1:1 (pure-Rust `communicate_rtc` via [SignalCallManager] +
+ * zero-copy [android.view.Surface] rendering) and Signal Group SFU ([SignalGroupCallManager],
+ * Phase D pending). Pure Kotlin host with zero RingRTC/libwebrtc imports.
  */
 internal object WebRtcProcessSignalHost {
-    private const val TAG = "WebRtcProcessSignalHost"
     private val lock = Any()
 
     @Volatile private var callManager: SignalCallManager? = null
     @Volatile private var groupManager: SignalGroupCallManager? = null
     @Volatile private var callbackBinder: IBinder? = null
-    @Volatile private var localSink: SurfaceVideoSink? = null
-    @Volatile private var remoteSink: SurfaceVideoSink? = null
 
     fun handleTransaction(context: Context, code: Int, data: Parcel, reply: Parcel): Boolean {
         when (code) {
             C.TX_SIGNAL_ENSURE_INIT -> {
                 val localAci = data.readString().orEmpty()
                 data.readStrongBinder()?.let { callbackBinder = it }
-                val ok = ensureManager(context).ensureInitialized(localAci) != null
-                reply.writeInt(C.STATUS_OK)
-                reply.writeInt(if (ok) 1 else 0)
+                writeBool(reply, ensureManager(context).ensureInitialized(localAci))
             }
             C.TX_SIGNAL_PLACE_CALL -> {
                 val localAci = data.readString().orEmpty()
@@ -61,9 +52,7 @@ internal object WebRtcProcessSignalHost {
                 val remoteAci = data.readString().orEmpty()
                 val video = data.readInt() != 0
                 data.readStrongBinder()?.let { callbackBinder = it }
-                val ok = ensureManager(context).placeCall(localAci, localDeviceId, remoteAci, video)
-                reply.writeInt(C.STATUS_OK)
-                reply.writeInt(if (ok) 1 else 0)
+                writeBool(reply, ensureManager(context).placeCall(localAci, localDeviceId, remoteAci, video))
             }
             C.TX_SIGNAL_ACCEPT -> writeBool(reply, callManager?.accept(data.readLong()) ?: false)
             C.TX_SIGNAL_HANGUP -> writeBool(reply, callManager?.hangup() ?: false)
@@ -125,11 +114,15 @@ internal object WebRtcProcessSignalHost {
                 reply.writeInt(C.STATUS_OK)
             }
             C.TX_SIGNAL_ATTACH_LOCAL_SURFACE -> {
-                attachSurface(data.readOptionalSurface(), isLocal = true)
+                val surface = data.readOptionalSurface()
+                val mgr = callManager
+                if (mgr != null) mgr.attachLocalSurface(surface) else runCatching { surface?.release() }
                 reply.writeInt(C.STATUS_OK)
             }
             C.TX_SIGNAL_ATTACH_REMOTE_SURFACE -> {
-                attachSurface(data.readOptionalSurface(), isLocal = false)
+                val surface = data.readOptionalSurface()
+                val mgr = callManager
+                if (mgr != null) mgr.attachRemoteSurface(surface) else runCatching { surface?.release() }
                 reply.writeInt(C.STATUS_OK)
             }
             C.TX_SIGNAL_GROUP_CONNECT -> handleGroupConnect(context, data, reply)
@@ -158,8 +151,8 @@ internal object WebRtcProcessSignalHost {
         synchronized(lock) {
             runCatching { groupManager?.leave() }
             runCatching { callManager?.hangup() }
-            detachSurfaceLocked(isLocal = true)
-            detachSurfaceLocked(isLocal = false)
+            callManager?.attachLocalSurface(null)
+            callManager?.attachRemoteSurface(null)
             groupManager = null
             callManager = null
             callbackBinder = null
@@ -179,68 +172,15 @@ internal object WebRtcProcessSignalHost {
         val localAci = data.readString().orEmpty()
         val groupIdentifier = data.createByteArray() ?: ByteArray(0)
         data.readStrongBinder()?.let { callbackBinder = it }
-        val manager = ensureManager(context)
-        val ok = if (manager.ensureInitialized(localAci) == null) {
-            false
-        } else {
-            val gm = groupManager ?: synchronized(lock) {
-                groupManager ?: run {
-                    val ringRtc = manager.ringRtcCallManager() ?: return@run null
-                    val egl = manager.eglBaseForGroupCalls() ?: return@run null
-                    SignalGroupCallManager(
-                        appContext = context.applicationContext,
-                        callManager = ringRtc,
-                        eglBase = egl,
-                        signaling = BinderSignalGroupSignaling { callbackBinder },
-                    ).also { groupManager = it }
-                }
-            }
-            gm?.connect(groupIdentifier) ?: false
+        val gm = groupManager ?: synchronized(lock) {
+            groupManager ?: SignalGroupCallManager.create(
+                appContext = context.applicationContext,
+                localAci = localAci,
+                sslSocketFactory = { SignalTrust.sslSocketFactory(context.applicationContext) },
+                signaling = BinderSignalGroupSignaling { callbackBinder },
+            )?.also { groupManager = it }
         }
-        writeBool(reply, ok)
-    }
-
-    private fun attachSurface(surface: Surface?, isLocal: Boolean) {
-        synchronized(lock) {
-            detachSurfaceLocked(isLocal)
-            if (surface == null) return
-            val manager = callManager
-            val eglCtx = manager?.eglContext()
-            if (manager == null || eglCtx == null) {
-                runCatching { surface.release() }
-                return
-            }
-            val sink = runCatching {
-                SurfaceVideoSink(
-                    name = if (isLocal) "signal_local" else "signal_remote",
-                    eglContext = eglCtx,
-                    surface = surface,
-                    mirror = isLocal,
-                )
-            }.onFailure {
-                Log.status(TAG, "failed to create SurfaceVideoSink (local=$isLocal)", it)
-                runCatching { surface.release() }
-            }.getOrNull() ?: return
-            if (isLocal) {
-                localSink = sink
-                manager.localVideoSink.attach(sink)
-            } else {
-                remoteSink = sink
-                manager.remoteVideoSink.attach(sink)
-            }
-        }
-    }
-
-    private fun detachSurfaceLocked(isLocal: Boolean) {
-        if (isLocal) {
-            callManager?.localVideoSink?.attach(null)
-            runCatching { localSink?.release() }
-            localSink = null
-        } else {
-            callManager?.remoteVideoSink?.attach(null)
-            runCatching { remoteSink?.release() }
-            remoteSink = null
-        }
+        writeBool(reply, gm?.connect(groupIdentifier) ?: false)
     }
 
     private fun writeBool(reply: Parcel, value: Boolean) {

@@ -1,34 +1,43 @@
 package com.vayunmathur.communicate.data.signal.call
 
-import androidx.core.util.size
 import android.content.Context
+import androidx.core.util.size
+import com.vayunmathur.communicate.data.call.WebRtcInit
 import com.vayunmathur.library.log.Log
+import com.vayunmathur.library.network.NetworkClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
+import org.signal.ringrtc.CallId
 import org.signal.ringrtc.CallManager
 import org.signal.ringrtc.CallSummary
+import org.signal.ringrtc.CameraControl
 import org.signal.ringrtc.GroupCall
+import org.signal.ringrtc.HttpHeader
+import org.signal.ringrtc.NetworkRoute
+import org.signal.ringrtc.Remote
+import org.webrtc.CapturerObserver
 import org.webrtc.EglBase
+import org.webrtc.VideoFrame
+import org.webrtc.VideoSink
+import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.net.ssl.SSLSocketFactory
+import org.signal.ringrtc.Log as RingRtcLog
 
 /**
- * A Signal group call, via RingRTC's SFU client.
+ * A Signal group call, via RingRTC's SFU client (Phase D pending).
  *
- * Unlike a 1:1 call there is no offer/answer over the chat channel: everyone connects to Signal's calling
- * server, and the group's identity is proved with a short-lived membership token rather than by naming the
- * participants. The SFU never learns who is in the group — RingRTC matches SFU-reported participants back to
- * people using each member's ACI paired with its ciphertext.
- *
- * RingRTC asks for the proof and the member list rather than being given them up front
- * ([GroupCall.Observer.requestMembershipProof] / [requestGroupMembers]), because both expire.
+ * Self-contained RingRTC group host: 1:1 Signal calling now runs exclusively on pure-Rust
+ * `communicate_rtc`, so `libringrtc.so` is lazily loaded ONLY if a Signal Group SFU call starts.
  */
 class SignalGroupCallManager(
     private val appContext: Context,
     private val callManager: CallManager,
-    private val eglBase: EglBase,
+    @Suppress("UNUSED_PARAMETER") private val eglBase: EglBase,
     private val signaling: Signaling,
 ) : GroupCall.Observer {
 
@@ -42,7 +51,7 @@ class SignalGroupCallManager(
 
         fun onGroupCallStateChanged(groupId: ByteArray, joined: Boolean, participants: Int)
 
-        fun onGroupCallEnded(groupId: ByteArray, reason: CallManager.CallEndReason?)
+        fun onGroupCallEnded(groupId: ByteArray, reason: String?)
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -50,7 +59,7 @@ class SignalGroupCallManager(
     @Volatile private var groupCall: GroupCall? = null
     @Volatile private var groupId: ByteArray? = null
 
-    val localVideoSink = SwappableVideoSink()
+    val localVideoSink = GroupSwappableVideoSink()
 
     /** True while a group call object exists, whether or not we have joined the media session. */
     val isActive: Boolean get() = groupCall != null
@@ -68,7 +77,6 @@ class SignalGroupCallManager(
             val call = callManager.createGroupCall(
                 groupIdentifier,
                 SFU_URL,
-                // No extra HKDF info: the group's own key material is the whole input.
                 ByteArray(0),
                 AUDIO_LEVEL_INTERVAL_MS,
                 null,
@@ -93,7 +101,7 @@ class SignalGroupCallManager(
     fun join() {
         val call = groupCall ?: return
         try {
-            call.setOutgoingVideoSource(localVideoSink, NoCameraControl)
+            call.setOutgoingVideoSource(localVideoSink, GroupNoCameraControl)
             call.join()
         } catch (expected: Throwable) {
             Log.status(TAG, "could not join the group call", expected)
@@ -133,7 +141,7 @@ class SignalGroupCallManager(
         }
     }
 
-    // -- GroupCall.Observer. Both request callbacks must be answered or the call never establishes. --
+    // -- GroupCall.Observer --
 
     override fun requestMembershipProof(groupCall: GroupCall) {
         val id = groupId ?: return
@@ -189,7 +197,6 @@ class SignalGroupCallManager(
         signaling.onGroupCallStateChanged(id, joined, participants)
     }
 
-    /** Who is already on the call, before joining. */
     override fun onPeekChanged(groupCall: GroupCall) {
         val peek = try { groupCall.peekInfo } catch (_: Throwable) { null }
         Log.status(TAG, "group call peek: devices=${peek?.deviceCount} creator=${peek?.creator}")
@@ -206,32 +213,128 @@ class SignalGroupCallManager(
         this.groupId = null
         localVideoSink.attach(null)
         scope.coroutineContext.cancelChildren()
-        if (id != null) signaling.onGroupCallEnded(id, reason)
+        if (id != null) signaling.onGroupCallEnded(id, reason.name)
     }
 
-    // Media-detail callbacks the UI does not surface yet. Explicit rather than absent, so it is clear they were
-    // considered and are simply not wired.
     override fun onAudioLevels(groupCall: GroupCall) = Unit
-
     override fun onSpeakingNotification(groupCall: GroupCall, event: GroupCall.SpeechEvent?) = Unit
-
     override fun onLowBandwidthForVideo(groupCall: GroupCall, recovered: Boolean) = Unit
-
     override fun onReactions(groupCall: GroupCall, reactions: List<GroupCall.Reaction>?) = Unit
-
     override fun onRaisedHands(groupCall: GroupCall, raisedHands: List<Long>?) = Unit
-
     override fun onRemoteMuteRequest(groupCall: GroupCall, sourceDemuxId: Long) = Unit
-
     override fun onObservedRemoteMute(groupCall: GroupCall, sourceDemuxId: Long, targetDemuxId: Long) = Unit
 
     private fun ByteArray.toHex(): String =
         take(HEX_PREFIX_BYTES).joinToString("") { "%02x".format(it) }
 
-    private companion object {
-        const val TAG = "SignalGroupCall"
-        const val AUDIO_LEVEL_INTERVAL_MS = 200
-        const val SFU_URL = "https://sfu.voip.signal.org"
-        const val HEX_PREFIX_BYTES = 8
+    class GroupSwappableVideoSink : VideoSink {
+        @Volatile
+        private var delegate: VideoSink? = null
+
+        fun attach(sink: VideoSink?) {
+            delegate = sink
+        }
+
+        override fun onFrame(frame: VideoFrame?) {
+            delegate?.onFrame(frame)
+        }
+    }
+
+    private object GroupNoCameraControl : CameraControl {
+        override fun hasCapturer(): Boolean = false
+        override fun initCapturer(observer: CapturerObserver) = Unit
+        override fun setEnabled(enable: Boolean) = Unit
+        override fun flip() = Unit
+        override fun setOrientation(orientation: Int?) = Unit
+    }
+
+    private class GroupRingRtcLogger : RingRtcLog.Logger {
+        override fun v(tag: String?, message: String?, t: Throwable?) = Log.debug(tag ?: TAG, message ?: "", t)
+        override fun d(tag: String?, message: String?, t: Throwable?) = Log.debug(tag ?: TAG, message ?: "", t)
+        override fun i(tag: String?, message: String?, t: Throwable?) = Log.status(tag ?: TAG, message ?: "", t)
+        override fun w(tag: String?, message: String?, t: Throwable?) = Log.status(tag ?: TAG, message ?: "", t)
+        override fun e(tag: String?, message: String?, t: Throwable?) = Log.error(tag ?: TAG, message ?: "", t)
+    }
+
+    private class GroupOnlyObserver(
+        private val sslSocketFactory: () -> SSLSocketFactory?,
+    ) : CallManager.Observer {
+        private val httpScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        @Volatile var manager: CallManager? = null
+
+        override fun onStartCall(r: Remote?, id: CallId?, o: Boolean?, t: CallManager.CallMediaType?) = Unit
+        override fun onCallEvent(r: Remote?, e: CallManager.CallEvent?) = Unit
+        override fun onCallEnded(r: Remote?, reason: CallManager.CallEndReason, s: CallSummary) = Unit
+        override fun onCallConcluded(r: Remote?) = Unit
+        override fun onNetworkRouteChanged(r: Remote?, route: NetworkRoute?) = Unit
+        override fun onAudioLevels(r: Remote?, c: Int, rx: Int) = Unit
+        override fun onLowBandwidthForVideo(r: Remote?, rec: Boolean) = Unit
+        override fun onSendOffer(id: CallId?, r: Remote?, d: Int?, b: Boolean?, o: ByteArray, t: CallManager.CallMediaType?) = Unit
+        override fun onSendAnswer(id: CallId?, r: Remote?, d: Int?, b: Boolean?, o: ByteArray) = Unit
+        override fun onSendIceCandidates(id: CallId?, r: Remote?, d: Int?, b: Boolean?, c: List<ByteArray>?) = Unit
+        override fun onSendHangup(id: CallId?, r: Remote?, d: Int?, b: Boolean?, t: CallManager.HangupType?, dev: Int?) = Unit
+        override fun onSendBusy(id: CallId?, r: Remote?, d: Int?, b: Boolean?) = Unit
+        override fun onSendCallMessage(u: UUID, m: ByteArray, urg: CallManager.CallMessageUrgency) = Unit
+        override fun onSendCallMessageToGroup(g: ByteArray, m: ByteArray, urg: CallManager.CallMessageUrgency, o: List<UUID>) = Unit
+        override fun onSendCallMessageToAdhocGroup(m: ByteArray, urg: CallManager.CallMessageUrgency, e: Instant, r: Map<UUID, ByteArray>) = Unit
+        override fun onGroupCallRingUpdate(g: ByteArray, id: Long, s: UUID, u: CallManager.RingUpdate?) = Unit
+
+        override fun onSendHttpRequest(
+            requestId: Long,
+            url: String,
+            method: CallManager.HttpMethod,
+            headers: List<HttpHeader>?,
+            body: ByteArray?,
+        ) {
+            val mgr = manager ?: return
+            httpScope.launch {
+                try {
+                    val resp = NetworkClient.execute(
+                        url,
+                        method = method.name,
+                        headers = headers?.associate { it.name to it.value }.orEmpty(),
+                        body = body,
+                        sslSocketFactory = sslSocketFactory(),
+                    )
+                    mgr.receivedHttpResponse(requestId, resp.status, resp.bytes)
+                } catch (expected: kotlinx.coroutines.CancellationException) {
+                    throw expected
+                } catch (expected: Throwable) {
+                    Log.status(TAG, "RingRTC group HTTP request failed", expected)
+                    runCatching { mgr.httpRequestFailed(requestId) }
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "SignalGroupCall"
+        private const val AUDIO_LEVEL_INTERVAL_MS = 200
+        private const val SFU_URL = "https://sfu.voip.signal.org"
+        private const val HEX_PREFIX_BYTES = 8
+        private val ringRtcInitialized = AtomicBoolean(false)
+
+        /** Lazily initialize RingRTC solely for Signal Group SFU calls (Phase D pending). */
+        fun create(
+            appContext: Context,
+            localAci: String,
+            sslSocketFactory: () -> SSLSocketFactory?,
+            signaling: Signaling,
+        ): SignalGroupCallManager? = try {
+            if (ringRtcInitialized.compareAndSet(false, true)) {
+                WebRtcInit.ensureInitialized(appContext)
+                CallManager.initialize(appContext, GroupRingRtcLogger(), emptyMap())
+            }
+            val observer = GroupOnlyObserver(sslSocketFactory)
+            val mgr = CallManager.createCallManager(observer) ?: return null
+            observer.manager = mgr
+            mgr.setSelfUuid(UUID.fromString(localAci))
+            val egl = EglBase.create()
+            SignalGroupCallManager(appContext, mgr, egl, signaling)
+        } catch (expected: Throwable) {
+            ringRtcInitialized.set(false)
+            Log.status(TAG, "RingRTC group-call init unavailable", expected)
+            null
+        }
     }
 }

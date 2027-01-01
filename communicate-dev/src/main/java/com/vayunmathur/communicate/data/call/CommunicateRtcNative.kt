@@ -2,15 +2,16 @@ package com.vayunmathur.communicate.data.call
 
 import android.app.Application
 import com.vayunmathur.library.log.Log
+import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Guarded JNI bridge to `libcommunicate_rtc.so` — the pure-Rust WebRTC audio + video engine
- * (`str0m` + `dimpl` DTLS 1.2 + SRTP + STUN + adaptive audio jitter buffer + G.711 PCMU/PCMA +
- * RFC 4733 DTMF + H.264 Constrained Baseline / VP8 video tracks + RTCP PLI/FIR/NACK + TWCC/BWE +
- * RTP CVO rotation).
+ * Guarded JNI bridge to `libcommunicate_rtc.so` — the pure-Rust WebRTC audio + video + TURN +
+ * Signal V4 + SCTP DataChannel engine (`str0m` + `dimpl` DTLS 1.2 + SRTP + STUN + RFC 5766 TURN +
+ * adaptive audio jitter buffer + G.711 PCMU/PCMA + RFC 4733 DTMF + H.264 Constrained Baseline /
+ * VP8 video tracks + RTCP PLI/FIR/NACK + TWCC/BWE + RTP CVO rotation).
  *
  * Strictly isolated to the `:webrtc` worker process on real Android ART (never loaded in the
  * main app process). Host JVM unit tests load the host cdylib from `build/rustHostLibs`.
@@ -62,6 +63,22 @@ object CommunicateRtcNative {
         }
     }
 
+    /** Inbound Signal 1:1 SCTP DataChannel lifecycle / RingRTC control event. */
+    sealed interface SignalDataEvent {
+        data object ChannelOpen : SignalDataEvent
+        data class Connected(val callId: Long) : SignalDataEvent
+        data class Accepted(val callId: Long) : SignalDataEvent
+        data class Hangup(val callId: Long, val typeCode: Int, val deviceId: Int) : SignalDataEvent
+        data class SenderStatus(
+            val callId: Long,
+            val videoEnabled: Boolean,
+            val screenSharing: Boolean,
+            val audioEnabled: Boolean?,
+        ) : SignalDataEvent
+        data class ReceiverStatus(val callId: Long, val maxBitrateBps: Long) : SignalDataEvent
+        data object ChannelClosed : SignalDataEvent
+    }
+
     private val loaded = AtomicBoolean(false)
 
     /** True once `libcommunicate_rtc.so` has been loaded in this process. */
@@ -99,15 +116,30 @@ object CommunicateRtcNative {
     fun createSession(stunUrls: List<String>, loopbackOnly: Boolean = false): Long =
         createSession(stunUrls, loopbackOnly, enableVideo = false)
 
-    /** Create a new native WebRTC audio (+ optional video) session and return its positive handle. */
+    /** Create a new native WebRTC audio (+ optional video / TURN / DataChannel) session. */
     fun createSession(
         stunUrls: List<String>,
         loopbackOnly: Boolean = false,
         enableVideo: Boolean,
+        turnServers: List<TurnServerSpec> = emptyList(),
+        useRelayOnly: Boolean = false,
+        enableDataChannel: Boolean = false,
+        disableFingerprintVerification: Boolean = false,
     ): Long {
         ensureLoaded()
         val urls = stunUrls.joinToString("\n")
-        val handle = if (enableVideo) {
+        val handle = if (turnServers.isNotEmpty() || useRelayOnly || enableDataChannel || disableFingerprintVerification) {
+            val turnLines = turnServers.joinToString("\n") { "${it.url}\t${it.username}\t${it.password}" }
+            nativeCreateSessionFull(
+                urls,
+                turnLines,
+                loopbackOnly,
+                enableVideo,
+                useRelayOnly,
+                enableDataChannel,
+                disableFingerprintVerification,
+            )
+        } else if (enableVideo) {
             nativeCreateSessionWithConfig(urls, loopbackOnly, true)
         } else {
             nativeCreateSession(urls, loopbackOnly)
@@ -151,16 +183,88 @@ object CommunicateRtcNative {
         return joined.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
     }
 
+    // ---- Signal 1:1 V4 Signaling & SCTP DataChannel ----
+
+    /** Create an opaque RingRTC `signaling.Offer { v4 }` protobuf byte array. */
+    fun createSignalOfferV4(handle: Long, maxBitrateBps: Long = DEFAULT_MAX_BITRATE_BPS): ByteArray {
+        ensureLoaded()
+        return checkNotNull(nativeCreateSignalOfferV4(handle, maxBitrateBps)) {
+            "communicate_rtc: createSignalOfferV4 failed"
+        }
+    }
+
+    /** Accept an opaque RingRTC `signaling.Offer { v4 }` and return opaque `signaling.Answer { v4 }`. */
+    fun acceptSignalOfferCreateAnswerV4(
+        handle: Long,
+        offerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+        maxBitrateBps: Long = DEFAULT_MAX_BITRATE_BPS,
+    ): ByteArray {
+        ensureLoaded()
+        return checkNotNull(
+            nativeAcceptSignalOfferCreateAnswerV4(
+                handle,
+                offerOpaque,
+                localIdentityKey,
+                remoteIdentityKey,
+                maxBitrateBps,
+            ),
+        ) { "communicate_rtc: acceptSignalOfferCreateAnswerV4 failed" }
+    }
+
+    /** Accept an opaque RingRTC `signaling.Answer { v4 }` with identity keys. */
+    fun acceptSignalAnswerV4(
+        handle: Long,
+        answerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+    ): Boolean {
+        if (!loaded.get() || handle <= 0L) return false
+        return nativeAcceptSignalAnswerV4(handle, answerOpaque, localIdentityKey, remoteIdentityKey) == 0
+    }
+
+    /** Add a remote opaque RingRTC `signaling.IceCandidate` protobuf blob. */
+    fun addSignalIceCandidate(handle: Long, opaque: ByteArray): Boolean {
+        if (!loaded.get() || handle <= 0L || opaque.isEmpty()) return false
+        return nativeAddSignalIceCandidate(handle, opaque) == 0
+    }
+
+    /** Drain newly gathered local ICE candidates encoded as opaque RingRTC `signaling.IceCandidate` blobs. */
+    fun pollSignalLocalIceCandidates(handle: Long): List<ByteArray> {
+        if (!loaded.get() || handle <= 0L) return emptyList()
+        val raw = nativePollSignalIceCandidates(handle) ?: return emptyList()
+        return unpackLengthPrefixedBlobs(raw)
+    }
+
+    /** Send an encoded RingRTC `rtp_data.Message` protobuf over the Signal SCTP DataChannel. */
+    fun sendSignalDataMessage(handle: Long, encodedProto: ByteArray): Boolean {
+        if (!loaded.get() || handle <= 0L || encodedProto.isEmpty()) return false
+        return nativeSendSignalDataMessage(handle, encodedProto) == 0
+    }
+
+    /** Poll the next inbound Signal SCTP DataChannel event, or null when queue is empty. */
+    fun pollSignalDataEvent(handle: Long): SignalDataEvent? {
+        if (!loaded.get() || handle <= 0L) return null
+        val raw = nativePollSignalDataEvent(handle) ?: return null
+        return parsePackedDataEvent(raw)
+    }
+
+    /** True once the Signal SCTP DataChannel is open. */
+    fun isDataChannelOpen(handle: Long): Boolean {
+        if (!loaded.get() || handle <= 0L) return false
+        return nativeIsDataChannelOpen(handle)
+    }
+
+    // ---- Media (Audio + Video + DTMF) ----
+
     /** Push one outgoing 20 ms audio frame (Opus bytes when [isPcm48] is false, else 48 kHz LE PCM). */
     fun pushOutgoingAudio(handle: Long, data: ByteArray, isPcm48: Boolean): Boolean {
         if (!loaded.get()) return false
         return nativePushOutgoingAudio(handle, data, isPcm48) == 0
     }
 
-    /**
-     * Pull the next incoming 20 ms audio frame prefixed with a 1-byte tag
-     * ([PULLED_TAG_OPUS], [PULLED_TAG_PCM48], or [PULLED_TAG_MISSING_OPUS]), or null while buffering.
-     */
+    /** Pull the next incoming 20 ms audio frame prefixed with a 1-byte tag, or null while buffering. */
     fun pullIncomingAudio(handle: Long): ByteArray? {
         if (!loaded.get()) return null
         return nativePullIncomingAudio(handle)
@@ -245,6 +349,8 @@ object CommunicateRtcNative {
         nativeCloseSession(handle)
     }
 
+    // ---- Pure-Kotlin wire helpers ----
+
     /** Parse the 12-byte big-endian JNI video frame packet produced by `communicate_rtc`. */
     fun parsePackedVideoFrame(raw: ByteArray): PulledVideoFrame? {
         if (raw.size < VIDEO_HEADER_LEN) return null
@@ -264,8 +370,114 @@ object CommunicateRtcNative {
         )
     }
 
+    /** Parse a compact big-endian JNI DataChannel event produced by `signal_dc::pack_dc_event`. */
+    fun parsePackedDataEvent(raw: ByteArray): SignalDataEvent? {
+        if (raw.isEmpty()) return null
+        val bb = ByteBuffer.wrap(raw).order(ByteOrder.BIG_ENDIAN)
+        return when (bb.get().toInt() and BYTE_MASK) {
+            1 -> SignalDataEvent.ChannelOpen
+            2 -> if (raw.size >= 9) SignalDataEvent.Connected(bb.long) else null
+            3 -> if (raw.size >= 9) SignalDataEvent.Accepted(bb.long) else null
+            4 -> if (raw.size >= 14) {
+                SignalDataEvent.Hangup(bb.long, bb.get().toInt() and BYTE_MASK, bb.int)
+            } else {
+                null
+            }
+            5 -> if (raw.size >= 10) {
+                val id = bb.long
+                val flags = bb.get().toInt() and BYTE_MASK
+                SignalDataEvent.SenderStatus(
+                    callId = id,
+                    videoEnabled = (flags and 0x01) != 0,
+                    screenSharing = (flags and 0x02) != 0,
+                    audioEnabled = if ((flags and 0x04) != 0) (flags and 0x08) != 0 else null,
+                )
+            } else {
+                null
+            }
+            6 -> if (raw.size >= 17) SignalDataEvent.ReceiverStatus(bb.long, bb.long) else null
+            7 -> SignalDataEvent.ChannelClosed
+            else -> null
+        }
+    }
+
+    /** Encode RingRTC `rtp_data.Message` protobuf bytes for `Connected`, `Accepted`, `Hangup`, or `SenderStatus`. */
+    fun encodeSignalConnected(callId: Long, seqnum: Long? = null): ByteArray =
+        encodeDcEnvelope(fieldNum = 6, sub = encodeVarintField(1, callId), seqnum = seqnum)
+
+    fun encodeSignalAccepted(callId: Long, seqnum: Long? = null): ByteArray =
+        encodeDcEnvelope(fieldNum = 1, sub = encodeVarintField(1, callId), seqnum = seqnum)
+
+    fun encodeSignalHangup(callId: Long, typeCode: Int, deviceId: Int, seqnum: Long? = null): ByteArray {
+        val sub = ByteArrayOutputStream().apply {
+            writeVarintField(1, callId)
+            writeVarintField(2, typeCode.toLong())
+            writeVarintField(3, deviceId.toLong() and 0xFFFF_FFFFL)
+        }.toByteArray()
+        return encodeDcEnvelope(fieldNum = 2, sub = sub, seqnum = seqnum)
+    }
+
+    fun encodeSignalSenderStatus(
+        callId: Long,
+        videoEnabled: Boolean,
+        screenSharing: Boolean,
+        audioEnabled: Boolean? = null,
+        seqnum: Long? = null,
+    ): ByteArray {
+        val sub = ByteArrayOutputStream().apply {
+            writeVarintField(1, callId)
+            writeVarintField(2, if (videoEnabled) 1L else 0L)
+            writeVarintField(3, if (screenSharing) 1L else 0L)
+            if (audioEnabled != null) writeVarintField(4, if (audioEnabled) 1L else 0L)
+        }.toByteArray()
+        return encodeDcEnvelope(fieldNum = 3, sub = sub, seqnum = seqnum)
+    }
+
+    private fun unpackLengthPrefixedBlobs(raw: ByteArray): List<ByteArray> {
+        val out = mutableListOf<ByteArray>()
+        val bb = ByteBuffer.wrap(raw).order(ByteOrder.BIG_ENDIAN)
+        while (bb.remaining() >= 4) {
+            val len = bb.int
+            if (len < 0 || len > bb.remaining()) break
+            val item = ByteArray(len)
+            bb.get(item)
+            out.add(item)
+        }
+        return out
+    }
+
+    private fun encodeDcEnvelope(fieldNum: Int, sub: ByteArray, seqnum: Long?): ByteArray =
+        ByteArrayOutputStream().apply {
+            writeVarint((fieldNum.toLong() shl 3) or 2L)
+            writeVarint(sub.size.toLong())
+            write(sub)
+            if (seqnum != null) writeVarintField(4, seqnum)
+        }.toByteArray()
+
+    private fun encodeVarintField(fieldNum: Int, value: Long): ByteArray =
+        ByteArrayOutputStream().apply { writeVarintField(fieldNum, value) }.toByteArray()
+
+    private fun ByteArrayOutputStream.writeVarintField(fieldNum: Int, value: Long) {
+        writeVarint(fieldNum.toLong() shl 3)
+        writeVarint(value)
+    }
+
+    private fun ByteArrayOutputStream.writeVarint(initial: Long) {
+        var v = initial
+        while (true) {
+            val low = (v and 0x7FL).toInt()
+            v = v ushr 7
+            if (v == 0L) {
+                write(low)
+                break
+            }
+            write(low or 0x80)
+        }
+    }
+
     private const val BYTE_MASK = 0xFF
     private const val SHORT_MASK = 0xFFFF
+    private const val DEFAULT_MAX_BITRATE_BPS = 2_500_000L
 
     @JvmStatic private external fun nativeCreateSession(stunUrlsNewline: String, loopbackOnly: Boolean): Long
     @JvmStatic private external fun nativeCreateSessionWithConfig(
@@ -273,11 +485,39 @@ object CommunicateRtcNative {
         loopbackOnly: Boolean,
         enableVideo: Boolean,
     ): Long
+    @JvmStatic private external fun nativeCreateSessionFull(
+        stunUrlsNewline: String,
+        turnSpecsNewline: String,
+        loopbackOnly: Boolean,
+        enableVideo: Boolean,
+        useRelayOnly: Boolean,
+        enableDataChannel: Boolean,
+        disableFingerprintVerification: Boolean,
+    ): Long
     @JvmStatic private external fun nativeCreateOffer(handle: Long): String?
     @JvmStatic private external fun nativeSetRemoteAnswer(handle: Long, sdp: String): Int
     @JvmStatic private external fun nativeSetRemoteOfferCreateAnswer(handle: Long, remoteSdp: String): String?
     @JvmStatic private external fun nativeAddIceCandidate(handle: Long, candidate: String): Int
     @JvmStatic private external fun nativePollLocalIceCandidates(handle: Long): String?
+    @JvmStatic private external fun nativeCreateSignalOfferV4(handle: Long, maxBitrateBps: Long): ByteArray?
+    @JvmStatic private external fun nativeAcceptSignalOfferCreateAnswerV4(
+        handle: Long,
+        offerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+        maxBitrateBps: Long,
+    ): ByteArray?
+    @JvmStatic private external fun nativeAcceptSignalAnswerV4(
+        handle: Long,
+        answerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+    ): Int
+    @JvmStatic private external fun nativeAddSignalIceCandidate(handle: Long, opaque: ByteArray): Int
+    @JvmStatic private external fun nativePollSignalIceCandidates(handle: Long): ByteArray?
+    @JvmStatic private external fun nativeSendSignalDataMessage(handle: Long, encoded: ByteArray): Int
+    @JvmStatic private external fun nativePollSignalDataEvent(handle: Long): ByteArray?
+    @JvmStatic private external fun nativeIsDataChannelOpen(handle: Long): Boolean
     @JvmStatic private external fun nativePushOutgoingAudio(handle: Long, data: ByteArray, isPcm48: Boolean): Int
     @JvmStatic private external fun nativePullIncomingAudio(handle: Long): ByteArray?
     @JvmStatic private external fun nativePushOutgoingVideo(

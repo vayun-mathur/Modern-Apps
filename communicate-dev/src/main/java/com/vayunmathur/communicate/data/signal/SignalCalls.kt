@@ -17,7 +17,7 @@ import com.vayunmathur.communicate.data.signal.call.receivedHangup
 import com.vayunmathur.communicate.data.signal.call.receivedIceCandidates
 import com.vayunmathur.communicate.data.signal.call.receivedOffer
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
-import com.vayunmathur.communicate.data.signal.call.toRingRtc
+import com.vayunmathur.communicate.data.signal.call.toSignalHangupType
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.launch
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
@@ -47,7 +47,7 @@ internal suspend fun SignalClient.handleCallMessage(
     val initialized = if (remote) {
         SignalRemoteCallBridge.ensureInitialized(localAci)
     } else {
-        manager?.ensureInitialized(localAci) != null
+        manager?.ensureInitialized(localAci) == true
     }
     if (!initialized) return
 
@@ -71,7 +71,7 @@ internal suspend fun SignalClient.handleCallMessage(
             }
         }
         cm.hasHangup() -> {
-            val hangupType = cm.hangup.type.toRingRtc()
+            val hangupType = cm.hangup.type.toSignalHangupType()
             if (remote) {
                 SignalRemoteCallBridge.receivedHangup(
                     cm.hangup.id, senderAci, senderDeviceId, hangupType, cm.hangup.deviceId,

@@ -39,8 +39,7 @@ fn loopback_config(allowed: Option<Vec<NegotiatedCodec>>) -> SessionConfig {
         stun_urls: Vec::new(),
         loopback_only: true,
         allowed_codecs: allowed,
-        enable_video: false,
-        allowed_video_codecs: None,
+        ..SessionConfig::default()
     }
 }
 

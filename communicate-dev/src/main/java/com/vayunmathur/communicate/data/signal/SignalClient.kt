@@ -15,11 +15,10 @@ import com.vayunmathur.communicate.data.call.WebRtcProcessClient
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.communicate.data.signal.call.accept
-import com.vayunmathur.communicate.data.signal.call.eglBaseForGroupCalls
-import com.vayunmathur.communicate.data.signal.call.eglContext
+import com.vayunmathur.communicate.data.signal.call.attachLocalSurface
+import com.vayunmathur.communicate.data.signal.call.attachRemoteSurface
 import com.vayunmathur.communicate.data.signal.call.flipCamera
 import com.vayunmathur.communicate.data.signal.call.hangup
-import com.vayunmathur.communicate.data.signal.call.ringRtcCallManager
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
 import com.vayunmathur.communicate.data.signal.call.setScreenShareEnabled
 import com.vayunmathur.communicate.data.signal.call.setVideoEnabled
@@ -430,9 +429,9 @@ object SignalClient {
 
     // ---- Calls (handleCallMessage/publishCallState): see SignalCalls.kt (split for file length) ----
 
-    /** Video capability for the shared call screen. */
+    /** Video capability for the shared call screen (zero-copy Android Surface rendering via pure-Rust RTC). */
     internal val signalVideoController = object : InAppCallVideoController {
-        override fun usesCrossProcessSurface(): Boolean = WebRtcProcessClient.useRemoteProcess
+        override fun usesCrossProcessSurface(): Boolean = true
 
         override fun setVideoEnabled(enabled: Boolean) {
             if (WebRtcProcessClient.useRemoteProcess) {
@@ -450,23 +449,20 @@ object SignalClient {
             }
         }
 
-        override fun eglContext(): org.webrtc.EglBase.Context? =
-            if (WebRtcProcessClient.useRemoteProcess) null else callManager?.eglContext()
-
-        override fun attachLocalRenderer(sink: org.webrtc.VideoSink?) {
-            if (!WebRtcProcessClient.useRemoteProcess) callManager?.localVideoSink?.attach(sink)
-        }
-
-        override fun attachRemoteRenderer(sink: org.webrtc.VideoSink?) {
-            if (!WebRtcProcessClient.useRemoteProcess) callManager?.remoteVideoSink?.attach(sink)
-        }
-
         override fun attachLocalSurface(surface: android.view.Surface?) {
-            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.attachLocalSurface(surface)
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.attachLocalSurface(surface)
+            } else {
+                callManager?.attachLocalSurface(surface, releaseOnDetach = false)
+            }
         }
 
         override fun attachRemoteSurface(surface: android.view.Surface?) {
-            if (WebRtcProcessClient.useRemoteProcess) SignalRemoteCallBridge.attachRemoteSurface(surface)
+            if (WebRtcProcessClient.useRemoteProcess) {
+                SignalRemoteCallBridge.attachRemoteSurface(surface)
+            } else {
+                callManager?.attachRemoteSurface(surface, releaseOnDetach = false)
+            }
         }
 
         override fun setScreenShareEnabled(enabled: Boolean, permission: android.content.Intent?) {
@@ -537,13 +533,12 @@ object SignalClient {
      * [WebRtcProcessClient.useRemoteProcess] is false; on Android ART, calls run in `:webrtc`).
      */
     internal val groupCallManager: SignalGroupCallManager? by lazy {
-        val manager = callManager ?: return@lazy null
-        val egl = manager.eglBaseForGroupCalls() ?: return@lazy null
         val ctx = appContext ?: return@lazy null
-        SignalGroupCallManager(
+        val localAci = authData?.aci?.takeIf { it.isNotEmpty() } ?: return@lazy null
+        SignalGroupCallManager.create(
             appContext = ctx,
-            callManager = manager.ringRtcCallManager() ?: return@lazy null,
-            eglBase = egl,
+            localAci = localAci,
+            sslSocketFactory = { signalTls() },
             signaling = SignalRemoteCallBridge.buildSignalGroupSignaling(),
         )
     }

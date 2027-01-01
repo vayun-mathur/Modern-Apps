@@ -1,12 +1,12 @@
 package com.vayunmathur.communicate.data.signal.transport
 
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.webrtc.PeerConnection
 import javax.net.ssl.SSLSocketFactory
 
 /**
@@ -26,7 +26,7 @@ object SignalCallingApi {
     suspend fun fetchIceServers(
         authHeader: String,
         sslSocketFactory: SSLSocketFactory?,
-    ): List<PeerConnection.IceServer> {
+    ): List<IceServerSpec> {
         val resp = try {
             NetworkClient.execute(
                 "${chatBaseForTest ?: "https://chat.signal.org"}/v2/calling/relays",
@@ -50,7 +50,7 @@ object SignalCallingApi {
     internal fun parseRelays(
         body: String,
         warn: (String) -> Unit = { Log.status(TAG, it) },
-    ): List<PeerConnection.IceServer> {
+    ): List<IceServerSpec> {
         val relays = try {
             json.parseToJsonElement(body).jsonObject["relays"]?.jsonArray
         } catch (expected: Exception) {
@@ -60,32 +60,24 @@ object SignalCallingApi {
 
         return relays.mapNotNull { element ->
             val relay = try { element.jsonObject } catch (_: Exception) { return@mapNotNull null }
-            val username = relay["username"]?.jsonPrimitive?.contentOrNull()
-            val password = relay["password"]?.jsonPrimitive?.contentOrNull()
+            val username = relay["username"]?.jsonPrimitive?.contentOrNull().orEmpty()
+            val password = relay["password"]?.jsonPrimitive?.contentOrNull().orEmpty()
             // Prefer urlsWithIps: they skip a DNS lookup, which matters on a call setup path.
             val urls = (relay["urlsWithIps"] ?: relay["urls"])?.let { urlsElement ->
-                val parsed = try {
+                try {
                     urlsElement.jsonArray.mapNotNull { it.jsonPrimitive.contentOrNull() }
                 } catch (_: Exception) {
                     null
                 }
-                parsed
             }?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             val hostname = relay["hostname"]?.jsonPrimitive?.contentOrNull()
 
-            try {
-                PeerConnection.IceServer.builder(urls)
-                    .apply {
-                        if (username != null) setUsername(username)
-                        if (password != null) setPassword(password)
-                        // Needed when connecting to an IP while the certificate names the host.
-                        if (!hostname.isNullOrEmpty()) setHostname(hostname)
-                    }
-                    .createIceServer()
-            } catch (expected: Throwable) {
-                warn("skipping an unusable ICE server: ${expected.message}")
-                null
-            }
+            IceServerSpec(
+                urls = urls,
+                username = username,
+                password = password,
+                hostname = hostname,
+            )
         }
     }
 

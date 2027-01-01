@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.communicate.data.call.Camera2VideoSource
 import com.vayunmathur.communicate.data.call.CommunicateRtcNative
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.OpusMediaCodec
+import com.vayunmathur.communicate.data.call.ScreenShareVideoSource
+import com.vayunmathur.communicate.data.call.TurnTlsProxy
 import com.vayunmathur.communicate.data.call.VideoMediaEncoder
 import com.vayunmathur.communicate.data.googlevoice.call.WebRtcAudioSession
 import com.vayunmathur.communicate.data.whatsapp.call.WhatsAppVideoCallSession
@@ -212,5 +215,125 @@ class CommunicateRtcNativeTest {
         assertEquals(270, Camera2VideoSource.computeCvoRotation(270, isFrontFacing = true, displayRotationDeg = 0))
         assertEquals(90, Camera2VideoSource.computeCvoRotation(90, isFrontFacing = false, displayRotationDeg = 0))
         assertEquals(0, Camera2VideoSource.computeCvoRotation(90, isFrontFacing = false, displayRotationDeg = 90))
+    }
+
+    @Test
+    fun signalV4OfferAnswerDataChannelAndTurnTlsProxyOverJni() {
+        // Verify TURNS URL parsing & IceServerSpec partitioning (zero Rust TLS crates).
+        assertEquals("turn.signal.org" to 443, TurnTlsProxy.parseTurnsHostPort("turns:turn.signal.org:443?transport=tcp"))
+        assertEquals("::1" to 5349, TurnTlsProxy.parseTurnsHostPort("turns:[::1]"))
+        val proxy = TurnTlsProxy()
+        val (stuns, turns) = proxy.prepare(
+            listOf(
+                IceServerSpec(
+                    urls = listOf("stun:stun.example:3478", "turn:1.2.3.4:3478?transport=udp", "turns:1.2.3.4:443"),
+                    username = "u",
+                    password = "p",
+                    hostname = "turn.signal.org",
+                ),
+            ),
+        )
+        assertEquals(listOf("stun:stun.example:3478"), stuns)
+        assertEquals(2, turns.size)
+        assertEquals("turn:1.2.3.4:3478?transport=udp", turns[0].url)
+        assertTrue(turns[1].url.startsWith("turn:127.0.0.1:") && turns[1].url.endsWith("?transport=tcp"))
+        proxy.close()
+
+        // ScreenShareVideoSource fails closed cleanly without permission / outside Android ART.
+        val screenShare = ScreenShareVideoSource(ctx)
+        assertFalse(screenShare.start(null, null))
+        assertFalse(screenShare.isActive)
+        screenShare.stop()
+
+        // Full Signal V4 Offer/Answer + trickle ICE + SCTP DataChannel loopback over JNI.
+        val caller = CommunicateRtcNative.createSession(
+            stunUrls = emptyList(),
+            loopbackOnly = true,
+            enableVideo = true,
+            enableDataChannel = true,
+            disableFingerprintVerification = true,
+        )
+        val callee = CommunicateRtcNative.createSession(
+            stunUrls = emptyList(),
+            loopbackOnly = true,
+            enableVideo = true,
+            enableDataChannel = true,
+            disableFingerprintVerification = true,
+        )
+        try {
+            val callerIk = ByteArray(33) { 0x11 }
+            val calleeIk = ByteArray(33) { 0x22 }
+            val offerOpaque = CommunicateRtcNative.createSignalOfferV4(caller)
+            val callerCands = CommunicateRtcNative.pollSignalLocalIceCandidates(caller)
+            assertTrue(offerOpaque.isNotEmpty())
+            assertTrue(callerCands.isNotEmpty())
+
+            val answerOpaque = CommunicateRtcNative.acceptSignalOfferCreateAnswerV4(
+                handle = callee,
+                offerOpaque = offerOpaque,
+                localIdentityKey = calleeIk,
+                remoteIdentityKey = callerIk,
+            )
+            val calleeCands = CommunicateRtcNative.pollSignalLocalIceCandidates(callee)
+            assertTrue(answerOpaque.isNotEmpty())
+            assertTrue(calleeCands.isNotEmpty())
+
+            assertTrue(CommunicateRtcNative.acceptSignalAnswerV4(caller, answerOpaque, callerIk, calleeIk))
+            callerCands.forEach { assertTrue(CommunicateRtcNative.addSignalIceCandidate(callee, it)) }
+            calleeCands.forEach { assertTrue(CommunicateRtcNative.addSignalIceCandidate(caller, it)) }
+
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (System.currentTimeMillis() < deadline &&
+                (!CommunicateRtcNative.isDataChannelOpen(caller) || !CommunicateRtcNative.isDataChannelOpen(callee))
+            ) {
+                Thread.sleep(20)
+            }
+            assertTrue(CommunicateRtcNative.isConnected(caller))
+            assertTrue(CommunicateRtcNative.isConnected(callee))
+            assertTrue(CommunicateRtcNative.isDataChannelOpen(caller))
+            assertTrue(CommunicateRtcNative.isDataChannelOpen(callee))
+
+            val callId = 987_654L
+            assertTrue(
+                CommunicateRtcNative.sendSignalDataMessage(
+                    callee,
+                    CommunicateRtcNative.encodeSignalAccepted(callId, seqnum = 1L),
+                ),
+            )
+            assertTrue(
+                CommunicateRtcNative.sendSignalDataMessage(
+                    callee,
+                    CommunicateRtcNative.encodeSignalSenderStatus(
+                        callId = callId,
+                        videoEnabled = true,
+                        screenSharing = true,
+                        audioEnabled = true,
+                        seqnum = 2L,
+                    ),
+                ),
+            )
+
+            val received = mutableListOf<CommunicateRtcNative.SignalDataEvent>()
+            val dcDeadline = System.currentTimeMillis() + 4_000L
+            while (System.currentTimeMillis() < dcDeadline &&
+                received.none { it is CommunicateRtcNative.SignalDataEvent.SenderStatus }
+            ) {
+                CommunicateRtcNative.pollSignalDataEvent(caller)?.let { received.add(it) } ?: Thread.sleep(15)
+            }
+            assertTrue(received.contains(CommunicateRtcNative.SignalDataEvent.Accepted(callId)))
+            assertTrue(
+                received.contains(
+                    CommunicateRtcNative.SignalDataEvent.SenderStatus(
+                        callId = callId,
+                        videoEnabled = true,
+                        screenSharing = true,
+                        audioEnabled = true,
+                    ),
+                ),
+            )
+        } finally {
+            CommunicateRtcNative.closeSession(caller)
+            CommunicateRtcNative.closeSession(callee)
+        }
     }
 }

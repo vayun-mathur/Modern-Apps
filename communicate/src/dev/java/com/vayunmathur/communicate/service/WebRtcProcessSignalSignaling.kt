@@ -2,6 +2,7 @@ package com.vayunmathur.communicate.service
 
 import android.os.IBinder
 import android.os.Parcel
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.readOptionalBytes
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.readStringList
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract.writeBytesList
@@ -12,14 +13,12 @@ import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
 import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import com.vayunmathur.library.log.Log
-import org.signal.ringrtc.CallManager
-import org.webrtc.PeerConnection
 import java.util.UUID
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 
 /**
  * `:webrtc`-side [SignalCallSignaling] proxy that forwards callbacks to the main process's
- * `SignalCallbackBinder` over Binder IPC.
+ * `SignalCallbackBinder` over Binder IPC. Pure Kotlin proxy with zero RingRTC/libwebrtc imports.
  */
 internal class BinderSignalCallSignaling(
     private val callbackProvider: () -> IBinder?,
@@ -79,22 +78,19 @@ internal class BinderSignalCallSignaling(
         },
     )
 
-    override suspend fun iceServers(): List<PeerConnection.IceServer> = callBinder(
+    override suspend fun iceServers(): List<IceServerSpec> = callBinder(
         C.CB_ICE_SERVERS,
         fallback = emptyList(),
         write = {},
         read = { reply ->
             val count = reply.readInt()
             List(count) {
-                val urls = reply.readStringList()
-                val username = reply.readString()
-                val password = reply.readString()
-                val hostname = reply.readString()
-                PeerConnection.IceServer.builder(urls).apply {
-                    if (!username.isNullOrEmpty()) setUsername(username)
-                    if (!password.isNullOrEmpty()) setPassword(password)
-                    if (!hostname.isNullOrEmpty()) setHostname(hostname)
-                }.createIceServer()
+                IceServerSpec(
+                    urls = reply.readStringList(),
+                    username = reply.readString().orEmpty(),
+                    password = reply.readString().orEmpty(),
+                    hostname = reply.readString(),
+                )
             }
         },
     )
@@ -172,14 +168,14 @@ internal class BinderSignalGroupSignaling(
         ) {}
     }
 
-    override fun onGroupCallEnded(groupId: ByteArray, reason: CallManager.CallEndReason?) {
+    override fun onGroupCallEnded(groupId: ByteArray, reason: String?) {
         transactCallback(
             callbackProvider(),
             C.CB_GROUP_ENDED,
             Unit,
             {
                 it.writeByteArray(groupId)
-                it.writeString(reason?.name)
+                it.writeString(reason)
             },
         ) {}
     }

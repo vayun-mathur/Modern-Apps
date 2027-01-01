@@ -993,16 +993,19 @@ dependencies = [
  "aes-gcm 0.11.1",
  "ctr 0.10.1",
  "dimpl",
+ "hkdf 0.13.0",
  "hmac 0.13.0",
  "jni",
  "jni_bridge",
  "log",
+ "md-5 0.11.0",
  "p256 0.14.0",
  "rand 0.10.5",
  "sha1 0.11.0",
  "sha2 0.11.3",
  "str0m",
  "str0m-proto",
+ "x25519-dalek 3.0.0",
 ]
 
 [[package]]

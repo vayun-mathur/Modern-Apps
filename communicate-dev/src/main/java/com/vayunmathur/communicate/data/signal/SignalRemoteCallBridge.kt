@@ -3,6 +3,7 @@ package com.vayunmathur.communicate.data.signal
 import android.content.Intent
 import android.os.IBinder
 import android.view.Surface
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.InAppCallPhase
 import com.vayunmathur.communicate.data.call.InAppCallRegistry
 import com.vayunmathur.communicate.data.call.WebRtcProcessClient
@@ -11,23 +12,22 @@ import com.vayunmathur.communicate.data.signal.call.SignalCallManager
 import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
 import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
+import com.vayunmathur.communicate.data.signal.call.SignalHangupType
 import com.vayunmathur.communicate.data.signal.call.toContent
 import com.vayunmathur.communicate.data.signal.e2e.callIdentityKey
 import com.vayunmathur.communicate.data.signal.transport.SignalCallingApi
 import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
 import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.launch
-import org.signal.ringrtc.CallManager
-import org.webrtc.PeerConnection
 import java.util.UUID
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 
 /**
- * Main-process bridge for Signal 1:1 & group RingRTC calls running inside `:webrtc`.
+ * Main-process bridge for Signal 1:1 (pure-Rust `communicate_rtc`) & group SFU calls running inside `:webrtc`.
  *
- * Keeps `SignalCallManager` / `SignalGroupCallManager` and `libringrtc.so` completely out of the
- * main app process while handling signaling, identity keys, ICE servers, and group membership in
- * the main process (where the authenticated sockets and SQLCipher database live).
+ * Keeps all WebRTC media and native libraries out of the main app process while handling chat signaling,
+ * identity keys, ICE servers, and group membership in the main process (where authenticated sockets and
+ * Room databases live). Pure Kotlin IPC bridge with zero RingRTC/libwebrtc dependencies.
  */
 object SignalRemoteCallBridge {
     private const val TAG = "SignalRemoteCallBridge"
@@ -57,7 +57,7 @@ object SignalRemoteCallBridge {
             return IdentityKeyPairBytes(local = local, remote = remote)
         }
 
-        override suspend fun iceServers(): List<PeerConnection.IceServer> =
+        override suspend fun iceServers(): List<IceServerSpec> =
             SignalCallingApi.fetchIceServers(SignalClient.basicAuthHeader(), SignalClient.signalTls())
 
         override fun onRemoteVideo(enabled: Boolean) = InAppCallRegistry.onRemoteVideo(enabled)
@@ -100,8 +100,8 @@ object SignalRemoteCallBridge {
                 }
             }
 
-            override fun onGroupCallEnded(groupId: ByteArray, reason: CallManager.CallEndReason?) {
-                SignalClient.scope.launch { InAppCallRegistry.onEnded(reason?.toString()) }
+            override fun onGroupCallEnded(groupId: ByteArray, reason: String?) {
+                SignalClient.scope.launch { InAppCallRegistry.onEnded(reason) }
             }
         }
 
@@ -160,7 +160,7 @@ object SignalRemoteCallBridge {
         callId: Long,
         senderAci: String,
         senderDeviceId: Int,
-        type: CallManager.HangupType,
+        type: SignalHangupType,
         deviceId: Int,
     ) = safeCall("receivedHangup", Unit) {
         WebRtcProcessClient.signalReceivedHangup(callId, senderAci, senderDeviceId, hangupTypeToCode(type), deviceId)
@@ -193,20 +193,20 @@ object SignalRemoteCallBridge {
 
     // ---- Shared enum <-> wire code mappers ----
 
-    fun hangupTypeToCode(type: CallManager.HangupType): Int = when (type) {
-        CallManager.HangupType.NORMAL -> C.HANGUP_NORMAL
-        CallManager.HangupType.ACCEPTED -> C.HANGUP_ACCEPTED
-        CallManager.HangupType.DECLINED -> C.HANGUP_DECLINED
-        CallManager.HangupType.BUSY -> C.HANGUP_BUSY
-        CallManager.HangupType.NEED_PERMISSION -> C.HANGUP_NEED_PERMISSION
+    fun hangupTypeToCode(type: SignalHangupType): Int = when (type) {
+        SignalHangupType.NORMAL -> C.HANGUP_NORMAL
+        SignalHangupType.ACCEPTED -> C.HANGUP_ACCEPTED
+        SignalHangupType.DECLINED -> C.HANGUP_DECLINED
+        SignalHangupType.BUSY -> C.HANGUP_BUSY
+        SignalHangupType.NEED_PERMISSION -> C.HANGUP_NEED_PERMISSION
     }
 
-    fun hangupTypeFromCode(code: Int): CallManager.HangupType = when (code) {
-        C.HANGUP_ACCEPTED -> CallManager.HangupType.ACCEPTED
-        C.HANGUP_DECLINED -> CallManager.HangupType.DECLINED
-        C.HANGUP_BUSY -> CallManager.HangupType.BUSY
-        C.HANGUP_NEED_PERMISSION -> CallManager.HangupType.NEED_PERMISSION
-        else -> CallManager.HangupType.NORMAL
+    fun hangupTypeFromCode(code: Int): SignalHangupType = when (code) {
+        C.HANGUP_ACCEPTED -> SignalHangupType.ACCEPTED
+        C.HANGUP_DECLINED -> SignalHangupType.DECLINED
+        C.HANGUP_BUSY -> SignalHangupType.BUSY
+        C.HANGUP_NEED_PERMISSION -> SignalHangupType.NEED_PERMISSION
+        else -> SignalHangupType.NORMAL
     }
 
     fun callStateToCode(state: SignalCallManager.CallState): Int = when (state) {

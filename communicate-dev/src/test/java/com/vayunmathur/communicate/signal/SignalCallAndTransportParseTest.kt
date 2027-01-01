@@ -1,15 +1,16 @@
 package com.vayunmathur.communicate.signal
 
+import com.vayunmathur.communicate.data.signal.call.SignalCallMediaType
 import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
+import com.vayunmathur.communicate.data.signal.call.SignalHangupType
 import com.vayunmathur.communicate.data.signal.call.SignalRemote
 import com.vayunmathur.communicate.data.signal.call.isVideo
 import com.vayunmathur.communicate.data.signal.call.toContent
 import com.vayunmathur.communicate.data.signal.call.toProto
-import com.vayunmathur.communicate.data.signal.call.toRingRtc
+import com.vayunmathur.communicate.data.signal.call.toSignalHangupType
 import com.vayunmathur.communicate.data.signal.transport.SignalAttachmentUpload
 import com.vayunmathur.communicate.data.signal.transport.SignalCallingApi
 import com.vayunmathur.communicate.data.signal.transport.SignalCdsi
-import org.signal.ringrtc.CallManager
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,9 +37,7 @@ class SignalCallAndTransportParseTest {
         assertTrue(remote.recipientEquals(SignalRemote(aci.uppercase())))
         assertFalse(remote.recipientEquals(SignalRemote("other")))
         assertFalse(remote.recipientEquals(null))
-        assertFalse(remote.recipientEquals(object : org.signal.ringrtc.Remote {
-            override fun recipientEquals(remote: org.signal.ringrtc.Remote?): Boolean = false
-        }))
+        assertFalse(remote.recipientEquals("not-a-remote"))
     }
 
     // ---- call message -> Content ----
@@ -76,7 +75,7 @@ class SignalCallAndTransportParseTest {
         val emptyIce = SignalCallMessage.Ice(6L, emptyList()).toContent(null)
         assertEquals(0, emptyIce.callMessage.iceUpdateCount)
 
-        val hangup = SignalCallMessage.Hangup(7L, CallManager.HangupType.BUSY, deviceId = 2).toContent(null)
+        val hangup = SignalCallMessage.Hangup(7L, SignalHangupType.BUSY, deviceId = 2).toContent(null)
         assertEquals(7L, hangup.callMessage.hangup.id)
         assertEquals(SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_BUSY, hangup.callMessage.hangup.type)
         assertEquals(2, hangup.callMessage.hangup.deviceId)
@@ -88,22 +87,22 @@ class SignalCallAndTransportParseTest {
     @Test
     fun hangupType_mapsBothDirections() {
         val pairs = listOf(
-            CallManager.HangupType.NORMAL to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_NORMAL,
-            CallManager.HangupType.ACCEPTED to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_ACCEPTED,
-            CallManager.HangupType.DECLINED to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_DECLINED,
-            CallManager.HangupType.BUSY to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_BUSY,
-            CallManager.HangupType.NEED_PERMISSION to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_NEED_PERMISSION,
+            SignalHangupType.NORMAL to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_NORMAL,
+            SignalHangupType.ACCEPTED to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_ACCEPTED,
+            SignalHangupType.DECLINED to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_DECLINED,
+            SignalHangupType.BUSY to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_BUSY,
+            SignalHangupType.NEED_PERMISSION to SignalServiceProtos.CallMessage.Hangup.Type.HANGUP_NEED_PERMISSION,
         )
         for ((rtc, proto) in pairs) {
             assertEquals(proto, rtc.toProto())
-            assertEquals(rtc, proto.toRingRtc())
+            assertEquals(rtc, proto.toSignalHangupType())
         }
     }
 
     @Test
     fun callMediaType_isVideoOnlyForVideoCall() {
-        assertTrue(CallManager.CallMediaType.VIDEO_CALL.isVideo())
-        assertFalse(CallManager.CallMediaType.AUDIO_CALL.isVideo())
+        assertTrue(SignalCallMediaType.VIDEO_CALL.isVideo())
+        assertFalse(SignalCallMediaType.AUDIO_CALL.isVideo())
     }
 
     // ---- calling relays parse ----

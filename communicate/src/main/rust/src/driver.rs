@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
-//! Internal sans-I/O `str0m::Rtc` UDP driver loop for [`crate::engine::RtcAudioSession`].
+//! Internal sans-I/O `str0m::Rtc` UDP + TURN driver loop for [`crate::engine::RtcAudioSession`].
 
+use std::collections::VecDeque;
 use std::io::ErrorKind;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::Ordering;
@@ -9,10 +10,9 @@ use std::time::{Duration, Instant};
 
 use str0m::bwe::{Bitrate, BweKind};
 use str0m::change::{SdpAnswer, SdpOffer, SdpPendingOffer};
-use str0m::format::{Codec, CodecExtra, FormatParams};
-use str0m::media::{
-    Direction, Frequency, KeyframeRequestKind, MediaData, MediaKind, MediaTime, Mid, Pt,
-};
+use str0m::channel::ChannelId;
+use str0m::format::{Codec, FormatParams};
+use str0m::media::{Direction, Frequency, MediaKind, Mid, Pt};
 use str0m::net::{Protocol, Receive};
 use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc};
 use str0m_proto::crypto::DtlsVersion;
@@ -20,37 +20,45 @@ use str0m_proto::crypto::DtlsVersion;
 use crate::crypto;
 use crate::dtmf::DtmfScheduler;
 use crate::engine::{Command, NegotiatedCodec, SessionConfig, SharedState};
-use crate::g711::{self, downsample_48k_to_8k, encode_alaw, encode_ulaw, le_bytes_to_pcm16};
-use crate::jitter::FrameCodec;
+use crate::g711;
 use crate::stun;
+use crate::turn::{TurnClient, TurnServerConfig};
 use crate::video::{self, NegotiatedVideoCodec, VideoRxState};
 
 const PT_TELE_8K: u8 = 101;
 const PT_TELE_48K: u8 = 110;
 const POLL_SLICE_MAX: Duration = Duration::from_millis(5);
 const STUN_GATHER_BUDGET: Duration = Duration::from_millis(900);
+const TURN_GATHER_BUDGET: Duration = Duration::from_millis(2_000);
 const BWE_MIN_KBPS: u64 = 150;
 const BWE_DESIRED_KBPS: u64 = 2_500;
 
 pub(crate) struct SessionDriver {
-    rtc: Rtc,
+    pub(crate) rtc: Rtc,
     socket: UdpSocket,
     local_host_addr: SocketAddr,
     stun_urls: Vec<String>,
+    turn_servers: Vec<TurnServerConfig>,
+    use_relay_only: bool,
     enable_video: bool,
-    shared: Arc<SharedState>,
-    start_time: Instant,
+    pub(crate) enable_data_channel: bool,
+    pub(crate) shared: Arc<SharedState>,
+    pub(crate) start_time: Instant,
     candidates_gathered: bool,
-    audio_mid: Option<Mid>,
-    video_mid: Option<Mid>,
+    turn_client: Option<TurnClient>,
+    pub(crate) audio_mid: Option<Mid>,
+    pub(crate) video_mid: Option<Mid>,
     pending_offer: Option<SdpPendingOffer>,
-    tx_pt: Option<(Pt, Frequency, NegotiatedCodec)>,
-    tx_video_pt: Option<(Pt, NegotiatedVideoCodec)>,
-    tx_timestamp: u64,
+    pub(crate) tx_pt: Option<(Pt, Frequency, NegotiatedCodec)>,
+    pub(crate) tx_video_pt: Option<(Pt, NegotiatedVideoCodec)>,
+    pub(crate) tx_timestamp: u64,
     dtmf: DtmfScheduler,
-    downsample_scratch: Vec<i16>,
-    last_rx_tele_event: Option<(u8, u64)>,
-    video_rx: VideoRxState,
+    pub(crate) downsample_scratch: Vec<i16>,
+    pub(crate) last_rx_tele_event: Option<(u8, u64)>,
+    pub(crate) video_rx: VideoRxState,
+    pub(crate) signal_dc_id: Option<ChannelId>,
+    pub(crate) pending_dc_sends: VecDeque<Vec<u8>>,
+    pub(crate) signal_ephemeral_secret: Option<[u8; 32]>,
 }
 
 impl SessionDriver {
@@ -65,6 +73,9 @@ impl SessionDriver {
             .set_crypto_provider(Arc::new(crypto::pure_rust_provider()))
             .set_dtls_version(DtlsVersion::Dtls12)
             .clear_codecs();
+        if config.disable_fingerprint_verification {
+            builder = builder.set_fingerprint_verification(false);
+        }
 
         let allow = |c: NegotiatedCodec| {
             config.allowed_codecs.as_ref().is_none_or(|list| list.contains(&c))
@@ -103,10 +114,14 @@ impl SessionDriver {
             socket,
             local_host_addr,
             stun_urls: config.stun_urls,
+            turn_servers: config.turn_servers,
+            use_relay_only: config.use_relay_only,
             enable_video: config.enable_video,
+            enable_data_channel: config.enable_data_channel,
             shared,
             start_time,
             candidates_gathered: false,
+            turn_client: None,
             audio_mid: None,
             video_mid: None,
             pending_offer: None,
@@ -117,6 +132,9 @@ impl SessionDriver {
             downsample_scratch: Vec::with_capacity(g711::FRAME_SAMPLES_8K),
             last_rx_tele_event: None,
             video_rx: VideoRxState::default(),
+            signal_dc_id: None,
+            pending_dc_sends: VecDeque::new(),
+            signal_ephemeral_secret: None,
         }
     }
 
@@ -129,6 +147,14 @@ impl SessionDriver {
             let now = Instant::now();
             if let (Some(mid), Some((pt, freq, _))) = (self.audio_mid, self.tx_pt) {
                 self.dtmf.poll(&mut self.rtc, mid, pt, freq, self.tx_timestamp, now);
+            }
+            if let Some(tc) = self.turn_client.as_mut() {
+                tc.poll_refresh(&self.socket, now);
+                let relayed = tc.relayed_addr();
+                let tcp_pkts = tc.poll_tcp_incoming();
+                for pkt in tcp_pkts {
+                    self.feed_rtc_packet(&pkt.data, pkt.peer, relayed);
+                }
             }
             let Some(next_timeout) = self.poll_rtc_outputs() else {
                 break;
@@ -150,6 +176,9 @@ impl SessionDriver {
                 }
             }
         }
+        if let Some(tc) = self.turn_client.as_mut() {
+            tc.deallocate(&self.socket);
+        }
         let _ = self.rtc.close();
     }
 
@@ -157,12 +186,27 @@ impl SessionDriver {
         let Some(bytes) = recv_buf.get(..n) else {
             return;
         };
+        if let Some(tc) = self.turn_client.as_mut() {
+            if tc.is_udp_server(source) {
+                let relayed = tc.relayed_addr();
+                if let Some(pkt) = tc.handle_incoming(bytes) {
+                    self.feed_rtc_packet(&pkt.data, pkt.peer, relayed);
+                }
+                return;
+            }
+        }
+        if !self.use_relay_only {
+            self.feed_rtc_packet(bytes, source, self.local_host_addr);
+        }
+    }
+
+    fn feed_rtc_packet(&mut self, bytes: &[u8], source: SocketAddr, destination: SocketAddr) {
         let Ok(contents) = bytes.try_into() else {
             return;
         };
         let input = Input::Receive(
             Instant::now(),
-            Receive { proto: Protocol::Udp, source, destination: self.local_host_addr, contents },
+            Receive { proto: Protocol::Udp, source, destination, contents },
         );
         if self.rtc.accepts(&input) {
             let _ = self.rtc.handle_input(input);
@@ -183,6 +227,41 @@ impl SessionDriver {
                 }
                 Command::AddIceCandidate(cand, reply) => {
                     let _ = reply.send(self.handle_add_ice_candidate(&cand));
+                }
+                Command::CreateSignalOfferV4 { max_bitrate_bps, reply } => {
+                    let _ = reply.send(self.handle_create_signal_v4_offer(max_bitrate_bps));
+                }
+                Command::AcceptSignalOfferV4 {
+                    offer_opaque,
+                    local_identity_key,
+                    remote_identity_key,
+                    max_bitrate_bps,
+                    reply,
+                } => {
+                    let _ = reply.send(self.handle_accept_signal_v4_offer(
+                        &offer_opaque,
+                        &local_identity_key,
+                        &remote_identity_key,
+                        max_bitrate_bps,
+                    ));
+                }
+                Command::AcceptSignalAnswerV4 {
+                    answer_opaque,
+                    local_identity_key,
+                    remote_identity_key,
+                    reply,
+                } => {
+                    let _ = reply.send(self.handle_accept_signal_v4_answer(
+                        &answer_opaque,
+                        &local_identity_key,
+                        &remote_identity_key,
+                    ));
+                }
+                Command::AddSignalIceCandidate(opaque, reply) => {
+                    let _ = reply.send(self.handle_add_signal_ice_candidate(&opaque));
+                }
+                Command::SendDataChannel(bytes, reply) => {
+                    let _ = reply.send(self.handle_send_data_channel(bytes));
                 }
                 Command::PushAudio { payload, is_pcm48 } => {
                     self.handle_push_audio(&payload, is_pcm48)
@@ -210,28 +289,44 @@ impl SessionDriver {
         }
     }
 
-    fn ensure_candidates_gathered(&mut self) {
+    pub(crate) fn ensure_candidates_gathered(&mut self) {
         if self.candidates_gathered {
             return;
         }
         self.candidates_gathered = true;
-        if let Ok(host) = Candidate::host(self.local_host_addr, "udp") {
-            self.record_local_candidate(host);
+        if !self.use_relay_only {
+            if let Ok(host) = Candidate::host(self.local_host_addr, "udp") {
+                self.record_local_candidate(host);
+            }
+            if let Some(srflx_addr) =
+                stun::gather_srflx(&self.socket, &self.stun_urls, STUN_GATHER_BUDGET)
+            {
+                if srflx_addr != self.local_host_addr {
+                    if let Ok(srflx) =
+                        Candidate::server_reflexive(srflx_addr, self.local_host_addr, "udp")
+                    {
+                        self.record_local_candidate(srflx);
+                    }
+                }
+            }
         }
-        if let Some(srflx_addr) =
-            stun::gather_srflx(&self.socket, &self.stun_urls, STUN_GATHER_BUDGET)
-        {
-            if srflx_addr != self.local_host_addr {
-                if let Ok(srflx) =
-                    Candidate::server_reflexive(srflx_addr, self.local_host_addr, "udp")
-                {
-                    self.record_local_candidate(srflx);
+        if !self.turn_servers.is_empty() {
+            if let Some(tc) =
+                TurnClient::allocate_first(&self.socket, &self.turn_servers, TURN_GATHER_BUDGET)
+            {
+                let relayed = tc.relayed_addr();
+                if let Ok(mut slot) = self.shared.relayed_addr.lock() {
+                    *slot = Some(relayed);
+                }
+                self.turn_client = Some(tc);
+                if let Ok(cand) = Candidate::relayed(relayed, self.local_host_addr, "udp") {
+                    self.record_local_candidate(cand);
                 }
             }
         }
     }
 
-    fn handle_create_offer(&mut self) -> Result<String, String> {
+    pub(crate) fn handle_create_offer(&mut self) -> Result<String, String> {
         self.ensure_candidates_gathered();
         let mut sdp_api = self.rtc.sdp_api();
         let audio_mid = sdp_api.add_media(
@@ -250,6 +345,9 @@ impl SessionDriver {
                 None,
             )
         });
+        if self.enable_data_channel {
+            let _ = sdp_api.add_channel(Self::signal_dc_label().to_owned());
+        }
         let Some((offer, pending)) = sdp_api.apply() else {
             return Err("SDP offer had no pending changes".to_owned());
         };
@@ -261,7 +359,7 @@ impl SessionDriver {
         Ok(offer.to_sdp_string())
     }
 
-    fn handle_set_remote_answer(&mut self, sdp: &str) -> Result<(), String> {
+    pub(crate) fn handle_set_remote_answer(&mut self, sdp: &str) -> Result<(), String> {
         let pending =
             self.pending_offer.take().ok_or_else(|| "no pending local SDP offer".to_owned())?;
         let answer = SdpAnswer::from_sdp_string(sdp)
@@ -274,7 +372,7 @@ impl SessionDriver {
         Ok(())
     }
 
-    fn handle_set_remote_offer(&mut self, remote_sdp: &str) -> Result<String, String> {
+    pub(crate) fn handle_set_remote_offer(&mut self, remote_sdp: &str) -> Result<String, String> {
         self.ensure_candidates_gathered();
         let offer = SdpOffer::from_sdp_string(remote_sdp)
             .map_err(|e| format!("invalid remote SDP offer: {e}"))?;
@@ -288,7 +386,7 @@ impl SessionDriver {
         Ok(answer.to_sdp_string())
     }
 
-    fn handle_add_ice_candidate(&mut self, raw: &str) -> Result<(), String> {
+    pub(crate) fn handle_add_ice_candidate(&mut self, raw: &str) -> Result<(), String> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
             return Ok(());
@@ -300,116 +398,20 @@ impl SessionDriver {
         Ok(())
     }
 
-    fn handle_push_audio(&mut self, payload: &[u8], is_pcm48: bool) {
-        if self.shared.muted.load(Ordering::Relaxed) || !self.rtc.is_connected() {
-            return;
-        }
-        let (Some(mid), Some((pt, freq, codec))) = (self.audio_mid, self.tx_pt) else {
-            return;
-        };
-        let encoded: Vec<u8> = match (codec, is_pcm48) {
-            (NegotiatedCodec::Opus, false) => payload.to_vec(),
-            (NegotiatedCodec::Pcmu, true) => {
-                let pcm48 = le_bytes_to_pcm16(payload);
-                downsample_48k_to_8k(&pcm48, &mut self.downsample_scratch);
-                encode_ulaw(&self.downsample_scratch)
-            }
-            (NegotiatedCodec::Pcma, true) => {
-                let pcm48 = le_bytes_to_pcm16(payload);
-                downsample_48k_to_8k(&pcm48, &mut self.downsample_scratch);
-                encode_alaw(&self.downsample_scratch)
-            }
-            (NegotiatedCodec::Pcmu | NegotiatedCodec::Pcma, false) => payload.to_vec(),
-            _ => return,
-        };
-        if encoded.is_empty() {
-            return;
-        }
-        let tick_step = match codec {
-            NegotiatedCodec::Opus => 960u64,
-            NegotiatedCodec::Pcmu | NegotiatedCodec::Pcma => {
-                u64::try_from(encoded.len()).unwrap_or(160)
-            }
-            NegotiatedCodec::Unknown => return,
-        };
-        let media_time = MediaTime::new(self.tx_timestamp, freq);
-        self.tx_timestamp = self.tx_timestamp.saturating_add(tick_step);
-        if let Some(writer) = self.rtc.writer(mid) {
-            let _ = writer.write(pt, Instant::now(), media_time, encoded);
-        }
-    }
-
-    fn handle_push_video(
-        &mut self,
-        data: Vec<u8>,
-        timestamp_90khz: u64,
-        is_keyframe: bool,
-        rotation_deg: u16,
-    ) {
-        if !self.shared.video_enabled.load(Ordering::Relaxed)
-            || !self.rtc.is_connected()
-            || data.is_empty()
-        {
-            return;
-        }
-        let (Some(mid), Some((pt, _))) = (self.video_mid, self.tx_video_pt) else {
-            return;
-        };
-        if is_keyframe {
-            self.shared.keyframe_requested.store(false, Ordering::Release);
-        }
-        let media_time = MediaTime::new(timestamp_90khz, Frequency::NINETY_KHZ);
-        let orientation = video::degrees_to_orientation(rotation_deg);
-        if let Some(writer) = self.rtc.writer(mid) {
-            let _ =
-                writer.video_orientation(orientation).write(pt, Instant::now(), media_time, data);
-        }
-    }
-
-    fn handle_request_remote_keyframe(&mut self) {
-        let Some(mid) = self.video_mid else {
-            return;
-        };
-        if let Some(mut writer) = self.rtc.writer(mid) {
-            if writer.is_request_keyframe_possible(KeyframeRequestKind::Pli) {
-                let _ = writer.request_keyframe(None, KeyframeRequestKind::Pli);
-            } else if writer.is_request_keyframe_possible(KeyframeRequestKind::Fir) {
-                let _ = writer.request_keyframe(None, KeyframeRequestKind::Fir);
-            }
-        }
-    }
-
-    fn refresh_negotiated_codecs(&mut self) {
-        if let Some(media) = self.audio_mid.and_then(|mid| self.rtc.media(mid)) {
-            for pt in media.remote_pts() {
-                let Some(param) = self.rtc.codec_config().find(|p| p.pt() == *pt) else {
-                    continue;
-                };
-                let codec = match param.spec().codec {
-                    Codec::Opus => NegotiatedCodec::Opus,
-                    Codec::PCMU => NegotiatedCodec::Pcmu,
-                    Codec::PCMA => NegotiatedCodec::Pcma,
-                    _ => continue,
-                };
-                self.tx_pt = Some((*pt, param.spec().clock_rate, codec));
-                self.shared.codec.store(codec as u8, Ordering::Relaxed);
-                break;
-            }
-        }
-        if let Some((pt, codec)) =
-            self.video_mid.and_then(|m| video::select_tx_video_pt(&self.rtc, m))
-        {
-            self.tx_video_pt = Some((pt, codec));
-            self.shared.video_codec.store(codec as u8, Ordering::Relaxed);
-        }
-    }
-
     fn poll_rtc_outputs(&mut self) -> Option<Instant> {
         loop {
             match self.rtc.poll_output() {
                 Ok(Output::Timeout(t)) => return Some(t),
                 Ok(Output::Transmit(tx)) => {
-                    let _ = self.socket.send_to(&tx.contents, tx.destination);
+                    if let Some(tc) = self.turn_client.as_mut() {
+                        if tx.source == tc.relayed_addr() || self.use_relay_only {
+                            tc.send_to_peer(&self.socket, tx.destination, &tx.contents);
+                            continue;
+                        }
+                    }
+                    if !self.use_relay_only {
+                        let _ = self.socket.send_to(&tx.contents, tx.destination);
+                    }
                 }
                 Ok(Output::Event(ev)) => self.handle_event(ev),
                 Err(_) => return None,
@@ -448,49 +450,10 @@ impl SessionDriver {
                 let bps = i64::try_from(estimate.as_u64()).unwrap_or(i64::MAX);
                 self.shared.egress_bitrate_bps.store(bps, Ordering::Relaxed);
             }
+            Event::ChannelOpen(cid, _) => self.on_data_channel_open(cid),
+            Event::ChannelData(data) => self.on_data_channel_data(&data.data),
+            Event::ChannelClose(cid) => self.on_data_channel_close(cid),
             Event::MediaData(data) => self.handle_media_data(&data),
-            _ => {}
-        }
-    }
-
-    fn handle_media_data(&mut self, data: &MediaData) {
-        if let CodecExtra::Tele(tele) = data.codec_extra {
-            let key = (tele.event, data.time.numer());
-            if tele.end && self.last_rx_tele_event != Some(key) {
-                self.last_rx_tele_event = Some(key);
-                if let Ok(mut rx_dtmf) = self.shared.received_dtmf.lock() {
-                    rx_dtmf.push(tele.event);
-                }
-            }
-            return;
-        }
-        match data.params.spec().codec {
-            Codec::Opus | Codec::PCMU | Codec::PCMA => {
-                let frame_codec = match data.params.spec().codec {
-                    Codec::Opus => FrameCodec::Opus,
-                    Codec::PCMU => FrameCodec::Pcmu,
-                    Codec::PCMA => FrameCodec::Pcma,
-                    _ => return,
-                };
-                let seq16 = (**data.seq_range.start() & 0xFFFF) as u16;
-                let arrival_ms = i64::try_from(
-                    Instant::now().saturating_duration_since(self.start_time).as_millis(),
-                )
-                .unwrap_or(i64::MAX);
-                if let Ok(mut jb) = self.shared.jitter.lock() {
-                    jb.push(seq16, arrival_ms, frame_codec, data.data.to_vec());
-                }
-            }
-            Codec::H264 | Codec::Vp8 => {
-                if let Some(frame) = self.video_rx.process_media_data(data) {
-                    if let Ok(mut q) = self.shared.incoming_video.lock() {
-                        q.push(frame);
-                    }
-                }
-                if self.video_rx.should_auto_request_keyframe(data.contiguous, Instant::now()) {
-                    self.handle_request_remote_keyframe();
-                }
-            }
             _ => {}
         }
     }

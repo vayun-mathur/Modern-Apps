@@ -9,13 +9,12 @@ import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
 import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
 import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
 import kotlinx.coroutines.runBlocking
-import org.signal.ringrtc.CallManager
 import com.vayunmathur.communicate.data.call.WebRtcProcessContract as C
 
 /**
- * Main-process Binder stub receiving RingRTC signaling and state callbacks (`CB_*`) from
+ * Main-process Binder stub receiving Signal signaling and state callbacks (`CB_*`) from
  * `WebRtcProcessService` (`:webrtc`) and dispatching them into [SignalCallSignaling] /
- * [SignalGroupCallManager.Signaling].
+ * [SignalGroupCallManager.Signaling]. Pure Kotlin Binder marshaling with zero RingRTC/WebRTC types.
  */
 internal class SignalCallCallbackBinder(
     private val callSignaling: SignalCallSignaling,
@@ -54,7 +53,7 @@ internal class SignalCallCallbackBinder(
                 out.writeInt(C.STATUS_OK)
                 out.writeInt(servers.size)
                 servers.forEach { server ->
-                    out.writeStringList(server.urls ?: listOfNotNull(server.uri))
+                    out.writeStringList(server.urls)
                     out.writeString(server.username)
                     out.writeString(server.password)
                     out.writeString(server.hostname)
@@ -100,8 +99,7 @@ internal class SignalCallCallbackBinder(
             C.CB_GROUP_ENDED -> {
                 val groupId = data.createByteArray() ?: ByteArray(0)
                 val reasonName = data.readString()
-                val reason = reasonName?.let { runCatching { CallManager.CallEndReason.valueOf(it) }.getOrNull() }
-                groupSignaling?.onGroupCallEnded(groupId, reason)
+                groupSignaling?.onGroupCallEnded(groupId, reasonName)
                 out.writeInt(C.STATUS_OK)
             }
             else -> out.writeInt(C.STATUS_OK)

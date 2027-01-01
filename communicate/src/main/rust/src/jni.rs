@@ -12,9 +12,9 @@ use jni_bridge::jni_fn;
 use crate::engine::{NegotiatedCodec, PulledAudio, RtcAudioSession, SessionConfig};
 use crate::video::{pack_video_frame, NegotiatedVideoCodec};
 
-const RC_OK: jint = 0;
-const RC_INVALID_HANDLE: jint = -1;
-const RC_OPERATION_FAILED: jint = -2;
+pub(crate) const RC_OK: jint = 0;
+pub(crate) const RC_INVALID_HANDLE: jint = -1;
+pub(crate) const RC_OPERATION_FAILED: jint = -2;
 
 const PULLED_TAG_OPUS: u8 = 1;
 const PULLED_TAG_PCM48: u8 = 2;
@@ -27,21 +27,11 @@ fn registry() -> &'static Mutex<HashMap<i64, Arc<RtcAudioSession>>> {
     SESSIONS.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
-fn lookup(handle: jlong) -> Option<Arc<RtcAudioSession>> {
+pub(crate) fn lookup(handle: jlong) -> Option<Arc<RtcAudioSession>> {
     registry().lock().ok()?.get(&handle).cloned()
 }
 
-fn start_and_register(stun_urls: Vec<String>, loopback_only: bool, enable_video: bool) -> jlong {
-    let config = SessionConfig {
-        stun_urls,
-        loopback_only,
-        allowed_codecs: None,
-        enable_video,
-        allowed_video_codecs: None,
-    };
-    let Ok(session) = RtcAudioSession::start(config) else {
-        return 0;
-    };
+pub(crate) fn register_session(session: RtcAudioSession) -> jlong {
     let handle = NEXT_HANDLE.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut map) = registry().lock() {
         let _ = map.insert(handle, Arc::new(session));
@@ -51,7 +41,25 @@ fn start_and_register(stun_urls: Vec<String>, loopback_only: bool, enable_video:
     }
 }
 
-fn parse_stun_lines(raw: &str) -> Vec<String> {
+fn start_and_register(stun_urls: Vec<String>, loopback_only: bool, enable_video: bool) -> jlong {
+    let config = SessionConfig {
+        stun_urls,
+        turn_servers: Vec::new(),
+        use_relay_only: false,
+        loopback_only,
+        allowed_codecs: None,
+        enable_video,
+        allowed_video_codecs: None,
+        enable_data_channel: false,
+        disable_fingerprint_verification: false,
+    };
+    let Ok(session) = RtcAudioSession::start(config) else {
+        return 0;
+    };
+    register_session(session)
+}
+
+pub(crate) fn parse_lines(raw: &str) -> Vec<String> {
     raw.lines().map(str::trim).filter(|s| !s.is_empty()).map(ToOwned::to_owned).collect()
 }
 
@@ -62,7 +70,7 @@ jni_fn! {
         let stun_urls = if stun_urls_newline.is_null() {
             Vec::new()
         } else {
-            parse_stun_lines(&stun_urls_newline.try_to_string(env)?)
+            parse_lines(&stun_urls_newline.try_to_string(env)?)
         };
         Ok(start_and_register(stun_urls, loopback_only, false))
     }
@@ -80,7 +88,7 @@ jni_fn! {
         let stun_urls = if stun_urls_newline.is_null() {
             Vec::new()
         } else {
-            parse_stun_lines(&stun_urls_newline.try_to_string(env)?)
+            parse_lines(&stun_urls_newline.try_to_string(env)?)
         };
         Ok(start_and_register(stun_urls, loopback_only, enable_video))
     }

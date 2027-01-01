@@ -1,25 +1,33 @@
 package com.vayunmathur.communicate.data.call
 
 import android.content.Context
+import android.content.Intent
 import android.media.AudioManager
 import android.view.Surface
 import com.vayunmathur.library.log.Log
 import java.util.concurrent.atomic.AtomicBoolean
+import javax.net.ssl.SSLSocketFactory
 
 /**
- * Shared pure-Rust WebRTC audio + video session controller combining [CommunicateRtcNative]
- * (`str0m` + `dimpl` DTLS 1.2 + SRTP), [AndroidVoiceAudioEngine] (`AudioRecord`/`AudioTrack` +
- * OS AEC/NS/AGC + `OpusMediaCodec` / pure-Rust G.711), [VideoMediaEncoder], [VideoMediaDecoder],
- * and [Camera2VideoSource].
+ * Shared pure-Rust WebRTC audio + video + TURN/TURNS + screen-share session controller combining
+ * [CommunicateRtcNative] (`str0m` + `dimpl` DTLS 1.2 + SRTP + TURN + SCTP DataChannel),
+ * [AndroidVoiceAudioEngine] (`AudioRecord`/`AudioTrack` + OS AEC/NS/AGC + `OpusMediaCodec` /
+ * pure-Rust G.711), [VideoMediaEncoder], [VideoMediaDecoder], [Camera2VideoSource],
+ * [ScreenShareVideoSource], and [TurnTlsProxy].
  *
- * Designed for direct reuse across WhatsApp 1:1 audio/video calls (Phase B), Signal 1:1 calls
- * (Phase C), and Signal group / `MediaProjection` screen share (Phase D) with zero `org.webrtc.*`.
+ * Shared across Google Voice (Phase A), WhatsApp 1:1 (Phase B), Signal 1:1 (Phase C), and future
+ * Signal Group SFU calls (Phase D) with zero `org.webrtc.*`.
  */
 class RtcMediaSession(
     private val appContext: Context,
     val enableVideo: Boolean = false,
     private val stunUrls: List<String> = DEFAULT_STUN_URLS,
     private val loopbackOnly: Boolean = false,
+    private val iceServers: List<IceServerSpec> = emptyList(),
+    private val useRelayOnly: Boolean = false,
+    private val enableDataChannel: Boolean = false,
+    private val disableFingerprintVerification: Boolean = false,
+    private val sslSocketFactoryProvider: () -> SSLSocketFactory? = { null },
 ) {
     private val lock = Any()
     private val mediaRunning = AtomicBoolean(false)
@@ -27,8 +35,10 @@ class RtcMediaSession(
     @Volatile
     private var sessionHandle: Long = 0L
 
+    private var turnTlsProxy: TurnTlsProxy? = null
     private var audioEngine: AndroidVoiceAudioEngine? = null
     private var cameraSource: Camera2VideoSource? = null
+    private var screenShareSource: ScreenShareVideoSource? = null
     private var videoEncoder: VideoMediaEncoder? = null
     private var videoDecoder: VideoMediaDecoder? = null
     private var videoTxThread: Thread? = null
@@ -46,16 +56,32 @@ class RtcMediaSession(
     private var videoEnabled = enableVideo
 
     @Volatile
+    private var screenSharing = false
+
+    @Volatile
     private var speakerEnabled = false
 
     /** Create the underlying pure-Rust `communicate_rtc` session (idempotent). */
     fun initialize() {
         synchronized(lock) {
             if (sessionHandle > 0L) return
+            val allStun = stunUrls.toMutableList()
+            val turnSpecs = if (iceServers.isNotEmpty()) {
+                val proxy = TurnTlsProxy(sslSocketFactoryProvider).also { turnTlsProxy = it }
+                val (extraStun, turns) = proxy.prepare(iceServers)
+                allStun.addAll(extraStun)
+                turns
+            } else {
+                emptyList()
+            }
             val handle = CommunicateRtcNative.createSession(
-                stunUrls = stunUrls,
+                stunUrls = allStun,
                 loopbackOnly = loopbackOnly,
                 enableVideo = enableVideo,
+                turnServers = turnSpecs,
+                useRelayOnly = useRelayOnly,
+                enableDataChannel = enableDataChannel,
+                disableFingerprintVerification = disableFingerprintVerification,
             )
             sessionHandle = handle
             CommunicateRtcNative.setMuted(handle, muted)
@@ -64,10 +90,7 @@ class RtcMediaSession(
     }
 
     /** Gather ICE candidates (`GATHER_ONCE`) and return a complete SDP offer. */
-    fun createOffer(): String {
-        val handle = requireSession()
-        return CommunicateRtcNative.createOffer(handle)
-    }
+    fun createOffer(): String = CommunicateRtcNative.createOffer(requireSession())
 
     /** Apply the remote SDP answer and start full-duplex audio (+ video if enabled). */
     fun setRemoteAnswer(sdp: String) {
@@ -84,6 +107,41 @@ class RtcMediaSession(
         return answer
     }
 
+    /** Create an opaque Signal V4 `signaling.Offer` protobuf. */
+    fun createSignalOfferV4(maxBitrateBps: Long = DEFAULT_MAX_BITRATE_BPS): ByteArray =
+        CommunicateRtcNative.createSignalOfferV4(requireSession(), maxBitrateBps)
+
+    /** Accept an opaque Signal V4 offer, start media pipelines, and return an opaque V4 answer. */
+    fun acceptSignalOfferCreateAnswerV4(
+        offerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+        maxBitrateBps: Long = DEFAULT_MAX_BITRATE_BPS,
+    ): ByteArray {
+        val handle = requireSession()
+        val answer = CommunicateRtcNative.acceptSignalOfferCreateAnswerV4(
+            handle = handle,
+            offerOpaque = offerOpaque,
+            localIdentityKey = localIdentityKey,
+            remoteIdentityKey = remoteIdentityKey,
+            maxBitrateBps = maxBitrateBps,
+        )
+        startMediaPipelines(handle)
+        return answer
+    }
+
+    /** Accept an opaque Signal V4 answer and start media pipelines. */
+    fun acceptSignalAnswerV4(
+        answerOpaque: ByteArray,
+        localIdentityKey: ByteArray,
+        remoteIdentityKey: ByteArray,
+    ): Boolean {
+        val handle = requireSession()
+        val ok = CommunicateRtcNative.acceptSignalAnswerV4(handle, answerOpaque, localIdentityKey, remoteIdentityKey)
+        if (ok) startMediaPipelines(handle)
+        return ok
+    }
+
     /** Add a remote trickle ICE candidate (`candidate:...` or `a=candidate:...`). */
     fun addRemoteCandidate(candidate: String) {
         val handle = sessionHandle
@@ -92,11 +150,39 @@ class RtcMediaSession(
         }
     }
 
+    /** Add a remote opaque Signal `signaling.IceCandidate` protobuf blob. */
+    fun addSignalIceCandidate(opaque: ByteArray): Boolean {
+        val handle = sessionHandle
+        return handle > 0L && CommunicateRtcNative.addSignalIceCandidate(handle, opaque)
+    }
+
     /** Drain newly gathered local ICE candidates for trickle ICE signaling. */
     fun pollLocalIceCandidates(): List<String> {
         val handle = sessionHandle
         return if (handle > 0L) CommunicateRtcNative.pollLocalIceCandidates(handle) else emptyList()
     }
+
+    /** Drain newly gathered local ICE candidates encoded as opaque Signal `signaling.IceCandidate` blobs. */
+    fun pollSignalLocalIceCandidates(): List<ByteArray> {
+        val handle = sessionHandle
+        return if (handle > 0L) CommunicateRtcNative.pollSignalLocalIceCandidates(handle) else emptyList()
+    }
+
+    /** Send an encoded RingRTC `rtp_data.Message` protobuf over the Signal SCTP DataChannel. */
+    fun sendSignalDataMessage(encodedProto: ByteArray): Boolean {
+        val handle = sessionHandle
+        return handle > 0L && CommunicateRtcNative.sendSignalDataMessage(handle, encodedProto)
+    }
+
+    /** Poll the next inbound Signal SCTP DataChannel event, or null if empty. */
+    fun pollSignalDataEvent(): CommunicateRtcNative.SignalDataEvent? {
+        val handle = sessionHandle
+        return if (handle > 0L) CommunicateRtcNative.pollSignalDataEvent(handle) else null
+    }
+
+    /** True once the Signal SCTP DataChannel is open. */
+    fun isDataChannelOpen(): Boolean =
+        sessionHandle > 0L && CommunicateRtcNative.isDataChannelOpen(sessionHandle)
 
     fun setMuted(muted: Boolean) {
         this.muted = muted
@@ -127,20 +213,65 @@ class RtcMediaSession(
         if (handle > 0L) {
             CommunicateRtcNative.setVideoEnabled(handle, enabled)
         }
-        cameraSource?.setVideoEnabled(enabled)
+        if (!screenSharing) {
+            cameraSource?.setVideoEnabled(enabled)
+        }
         if (enabled) {
             videoEncoder?.requestSyncFrame()
         }
+    }
+
+    /**
+     * Start or stop Android `MediaProjection` screen sharing onto the active [VideoMediaEncoder]'s
+     * zero-copy [Surface]. Pauses Camera2 while screen sharing is active.
+     */
+    fun setScreenShareEnabled(
+        enabled: Boolean,
+        permission: Intent?,
+        onStoppedBySystem: () -> Unit = {},
+    ): Boolean = synchronized(lock) {
+        if (!enabled) {
+            runCatching { screenShareSource?.stop() }
+            screenShareSource = null
+            screenSharing = false
+            cameraSource?.setVideoEnabled(videoEnabled)
+            val handle = sessionHandle
+            if (handle > 0L) {
+                CommunicateRtcNative.setVideoEnabled(handle, videoEnabled)
+            }
+            return true
+        }
+        if (permission == null) return false
+        val enc = videoEncoder ?: return false
+        val inputSurface = enc.inputSurface ?: return false
+        cameraSource?.setVideoEnabled(false)
+        val source = ScreenShareVideoSource(appContext) {
+            synchronized(lock) {
+                screenShareSource = null
+                screenSharing = false
+            }
+            onStoppedBySystem()
+        }
+        if (!source.start(permission, inputSurface, enc.width, enc.height)) {
+            cameraSource?.setVideoEnabled(videoEnabled)
+            return false
+        }
+        screenShareSource = source
+        screenSharing = true
+        videoEnabled = true
+        val handle = sessionHandle
+        if (handle > 0L) {
+            CommunicateRtcNative.setVideoEnabled(handle, true)
+        }
+        enc.requestSyncFrame()
+        true
     }
 
     fun switchCamera() {
         cameraSource?.switchCamera()
     }
 
-    /**
-     * Attach or clear the local self-view preview [Surface]. When [releaseOnDetach] is true
-     * (default for Surfaces unparcelled over Binder in `:webrtc`), any replaced Surface is released.
-     */
+    /** Attach or clear the local self-view preview [Surface]. */
     fun attachLocalSurface(surface: Surface?, releaseOnDetach: Boolean = true) = synchronized(lock) {
         val previous = localSurface
         val shouldReleasePrev = ownsLocalSurface && previous != null && previous !== surface
@@ -152,10 +283,7 @@ class RtcMediaSession(
         }
     }
 
-    /**
-     * Attach or clear the remote decoder output [Surface]. When [releaseOnDetach] is true
-     * (default for Surfaces unparcelled over Binder in `:webrtc`), any replaced Surface is released.
-     */
+    /** Attach or clear the remote decoder output [Surface]. */
     fun attachRemoteSurface(surface: Surface?, releaseOnDetach: Boolean = true) = synchronized(lock) {
         val previous = remoteSurface
         val shouldReleasePrev = ownsRemoteSurface && previous != null && previous !== surface
@@ -190,7 +318,7 @@ class RtcMediaSession(
     fun isConnected(): Boolean =
         sessionHandle > 0L && CommunicateRtcNative.isConnected(sessionHandle)
 
-    /** Shut down audio, video, camera, owned surfaces, and the native Rust session (idempotent). */
+    /** Shut down audio, video, camera, screen share, TURN TLS proxy, surfaces, and native Rust session. */
     fun close() {
         mediaRunning.set(false)
         if (speakerEnabled) {
@@ -199,12 +327,16 @@ class RtcMediaSession(
         val txThread: Thread?
         val rxThread: Thread?
         val handle: Long
+        val proxy: TurnTlsProxy?
         synchronized(lock) {
             txThread = videoTxThread
             rxThread = videoRxThread
             videoTxThread = null
             videoRxThread = null
 
+            runCatching { screenShareSource?.stop() }
+            screenShareSource = null
+            screenSharing = false
             runCatching { cameraSource?.close() }
             cameraSource = null
             runCatching { videoEncoder?.close() }
@@ -225,6 +357,8 @@ class RtcMediaSession(
             ownsLocalSurface = false
             ownsRemoteSurface = false
 
+            proxy = turnTlsProxy
+            turnTlsProxy = null
             handle = sessionHandle
             sessionHandle = 0L
         }
@@ -233,6 +367,7 @@ class RtcMediaSession(
         if (handle > 0L) {
             runCatching { CommunicateRtcNative.closeSession(handle) }
         }
+        runCatching { proxy?.close() }
     }
 
     private fun startMediaPipelines(handle: Long) {
@@ -262,7 +397,7 @@ class RtcMediaSession(
         }
 
         val cam = Camera2VideoSource(appContext).apply {
-            setVideoEnabled(videoEnabled)
+            setVideoEnabled(videoEnabled && !screenSharing)
             attachPreviewSurface(localSurface)
             if (encoderReady) {
                 attachEncoderSurface(encoder.inputSurface)
@@ -294,13 +429,14 @@ class RtcMediaSession(
                 encoder.updateBitrateIfDue(estBps)
             }
             val frame = encoder.drainEncodedFrame() ?: continue
-            if (videoEnabled && CommunicateRtcNative.isConnected(handle)) {
+            if ((videoEnabled || screenSharing) && CommunicateRtcNative.isConnected(handle)) {
+                val rot = if (screenSharing) 0 else camera.rotationDegrees
                 CommunicateRtcNative.pushOutgoingVideo(
                     handle = handle,
                     data = frame.data,
                     timestamp90kHz = frame.timestamp90kHz,
                     isKeyframe = frame.isKeyframe,
-                    rotationDeg = camera.rotationDegrees,
+                    rotationDeg = rot,
                 )
             }
         }
@@ -327,6 +463,7 @@ class RtcMediaSession(
         private const val TAG = "RtcMediaSession"
         private const val THREAD_JOIN_MS = 1_000L
         private const val VIDEO_RX_IDLE_SLEEP_MS = 5L
+        private const val DEFAULT_MAX_BITRATE_BPS = 2_500_000L
         val DEFAULT_STUN_URLS = listOf("stun:stun.l.google.com:19302")
     }
 }

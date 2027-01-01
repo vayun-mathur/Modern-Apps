@@ -20,10 +20,13 @@ dimpl = { version = "0.9.0", default-features = false, features = ["rust-crypto"
 aes.workspace = true
 aes-gcm.workspace = true
 ctr.workspace = true
+hkdf.workspace = true
 hmac.workspace = true
+md-5.workspace = true
 sha1 = { version = "0.11.0", default-features = false }
 sha2.workspace = true
 p256 = { workspace = true, features = ["ecdsa", "pkcs8"] }
+x25519-dalek.workspace = true
 rand.workspace = true
 jni.workspace = true
 jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }

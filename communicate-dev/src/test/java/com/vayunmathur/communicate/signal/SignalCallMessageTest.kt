@@ -1,11 +1,11 @@
 package com.vayunmathur.communicate.signal
 
 import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
+import com.vayunmathur.communicate.data.signal.call.SignalHangupType
 import com.vayunmathur.communicate.data.signal.call.SignalRemote
 import com.vayunmathur.communicate.data.signal.call.toContent
 import com.vayunmathur.communicate.data.signal.call.toProto
-import com.vayunmathur.communicate.data.signal.call.toRingRtc
-import org.signal.ringrtc.CallManager
+import com.vayunmathur.communicate.data.signal.call.toSignalHangupType
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -61,7 +61,7 @@ class SignalCallMessageTest {
     fun hangupCarriesTypeAndExcludedDevice() {
         val content = SignalCallMessage.Hangup(
             callId = 5L,
-            type = CallManager.HangupType.DECLINED,
+            type = SignalHangupType.DECLINED,
             deviceId = 3,
         ).toContent(null)
         val hangup = content.callMessage.hangup
@@ -89,8 +89,8 @@ class SignalCallMessageTest {
 
     @Test
     fun hangupTypesRoundTripThroughTheProto() {
-        for (type in CallManager.HangupType.values()) {
-            assertEquals(type, type.toProto().toRingRtc(), "round-trip failed for $type")
+        for (type in SignalHangupType.entries) {
+            assertEquals(type, type.toProto().toSignalHangupType(), "round-trip failed for $type")
         }
     }
 

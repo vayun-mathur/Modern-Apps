@@ -6,6 +6,7 @@ import android.media.AudioManager
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.communicate.data.CommunicateLine
 import com.vayunmathur.communicate.data.call.CallCapabilities
+import com.vayunmathur.communicate.data.call.IceServerSpec
 import com.vayunmathur.communicate.data.call.InAppCallConnectionBridge
 import com.vayunmathur.communicate.data.call.InAppCallController
 import com.vayunmathur.communicate.data.call.InAppCallPhase
@@ -14,17 +15,15 @@ import com.vayunmathur.communicate.data.call.InAppCallVideoController
 import com.vayunmathur.communicate.data.call.WebRtcInit
 import com.vayunmathur.communicate.data.googlevoice.call.WebRtcAudioSession
 import com.vayunmathur.communicate.data.signal.call.IdentityKeyPairBytes
-import com.vayunmathur.communicate.data.signal.call.NoCameraControl
 import com.vayunmathur.communicate.data.signal.call.SignalCallManager
+import com.vayunmathur.communicate.data.signal.call.SignalCallMediaType
 import com.vayunmathur.communicate.data.signal.call.SignalCallMessage
 import com.vayunmathur.communicate.data.signal.call.SignalCallSignaling
 import com.vayunmathur.communicate.data.signal.call.SignalCamera
+import com.vayunmathur.communicate.data.signal.call.SignalGroupCallManager
+import com.vayunmathur.communicate.data.signal.call.SignalHangupType
 import com.vayunmathur.communicate.data.signal.call.SignalRemote
-import com.vayunmathur.communicate.data.signal.call.SignalRingRtcLogger
-import com.vayunmathur.communicate.data.signal.call.SwappableVideoSink
 import com.vayunmathur.communicate.data.signal.call.accept
-import com.vayunmathur.communicate.data.signal.call.eglBaseForGroupCalls
-import com.vayunmathur.communicate.data.signal.call.eglContext
 import com.vayunmathur.communicate.data.signal.call.ensureInitialized
 import com.vayunmathur.communicate.data.signal.call.flipCamera
 import com.vayunmathur.communicate.data.signal.call.hangup
@@ -35,9 +34,9 @@ import com.vayunmathur.communicate.data.signal.call.receivedBusy
 import com.vayunmathur.communicate.data.signal.call.receivedHangup
 import com.vayunmathur.communicate.data.signal.call.receivedIceCandidates
 import com.vayunmathur.communicate.data.signal.call.receivedOffer
-import com.vayunmathur.communicate.data.signal.call.ringRtcCallManager
-import com.vayunmathur.communicate.data.signal.call.ringRtcFieldTrials
+import com.vayunmathur.communicate.data.signal.call.remoteWinsGlare
 import com.vayunmathur.communicate.data.signal.call.setAudioEnabled
+import com.vayunmathur.communicate.data.signal.call.setScreenShareEnabled
 import com.vayunmathur.communicate.data.signal.call.setVideoEnabled
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppEvent
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
@@ -62,14 +61,9 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.signal.ringrtc.CallId
 import org.signal.ringrtc.CallManager
-import org.signal.ringrtc.CallSummary
 import org.signal.ringrtc.GroupCall
-import org.signal.ringrtc.Remote
-import org.webrtc.CapturerObserver
 import org.webrtc.EglBase
-import org.webrtc.PeerConnection
 import org.webrtc.VideoFrame
 import org.webrtc.VideoSink
 
@@ -138,10 +132,10 @@ class Y2CallSessionsTest {
             sent.add(SentSignal(aci, deviceId, message, urgent)); return sendResult
         }
         override suspend fun identityKeys(aci: String): IdentityKeyPairBytes =
-            IdentityKeyPairBytes(byteArrayOf(1), byteArrayOf(2))
+            IdentityKeyPairBytes(ByteArray(33) { 1 }, ByteArray(33) { 2 })
         override fun onRemoteVideo(enabled: Boolean) { remoteVideo.add(enabled) }
         override fun onRemoteScreenShare(enabled: Boolean) { remoteShare.add(enabled) }
-        override suspend fun iceServers(): List<PeerConnection.IceServer> = emptyList()
+        override suspend fun iceServers(): List<IceServerSpec> = emptyList()
         override fun onCallStateChanged(aci: String, callId: Long, state: SignalCallManager.CallState, isVideo: Boolean) {
             states.add(SignalStateEvent(aci, callId, state, isVideo))
         }
@@ -457,145 +451,95 @@ class Y2CallSessionsTest {
     // ------------------------------------------------ SignalCallManager core
 
     private fun newSignalManager(signaling: FakeSignalSignaling = FakeSignalSignaling()): SignalCallManager =
-        SignalCallManager(ctx, signaling) { null }
+        SignalCallManager(ctx, signaling) { null }.apply { loopbackOnlyForTest = true }
 
     @Test
-    fun signalSetupWithoutNativeReturnsNullAndFailsClosed() {
-        val manager = newSignalManager()
-        // RingRTC init needs the native lib: null manager, retryable flag.
-        assertNull(manager.ensureInitialized("aaaaaaaa-1111-2222-3333-444455556666"))
-        assertNull(manager.ensureInitialized("aaaaaaaa-1111-2222-3333-444455556666"))
-        assertFalse(manager.placeCall("aaaaaaaa-1111-2222-3333-444455556666", 1, "bbbbbbbb-1111-2222-3333-444455556666", video = true))
-        assertNull(manager.ringRtcCallManager())
-        assertNull(manager.eglBaseForGroupCalls())
-        assertNull(manager.eglContext())
-        // Controls all fail closed through withManager.
+    fun signalPureRustPlaceCallSendsV4OfferAndHangupEnds() {
+        val signaling = FakeSignalSignaling()
+        val manager = newSignalManager(signaling)
+        val localAci = "aaaaaaaa-1111-2222-3333-444455556666"
+        val remoteAci = "bbbbbbbb-1111-2222-3333-444455556666"
+
+        assertFalse(manager.ensureInitialized(""))
+        assertTrue(manager.ensureInitialized(localAci))
         assertFalse(manager.accept(1L))
         assertFalse(manager.hangup())
         assertFalse(manager.setAudioEnabled(true))
         assertFalse(manager.setVideoEnabled(true))
-        assertFalse(manager.withManager("probe") { })
-        // Inbound feeders with no manager return without touching signaling.
-        manager.receivedOffer(1L, "bbbbbbbb-1111-2222-3333-444455556666", 1, 1, byteArrayOf(1), 0L, video = false)
-        manager.receivedAnswer(1L, "bbbbbbbb-1111-2222-3333-444455556666", 1, byteArrayOf(1))
-        manager.receivedIceCandidates(1L, "bbbbbbbb-1111-2222-3333-444455556666", 1, listOf(byteArrayOf(1)))
-        manager.receivedHangup(1L, "bbbbbbbb-1111-2222-3333-444455556666", 1, CallManager.HangupType.NORMAL, 0)
-        manager.receivedBusy(1L, "bbbbbbbb-1111-2222-3333-444455556666", 1)
-        manager.flipCamera() // no camera: no-op
-    }
+        assertFalse(manager.setScreenShareEnabled(true, null))
 
-    @Test
-    fun signalObserverStartAndEndDriveSignalingStates() {
-        val signaling = FakeSignalSignaling()
-        val manager = newSignalManager(signaling)
-        val aci = "bbbbbbbb-1111-2222-3333-444455556666"
-        // Null / foreign remotes and null ids are dropped.
-        manager.onStartCall(null, CallId(1L), true, CallManager.CallMediaType.AUDIO_CALL)
-        manager.onStartCall(object : Remote {
-            override fun recipientEquals(remote: Remote?): Boolean = false
-        }, CallId(1L), true, CallManager.CallMediaType.AUDIO_CALL)
-        manager.onStartCall(SignalRemote(aci), null, true, CallManager.CallMediaType.AUDIO_CALL)
-        assertTrue(signaling.states.isEmpty())
-        // A real start records the media type and reports Ringing.
-        manager.onStartCall(SignalRemote(aci), CallId(42L), false, CallManager.CallMediaType.VIDEO_CALL)
-        assertEquals(CallManager.CallMediaType.VIDEO_CALL, manager.callMediaTypes[42L])
-        assertEquals(
-            listOf(SignalStateEvent(aci, 42L, SignalCallManager.CallState.Ringing, true)),
-            signaling.states.toList(),
-        )
-        // End reports Ended with the conventional zero call id.
-        manager.onCallEnded(SignalRemote(aci), CallManager.CallEndReason.values().first(), allocate(CallSummary::class.java))
+        assertTrue(manager.placeCall(localAci, 1, remoteAci, video = true))
+        awaitUntil(what = "pure-Rust Signal V4 offer sent") {
+            signaling.sent.any { it.message is SignalCallMessage.Offer }
+        }
+        val offerSent = signaling.sent.first { it.message is SignalCallMessage.Offer }
+        val offer = assertIs<SignalCallMessage.Offer>(offerSent.message)
+        assertTrue(offer.video)
+        assertTrue(offer.opaque.isNotEmpty())
+        assertNull(offerSent.deviceId, "outgoing offer must broadcast (deviceId = null)")
+        assertTrue(offerSent.urgent)
+        assertEquals(SignalCallMediaType.VIDEO_CALL, manager.callMediaTypes[offer.callId])
+
+        assertTrue(manager.setAudioEnabled(false))
+        assertTrue(manager.setVideoEnabled(false))
+        manager.flipCamera()
+
+        assertTrue(manager.hangup())
+        awaitUntil(what = "hangup message sent") {
+            signaling.sent.any { it.message is SignalCallMessage.Hangup }
+        }
+        val hangupSent = signaling.sent.last { it.message is SignalCallMessage.Hangup }
+        val hangup = assertIs<SignalCallMessage.Hangup>(hangupSent.message)
+        assertEquals(SignalHangupType.NORMAL, hangup.type)
         assertEquals(SignalCallManager.CallState.Ended, signaling.states.last().state)
-        // Concluded clears per-call bookkeeping and detaches sinks.
-        manager.onCallConcluded(SignalRemote(aci))
         assertTrue(manager.callMediaTypes.isEmpty())
-        assertFalse(manager.screenSharing)
     }
 
     @Test
-    fun signalObserverCallEventsMapMediaAndPhases() {
+    fun signalIncomingBusyGlareAndHangupFsm() {
         val signaling = FakeSignalSignaling()
         val manager = newSignalManager(signaling)
-        val aci = "bbbbbbbb-1111-2222-3333-444455556666"
-        val remote = SignalRemote(aci)
-        manager.onCallEvent(remote, CallManager.CallEvent.REMOTE_VIDEO_ENABLE)
-        manager.onCallEvent(remote, CallManager.CallEvent.REMOTE_VIDEO_DISABLE)
-        manager.onCallEvent(remote, CallManager.CallEvent.REMOTE_SHARING_SCREEN_ENABLE)
-        manager.onCallEvent(remote, CallManager.CallEvent.REMOTE_SHARING_SCREEN_DISABLE)
-        assertEquals(listOf(true, false), signaling.remoteVideo.toList())
-        assertEquals(listOf(true, false), signaling.remoteShare.toList())
-        assertTrue(signaling.states.isEmpty(), "media events must not move the phase")
-        manager.onCallEvent(remote, CallManager.CallEvent.REMOTE_RINGING)
-        manager.onCallEvent(remote, CallManager.CallEvent.RECONNECTING)
-        manager.onCallEvent(remote, CallManager.CallEvent.LOCAL_CONNECTED)
-        assertEquals(
-            listOf(
-                SignalCallManager.CallState.Ringing,
-                SignalCallManager.CallState.Connecting,
-                SignalCallManager.CallState.Connected,
-            ),
-            signaling.states.map { it.state },
+        val localAci = "aaaaaaaa-1111-2222-3333-444455556666"
+        val remoteAci = "bbbbbbbb-1111-2222-3333-444455556666"
+        val thirdAci = "cccccccc-1111-2222-3333-444455556666"
+        assertTrue(manager.ensureInitialized(localAci))
+
+        // Glare tie-breaker is deterministic and antisymmetric.
+        assertTrue(remoteWinsGlare(localAci, remoteAci, 10L, 11L))
+        assertFalse(remoteWinsGlare(remoteAci, localAci, 10L, 11L))
+
+        // Outgoing call to remoteAci, then simultaneous offer from thirdAci receives Busy.
+        assertTrue(manager.placeCall(localAci, 1, remoteAci, video = false))
+        manager.receivedOffer(99L, thirdAci, 2, 1, byteArrayOf(1, 2, 3), 0L, video = false)
+        awaitUntil(what = "busy sent to third peer") {
+            signaling.sent.any { it.aci == thirdAci && it.message is SignalCallMessage.Busy }
+        }
+        val busyMsg = assertIs<SignalCallMessage.Busy>(
+            signaling.sent.first { it.aci == thirdAci && it.message is SignalCallMessage.Busy }.message,
         )
-        // Null / foreign-remote events are dropped.
-        val before = signaling.states.size
-        manager.onCallEvent(null, CallManager.CallEvent.LOCAL_CONNECTED)
-        manager.onCallEvent(remote, null)
-        manager.onNetworkRouteChanged(remote, null)
-        manager.onAudioLevels(remote, 1, 2)
-        manager.onLowBandwidthForVideo(remote, true)
-        assertEquals(before, signaling.states.size)
-    }
+        assertEquals(99L, busyMsg.callId)
 
-    @Test
-    fun signalObserverOutboundSignalingDispatchesTypedMessages() {
-        val signaling = FakeSignalSignaling()
-        val manager = newSignalManager(signaling)
-        val aci = "bbbbbbbb-1111-2222-3333-444455556666"
-        val remote = SignalRemote(aci)
-        manager.onSendOffer(CallId(7L), remote, 2, false, byteArrayOf(1, 2), CallManager.CallMediaType.VIDEO_CALL)
-        manager.onSendAnswer(CallId(7L), remote, 2, false, byteArrayOf(3))
-        manager.onSendIceCandidates(CallId(7L), remote, null, true, listOf(byteArrayOf(4), byteArrayOf(5)))
-        manager.onSendHangup(CallId(7L), remote, 2, false, null, null)
-        manager.onSendBusy(CallId(7L), remote, 2, false)
-        awaitUntil(what = "five signaling sends") { signaling.sent.size == 5 }
-        val byType = signaling.sent.toList()
-        val offer = assertIs<SignalCallMessage.Offer>(byType[0].message)
-        assertTrue(offer.video); assertEquals(7L, offer.callId); assertEquals(2, byType[0].deviceId); assertTrue(byType[0].urgent)
-        assertIs<SignalCallMessage.Answer>(byType[1].message)
-        val ice = assertIs<SignalCallMessage.Ice>(byType[2].message)
-        assertEquals(2, ice.candidates.size)
-        assertNull(byType[2].deviceId, "broadcast ICE must omit the device id")
-        val hangup = assertIs<SignalCallMessage.Hangup>(byType[3].message)
-        assertEquals(CallManager.HangupType.NORMAL, hangup.type) // null type defaults to NORMAL
-        assertEquals(0, hangup.deviceId) // null device defaults to 0
-        assertIs<SignalCallMessage.Busy>(byType[4].message)
-        // Null call ids / foreign remotes never reach the wire.
-        signaling.sent.clear()
-        manager.onSendOffer(null, remote, 2, false, byteArrayOf(1), CallManager.CallMediaType.AUDIO_CALL)
-        manager.onSendBusy(CallId(9L), null, null, null)
-        Thread.sleep(200)
-        assertTrue(signaling.sent.isEmpty())
-        // RingRTC-as-HTTP and group observer callbacks are inert without a manager.
-        manager.onSendHttpRequest(1L, "https://example.invalid", CallManager.HttpMethod.GET, null, null)
-        manager.onSendCallMessage(UUID(0L, 1L), byteArrayOf(1), CallManager.CallMessageUrgency.DROPPABLE)
-        manager.onSendCallMessageToGroup(byteArrayOf(1), byteArrayOf(1), CallManager.CallMessageUrgency.DROPPABLE, emptyList())
-        manager.onGroupCallRingUpdate(byteArrayOf(1), 1L, UUID(0L, 1L), null)
+        // Incoming hangup matching active call ends it cleanly.
+        val activeCallId = manager.callMediaTypes.keys.first()
+        manager.receivedHangup(activeCallId, remoteAci, 1, SignalHangupType.DECLINED, 1)
+        assertEquals(SignalCallManager.CallState.Ended, signaling.states.last().state)
+        assertTrue(manager.callMediaTypes.isEmpty())
+
+        // Stale offers (>120s old) are dropped without signaling.
+        val sentBefore = signaling.sent.size
+        manager.receivedOffer(100L, remoteAci, 1, 1, byteArrayOf(1), 500L, video = false)
+        Thread.sleep(100)
+        assertEquals(sentBefore, signaling.sent.size)
+        manager.receivedBusy(100L, remoteAci, 1)
+        manager.receivedAnswer(100L, remoteAci, 1, byteArrayOf(1))
+        manager.receivedIceCandidates(100L, remoteAci, 1, listOf(byteArrayOf(1)))
     }
 
     // ------------------------------------------------ SignalGroupCallManager
 
     @Test
     fun signalGroupCallManagerCannotBeFakedWithoutRingRtcNative() {
-        // SignalGroupCallManager's constructor demands a RingRTC CallManager,
-        // and CallManager's class initializer loads libringrtc: even an
-        // Unsafe-allocated (constructor-less) fake triggers that load. There
-        // is therefore NO JVM-reachable behaviour of the group manager to
-        // assert — group connect/join/leave, membership-proof and member
-        // requests all sit behind the native instance. This assertion pins
-        // the exact boundary so the gap is a tested fact, not an assumption.
         assertFailsWith<UnsatisfiedLinkError> { allocate(CallManager::class.java) }
-        // GroupCall has no library-loading initializer and allocates fine: the
-        // wall is precisely the CallManager instance, nothing broader.
         assertNotNull(allocate(GroupCall::class.java))
     }
 
@@ -603,39 +547,23 @@ class Y2CallSessionsTest {
 
     @Test
     fun signalCameraOnCameraLessDeviceSelectsNoCapturer() {
-        val camera = SignalCamera(ctx, EglBase.create())
-        // Robolectric exposes no camera: no capturer, every control a safe no-op.
+        val camera = SignalCamera(ctx)
         assertFalse(camera.hasCapturer())
         camera.setEnabled(true)
         camera.setEnabled(false)
         camera.flip()
-        camera.setOrientation(90)
-        camera.setOrientation(null)
-        // Screen share needs the RingRTC observer first — for stopping too:
-        // the observer guard runs before the enabled branch is even read.
         assertFalse(camera.setScreenShare(true, Intent()))
         assertFalse(camera.setScreenShare(true, null))
-        assertFalse(camera.setScreenShare(false, null))
-        // After initCapturer the observer is stored, but permission is still required.
-        val observer = object : CapturerObserver {
-            override fun onCapturerStarted(success: Boolean) {}
-            override fun onCapturerStopped() {}
-            override fun onFrameCaptured(frame: VideoFrame?) {}
-        }
-        camera.initCapturer(observer)
-        assertFalse(camera.setScreenShare(true, null))
-        assertTrue(camera.setScreenShare(false, null)) // stopping nothing succeeds
-        camera.onCameraSwitchDone(true)
-        camera.onCameraSwitchError("boom")
+        assertTrue(camera.setScreenShare(false, null))
         camera.dispose()
         camera.dispose()
     }
 
     @Test
-    fun swappableSinkAndNoCameraControlContracts() {
+    fun groupSwappableSinkAndMediaTypeContracts() {
         val received = mutableListOf<VideoFrame?>()
-        val sink = SwappableVideoSink()
-        sink.onFrame(null) // detached: dropped
+        val sink = SignalGroupCallManager.GroupSwappableVideoSink()
+        sink.onFrame(null)
         sink.attach(object : VideoSink {
             override fun onFrame(frame: VideoFrame?) { received.add(frame) }
         })
@@ -645,23 +573,8 @@ class Y2CallSessionsTest {
         sink.onFrame(null)
         assertEquals(1, received.size, "detached sink must stop receiving frames")
 
-        assertFalse(NoCameraControl.hasCapturer())
-        NoCameraControl.initCapturer(object : CapturerObserver {
-            override fun onCapturerStarted(success: Boolean) {}
-            override fun onCapturerStopped() {}
-            override fun onFrameCaptured(frame: VideoFrame?) {}
-        })
-        NoCameraControl.setEnabled(true)
-        NoCameraControl.flip()
-        NoCameraControl.setOrientation(null)
-        // RingRTC logger + field trials are pure routing.
-        val logger = SignalRingRtcLogger()
-        logger.v("t", "m", null); logger.d("t", "m", null); logger.i("t", "m", null)
-        logger.w("t", "m", null); logger.e("t", "m", RuntimeException("x"))
-        logger.i(null, null, null)
-        assertTrue(ringRtcFieldTrials().isEmpty())
-        assertTrue(CallManager.CallMediaType.VIDEO_CALL.isVideo())
-        assertFalse(CallManager.CallMediaType.AUDIO_CALL.isVideo())
+        assertTrue(SignalCallMediaType.VIDEO_CALL.isVideo())
+        assertFalse(SignalCallMediaType.AUDIO_CALL.isVideo())
     }
 
     // ------------------------------------------- InAppCall registry fakes
