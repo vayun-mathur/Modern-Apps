@@ -84,4 +84,19 @@
     <string name="camera_save_failed">Nie udało się zapisać zdjęcia</string>
     <string name="a11y_invalid_capture_output">Nieprawidłowa lokalizacja docelowa zapisu</string>
     <string name="a11y_zoom_level">Powiększenie <xliff:g id="zoom_factor" example="2x">%1$s</xliff:g></string>
+    <string name="settings_palm_gesture">Gest dłoni do wyzwolenia migawki</string>
+    <string name="settings_palm_gesture_description">Pokaż otwartą dłoń, aby uruchomić 3-sekundowy samowyzwalacz</string>
+    <string name="palm_gesture_hold_steady">Trzymaj dłoń nieruchomo</string>
+    <string name="settings_photo_resolution">Rozdzielczość zdjęć</string>
+    <string name="photo_resolution_option_with_mp"><xliff:g id="tier" example="Full">%1$s</xliff:g> (<xliff:g id="megapixels" example="12 MP">%2$s</xliff:g>)</string>
+    <string name="photo_resolution_small">Mała</string>
+    <string name="photo_resolution_medium">Średnia</string>
+    <string name="photo_resolution_full">Pełna</string>
+    <string name="video_resolution_hd_description">HD</string>
+    <string name="video_resolution_hd_label">720p</string>
+    <string name="video_resolution_uhd_label">4K</string>
+    <string name="video_resolution_fhd_label">1080p</string>
+    <string name="settings_video_resolution">Rozdzielczość wideo</string>
+    <string name="video_resolution_fhd_description">Full HD</string>
+    <string name="video_resolution_uhd_description">2160p</string>
 </resources>
