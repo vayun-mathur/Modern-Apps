@@ -5,7 +5,7 @@
 - Gradle: :library:xr / dir: library/xr/
 - Package roots present: platform, ui, domain
 - Entry files: ui/SpatialAppHost.kt, platform/XrCapabilities.kt, domain/XrLayout.kt (no MainActivity/Route — shared library)
-- Deps: androidx.xr.compose:compose, androidx.xr.runtime:runtime, androidx.xr.scenecore:scenecore, androidx.xr.arcore:arcore (only module allowed to depend on the Jetpack XR SDK)
+- Deps: androidx.xr.compose:compose, androidx.xr.runtime:runtime, androidx.xr.scenecore:scenecore, androidx.xr.arcore:arcore (only module allowed to depend on the Jetpack XR SDK; excludes `androidx.xr.arcore:arcore-play-services`, `com.google.ar:core`, and `com.google.android.gms` so only OpenXR ships — no Google Play Services for AR)
 
 ## Overview
 **Purpose:** Shared Android XR scaffolding: the capability snapshot, the capability-to-layout decision, and the one spatial host composable every app wraps its root content in. One APK serves phones and headsets: off XR the host renders content directly; with spatial UI available it hosts the same content in a single spatial panel.
