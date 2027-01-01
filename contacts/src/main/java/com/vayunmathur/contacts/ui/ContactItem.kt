@@ -65,24 +65,11 @@ fun ContactItem(
      * Null for a row that is a second copy of a contact already shown elsewhere on screen - the
      * morph cannot choose between two origins for one destination.
      */
-    sharedKey: Any? = null
+    sharedKey: Any? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val avatarShape = pressedShape(pressed)
-
-    val combinedModifier = if (dropdownList == null) {
-        modifier
-            .semantics { selected = isSelected }
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = onClick,
-                onLongClick = onLongClick
-            )
-    } else {
-        modifier
-    }
 
     // Remembered per (contact, group list): this filters every group and trims each name, and
     // without the remember it re-ran on every composition of every visible row while scrolling.
@@ -96,23 +83,40 @@ fun ContactItem(
         val hasDropdown = !dropdownList.isNullOrEmpty()
 
         key(showOrg, showGroups, contactGroups.size) {
-            val itemModifier = if (embeddedInCard) {
-                combinedModifier
-            } else {
-                val r = if (hasDropdown) 0.dp else 16.dp
-                combinedModifier.clip(RoundedCornerShape(16.dp, 16.dp, r, r))
-            }
-            val rowContainerColor = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                embeddedInCard -> Color.Transparent
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
+            val baseModifier = if (dropdownList == null) modifier else Modifier
+            val clippedModifier =
+                if (embeddedInCard) {
+                    baseModifier
+                } else {
+                    val r = if (hasDropdown) 0.dp else 16.dp
+                    baseModifier.clip(RoundedCornerShape(16.dp, 16.dp, r, r))
+                }
+            val itemModifier =
+                if (dropdownList == null) {
+                    clippedModifier
+                        .semantics { selected = isSelected }
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            onClick = onClick,
+                            onLongClick = onLongClick,
+                        )
+                } else {
+                    clippedModifier
+                }
+            val rowContainerColor =
+                when {
+                    isSelected -> MaterialTheme.colorScheme.primaryContainer
+                    embeddedInCard -> Color.Transparent
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                }
             Row(
-                modifier = itemModifier
-                    .fillMaxWidth()
-                    .background(rowContainerColor)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier =
+                    itemModifier
+                        .fillMaxWidth()
+                        .background(rowContainerColor)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 ContactAvatar(
                     contact,
@@ -120,8 +124,11 @@ fun ContactItem(
                     Modifier
                         .size(50.dp)
                         .then(
-                            if (sharedKey == null) Modifier
-                            else Modifier.sharedContent("contact-avatar-$sharedKey")
+                            if (sharedKey == null) {
+                                Modifier
+                            } else {
+                                Modifier.sharedContent("contact-avatar-$sharedKey")
+                            },
                         ),
                     shape = avatarShape,
                 )
@@ -131,13 +138,14 @@ fun ContactItem(
                     // has a counterpart to travel to. Only the type scale differs, and sharedText
                     // scales rather than reflows so that difference does not garble the text in flight.
                     val name = contact.name
-                    val parts = listOfNotNull(
-                        name.namePrefix.takeIf { it.isNotBlank() }?.let { "nameprefix" to it },
-                        name.firstName.takeIf { it.isNotBlank() }?.let { "firstname" to it },
-                        name.middleName.takeIf { it.isNotBlank() }?.let { "middlename" to it },
-                        name.lastName.takeIf { it.isNotBlank() }?.let { "lastname" to it },
-                        name.nameSuffix.takeIf { it.isNotBlank() }?.let { "namesuffix" to it },
-                    )
+                    val parts =
+                        listOfNotNull(
+                            name.namePrefix.takeIf { it.isNotBlank() }?.let { "nameprefix" to it },
+                            name.firstName.takeIf { it.isNotBlank() }?.let { "firstname" to it },
+                            name.middleName.takeIf { it.isNotBlank() }?.let { "middlename" to it },
+                            name.lastName.takeIf { it.isNotBlank() }?.let { "lastname" to it },
+                            name.nameSuffix.takeIf { it.isNotBlank() }?.let { "namesuffix" to it },
+                        )
                     if (parts.isNotEmpty()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             parts.forEach { (slot, part) ->
@@ -147,8 +155,12 @@ fun ContactItem(
                                     fontWeight = FontWeight.Medium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = if (sharedKey == null) Modifier
-                                    else Modifier.sharedText("contact-$slot-$sharedKey"),
+                                    modifier =
+                                        if (sharedKey == null) {
+                                            Modifier
+                                        } else {
+                                            Modifier.sharedText("contact-$slot-$sharedKey")
+                                        },
                                 )
                             }
                         }
@@ -167,8 +179,12 @@ fun ContactItem(
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = if (sharedKey == null) Modifier
-                            else Modifier.sharedText("contact-nickname-$sharedKey"),
+                            modifier =
+                                if (sharedKey == null) {
+                                    Modifier
+                                } else {
+                                    Modifier.sharedText("contact-nickname-$sharedKey")
+                                },
                         )
                     }
                     if (showOrg) {
@@ -177,8 +193,12 @@ fun ContactItem(
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = if (sharedKey == null) Modifier
-                            else Modifier.sharedText("contact-company-$sharedKey"),
+                            modifier =
+                                if (sharedKey == null) {
+                                    Modifier
+                                } else {
+                                    Modifier.sharedText("contact-company-$sharedKey")
+                                },
                         )
                     }
                     if (showGroups) {
@@ -195,13 +215,14 @@ fun ContactItem(
                     Spacer(Modifier.width(16.dp))
                     val onDevice = stringResource(R.string.on_device)
                     Text(
-                        text = accountLabels["${contact.accountType}|${contact.accountName}"]
-                            ?: contact.accountName ?: onDevice,
+                        text =
+                            accountLabels["${contact.accountType}|${contact.accountName}"]
+                                ?: contact.accountName ?: onDevice,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 120.dp)
+                        modifier = Modifier.widthIn(max = 120.dp),
                     )
                 }
             }
@@ -213,6 +234,7 @@ fun ContactItem(
             content()
             dropdownList.forEachIndexed { idx, label ->
                 Spacer(Modifier.height(4.dp))
+                val bottomRadius = if (idx == dropdownList.size - 1) 16.dp else 0.dp
                 ListItem(
                     content = {
                         Text(
@@ -221,14 +243,22 @@ fun ContactItem(
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
-                    modifier = Modifier.clickable {
-                        dropdownListClick(idx)
-                    }.clip(RoundedCornerShape(0.dp, 0.dp, if(idx == dropdownList.size - 1) 16.dp else 0.dp, if(idx == dropdownList.size - 1) 16.dp else 0.dp)),
-                    colors = ListItemDefaults.colors(containerColor = if (isSelected) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainer
-                    }))
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(0.dp, 0.dp, bottomRadius, bottomRadius))
+                            .clickable {
+                                dropdownListClick(idx)
+                            },
+                    colors =
+                        ListItemDefaults.colors(
+                            containerColor =
+                                if (isSelected) {
+                                    MaterialTheme.colorScheme.secondaryContainer
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceContainer
+                                },
+                        ),
+                )
             }
         }
     } else {

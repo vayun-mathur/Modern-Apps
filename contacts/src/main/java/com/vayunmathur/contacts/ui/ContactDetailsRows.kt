@@ -2,28 +2,25 @@ package com.vayunmathur.contacts.ui
 
 import android.content.ClipData
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.ListItem
 import com.vayunmathur.library.ui.ListItemDefaults
 import com.vayunmathur.library.ui.MaterialTheme
 import com.vayunmathur.library.ui.Surface
-import com.vayunmathur.library.ui.IconButton
 import com.vayunmathur.library.ui.Text
 import com.vayunmathur.library.util.sharedText
 import kotlinx.coroutines.launch
@@ -40,7 +37,7 @@ fun DetailItem(
     onClick: (() -> Unit)? = null,
     dropdownContent: (@Composable () -> Unit)? = null,
     trailingDropdownContent: (@Composable () -> Unit)? = null,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(16.dp),
+    shape: Shape = RoundedCornerShape(16.dp),
     /**
      * Pairs this row's value text with the text inside the field it becomes, so the two travel together
      * while the row's box morphs into the field's box. Without it the box morphs alone and drags this
@@ -53,12 +50,18 @@ fun DetailItem(
     Surface(
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = onClick ?: { },
-                onLongClick = { scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("detail", data))) } }
-            )
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .combinedClickable(
+                    onClick = onClick ?: { },
+                    onLongClick = {
+                        scope.launch {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("detail", data)))
+                        }
+                    },
+                ),
     ) {
         ListItem(
             content = {
@@ -66,8 +69,12 @@ fun DetailItem(
                     Text(
                         data,
                         style = MaterialTheme.typography.bodyLarge,
-                        modifier = if (sharedTextKey == null) Modifier
-                        else Modifier.sharedText(sharedTextKey),
+                        modifier =
+                            if (sharedTextKey == null) {
+                                Modifier
+                            } else {
+                                Modifier.sharedText(sharedTextKey)
+                            },
                     )
                     dropdownContent?.invoke()
                 }
@@ -84,18 +91,19 @@ fun DetailItem(
                     }
                 }
             },
-            colors = ListItemDefaults.colors(containerColor = Color.Transparent))
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        )
     }
 }
 
 fun groupShape(
     index: Int,
     size: Int,
-    outerRadius: androidx.compose.ui.unit.Dp = 16.dp,
-    innerRadius: androidx.compose.ui.unit.Dp = 4.dp,
+    outerRadius: Dp = 16.dp,
+    innerRadius: Dp = 4.dp,
     flatTop: Boolean = false,
     flatBottom: Boolean = false,
-): androidx.compose.ui.graphics.Shape {
+): Shape {
     val isFirst = index == 0 && !flatTop
     val isLast = index == size - 1 && !flatBottom
     return RoundedCornerShape(
