@@ -11,12 +11,6 @@ object SeccompPolicy {
     /** Standard Android application profile with capability-scoped `socket()` and namespace-blocked `clone()`. */
     const val PROFILE_APP: Int = 0
 
-    /**
-     * Ultra-tight worker profile: no `socket`/`openat`/`execve`/`clone`, Binder-only `ioctl`,
-     * and W^X `mmap`/`mprotect`.
-     */
-    const val PROFILE_ISOLATED_WORKER: Int = 1
-
     /** Offline app baseline: `socket()` permits `AF_UNIX` only. */
     const val FLAG_OFFLINE: Int = 0
 

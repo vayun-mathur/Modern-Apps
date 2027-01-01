@@ -128,6 +128,15 @@ name = "openssl-sys"
 [[bans.deny]]
 name = "native-tls"
 
+[[bans.deny]]
+name = "boring"
+
+[[bans.deny]]
+name = "boring-sys"
+
+[[bans.deny]]
+name = "aws-lc-sys"
+
 # ---------------------------------------------------------------------------
 # Sources
 # ---------------------------------------------------------------------------

@@ -13,8 +13,8 @@
 
 use ma_seccomp::policy::{AF_BLUETOOTH, AF_INET, AF_INET6, AF_NETLINK, AF_UNIX, CLONE_NEWUSER};
 use ma_seccomp::{
-    compile_filter, install_current_process, install_program_unchecked_once, DenyAction,
-    InstallOutcome, PolicyFlags, SeccompArch, SeccompProfile,
+    compile_filter, install_current_process, install_program_unchecked_once, InstallOutcome,
+    PolicyFlags, SeccompArch, SeccompProfile,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -23,7 +23,6 @@ const AF_PACKET: libc::c_int = 17;
 const AF_ALG: libc::c_int = 38;
 const AF_VSOCK: libc::c_int = 40;
 const AF_QIPCRTR: libc::c_int = 42;
-const TIOCSTI: libc::c_ulong = 0x5412;
 
 #[derive(Debug, PartialEq, Eq)]
 enum ChildExit {
@@ -407,169 +406,6 @@ fn kernel_enforces_socket_domain_and_clone_namespace_restrictions() -> Result<()
         }
     })?;
     assert_eq!(kill_outcome, ChildExit::Signaled(libc::SIGSYS));
-    Ok(())
-}
-
-#[test]
-fn kernel_enforces_isolated_worker_restrictions() -> Result<(), String> {
-    // Allowed: getpid + non-exec mmap + non-exec mprotect.
-    let ok = run_in_fork(|| {
-        install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
-        // SAFETY: Allowed IsolatedWorker syscalls without PROT_EXEC.
-        unsafe {
-            let _ = libc::getpid();
-            let ptr = libc::mmap(
-                core::ptr::null_mut(),
-                4096,
-                libc::PROT_READ | libc::PROT_WRITE,
-                libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-                -1,
-                0,
-            );
-            if ptr == libc::MAP_FAILED {
-                libc::_exit(20);
-            }
-            if libc::mprotect(ptr, 4096, libc::PROT_READ) != 0 {
-                libc::_exit(21);
-            }
-            let _ = libc::munmap(ptr, 4096);
-        }
-    })?;
-    assert_eq!(ok, ChildExit::Exited(0));
-
-    // Denied: openat, socket(AF_UNIX), mmap(PROT_EXEC), mprotect(PROT_EXEC), non-Binder ioctl.
-    let blocked: &[(&str, fn())] = &[
-        ("openat", || {
-            // SAFETY: Intentionally invoking disallowed `SYS_openat` under IsolatedWorker.
-            unsafe {
-                let path = b"/dev/null\0";
-                let _ =
-                    libc::syscall(libc::SYS_openat, libc::AT_FDCWD, path.as_ptr(), libc::O_RDONLY);
-            }
-        }),
-        ("socket(AF_UNIX)", || {
-            // SAFETY: Intentionally invoking disallowed `SYS_socket` under IsolatedWorker.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_socket, AF_UNIX, libc::SOCK_STREAM, 0);
-            }
-        }),
-        ("mmap(PROT_EXEC)", || {
-            // SAFETY: Intentionally requesting PROT_EXEC under IsolatedWorker.
-            unsafe {
-                let _ = libc::mmap(
-                    core::ptr::null_mut(),
-                    4096,
-                    libc::PROT_READ | libc::PROT_EXEC,
-                    libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-                    -1,
-                    0,
-                );
-            }
-        }),
-        ("mprotect(PROT_EXEC)", || {
-            // SAFETY: Mapping RW then requesting PROT_EXEC via mprotect under IsolatedWorker.
-            unsafe {
-                let ptr = libc::mmap(
-                    core::ptr::null_mut(),
-                    4096,
-                    libc::PROT_READ | libc::PROT_WRITE,
-                    libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-                    -1,
-                    0,
-                );
-                if ptr != libc::MAP_FAILED {
-                    let _ = libc::mprotect(ptr, 4096, libc::PROT_READ | libc::PROT_EXEC);
-                }
-            }
-        }),
-        ("ioctl(TIOCSTI)", || {
-            // SAFETY: Intentionally invoking non-Binder ioctl under IsolatedWorker.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_ioctl, 0, TIOCSTI, 0);
-            }
-        }),
-        ("fchown", || {
-            // SAFETY: IsolatedWorker must hard-deny fchown with SIGSYS (no ENOSYS soft-deny).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_fchown, -1, 0, 0);
-            }
-        }),
-        ("process_vm_readv", || {
-            // SAFETY: IsolatedWorker must hard-deny process_vm_readv with SIGSYS.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_process_vm_readv, 0, 0, 0, 0, 0, 0);
-            }
-        }),
-        ("splice", || {
-            // SAFETY: IsolatedWorker must hard-deny splice with SIGSYS.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_splice, -1, 0, -1, 0, 0, 0);
-            }
-        }),
-        ("getxattr", || {
-            // SAFETY: IsolatedWorker must hard-deny getxattr with SIGSYS.
-            unsafe {
-                let empty = b"\0";
-                let _ = libc::syscall(libc::SYS_getxattr, empty.as_ptr(), empty.as_ptr(), 0, 0);
-            }
-        }),
-        ("clone3", || {
-            // SAFETY: IsolatedWorker must hard-deny clone3 with SIGSYS (no ENOSYS soft-deny).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_clone3, 0usize, 0usize);
-            }
-        }),
-        ("mlock", || {
-            // SAFETY: IsolatedWorker must hard-deny mlock with SIGSYS (no ENOSYS soft-deny).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_mlock, 0usize, 0usize);
-            }
-        }),
-        ("bind", || {
-            // SAFETY: IsolatedWorker must hard-deny bind with SIGSYS (no EACCES soft-deny).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_bind, -1, 0usize, 0usize);
-            }
-        }),
-        ("accept", || {
-            // SAFETY: IsolatedWorker must hard-deny accept with SIGSYS.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_accept, -1, 0usize, 0usize);
-            }
-        }),
-        ("kcmp", || {
-            // SAFETY: IsolatedWorker must hard-deny kcmp with SIGSYS (no ENOSYS fallback).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_kcmp, 0, 0, 0, 0, 0);
-            }
-        }),
-        ("rseq", || {
-            // SAFETY: IsolatedWorker must hard-deny rseq with SIGSYS (no ENOSYS fallback).
-            unsafe {
-                let _ = libc::syscall(libc::SYS_rseq, 0usize, 0, 0, 0);
-            }
-        }),
-        ("future_syscall_500", || {
-            // SAFETY: IsolatedWorker must hard-deny future unlisted syscalls with SIGSYS.
-            unsafe {
-                let _ = libc::syscall(500);
-            }
-        }),
-    ];
-
-    for &(label, invoke) in blocked {
-        let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
-            invoke();
-            // SAFETY: Reachable only if kernel failed to block the syscall.
-            unsafe { libc::_exit(77) };
-        })?;
-        assert_eq!(
-            outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "IsolatedWorker must kill `{label}` with SIGSYS"
-        );
-    }
     Ok(())
 }
 

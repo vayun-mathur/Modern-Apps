@@ -1,0 +1,18 @@
+[package]
+name = "partial-default-derive"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+description = "Derive-macro support for PartialDefault"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro2 = { workspace = true }
+quote = { workspace = true }
+syn = { workspace = true }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

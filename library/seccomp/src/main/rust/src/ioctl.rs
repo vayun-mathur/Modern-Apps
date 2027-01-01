@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! Linux `ioctl(2)` command filtering rules for the `App` and `IsolatedWorker` profiles.
+//! Linux `ioctl(2)` command filtering rules for the `App` profile.
 //!
 //! Linux `sys_ioctl(unsigned int fd, unsigned int cmd, unsigned long arg)` inspects
 //! the low 32 bits of `cmd` (`seccomp_data.args[1]` low word):

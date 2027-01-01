@@ -6,22 +6,21 @@
 //!    `mlock`/`munlock`, `ioprio_*`, `sched_setparam`/`sched_setattr`, `pidfd_*`, `landlock_*`,
 //!    `fchownat`, `*xattrat`, `sync`/`syncfs`, `setpgid`, `vmsplice`/`tee`, `io_*`, `userfaultfd`,
 //!    `sendfile`, `copy_file_range`, `sched_setscheduler`, `setsid`, and future Android 18+
-//!    syscalls `500`/`999`) -> `ENOSYS` in `App` (`SIGSYS` in `IsolatedWorker`)
+//!    syscalls `500`/`999`) -> `ENOSYS` in `App`
 //! 3. Offline socket syscall trim (`bind`/`listen`/`accept`/`accept4`/`recvmmsg`/`sendmmsg` and
 //!    addressed `recvfrom`/`sendto` -> `errno == EACCES`; connected `recv`/`send` and
 //!    `ALLOW_NET`/`ALLOW_BLUETOOTH` -> ok)
 //! 4. Exploit-only syscalls (`bpf`, `ptrace`, `unshare`, `setns`, `process_vm_writev`,
 //!    `execveat`, `keyctl`, `io_uring_setup`, `mount`, `mknodat`, etc.) -> `SIGSYS`
 //! 5. `ioctl(2)` command/capability filter: denied `App` ioctls -> `errno == ENOTTY` (no `SIGSYS`,
-//!    intercepted before kernel `EBADF`); `IsolatedWorker` non-Binder ioctls -> `SIGSYS`.
+//!    intercepted before kernel `EBADF`).
 
 #![cfg(target_os = "linux")]
 
 use ma_seccomp::ioctl::{IOCTL_FIBMAP, IOCTL_TIOCLINUX, IOCTL_TIOCSTI};
 use ma_seccomp::policy::{AF_UNIX, PR_GET_DUMPABLE, PR_GET_NAME, PR_GET_NO_NEW_PRIVS};
 use ma_seccomp::{
-    compile_filter, install_program_unchecked_once, DenyAction, PolicyFlags, SeccompArch,
-    SeccompProfile,
+    compile_filter, install_program_unchecked_once, PolicyFlags, SeccompArch, SeccompProfile,
 };
 
 const PR_SET_KEEPCAPS: libc::c_int = 8;
@@ -300,31 +299,6 @@ fn kernel_soft_denies_aosp_probe_and_fallback_syscalls_with_enosys() -> Result<(
         );
     }
 
-    // IsolatedWorker MUST still hard-deny these probes (and OEM/future syscalls) with SIGSYS.
-    for &(label, sys_nr) in &[
-        ("kcmp", libc::SYS_kcmp),
-        ("rseq", libc::SYS_rseq),
-        ("clone3", libc::SYS_clone3),
-        ("mlock", libc::SYS_mlock),
-        ("pidfd_open", libc::SYS_pidfd_open),
-        ("landlock_create_ruleset", libc::SYS_landlock_create_ruleset),
-        ("future_500", SYS_FUTURE_500),
-        ("future_999", SYS_FUTURE_999),
-    ] {
-        let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
-            // SAFETY: Intentionally invoking disallowed probe under IsolatedWorker.
-            unsafe {
-                let _ = libc::syscall(sys_nr, 0usize, 0usize, 0usize);
-                libc::_exit(77);
-            }
-        })?;
-        assert_eq!(
-            outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "IsolatedWorker must hard-deny `{label}` with SIGSYS"
-        );
-    }
     Ok(())
 }
 
@@ -699,30 +673,6 @@ fn kernel_enforces_app_ioctl_restrictions_and_capability_gates() -> Result<(), S
             denied_out,
             ChildExit::Exited(0),
             "{label} must return ENOTTY for unrelated gated ioctl"
-        );
-    }
-
-    // 4. IsolatedWorker MUST still hard-deny non-Binder ioctls with SIGSYS (no ENOTTY tier).
-    let worker_blocked: &[(&str, libc::c_ulong)] = &[
-        ("TIOCSTI", libc::c_ulong::from(IOCTL_TIOCSTI)),
-        ("F2FS_IOC_SET_PIN_FILE", F2FS_IOC_SET_PIN_FILE),
-        ("F2FS_IOC_SEC_TRIM_FILE", F2FS_IOC_SEC_TRIM_FILE),
-        ("F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO", F2FS_IOC_CHECK_ENCRYPTED_DATA_IS_ZERO),
-        ("FIONREAD", FIONREAD),
-    ];
-    for &(label, cmd) in worker_blocked {
-        let outcome = run_in_fork(|| {
-            install_in_child(SeccompProfile::IsolatedWorker(DenyAction::Trap));
-            // SAFETY: Intentionally invoking non-Binder ioctl under IsolatedWorker to prove SIGSYS.
-            unsafe {
-                let _ = libc::syscall(libc::SYS_ioctl, -1, cmd, 0usize);
-                libc::_exit(77);
-            }
-        })?;
-        assert_eq!(
-            outcome,
-            ChildExit::Signaled(libc::SIGSYS),
-            "IsolatedWorker must hard-deny non-Binder ioctl `{label}` with SIGSYS"
         );
     }
 

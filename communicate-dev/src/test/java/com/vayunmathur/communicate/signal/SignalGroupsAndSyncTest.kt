@@ -4,8 +4,12 @@ import com.vayunmathur.communicate.data.signal.SignalContactSync
 import com.vayunmathur.communicate.data.signal.SignalGroups
 import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
 import com.vayunmathur.communicate.data.signal.transport.SignalKeysApi
-import org.signal.libsignal.zkgroup.groups.GroupMasterKey
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.deriveGroupSecretParams
+import com.vayunmathur.communicate.service.zkDecryptGroupBlob
+import com.vayunmathur.communicate.service.zkDecryptGroupUuid
+import com.vayunmathur.communicate.service.zkEncryptGroupBlob
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
@@ -28,7 +32,6 @@ class SignalGroupsAndSyncTest {
 
     private val masterKey = ByteArray(32) { (it + 1).toByte() }
     private val secretParamsBytes = SignalGroups.secretParamsFor(masterKey)
-    private val secretParams = GroupSecretParams(secretParamsBytes)
 
     private fun b64(bytes: ByteArray): String =
         kotlin.io.encoding.Base64.Default.encode(bytes).trimEnd('=')
@@ -78,13 +81,12 @@ class SignalGroupsAndSyncTest {
 
     @Test
     fun titleChange_encryptsTitleAndSetsVersion() {
-        val actions = SignalGroupsApi.titleChange(secretParams, "Weekend trip", 4)!!
+        val actions = SignalGroupsApi.titleChange(secretParamsBytes, "Weekend trip", 4)!!
         assertEquals(4, actions.version)
         assertTrue(actions.hasModifyTitle())
         // Title blob decrypts back.
-        val cipher = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams)
         val blob = org.signal.storageservice.storage.protos.groups.GroupAttributeBlob.parseFrom(
-            cipher.decryptBlob(actions.modifyTitle.title.toByteArray()),
+            SignalCryptoClient.zkDecryptGroupBlob(secretParamsBytes, actions.modifyTitle.title.toByteArray()),
         )
         assertEquals("Weekend trip", blob.title)
     }
@@ -92,47 +94,52 @@ class SignalGroupsAndSyncTest {
     @Test
     fun addMembersChange_encryptsAcisAndSkipsJunk() {
         val alice = "3f0e5a2c-1111-2222-3333-444455556666"
-        val actions = SignalGroupsApi.addMembersChange(secretParams, listOf(alice, "nope"), 2)!!
+        val actions = SignalGroupsApi.addMembersChange(secretParamsBytes, listOf(alice, "nope"), 2)!!
         assertEquals(2, actions.version)
         assertEquals(1, actions.addMembersCount)
-        // Member decrypts back to Alice (ServiceId.toString renders as <ACI:...>).
-        val cipher = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams)
-        val decrypted = cipher.decrypt(
-            org.signal.libsignal.zkgroup.groups.UuidCiphertext(actions.getAddMembers(0).added.userId.toByteArray()),
+        // Member decrypts back to Alice.
+        val decrypted = SignalCryptoClient.zkDecryptGroupUuid(
+            secretParamsBytes,
+            actions.getAddMembers(0).added.userId.toByteArray(),
         )
-        assertEquals("<ACI:$alice>", decrypted.toString())
+        assertEquals("<ACI:$alice>", decrypted)
     }
 
     @Test
     fun addMembersChange_returnsNullWhenNobodyValid() {
-        assertNull(SignalGroupsApi.addMembersChange(secretParams, listOf("nope"), 1))
-        assertNull(SignalGroupsApi.addMembersChange(secretParams, emptyList(), 1))
+        assertNull(SignalGroupsApi.addMembersChange(secretParamsBytes, listOf("nope"), 1))
+        assertNull(SignalGroupsApi.addMembersChange(secretParamsBytes, emptyList(), 1))
     }
 
     @Test
     fun groupMemberInfo_pairsUuidWithCiphertext() {
         val alice = "3f0e5a2c-1111-2222-3333-444455556666"
-        val info = SignalGroupsApi.groupMemberInfo(secretParams, listOf(alice, "junk"))
+        val info = SignalGroupsApi.groupMemberInfo(secretParamsBytes, listOf(alice, "junk"))
         assertEquals(1, info.size)
         assertEquals(java.util.UUID.fromString(alice), info[0].first)
         assertTrue(info[0].second.isNotEmpty())
-        assertTrue(SignalGroupsApi.groupMemberInfo(secretParams, emptyList()).isEmpty())
+        assertTrue(SignalGroupsApi.groupMemberInfo(secretParamsBytes, emptyList()).isEmpty())
     }
 
     @Test
     fun decryptGroup_recoversTitleMembersRevision() {
         val alice = "3f0e5a2c-1111-2222-3333-444455556666"
-        val cipher = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams)
         val titleBlob = org.signal.storageservice.storage.protos.groups.GroupAttributeBlob.newBuilder()
             .setTitle("Hiking").build().toByteArray()
         val group = org.signal.storageservice.storage.protos.groups.Group.newBuilder()
-            .setTitle(com.google.protobuf.ByteString.copyFrom(cipher.encryptBlob(titleBlob)))
+            .setTitle(
+                com.google.protobuf.ByteString.copyFrom(
+                    SignalCryptoClient.zkEncryptGroupBlob(secretParamsBytes, titleBlob),
+                ),
+            )
             .setVersion(9)
             .addMembers(
                 org.signal.storageservice.storage.protos.groups.Member.newBuilder()
-                    .setUserId(com.google.protobuf.ByteString.copyFrom(
-                        cipher.encrypt(org.signal.libsignal.protocol.ServiceId.Aci.parseFromString(alice)).serialize(),
-                    ))
+                    .setUserId(
+                        com.google.protobuf.ByteString.copyFrom(
+                            SignalCryptoClient.zkEncryptServiceId(secretParamsBytes, alice),
+                        ),
+                    )
                     .setRole(org.signal.storageservice.storage.protos.groups.Member.Role.DEFAULT),
             )
             .addMembersPendingProfileKey(
@@ -142,7 +149,7 @@ class SignalGroupsAndSyncTest {
                 org.signal.storageservice.storage.protos.groups.MemberPendingProfileKey.getDefaultInstance(),
             )
             .build()
-        val state = SignalGroupsApi.decryptGroup(secretParams, group)!!
+        val state = SignalGroupsApi.decryptGroup(secretParamsBytes, group)!!
         assertEquals("Hiking", state.title)
         assertEquals(9, state.revision)
         assertEquals(listOf("<ACI:$alice>"), state.memberAcis)
@@ -188,7 +195,7 @@ class SignalGroupsAndSyncTest {
         assertFalse(k1.contentEquals(k2))
         // Secret params derive deterministically.
         assertTrue(
-            GroupSecretParams.deriveFromMasterKey(GroupMasterKey(k1)).serialize().contentEquals(sp1),
+            SignalCryptoClient.deriveGroupSecretParams(k1).secretParams.contentEquals(sp1),
         )
     }
 
@@ -197,9 +204,8 @@ class SignalGroupsAndSyncTest {
         val alice = "3f0e5a2c-1111-2222-3333-444455556666"
         val ct = SignalGroups.encryptServiceId(secretParamsBytes, alice)
         assertNotNull(ct)
-        val back = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams)
-            .decrypt(org.signal.libsignal.zkgroup.groups.UuidCiphertext(ct))
-        assertEquals("<ACI:$alice>", back.toString())
+        val back = SignalCryptoClient.zkDecryptGroupUuid(secretParamsBytes, ct)
+        assertEquals("<ACI:$alice>", back)
         assertNull(SignalGroups.encryptServiceId(secretParamsBytes, "junk"))
     }
 
@@ -208,7 +214,7 @@ class SignalGroupsAndSyncTest {
         val blob = org.signal.storageservice.storage.protos.groups.GroupAttributeBlob.newBuilder()
             .setTitle("T").setDescriptionText("D").build().toByteArray()
         val enc = SignalGroups.encryptGroupBlob(secretParamsBytes, blob)
-        val dec = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams).decryptBlob(enc)
+        val dec = SignalCryptoClient.zkDecryptGroupBlob(secretParamsBytes, enc)
         assertTrue(dec.contentEquals(blob))
     }
 

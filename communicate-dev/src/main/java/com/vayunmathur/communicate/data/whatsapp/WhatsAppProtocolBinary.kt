@@ -5,7 +5,7 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol.BinaryToken
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol.Node
 import com.vayunmathur.communicate.data.whatsapp.proto.WhatsAppCertProto
 import com.vayunmathur.communicate.data.whatsapp.proto.WhatsAppE2EProto
-import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.data.whatsapp.e2e.RustWhatsAppCrypto
 
 // -- Binary XML codec (whatsmeow binary/encoder.go + binary/decoder.go) --
 // Token tables live in core (WhatsAppProtocol.BinaryToken); the stateful
@@ -449,7 +449,7 @@ fun WhatsAppProtocol.verifyServerCert(certDecrypted: ByteArray, staticDecrypted:
             Log.error(TAG, "cert: missing/invalid parts")
             return false
         }
-        if (!SignalCryptoClient.ecVerify(WA_CERT_PUB_KEY, isRaw32 = true, message = interRaw, sig64 = interSig)) {
+        if (!RustWhatsAppCrypto.verify(WA_CERT_PUB_KEY, interRaw, interSig)) {
             Log.error(TAG, "cert: intermediate signature invalid")
             return false
         }
@@ -472,7 +472,7 @@ private fun verifyLeafCert(
     leafSig: ByteArray,
     staticDecrypted: ByteArray,
 ): Boolean {
-    if (!SignalCryptoClient.ecVerify(inter.key.toByteArray(), isRaw32 = true, message = leafRaw, sig64 = leafSig)) {
+    if (!RustWhatsAppCrypto.verify(inter.key.toByteArray(), leafRaw, leafSig)) {
         Log.error(TAG, "cert: leaf signature invalid")
         return false
     }

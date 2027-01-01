@@ -1,0 +1,29 @@
+[package]
+name = "communicate_signal_pq"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license = "AGPL-3.0-only"
+description = "Pure-Rust Signal protocol (PQXDH + Double Ratchet + SPQR + Sender Keys + Sealed Sender + GroupsV2 zkgroup + SGX DCAP CDSI attestation) for communicate-dev over JNI."
+
+[lib]
+name = "communicate_signal_pq"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+async-trait = { workspace = true }
+attest = { workspace = true }
+base64 = { workspace = true }
+futures-executor = { workspace = true }
+hex = { workspace = true }
+jni = { workspace = true }
+jni_bridge = { path = "../../../../library/jni-bridge/src/main/rust" }
+libsignal-core = { workspace = true }
+libsignal-protocol = { workspace = true }
+prost = { workspace = true }
+rand = "0.9.4"
+uuid = { workspace = true }
+zkgroup = { workspace = true }
+
+[lints]
+workspace = true

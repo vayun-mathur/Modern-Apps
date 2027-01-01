@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Layer 1 verification: exhaustive cBPF VM proof across all 3 architectures
-//! (`aarch64`, `arm`, `x86_64`) and all profiles (`Offline`, `Network`,
-//! `Network+BT+VPN+USB+Camera`, `KillOnViolation`, `IsolatedWorker`).
+//! (`aarch64`, `arm`, `x86_64`) and all `App` profiles (`Offline`, `Network`,
+//! `Network+BT+VPN+USB+Camera`, `KillOnViolation`).
 
 use ma_seccomp::bpf::{
     validate_program, AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, BPF_MAXINSNS,
@@ -16,10 +16,10 @@ use ma_seccomp::ioctl::{
 use ma_seccomp::policy::{
     AF_BLUETOOTH, AF_INET, AF_INET6, AF_NETLINK, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NEWCGROUP,
     CLONE_NEWIPC, CLONE_NEWNET, CLONE_NEWNS, CLONE_NEWPID, CLONE_NEWTIME, CLONE_NEWUSER,
-    CLONE_NEWUTS, PROT_EXEC, PR_GET_NAME, PR_SET_PTRACER, PR_SET_VMA,
+    CLONE_NEWUTS, PR_GET_NAME, PR_SET_PTRACER, PR_SET_VMA,
 };
 use ma_seccomp::vm::{run, SeccompData};
-use ma_seccomp::{compile_filter, DenyAction, PolicyFlags, SeccompArch, SeccompProfile};
+use ma_seccomp::{compile_filter, PolicyFlags, SeccompArch, SeccompProfile};
 use std::collections::BTreeSet;
 
 fn run_ok(program: &[ma_seccomp::SockFilter], data: SeccompData) -> Result<(u32, usize), String> {
@@ -168,7 +168,6 @@ fn exhaustive_prctl_opcode_allowlist_and_einval_rejection() -> Result<(), String
                 PolicyFlags::ALLOW_NET | PolicyFlags::KILL_ON_VIOLATION,
             )),
         )?;
-        let worker = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
 
         for op in (0..=100u32).chain(high_ops) {
             let data = SeccompData::with_args(
@@ -180,11 +179,6 @@ fn exhaustive_prctl_opcode_allowlist_and_einval_rejection() -> Result<(), String
                 if allowed.contains(&op) { SECCOMP_RET_ALLOW } else { SECCOMP_RET_ERRNO_EINVAL };
             assert_eq!(run_ok(&app_trap, data)?.0, expected, "arch={arch:?} prctl(0x{op:x})");
             assert_eq!(run_ok(&app_kill, data)?.0, expected, "arch={arch:?} kill prctl(0x{op:x})");
-            assert_eq!(
-                run_ok(&worker, data)?.0,
-                SECCOMP_RET_TRAP,
-                "IsolatedWorker must hard-deny prctl(0x{op:x})"
-            );
         }
 
         if arch.is_64bit() {
@@ -212,7 +206,6 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
             arch,
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)),
         )?;
-        let worker = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
         let net = compile_ok(
             arch,
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET)),
@@ -223,7 +216,7 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
         )?;
 
         // Server/batch sockets (including legacy `accept`): EACCES offline, allowed with
-        // ALLOW_NET or ALLOW_BLUETOOTH, hard-denied (TRAP) in IsolatedWorker.
+        // ALLOW_NET or ALLOW_BLUETOOTH.
         let accept_nr = match arch {
             SeccompArch::Aarch64 => 202,
             SeccompArch::Arm => 285,
@@ -245,7 +238,6 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
                 SECCOMP_RET_ERRNO_EACCES,
                 "offline_kill nr={nr} {arch:?}"
             );
-            assert_eq!(run_ok(&worker, data)?.0, SECCOMP_RET_TRAP, "worker nr={nr} {arch:?}");
             assert_eq!(run_ok(&net, data)?.0, SECCOMP_RET_ALLOW, "net nr={nr} {arch:?}");
             assert_eq!(run_ok(&bt, data)?.0, SECCOMP_RET_ALLOW, "bt nr={nr} {arch:?}");
         }
@@ -257,7 +249,6 @@ fn exhaustive_offline_socket_trim() -> Result<(), String> {
             assert_eq!(run_ok(&offline, null_addr)?.0, SECCOMP_RET_ALLOW);
             assert_eq!(run_ok(&offline, non_null)?.0, SECCOMP_RET_ERRNO_EACCES);
             assert_eq!(run_ok(&offline_kill, non_null)?.0, SECCOMP_RET_ERRNO_EACCES);
-            assert_eq!(run_ok(&worker, non_null)?.0, SECCOMP_RET_TRAP);
             assert_eq!(run_ok(&net, non_null)?.0, SECCOMP_RET_ALLOW);
             assert_eq!(run_ok(&bt, non_null)?.0, SECCOMP_RET_ALLOW);
             if arch.is_64bit() {
@@ -287,8 +278,7 @@ fn exhaustive_wrong_audit_arch_always_kills_process() -> Result<(), String> {
     let profiles = [
         SeccompProfile::App(PolicyFlags::OFFLINE),
         SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::ALLOW_NET)),
-        SeccompProfile::IsolatedWorker(DenyAction::Trap),
-        SeccompProfile::IsolatedWorker(DenyAction::KillProcess),
+        SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)),
     ];
     for arch in SeccompArch::ALL {
         for profile in profiles {
@@ -481,63 +471,10 @@ fn exhaustive_oem_and_future_unlisted_syscalls_enosys_app_only() -> Result<(), S
             arch,
             SeccompProfile::App(PolicyFlags::from_bits_truncate(PolicyFlags::KILL_ON_VIOLATION)),
         )?;
-        let worker_trap = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
-        let worker_kill =
-            compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::KillProcess))?;
         for &nr in probes {
             let data = SeccompData::new(arch.audit_arch(), nr);
             assert_eq!(run_ok(&app_trap, data)?.0, SECCOMP_RET_ERRNO_ENOSYS, "{arch:?} nr={nr}");
             assert_eq!(run_ok(&app_kill, data)?.0, SECCOMP_RET_ERRNO_ENOSYS, "{arch:?} nr={nr}");
-            assert_eq!(run_ok(&worker_trap, data)?.0, SECCOMP_RET_TRAP, "{arch:?} nr={nr}");
-            assert_eq!(run_ok(&worker_kill, data)?.0, SECCOMP_RET_KILL_PROCESS, "{arch:?} nr={nr}");
-        }
-    }
-    Ok(())
-}
-
-#[test]
-fn exhaustive_isolated_worker_policy() -> Result<(), String> {
-    for arch in SeccompArch::ALL {
-        let prog = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
-        let unconditional: BTreeSet<u32> =
-            arch.isolated_worker_unconditional_syscalls().iter().copied().collect();
-        for nr in 0..=1024u32 {
-            let args = if nr == arch.ioctl_nr() {
-                [0, 0xFFFF_FFFF_C030_6201u64, 0, 0, 0, 0]
-            } else if nr == arch.mmap_nr() || nr == arch.mprotect_nr() {
-                [0, 4096, 3, 0, 0, 0]
-            } else {
-                [0; 6]
-            };
-            let (ret, _) = run_ok(&prog, SeccompData::with_args(arch.audit_arch(), nr, args))?;
-            let is_allowed = unconditional.contains(&nr)
-                || nr == arch.ioctl_nr()
-                || nr == arch.mmap_nr()
-                || nr == arch.mprotect_nr();
-            assert_eq!(ret, if is_allowed { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP });
-        }
-        for ioc_type in 0..=255u32 {
-            let cmd = 0xC030_0001u32 | (ioc_type << 8);
-            let data = SeccompData::with_args(
-                arch.audit_arch(),
-                arch.ioctl_nr(),
-                [3, u64::from(cmd), 0, 0, 0, 0],
-            );
-            let expected =
-                if ioc_type == u32::from(b'b') { SECCOMP_RET_ALLOW } else { SECCOMP_RET_TRAP };
-            assert_eq!(run_ok(&prog, data)?.0, expected);
-        }
-        for nr in [arch.mmap_nr(), arch.mprotect_nr()] {
-            for prot in 0..=15u32 {
-                let data = SeccompData::with_args(
-                    arch.audit_arch(),
-                    nr,
-                    [0, 4096, u64::from(prot), 0, 0, 0],
-                );
-                let expected =
-                    if (prot & PROT_EXEC) != 0 { SECCOMP_RET_TRAP } else { SECCOMP_RET_ALLOW };
-                assert_eq!(run_ok(&prog, data)?.0, expected);
-            }
         }
     }
     Ok(())
@@ -634,9 +571,6 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
         let prog_offline = compile_ok(arch, SeccompProfile::App(PolicyFlags::OFFLINE))?;
         let prog_all = compile_ok(arch, SeccompProfile::App(all_caps))?;
         let prog_kill = compile_ok(arch, SeccompProfile::App(kill_offline))?;
-        let prog_worker_trap = compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::Trap))?;
-        let prog_worker_kill =
-            compile_ok(arch, SeccompProfile::IsolatedWorker(DenyAction::KillProcess))?;
 
         for &(label, cmd) in always_denied {
             let data =
@@ -655,16 +589,6 @@ fn exhaustive_app_ioctl_filtering_all_arches_and_caps() -> Result<(), String> {
                 run_ok(&prog_kill, data)?.0,
                 SECCOMP_RET_ERRNO_ENOTTY,
                 "{arch:?} kill {label}"
-            );
-            assert_eq!(
-                run_ok(&prog_worker_trap, data)?.0,
-                SECCOMP_RET_TRAP,
-                "{arch:?} worker_trap {label}"
-            );
-            assert_eq!(
-                run_ok(&prog_worker_kill, data)?.0,
-                SECCOMP_RET_KILL_PROCESS,
-                "{arch:?} worker_kill {label}"
             );
         }
 

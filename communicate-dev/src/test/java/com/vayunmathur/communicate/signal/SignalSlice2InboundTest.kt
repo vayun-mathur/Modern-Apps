@@ -455,7 +455,7 @@ class SignalSlice2InboundTest {
 
     @Test
     fun identityChange_acceptFlow() = runTest {
-        val newKey = org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize()
+        val newKey = com.vayunmathur.communicate.service.SignalCryptoClient.generateIdentityKeyPair().publicKey
         SignalClient.reportIdentityChange(bobAci, newKey)
         assertNotNull(SignalClient.pendingIdentityChange(bobAci))
         // Pending-key hex round-trips through the accept gate: the wrong hex refuses and

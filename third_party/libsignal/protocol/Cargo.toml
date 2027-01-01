@@ -1,0 +1,56 @@
+#
+# Copyright (C) 2020-2022 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "libsignal-protocol"
+version = "0.101.2"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+edition = "2024"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
+[dependencies]
+libsignal-core = { workspace = true }
+libsignal-debug = { workspace = true }
+signal-crypto = { workspace = true }
+
+aes = { workspace = true, features = ["zeroize"] }
+aes-gcm-siv = { workspace = true, features = ["zeroize"] }
+assert_matches = { workspace = true }
+async-trait = { workspace = true }
+bitflags = { workspace = true }
+const-str = { workspace = true }
+ctr = { workspace = true, features = ["zeroize"] }
+data-encoding-macro = { workspace = true }
+derive-where = { workspace = true }
+derive_more = { workspace = true, features = ["deref", "from", "into", "try_from"] }
+displaydoc = { workspace = true }
+hex = { workspace = true }
+hkdf = { workspace = true }
+hmac = { workspace = true }
+indexmap = { workspace = true }
+itertools = { workspace = true }
+libcrux-ml-kem = { workspace = true, features = ["kyber", "mlkem1024"] }
+log = { workspace = true }
+prost = { workspace = true }
+rand = "0.9.4"
+rayon = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+sha2 = { workspace = true }
+spqr = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+zerocopy = { workspace = true, features = ["derive"] }
+
+[features]
+kyber768 = ["libcrux-ml-kem/kyber", "libcrux-ml-kem/mlkem768"]
+mlkem1024 = []
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

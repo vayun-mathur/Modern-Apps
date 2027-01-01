@@ -28,8 +28,8 @@ import javax.net.ssl.SSLSocketFactory
  *
  * Still missing (live-only): the GroupsV2 *operations* wrappers (GroupsV2Operations, GroupsV2Api,
  * GroupChange.Actions builder) live in Signal-Android rather than libsignal, so this helper builds the
- * request structure by hand. The zkgroup primitives themselves come from libsignal-client, which
- * arrives transitively with libsignal-android.
+ * request structure by hand. The zkgroup primitives themselves come from our vendored pure-Rust
+ * `zkgroup` crate via [SignalCryptoClient] (`communicate_signal_pq`).
  */
 object SignalGroups {
 

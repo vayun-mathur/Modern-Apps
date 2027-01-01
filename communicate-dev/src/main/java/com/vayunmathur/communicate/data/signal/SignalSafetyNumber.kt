@@ -8,7 +8,7 @@ import com.vayunmathur.library.log.Log
  * band to detect a substituted key.
  *
  * Parameters match the official client (`NumericFingerprintGenerator(5200)`, version 2, 16-byte raw
- * ACI UUIDs) and execute inside `SignalCryptoIsolatedService` via [SignalCryptoClient].
+ * ACI UUIDs) and execute in-process via pure-Rust `communicate_signal_pq` through [SignalCryptoClient].
  */
 object SignalSafetyNumber {
     private const val TAG = "SignalSafetyNumber"

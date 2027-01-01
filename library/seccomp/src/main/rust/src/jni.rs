@@ -2,8 +2,8 @@
 //! JNI surface for `com.vayunmathur.library.seccomp.SeccompNative`.
 
 use crate::{
-    compile_filter, install_current_process_with_landlock_and_trap, landlock, DenyAction,
-    InstallError, InstallOutcome, LandlockConfig, PolicyFlags, SeccompArch, SeccompProfile,
+    compile_filter, install_current_process_with_landlock_and_trap, landlock, InstallError,
+    InstallOutcome, LandlockConfig, PolicyFlags, SeccompArch, SeccompProfile,
 };
 use jni::objects::{JClass, JString};
 use jni::sys::{jboolean, jint, jstring};
@@ -11,8 +11,6 @@ use jni_bridge::jni_fn;
 
 /// Profile id for [`SeccompProfile::App`].
 const PROFILE_APP: jint = 0;
-/// Profile id for [`SeccompProfile::IsolatedWorker`].
-const PROFILE_ISOLATED_WORKER: jint = 1;
 
 /// Return code: filter installed successfully across all threads (`TSYNC`).
 const RC_INSTALLED: jint = 0;
@@ -31,14 +29,6 @@ fn decode_profile(profile: jint, flags: jint) -> Option<SeccompProfile> {
     let policy_flags = PolicyFlags::from_bits_truncate(u32::from_ne_bytes(flags.to_ne_bytes()));
     match profile {
         PROFILE_APP => Some(SeccompProfile::App(policy_flags)),
-        PROFILE_ISOLATED_WORKER => {
-            let deny = if (policy_flags.bits() & PolicyFlags::KILL_ON_VIOLATION) != 0 {
-                DenyAction::KillProcess
-            } else {
-                DenyAction::Trap
-            };
-            Some(SeccompProfile::IsolatedWorker(deny))
-        }
         _ => None,
     }
 }

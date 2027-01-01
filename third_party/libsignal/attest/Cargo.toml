@@ -1,0 +1,53 @@
+#
+# Copyright (C) 2022 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "attest"
+version = "0.101.2"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+edition = "2024"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
+[features]
+test-util = []
+
+[dependencies]
+libsignal-core = { workspace = true }
+
+asn1 = { workspace = true }
+bitflags = { workspace = true }
+blake2 = { workspace = true }
+chacha20poly1305 = { workspace = true }
+chrono = { workspace = true, features = ["serde"] }
+const-str = { workspace = true }
+der = { workspace = true, features = ["alloc", "oid", "pem", "std"] }
+displaydoc = { workspace = true }
+hex = { workspace = true, features = ["serde"] }
+libcrux-ml-kem = { workspace = true, features = ["mlkem1024"] }
+log = { workspace = true }
+p256 = { workspace = true, features = ["arithmetic", "ecdsa", "pkcs8"] }
+prost = { workspace = true }
+rand_core = { version = "0.9.5", features = ["os_rng"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
+sha2 = { workspace = true }
+snow = { workspace = true, features = ["hfs"] }
+static_assertions = { workspace = true }
+strum = { workspace = true, features = ["derive"] }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+x25519-dalek = { workspace = true }
+x509-cert = { workspace = true }
+zerocopy = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+assert_matches = { workspace = true }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

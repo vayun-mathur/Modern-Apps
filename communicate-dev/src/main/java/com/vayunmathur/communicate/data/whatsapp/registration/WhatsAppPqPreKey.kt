@@ -7,8 +7,8 @@ import com.vayunmathur.communicate.service.SignalCryptoClient
  * Post-quantum (Kyber1024 / ML-KEM) last-resort prekey for the registration `e_pq_*` bundle
  * (w2.md §2.1, Phase B 2d).
  *
- * Kyber-1024 key generation executes inside `SignalCryptoIsolatedService` via [SignalCryptoClient];
- * the leading 1-byte type tag (`0x08`) is stripped for WhatsApp's 1568-byte wire format.
+ * Kyber-1024 key generation executes in-process via pure-Rust `communicate_signal_pq` through
+ * [SignalCryptoClient]; the leading 1-byte type tag (`0x08`) is stripped for WhatsApp's 1568-byte wire format.
  */
 object WhatsAppPqPreKey {
 

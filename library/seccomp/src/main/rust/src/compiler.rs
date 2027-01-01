@@ -4,8 +4,8 @@
 //! Compiles a [`SeccompArch`] + [`SeccompProfile`] into a validated, compact
 //! `Vec<SockFilter>` using:
 //! 1. Single-architecture lock (`AUDIT_ARCH_*` mismatch -> `SECCOMP_RET_KILL_PROCESS`).
-//! 2. Inline argument-filtered handlers (`socket`, `socketpair`, `clone` for `App`;
-//!    Binder-only `ioctl` and W^X `mmap`/`mprotect` for `IsolatedWorker`).
+//! 2. Inline argument-filtered handlers (`socket`, `socketpair`, `clone`, `prctl`, `ioctl`,
+//!    and offline `sendto`/`recvfrom` for `App`).
 //! 3. Contiguous-range coalescing + balanced binary search tree over the explicit
 //!    unconditional syscall allowlist (`O(log R)` comparisons per syscall).
 //! 4. Post-emission static verification via [`crate::bpf::validate_program`].
@@ -16,14 +16,10 @@ use crate::bpf::{
     SECCOMP_RET_ERRNO_EINVAL, SECCOMP_RET_ERRNO_ENOSYS, SECCOMP_RET_ERRNO_ENOTTY,
     SECCOMP_RET_KILL_PROCESS,
 };
-use crate::ioctl::{
-    app_denied_cmd16_ranges, APP_DENIED_EXACT_IOCTLS, IOCTL_BINDER_TYPE_SHIFTED, IOCTL_CMD16_MASK,
-    IOCTL_TYPE_MASK,
-};
+use crate::ioctl::{app_denied_cmd16_ranges, APP_DENIED_EXACT_IOCTLS, IOCTL_CMD16_MASK};
 use crate::ir::{Builder, LabelId, Target};
 use crate::policy::{
     PolicyFlags, SeccompArch, SeccompProfile, AF_UNIX, APP_ALLOWED_PRCTL_OPS, CLONE_NAMESPACE_MASK,
-    PROT_EXEC,
 };
 
 /// Coalesce a sorted, strictly increasing slice of syscall numbers into inclusive `[lo, hi]` runs.
@@ -175,43 +171,16 @@ fn emit_app_ioctl_check(b: &mut Builder, arch: SeccompArch, flags: PolicyFlags, 
     b.bind(skip);
 }
 
-fn emit_binder_ioctl_check(b: &mut Builder, arch: SeccompArch, allow: LabelId, deny: LabelId) {
-    let skip = b.new_label();
-    b.jeq(arch.ioctl_nr(), Target::Next, Target::Label(skip));
-    // Linux kernel sys_ioctl reads cmd as unsigned int (low 32 bits); C callers may
-    // sign-extend negative int requests like _IOWR('b', ...) into the upper 32 bits.
-    b.ld_abs(offset_arg_lo(1));
-    b.alu_and_k(IOCTL_TYPE_MASK);
-    b.jeq(IOCTL_BINDER_TYPE_SHIFTED, Target::Label(allow), Target::Label(deny));
-    b.bind(skip);
-}
-
-fn emit_no_prot_exec_check(
-    b: &mut Builder,
-    syscall_nr: u32,
-    prot_arg_idx: u32,
-    allow: LabelId,
-    deny: LabelId,
-) {
-    let skip = b.new_label();
-    b.jeq(syscall_nr, Target::Next, Target::Label(skip));
-    b.ld_abs(offset_arg_lo(prot_arg_idx));
-    b.jset(PROT_EXEC, Target::Label(deny), Target::Label(allow));
-    b.bind(skip);
-}
-
 /// Compile a seccomp-BPF program for the given architecture and profile.
 ///
 /// The returned program is guaranteed to pass [`validate_program`] and enforce:
 /// - Rule 1: `AUDIT_ARCH` mismatch -> `SECCOMP_RET_KILL_PROCESS`
 /// - Rule 2: Explicit syscall allowlist (`App`: `APP_HARD_DENY` and `x86_64` x32 ABI ->
-///   `profile.deny_action()`, every other unlisted syscall -> `SECCOMP_RET_ERRNO(ENOSYS)`;
-///   `IsolatedWorker`: every unlisted syscall -> `profile.deny_action()`)
+///   `profile.deny_action()`, every other unlisted syscall -> `SECCOMP_RET_ERRNO(ENOSYS)`)
 /// - Rule 3: `App`: `socket(domain, ...)` restricted to profile's allowed domains;
 ///   `socketpair(domain, ...)` restricted to `AF_UNIX`
-/// - Rule 4: `App`: `clone(flags, ...)` rejects all `CLONE_NEW*` namespace bits
-/// - Rule 5: `IsolatedWorker`: Binder-only `ioctl`, no `PROT_EXEC` on `mmap`/`mprotect`,
-///   no `socket`/`openat`/`execve`/`clone`
+/// - Rule 4: `App`: `clone(flags, ...)` rejects all `CLONE_NEW*` namespace bits;
+///   `prctl(option, ...)` restricted to `APP_ALLOWED_PRCTL_OPS`; `ioctl` filtered by command/caps
 pub fn compile_filter(
     arch: SeccompArch,
     profile: SeccompProfile,
@@ -233,9 +202,6 @@ pub fn compile_filter(
     match profile {
         SeccompProfile::App(flags) => {
             emit_app_policy(&mut b, arch, flags, allow, deny)?;
-        }
-        SeccompProfile::IsolatedWorker(_) => {
-            emit_isolated_worker_policy(&mut b, arch, allow, deny)?;
         }
     }
 
@@ -356,21 +322,5 @@ fn emit_app_policy(
 
     b.bind(enosys);
     b.ret_k(SECCOMP_RET_ERRNO_ENOSYS);
-    Ok(())
-}
-
-fn emit_isolated_worker_policy(
-    b: &mut Builder,
-    arch: SeccompArch,
-    allow: LabelId,
-    deny: LabelId,
-) -> Result<(), FilterError> {
-    // Rule 5: Binder-only ioctl and W^X (no PROT_EXEC) on mmap/mprotect.
-    emit_binder_ioctl_check(b, arch, allow, deny);
-    emit_no_prot_exec_check(b, arch.mmap_nr(), 2, allow, deny);
-    emit_no_prot_exec_check(b, arch.mprotect_nr(), 2, allow, deny);
-
-    let ranges = coalesce_ranges(arch.isolated_worker_unconditional_syscalls())?;
-    emit_range_bst(b, &ranges, allow, deny);
     Ok(())
 }

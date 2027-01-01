@@ -3,7 +3,6 @@ package com.vayunmathur.communicate.telephony
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.PackageManager
-import android.content.pm.ServiceInfo
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
@@ -18,24 +17,22 @@ import com.vayunmathur.communicate.data.whatsapp.WhatsAppEvent
 import com.vayunmathur.communicate.data.whatsapp.WhatsAppProtocol
 import com.vayunmathur.communicate.data.whatsapp.call.WhatsAppCallManager
 import com.vayunmathur.communicate.service.RoomRawProtocolStore
-import com.vayunmathur.communicate.service.SignalCryptoClient
-import com.vayunmathur.communicate.service.SignalCryptoIsolatedService
-import com.vayunmathur.communicate.service.SignalNetProcessClient
-import com.vayunmathur.communicate.service.SignalNetProcessService
 import com.vayunmathur.communicate.service.WebRtcProcessService
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
 /**
- * Deterministic cold-start and manifest verification for the 3-process native isolation boundary:
- * `:webrtc`, `:signal_net`, and `SignalCryptoIsolatedService` (`isolatedProcess="true"`).
+ * Deterministic cold-start and manifest verification for `:webrtc` process isolation, plus
+ * regression check that the removed `SignalCryptoIsolatedService` and `SignalNetProcessService`
+ * helper processes are no longer declared in the merged manifest.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -64,18 +61,16 @@ class ProcessIsolationColdStartTest {
     }
 
     @Test
-    fun startupInits_leaveAllThreeHelperProcessesCold() {
+    fun startupInits_leaveWebRtcHelperProcessCold() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val shadowApp = Shadows.shadowOf(app)
 
         WebRtcProcessClient.init(app)
-        SignalCryptoClient.init(app)
-        SignalNetProcessClient.init(app)
         GoogleVoiceCallManager.init(app)
         WhatsAppCallManager.init(app, noopWaBridge)
         SignalClient.init(app)
 
-        // Constructing SignalE2E and RoomRawProtocolStore must also trigger zero crypto IPC / binds.
+        // Constructing SignalE2E and RoomRawProtocolStore must trigger zero helper-process binds.
         val db = Room.inMemoryDatabaseBuilder(app, SignalDatabase::class.java)
             .setDriver(BundledSQLiteDriver())
             .allowMainThreadQueries()
@@ -91,16 +86,12 @@ class ProcessIsolationColdStartTest {
 
         assertEquals(0, WebRtcProcessClient.bindAttemptCount())
         assertFalse(WebRtcProcessClient.isBound)
-        assertEquals(0, SignalCryptoClient.bindAttemptCount())
-        assertFalse(SignalCryptoClient.isBound)
-        assertEquals(0, SignalNetProcessClient.bindAttemptCount())
-        assertFalse(SignalNetProcessClient.isBound)
         assertTrue(shadowApp.boundServiceConnections.isEmpty())
         assertFalse(WebRtcInit.isInitialized())
     }
 
     @Test
-    fun mergedManifest_declaresAllThreeIsolatedHelperServices() {
+    fun mergedManifest_declaresOnlyWebRtcHelperService() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         val pm = app.packageManager
 
@@ -111,18 +102,17 @@ class ProcessIsolationColdStartTest {
         assertFalse(webrtc.exported)
         assertEquals("${app.packageName}:webrtc", webrtc.processName)
 
-        val crypto = pm.getServiceInfo(
-            ComponentName(app, SignalCryptoIsolatedService::class.java),
-            PackageManager.MATCH_DISABLED_COMPONENTS,
-        )
-        assertFalse(crypto.exported)
-        assertTrue((crypto.flags and ServiceInfo.FLAG_ISOLATED_PROCESS) != 0)
-
-        val signalNet = pm.getServiceInfo(
-            ComponentName(app, SignalNetProcessService::class.java),
-            PackageManager.MATCH_DISABLED_COMPONENTS,
-        )
-        assertFalse(signalNet.exported)
-        assertEquals("${app.packageName}:signal_net", signalNet.processName)
+        assertFailsWith<PackageManager.NameNotFoundException> {
+            pm.getServiceInfo(
+                ComponentName(app.packageName, "com.vayunmathur.communicate.service.SignalCryptoIsolatedService"),
+                PackageManager.MATCH_DISABLED_COMPONENTS,
+            )
+        }
+        assertFailsWith<PackageManager.NameNotFoundException> {
+            pm.getServiceInfo(
+                ComponentName(app.packageName, "com.vayunmathur.communicate.service.SignalNetProcessService"),
+                PackageManager.MATCH_DISABLED_COMPONENTS,
+            )
+        }
     }
 }

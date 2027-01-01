@@ -9,10 +9,9 @@ import com.vayunmathur.communicate.data.signal.e2e.SignalE2E
 import com.vayunmathur.communicate.data.signal.e2e.ensureLocalPreKeys
 import com.vayunmathur.communicate.data.signal.e2e.hasSignedPreKeyMatching
 import com.vayunmathur.communicate.data.signal.registration.SignalRegistrationKeys
+import com.vayunmathur.communicate.service.KeyPairBytes
 import com.vayunmathur.communicate.service.SignalCryptoClient
-import com.vayunmathur.communicate.service.SignalCryptoIsolatedService
-import com.vayunmathur.communicate.service.SignalNetProcessClient
-import com.vayunmathur.communicate.service.SignalNetProcessService
+import com.vayunmathur.communicate.service.UntrustedIdentityException
 import com.vayunmathur.communicate.service.buildDecryptionErrorPlaintext
 import com.vayunmathur.communicate.service.buildKyberPreKeyRecord
 import com.vayunmathur.communicate.service.buildPreKeyRecord
@@ -20,14 +19,14 @@ import com.vayunmathur.communicate.service.buildSignedPreKeyRecord
 import com.vayunmathur.communicate.service.deriveGroupSecretParams
 import com.vayunmathur.communicate.service.parseSenderCertificate
 import com.vayunmathur.communicate.service.signedPreKeyRecordPublicKey
+import com.vayunmathur.communicate.service.testCreateSenderCertificate
+import com.vayunmathur.communicate.service.testGenerateServerSecretParams
+import com.vayunmathur.communicate.service.testIssueAuthCredentialWithPni
 import com.vayunmathur.communicate.service.zkBuildGroupAuth
 import com.vayunmathur.communicate.service.zkDecryptGroupBlob
 import com.vayunmathur.communicate.service.zkDecryptGroupUuid
 import com.vayunmathur.communicate.service.zkEncryptGroupBlob
 import com.vayunmathur.communicate.service.zkEncryptServiceId
-import java.security.SecureRandom
-import java.time.Instant
-import java.util.Optional
 import java.util.UUID
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -40,21 +39,10 @@ import kotlin.test.assertTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.libsignal.metadata.certificate.ServerCertificate
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.IdentityKeyPair
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.protocol.UntrustedIdentityException
-import org.signal.libsignal.protocol.ecc.ECKeyPair
-import org.signal.libsignal.protocol.ecc.ECPrivateKey
-import org.signal.libsignal.protocol.ecc.ECPublicKey
-import org.signal.libsignal.zkgroup.ServerSecretParams
-import org.signal.libsignal.zkgroup.auth.ServerZkAuthOperations
 
 /**
- * Verifies real Binder `Parcel` + `IBinder.transact()` round-trips through
- * [SignalCryptoIsolatedService] (including [StoreCallbackBinder] <-> [BinderRawProtocolStore])
- * and [SignalNetProcessService].
+ * Verifies end-to-end JNI round-trips through pure-Rust `libcommunicate_signal_pq.so`
+ * ([SignalCryptoClient] + `SignalStoreCallback` <-> `RoomRawProtocolStore`).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -80,26 +68,22 @@ class SignalCryptoIsolationTest {
             .setDriver(BundledSQLiteDriver()).allowMainThreadQueries().build()
         dbB = Room.inMemoryDatabaseBuilder(ctx, SignalDatabase::class.java)
             .setDriver(BundledSQLiteDriver()).allowMainThreadQueries().build()
-        SignalCryptoClient.binderOverrideForTest = SignalCryptoIsolatedService.createBinderForTest()
-        SignalNetProcessClient.binderOverrideForTest = SignalNetProcessService.createBinderForTest()
     }
 
     @AfterTest
     fun tearDown() {
-        SignalCryptoClient.binderOverrideForTest = null
-        SignalNetProcessClient.binderOverrideForTest = null
         dbA.close()
         dbB.close()
     }
 
     @Test
-    fun keyGenSignVerifyRawBytesAndAlternateIdentity_roundTripOverBinder() {
+    fun keyGenSignVerifyRawBytesAndAlternateIdentity_roundTripOverJni() {
         val id = SignalCryptoClient.generateIdentityKeyPair()
         assertEquals(33, id.publicKey.size)
         assertEquals(32, id.privateKey.size)
 
         val ec = SignalCryptoClient.generateEcKeyPair()
-        val msg = "isolated-crypto-payload".toByteArray()
+        val msg = "pure-rust-crypto-payload".toByteArray()
         val sig = SignalCryptoClient.ecSign(ec.privateKey, msg)
         assertEquals(64, sig.size)
         assertTrue(SignalCryptoClient.ecVerify(ec.publicKey, isRaw32 = false, message = msg, sig64 = sig))
@@ -117,14 +101,13 @@ class SignalCryptoIsolationTest {
         // PNI alternate-identity signature verification
         val pniPair = SignalCryptoClient.generateIdentityKeyPair()
         val aciPair = SignalCryptoClient.generateIdentityKeyPair()
-        val pniIkp = IdentityKeyPair(IdentityKey(pniPair.publicKey), ECPrivateKey(pniPair.privateKey))
-        val altSig = pniIkp.signAlternateIdentity(IdentityKey(aciPair.publicKey))
+        val altSig = SignalCryptoClient.signAlternateIdentity(pniPair.publicKey, pniPair.privateKey, aciPair.publicKey)
         assertTrue(SignalCryptoClient.verifyAlternateIdentity(pniPair.publicKey, aciPair.publicKey, altSig))
         assertFalse(SignalCryptoClient.verifyAlternateIdentity(pniPair.publicKey, id.publicKey, altSig))
     }
 
     @Test
-    fun safetyNumberAndGroupsV2ZkOps_roundTripOverBinder() {
+    fun safetyNumberAndGroupsV2ZkOps_roundTripOverJni() {
         val aliceId = SignalCryptoClient.generateIdentityKeyPair()
         val bobId = SignalCryptoClient.generateIdentityKeyPair()
         val snA = SignalCryptoClient.computeSafetyNumber(ALICE_ACI, aliceId.publicKey, BOB_ACI, bobId.publicKey)
@@ -145,16 +128,15 @@ class SignalCryptoIsolationTest {
         val ctBlob = SignalCryptoClient.zkEncryptGroupBlob(derived.secretParams, blob)
         assertTrue(SignalCryptoClient.zkDecryptGroupBlob(derived.secretParams, ctBlob).contentEquals(blob))
 
-        val serverSecret = ServerSecretParams.generate()
-        val serverPub = serverSecret.publicParams.serialize()
-        val cred = ServerZkAuthOperations(serverSecret).issueAuthCredentialWithPniZkc(
-            SecureRandom(byteArrayOf(1, 2, 3, 4)),
-            ServiceId.Aci.parseFromString(ALICE_ACI),
-            ServiceId.Pni(UUID.fromString(ALICE_PNI_UUID)),
-            Instant.ofEpochSecond(FIXED_REDEMPTION_SEC),
-        ).serialize()
+        val serverKp = SignalCryptoClient.testGenerateServerSecretParams()
+        val cred = SignalCryptoClient.testIssueAuthCredentialWithPni(
+            serverSecretParams = serverKp.privateKey,
+            aci = ALICE_ACI,
+            pni = "PNI:$ALICE_PNI_UUID",
+            redemptionTimeSeconds = FIXED_REDEMPTION_SEC,
+        )
         val authz = SignalCryptoClient.zkBuildGroupAuth(
-            serverPublicParams = serverPub,
+            serverPublicParams = serverKp.publicKey,
             secretParamsBytes = derived.secretParams,
             aci = ALICE_ACI,
             pni = "PNI:$ALICE_PNI_UUID",
@@ -166,8 +148,8 @@ class SignalCryptoIsolationTest {
     }
 
     @Test
-    fun certParseDecryptionErrorAndRecords_roundTripOverBinder() {
-        val trustKey = ECKeyPair.generate()
+    fun certParseDecryptionErrorAndRecords_roundTripOverJni() {
+        val trustKey = SignalCryptoClient.generateEcKeyPair()
         val id = SignalCryptoClient.generateIdentityKeyPair()
         val certBytes = issueCertBytes(trustKey, id.publicKey, ALICE_ACI)
         val parsed = SignalCryptoClient.parseSenderCertificate(certBytes)
@@ -194,7 +176,7 @@ class SignalCryptoIsolationTest {
     }
 
     @Test
-    fun twoPartyPqxdhRatchetGroupSealedAndUntrusted_roundTripOverStoreCallbackBinder() {
+    fun twoPartyPqxdhRatchetGroupSealedAndUntrusted_roundTripOverStoreCallback() {
         val authA = SignalRegistrationKeys.generate("+14155550101").authScaffold.copy(aci = ALICE_ACI)
         val authB = SignalRegistrationKeys.generate("+14155550102").authScaffold.copy(aci = BOB_ACI)
         val alice = SignalE2E(dbA, authA)
@@ -204,8 +186,8 @@ class SignalCryptoIsolationTest {
         alice.processPreKeyBundle(BOB_ACI, 1, bobBundle)
         assertTrue(alice.hasSession(BOB_ACI, 1))
 
-        // 2-party PQXDH + Double Ratchet round-trip + DecryptionErrorMessage build over Binder
-        val m1 = "hello-over-binder".toByteArray()
+        // 2-party PQXDH + Double Ratchet + SPQR round-trip + DecryptionErrorMessage
+        val m1 = "hello-pure-rust".toByteArray()
         val enc1 = alice.encryptDM(BOB_ACI, 1, m1)
         val errBody = SignalCryptoClient.buildDecryptionErrorPlaintext(
             originalContent = enc1.data,
@@ -215,7 +197,7 @@ class SignalCryptoIsolationTest {
         )
         assertTrue(errBody.isNotEmpty())
         assertTrue(bob.decryptDM(ALICE_ACI, 1, isPreKey = true, ciphertext = enc1.data).contentEquals(m1))
-        val m2 = "reply-over-binder".toByteArray()
+        val m2 = "reply-pure-rust".toByteArray()
         val enc2 = bob.encryptDM(ALICE_ACI, 1, m2)
         assertTrue(alice.decryptDM(BOB_ACI, 1, isPreKey = false, ciphertext = enc2.data).contentEquals(m2))
 
@@ -223,23 +205,23 @@ class SignalCryptoIsolationTest {
         val distId = UUID.fromString(DIST_UUID)
         val skdm = alice.createSenderKeyDistribution(distId)
         bob.processSenderKeyDistribution(ALICE_ACI, 1, skdm)
-        val gEnc = alice.encryptGroup(distId, "group-over-binder".toByteArray())
-        assertTrue(bob.decryptGroup(ALICE_ACI, 1, gEnc.data).contentEquals("group-over-binder".toByteArray()))
+        val gEnc = alice.encryptGroup(distId, "group-pure-rust".toByteArray())
+        assertTrue(bob.decryptGroup(ALICE_ACI, 1, gEnc.data).contentEquals("group-pure-rust".toByteArray()))
 
         // Sealed Sender encrypt + decrypt over established session
-        val trustKey = ECKeyPair.generate()
+        val trustKey = SignalCryptoClient.generateEcKeyPair()
         val aliceCert = issueCertBytes(trustKey, Base64.decode(authA.effectiveAciPublic(), Base64.NO_WRAP), ALICE_ACI)
-        val sealedEnc = alice.sealedSenderEncryptBytes(BOB_ACI, 1, "sealed-over-binder".toByteArray(), aliceCert)
+        val sealedEnc = alice.sealedSenderEncryptBytes(BOB_ACI, 1, "sealed-pure-rust".toByteArray(), aliceCert)
         val sealedDec = bob.sealedSenderDecryptResultBytes(
             sealedEnc.data,
-            listOf(trustKey.publicKey.serialize()),
+            listOf(trustKey.publicKey),
             timestampMs = FIXED_TIME_MS,
         )
-        assertTrue(sealedDec.paddedMessage.contentEquals("sealed-over-binder".toByteArray()))
+        assertTrue(sealedDec.paddedMessage.contentEquals("sealed-pure-rust".toByteArray()))
         assertEquals(ALICE_ACI, sealedDec.senderUuid)
         assertEquals(1, sealedDec.senderDeviceId)
 
-        // UntrustedIdentityException propagation across Binder status code
+        // UntrustedIdentityException propagation across JNI status framing
         val wrongBob = SignalRegistrationKeys.generate("+14155550103").authScaffold.copy(aci = BOB_ACI)
         val wrongBundle = bobBundle.copy(
             identityKey = Base64.decode(wrongBob.effectiveAciPublic(), Base64.NO_WRAP),
@@ -248,6 +230,13 @@ class SignalCryptoIsolationTest {
             alice.processPreKeyBundle(BOB_ACI, 1, wrongBundle)
         }
         assertEquals(BOB_ACI, untrusted.name)
+    }
+
+    @Test
+    fun cdsiEnclaveId_isValidProductionMrEnclaveHex() {
+        val hex = SignalCryptoClient.cdsiEnclaveIdProdHex()
+        assertEquals(64, hex.length)
+        assertTrue(hex.all { it in '0'..'9' || it in 'a'..'f' })
     }
 
     private fun buildBundleForPeer(
@@ -277,21 +266,14 @@ class SignalCryptoIsolationTest {
         )
     }
 
-    @Test
-    fun netProcessServiceBinder_roundTripCheck() {
-        assertEquals("signal_net_ok", SignalNetProcessClient.ping())
-    }
-
-    private fun issueCertBytes(trustKey: ECKeyPair, senderPubBytes: ByteArray, senderAci: String): ByteArray {
-        val serverKey = ECKeyPair.generate()
-        val serverCert = ServerCertificate(trustKey.privateKey, 1, serverKey.publicKey)
-        return serverCert.issue(
-            serverKey.privateKey,
-            senderAci,
-            Optional.empty(),
-            1,
-            ECPublicKey(senderPubBytes),
-            FIXED_CERT_EXPIRY_MS,
-        ).serialized
-    }
+    private fun issueCertBytes(trustKey: KeyPairBytes, senderPubBytes: ByteArray, senderAci: String): ByteArray =
+        SignalCryptoClient.testCreateSenderCertificate(
+            trustPriv32 = trustKey.privateKey,
+            keyId = 1,
+            senderUuid = senderAci,
+            senderE164 = null,
+            senderDeviceId = 1,
+            senderPub33 = senderPubBytes,
+            expirationMs = FIXED_CERT_EXPIRY_MS,
+        )
 }

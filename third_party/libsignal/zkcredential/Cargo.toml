@@ -1,0 +1,30 @@
+#
+# Copyright 2023 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "zkcredential"
+version = "0.1.0"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+edition = "2024"
+
+[dependencies]
+poksho = { workspace = true }
+
+cfg-if = { workspace = true }
+curve25519-dalek = { workspace = true, features = ["serde"] }
+derive-where = { workspace = true }
+displaydoc = { workspace = true }
+partial-default = { workspace = true, features = ["derive"] }
+serde = { workspace = true, features = ["derive"] }
+sha2 = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+
+rayon = { workspace = true, optional = true }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

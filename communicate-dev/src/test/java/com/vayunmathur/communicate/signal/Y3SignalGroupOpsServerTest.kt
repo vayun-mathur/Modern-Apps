@@ -20,10 +20,7 @@ import com.vayunmathur.communicate.data.signal.setGroupName
 import com.vayunmathur.communicate.data.signal.transport.SignalGroupsApi
 import com.vayunmathur.communicate.data.signal.updateGroupParticipants
 import java.net.InetSocketAddress
-import java.security.SecureRandom
-import java.time.Instant
 import java.util.Collections
-import java.util.UUID
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.test.AfterTest
@@ -36,15 +33,17 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import com.vayunmathur.communicate.service.KeyPairBytes
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.testGenerateServerSecretParams
+import com.vayunmathur.communicate.service.testIssueAuthCredentialWithPni
+import com.vayunmathur.communicate.service.zkDecryptGroupBlob
+import com.vayunmathur.communicate.service.zkDecryptGroupUuid
+import com.vayunmathur.communicate.service.zkEncryptGroupBlob
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.libsignal.protocol.ServiceId
-import org.signal.libsignal.zkgroup.ServerSecretParams
-import org.signal.libsignal.zkgroup.auth.ServerZkAuthOperations
-import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
-import org.signal.libsignal.zkgroup.groups.UuidCiphertext
 import org.signal.storageservice.storage.protos.groups.Group
 import org.signal.storageservice.storage.protos.groups.GroupAttributeBlob
 import org.signal.storageservice.storage.protos.groups.GroupChange
@@ -53,8 +52,8 @@ import org.signal.storageservice.storage.protos.groups.Member
 
 /**
  * Y3 group ops, server-accepted: a locally minted zkgroup server
- * ([ServerSecretParams.generate] + [ServerZkAuthOperations]) issues the
- * auth credential, `serverPublicParamsForTest` points the client's
+ * (`SignalCryptoClient.testGenerateServerSecretParams` + `testIssueAuthCredentialWithPni`) issues
+ * the auth credential, `serverPublicParamsForTest` points the client's
  * verification at that server's public params, and chat (credentials) +
  * storage (group GET/PATCH) are scripted on localhost. The private
  * `groupChange`/`fetchGroupState` are covered through their public callers
@@ -74,7 +73,7 @@ class Y3SignalGroupOpsServerTest {
 
     private lateinit var db: SignalDatabase
     private lateinit var authA: SignalAuthData
-    private lateinit var serverSecret: ServerSecretParams
+    private lateinit var serverParams: KeyPairBytes
     private val servers = mutableListOf<HttpScript>()
 
     @BeforeTest fun setUp() {
@@ -85,8 +84,8 @@ class Y3SignalGroupOpsServerTest {
         SignalClient.db = db; SignalClient.authData = authA; SignalClient.e2e = null
         SignalClient.socket = null; SignalClient.unauthSocket = null; SignalClient.appContext = null
         // Local zkgroup server: client verification trusts THIS server's params.
-        serverSecret = ServerSecretParams.generate()
-        SignalGroupsApi.serverPublicParamsForTest = serverPublicParamsBytes(serverSecret)
+        serverParams = SignalCryptoClient.testGenerateServerSecretParams()
+        SignalGroupsApi.serverPublicParamsForTest = serverParams.publicKey
     }
     @AfterTest fun tearDown() {
         SignalGroupsApi.storageBaseForTest = null
@@ -125,25 +124,16 @@ class Y3SignalGroupOpsServerTest {
 
     private fun todayAligned(): Long { val now = System.currentTimeMillis() / 1000; return now - (now % 86_400) }
 
-    /** Serialized ServerPublicParams for [secret], via whichever accessor this libsignal exposes. */
-    private fun serverPublicParamsBytes(secret: ServerSecretParams): ByteArray {
-        val method = secret.javaClass.methods.first {
-            it.parameterCount == 0 && it.returnType.simpleName == "ServerPublicParams"
-        }
-        val params = method.invoke(secret)
-        return params.javaClass.getMethod("serialize").invoke(params) as ByteArray
-    }
-
     /** Credential for our own ACI/PNI at today's redemption boundary, from the local zk server. */
     private fun mintedCredential(): ByteArray =
-        ServerZkAuthOperations(serverSecret).issueAuthCredentialWithPniZkc(
-            SecureRandom(),
-            ServiceId.Aci.parseFromString(selfAci),
-            ServiceId.Pni(UUID.fromString(pniUuid)),
-            Instant.ofEpochSecond(todayAligned()),
-        ).serialize()
+        SignalCryptoClient.testIssueAuthCredentialWithPni(
+            serverSecretParams = serverParams.privateKey,
+            aci = selfAci,
+            pni = "PNI:$pniUuid",
+            redemptionTimeSeconds = todayAligned(),
+        )
 
-    private class World(val convId: String, val masterKey: ByteArray, val secretParams: GroupSecretParams)
+    private class World(val convId: String, val masterKey: ByteArray, val secretParams: ByteArray)
 
     private fun world(name: String = "Before", revision: Int = 0, participants: String = bobAci): World {
         val (masterKey, _) = SignalGroups.generateMasterKeyAndSecretParams()
@@ -152,7 +142,7 @@ class Y3SignalGroupOpsServerTest {
             db.conversationDao().upsert(SignalConversation(chatId = convId, isGroup = true, name = name,
                 participants = participants, groupMasterKey = masterKey, groupRevision = revision))
         }
-        return World(convId, masterKey, GroupSecretParams(SignalGroups.secretParamsFor(masterKey)))
+        return World(convId, masterKey, SignalGroups.secretParamsFor(masterKey))
     }
 
     /** Chat serves the locally minted credential; storage is per-test. */
@@ -198,7 +188,8 @@ class Y3SignalGroupOpsServerTest {
         val actions = GroupChange.Actions.parseFrom(p.body)
         assertEquals(1, actions.version); assertTrue(actions.hasModifyTitle())
         val blob = GroupAttributeBlob.parseFrom(
-            ClientZkGroupCipher(w.secretParams).decryptBlob(actions.modifyTitle.title.toByteArray()))
+            SignalCryptoClient.zkDecryptGroupBlob(w.secretParams, actions.modifyTitle.title.toByteArray()),
+        )
         assertEquals("After", blob.title)
     }
 
@@ -228,9 +219,8 @@ class Y3SignalGroupOpsServerTest {
         assertEquals(1, actions.version); assertEquals(1, actions.addMembersCount)
         val member = actions.getAddMembers(0).added
         assertEquals(Member.Role.DEFAULT, member.role)
-        val decrypted = ClientZkGroupCipher(w.secretParams)
-            .decrypt(UuidCiphertext(member.userId.toByteArray()))
-        assertTrue(decrypted.toString().contains(carolAci), "$decrypted")
+        val decrypted = SignalCryptoClient.zkDecryptGroupUuid(w.secretParams, member.userId.toByteArray())
+        assertTrue(decrypted.orEmpty().contains(carolAci), "$decrypted")
     }
 
     @Test fun updateGroupParticipants_addRejected_emitsNothingAndKeepsServerVerdict() = runTest {
@@ -248,14 +238,20 @@ class Y3SignalGroupOpsServerTest {
 
     @Test fun refreshGroup_serverAccepted_fetchesStateAndUpdatesRow() = runTest {
         val w = world(name = "Old", revision = 0)
-        val cipher = ClientZkGroupCipher(w.secretParams)
         val titleBlob = GroupAttributeBlob.newBuilder().setTitle("Fresh title").build().toByteArray()
         val group = Group.newBuilder()
-            .setTitle(ByteString.copyFrom(cipher.encryptBlob(titleBlob))).setVersion(12)
-            .addMembers(Member.newBuilder().setUserId(ByteString.copyFrom(
-                cipher.encrypt(ServiceId.Aci.parseFromString(bobAci)).serialize())).build())
-            .addMembers(Member.newBuilder().setUserId(ByteString.copyFrom(
-                cipher.encrypt(ServiceId.Aci.parseFromString(carolAci)).serialize())).build())
+            .setTitle(ByteString.copyFrom(SignalCryptoClient.zkEncryptGroupBlob(w.secretParams, titleBlob)))
+            .setVersion(12)
+            .addMembers(
+                Member.newBuilder()
+                    .setUserId(ByteString.copyFrom(SignalCryptoClient.zkEncryptServiceId(w.secretParams, bobAci)))
+                    .build(),
+            )
+            .addMembers(
+                Member.newBuilder()
+                    .setUserId(ByteString.copyFrom(SignalCryptoClient.zkEncryptServiceId(w.secretParams, carolAci)))
+                    .build(),
+            )
             .build()
         val (chat, store) = wire { req ->
             if (req.method == "GET" && req.path == "/v2/groups/")

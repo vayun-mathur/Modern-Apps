@@ -14,7 +14,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.storageservice.storage.protos.groups.ExternalGroupCredential
 import org.signal.storageservice.storage.protos.groups.Group
 import org.signal.storageservice.storage.protos.groups.GroupAttributeBlob
@@ -135,13 +134,6 @@ object SignalGroupsApi {
         null
     }
 
-    /** Test-compatibility overload accepting [GroupSecretParams]. */
-    fun authorizationFor(
-        auth: SignalAuthData,
-        secretParams: GroupSecretParams,
-        credential: DayCredential,
-    ): String? = authorizationFor(auth, secretParams.serialize(), credential)
-
     /** Fetch and return the group's current server state, still encrypted. */
     suspend fun fetchGroup(
         authorization: String,
@@ -221,10 +213,6 @@ object SignalGroupsApi {
         null
     }
 
-    /** Test-compatibility overload accepting [GroupSecretParams]. */
-    fun decryptGroup(secretParams: GroupSecretParams, group: Group): GroupState? =
-        decryptGroup(secretParams.serialize(), group)
-
     /**
      * Submit a group change.
      *
@@ -278,10 +266,6 @@ object SignalGroupsApi {
         null
     }
 
-    /** Test-compatibility overload accepting [GroupSecretParams]. */
-    fun titleChange(secretParams: GroupSecretParams, title: String, newRevision: Int): GroupChange.Actions? =
-        titleChange(secretParams.serialize(), title, newRevision)
-
     /**
      * Add members. Each is added as a full [Member] with its ACI encrypted, at the default role.
      *
@@ -313,13 +297,6 @@ object SignalGroupsApi {
         Log.status(TAG, "could not build an add-members change", expected)
         null
     }
-
-    /** Test-compatibility overload accepting [GroupSecretParams]. */
-    fun addMembersChange(
-        secretParams: GroupSecretParams,
-        acis: List<String>,
-        newRevision: Int,
-    ): GroupChange.Actions? = addMembersChange(secretParams.serialize(), acis, newRevision)
 
     /**
      * The membership proof RingRTC presents to the SFU (`GET /v2/groups/token`).
@@ -368,10 +345,6 @@ object SignalGroupsApi {
                 null
             }
         }
-
-    /** Test-compatibility overload accepting [GroupSecretParams]. */
-    fun groupMemberInfo(secretParams: GroupSecretParams, acis: List<String>): List<Pair<java.util.UUID, ByteArray>> =
-        groupMemberInfo(secretParams.serialize(), acis)
 
     /** Test seam: zkgroup server public params for a locally minted test server. */
     internal var serverPublicParamsForTest: ByteArray? = null

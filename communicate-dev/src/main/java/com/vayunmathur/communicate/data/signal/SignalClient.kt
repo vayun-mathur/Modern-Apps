@@ -28,8 +28,6 @@ import com.vayunmathur.communicate.data.signal.transport.SignalKeysApi
 import com.vayunmathur.communicate.data.signal.transport.SignalPayload
 import com.vayunmathur.communicate.data.signal.transport.SignalSocket
 import com.vayunmathur.communicate.data.signal.transport.SignalTrust
-import com.vayunmathur.communicate.service.SignalCryptoClient
-import com.vayunmathur.communicate.service.SignalNetProcessClient
 import org.signal.storageservice.storage.protos.groups.GroupChange
 import com.vayunmathur.library.network.NetworkClient
 import kotlinx.coroutines.CoroutineScope
@@ -143,8 +141,6 @@ object SignalClient {
         if (!initialized.compareAndSet(false, true)) return
         val appCtx = context.applicationContext
         appContext = appCtx
-        SignalCryptoClient.init(appCtx)
-        SignalNetProcessClient.init(appCtx)
         WebRtcProcessClient.init(appCtx)
         val auth = SignalAuthData.load(appCtx)
         authData = auth

@@ -12,7 +12,7 @@ import com.vayunmathur.communicate.data.signal.transport.SignalPayload
 import com.vayunmathur.communicate.data.signal.transport.SignalSocket
 import com.vayunmathur.library.network.NetworkClient
 import kotlinx.coroutines.CancellationException
-import org.signal.libsignal.protocol.UntrustedIdentityException
+import com.vayunmathur.communicate.service.UntrustedIdentityException
 import org.whispersystems.signalservice.internal.push.SignalServiceProtos
 
 /**

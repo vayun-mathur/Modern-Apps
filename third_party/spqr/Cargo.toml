@@ -1,0 +1,35 @@
+[package]
+name = "spqr"
+version = "1.5.3"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+curve25519-dalek = { workspace = true, features = ["rand_core"] }
+displaydoc = { workspace = true }
+hax-lib = { workspace = true }
+hkdf = { workspace = true }
+libcrux-hmac = { workspace = true }
+libcrux-ml-kem = { workspace = true, features = ["incremental", "mlkem768"] }
+log = { workspace = true }
+num_enum = { workspace = true }
+prost = { workspace = true }
+rand = "0.9.4"
+rand_core = "0.9.5"
+sha2 = { workspace = true }
+sorted-vec = { workspace = true }
+thiserror = { workspace = true }
+
+[features]
+proof = []
+test-utils = []
+
+[target.'cfg(any(target_arch = "aarch64", target_arch = "x86_64", target_arch = "x86"))'.dependencies]
+cpufeatures = "0.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(hax)'] }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

@@ -1,7 +1,7 @@
 package com.vayunmathur.communicate.signal
 
 import com.vayunmathur.communicate.data.signal.SignalSafetyNumber
-import org.signal.libsignal.protocol.IdentityKeyPair
+import com.vayunmathur.communicate.service.SignalCryptoClient
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -17,8 +17,8 @@ class SignalSafetyNumberTest {
     private val aliceAci = "3f0e5a2c-1111-2222-3333-444455556666"
     private val bobAci = "7c1d9b4e-aaaa-bbbb-cccc-ddddeeeeffff"
 
-    private val aliceKey = IdentityKeyPair.generate().publicKey.serialize()
-    private val bobKey = IdentityKeyPair.generate().publicKey.serialize()
+    private val aliceKey = SignalCryptoClient.generateIdentityKeyPair().publicKey
+    private val bobKey = SignalCryptoClient.generateIdentityKeyPair().publicKey
 
     @Test
     fun bothSidesComputeTheSameNumber() {
@@ -39,7 +39,7 @@ class SignalSafetyNumberTest {
     @Test
     fun numberChangesWhenTheRemoteKeyChanges() {
         val before = SignalSafetyNumber.compute(aliceAci, aliceKey, bobAci, bobKey)
-        val newBobKey = IdentityKeyPair.generate().publicKey.serialize()
+        val newBobKey = SignalCryptoClient.generateIdentityKeyPair().publicKey
         val after = SignalSafetyNumber.compute(aliceAci, aliceKey, bobAci, newBobKey)
         assertNotNull(before)
         assertNotNull(after)
@@ -49,7 +49,7 @@ class SignalSafetyNumberTest {
     @Test
     fun numberChangesWhenTheLocalKeyChanges() {
         val before = SignalSafetyNumber.compute(aliceAci, aliceKey, bobAci, bobKey)
-        val newAliceKey = IdentityKeyPair.generate().publicKey.serialize()
+        val newAliceKey = SignalCryptoClient.generateIdentityKeyPair().publicKey
         val after = SignalSafetyNumber.compute(aliceAci, newAliceKey, bobAci, bobKey)
         assertTrue(before != after)
     }

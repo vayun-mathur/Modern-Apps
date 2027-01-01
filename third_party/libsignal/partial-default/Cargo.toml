@@ -1,0 +1,16 @@
+[package]
+name = "partial-default"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+description = "Provides PartialDefault, a trait similar to Default but with fewer guarantees"
+
+[dependencies]
+partial-default-derive = { path = "../partial-default-derive", optional = true }
+
+[features]
+derive = ["dep:partial-default-derive"]
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

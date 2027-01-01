@@ -1,0 +1,33 @@
+#
+# Copyright (C) 2023 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "libsignal-core"
+version = "0.101.2"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+edition = "2024"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
+[dependencies]
+libsignal-debug = { workspace = true }
+
+curve25519-dalek = { workspace = true, features = ["digest"] }
+derive_more = { workspace = true, features = ["from", "into", "try_from"] }
+displaydoc = { workspace = true }
+log = { workspace = true }
+rand = "0.9.4"
+sha2 = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+uuid = { workspace = true }
+x25519-dalek = { workspace = true, features = ["static_secrets"] }
+zerocopy = { workspace = true, features = ["derive"] }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

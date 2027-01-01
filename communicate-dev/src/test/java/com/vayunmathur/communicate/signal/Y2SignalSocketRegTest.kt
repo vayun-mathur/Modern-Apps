@@ -36,7 +36,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketMessage
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketRequestMessage
 import signal.proto.chat_websocket.SignalChatWebsocket.WebSocketResponseMessage
@@ -756,7 +757,7 @@ class Y2SignalSocketRegTest {
 
         // authorizationFor fails closed on unparseable ACI and on a bogus credential.
         val masterKey = ByteArray(32) { (it + 1).toByte() }
-        val secretParams = GroupSecretParams(SignalGroups.secretParamsFor(masterKey))
+        val secretParams = SignalGroups.secretParamsFor(masterKey)
         val badAuth = SignalAuthData(phoneNumber = "+1", aci = "not-a-uuid", pni = pni)
         assertNull(SignalGroupsApi.authorizationFor(
             badAuth, secretParams, SignalGroupsApi.DayCredential(1_700_000_000L, ByteArray(48) { 1 })))
@@ -765,9 +766,7 @@ class Y2SignalSocketRegTest {
             goodIdsBadCred, secretParams, SignalGroupsApi.DayCredential(1_700_000_000L, ByteArray(10) { 1 })))
 
         // decryptGroup: presented + undecryptable members skipped, garbage title becomes "".
-        val cipher = org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher(secretParams)
-        val validUserId = cipher.encrypt(
-            org.signal.libsignal.protocol.ServiceId.Aci.parseFromString(aci)).serialize()
+        val validUserId = SignalCryptoClient.zkEncryptServiceId(secretParams, aci)
         val group = org.signal.storageservice.storage.protos.groups.Group.newBuilder()
             .setTitle(ByteString.copyFrom(byteArrayOf(1, 2, 3)))
             .setVersion(3)

@@ -4,13 +4,10 @@ import com.vayunmathur.library.log.NativeLoader
 
 
 /**
- * JNI bridge to the Rust Signal crate + libsignal-android Java layer.
+ * Legacy JNI bridge to the classic Signal crate (`communicate_signal`).
  *
- * The Signal protocol uses PQXDH (Kyber1024 + X3DH) and sealed sender.
- * For the Kyber/Double Ratchet wire, we delegate to libsignal-android's
- * Java API where possible (SessionBuilder, SessionCipher, GroupCipher,
- * SealedSessionCipher). A small Rust fallback (communicate_signal crate)
- * handles any gaps so the build stays compilable without extra Gradle deps.
+ * Production Signal PQXDH / Double Ratchet / SPQR / Sender Keys / Sealed Sender operations run
+ * through [com.vayunmathur.communicate.service.SignalCryptoClient] (`communicate_signal_pq`).
  *
  * CIPHERTEXT_MESSAGE_CURRENT_VERSION = 4 (PQXDH); HKDF label
  * "WhisperText_X25519_SHA-256_CRYSTALS-KYBER-1024" - see pqxdh.rs.
@@ -103,9 +100,7 @@ object RustSignalCrypto {
     @JvmStatic external fun encryptGroup(stateBytes: ByteArray, plaintext: ByteArray): Array<ByteArray>?
     @JvmStatic external fun decryptGroup(stateBytes: ByteArray, ciphertext: ByteArray): Array<ByteArray>?
 
-    // -- Sealed sender (delegated to libsignal SealedSessionCipher; see SignalE2E.sealedSender*) --
-    // Kept for Kotlin callers that still go via JNI; the primary path in SignalE2E uses
-    // org.signal.libsignal.metadata.SealedSessionCipher directly with SenderCertificate.
+    // -- Sealed sender (production calls go through SignalCryptoClient / communicate_signal_pq) --
 
     /**
      * Sealed-sender encrypt - real implementation requires a SenderCertificate

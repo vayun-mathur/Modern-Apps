@@ -7,8 +7,12 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.vayunmathur.communicate.data.signal.SignalAuthData
 import com.vayunmathur.communicate.data.signal.SignalDatabase
-import com.vayunmathur.communicate.data.signal.e2e.PersistentSignalProtocolStore
 import com.vayunmathur.communicate.data.signal.e2e.SignalE2E
+import com.vayunmathur.communicate.service.KeyPairBytes
+import com.vayunmathur.communicate.service.RoomRawProtocolStore
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.testCreateSenderCertificate
+import com.vayunmathur.communicate.service.testValidateSenderCertificate
 import com.vayunmathur.communicate.data.signal.e2e.acceptIdentity
 import com.vayunmathur.communicate.data.signal.e2e.callIdentityKey
 import com.vayunmathur.communicate.data.signal.e2e.deviceIdsWithSessions
@@ -208,12 +212,12 @@ class SignalSlice2E2ETest {
         // sessions that open fine unsealed (verified against sessionRoundTrip),
         // so the decrypt half stays an integration path.
         e2eA.processPreKeyBundle(bobAci, 1, bobBundleForAlice())
-        val trustKey = org.signal.libsignal.protocol.ecc.ECKeyPair.generate()
-        val cert = buildSelfSignedCertificate(
+        val trustKey = SignalCryptoClient.generateEcKeyPair()
+        val certBytes = buildSelfSignedCertificate(
             trustKey,
             android.util.Base64.decode(authA.effectiveAciPublic(), android.util.Base64.NO_WRAP),
         )
-        val enc = e2eA.sealedSenderEncrypt(bobAci, 1, "sealed hi".toByteArray(), cert)
+        val enc = e2eA.sealedSenderEncryptBytes(bobAci, 1, "sealed hi".toByteArray(), certBytes)
         assertEquals(SignalE2E.SEALED_SENDER_TYPE, enc.ciphertextType)
         assertTrue(enc.data.isNotEmpty())
         // The sender certificate we encrypted with validates against our trust
@@ -224,9 +228,13 @@ class SignalSlice2E2ETest {
         // inner pre-key open fails inside libsignal even for byte-identical
         // sessions that open fine unsealed, so the decrypt half stays an
         // integration path.)
-        org.signal.libsignal.metadata.certificate.CertificateValidator(listOf(trustKey.publicKey))
-            .validate(cert, System.currentTimeMillis())
-        assertEquals(authA.aci, cert.senderUuid)
+        assertTrue(
+            SignalCryptoClient.testValidateSenderCertificate(
+                certBytes,
+                listOf(trustKey.publicKey),
+                System.currentTimeMillis(),
+            ),
+        )
         // Sealed envelopes also carry the recipient registration id the send
         // path needs for the envelope metadata.
         assertEquals(authB.effectiveAciRegId(), enc.remoteRegistrationId)
@@ -235,36 +243,29 @@ class SignalSlice2E2ETest {
     @Test
     fun identityTrust_firstUseAcceptedChangeReported() {
         var reported: String? = null
-        val store = PersistentSignalProtocolStore(
+        val store = RoomRawProtocolStore(
             db = dbA,
-            identityKeyPair = org.signal.libsignal.protocol.IdentityKeyPair.generate(),
-            registrationId = 5,
-            onIdentityChanged = { address, _ -> reported = address.name },
+            onIdentityChanged = { address, _ -> reported = address },
         )
-        val addr = org.signal.libsignal.protocol.SignalProtocolAddress(bobAci, 1)
-        val key1 = org.signal.libsignal.protocol.IdentityKey(
-            org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize(),
-        )
+        val key1 = SignalCryptoClient.generateIdentityKeyPair().publicKey
         // Unknown peer: trusted.
-        assertTrue(store.isTrustedIdentity(addr, key1, org.signal.libsignal.protocol.state.IdentityKeyStore.Direction.SENDING))
-        store.saveIdentity(addr, key1)
+        assertTrue(store.isTrustedIdentity(bobAci, key1, isSending = true))
+        store.saveIdentity(bobAci, key1)
         // Same key: trusted, no report.
-        assertTrue(store.isTrustedIdentity(addr, key1, org.signal.libsignal.protocol.state.IdentityKeyStore.Direction.SENDING))
+        assertTrue(store.isTrustedIdentity(bobAci, key1, isSending = true))
         assertNull(reported)
         // Different key: refused + reported.
-        val key2 = org.signal.libsignal.protocol.IdentityKey(
-            org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize(),
-        )
-        assertFalse(store.isTrustedIdentity(addr, key2, org.signal.libsignal.protocol.state.IdentityKeyStore.Direction.SENDING))
+        val key2 = SignalCryptoClient.generateIdentityKeyPair().publicKey
+        assertFalse(store.isTrustedIdentity(bobAci, key2, isSending = true))
         assertEquals(bobAci, reported)
-        assertNotNull(store.getIdentity(addr))
+        assertNotNull(store.getIdentity(bobAci))
     }
 
     @Test
     fun acceptIdentity_replacesKeyAndArchivesSessions() {
         e2eA.processPreKeyBundle(bobAci, 1, bobBundleForAlice())
         assertTrue(e2eA.hasSession(bobAci, 1))
-        val newKey = org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize()
+        val newKey = SignalCryptoClient.generateIdentityKeyPair().publicKey
         assertTrue(e2eA.acceptIdentity(bobAci, newKey))
         assertTrue(e2eA.storedIdentityKey(bobAci)!!.contentEquals(newKey))
         // Identity extensions: raw call key is the 32-byte form.
@@ -281,8 +282,8 @@ class SignalSlice2E2ETest {
         assertNotNull(e2eA.remoteRegistrationId(bobAci, 1))
         assertNull(e2eA.remoteRegistrationId("nobody", 1))
         val enc = e2eA.encryptDM(bobAci, 1, "x".toByteArray())
-        // Pre-key ciphertext carries the sender registration id; plain does not.
-        if (enc.ciphertextType == org.signal.libsignal.protocol.message.CiphertextMessage.PREKEY_TYPE) {
+        // Pre-key ciphertext (type 3) carries the sender registration id; plain does not.
+        if (enc.ciphertextType == 3) {
             assertNotNull(e2eA.senderRegistrationId(enc.data))
         }
         assertNull(e2eA.senderRegistrationId(byteArrayOf(1, 2, 3)))
@@ -367,47 +368,37 @@ class SignalSlice2E2ETest {
 
     @Test
     fun storeContainsSessionSemantics() {
-        val store = PersistentSignalProtocolStore(
-            db = dbA,
-            identityKeyPair = org.signal.libsignal.protocol.IdentityKeyPair.generate(),
-            registrationId = 5,
-        )
-        val addr = org.signal.libsignal.protocol.SignalProtocolAddress("ghost", 1)
-        assertFalse(store.containsSession(addr))
-        // loadSession on missing returns an empty record, never throws.
-        assertNotNull(store.loadSession(addr))
-        store.deleteSession(addr)
+        val store = RoomRawProtocolStore(db = dbA)
+        assertFalse(store.containsSession("ghost", 1))
+        assertNull(store.loadSession("ghost", 1))
+        store.deleteSession("ghost", 1)
         store.deleteAllSessions("ghost")
         assertFalse(store.containsPreKey(12345))
         assertFalse(store.containsSignedPreKey(12345))
-        assertNull(store.loadSenderKey(addr, java.util.UUID.randomUUID()))
+        assertNull(store.loadSenderKey("ghost", 1, "11111111-2222-3333-4444-555555555555"))
     }
 
     /** A delivery certificate for [senderKeyBytes] (33B serialized EC), signed by [trustKey]. */
     private fun buildSelfSignedCertificate(
-        trustKey: org.signal.libsignal.protocol.ecc.ECKeyPair,
+        trustKey: KeyPairBytes,
         senderKeyBytes: ByteArray,
-    ): org.signal.libsignal.metadata.certificate.SenderCertificate {
-        val serverKey = org.signal.libsignal.protocol.ecc.ECKeyPair.generate()
-        val serverCert = org.signal.libsignal.metadata.certificate.ServerCertificate(
-            trustKey.privateKey,
-            1,
-            serverKey.publicKey,
+    ): ByteArray {
+        val certBytes = SignalCryptoClient.testCreateSenderCertificate(
+            trustPriv32 = trustKey.privateKey,
+            keyId = 1,
+            senderUuid = authA.aci,
+            senderE164 = null,
+            senderDeviceId = 1,
+            senderPub33 = senderKeyBytes,
+            expirationMs = System.currentTimeMillis() + 86_400_000L,
         )
-        val senderKey = org.signal.libsignal.protocol.ecc.ECPublicKey(senderKeyBytes)
-        val senderCert = serverCert.issue(
-            serverKey.privateKey,
-            authA.aci,
-            java.util.Optional.empty(),
-            1,
-            senderKey,
-            // Expiration is in millis (the cached row compares it against
-            // System.currentTimeMillis); seconds would read as long-expired.
-            System.currentTimeMillis() + 86_400_000L,
+        assertTrue(
+            SignalCryptoClient.testValidateSenderCertificate(
+                certBytes,
+                listOf(trustKey.publicKey),
+                System.currentTimeMillis(),
+            ),
         )
-        // Validate it parses and chains to our trust root.
-        val validator = org.signal.libsignal.metadata.certificate.CertificateValidator(listOf(trustKey.publicKey))
-        validator.validate(senderCert, System.currentTimeMillis())
-        return senderCert
+        return certBytes
     }
 }

@@ -1,8 +1,8 @@
 package com.vayunmathur.communicate.service
 
 /**
- * Pure-bytes protocol store interface bridging the main process's SQLCipher/Room database to the
- * isolated `libsignal` worker process without importing any `org.signal.libsignal.*` types.
+ * Pure-bytes protocol store interface bridging Room E2EE storage to the pure-Rust Signal protocol
+ * crate (`communicate_signal_pq`) over JNI callbacks.
  */
 interface RawProtocolStore {
     // -- Identity --

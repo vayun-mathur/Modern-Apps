@@ -10,6 +10,9 @@ import com.vayunmathur.communicate.data.signal.SignalProfileKey
 import com.vayunmathur.communicate.data.signal.SignalSealedSender
 import com.vayunmathur.communicate.data.signal.SignalSenderCertificate
 import com.vayunmathur.communicate.data.signal.transport.SignalTrust
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.parseSenderCertificate
+import com.vayunmathur.communicate.service.testCreateSenderCertificate
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -49,24 +52,23 @@ class SignalSlice2SealedCacheTest {
     }
 
     private fun selfSignedCertBytes(senderAci: String = "3f0e5a2c-1111-2222-3333-444455556666"): ByteArray {
-        val trustKey = org.signal.libsignal.protocol.ecc.ECKeyPair.generate()
-        val serverKey = org.signal.libsignal.protocol.ecc.ECKeyPair.generate()
-        val serverCert = org.signal.libsignal.metadata.certificate.ServerCertificate(
-            trustKey.privateKey, 1, serverKey.publicKey,
+        val trustKey = SignalCryptoClient.generateEcKeyPair()
+        val senderId = SignalCryptoClient.generateIdentityKeyPair()
+        return SignalCryptoClient.testCreateSenderCertificate(
+            trustPriv32 = trustKey.privateKey,
+            keyId = 1,
+            senderUuid = senderAci,
+            senderE164 = null,
+            senderDeviceId = 1,
+            senderPub33 = senderId.publicKey,
+            expirationMs = System.currentTimeMillis() + 86_400_000L,
         )
-        val senderKey = org.signal.libsignal.protocol.ecc.ECPublicKey(
-            org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.publicKey.serialize(),
-        )
-        return serverCert.issue(
-            serverKey.privateKey, senderAci, java.util.Optional.empty(), 1, senderKey,
-            System.currentTimeMillis() + 86_400_000L,
-        ).serialized
     }
 
     @Test
     fun cachedCertificate_isReturnedWithoutNetwork() = runTest {
         val bytes = selfSignedCertBytes()
-        val parsed = org.signal.libsignal.metadata.certificate.SenderCertificate(bytes)
+        val parsed = SignalCryptoClient.parseSenderCertificate(bytes)
         // Self-signed test certs expire a day out, inside the production 24h refresh
         // buffer — so extend the stored expiration the way a real server-issued cert
         // (a week out) would carry it; the record bytes stay the self-signed ones.
@@ -98,7 +100,7 @@ class SignalSlice2SealedCacheTest {
     @Test
     fun e164Mismatch_isNotAHit() = runTest {
         val bytes = selfSignedCertBytes()
-        val parsed = org.signal.libsignal.metadata.certificate.SenderCertificate(bytes)
+        val parsed = SignalCryptoClient.parseSenderCertificate(bytes)
         db.senderCertificateDao().upsert(
             SignalSenderCertificate(
                 record = bytes, expiration = parsed.expiration, includesE164 = true,

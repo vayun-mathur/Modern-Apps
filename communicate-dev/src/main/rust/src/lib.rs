@@ -1,7 +1,7 @@
 //! Classic Signal protocol v3 for the WhatsApp bridge.
 //!
 //! WhatsApp companion sessions speak Signal protocol v3 (X3DH + Double Ratchet +
-//! Sender Keys). `org.signal:libsignal-android` dropped non-PQ X3DH, which is why this
+//! Sender Keys). Modern Signal protocol implementations dropped non-PQ X3DH, which is why this
 //! bridge previously depended on the pure-Java `org.whispersystems:signal-protocol-java`
 //! shipped through a Shadow-relocated module. This crate replaces it.
 //!

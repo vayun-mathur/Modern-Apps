@@ -104,7 +104,7 @@ class SignalIdentitySignalPass3Test {
         assertNotNull(stored)
         // Unknown peer and missing e2e both yield null.
         assertNull(SignalClient.safetyNumber("nobody-aci"))
-        val newKey = org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize()
+        val newKey = com.vayunmathur.communicate.service.SignalCryptoClient.generateIdentityKeyPair().publicKey
         SignalClient.reportIdentityChange(bobAci, newKey)
         assertTrue(SignalClient.pendingIdentityChange(bobAci)!!.contentEquals(newKey))
         val presenting = SignalClient.safetyNumber(bobAci)
@@ -113,7 +113,7 @@ class SignalIdentitySignalPass3Test {
     }
 
     @Test fun acceptOnlyTheShownKey() = runTest {
-        val newKey = org.signal.libsignal.protocol.IdentityKeyPair.generate().publicKey.serialize()
+        val newKey = com.vayunmathur.communicate.service.SignalCryptoClient.generateIdentityKeyPair().publicKey
         SignalClient.reportIdentityChange(bobAci, newKey)
         // Wrong hex is refused and the pending key stays.
         assertFalse(SignalClient.acceptIdentityChange(bobAci, "00ff"))

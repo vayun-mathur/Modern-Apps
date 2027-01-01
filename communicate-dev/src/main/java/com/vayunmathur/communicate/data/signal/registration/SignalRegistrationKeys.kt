@@ -9,8 +9,8 @@ import java.security.SecureRandom
 /**
  * Generates the client key material for a fresh Signal registration.
  *
- * All native `libsignal` key generation and XEdDSA signing run inside `SignalCryptoIsolatedService`
- * via [SignalCryptoClient].
+ * All native Signal key generation and XEdDSA signing run in-process via pure-Rust
+ * `communicate_signal_pq` through [SignalCryptoClient].
  */
 class SignalRegistrationKeys private constructor(val authScaffold: SignalAuthData) {
     /** Registration-id bounds and factories for [SignalRegistrationKeys]. */

@@ -65,8 +65,9 @@ import kotlinx.coroutines.test.runTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.testGenerateServerSecretParams
+import com.vayunmathur.communicate.service.testIssueAuthCredentialWithPni
 import org.signal.storageservice.storage.protos.groups.Group
 import org.signal.storageservice.storage.protos.groups.GroupResponse
 import org.signal.storageservice.storage.protos.groups.Member
@@ -483,26 +484,23 @@ class Y3SignalPipelineServerTest {
     // ---------- SignalGroupOps (server-accepted) ----------
 
     private fun todayAligned(): Long { val now = System.currentTimeMillis() / 1000; return now - (now % 86_400) }
-    /** Mint a zkgroup auth credential locally with libsignal's server ops. */
+    /** Mint a zkgroup auth credential locally with pure-Rust server test helpers. */
     private fun mintCredential(): ByteArray? = try {
-        val secret = org.signal.libsignal.zkgroup.ServerSecretParams.generate()
-        val ops = org.signal.libsignal.zkgroup.auth.ServerZkAuthOperations(secret)
+        val secret = SignalCryptoClient.testGenerateServerSecretParams()
         val uuid = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
         val pni = authA.pni.takeIf { uuid.matches(it) } ?: carolAci
-        val aci = runCatching { org.signal.libsignal.protocol.ServiceId.Aci.parseFromString(selfAci) }
-            .getOrElse { org.signal.libsignal.protocol.ServiceId.Aci(java.util.UUID.fromString(selfAci)) }
-        val pniObj = runCatching { org.signal.libsignal.protocol.ServiceId.Pni.parseFromString(pni) }
-            .getOrElse { org.signal.libsignal.protocol.ServiceId.Pni(java.util.UUID.fromString(pni)) }
-        ops.issueAuthCredentialWithPniZkc(
-            java.security.SecureRandom(), aci, pniObj,
-            java.time.Instant.ofEpochSecond(todayAligned()),
-        ).serialize()
+        SignalCryptoClient.testIssueAuthCredentialWithPni(
+            serverSecretParams = secret.privateKey,
+            aci = selfAci,
+            pni = pni,
+            redemptionTimeSeconds = todayAligned(),
+        )
     } catch (e: Throwable) {
         System.err.println("mintCredential unavailable: $e")
         null
     }
 
-    private class GroupWorld(val convId: String, val masterKey: ByteArray, val secretParams: GroupSecretParams)
+    private class GroupWorld(val convId: String, val masterKey: ByteArray, val secretParams: ByteArray)
 
     private fun groupWorld(name: String = "Before", revision: Int = 0): GroupWorld {
         val (masterKey, _) = SignalGroups.generateMasterKeyAndSecretParams()
@@ -511,7 +509,7 @@ class Y3SignalPipelineServerTest {
             db.conversationDao().upsert(SignalConversation(chatId = convId, isGroup = true, name = name,
                 participants = bobAci, groupMasterKey = masterKey, groupRevision = revision))
         }
-        return GroupWorld(convId, masterKey, GroupSecretParams(SignalGroups.secretParamsFor(masterKey)))
+        return GroupWorld(convId, masterKey, SignalGroups.secretParamsFor(masterKey))
     }
 
     /** Chat credential server + storage server wired into the group seams. */

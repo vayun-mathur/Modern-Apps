@@ -146,12 +146,6 @@ apksig = "9.4.1"
 
 
 # Crypto, security & credential storage
-# Pinned at 0.101.x: the CDSI enclave identity is compiled into the
-# native library, and 0.86.5/0.92.0 carry a retired MRENCLAVE, so contact discovery requests
-# /v1/{stale}/discovery and the server answers 404. 0.101.x also matches the checked-out libsignal source,
-# which keeps its API verifiable. Published by Signal, not Maven Central.
-# 0.105.0 held back: needs MRENCLAVE verification before taking.
-libsignalAndroid = "0.101.2"
 # Signal's WebRTC fork plus its calling engine. Bundles its own org.webrtc, so it cannot coexist with
 # another WebRTC distribution in the same APK.
 ringrtcAndroid = "2.72.1"
@@ -350,7 +344,6 @@ apksig = { module = "com.android.tools.build:apksig", version.ref = "apksig" }
 
 
 # Crypto, security & credential storage
-libsignal-android = { module = "org.signal:libsignal-android", version.ref = "libsignalAndroid" }
 ringrtc-android = { module = "org.signal:ringrtc-android", version.ref = "ringrtcAndroid" }
 
 # Testing

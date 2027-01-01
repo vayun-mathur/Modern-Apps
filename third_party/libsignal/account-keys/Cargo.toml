@@ -1,0 +1,35 @@
+#
+# Copyright (C) 2023 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "libsignal-account-keys"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+version = "0.101.2"
+edition = "2024"
+description = "Operations for various account-associated keys"
+
+[dependencies]
+libsignal-core = { workspace = true }
+
+argon2 = { workspace = true, features = ["zeroize"] }
+derive_more = { workspace = true, features = ["from"] }
+displaydoc = { workspace = true }
+hkdf = { workspace = true }
+hmac = { workspace = true }
+partial-default = { workspace = true, features = ["derive"] }
+password-hash = { workspace = true, features = ["getrandom"] }
+rand = "0.9.4"
+rand_core = { version = "0.9.5", features = ["os_rng"] }
+serde = { workspace = true, optional = true, features = ["derive"] }
+sha2 = { workspace = true }
+static_assertions = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+zerocopy = { workspace = true, features = ["derive"] }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

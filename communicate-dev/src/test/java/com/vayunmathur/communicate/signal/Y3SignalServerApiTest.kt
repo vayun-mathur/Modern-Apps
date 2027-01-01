@@ -30,10 +30,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import com.vayunmathur.communicate.service.SignalCryptoClient
+import com.vayunmathur.communicate.service.zkEncryptGroupBlob
+import com.vayunmathur.communicate.service.zkEncryptServiceId
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.signal.libsignal.zkgroup.groups.ClientZkGroupCipher
-import org.signal.libsignal.zkgroup.groups.GroupSecretParams
 import org.signal.storageservice.storage.protos.groups.ExternalGroupCredential
 import org.signal.storageservice.storage.protos.groups.Group
 import org.signal.storageservice.storage.protos.groups.GroupResponse
@@ -169,7 +170,7 @@ class Y3SignalServerApiTest {
         val srv = server { Resp(status, byteArrayOf(), "application/x-protobuf") }
         SignalGroupsApi.storageBaseForTest = srv.base
         val (masterKey, _) = SignalGroups.generateMasterKeyAndSecretParams()
-        val secretParams = GroupSecretParams(SignalGroups.secretParamsFor(masterKey))
+        val secretParams = SignalGroups.secretParamsFor(masterKey)
         val actions = SignalGroupsApi.titleChange(secretParams, "Renamed", 4)!!
         assertTrue(SignalGroupsApi.patchGroup("authz", actions, null))
         val req = srv.requests.single()
@@ -198,13 +199,16 @@ class Y3SignalServerApiTest {
     @Test fun groups_decryptFetchedGroupState_fromScriptedStorageBytes() = runTest {
         // End-to-end at API level: storage bytes -> fetchGroup -> decryptGroup.
         val (masterKey, _) = SignalGroups.generateMasterKeyAndSecretParams()
-        val secretParams = GroupSecretParams(SignalGroups.secretParamsFor(masterKey))
-        val cipher = ClientZkGroupCipher(secretParams)
+        val secretParams = SignalGroups.secretParamsFor(masterKey)
         val titleBlob = org.signal.storageservice.storage.protos.groups.GroupAttributeBlob.newBuilder().setTitle("Hiking").build().toByteArray()
         val group = Group.newBuilder()
-            .setTitle(ByteString.copyFrom(cipher.encryptBlob(titleBlob))).setVersion(7)
-            .addMembers(Member.newBuilder().setUserId(ByteString.copyFrom(
-                cipher.encrypt(org.signal.libsignal.protocol.ServiceId.Aci.parseFromString(bobAci)).serialize())).build())
+            .setTitle(ByteString.copyFrom(SignalCryptoClient.zkEncryptGroupBlob(secretParams, titleBlob)))
+            .setVersion(7)
+            .addMembers(
+                Member.newBuilder()
+                    .setUserId(ByteString.copyFrom(SignalCryptoClient.zkEncryptServiceId(secretParams, bobAci)))
+                    .build(),
+            )
             .build()
         val srv = server { Resp(200, GroupResponse.newBuilder().setGroup(group).build().toByteArray(), "application/x-protobuf") }
         SignalGroupsApi.storageBaseForTest = srv.base

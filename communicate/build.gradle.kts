@@ -26,19 +26,6 @@ android {
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }
-    packaging {
-        resources {
-            // libsignal-client bundles its desktop JNI natives (macOS .dylib,
-            // Windows .dll) as Java resources. They can never load on Android and
-            // add ~40 MB to the APK — strip them. The Android lib/arm64-v8a/
-            // libsignal_jni.so is unaffected.
-            excludes += setOf("**/*.dylib", "*.dylib", "**/*.dll", "*.dll")
-        }
-        jniLibs {
-            // Test-only libsignal native (NativeTesting bridge); unused in prod.
-            excludes += "**/libsignal_jni_testing.so"
-        }
-    }
 }
 
 androidComponents {
@@ -222,10 +209,9 @@ dependencies {
     // android.jar does not implement ("not mocked"). Robolectric supplies the framework
     // shadows so the pilot lookup (and its permission/dual-SIM fallbacks) can be asserted
     // on the JVM; same reason emergency/pdf use it.
-    // Line proto/libsignal types reach host unit tests through :communicate-dev's
+    // Line proto types reach host unit tests through :communicate-dev's
     // public API; its implementation deps are not exposed, so tests name them here.
     testImplementation(libs.protobuf.java)
-    testImplementation(libs.libsignal.android)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.car.app.testing)
     testImplementation(libs.androidx.test.core)

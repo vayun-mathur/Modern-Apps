@@ -1,21 +1,17 @@
 package com.vayunmathur.communicate.service
 
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_CREATE_SENDER_KEY_DISTRIBUTION
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_DECRYPT_DM
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_DECRYPT_GROUP
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_ENCRYPT_DM
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_ENCRYPT_GROUP
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_PROCESS_PRE_KEY_BUNDLE
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_PROCESS_SENDER_KEY_DISTRIBUTION
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_SEALED_SENDER_DECRYPT
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.TX_SEALED_SENDER_ENCRYPT
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.writeBytesList
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.writePreKeyBundleInput
-import com.vayunmathur.communicate.service.SignalCryptoProtocol.writeProtocolIdentity
-
 /**
- * Stateful Signal protocol IPC methods on [SignalCryptoClient] (split for file length).
+ * Stateful Signal protocol operations on [SignalCryptoClient] (split for file length).
  */
+
+private fun decodeEncrypted(framed: ByteArray?): EncryptedMessageData {
+    val buf = SignalCryptoNative.unwrap(framed)
+    return EncryptedMessageData(
+        ciphertextType = buf.int,
+        remoteRegistrationId = buf.int,
+        data = SignalCryptoNative.readLenBytes(buf),
+    )
+}
 
 fun SignalCryptoClient.encryptDM(
     identity: ProtocolIdentity,
@@ -23,21 +19,19 @@ fun SignalCryptoClient.encryptDM(
     recipientAci: String,
     recipientDeviceId: Int,
     paddedPlaintext: ByteArray,
-): EncryptedMessageData =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.encryptDM(identity, store, recipientAci, recipientDeviceId, paddedPlaintext)
-    } else {
-        invokeBinder(
-            TX_ENCRYPT_DM,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(recipientAci)
-                it.writeInt(recipientDeviceId)
-                it.writeByteArray(paddedPlaintext)
-            },
-        ) { EncryptedMessageData(it.readInt(), it.readInt(), it.createByteArray() ?: ByteArray(0)) }
-    }
+): EncryptedMessageData = decodeEncrypted(
+    SignalCryptoNative.nativeEncryptDM(
+        ownAci = identity.ownAci,
+        ownDeviceId = identity.ownDeviceId,
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        recipientAci = recipientAci,
+        recipientDeviceId = recipientDeviceId,
+        paddedPlaintext = paddedPlaintext,
+    ),
+)
 
 @Suppress("LongParameterList")
 fun SignalCryptoClient.decryptDM(
@@ -47,22 +41,20 @@ fun SignalCryptoClient.decryptDM(
     senderDeviceId: Int,
     isPreKey: Boolean,
     ciphertext: ByteArray,
-): ByteArray =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.decryptDM(identity, store, senderAci, senderDeviceId, isPreKey, ciphertext)
-    } else {
-        invokeBinder(
-            TX_DECRYPT_DM,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(senderAci)
-                it.writeInt(senderDeviceId)
-                it.writeInt(if (isPreKey) 1 else 0)
-                it.writeByteArray(ciphertext)
-            },
-        ) { it.createByteArray() ?: ByteArray(0) }
-    }
+): ByteArray = SignalCryptoNative.unwrapBytes(
+    SignalCryptoNative.nativeDecryptDM(
+        ownAci = identity.ownAci,
+        ownDeviceId = identity.ownDeviceId,
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        senderAci = senderAci,
+        senderDeviceId = senderDeviceId,
+        isPreKey = isPreKey,
+        ciphertext = ciphertext,
+    ),
+)
 
 fun SignalCryptoClient.processPreKeyBundle(
     identity: ProtocolIdentity,
@@ -71,39 +63,45 @@ fun SignalCryptoClient.processPreKeyBundle(
     recipientDeviceId: Int,
     bundle: PreKeyBundleInput,
 ) {
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.processPreKeyBundle(identity, store, recipientAci, recipientDeviceId, bundle)
-    } else {
-        invokeBinder(
-            TX_PROCESS_PRE_KEY_BUNDLE,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(recipientAci)
-                it.writeInt(recipientDeviceId)
-                it.writePreKeyBundleInput(bundle)
-            },
-        ) {}
-    }
+    SignalCryptoNative.unwrap(
+        SignalCryptoNative.nativeProcessPreKeyBundle(
+            ownAci = identity.ownAci,
+            ownDeviceId = identity.ownDeviceId,
+            idPub = identity.identityPublic,
+            idPriv = identity.identityPrivate,
+            regId = identity.registrationId,
+            storeCb = SignalStoreCallback(store),
+            recipientAci = recipientAci,
+            recipientDeviceId = recipientDeviceId,
+            bundleRegId = bundle.registrationId,
+            preKeyId = bundle.preKeyId ?: -1,
+            preKeyPub = bundle.preKeyPublic,
+            signedPreKeyId = bundle.signedPreKeyId,
+            signedPreKeyPub = bundle.signedPreKeyPublic,
+            signedPreKeySig = bundle.signedPreKeySignature,
+            peerIdentityKey = bundle.identityKey,
+            kyberPreKeyId = bundle.kyberPreKeyId,
+            kyberPreKeyPub = bundle.kyberPreKeyPublic,
+            kyberPreKeySig = bundle.kyberPreKeySignature,
+        ),
+    )
 }
 
 fun SignalCryptoClient.createSenderKeyDistribution(
     identity: ProtocolIdentity,
     store: RawProtocolStore,
     distributionId: String,
-): ByteArray =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.createSenderKeyDistribution(identity, store, distributionId)
-    } else {
-        invokeBinder(
-            TX_CREATE_SENDER_KEY_DISTRIBUTION,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(distributionId)
-            },
-        ) { it.createByteArray() ?: ByteArray(0) }
-    }
+): ByteArray = SignalCryptoNative.unwrapBytes(
+    SignalCryptoNative.nativeCreateSenderKeyDistribution(
+        ownAci = identity.ownAci,
+        ownDeviceId = identity.ownDeviceId,
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        distributionId = distributionId,
+    ),
+)
 
 fun SignalCryptoClient.processSenderKeyDistribution(
     identity: ProtocolIdentity,
@@ -112,20 +110,17 @@ fun SignalCryptoClient.processSenderKeyDistribution(
     senderDeviceId: Int,
     skdmBytes: ByteArray,
 ) {
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.processSenderKeyDistribution(identity, store, senderAci, senderDeviceId, skdmBytes)
-    } else {
-        invokeBinder(
-            TX_PROCESS_SENDER_KEY_DISTRIBUTION,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(senderAci)
-                it.writeInt(senderDeviceId)
-                it.writeByteArray(skdmBytes)
-            },
-        ) {}
-    }
+    SignalCryptoNative.unwrap(
+        SignalCryptoNative.nativeProcessSenderKeyDistribution(
+            idPub = identity.identityPublic,
+            idPriv = identity.identityPrivate,
+            regId = identity.registrationId,
+            storeCb = SignalStoreCallback(store),
+            senderAci = senderAci,
+            senderDeviceId = senderDeviceId,
+            skdmBytes = skdmBytes,
+        ),
+    )
 }
 
 fun SignalCryptoClient.encryptGroup(
@@ -133,20 +128,18 @@ fun SignalCryptoClient.encryptGroup(
     store: RawProtocolStore,
     distributionId: String,
     paddedPlaintext: ByteArray,
-): EncryptedMessageData =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.encryptGroup(identity, store, distributionId, paddedPlaintext)
-    } else {
-        invokeBinder(
-            TX_ENCRYPT_GROUP,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(distributionId)
-                it.writeByteArray(paddedPlaintext)
-            },
-        ) { EncryptedMessageData(it.readInt(), it.readInt(), it.createByteArray() ?: ByteArray(0)) }
-    }
+): EncryptedMessageData = decodeEncrypted(
+    SignalCryptoNative.nativeEncryptGroup(
+        ownAci = identity.ownAci,
+        ownDeviceId = identity.ownDeviceId,
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        distributionId = distributionId,
+        paddedPlaintext = paddedPlaintext,
+    ),
+)
 
 fun SignalCryptoClient.decryptGroup(
     identity: ProtocolIdentity,
@@ -154,21 +147,17 @@ fun SignalCryptoClient.decryptGroup(
     senderAci: String,
     senderDeviceId: Int,
     ciphertext: ByteArray,
-): ByteArray =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.decryptGroup(identity, store, senderAci, senderDeviceId, ciphertext)
-    } else {
-        invokeBinder(
-            TX_DECRYPT_GROUP,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(senderAci)
-                it.writeInt(senderDeviceId)
-                it.writeByteArray(ciphertext)
-            },
-        ) { it.createByteArray() ?: ByteArray(0) }
-    }
+): ByteArray = SignalCryptoNative.unwrapBytes(
+    SignalCryptoNative.nativeDecryptGroup(
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        senderAci = senderAci,
+        senderDeviceId = senderDeviceId,
+        ciphertext = ciphertext,
+    ),
+)
 
 @Suppress("LongParameterList")
 fun SignalCryptoClient.sealedSenderEncrypt(
@@ -178,29 +167,18 @@ fun SignalCryptoClient.sealedSenderEncrypt(
     recipientDeviceId: Int,
     paddedPlaintext: ByteArray,
     senderCertBytes: ByteArray,
-): EncryptedMessageData =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.sealedSenderEncrypt(
-            identity,
-            store,
-            recipientAci,
-            recipientDeviceId,
-            paddedPlaintext,
-            senderCertBytes,
-        )
-    } else {
-        invokeBinder(
-            TX_SEALED_SENDER_ENCRYPT,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeString(recipientAci)
-                it.writeInt(recipientDeviceId)
-                it.writeByteArray(paddedPlaintext)
-                it.writeByteArray(senderCertBytes)
-            },
-        ) { EncryptedMessageData(it.readInt(), it.readInt(), it.createByteArray() ?: ByteArray(0)) }
-    }
+): EncryptedMessageData = decodeEncrypted(
+    SignalCryptoNative.nativeSealedSenderEncrypt(
+        idPub = identity.identityPublic,
+        idPriv = identity.identityPrivate,
+        regId = identity.registrationId,
+        storeCb = SignalStoreCallback(store),
+        recipientAci = recipientAci,
+        recipientDeviceId = recipientDeviceId,
+        paddedPlaintext = paddedPlaintext,
+        senderCertBytes = senderCertBytes,
+    ),
+)
 
 fun SignalCryptoClient.sealedSenderDecrypt(
     identity: ProtocolIdentity,
@@ -208,18 +186,22 @@ fun SignalCryptoClient.sealedSenderDecrypt(
     ciphertext: ByteArray,
     trustRoots: List<ByteArray>,
     timestampMs: Long,
-): SealedDecryptData =
-    if (!shouldUseBinder()) {
-        SignalCryptoProtocolEngine.sealedSenderDecrypt(identity, store, ciphertext, trustRoots, timestampMs)
-    } else {
-        invokeBinder(
-            TX_SEALED_SENDER_DECRYPT,
-            {
-                it.writeProtocolIdentity(identity)
-                it.writeStrongBinder(StoreCallbackBinder(store))
-                it.writeByteArray(ciphertext)
-                it.writeBytesList(trustRoots)
-                it.writeLong(timestampMs)
-            },
-        ) { SealedDecryptData(it.createByteArray() ?: ByteArray(0), it.readString().orEmpty(), it.readInt()) }
-    }
+): SealedDecryptData {
+    val buf = SignalCryptoNative.unwrap(
+        SignalCryptoNative.nativeSealedSenderDecrypt(
+            ownAci = identity.ownAci,
+            ownDeviceId = identity.ownDeviceId,
+            idPub = identity.identityPublic,
+            idPriv = identity.identityPrivate,
+            regId = identity.registrationId,
+            storeCb = SignalStoreCallback(store),
+            ciphertext = ciphertext,
+            trustRootsEncoded = SignalCryptoNative.encodeBytesList(trustRoots),
+            timestampMs = timestampMs,
+        ),
+    )
+    val padded = SignalCryptoNative.readLenBytes(buf)
+    val senderUuid = String(SignalCryptoNative.readLenBytes(buf), Charsets.UTF_8)
+    val deviceId = buf.int
+    return SealedDecryptData(paddedMessage = padded, senderUuid = senderUuid, senderDeviceId = deviceId)
+}

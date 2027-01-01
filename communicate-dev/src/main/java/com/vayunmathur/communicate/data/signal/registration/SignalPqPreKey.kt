@@ -1,12 +1,11 @@
 package com.vayunmathur.communicate.data.signal.registration
 
 import com.vayunmathur.communicate.service.SignalCryptoClient
-import org.signal.libsignal.protocol.ecc.ECPrivateKey
 
 /**
  * Post-quantum (Kyber1024 / ML-KEM 1024) last-resort prekey for Signal registration.
  *
- * Key generation and XEdDSA signing execute inside `SignalCryptoIsolatedService` via
+ * Key generation and XEdDSA signing execute via pure-Rust `communicate_signal_pq` through
  * [SignalCryptoClient].
  */
 object SignalPqPreKey {
@@ -34,8 +33,4 @@ object SignalPqPreKey {
         val signature = SignalCryptoClient.ecSign(identityPrivate32, signingInput(pub))
         return Generated(keyId = keyId, publicKey = pub, secretKey = kp.privateKey, signature = signature)
     }
-
-    /** Test-compatibility overload taking an [ECPrivateKey]. */
-    fun generateWithECPrivate(identityPrivate: ECPrivateKey, keyId: Int): Generated =
-        generate(identityPrivate.serialize(), keyId)
 }

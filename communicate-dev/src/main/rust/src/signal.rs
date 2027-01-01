@@ -7,11 +7,10 @@
 //! with SenderCertificate fetched live from GET /v1/certificate/delivery).
 //!
 //! This Rust module's sealed helpers are retained as a stub for JNI round-trip
-//! tests. Real sealed-sender envelopes are produced/consumed via
-//! org.signal.libsignal.metadata.SealedSessionCipher — the SenderCertificate
+//! tests. Real sealed-sender envelopes are produced/consumed via the pure-Rust
+//! `communicate_signal_pq` crate (`SignalCryptoClient`) — the SenderCertificate
 //! must be fetched/rotated from the live server: GET /v1/certificate/delivery.
-//! The Kotlin SignalE2E.sealedSender* methods prefer the libsignal path and
-//! fall back to this stub only for local tests.
+//! The Kotlin SignalE2E.sealedSender* methods use `communicate_signal_pq`.
 
 use crate::crypto::{self, CryptoError, Result};
 

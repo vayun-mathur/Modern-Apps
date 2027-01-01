@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! Seccomp policy definitions: target architectures, per-app capability flags,
-//! profiles (`App` and `IsolatedWorker`), socket domain allowlists, and argument masks.
+//! the `App` profile, socket domain allowlists, and argument masks.
 
 use crate::bpf::{
     AUDIT_ARCH_AARCH64, AUDIT_ARCH_ARM, AUDIT_ARCH_X86_64, SECCOMP_RET_KILL_PROCESS,
@@ -49,13 +49,6 @@ pub const CLONE_NAMESPACE_MASK: u32 = CLONE_NEWTIME
     | CLONE_NEWUSER
     | CLONE_NEWPID
     | CLONE_NEWNET;
-
-// ---- IsolatedWorker argument restriction constants ----
-
-/// `PROT_EXEC` memory protection bit (`<sys/mman.h>`).
-pub const PROT_EXEC: u32 = 0x0000_0004;
-
-pub use crate::ioctl::{IOCTL_BINDER_TYPE_SHIFTED, IOCTL_TYPE_MASK};
 
 // ---- Linux `prctl(2)` allowed opcodes for Android apps (<linux/prctl.h>) ----
 
@@ -300,17 +293,6 @@ impl SeccompArch {
             Self::X86_64 => syscalls_x86_64::APP_HARD_DENY,
         }
     }
-
-    /// Unconditional `IsolatedWorker` allowlist (excludes `ioctl`, `mmap`/`mmap2`,
-    /// and `mprotect`, which are argument-filtered separately).
-    #[must_use]
-    pub const fn isolated_worker_unconditional_syscalls(self) -> &'static [u32] {
-        match self {
-            Self::Aarch64 => syscalls_aarch64::ISOLATED_WORKER_UNCONDITIONAL,
-            Self::Arm => syscalls_arm::ISOLATED_WORKER_UNCONDITIONAL,
-            Self::X86_64 => syscalls_x86_64::ISOLATED_WORKER_UNCONDITIONAL,
-        }
-    }
 }
 
 /// Bitmask of per-app capabilities derived from `PackageManager` requested permissions.
@@ -473,9 +455,6 @@ pub enum SeccompProfile {
     /// Standard Modern-Apps Android application profile with capability-scoped `socket()`
     /// and namespace-blocked `clone()`.
     App(PolicyFlags),
-    /// Ultra-tight ~35-syscall profile for `isolatedProcess` workers: no `socket`,
-    /// no `openat`, no `execve`, no `clone`, Binder-only `ioctl`, W^X `mmap`/`mprotect`.
-    IsolatedWorker(DenyAction),
 }
 
 impl SeccompProfile {
@@ -484,7 +463,6 @@ impl SeccompProfile {
     pub const fn deny_action(self) -> DenyAction {
         match self {
             Self::App(flags) => flags.deny_action(),
-            Self::IsolatedWorker(action) => action,
         }
     }
 }

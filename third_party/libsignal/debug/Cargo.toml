@@ -1,0 +1,16 @@
+[package]
+name = "libsignal-debug"
+edition = "2024"
+version = "0.101.2"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+
+[dependencies]
+cfg-if = { workspace = true }
+
+[features]
+enabled = []
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

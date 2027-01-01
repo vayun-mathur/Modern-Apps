@@ -6,7 +6,7 @@ import com.vayunmathur.communicate.data.signal.SignalReaction
 import com.vayunmathur.communicate.data.signal.SignalServiceData
 import com.vayunmathur.communicate.data.signal.registration.SignalPqPreKey
 import com.vayunmathur.communicate.data.signal.registration.SignalRegistrationKeys
-import org.signal.libsignal.protocol.ecc.ECPrivateKey
+import com.vayunmathur.communicate.service.SignalCryptoClient
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
@@ -122,8 +122,8 @@ class SignalAuthAndServiceDataTest {
 
     @Test
     fun pqGenerate_wireShapeAndSignature() {
-        val ikp = org.signal.libsignal.protocol.IdentityKeyPair.generate()
-        val gen = SignalPqPreKey.generateWithECPrivate(ikp.privateKey, keyId = 7)
+        val ikp = SignalCryptoClient.generateIdentityKeyPair()
+        val gen = SignalPqPreKey.generate(ikp.privateKey, keyId = 7)
         assertEquals(7, gen.keyId)
         // 1569B = 0x08 tag || 1568 raw Kyber1024 public.
         assertEquals(1569, gen.publicKey.size)
@@ -132,18 +132,20 @@ class SignalAuthAndServiceDataTest {
         // Signature is over the full 1569B including the tag, and verifies
         // under the identity key.
         assertEquals(64, gen.signature.size)
-        assertTrue(ikp.publicKey.publicKey.verifySignature(gen.publicKey, gen.signature))
-        // The ByteArray overload agrees on shape.
-        val gen2 = SignalPqPreKey.generate(ikp.privateKey.serialize(), keyId = 7)
+        assertTrue(
+            SignalCryptoClient.ecVerify(ikp.publicKey, isRaw32 = false, message = gen.publicKey, sig64 = gen.signature),
+        )
+        // Repeated generation agrees on wire shape.
+        val gen2 = SignalPqPreKey.generate(ikp.privateKey, keyId = 7)
         assertEquals(1569, gen2.publicKey.size)
         assertEquals(0x08.toByte(), gen2.publicKey[0])
     }
 
     @Test
-    fun pqGenerateWithECPrivate_matchesGenerate() {
-        val identity = ECPrivateKey.generate()
-        val a = SignalPqPreKey.generate(identity.serialize(), 1)
-        val b = SignalPqPreKey.generateWithECPrivate(identity, 1)
+    fun pqGenerate_withFreshEcKey_producesValidShape() {
+        val identity = SignalCryptoClient.generateEcKeyPair()
+        val a = SignalPqPreKey.generate(identity.privateKey, 1)
+        val b = SignalPqPreKey.generate(identity.privateKey, 1)
         assertEquals(1569, a.publicKey.size)
         assertEquals(1569, b.publicKey.size)
         assertEquals(0x08.toByte(), b.publicKey[0])
@@ -172,7 +174,7 @@ class SignalAuthAndServiceDataTest {
         assertEquals(33, aciPub.size)
         assertEquals(33, aciSpkPub.size)
         assertTrue(
-            org.signal.libsignal.protocol.ecc.ECPublicKey(aciPub).verifySignature(aciSpkPub, aciSpkSig),
+            SignalCryptoClient.ecVerify(aciPub, isRaw32 = false, message = aciSpkPub, sig64 = aciSpkSig),
         )
         // Kyber pubs carry the 0x08 tag.
         val kyberPub = android.util.Base64.decode(auth.aciPqLastResortPublic, android.util.Base64.NO_WRAP)

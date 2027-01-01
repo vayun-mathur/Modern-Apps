@@ -18,8 +18,8 @@ import kotlinx.serialization.json.jsonPrimitive
  * Sealed sender support: the delivery certificate that proves who we are to the *recipient* without
  * telling the server, and the unidentified-access key that authorises an unauthenticated send.
  *
- * Certificate parsing runs inside `SignalCryptoIsolatedService` via [SignalCryptoClient] and returns
- * a pure-Kotlin [ParsedSenderCertificate].
+ * Certificate parsing runs in-process via pure-Rust `communicate_signal_pq` through
+ * [SignalCryptoClient] and returns a pure-Kotlin [ParsedSenderCertificate].
  */
 @OptIn(ExperimentalEncodingApi::class)
 object SignalSealedSender {

@@ -134,6 +134,15 @@ rustNativeLib("communicate_signal", "communicate_signal")
 // (own dependency tree) with its own JNI lib.
 rustNativeLib("communicate_mls", "communicate_mls", srcDir = "src/main/rust-mls")
 
+// Pure-Rust Signal protocol (PQXDH + Double Ratchet + SPQR + Sender Keys + Sealed Sender +
+// GroupsV2 zkgroup + sans-I/O CDSI SGX DCAP attestation) — separate crate with zero C/BoringSSL.
+rustNativeLib(
+    "communicate_signal_pq",
+    "communicate_signal_pq",
+    extraAbis = listOf(ABI_ARMV7),
+    srcDir = "src/main/rust-signal",
+)
+
 // Native-loading and shared-JVM-polluting test classes moved here with the
 // line code (quarantine rationale inherited from :communicate's split: JNI
 // libs bind to one classloader per JVM, and the *LineSession /
@@ -208,7 +217,6 @@ dependencies {
     compileOnly(project(":library:aosp-stubs"))
 
     implementation(libs.ringrtc.android)
-    implementation(libs.libsignal.android)
     implementation(libs.protobuf.java)
     implementation(libs.libphonenumber)
     implementation(libs.kotlinx.serialization.json)

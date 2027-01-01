@@ -1,0 +1,40 @@
+#
+# Copyright (C) 2021 Signal Messenger, LLC.
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+
+[package]
+name = "signal-crypto"
+version = "0.101.2"
+authors = ["Signal Messenger LLC"]
+license = "AGPL-3.0-only"
+publish = false
+edition = "2024"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
+[dependencies]
+libsignal-core = { workspace = true }
+libsignal-debug = { workspace = true }
+
+aes = { workspace = true, features = ["zeroize"] }
+cbc = { workspace = true, features = ["alloc", "zeroize"] }
+ctr = { workspace = true, features = ["zeroize"] }
+derive_more = { workspace = true }
+displaydoc = { workspace = true }
+ghash = { workspace = true, features = ["zeroize"] }
+hkdf = { workspace = true }
+hmac = { workspace = true }
+hpke-rs = { workspace = true }
+hpke-rs-crypto = { workspace = true }
+rand_chacha = "0.9.0"
+rand_core = "0.9.5"
+sha1 = { workspace = true }
+sha2 = { workspace = true }
+subtle = { workspace = true }
+thiserror = { workspace = true }
+zeroize = { workspace = true }
+
+[lints.clippy]
+all = { level = "allow", priority = -1 }

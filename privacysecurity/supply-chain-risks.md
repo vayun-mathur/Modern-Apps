@@ -44,17 +44,16 @@ Android enforces each app's allowed domains and trusted Certificate Authorities 
 
 Outside Google (`com.android.*`, `androidx.*`, `com.google.*`) and JetBrains (`org.jetbrains.kotlin*`), declared in `gradle/libs.versions.toml`:
 
-- **Shipped in `:communicate` and `:communicate-dev`:**
-  - `org.signal:ringrtc-android` (`2.72.1`, release and dev) — Signal's native WebRTC calling engine, isolated in a dedicated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`).
-  - `org.signal:libsignal-android` (`0.101.2`, `:communicate-dev` only, scoped to Signal's Maven repo in `settings.gradle.kts`) — Signal protocol and CDSI library; crypto runs in an isolated process (`communicate-dev/src/main/java/com/vayunmathur/communicate/service/SignalCryptoIsolatedService.kt`) and CDSI networking runs in `:signal_net` (`communicate-dev/src/main/java/com/vayunmathur/communicate/service/SignalNetProcessService.kt`).
+- **Shipped in dev builds only (`:communicate` dev variant / `:communicate-dev`):**
+  - `org.signal:ringrtc-android` (`2.72.1`, `devImplementation` only, scoped to Signal's Maven repo in `settings.gradle.kts`) — Signal's native WebRTC calling engine for dev WhatsApp and Signal calls, isolated in a dedicated `:webrtc` process (`communicate/src/main/java/com/vayunmathur/communicate/service/WebRtcProcessService.kt`). Release `:communicate` uses pure-Rust `communicate_rtc` (`communicate/src/main/rust/`) with zero third-party Android native libraries.
 - **Host-only test and build tools:** `robolectric` (`4.18.1`), `mockito-core` (`5.25.0`), `detekt` (`2.0.0-alpha.6`), `ktlint` (`14.2.0`), `com.github.ben-manes.versions` (`0.66.0`).
 
 ### Third-Party Rust Crates
 
-Audited with `cargo deny` (`deny.toml`, `Cargo.lock`) against RustSec advisories, crates.io-only sources, explicit bans on C TLS libraries (`openssl`, `openssl-sys`, `native-tls`), and an explicit SPDX license allowlist:
+Audited with `cargo deny` (`deny.toml`, `Cargo.lock`) against RustSec advisories, crates.io-only sources, explicit bans on C TLS/crypto libraries (`openssl`, `openssl-sys`, `native-tls`, `boring`, `boring-sys`, `aws-lc-sys`), and an explicit SPDX license allowlist:
 
 - **Graphics & OS bindings:** `ash` (Vulkan), `glow` (GLES), `libc`, `jni`/`jni-sys`, `glam`.
-- **Cryptography & E2EE:** `fips203` (ML-KEM), `fips204` (ML-DSA), `openmls*` (MLS for RCS in `:communicate-dev`), `pgp` (OpenPGP in `:library:e2ee-openpgp`), `keepass` (KDBX4 in `:passwords`), RustCrypto primitives (`aes`, `aes-gcm`, `aes-gcm-siv`, `chacha20poly1305`, `sha2`, `sha3`, `hmac`, `hkdf`, `curve25519-dalek`, `x25519-dalek`, `ed25519-dalek`, `p256`, `subtle`), and vendored `third_party/betocore` (Nearby Share crypto).
+- **WebRTC, cryptography & E2EE:** `str0m` and `dimpl` (pure-Rust WebRTC and DTLS 1.2 in `:communicate`), `fips203` (ML-KEM), `fips204` (ML-DSA), `libcrux-ml-kem`, `openmls*` (MLS for RCS in `:communicate-dev`), `pgp` (OpenPGP in `:library:e2ee-openpgp`), `keepass` (KDBX4 in `:passwords`), `snow`, `argon2`, `x509-cert`, RustCrypto primitives (`aes`, `aes-gcm`, `aes-gcm-siv`, `chacha20poly1305`, `sha1`, `sha2`, `sha3`, `hmac`, `hkdf`, `curve25519-dalek`, `x25519-dalek`, `ed25519-dalek`, `p256`, `subtle`), vendored `third_party/betocore` (Nearby Share crypto), and vendored `third_party/libsignal` + `third_party/spqr` (pure-Rust Signal protocol, post-quantum ratchet, GroupsV2 zkgroup, and SGX DCAP attestation in `:communicate-dev`).
 - **Filtering, documents & media:** `adblock` (Brave Shields engine in `:web`), `lopdf`, `hayro`, `hayro-jbig2`, `hayro-jpeg2000`, `ttf-parser`, `fax`, `jpeg-decoder`, `jpeg-encoder`, `png`, `tiff`, `flate2` (`miniz_oxide`), `ruzstd`, `zstd`, `quick-xml`.
 - **Host-only build scripts:** `ureq`, `mimalloc`.
 

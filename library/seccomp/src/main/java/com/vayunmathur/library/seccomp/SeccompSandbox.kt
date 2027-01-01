@@ -40,8 +40,7 @@ sealed interface SeccompInstallStatus {
 /**
  * Process-wide entry point for installing the pure-Rust seccomp-BPF explicit syscall allowlist.
  *
- * Called automatically at app startup by [SeccompInitProvider]; isolated worker processes may
- * also invoke [installIsolatedWorker] to apply the ultra-tight worker profile.
+ * Called automatically at app startup by [SeccompInitProvider].
  */
 object SeccompSandbox {
     private const val TAG = "SeccompSandbox"
@@ -84,15 +83,6 @@ object SeccompSandbox {
             writablePaths = writablePaths,
             allowSharedStorage = allowSharedStorage,
         )
-    }
-
-    /**
-     * Install the ultra-tight `IsolatedWorker` seccomp-BPF allowlist (no `socket`, no `openat`,
-     * no `execve`, no `clone`, Binder-only `ioctl`, no `PROT_EXEC` on `mmap`/`mprotect`).
-     */
-    fun installIsolatedWorker(killOnViolation: Boolean = false): SeccompInstallStatus {
-        val flags = if (killOnViolation) SeccompPolicy.FLAG_KILL_ON_VIOLATION else SeccompPolicy.FLAG_OFFLINE
-        return installProfile(SeccompPolicy.PROFILE_ISOLATED_WORKER, flags, trapFile = null)
     }
 
     internal fun installProfile(

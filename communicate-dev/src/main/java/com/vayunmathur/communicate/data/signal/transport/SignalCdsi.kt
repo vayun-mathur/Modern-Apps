@@ -1,26 +1,44 @@
 package com.vayunmathur.communicate.data.signal.transport
 
-import com.vayunmathur.communicate.service.SignalNetProcessClient
+import com.vayunmathur.communicate.service.CdsiInvalidTokenException
+import com.vayunmathur.communicate.service.SignalCryptoClient
 import com.vayunmathur.library.log.Log
 import com.vayunmathur.library.network.NetworkClient
+import com.vayunmathur.library.network.WebSocketClient
+import com.vayunmathur.library.network.webSocket
+import java.io.IOException
 import javax.net.ssl.SSLSocketFactory
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.signal.libsignal.net.CdsiInvalidTokenException
 
 /**
  * Contact discovery (CDSI), which is the only way to learn the ACI behind a phone number — Signal
  * addresses messages by ACI, and modern envelopes carry no E164, so without this a number from the
  * address book cannot be messaged at all.
  *
- * The native `libsignal` `Network.cdsiLookup` call (SGX DCAP attestation + Noise handshake over
- * sockets) is isolated in `:signal_net` via [SignalNetProcessClient].
+ * Transport runs over `:library:network`'s WebSocket stack (`wss://cdsi.signal.org/v1/{mrenclave}/discovery`)
+ * with pure-Rust SGX DCAP attestation and post-quantum Noise encryption via [SignalCryptoClient].
  */
+@OptIn(ExperimentalEncodingApi::class)
 object SignalCdsi {
     /** Test seam: localhost base replacing the fixed chat host. */
     internal var chatBaseForTest: String? = null
+
+    /** Test seam: localhost WebSocket base replacing `wss://cdsi.signal.org`. */
+    internal var cdsiWsBaseForTest: String? = null
+
     private const val TAG = "SignalCdsi"
+    private const val CDSI_WS_BASE = "wss://cdsi.signal.org"
+    private const val LIBSIGNAL_COMPAT_VERSION = "0.101.2"
+    private const val WS_CLOSE_NORMAL = 1000
+    private const val WS_CLOSE_INVALID_TOKEN = 4101
+    private const val MS_PER_SECOND = 1000L
 
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -106,16 +124,99 @@ object SignalCdsi {
         }
     }
 
-    private fun performLookup(
+    private suspend fun performLookup(
         credentials: Credentials,
         previousE164s: Set<String>,
         newE164s: Set<String>,
         token: ByteArray?,
-    ): LookupResult = SignalNetProcessClient.cdsiLookup(
-        username = credentials.username,
-        password = credentials.password,
-        previousE164s = previousE164s,
-        newE164s = newE164s,
-        token = token,
-    )
+    ): LookupResult {
+        val mrenclaveHex = SignalCryptoClient.cdsiEnclaveIdProdHex()
+        val url = "${cdsiWsBaseForTest ?: CDSI_WS_BASE}/v1/$mrenclaveHex/discovery"
+        val basicAuth = Base64.Default.encode(
+            "${credentials.username}:${credentials.password}".toByteArray(Charsets.UTF_8),
+        )
+        val headers = mapOf(
+            "Authorization" to "Basic $basicAuth",
+            "User-Agent" to "${SignalPayload.userAgent()} libsignal/$LIBSIGNAL_COMPAT_VERSION",
+        )
+        var result: LookupResult? = null
+        webSocket(url = url, headers = headers) {
+            result = runSession(previousE164s, newE164s, token)
+        }
+        return result ?: throw IOException("CDSI lookup produced no result")
+    }
+
+    private suspend fun com.vayunmathur.library.network.WsSession.runSession(
+        previousE164s: Set<String>,
+        newE164s: Set<String>,
+        token: ByteArray?,
+    ): LookupResult = coroutineScope {
+        val frames = Channel<WebSocketClient.WsFrame>(Channel.UNLIMITED)
+        val reader = launch {
+            try {
+                incoming.collect { frames.send(it) }
+            } finally {
+                frames.close()
+            }
+        }
+        var handle = 0L
+        try {
+            val attestationMsg = nextBinaryRequired(frames)
+            val nowSecs = System.currentTimeMillis() / MS_PER_SECOND
+            val (sessionHandle, initialReq) = SignalCryptoClient.cdsiHandshakeStart(attestationMsg, nowSecs)
+            handle = sessionHandle
+            send(initialReq)
+
+            val serverHsResp = nextBinaryRequired(frames)
+            SignalCryptoClient.cdsiHandshakeFinish(handle, serverHsResp)
+
+            val encReq = SignalCryptoClient.cdsiEncryptRequest(handle, previousE164s, newE164s, token)
+            send(encReq)
+
+            val tokenFrame = nextBinaryRequired(frames)
+            val tokenPlain = SignalCryptoClient.cdsiDecryptResponse(handle, tokenFrame)
+            val issuedToken = SignalCryptoClient.cdsiParseResponses(listOf(tokenPlain)).token
+            if (issuedToken.isEmpty()) throw IOException("CDSI response missing continuation token")
+
+            send(SignalCryptoClient.cdsiEncryptTokenAck(handle))
+
+            val decryptedChunks = mutableListOf<ByteArray>()
+            while (true) {
+                val chunk = nextBinaryOrNormalClose(frames) ?: break
+                decryptedChunks += SignalCryptoClient.cdsiDecryptResponse(handle, chunk)
+            }
+            if (decryptedChunks.isEmpty()) throw IOException("CDSI closed before sending lookup entries")
+
+            val parsed = SignalCryptoClient.cdsiParseResponses(decryptedChunks)
+            val discovered = parsed.entries.map { entry ->
+                Discovered(e164 = entry.e164, aci = entry.aci, pni = entry.pni)
+            }
+            Log.status(TAG, "CDSI returned ${discovered.size} entries (permits used ${parsed.debugPermitsUsed})")
+            LookupResult(discovered, if (issuedToken.isNotEmpty()) issuedToken else token)
+        } finally {
+            reader.cancel()
+            if (handle != 0L) SignalCryptoClient.cdsiClose(handle)
+        }
+    }
+
+    private suspend fun nextBinaryRequired(frames: Channel<WebSocketClient.WsFrame>): ByteArray =
+        nextBinaryOrNormalClose(frames) ?: throw IOException("CDSI WebSocket closed unexpectedly")
+
+    private suspend fun nextBinaryOrNormalClose(frames: Channel<WebSocketClient.WsFrame>): ByteArray? {
+        while (true) {
+            val frame = frames.receiveCatching().getOrNull() ?: return null
+            when (frame) {
+                is WebSocketClient.WsFrame.Binary -> return frame.bytes
+                is WebSocketClient.WsFrame.Close -> {
+                    if (frame.code == WS_CLOSE_NORMAL) return null
+                    if (frame.code == WS_CLOSE_INVALID_TOKEN) {
+                        throw CdsiInvalidTokenException(frame.reason.ifEmpty { "CDSI invalid token" })
+                    }
+                    throw IOException("CDSI WebSocket closed with code ${frame.code}: ${frame.reason}")
+                }
+                is WebSocketClient.WsFrame.Ping, is WebSocketClient.WsFrame.Pong -> continue
+                is WebSocketClient.WsFrame.Text -> throw IOException("unexpected text frame from CDSI")
+            }
+        }
+    }
 }

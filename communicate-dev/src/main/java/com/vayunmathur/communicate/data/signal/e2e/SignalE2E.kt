@@ -25,19 +25,12 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.signal.libsignal.metadata.certificate.SenderCertificate
-import org.signal.libsignal.protocol.IdentityKey
-import org.signal.libsignal.protocol.IdentityKeyPair
-import org.signal.libsignal.protocol.SignalProtocolAddress
-import org.signal.libsignal.protocol.ecc.ECPrivateKey
-import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 /**
- * E2E crypto facade for Signal (PQXDH + Double Ratchet + Sender Keys + Sealed Sender).
+ * E2E crypto facade for Signal (PQXDH + Double Ratchet + SPQR + Sender Keys + Sealed Sender).
  *
- * All native `libsignal` operations are routed through [SignalCryptoClient] into
- * `SignalCryptoIsolatedService` (`android:isolatedProcess="true"`), while Room persistence stays
- * in the main process via [RoomRawProtocolStore].
+ * All native Signal operations execute in-process via pure-Rust `communicate_signal_pq` through
+ * [SignalCryptoClient], while Room persistence stays in [RoomRawProtocolStore].
  */
 @OptIn(ExperimentalEncodingApi::class)
 class SignalE2E(
@@ -89,20 +82,6 @@ class SignalE2E(
         identityPrivate = resolvedIdentity.privateKey,
         registrationId = ownRegistrationId,
     )
-
-    /** Legacy store kept lazily for existing direct-store tests; never touched by production paths. */
-    internal val protocolStore: PersistentSignalProtocolStore by lazy {
-        val ikp = IdentityKeyPair(IdentityKey(resolvedIdentity.publicKey), ECPrivateKey(resolvedIdentity.privateKey))
-        PersistentSignalProtocolStore(
-            db = db,
-            identityKeyPair = ikp,
-            registrationId = ownRegistrationId,
-            onIdentityChanged = { address, key -> onIdentityChanged(address.name, key.serialize()) },
-        )
-    }
-
-    fun signalAddress(aci: String, deviceId: Int = 1): SignalProtocolAddress =
-        SignalProtocolAddress(aci, deviceId)
 
     /** Whether a usable session (with an active sender chain) exists. */
     fun hasSession(aci: String, deviceId: Int = 1): Boolean =
@@ -259,19 +238,6 @@ class SignalE2E(
         return EncResult(res.ciphertextType, res.remoteRegistrationId, res.data)
     }
 
-    /** Test-compatibility overload accepting a [SenderCertificate]. */
-    fun sealedSenderEncrypt(
-        recipientAci: String,
-        recipientDeviceId: Int,
-        paddedPlaintext: ByteArray,
-        senderCertificate: SenderCertificate,
-    ): EncResult = sealedSenderEncryptBytes(
-        recipientAci,
-        recipientDeviceId,
-        paddedPlaintext,
-        senderCertificate.serialized,
-    )
-
     /** Result of opening a sealed-sender envelope: padded plaintext plus the authenticated sender. */
     data class SealedDecryptResult(
         val paddedMessage: ByteArray,
@@ -295,19 +261,12 @@ class SignalE2E(
         return SealedDecryptResult(res.paddedMessage, res.senderUuid, res.senderDeviceId)
     }
 
-    /** Test-compatibility overload accepting [ECPublicKey] trust roots. */
-    fun sealedSenderDecryptResult(
+    /** Convenience overload returning only the decrypted padded message bytes. */
+    fun sealedSenderDecryptBytes(
         ciphertext: ByteArray,
-        trustRoots: List<ECPublicKey>,
+        trustRoots: List<ByteArray>,
         timestampMs: Long = System.currentTimeMillis(),
-    ): SealedDecryptResult = sealedSenderDecryptResultBytes(ciphertext, trustRoots.map { it.serialize() }, timestampMs)
-
-    /** Test-compatibility overload returning only the decrypted padded message bytes. */
-    fun sealedSenderDecrypt(
-        ciphertext: ByteArray,
-        trustRoots: List<ECPublicKey>,
-        timestampMs: Long = System.currentTimeMillis(),
-    ): ByteArray = sealedSenderDecryptResult(ciphertext, trustRoots, timestampMs).paddedMessage
+    ): ByteArray = sealedSenderDecryptResultBytes(ciphertext, trustRoots, timestampMs).paddedMessage
 
     /** What needs registering with the server after [ensureLocalPreKeys]. */
     data class PreKeyUpload(

@@ -13,10 +13,9 @@ import com.vayunmathur.library.log.Log
 import kotlinx.coroutines.runBlocking
 
 /**
- * Room-backed [RawProtocolStore] running in the main process with zero `libsignal` imports.
+ * Room-backed [RawProtocolStore] providing persistent Signal E2EE state for [SignalCryptoClient].
  *
- * Session sender-chain checks delegate to [SignalCryptoClient.sessionHasSenderChain] so the main
- * process never loads `libsignal_jni.so`.
+ * Session sender-chain checks delegate to [SignalCryptoClient.sessionHasSenderChain].
  */
 class RoomRawProtocolStore(
     private val db: SignalDatabase,
